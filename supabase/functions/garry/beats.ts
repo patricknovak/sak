@@ -28,11 +28,52 @@ function beat(kind: string, weight: number, text: string, gms: string[], players
   return { kind, weight: Math.round(weight * 10) / 10, text, gms: [...new Set(gms)], players: [...new Set(players)], nums: [...new Set(numsOf(text))], ...(dir ? { dir } : {}) };
 }
 
+// The season behind each GM's night (29 November 2026). After the rebuild Patrick found the wraps accurate and dull:
+// "Darin's 20.6 earned him the Dangler of the Day ... Patrick tacked another 7 onto his cushion". The stories said what
+// happened and nothing about why it was funny, so the model read them back like a ticker. What makes a night worth a
+// chirp is the context: his best night of the season and he's still seventh, the leader asleep and pulling away anyway,
+// last place for the ninth straight night, second place for the first time since October. That is worked out here
+// from every night of the season, so the jokes stand on facts the check already holds.
+export type Season = { prev_best: number; prev_worst: number; avg: number; nights: number; danglers: number; rank_streak: number; last_here: string | null; ever_here: boolean };
+export function seasonOf(days: { gm: string; date: string; points: number }[], tonight: string): Map<string, Season> {
+  const dates = [...new Set(days.map((d) => d.date))].filter((d) => d <= tonight).sort();
+  const gms = [...new Set(days.map((d) => d.gm))];
+  const pts = new Map(days.map((d) => [`${d.gm}|${d.date}`, d.points]));
+  const total = new Map(gms.map((g) => [g, 0]));
+  const rankOn = new Map<string, Map<string, number>>();
+  const danglers = new Map(gms.map((g) => [g, 0]));
+  for (const date of dates) {
+    for (const g of gms) total.set(g, total.get(g)! + (pts.get(`${g}|${date}`) ?? 0));
+    const order = [...gms].sort((a, b) => total.get(b)! - total.get(a)!);
+    rankOn.set(date, new Map(order.map((g, i) => [g, i + 1])));
+    const played = gms.filter((g) => pts.has(`${g}|${date}`));
+    const top = [...played].sort((a, b) => pts.get(`${b}|${date}`)! - pts.get(`${a}|${date}`)!)[0];
+    if (top && pts.get(`${top}|${date}`)! > 0) danglers.set(top, danglers.get(top)! + 1);
+  }
+  const out = new Map<string, Season>();
+  for (const g of gms) {
+    const before = dates.filter((d) => d < tonight && pts.has(`${g}|${d}`)).map((d) => pts.get(`${g}|${d}`)!);
+    const now = rankOn.get(tonight)?.get(g) ?? 0;
+    let streak = 0;
+    for (let i = dates.length - 1; i >= 0 && rankOn.get(dates[i])?.get(g) === now; i--) streak++;
+    // the last night before this run that they stood here or higher
+    const earlier = dates.slice(0, Math.max(0, dates.length - streak)).filter((d) => (rankOn.get(d)?.get(g) ?? 99) <= now);
+    out.set(g, {
+      prev_best: before.length ? Math.max(...before) : 0, prev_worst: before.length ? Math.min(...before) : 0,
+      avg: before.length ? before.reduce((a, b) => a + b, 0) / before.length : 0, nights: before.length + (pts.has(`${g}|${tonight}`) ? 1 : 0),
+      danglers: danglers.get(g)!, rank_streak: streak, last_here: earlier.at(-1) ?? null, ever_here: earlier.length > 0,
+    });
+  }
+  return out;
+}
+const DAY = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return `${d} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]}`; };
+
 export function buildBeats(input: {
   rows: NightRow[]; starters: Starter[]; bench: BenchMiss[]; week: { gm: string; points: number }[]; news: NewsItem[];
   next?: { label: string; games: number; short: { gm: string; can: number; of: number }[] } | null; bonus?: { gm: string; coins: number } | null;
-  pointsTable: boolean;
+  pointsTable: boolean; season?: Map<string, Season>; night?: string;
 }): Beat[] {
+  const sea = input.season ?? new Map<string, Season>();
   const out: Beat[] = [];
   const rows = [...input.rows].sort((a, b) => a.now - b.now);
   const before = [...rows].sort((a, b) => (b.points - b.tonight) - (a.points - a.tonight));
@@ -50,10 +91,25 @@ export function buildBeats(input: {
     out.push(beat('best_night', 6 + Math.max(0, hi.tonight - (night[1]?.tonight ?? 0)) / 3,
       `${hi.gm} had the best night in the league, ${n1(hi.tonight)} points${night[1] ? ` (next best: ${night[1].gm} ${n1(night[1].tonight)})` : ''}${t.length ? `, led by ${list(t.map(said))}` : ''}${input.bonus?.gm === hi.gm ? `; that's the Dangler of the Day, ${input.bonus.coins} coins` : ''}`,
       [hi.gm, ...(night[1] ? [night[1].gm] : [])], t.map((s) => s.player)));
+    const h = sea.get(hi.gm);
+    if (h) {
+      const angle = [
+        h.nights > 3 && hi.tonight > h.prev_best ? `${hi.gm}'s best night of the season (the old best was ${n1(h.prev_best)})` : '',
+        h.danglers > 1 && h.danglers >= Math.max(...[...sea.values()].map((x) => x.danglers)) ? `the most Danglers in the league, ${h.danglers}` : h.danglers === 1 && h.nights > 5 ? `${hi.gm}'s first Dangler of the season` : '',
+        hi.now >= last - 1 && last > 3 ? `and ${hi.gm} is still ${ORD(hi.now)}${hi.now === last ? ', dead last' : ''}` : '',
+      ].filter(Boolean);
+      if (angle.length) out[out.length - 1] = beat('best_night', out.at(-1)!.weight + angle.length, `${out.at(-1)!.text}: ${angle.join('; ')}`, out.at(-1)!.gms, out.at(-1)!.players);
+    }
   }
   if (lo && lo !== hi && night.length > 2) {
-    out.push(beat('worst_night', 2.5 + (lo.now === 1 ? 1.5 : 0) + (lo.tonight <= 1 ? 1 : 0),
-      `${lo.gm} had the quietest night: ${n1(lo.tonight)} points, the fewest in the league`, [lo.gm]));
+    const h = sea.get(lo.gm);
+    const angle = [
+      lo.tonight < 0 ? 'negative: an empty lineup would have scored more' : '',
+      h && h.nights > 3 && lo.tonight < h.prev_worst ? `${lo.gm}'s worst night of the season` : h && h.avg > 0 && lo.tonight < h.avg / 3 ? `under a third of ${lo.gm}'s usual night (${n1(h.avg)})` : '',
+      lo.now === 1 ? 'from the team in first place' : '',
+    ].filter(Boolean);
+    out.push(beat('worst_night', 2.5 + (lo.now === 1 ? 1.5 : 0) + (lo.tonight <= 1 ? 1 : 0) + angle.length * 0.8,
+      `${lo.gm} had the quietest night: ${n1(lo.tonight)} points, the fewest in the league${angle.length ? `; ${angle.join('; ')}` : ''}`, [lo.gm]));
   }
 
   // the best single player on anyone's ice, when it isn't already the best night's own story
@@ -74,8 +130,12 @@ export function buildBeats(input: {
       if (w <= r.now) continue;
       const passed = rows.filter((o) => (was.get(o.gm) ?? o.now) < w && o.now > r.now).map((o) => o.gm);
       const ahead = byNow.get(r.now - 1), behind = byNow.get(r.now + 1);
-      out.push(beat('climb', 7 + (w - r.now - 1),
-        `${r.gm} passed ${list(passed)} and moved from ${ORD(w)} to ${ORD(r.now)}${r.now === 1 ? ', into first place' : ''}` +
+      const h = sea.get(r.gm);
+      // a climb back to somewhere they were last week is no news; a month away, or never, is
+      const away = h?.last_here ? (Date.parse(input.night ?? h.last_here) - Date.parse(h.last_here)) / 86400000 : 0;
+      const first = h && h.nights > 5 ? (!h.ever_here ? `, the first time ${r.gm} has been this high all season` : h.last_here && away >= 14 ? `, the first time ${r.gm} has been this high since ${DAY(h.last_here)}` : '') : '';
+      out.push(beat('climb', 7 + (w - r.now - 1) + (first ? 1 : 0),
+        `${r.gm} passed ${list(passed)} and moved from ${ORD(w)} to ${ORD(r.now)}${r.now === 1 ? ', into first place' : ''}${first}` +
           (behind && passed.includes(behind.gm) ? `; ${behind.gm} is now ${n1(r.points - behind.points)} behind` : '') +
           (ahead ? `; ${r.gm} is ${n1(ahead.points - r.points)} behind ${ahead.gm} (${ORD(ahead.now)})` : ''),
         [r.gm, ...passed, ...(ahead ? [ahead.gm] : [])]));
@@ -92,15 +152,22 @@ export function buildBeats(input: {
       const told = d > 0
         ? (top ? `${r.gm} (${ORD(r.now)}) cut ${ahead.gm}'s lead at the top` : `${r.gm} (${ORD(r.now)}${basement ? ', last' : ''}) closed the gap to ${ahead.gm} (${ORD(ahead.now)})`)
         : (top ? `${ahead.gm}'s lead at the top over ${r.gm} (${ORD(r.now)})` : `${ahead.gm}'s (${ORD(ahead.now)}) gap over ${r.gm} (${ORD(r.now)}${basement ? ', last' : ''})`);
+      const lead = sea.get(ahead.gm);
+      // the leader pulling away on a night below his own average: the best chirp in the table
+      const coast = top && d < 0 && lead && lead.nights > 5 && ahead.tonight < lead.avg ? `, on a below-average night for ${ahead.gm} (${n1(ahead.tonight)} against a usual ${n1(lead.avg)})` : '';
+      const reign = top && lead && lead.rank_streak >= 5 ? `; ${ahead.gm} has been first for ${lead.rank_streak} straight nights` : '';
       if (Math.abs(d) >= 0.5) {
-        out.push(beat('gap', 2 + Math.abs(d) / 3 + close + edge,
-          d > 0 ? `${told} from ${n1(gb)} to ${n1(ga)}, by ${n1(d)}` : `${told} grew from ${n1(gb)} to ${n1(ga)}, by ${n1(-d)}`,
+        out.push(beat('gap', 2 + Math.abs(d) / 3 + close + edge + (coast ? 1.5 : 0) + (reign ? 0.5 : 0),
+          (d > 0 ? `${told} from ${n1(gb)} to ${n1(ga)}, by ${n1(d)}` : `${told} grew from ${n1(gb)} to ${n1(ga)}, by ${n1(-d)}${coast}`) + reign,
           [r.gm, ahead.gm], [], d > 0 ? 'closed' : 'grew'));
       } else if (ga <= 3) {
         out.push(beat('gap', 2 + close, `${r.gm} is still only ${n1(ga)} behind ${ahead.gm} (${ORD(ahead.now)})`, [r.gm, ahead.gm]));
       }
     }
     if (!rows.some((r) => (was.get(r.gm) ?? r.now) !== r.now)) out.push(beat('no_moves', 0.5, 'Nobody changed places in the table', []));
+    // a long stay in the basement
+    const cellar = byNow.get(last), cs = cellar ? sea.get(cellar.gm) : null;
+    if (cellar && cs && cs.rank_streak >= 5) out.push(beat('basement', 2 + Math.min(cs.rank_streak, 30) / 10, `${cellar.gm} is last for the ${ORD(cs.rank_streak)} straight night`, [cellar.gm]));
   }
 
   // points left on a bench, where the bench player could have taken that starter's slot
@@ -143,7 +210,9 @@ export function scoreBeats(rows: NightRow[]): Beat[] {
 // the stories the wrap tells: the best night always, then the heaviest, at most `k`
 export function pickBeats(all: Beat[], k = 6): Beat[] {
   const best = all.find((b) => b.kind === 'best_night');
-  const rest = all.filter((b) => b !== best && b.kind !== 'no_moves');
+  // a night is more than its gaps: at most three of them, so the bench call, the egg and the basement get told
+  let gaps = 0;
+  const rest = all.filter((b) => b !== best && b.kind !== 'no_moves' && (b.kind !== 'gap' || ++gaps <= 3));
   return [...(best ? [best] : []), ...rest].slice(0, k).sort((a, b) => b.weight - a.weight);
 }
 

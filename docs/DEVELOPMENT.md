@@ -1822,6 +1822,16 @@ interactive when someone talks to him.
   - The persona says how to write: one idea per sentence, a number always says what it is and whose it is, a line that
     needs a missing fact is dropped, and a gag never runs in two posts in a row.
   `supabase/tests/garry-beats.test.mjs` replays the 17 November night and that wrap's mistakes.
+- 29 November 2026: accurate but flat. The week after the overhaul read like a ticker ("Jason posted the league's top
+  night at 38.5... Craig also closed on Todd by 13.3"), because the stories carried no angle and the prompt put plain
+  ahead of funny. The stories now carry the season behind the night (`seasonOf` in `beats.ts`, from every night in
+  `team_daily`): a season best or worst, an empty lineup beating a negative night, the most Danglers in the league, the
+  leader pulling away on a below-average night and how many straight nights they've been first, the first time a
+  climber has been this high (all season, or in two weeks or more), the team last for five nights or more; at most
+  three gaps a night, so the rest get told. The wrap is written as a show: a joke headline, the three or four stories
+  with the most bite, a fact and a chirp for each, the room's own words from the last 36 hours thrown back (quoted
+  exactly, `quoteCheck` now reads every fact line on its own), numbers as seasoning. The persona is a trash talker first,
+  the nudge needles before it fixes, temperature 0.95. Every check stays.
 
 ### 9.40 Side bets show their math, 13 November 2026
 

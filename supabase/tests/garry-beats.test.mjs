@@ -1,7 +1,7 @@
 // Garry's wrap from worked-out stories (19 November 2026): the night of 17 November as the league had it, the stories
 // beats.ts tells from it, and the real wrap of that night held to them. Plus the gag cooldown and the quote check.
 import assert from 'node:assert/strict';
-import { buildBeats, pickBeats, scoreBeats, beatsCheck, plainWrap } from '../functions/garry/beats.ts';
+import { buildBeats, pickBeats, scoreBeats, beatsCheck, plainWrap, seasonOf } from '../functions/garry/beats.ts';
 import { rested, quoteCheck, CRUDE } from '../functions/garry/voice.ts';
 
 // season totals after the night and the night's points (SaK, 17 November 2026)
@@ -58,5 +58,31 @@ assert.equal(q('Terry said "you are all dust" again.'), null);
 assert.match(q('Jason said "you are all dust" again.'), /Jason, who didn't say it/);
 assert.match(q('Terry is calling it "the trade that keeps us close before he crushes our dreams".'), /nobody said that/);
 assert.ok(CRUDE.test('your trash talk are like assholes') && !CRUDE.test('Dickinson scored twice'));
+
+// the season behind the night (29 November 2026): the angles that make a story worth a chirp, from a small made-up season
+{
+  const day = (n) => `2026-11-${String(n).padStart(2, '0')}`;
+  const nightly = { Ann: [20, 22, 21, 20, 22, 21, 15], Dan: [16, 16, 16, 16, 16, 16, 5], Bob: [5, 6, 4, 5, 6, 30, 40], Cal: [1, 1, 1, 1, 1, 1, -3] };
+  const days = Object.entries(nightly).flatMap(([gm, p]) => p.map((points, i) => ({ gm, date: day(i + 1), points })));
+  const sea = seasonOf(days, day(7));
+  assert.equal(sea.get('Ann').rank_streak, 7);
+  assert.equal(sea.get('Cal').rank_streak, 7);
+  assert.equal(sea.get('Bob').prev_best, 30);
+  assert.equal(sea.get('Bob').danglers, 2);
+  assert.equal(sea.get('Ann').danglers, 5);
+  const tot = (gm) => nightly[gm].reduce((a, b) => a + b, 0);
+  const rows = ['Ann', 'Dan', 'Bob', 'Cal'].map((gm) => ({ gm, points: tot(gm), tonight: nightly[gm][6] }))
+    .sort((a, b) => b.points - a.points).map((r, i) => ({ ...r, now: i + 1 }));
+  const beats = buildBeats({ rows, starters: [], bench: [], week: [], news: [], next: null, bonus: null, pointsTable: true, season: sea, night: day(7) });
+  const text = (k) => beats.filter((b) => b.kind === k).map((b) => b.text).join(' | ');
+  assert.match(text('best_night'), /Bob's best night of the season \(the old best was 30\)/);
+  assert.match(text('worst_night'), /negative: an empty lineup would have scored more/);
+  assert.match(text('gap'), /Ann has been first for 7 straight nights/);
+  assert.match(text('basement'), /Cal is last for the 7th straight night/);
+  // and the check lets the angles' numbers through
+  const ok = beatsCheck(pickBeats(beats, 6), rows.map((r) => ({ gm: r.gm, team: `${r.gm} FC` })), []);
+  assert.equal(ok("Bob dropped 40, topping the old best of 30. Ann coasted on 15 and has been first for 7 straight nights."), null);
+  assert.match(ok('Cal scored 40. Bob sat at 7 straight nights.'), /40/);
+}
 
 console.log('garry beats tests passed');

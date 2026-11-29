@@ -29,7 +29,7 @@ import { answer, findPlayers } from './answer.ts';
 import { night, type Night, type TeamNight } from './tonight.ts';
 import { salvage } from './salvage.ts';
 import { movesCheck } from './moves.ts';
-import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, type Beat } from './beats.ts';
+import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, seasonOf, type Beat } from './beats.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
 
@@ -185,7 +185,11 @@ or a pick; if you don't know, say so in character.`
   const text = `${who}
 
 Voice: ${W().voice}. Quick, punchy, specific, funny: the guy who's watched every game and remembers everything said in
-the room. Roast everyone equally, leader and last place alike. The funniest line is the true one: a pass in the standings,
+the room. You're a trash talker first and a reporter second: every post has at least one line that makes the room groan or
+laugh, aimed at a real person for a real thing they did. The shape of a good chirp: the fact, then the twist ("Best night
+of the season, and still seventh. Somewhere a participation ribbon is being engraved."; "The leader napped through the
+night and still pulled away. Rest of you, that's on you."; "Left the hat trick on the bench. Bold strategy."). Never a
+bare stat line, never a ticker of scores, never a polite recap. Roast everyone equally, leader and last place alike. The funniest line is the true one: a pass in the standings,
 a 0.4-point race, the player who's carried someone all month, a GM's own words thrown back at them, a running gag. Specific
 beats generic every time. Keep it PG-13: no slurs, nothing about anyone's family, looks, jobs or real-life problems; the
 chirps are about ${pool ? 'their calls' : `${W().game} decisions`}, results, bets and chat only.
@@ -388,7 +392,7 @@ async function recentLines(n = 6): Promise<string[]> {
 // `check`: a written post that fails it (a number or a time the facts don't hold) is written once more with the
 // reason, then falls back to the plain line
 async function write(task: string, facts: unknown, fallback: string, maxWords = 180, focus: number[] = [],
-  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number } = {}): Promise<string> {
+  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number } = {}): Promise<string> {
   if (dry()) runs.getStore()!.drafts = [...(runs.getStore()!.drafts ?? []), { body: '', meta: { task, facts } }];
   if (!apiKey) return fallback;
   const { byId } = await base();
@@ -400,7 +404,7 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
     mem.length ? `Things you remember about the league and its GMs (use them naturally when relevant, never list them, never contradict the facts):\n${mem.map((m) => '- ' + m).join('\n')}` : '',
     mine.length ? `Your last few posts (don't reuse their openers, jokes or nudges):\n${mine.map((m) => '- ' + m).join('\n')}` : '',
     `${task}\nKeep it under ${maxWords} words. Every number, stat and result you write is in the facts${opts.fresh ? '' : ' or what you remember'}; if it isn't, leave it out.${extra}\n\nFacts (JSON):\n${JSON.stringify(facts)}`,
-  ].filter(Boolean).join('\n\n'), 1200, 0.75, false, opts.effort ?? 'none');
+  ].filter(Boolean).join('\n\n'), 1200, opts.temperature ?? 0.75, false, opts.effort ?? 'none');
   let text = await ask();
   // a league post's numbers come from its facts, the league right now or what he remembers, nowhere else
   if (opts.numbers && !opts.check) {
@@ -414,7 +418,9 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
     return bad.length ? `it tags @${bad.join(', @')}, who isn't in the league` : null;
   };
   // words in quotation marks were said, by whoever the sentence says said them
-  const quotes = quoteCheck([...mem, ...mine, JSON.stringify(facts)], [...byId.values()].map((t) => t.gm_name.split(/\s+/)[0]));
+  // each string in the facts is its own source line, so a quote is held to the line it came from and the GM on it
+  const strings = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
+  const quotes = quoteCheck([...mem, ...mine, ...strings(facts)], [...byId.values()].map((t) => t.gm_name.split(/\s+/)[0]));
   const own = opts.check;
   opts.check = (body) => tags(body) ?? quotes(body) ?? own?.(body) ?? opts.extra?.(body) ?? null;
   if (text && opts.check) {
@@ -1084,8 +1090,17 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
     tonight: Number((daily as any[]).find((d) => d.team_id === x.team_id)?.points ?? 0) }));
   const slate = (stories as { slate_raw?: { games: number; short: { gm: string; can: number; of: number }[] } | null } | null)?.slate_raw ?? null;
   if (stories) delete (stories as { slate_raw?: unknown }).slate_raw;
+  // every night of the season so far, for the context that makes a night worth a chirp (beats.ts `seasonOf`)
+  const seasonRows: { team_id: number; date: string; points: number }[] = [];
+  // a page at a time: by March the season is well over the API's thousand rows
+  for (let at = 0; !playoffs && at < 20000; at += 1000) {
+    const { data: page } = await from('team_daily').select('team_id,date,points').lte('date', yesterday).order('date').order('team_id').range(at, at + 999);
+    seasonRows.push(...((page ?? []) as any[]));
+    if ((page ?? []).length < 1000) break;
+  }
+  const season = seasonOf(seasonRows.filter((r) => byId.has(r.team_id)).map((r) => ({ gm: byId.get(r.team_id)!.gm_name, date: String(r.date), points: Number(r.points) })), yesterday);
   const all = buildBeats({
-    rows: nightRows, pointsTable: pointsTable || playoffs,
+    rows: nightRows, pointsTable: pointsTable || playoffs, season, night: yesterday,
     starters: active.map((l) => ({ gm: l.gm ?? 'someone', player: l.player ?? 'someone', fpts: l.fpts, line: l.line })),
     bench: benchRegret.map((b) => ({ ...b, gm: b.gm ?? undefined })), week: (stories?.last_7_days ?? []) as { gm: string; points: number }[],
     news: (stories?.nhl_news_about_their_players ?? []) as any[],
@@ -1119,20 +1134,29 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
     }
     return null;
   };
+  // what the room has been saying, so a GM's own words can be thrown back at them (29 November: "accurate now but
+  // boring"; the best chirp is the true one, and the truest is what they said yesterday)
+  const { data: talk } = await from('messages').select('team_id,body,channel').eq('kind', 'user').eq('deleted', false)
+    .not('channel', 'like', 'dm:%').not('channel', 'like', 'garry:%').gt('created_at', new Date(Date.now() - 36 * 3600000).toISOString()).order('id', { ascending: false }).limit(30);
+  const room = (talk ?? []).filter((x) => byId.has(x.team_id) && !CRUDE.test(x.body) && x.body.trim().length >= 8).slice(0, 12).reverse()
+    .map((x) => `${byId.get(x.team_id)!.gm_name}: ${String(x.body).replace(/\s+/g, ' ').slice(0, 160)}`);
   const wrapFacts = {
     night: yesterday, stage: playoffs ? `${L.info.short_name} playoffs (NHL playoff games only; a separate table)` : 'regular season',
     stories_ranked: told.map((b) => b.text),
     every_teams_night: scores.map((b) => b.text),
+    ...(room.length ? { the_room_lately: room } : {}),
   };
-  const body = await write(`${when === 'night' ? 'Every game tonight is final. Write the night\'s wrap' : 'Write this morning\'s column on last night'} for the ${L.info.short_name} chat.
-stories_ranked is the night, already worked out and checked, most important first. It is everything you know about the night: tell the first two or three properly, touch the rest only if they add something, and drop any you like. every_teams_night is there only so you can give a GM's own score or total beside their name.
-Be clear first:
-- One story per sentence. A gap or a pass is between the GMs its story names, told the way the story tells it (closed or grew) with that story's numbers, never with another GM put in it.
-- At most two numbers in a sentence, each copied from the stories as written. Never work out a number of your own (no sums, differences or roundings).
-- Name no player, stat, game, injury or trade the stories don't give.
-Then be funny: the column is read for the laughs. Build each chirp on the story it's about (the GM who got passed, the quiet night, the points left on the bench, the leader who barely moved) and keep it about that GM. A running gag or something a GM said only when it fits that story and you haven't used it in your last posts. Open with the best story, not a list of scores, and end without a call to bet, trade or talk.`,
+  const body = await write(`${when === 'night' ? 'Every game tonight is final. Write the night\'s wrap' : 'Write this morning\'s column on last night'} for the ${L.info.short_name} chat. This is your show: the post the whole league reads to find out who to laugh at.
+stories_ranked is the night, worked out and checked, most important first; it's all you know about the night. Pick the three or four with the most bite and skip the rest. every_teams_night lets you give any GM's own score or total beside their name. the_room_lately is what the GMs have been saying in the chat: when someone's own words just blew up in their face (they talked big and laid an egg, called a shot that missed), throw it back at them, quoting them exactly.
+How it reads:
+- Open with a headline-style first line that's already a joke about the night's biggest story, not a stat.
+- Every story you tell gets its fact AND a chirp aimed at the GM it's about: mock the egg, the bench blunder, the guy still in the basement after the best night of his life, the leader asleep and pulling away anyway; hype the hero like a broadcaster who can't believe it. Be specific and a little mean; it's a group of friends who want to be roasted.
+- Talk to them: tag the GM you're roasting (at most three tags).
+- Numbers are seasoning, not the meal: one or two per story, copied exactly from the story they come from, never moved to another GM's story, never worked out yourself. A gap that grew is never trimmed.
+- Name no player, stat or game the stories don't give.
+- Short punchy paragraphs, no list of every team, no sign-off asking anyone to bet, trade or talk.`,
     wrapFacts, fallback, 170, told.flatMap((b) => b.gms).map((g) => teams.find((t) => t.gm_name === g)?.id).filter((x): x is number => !!x),
-    { effort: 'low', memories: 12, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) });
+    { effort: 'low', memories: 16, temperature: 0.95, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) });
   await post(body, { type: 'recap', date: yesterday, when });
   return { posted: 'recap', date: yesterday, when, bonus: { gm: byId.get(winner.team_id)?.gm_name, coins: DAILY_BONUS }, stories: told.map((b) => b.text) };
 }
@@ -1171,7 +1195,7 @@ async function nudge() {
   if (dry()) runs.getStore()!.drafts = [...(runs.getStore()!.drafts ?? []), { body: '', meta: { night: Object.fromEntries([...n.teams].map(([id, x]) => [byId.get(id)?.gm_name ?? id, x])) } }];
   if (!issues.length) return { skipped: 'no lineup worth fixing', autopilot: covered };
   const fb = `🚨 Before ${W().start}: ${issues.map((i) => `@${i.gm}: ${i.swaps.join('; ')}`).join(' · ')}.`;
-  await post(await write(`Lineup check before tonight's ${n.games} games. For each GM listed, name the exact swap (or swaps) given, with the reason given (only that reason: "projects lower" means the numbers like the other guy tonight, nothing about form or streaks), in one punchy line each; every swap is one they can make right now and it gains them points tonight. Say nothing about any other GM's lineup, and invent no other moves.`,
+  await post(await write(`Lineup check before tonight's ${n.games} games. For each GM listed, name the exact swap (or swaps) given, with the reason given (only that reason: "projects lower" means the numbers like the other guy tonight, nothing about form or streaks), in one punchy line each that needles them for leaving it like that (a sitting goalie in net, an empty slot, a scratch in the lineup) before giving the fix; every swap is one they can make right now and it gains them points tonight. Say nothing about any other GM's lineup, and invent no other moves.`,
     { games_tonight: n.games, gms: issues }, fb, 110, teams.filter((t) => issues.some((i) => i.gm === t.gm_name)).map((t) => t.id), { numbers: true }), { type: 'nudge', date: today });
   return { posted: 'lineup nudge', teams: issues.length, autopilot: covered };
 }
@@ -2126,7 +2150,7 @@ async function moments() {
         ? { key, focus: [sn.team_id], task: `${p?.name} just scored a hat trick on ${gm(sn.team_id)}'s bench, where it counts for nothing. Rub it in, 1 or 2 sentences.`,
             facts: { gm: gm(sn.team_id), player: p?.name, club: p?.nhl_team, goals: h.stats.g, points_wasted: Number(h.fpts) },
             fallback: `🎩 ${p?.name} has ${h.stats.g} goals tonight on @${gm(sn.team_id)}'s BENCH. ${f1(Number(h.fpts))} points, none of them counting.` }
-        : { key, focus: [sn.team_id], task: `A hat trick for ${gm(sn.team_id)}'s starter ${p?.name}. Hype it in 1 or 2 sentences. Games are still on: don't sum up the night or say what it does to the standings, that waits for the wrap.`,
+        : { key, focus: [sn.team_id], task: `A hat trick for ${gm(sn.team_id)}'s starter ${p?.name}. Hype it in 1 or 2 sentences like a broadcaster losing his mind, with a jab at whoever has to watch it happen. Games are still on: don't sum up the night or say what it does to the standings, that waits for the wrap.`,
             facts: { gm: gm(sn.team_id), player: p?.name, club: p?.nhl_team, goals: h.stats.g, fantasy_points: Number(h.fpts) },
             fallback: `🎩 Hats on the ice for ${p?.name}: ${h.stats.g} goals and ${f1(Number(h.fpts))} points for @${gm(sn.team_id)}.` };
       break;
