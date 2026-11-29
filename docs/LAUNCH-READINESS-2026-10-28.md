@@ -54,19 +54,19 @@ neither needs a test account to check.
 
 | # | What | Where | The step | Time |
 |---|---|---|---|---|
-| A | Bot check on every open door, the waitlist included (item 8) | Cloudflare → Turnstile, then Supabase → Edge Functions → Secrets | Add a widget for `superpoolsai.com` (Managed). Paste its two keys as secrets: `TURNSTILE_SITE_KEY` first, then `TURNSTILE_SECRET`. No build, no pull request. The Platform page then reads On | 5 min |
+| A | Bot check on every open door, the waitlist included (item 8) | Cloudflare → Turnstile, then Supabase → Edge Functions → Secrets | *29 November 2026:* widget `superpools` made (Managed; `superpoolsai.com` and its subdomains, `patricknovak.github.io`) and `TURNSTILE_SITE_KEY` set. **Left:** paste the widget's secret key (Cloudflare → Turnstile → superpools → Settings) as `TURNSTILE_SECRET`. The Platform page then reads On | 2 min |
 | B | ~~The waitlist closed to the public key~~ | Supabase → SQL editor | *Done 24 November 2026 on Patrick's go:* migration 369 is live (the public key can no longer write the table; the join function can). One leftover, harmless line the connector would not run: `drop policy if exists waitlist_signup on public.waitlist;` | 1 min |
-| C | Email confirmed by a code (item 4) | Supabase → Authentication → Email Templates, then Secrets | Confirm signup and Magic Link show `{{ .Token }}` ("Your Super Pools code"); then `EMAIL_CODES` = `on`. The Platform page reads On | 5 min |
-| D | Auth settings (item 1) | Supabase → Authentication → URL Configuration | Site URL and the three redirect URLs below; the reset email's wording | 5 min |
-| E | Password of 8 at Auth (item 14) | Supabase → Authentication → Providers → Email | Minimum password length 8. Every form, the join function and the commissioner's SQL already ask for 8 (migration 356 is live), so this is safe today | 1 min |
-| F | Database SSL enforcement (item 14) | Supabase → Settings → Database | Switch "Enforce SSL" on. The site and the functions use the HTTPS API and are untouched | 1 min |
+| C | ~~Email confirmed by a code (item 4)~~ | Supabase → Authentication → Email Templates, then Secrets | *Done 29 November 2026:* Confirm sign up and Magic link or OTP are "Your Super Pools code" with `{{ .Token }}`, and `EMAIL_CODES` = `on` (15:31 UTC). Check with K | 0 |
+| D | ~~Auth settings (item 1)~~ | Supabase → Authentication → URL Configuration | *Found done 29 November 2026:* the Site URL is `https://app.superpoolsai.com`, the three redirect URLs are in, and the reset email says "Your code for Super Pools" | 0 |
+| E | ~~Password of 8 at Auth (item 14)~~ | Supabase → Authentication → Providers → Email | *Found done 29 November 2026:* the minimum is 8, leaked passwords are refused, the email code is 6 digits | 0 |
+| F | ~~Database SSL enforcement (item 14)~~ | Supabase → Settings → Database | *Done 29 November 2026* (15:33 UTC); the scheduled jobs kept succeeding after it | 0 |
 | G | Compute to Small, Auth's connections to a percentage (item 6) | Supabase → Settings → Compute and Disk | Before the first push for outside users; a restart of about two minutes, best on a morning with no games on. About $15 a month in place of $10 when last checked; the page shows today's price | 5 min |
 | H | Point-in-time recovery (item 7) | Supabase → Settings → Add-ons | Seven days. About $100 a month when last checked, so it can wait until strangers' pools hold weeks of calls; the daily backup stands until then | 2 min |
 | I | Uptime alarm (item 9) | uptimerobot.com | A free account and the three five-minute keyword monitors listed in item 9 | 10 min |
-| J | Mission Control's passcode (item 11) | Supabase → SQL editor | Run `launch/mission-control-passcode.sql` from the project files (not run as of 10 November) | 2 min |
+| J | ~~Mission Control's passcode (item 11)~~ | Supabase → SQL editor | *Done 25 November 2026:* the passcode in `launch/mission-control-passcode.sql` is the one set (one row, its hash checked) | 0 |
 | K | A sign-up on live with a fresh email | `app.superpoolsai.com/#/new` | Start one pool as a stranger would, after C, to see the code arrive | 5 min |
 | L | Stripe account and a test key | stripe.com | Only the account, in Planetterrian Ventures' name. Billing itself is not built and waits on the decision in the 24 November review (25 outside pools first) | 20 min |
-| M | DMARC to quarantine (item 10) | Cloudflare → DNS | Once the reports show only Resend and Cloudflare | 5 min |
+| M | DMARC to quarantine (item 10) | Cloudflare → DNS | Once the reports show only Resend and Cloudflare. *29 November 2026:* still `p=none`, and Cloudflare's DMARC Management has received no report yet (too little mail), so it waits | 5 min |
 
 Also waiting on a word in the chat, each written, tested and not live: migrations 362 (the Traitors pack), 364 and 366
 (the bug hunt), 365 (bet math) and 368 (realtime rules, step one).
