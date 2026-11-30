@@ -83,6 +83,9 @@ assert.ok(CRUDE.test('your trash talk are like assholes') && !CRUDE.test('Dickin
   const ok = beatsCheck(pickBeats(beats, 6), rows.map((r) => ({ gm: r.gm, team: `${r.gm} FC` })), []);
   assert.equal(ok("Bob dropped 40, topping the old best of 30. Ann coasted on 15 and has been first for 7 straight nights."), null);
   assert.match(ok('Cal scored 40. Bob sat at 7 straight nights.'), /40/);
+  // a number in a clause that names nobody still belongs to whoever the sentence is about (the 29 November wrap)
+  assert.match(ok('@Cal logs another night in last place while the 40-point cushion above got thicker.'), /40 beside Cal/);
+  assert.equal(ok('Bob dropped 40; the old best was 30.'), null);
 }
 
 console.log('garry beats tests passed');

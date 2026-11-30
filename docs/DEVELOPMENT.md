@@ -1832,6 +1832,10 @@ interactive when someone talks to him.
   with the most bite, a fact and a chirp for each, the room's own words from the last 36 hours thrown back (quoted
   exactly, `quoteCheck` now reads every fact line on its own), numbers as seasoning. The persona is a trash talker first,
   the nudge needles before it fixes, temperature 0.95. Every check stays.
+  The first wrap under it (29 November) had the headline joke and every number right but one: "@Trystan logs night
+  eleven in last place while the 1.8-point cushion above him just got a little thicker", where 1.8 was Darin's gap to
+  Panagiotis (Trystan's was 41.2, and it shrank). The check read the clause after "while" as naming nobody and let it
+  pass; a clause that names nobody now belongs to whoever its sentence is about, until a full stop or a semicolon.
 
 ### 9.40 Side bets show their math, 13 November 2026
 
