@@ -242,9 +242,16 @@ export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[]
       return `it says ${n}, which none of the stories has`;
     }
     // each clause on its own: "Jason cut Terry's lead to 47.6, while Todd posted 20.7" is two stories in one sentence
-    for (const clause of text.split(/(?<=[.!?])\s+|\n+|[;:,–]\s*|\s+(?=(?:while|whereas|meanwhile|but|as)\b)/i)) {
+    // a clause that names nobody is still about whoever its sentence was on ("@Trystan logs night eleven in last place
+    // while the 1.8-point cushion above him got thicker", 29 November: the 1.8 was Darin's gap to Panagiotis); a full
+    // stop or a semicolon starts a new thought
+    for (const thought of text.split(/(?<=[.!?])\s+|\n+|[;:]\s*/)) {
+     let before: string[] = [];
+     for (const clause of thought.split(/[,–]\s*|\s+(?=(?:while|whereas|meanwhile|but|as)\b)/i)) {
       const nums = numsOf(clause).filter((n) => !FREE.has(n));
-      const gms = gmRe.filter((g) => g.re.test(clause)).map((g) => g.gm);
+      const own = gmRe.filter((g) => g.re.test(clause)).map((g) => g.gm);
+      const gms = own.length ? own : before;
+      if (own.length) before = own;
       for (const n of nums) {
         const homes = beats.filter((b) => b.nums.includes(n) || (!n.includes('.') && b.nums.some((x) => String(Math.round(Number(x))) === n)));
         if (!homes.length || !gms.length) continue;
@@ -261,6 +268,7 @@ export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[]
           if (dir === 'closed' && GREW.test(clause) && !CLOSE.test(clause)) return `it says a gap grew with ${n}, and that gap closed`;
         }
       }
+     }
     }
     for (const p of players) {
       const m = body.match(p.re);
