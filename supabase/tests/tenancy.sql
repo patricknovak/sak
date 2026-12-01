@@ -116,6 +116,8 @@ where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtyp
     'lounge_remove', 'lounge_report',
     -- deletes a whole pool: checks the caller hosts it (or started the league, still in setup) or is the platform
     'pool_delete',
+    -- where a pool came from (migration 373): writes only for a pool the caller owns, started within the hour
+    'pool_start_source',
     -- the fan zones (migration 338): p_league is a sports league's key (nhl, nfl, nba, epl), not a Super Pools league;
     -- the boards are open to everyone and a fan writes only their own posts and calls
     'fan_board', 'fan_pulse', 'fan_index', 'fan_export', 'fan_set_me', 'fan_post', 'fan_call',

@@ -6993,6 +6993,114 @@ update competitions set active = false where id in ('mm-test', 'mm-next');
 select set_config('request.jwt.claim.sub', '', false);
 select 'march madness', true;
 
+-- ───────────── March Madness with a 76-team field: a bracket from Selection Sunday (migration 372) ─────────────
+-- The 2027 field grows to 76: twelve Opening Round games on 16 and 17 March decide twelve first-round places. The payloads
+-- are espnTournamentPayload's on three days (supabase/tests/fixtures/mm76.mjs, test data): Selection Sunday, where a
+-- stand-in for both teams holds each of those places so the bracket opens at once; after the Opening Round, where the
+-- feed lists the winners and every pick of a stand-in moves onto its winner; and after the final.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+insert into competitions (id, sport, name, short, season, provider, ext_id, ext_season, active, format) values
+  ('mm-76', 'ncaab', 'March Madness (76)', 'NCAA', '2027', 'espn', 'basketball/mens-college-basketball-76', '2027', true, 'series') on conflict (id) do nothing;
+\set mm76_0 `cat supabase/tests/fixtures/mm76-0.json`
+\set mm76_1 `cat supabase/tests/fixtures/mm76-1.json`
+\set mm76_2 `cat supabase/tests/fixtures/mm76-2.json`
+select sport_ingest('mm-76', :'mm76_0'::jsonb);
+select pg_temp.expect('Selection Sunday: 63 slots, the first round all set with twelve stand-ins, no Opening Round game, a bracket from the first round',
+  (select count(*) = 63 from series where competition = 'mm-76')
+  and (select count(*) = 32 and bool_and(high_club is not null and low_club is not null) from series where competition = 'mm-76' and round = 1)
+  and (select count(distinct c.id) = 12 from series s join clubs c on c.id in (s.high_club, s.low_club) where s.competition = 'mm-76' and c.ext_id like 'standin:%')
+  and (select count(*) = 20 from fixtures where competition = 'mm-76')
+  and (select starts_at is null and high_club is null from series where competition = 'mm-76' and round = 6)
+  and _bracket_ok('mm-76', 1));
+-- the first round tips off in three days, whatever today is
+update series set starts_at = now() + interval '3 days' + sort * interval '1 minute' where competition = 'mm-76' and round = 1;
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pg_temp.expect('the start page offers the bracket on Selection Sunday', exists (select 1 from jsonb_array_elements(pool_event_list()) e
+  where e->>'competition' = 'mm-76' and e->'kinds' ? 'bracket' and (e->>'open_round')::int = 1));
+select pool_game_start('bracket', 'mm-76') as mm76b \gset
+reset role;
+-- Hana sends every Opening Round winner through the first round (the stand-in where there is one) and the top line
+-- after that; Fern takes the top line everywhere
+select jsonb_build_object('winners', jsonb_object_agg(t.series_id::text, case when _is_stand_in(s.low_club) then s.low_club else s.high_club end))
+  as hana_r1 from _bracket_tree('mm-76', 1) t join series s on s.id = t.series_id where t.round = 1 \gset
+create temp table mm76_pick (who text, sid bigint, club bigint);
+do $$
+declare pw text; t record; w bigint;
+begin
+  foreach pw in array array['hana', 'fern'] loop
+    for t in select tr.series_id, tr.round, tr.pos, s.high_club, s.low_club from _bracket_tree('mm-76', 1) tr join series s on s.id = tr.series_id order by tr.round, tr.pos loop
+      if t.round = 1 then
+        w := case when pw = 'hana' and _is_stand_in(t.low_club) then t.low_club else t.high_club end;
+      else
+        -- the winner picked in the first of the two series below
+        w := (select p.club from mm76_pick p join _bracket_tree('mm-76', 1) b on b.series_id = p.sid
+              where p.who = pw and b.next_id = t.series_id order by b.pos limit 1);
+      end if;
+      insert into mm76_pick values (pw, t.series_id, w);
+    end loop;
+  end loop;
+end $$;
+select jsonb_build_object('winners', jsonb_object_agg(sid::text, club)) as hana_pick from mm76_pick where who = 'hana' \gset
+select jsonb_build_object('winners', jsonb_object_agg(sid::text, club)) as fern_pick from mm76_pick where who = 'fern' \gset
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pool_game_pick(:mm76b, 'bracket', :'hana_pick'::jsonb);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
+select pool_game_pick(:mm76b, 'bracket', :'fern_pick'::jsonb);
+reset role;
+select pg_temp.expect('Hana''s bracket names twelve stand-ins in the first round, and one goes all the way to the Final Four',
+  (select count(*) = 12 from pool_picks pk, jsonb_each(pk.pick->'winners') e join series s on s.id = e.key::bigint
+   where pk.game_id = :mm76b and pk.team_id = :hana and s.round = 1 and _is_stand_in((e.value #>> '{}')::bigint))
+  and (select count(*) > 12 from pool_picks pk, jsonb_each(pk.pick->'winners') e where pk.game_id = :mm76b and pk.team_id = :hana
+       and _is_stand_in((e.value #>> '{}')::bigint)));
+select pick as hana_before from pool_picks where game_id = :mm76b and team_id = :hana and thing = 'bracket' \gset
+select pick as fern_before from pool_picks where game_id = :mm76b and team_id = :fern and thing = 'bracket' \gset
+-- the Opening Round is played: the feed lists each winner in its place, and every pick of a stand-in follows
+select sport_ingest('mm-76', :'mm76_1'::jsonb);
+select pg_temp.expect('after the Opening Round no slot holds a stand-in, and no pick names one',
+  not exists (select 1 from series s where s.competition = 'mm-76' and (_is_stand_in(s.high_club) or _is_stand_in(s.low_club)))
+  and not exists (select 1 from pool_picks pk, jsonb_each(pk.pick->'winners') e where pk.game_id = :mm76b and _is_stand_in((e.value #>> '{}')::bigint)));
+select pg_temp.expect('every pick of a stand-in now names the team that took a first-round place, the rest of each bracket unchanged',
+  (select bool_and(case when b.value #>> '{}' in (select id::text from clubs where ext_id like 'standin:%')
+                        then (a.value #>> '{}')::bigint in (select low_club from series where competition = 'mm-76' and round = 1)
+                        else a.value = b.value end)
+   from pool_picks pk, jsonb_each(pk.pick->'winners') a join jsonb_each(:'hana_before'::jsonb->'winners') b on b.key = a.key
+   where pk.game_id = :mm76b and pk.team_id = :hana)
+  and (select pick = :'fern_before'::jsonb from pool_picks where game_id = :mm76b and team_id = :fern and thing = 'bracket'));
+select pg_temp.expect('the same stand-in maps to the same winner in every round of Hana''s bracket',
+  (select bool_and(n = 1) from (select (b.value #>> '{}') st, count(distinct a.value #>> '{}') n
+     from pool_picks pk, jsonb_each(pk.pick->'winners') a join jsonb_each(:'hana_before'::jsonb->'winners') b on b.key = a.key
+     where pk.game_id = :mm76b and pk.team_id = :hana and b.value #>> '{}' in (select id::text from clubs where ext_id like 'standin:%')
+     group by 1) x));
+-- the same listing again changes nothing; then the whole tournament
+select sport_ingest('mm-76', :'mm76_1'::jsonb);
+select sport_ingest('mm-76', :'mm76_2'::jsonb);
+select pg_temp.expect('the whole tournament: 63 games in 63 slots, every slot final with a winner',
+  (select count(*) = 63 and bool_and(state = 'final' and winner is not null) from series where competition = 'mm-76')
+  and (select count(*) = 63 from fixtures where competition = 'mm-76'));
+select pg_temp.expect('the table scores each bracket from the real winners, Hana''s Opening Round picks included',
+  (select bool_and(bt.points = (select coalesce(sum((g.rules->'points'->>s.round::text)::int), 0)
+                                from pool_games g, pool_picks pk, jsonb_each(pk.pick->'winners') e join series s on s.id = e.key::bigint
+                                where g.id = :mm76b and pk.game_id = g.id and pk.team_id = bt.team_id and pk.thing = 'bracket' and s.winner = (e.value #>> '{}')::bigint))
+   from _bracket_table(:mm76b) bt where bt.team_id in (:hana, :fern))
+  and (select right_calls > 0 from _bracket_table(:mm76b) where team_id = :hana)
+  -- the East's 12 came out of the Opening Round and beat the 5: only Hana had them
+  and (select (pk.pick->'winners'->>s.id::text)::bigint = s.winner from pool_picks pk, series s
+       where pk.game_id = :mm76b and pk.team_id = :hana and s.competition = 'mm-76' and s.ext_id = '2027:R1:East:2')
+  and (select (pk.pick->'winners'->>s.id::text)::bigint <> s.winner from pool_picks pk, series s
+       where pk.game_id = :mm76b and pk.team_id = :fern and s.competition = 'mm-76' and s.ext_id = '2027:R1:East:2'));
+update pool_games set status = 'done' where id = :mm76b;
+update competitions set active = false where id = 'mm-76';
+drop table mm76_pick;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'march madness 76', true;
+
 -- ───────────── the NBA playoffs (migration 220) ─────────────
 -- The field drawn (the 2026 first round as ESPN had it, through nbaPlayoffPayload): fifteen best-of-7 series in bracket
 -- order, the first round's clubs set, the rest to be decided; a month before the first tip-off the event offers Pick the
@@ -8510,3 +8618,86 @@ select set_config('app.league_id', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 \i supabase/migrations/20261005000371_account_delete.sql
 select 'account deletion', true;
+
+-- ───────────── where a pool came from, for a signed-in host (migration 373) ─────────────
+reset role;
+select set_config('app.league_id', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f7', 'host.one@mailbox.test'),
+  ('00000000-0000-0000-0000-0000000000f8', 'host.two@mailbox.test') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f7', false);
+set role authenticated;
+select (pool_start('Host Program Pool', '#f7c548')->>'id')::int as hp \gset
+select pg_temp.expect('the host''s own pool keeps the link that started it and the first touch',
+  pool_start_source(:hp, jsonb_build_object(
+    'link', jsonb_build_object('src', 'Hosts', 'source', 'x', 'medium', 'social', 'campaign', 'SP_HOSTS_WINTER', 'landing', '/host.html?utm_source=x#top', 'at', now()::text),
+    'first_touch', jsonb_build_object('referrer', 'https://user:pw@News.Example.org:8443/story?id=1', 'landing', '/fans/EDM?x=1', 'at', (now() - interval '20 days')::text))));
+select pg_temp.expect('written once', not pool_start_source(:hp, '{"link": {"source": "other"}}'::jsonb));
+select pg_temp.raises('nobody can read where pools came from', 'select * from private.pool_sources', 'permission denied');
+select pg_temp.raises('not a platform admin', 'select platform_pool_sources(30)', 'Platform admins only');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f8', false);
+select pg_temp.expect('someone else''s pool records nothing', not pool_start_source(:hp, '{}'::jsonb));
+select (pool_start('Second Host Pool', '#38bdf8')->>'id')::int as hp2 \gset
+reset role;
+-- a pool from the new-account door is already recorded there (migration 241); an hour-old pool is too late
+insert into private.pool_signups (ip_hash, user_id, league_id, utm_source) values ('iphash-373', '00000000-0000-0000-0000-0000000000f8', :hp2, 'newsletter');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f8', false);
+set role authenticated;
+select pg_temp.expect('a pool the new-account door recorded is not recorded twice', not pool_start_source(:hp2, '{"link": {"source": "x"}}'::jsonb));
+reset role;
+delete from private.pool_signups where league_id = :hp2;
+update leagues set created_at = now() - interval '2 hours' where id = :hp2;
+set role authenticated;
+select pg_temp.expect('an hour after the start is too late', not pool_start_source(:hp2, '{"link": {"source": "x"}}'::jsonb));
+reset role;
+update leagues set created_at = now() where id = :hp2;
+set role authenticated;
+-- no link and our own site as the referrer: (direct), a future time dropped
+select pg_temp.expect('a start with no link', pool_start_source(:hp2, jsonb_build_object('link', 'nope',
+  'first_touch', jsonb_build_object('referrer', 'https://www.superpoolsai.com/host.html', 'at', (now() + interval '1 day')::text))));
+reset role;
+set role anon;
+select pg_temp.raises('the public key records nothing', format('select pool_start_source(%s, ''{}''::jsonb)', :hp), 'permission denied');
+reset role;
+select pg_temp.expect('the row: tags lowercased, the referrer its host, the landing a path, no person',
+  (select src = 'hosts' and link_source = 'x' and link_campaign = 'sp_hosts_winter' and link_landing = '/host.html' and link_at is not null
+     and first_touch_source = 'news.example.org' and first_touch_medium = '(referral)' and first_touch_referrer = 'news.example.org'
+     and first_touch_landing = '/fans/EDM' and first_touch_at < now() - interval '19 days'
+   from private.pool_sources where league_id = :hp)
+  and (select first_touch_source = '(direct)' and first_touch_medium = '(none)' and first_touch_referrer is null and first_touch_at is null and link_source is null
+       from private.pool_sources where league_id = :hp2)
+  and not exists (select 1 from information_schema.columns where table_schema = 'private' and table_name = 'pool_sources' and column_name in ('user_id', 'email')));
+-- the Platform page
+insert into ops.platform_admins (user_id) values ('00000000-0000-0000-0000-0000000000f7') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f7', false);
+set role authenticated;
+select pg_temp.expect('the Platform page counts the pool under the link that started it',
+  exists (select 1 from jsonb_array_elements(platform_pool_sources(30)) e
+          where e->>'door' = 'signed_in' and e->>'src' = 'hosts' and e->>'source' = 'x' and e->>'campaign' = 'sp_hosts_winter' and (e->>'pools')::int >= 1));
+reset role;
+delete from ops.platform_admins where user_id = '00000000-0000-0000-0000-0000000000f7';
+-- Mission Control (convention v1): by source and campaign, test accounts left out, passcode-gated
+insert into mission_control.counts_passcode (sha256_hex) values (encode(extensions.digest('flow-test-mc-passcode', 'sha256'), 'hex')) on conflict do nothing;
+insert into waitlist (email, name, utm_source, utm_campaign) values ('fan.373@mailbox.test', 'Fan', 'Newsletter', 'np_x_sp_launch') on conflict do nothing;
+set role anon;
+select pg_temp.raises('a wrong passcode is forbidden',
+  $$select * from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'nope')$$, 'forbidden');
+select pg_temp.expect('Mission Control counts the host''s pool and the waitlist sign-up by source and campaign',
+  exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'source' and key = 'x' and last_7d >= 1)
+  and exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'campaign' and key = 'sp_hosts_winter' and last_7d >= 1 and last_30d >= last_7d)
+  and exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'campaign' and key = 'np_x_sp_launch')
+  and not exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension not in ('source', 'campaign') or key is null));
+reset role;
+update accounts set is_test = true where user_id = '00000000-0000-0000-0000-0000000000f7';
+select pg_temp.expect('a test account''s pool is left out',
+  not exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+              where dimension = 'campaign' and key = 'sp_hosts_winter'));
+delete from waitlist where email = 'fan.373@mailbox.test';
+select set_config('app.league_id', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+\i supabase/migrations/20261005000373_pool_start_source.sql
+select 'pool start source', true;

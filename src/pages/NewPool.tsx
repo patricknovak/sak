@@ -12,9 +12,9 @@ import { Spinner, Toggle } from '../components/ui';
 import { themed } from '../components/LeagueIdentity';
 import { ProductMark } from '../components/Brand';
 import { type Pack, packName, packPlaceholder, packWhen } from '../lib/packs';
-import { KIND_ORDER, KIND_WHEN, KINDS, ATS_LINE, MISSED_LINE, PICKEM_PRESETS, PRESETS, SQUARES_DEFAULT, atsFits, eventGrids, finalSoon, gridFor, gridLabel, gridRules, presetExample, sheetLabel, type GameKind, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
+import { KIND_ORDER, KIND_WHEN, KINDS, ATS_LINE, MISSED_LINE, PICKEM_PRESETS, PRESETS, SQUARES_DEFAULT, atsFits, eventGrids, finalSoon, gridFor, gridLabel, gridRules, paysFor, presetExample, sheetLabel, type GameKind, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
-import { attributionFields, noteCtaArrival, trackPoolCreated, trackSignUp } from '../lib/analytics';
+import { attributionFields, noteCtaArrival, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { FantasyStart } from '../components/FantasyStart';
 import { PRODUCT } from '../lib/brand';
 import { humanField } from '../lib/turnstile';
@@ -310,8 +310,13 @@ export default function NewPool() {
   const everySheet = everySheetSet ?? !event?.word;
   const sheetGame = event ? (event.sheets ?? []).find((g) => g.id === sheetOn) ?? event.sheets?.[0] ?? null : null;
   const offered: GameKind[] = event ? [...event.kinds.filter((k) => k in KINDS), ...(gridSeries ? ['squares' as const] : [])] : [];
+  // when the grid pays: the host's choice where the sport has it, else the sport's first. The grid's settings only fix it
+  // once they are on screen, and a link that names the kind (#/new?comp=nfl-post-2026&kind=squares, the Super Bowl
+  // squares page) lands on the name with them folded away, so a football grid went out as baseball's 'innings' and the
+  // pool opened without it (1 December 2026)
+  const gridPays = paysFor(event?.sport).some((p) => p.key === grid.pays) ? grid.pays : paysFor(event?.sport)[0].key;
   const gamesPayload = games.filter((k) => (k !== 'squares' || gridSeries) && (k !== 'props' || sheetGame)).map((k) => ({ kind: k, competition: event!.competition,
-    rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(ats && atsFits(event?.sport) ? { ats: true } : {}), ...(missFav ? { missed: 'favourite' } : {}), ...(dropN ? { drop: dropN } : {}) } : k === 'players' ? box : k === 'squares' ? { ...grid, ...gridRules(gridSeries!) }
+    rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(ats && atsFits(event?.sport) ? { ats: true } : {}), ...(missFav ? { missed: 'favourite' } : {}), ...(dropN ? { drop: dropN } : {}) } : k === 'players' ? box : k === 'squares' ? { ...grid, pays: gridPays, ...gridRules(gridSeries!) }
       : k === 'survivor' ? (lives > 1 ? { lives } : {})
       : k === 'props' ? { fixture: sheetGame!.id, ...(everySheet ? { auto: true } : {}) }
       // a bracket on best-of-7s takes a point for calling the games too (migration 228)
@@ -386,6 +391,8 @@ export default function NewPool() {
   // the start as a signed-in member: the pool goes on the account beside the others
   const startAsMember = async () => {
     const r = await rpc<{ id: number; slug: string }>('pool_start', { p_name: pool.trim(), p_color: color, p_pack: openPack });
+    // where the pool came from (migration 373); never holds up the start
+    await rpc('pool_start_source', { p_league: r.id, p_attr: startSourceAttr() }).catch(() => undefined);
     // Queue only; openPool reloads and initAnalytics sends pool_created on the stable page.
     // Question pools omit sport (DB default nhl must not mislabel analytics).
     await trackPoolCreated({ id: r.id, pack: openPack, sport: mode === 'questions' ? null : event?.sport ?? null, kind: mode });

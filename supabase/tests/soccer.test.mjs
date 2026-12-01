@@ -60,6 +60,82 @@ assert.deepEqual(sb.fixtures[0].periods, [{ n: 1, home: 7, away: 3 }, { n: 2, ho
 assert.equal(sb.fixtures[0].state, 'final');
 console.log('ok: the NFL playoffs carry their quarters');
 
+// a whole NFL postseason (1 December 2026): 14 teams, 13 games in four rounds. Every slot ESPN lists is filed once the
+// field is set, empty until its teams are named, so the divisional bracket has its rounds down to the Super Bowl
+const TBD = (homeAway) => ({ homeAway, team: { id: '-1', abbreviation: 'TBD', displayName: 'TBD' } });
+const nflTeam = (homeAway, id, score, q) => ({ homeAway, ...(score == null ? {} : { score: String(score) }), team: { id: String(id), abbreviation: `T${id}`, displayName: `Team ${id}` },
+  ...(q ? { linescores: q.map((value) => ({ value })) } : {}) });
+const pre = { type: { state: 'pre', name: 'STATUS_SCHEDULED', completed: false } };
+const fin = { type: { state: 'post', name: 'STATUS_FINAL', completed: true } };
+const nflEv = (id, date, headline, home, away, status = pre, timeValid = true) => ({ id: String(id), date, status,
+  competitions: [{ timeValid, notes: headline ? [{ headline }] : [], competitors: [home, away] }] });
+const ROUNDS = [{ label: 'Wild Card' }, { label: 'Divisional Round' }, { label: 'Conference Championship' }, { label: 'Super Bowl' }];
+// ESPN lists the NFC's games first on some days; the payload puts each round's AFC games first all the same
+const wcPage = { events: [
+  nflEv(11, '2027-01-16T21:30Z', 'NFC Wild Card Playoffs', nflTeam('home', 22), nflTeam('away', 27)),
+  nflEv(12, '2027-01-17T01:15Z', 'AFC Wild Card Playoffs', nflTeam('home', 2), nflTeam('away', 7)),
+  nflEv(13, '2027-01-17T18:00Z', 'AFC Wild Card Playoffs', nflTeam('home', 3), nflTeam('away', 6)),
+  nflEv(14, '2027-01-17T21:30Z', 'NFC Wild Card Playoffs', nflTeam('home', 23), nflTeam('away', 26)),
+  nflEv(15, '2027-01-18T01:15Z', 'NFC Wild Card Playoffs', nflTeam('home', 24), nflTeam('away', 25)),
+  nflEv(16, '2027-01-19T01:15Z', 'AFC Wild Card Playoffs', nflTeam('home', 4), nflTeam('away', 5))] };
+const divPage = (named) => ({ events: [
+  nflEv(21, '2027-01-23T21:30Z', 'AFC Divisional Playoffs', named ? nflTeam('home', 1) : TBD('home'), TBD('away'), pre, false),
+  nflEv(22, '2027-01-24T01:15Z', 'AFC Divisional Playoffs', TBD('home'), TBD('away'), pre, false),
+  nflEv(23, '2027-01-24T18:00Z', 'NFC Divisional Playoffs', named ? nflTeam('home', 21) : TBD('home'), TBD('away'), pre, false),
+  nflEv(24, '2027-01-24T21:30Z', 'NFC Divisional Playoffs', TBD('home'), TBD('away'), pre, false)] });
+const ccPage = { events: [
+  // the NFC's game first in the day, the AFC's later: the order in the bracket still puts the AFC first
+  nflEv(31, '2027-01-31T20:00Z', 'NFC Championship', TBD('home'), TBD('away'), pre, false),
+  nflEv(32, '2027-01-31T23:30Z', 'AFC Championship', TBD('home'), TBD('away'), pre, false)] };
+// the Super Bowl's slot names its sides as the conferences; the Pro Bowl, if ESPN files it on the same page, is no slot
+const sbSlot = (home, away, status = pre) => nflEv(41, '2027-02-14T23:30Z', 'Super Bowl LXI', home, away, status, status === pre ? false : true);
+const proBowl = { ...nflEv(40, '2027-02-07T20:00Z', 'Pro Bowl Games', { homeAway: 'home', team: { id: '31', abbreviation: 'AFC' } }, { homeAway: 'away', team: { id: '32', abbreviation: 'NFC' } }), name: 'AFC vs NFC Pro Bowl' };
+const sbPlaceholder = { events: [sbSlot({ homeAway: 'home', team: { id: '-2', abbreviation: 'AFC', displayName: 'AFC Champion' } }, { homeAway: 'away', team: { id: '-3', abbreviation: 'NFC', displayName: 'NFC Champion' } }), proBowl] };
+
+// before the field is set nothing is filed: every slot is still empty
+const before = espnPlayoffPayload(ROUNDS, [{ events: wcPage.events.map((e) => nflEv(e.id, e.date, e.competitions[0].notes[0].headline, TBD('home'), TBD('away'))) }, divPage(false), ccPage, sbPlaceholder]);
+assert.deepEqual([before.series.length, before.fixtures.length, before.clubs.length], [0, 0, 0], 'no field, no series');
+
+// the field set: the six wild card games with their teams, the seven later slots empty
+const set = espnPlayoffPayload(ROUNDS, [wcPage, divPage(false), ccPage, sbPlaceholder]);
+assert.equal(set.series.length, 13, 'all 13 games are series');
+assert.deepEqual([1, 2, 3, 4].map((r) => set.series.filter((x) => x.round === r).length), [6, 4, 2, 1], 'the rounds halve from the divisional to the Super Bowl');
+assert.ok(set.series.every((x) => x.best_of === 1 && x.ext_id.startsWith('P')), 'single games, keyed apart from the season copy');
+assert.equal(set.fixtures.length, 6, 'only a game with both teams named is a game');
+assert.equal(set.clubs.length, 12, 'the twelve teams playing on wild card weekend');
+assert.ok(!set.clubs.some((c) => ['TBD', 'AFC', 'NFC'].includes(c.short)), 'a placeholder side is never a club');
+// each round in bracket order: the AFC's games first (by kickoff), then the NFC's, numbered from 1
+const order = (r) => set.series.filter((x) => x.round === r).sort((a, b) => a.sort - b.sort).map((x) => x.short);
+assert.deepEqual(order(1), ['AFC WC', 'AFC WC', 'AFC WC', 'NFC WC', 'NFC WC', 'NFC WC']);
+assert.deepEqual(set.series.filter((x) => x.round === 1).sort((a, b) => a.sort - b.sort).map((x) => x.ext_id), ['P12', 'P13', 'P16', 'P11', 'P14', 'P15']);
+assert.deepEqual(order(2), ['AFC DIV', 'AFC DIV', 'NFC DIV', 'NFC DIV']);
+assert.deepEqual(order(3), ['AFC CC', 'NFC CC'], 'the AFC Championship is first even when the NFC plays first');
+assert.deepEqual(order(4), ['SB'], 'the Super Bowl slot, and no Pro Bowl');
+// the tree the bracket reads (_bracket_tree): within a round by sort, a pair's winner goes to position pos/2 of the next
+const tree = (r) => set.series.filter((x) => x.round === r).sort((a, b) => a.sort - b.sort);
+for (const r of [2]) tree(r).forEach((x, pos) => {
+  const next = tree(r + 1)[Math.floor(pos / 2)];
+  assert.equal(x.short.slice(0, 3) === 'AFC' ? 'AFC' : 'NFC', next.short.slice(0, 3) === 'AFC' ? 'AFC' : 'NFC', `${x.short} feeds its own conference`);
+});
+assert.ok(set.series.filter((x) => x.round > 1).every((x) => x.high === null && x.low === null && x.tbd === true), 'later slots: no clubs yet, time to be set');
+assert.ok(set.series.filter((x) => x.round === 1).every((x) => x.tbd === false && x.high && x.low), 'wild card games are set');
+assert.equal(set.series.find((x) => x.ext_id === 'P41').starts_at, '2027-02-14T23:30:00.000Z', 'an empty slot keeps its date, so the lock and the start page read it');
+assert.ok(set.fixtures.every((f) => f.state === 'scheduled' && f.home_score === null && f.periods.length === 0));
+
+// the top seeds named after their bye: the slot keeps the side it knows
+const half = espnPlayoffPayload(ROUNDS, [wcPage, divPage(true), ccPage, sbPlaceholder]);
+assert.deepEqual(half.series.filter((x) => x.round === 2).map((x) => [x.high, x.low]), [['1', null], [null, null], ['21', null], [null, null]]);
+assert.equal(half.fixtures.length, 6, 'no game until both sides are named');
+
+// the Super Bowl to overtime: five periods, the final the score after overtime
+const sb2 = espnPlayoffPayload(ROUNDS, [wcPage, divPage(false), ccPage, { events: [sbSlot(nflTeam('home', 2, 30, [7, 3, 7, 7, 6]), nflTeam('away', 22, 24, [0, 10, 7, 7, 0]), fin), proBowl] }]);
+const sbx = sb2.fixtures.find((f) => f.ext_id === 'P41');
+assert.equal(sb2.series.filter((x) => x.round === 4).length, 1);
+assert.deepEqual([sbx.state, sbx.home_score, sbx.away_score, sbx.periods.length], ['final', 30, 24, 5]);
+assert.deepEqual(sbx.periods.map((p) => [p.home, p.away]), [[7, 0], [3, 10], [7, 7], [7, 7], [6, 0]]);
+assert.equal(sb2.series.find((x) => x.ext_id === 'P41').high, '2', "the home side is the series high, the grid's top");
+console.log('ok: a whole NFL postseason files all 13 slots in bracket order, the empty ones too');
+
 // March Madness (migration 201): 63 slots from the start, each game in the slot its seeds lead to, the regions in Final
 // Four order as the competition names them, the First Four left out
 const team = (homeAway, id, abbr, seed, score) => ({ homeAway, score: String(score), curatedRank: { current: seed }, team: { id, abbreviation: abbr, displayName: abbr } });

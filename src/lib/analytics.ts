@@ -69,6 +69,8 @@ export type FirstTouch = {
   utm_content: string | null;
   utm_term: string | null;
   referrer: string | null;
+  landing?: string | null;
+  at?: string | null;
 };
 
 declare global {
@@ -211,8 +213,65 @@ export function captureFirstTouch(): FirstTouch {
     utm_term: get('utm_term'),
     referrer: (typeof document !== 'undefined' && document.referrer ? document.referrer.slice(0, 500) : null),
   };
+  // when and where (path only) the first visit landed: attribution convention v1's first_touch_landing / _at
+  touch.landing = landingPath();
+  touch.at = new Date().toISOString();
   storeSet(TOUCH_KEY, JSON.stringify(touch));
   return touch;
+}
+
+// The page a visit landed on, path only (no query, no fragment's query): "/new" or "/p/foo" or "/".
+function landingPath(): string | null {
+  if (typeof location === 'undefined') return null;
+  const h = location.hash || '';
+  if (h.startsWith('#/')) return h.slice(1).split('?')[0].slice(0, 300) || '/';
+  return (location.pathname || '/').slice(0, 300);
+}
+
+// The last tagged visit (a utm_* or a src= on the link), kept seven days: the link that brought a signed-in host back
+// to start a pool. Only a link that carries a tag replaces it, so the hops inside the app never wipe it.
+const LAST_TOUCH_KEY = 'sp_last_touch';
+const LAST_TOUCH_DAYS = 7;
+export type LastTouch = {
+  src: string | null; source: string | null; medium: string | null; campaign: string | null; content: string | null;
+  landing: string | null; at: string;
+};
+
+export function captureLastTouch(): LastTouch | null {
+  if (typeof location === 'undefined') return readLastTouch();
+  const q = new URLSearchParams(location.search || '');
+  const hashQ = location.hash.includes('?') ? new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)) : null;
+  const get = (k: string, max = 160) => (q.get(k) || hashQ?.get(k) || '').trim().slice(0, max) || null;
+  const touch: LastTouch = {
+    src: get('src', 80), source: get('utm_source'), medium: get('utm_medium'), campaign: get('utm_campaign'),
+    content: get('utm_content'), landing: landingPath(), at: new Date().toISOString(),
+  };
+  if (!touch.src && !touch.source && !touch.medium && !touch.campaign) return readLastTouch();
+  storeSet(LAST_TOUCH_KEY, JSON.stringify(touch));
+  return touch;
+}
+
+export function readLastTouch(): LastTouch | null {
+  const raw = storeGet(LAST_TOUCH_KEY);
+  if (!raw) return null;
+  try {
+    const t = JSON.parse(raw) as LastTouch;
+    const age = Date.now() - Date.parse(t.at);
+    return Number.isFinite(age) && age >= 0 && age < LAST_TOUCH_DAYS * 864e5 ? t : null;
+  } catch { return null; }
+}
+
+// What pool_start_source (migration 373) keeps for a pool started by a signed-in account: the link that started it
+// and the browser's first visit. No PII: the referrer is cut to its host by the database, the landing is a path.
+export function startSourceAttr(): { link: Partial<LastTouch> | null; first_touch: Record<string, string> } {
+  const ft = readFirstTouch() ?? captureFirstTouch();
+  const first: Record<string, string> = {};
+  const map: [keyof FirstTouch, string][] = [['utm_source', 'source'], ['utm_medium', 'medium'], ['utm_campaign', 'campaign'],
+    ['utm_content', 'content'], ['referrer', 'referrer'], ['landing', 'landing'], ['at', 'at']];
+  for (const [k, out] of map) { const v = ft[k]; if (v) first[out] = v; }
+  // the src of this visit counts even when it came without a stored tag (an in-app link like #/new?src=join_cta)
+  const link = captureLastTouch() ?? (readSrcParam() ? { src: readSrcParam(), at: new Date().toISOString() } : null);
+  return { link, first_touch: first };
 }
 
 export function readFirstTouch(): FirstTouch | null {
@@ -313,6 +372,7 @@ export function initAnalytics() {
   // Before needsConsentChoice / ConsentBanner: fill empty keys from the shared cookie.
   hydrateConsentFromCookie();
   captureFirstTouch();
+  captureLastTouch();
   if (typeof window !== 'undefined' && analyticsTestOverride()) {
     // e2e only (window.__spAnalyticsTest): stubbed reload flushes pending pool_created.
     window.__spFlushPoolCreated = () => {
