@@ -149,29 +149,50 @@ export function espnOdds(c: Any): NeutralOdds | null {
 // a playoff played in single games (the NFL's), as best-of-1 series for sport_ingest: rounds in order (the Pro Bowl
 // left out by the caller), each round's AFC games before its NFC games so the two conference finals meet in the last;
 // a game keeps ESPN's id with a 'P' so the season's competition keeps its own copy for pick'em. All-star sides
-// ('AFC', 'NFC') and teams not yet named are skipped.
+// ('AFC', 'NFC') and teams not yet named are never clubs.
+//
+// Every slot ESPN lists is a series from the start, its clubs empty until ESPN names them (1 December 2026). The bracket
+// (migrations 185 and 187) can start from a round only when every round after it is there down to the Super Bowl, and
+// the other postseason feeds (MLB, the NHL, the NBA, March Madness) file their empty slots the same way; leaving the
+// NFL's out meant the divisional bracket could never open, since its later rounds only appeared once their teams were
+// named. A slot gets its game once both clubs are named; a side named early (the top seed after its bye) is kept. Before
+// the field is set (no game on any page has both teams) nothing is filed, so the event stays off the start page.
 export const PLAYOFF_STATE: Record<string, string> = { FT: 'final', AET: 'final', PEN: 'final', AWD: 'final', NS: 'scheduled', PST: 'postponed', CANC: 'cancelled', ABD: 'cancelled' };
 export function espnPlayoffPayload(rounds: { label?: string }[], pages: Any[]) {
   const clubs = new Map<string, NeutralClub>();
   const series: Any[] = [], fixtures: Any[] = [];
-  const named = (e: Any) => {
-    const cs = e.competitions?.[0]?.competitors ?? [];
-    return cs.length === 2 && !cs.some((x: Any) => !x.team?.id || Number(x.team.id) <= 0 || ['TBD', 'AFC', 'NFC'].includes(String(x.team.abbreviation)));
-  };
+  const named = (x: Any) => !!x?.team?.id && Number(x.team.id) > 0 && !['TBD', 'AFC', 'NFC'].includes(String(x.team.abbreviation));
   const head = (e: Any) => String(e.competitions?.[0]?.notes?.[0]?.headline ?? '');
   const conf = (e: Any) => (/^NFC/i.test(head(e)) ? 'NFC' : /^AFC/i.test(head(e)) ? 'AFC' : '');
+  const codeOf = (label: string, i: number) => (/wild/i.test(label) ? 'WC' : /divisional/i.test(label) ? 'DIV' : /super/i.test(label) ? 'SB' : /conf|champ/i.test(label) ? 'CC' : `R${i + 1}`);
+  // a playoff slot: two sides, named or not, and never the Pro Bowl (its sides are the AFC and the NFC, which only the
+  // Super Bowl's slot may show before its teams are known)
+  const slot = (e: Any, code: string) => {
+    const cs = e.competitions?.[0]?.competitors ?? [];
+    if (cs.length !== 2 || /pro bowl/i.test(`${head(e)} ${e.name ?? ''} ${e.shortName ?? ''}`)) return false;
+    return code === 'SB' || !cs.some((x: Any) => ['AFC', 'NFC'].includes(String(x.team?.abbreviation)));
+  };
+  const set = pages.some((page, i) => (page?.events ?? []).some((e: Any) =>
+    slot(e, codeOf(String(rounds[i]?.label ?? ''), i)) && (e.competitions[0].competitors as Any[]).every(named)));
+  if (!set) return { clubs: [], series, fixtures };
   pages.forEach((page, i) => {
     const label = String(rounds[i]?.label ?? `Round ${i + 1}`);
-    const code = /wild/i.test(label) ? 'WC' : /divisional/i.test(label) ? 'DIV' : /super/i.test(label) ? 'SB' : /conf|champ/i.test(label) ? 'CC' : `R${i + 1}`;
-    const evs = (page?.events ?? []).filter(named).sort((a: Any, b: Any) => (conf(a) === 'NFC' ? 1 : 0) - (conf(b) === 'NFC' ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
+    const code = codeOf(label, i);
+    const evs = (page?.events ?? []).filter((e: Any) => slot(e, code)).sort((a: Any, b: Any) => (conf(a) === 'NFC' ? 1 : 0) - (conf(b) === 'NFC' ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
     evs.forEach((e: Any, k: number) => {
-      const fx = espnFixture(e, null, { week: null, label: null, clock: false });
-      clubs.set(fx.home, fx.home_club); clubs.set(fx.away, fx.away_club);
+      const c = e.competitions?.[0] ?? {};
+      const side = (s: string) => (c.competitors ?? []).find((x: Any) => x.homeAway === s) ?? {};
+      const home = side('home'), away = side('away');
+      for (const x of [home, away]) if (named(x)) clubs.set(String(x.team.id), espnClub(x.team));
+      const both = named(home) && named(away);
+      const fx = both ? espnFixture(e, null, { week: null, label: null, clock: false }) : null;
       series.push({ ext_id: `P${e.id}`, round: i + 1, label: head(e).replace(/\s*Playoffs$/i, '') || label, short: conf(e) ? `${conf(e)} ${code}` : code,
-        best_of: 1, high: fx.home, low: fx.away, starts_at: fx.kickoff, tbd: false, sort: k + 1 });
+        best_of: 1, high: named(home) ? String(home.team.id) : null, low: named(away) ? String(away.team.id) : null,
+        starts_at: fx ? fx.kickoff : e.date ? new Date(e.date).toISOString() : null,
+        tbd: c.timeValid === false, sort: k + 1 });
+      if (!fx) return;
       // the score by quarter (overtime a fifth), for squares that pay by the quarter
-      const lines = (side: string) => (e.competitions?.[0]?.competitors ?? []).find((x: Any) => x.homeAway === side)?.linescores ?? [];
-      const h = lines('home'), a = lines('away');
+      const h = home.linescores ?? [], a = away.linescores ?? [];
       const periods = h.map((x: Any, j: number) => ({ n: j + 1, home: Number(x?.value ?? x?.displayValue ?? 0), away: a[j] != null ? Number(a[j]?.value ?? a[j]?.displayValue ?? 0) : null }));
       fixtures.push({ ext_id: `P${e.id}`, series: `P${e.id}`, game_no: 1, kickoff: fx.kickoff, state: PLAYOFF_STATE[fx.status] ?? 'live', status: fx.status,
         home: fx.home, away: fx.away, home_score: fx.home_score, away_score: fx.away_score, venue: fx.venue, periods });
