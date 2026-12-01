@@ -74,6 +74,13 @@ CARDS = [
       <div class="b"><span class="n"><small>BOX</small>2</span><span class="p">Kaprizov<small>MIN · 2nd period · 2G 3A</small></span><span class="v">5</span></div>
       <div class="b"><span class="n"><small>BOX</small>4</span><span class="p">Makar<small>COL · leads 3-1 · 1G 4A</small></span><span class="v">5</span></div>
       <div class="b"><span class="n"><small>BOX</small>5</span><span class="p">Hellebuyck<small>WPG · tied 2-2 · 2 wins</small></span><span class="v">4</span></div>'''),
+    dict(name='host', eye='For whoever runs the pool · free', h1='Run the pool. <em>Skip the spreadsheet.</em>',
+         sub='One pool all winter: the NFL playoffs, the Super Bowl grid, March Madness and the Cup. It scores itself.',
+         panel='''<div class="ph">The Office Pool <small>14 members</small></div>
+      <div class="r"><i><span>NFL pick&rsquo;em</span><span>Done</span></i><span class="t y">Weeks 14 to 18</span></div>
+      <div class="r"><i><span>Playoff bracket</span><span>Live</span></i><span class="t y">13 games</span></div>
+      <div class="r"><i><span>Super Bowl squares</span><span>14 Feb</span></i><span class="t">10 by 10</span></div>
+      <div class="r fin"><i><span>March Madness</span><span>From 14 Mar</span></i><span class="t">Next</span></div>'''),
 ]
 
 for c in CARDS:

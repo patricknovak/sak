@@ -37,6 +37,12 @@ Every page is plain HTML on one design system. Each start button opens the app's
   generated pages by hand. Each page's open-now board keeps to its sport (`#now data-sport`, nhl, nfl, nba or soccer; site.js
   does the filtering and counts the sport's events in `#now-tag`), and shows the sport's always-on season when the app's
   list has nothing for it.
+- `host.html`, the hosts' page (1 December 2026): for the one person in an office, team or group chat who runs the pool,
+  written by the same generator from `scripts/landing/hosts_content.py`. It lists the winter as a calendar (NFL pick'em,
+  the NFL bracket, Super Bowl squares, the March Madness bracket, the Stanley Cup box pool), each row a start link, and
+  every start button carries `src=hosts` for the Platform page's Front door. A recruited host's tracked link adds
+  `utm_*` to this page's address and `site.js` carries them onto the app links. Its card is `og-host.png`, drawn from
+  `og-host.html` like the event cards. Every footer links it under Look around.
 - `nfl-playoff-pools.html`, `super-bowl-squares.html` and `stanley-cup-playoff-pools.html`, the event pages (24 November
   2026), one for each window a group goes looking for a pool: written by the same generator from
   `scripts/landing/events_content.py`, so they share the sport pages' template. Each start button names the event itself
@@ -151,7 +157,7 @@ wager, payout, market, push).
   cached for a week).
 - The share cards, 1200 by 630: `og.png` (the home, the commissioner's, pricing, the sport pages and the change log),
   `og-together.png` (together, traitors and the example pool) and `og-love-is-blind.png`, each drawn from its `og*.html`.
-  The event pages have a card each (`og-nfl-playoffs.png`, `og-super-bowl-squares.png`, `og-cup-playoffs.png`), their HTML written by `python3 scripts/landing/gen_og.py`. The fan page's card is drawn by the app's Worker (`/og/fans/NHL.png`). Re-bake a card after changing its HTML, with the
+  The event pages have a card each (`og-nfl-playoffs.png`, `og-super-bowl-squares.png`, `og-cup-playoffs.png`), as does the hosts' page (`og-host.png`), their HTML written by `python3 scripts/landing/gen_og.py`. The fan page's card is drawn by the app's Worker (`/og/fans/NHL.png`). Re-bake a card after changing its HTML, with the
   pre-installed headless Chromium:
 
 ```

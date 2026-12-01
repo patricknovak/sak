@@ -27,5 +27,9 @@ export const follows = (own: OwnComp[] | null | undefined, id: string) => own ==
 // The host's desk used to keep it behind "A game on another event"; it is the pool's own next thing, so Add a game
 // leads with it and the pool's home tells the host the night it opens (PlayoffsOpen). An event played in series has
 // no word for its rounds ("Week", "Matchweek"), which is how the start page tells a postseason too.
+// College basketball counts as basketball here (1 December 2026): a March Madness pool started weeks ahead from a landing
+// page plays the NBA as it stands (src/lib/comingEvents.ts), so the tournament is that pool's next thing too.
+const FAMILY: Record<string, string> = { ncaab: 'nba' };
+const family = (sport: string) => FAMILY[sport] ?? sport;
 export const playoffOf = (own: OwnComp[] | null | undefined, e: { competition: string; sport: string; word?: string | null }) =>
-  Array.isArray(own) && own.length > 0 && !e.word && !own.some((c) => c.id === e.competition) && own.some((c) => c.sport === e.sport);
+  Array.isArray(own) && own.length > 0 && !e.word && !own.some((c) => c.id === e.competition) && own.some((c) => family(c.sport) === family(e.sport));

@@ -131,4 +131,16 @@ test.describe('NewPool hash query re-selects template', () => {
     await expect(page.getByText(/NFL Playoffs/i).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/opens the night the field is set/i)).toHaveCount(0);
   });
+
+  // The hosts' page links March Madness from December (landing/host.html): until Selection Sunday the start page opens
+  // on the NBA's weeks and says when the bracket opens.
+  test('a March Madness link before Selection Sunday starts on the NBA, with a line saying when', async ({ page }) => {
+    const NBA = { ...NHL, competition: 'nba-2026-27', name: 'NBA 2026-27', sport: 'nba', kinds: ['pickem', 'survivor', 'streak'], word: 'Week', open_label: 'Week 7', final_label: 'Week 25' };
+    await mockNewPoolApis(page);
+    await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json([NHL, NBA])));
+    await page.goto('./#/new?comp=ncaam-2027&kind=bracket&src=hosts');
+    await expect(page.getByText(/The March Madness bracket opens the night the field is set, Selection Sunday, March 14/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByLabel(/Name your pool/i)).toBeVisible();
+    await expect.poll(async () => page.getByLabel(/Name your pool/i).inputValue()).toMatch(/NBA/i);
+  });
 });
