@@ -186,23 +186,48 @@ export function espnPlayoffPayload(rounds: { label?: string }[], pages: Any[]) {
 // `curatedRank.current`. Within a region the first round goes in the bracket's seed order (1-16, 8-9, 5-12, 4-13, 6-11,
 // 3-14, 7-10, 2-15), so a team's seed says which slot it plays in every round to the Elite Eight. The regions go in Final
 // Four order: as the competition names them (`competitions.detail.regions`, set when the field is announced), else as
-// the Final Four games pair them once they're drawn, else alphabetically. The First Four are left out: a first-round
-// slot fills its last team once that game is played.
+// the Final Four games pair them once they're drawn, else alphabetically. The games before the first round are left out
+// (the First Four for a 68-team field; the Opening Round from 2027, when the field grows to 76): a first-round slot fills
+// its last team once that game is played, and until then ESPN lists that side as a placeholder, which is not a team.
+// The round is read from the headline's parts after the event's name, each matched whole: the headline starts "NCAA
+// Men's Basketball Championship", so a test on all of it once filed every Opening Round game as the National
+// Championship. A round it doesn't know is left out, never guessed.
 const SEED_PAIRS = [[1, 16], [8, 9], [5, 12], [4, 13], [6, 11], [3, 14], [7, 10], [2, 15]];
 const TOURNEY_ROUNDS = ['', 'First Round', 'Second Round', 'Sweet 16', 'Elite Eight', 'Final Four', 'National Championship'];
-const tourneyRound = (h: string) => (/first four/i.test(h) ? 0 : /1st round/i.test(h) ? 1 : /2nd round/i.test(h) ? 2 : /sweet 16/i.test(h) ? 3
-  : /elite 8|elite eight/i.test(h) ? 4 : /final four/i.test(h) ? 5 : /championship/i.test(h) ? 6 : -1);
+const roundOfPart = (part: string) => (/first four|opening round|play-?in/i.test(part) ? 0
+  : /^(1st|first) round$/i.test(part) ? 1
+  : /^(2nd|second) round$/i.test(part) ? 2
+  : /^(sweet (16|sixteen)|regional semifinals?)$/i.test(part) ? 3
+  : /^(elite (8|eight)|regional finals?)$/i.test(part) ? 4
+  : /^(final four|national semifinals?)$/i.test(part) ? 5
+  : /^(national championship|championship( game)?|national final)$/i.test(part) ? 6 : -1);
+export const tourneyRound = (h: string) => {
+  // the first part is the event's own name ("NCAA Men's Basketball Championship"), never a round
+  for (const part of String(h).split(/\s+[-\u2013\u2014]\s+/).slice(1)) {
+    const r = roundOfPart(part.trim());
+    if (r >= 0) return r;
+  }
+  return -1;
+};
+// ESPN's stand-in for a team still to be decided: no id, a non-positive id, TBD, or the two possible teams joined by a
+// slash ("Team A/Team B") before an Opening Round game is played
+const tourneyPlaceholder = (x: Any) => !x.team?.id || !(Number(x.team.id) > 0) || /^(tbd|tba)$/i.test(String(x.team.abbreviation ?? ''))
+  || /\//.test(String(x.team.abbreviation ?? '')) || /\//.test(String(x.team.displayName ?? '')) || /^winner\b/i.test(String(x.team.displayName ?? ''));
 const seedSlot = (seed: number) => SEED_PAIRS.findIndex((p) => p.includes(seed));
 export function espnTournamentPayload(season: string, pages: Any[], order?: string[] | null) {
   const seen = new Map<string, Any>();
   for (const page of pages) for (const e of page?.events ?? []) seen.set(String(e.id), e);
-  const games = [...seen.values()].map((e) => {
+  const games: Any[] = [...seen.values()].map((e) => {
     const c = e.competitions?.[0] ?? {};
     const h = String(c.notes?.[0]?.headline ?? '');
     return { e, h, round: tourneyRound(h), region: /- (\w+) Region -/.exec(h)?.[1] ?? null,
-      teams: (c.competitors ?? []).filter((x: Any) => x.team?.id && Number(x.team.id) > 0 && String(x.team.abbreviation ?? '') !== 'TBD')
+      teams: (c.competitors ?? []).filter((x: Any) => !tourneyPlaceholder(x))
         .map((x: Any) => ({ id: String(x.team.id), seed: Number(x.curatedRank?.current) || null })) };
-  }).filter((g) => g.round >= 1).sort((a, b) => String(a.e.date).localeCompare(String(b.e.date)) || String(a.e.id).localeCompare(String(b.e.id)));
+  });
+  // the games before the first round (the Opening Round, the First Four), each with the first-round place it decides
+  const pre = games.filter((g) => g.round === 0);
+  games.splice(0, games.length, ...games.filter((g) => g.round >= 1)
+    .sort((a, b) => String(a.e.date).localeCompare(String(b.e.date)) || String(a.e.id).localeCompare(String(b.e.id))));
   // each team's region and seed, from the rounds that name a region
   const teamRegion = new Map<string, string>(), teamSeed = new Map<string, number>();
   for (const g of games) for (const t of g.teams) { if (g.region) teamRegion.set(t.id, g.region); if (t.seed) teamSeed.set(t.id, t.seed); }
@@ -250,6 +275,38 @@ export function espnTournamentPayload(season: string, pages: Any[], order?: stri
     for (const [id, club] of [[fx.home, fx.home_club], [fx.away, fx.away_club]] as const) if (g.teams.some((t: Any) => t.id === id)) clubs.set(id, club);
     if (ids.length === 2) fixtures.push({ ext_id: `M${g.e.id}`, series: k, game_no: 1, kickoff: fx.kickoff, state: PLAYOFF_STATE[fx.status] ?? 'live', status: fx.status,
       home: fx.home, away: fx.away, home_score: fx.home_score, away_score: fx.away_score, venue: fx.venue });
+  }
+  // A first-round place an earlier game decides: its winner once that game is final, until then a stand-in club named
+  // for both teams ("Texas or NC State", ext_id `standin:...`), so the whole first round is set and a bracket opens on
+  // Selection Sunday rather than the night before it locks. When the place is filled by the real team, sport_ingest's
+  // series trigger moves every pick of the stand-in onto it (migration 372). A place ESPN already lists is left alone.
+  for (const g of pre) {
+    const seed = g.teams.map((t: Any) => t.seed).find(Boolean) ?? null;
+    const r = ri(g.region);
+    if (!seed || r < 0 || g.teams.length !== 2 || seedSlot(seed) < 0) continue;
+    const sr = series.get(key(1, r, seedSlot(seed)));
+    if (!sr) continue;
+    const ids = g.teams.map((t: Any) => t.id);
+    const known = [sr.high, sr.low].filter(Boolean) as string[];
+    if (known.length >= 2 || known.some((id) => ids.includes(id))) continue;
+    const fx = espnFixture(g.e, null, { week: null, label: null, clock: false });
+    const won = PLAYOFF_STATE[fx.status] === 'final'
+      ? (fx.home_score ?? 0) > (fx.away_score ?? 0) ? fx.home : (fx.away_score ?? 0) > (fx.home_score ?? 0) ? fx.away : null : null;
+    let side: string;
+    if (won && ids.includes(won)) {
+      side = won;
+      clubs.set(won, won === fx.home ? fx.home_club : fx.away_club);
+      teamSeed.set(won, seed);
+    } else {
+      const names = (g.e.competitions?.[0]?.competitors ?? []).filter((x: Any) => ids.includes(String(x.team?.id)))
+        .map((x: Any) => String(x.team?.shortDisplayName ?? x.team?.location ?? x.team?.abbreviation ?? '?'));
+      side = `standin:${season}:${regions[r]}:${seed}`;
+      clubs.set(side, { ext_id: side, name: names.join(' or ').slice(0, 80), short: 'TBD', logo: null });
+      teamSeed.set(side, seed);
+    }
+    // the known team, if any, and the new side, the better seed on top
+    const both = [...known, side].sort((a, b) => (teamSeed.get(a) ?? 99) - (teamSeed.get(b) ?? 99));
+    sr.high = both[0] ?? null; sr.low = both[1] ?? null; sr.tbd = both.length < 2;
   }
   return { clubs: [...clubs.values()], series: [...series.values()], fixtures, regions };
 }

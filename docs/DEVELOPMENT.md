@@ -274,6 +274,15 @@ they lock (`pool_picks`), results graded on read from the shared event tables, a
    tested on the 2026 tournament, every result as ESPN had it and the tree exact. Its tiebreaker runs to 300 points. The First Four are
    left out: a first-round slot whose team is still to be decided fills once that game is played, and the bracket
    locks only once every first-round team is set (`_bracket_ok` already insists on it).
+   *The 76-team field, 1 December 2026 (migration 372):* from 2027 twelve Opening Round games (16 and 17 March) decide
+   twelve first-round places, which left the bracket able to open only the night before it locked. The adapter now
+   fills each such place with a stand-in club named for both teams (`clubs.ext_id` `standin:<season>:<region>:<seed>`,
+   "Texas or NC State"), or with the winner once its game is final, so the bracket opens on Selection Sunday; when the
+   feed puts the real team in the place, the `series_stand_in` trigger moves every bracket, series and ranking pick of
+   the stand-in onto it. The round comes from the headline's parts after the event's name, each matched whole
+   (`tourneyRound`): the old test on the whole headline read "Men's Basketball Championship - ... - Opening Round" as
+   the National Championship. Tested with a generated 76-team tournament (`supabase/tests/fixtures/mm76.mjs`,
+   `march-madness.test.mjs`, and flow.sql's "March Madness with a 76-team field").
    *The Stanley Cup playoffs as series, built 8 October 2026 (migration 191):* mlb-sync, the postseason feed, reads the
    NHL's bracket (`/v1/playoff-bracket/<year>`) and each series' games for competitions with provider 'nhl-api'
    (`_shared/nhlPlayoffs.ts`). The NHL letters its series in bracket order, so the bracket runs from the first round.
