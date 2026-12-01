@@ -173,6 +173,106 @@ select pg_temp.expect('seventy coins in the grid, each member charged for theirs
   and (select balance from coin_balances where team_id = pg_temp.seat('a1', :pa)) = 980);
 select set_config('request.jwt.claim.sub', '', false), set_config('app.league_id', '', false);
 
+-- ───────────── Pool D ("Wild Card Club"): the bracket from wild card weekend, reseeded (migration 375) ─────────────
+-- soccer-sync sends the fourteen seeded teams with the standings' seeds; until all fourteen are known, nothing is kept
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000aa0' || x)::uuid, 'winter-' || x || '@example.com'
+from unnest(array['d1', '07', '08']) x;
+-- flow.sql seats a few teams by id; a fourth pool's seats start past them
+select setval(pg_get_serial_sequence('public.teams', 'id'), (select max(id) from teams));
+select sport_ingest('nfl-post-2026', jsonb_build_object('clubs', (select jsonb_agg(jsonb_build_object('ext_id', t.ext, 'name', t.name, 'short', t.short)) from w_teams t)));
+create or replace function pg_temp.w_seeds(swap boolean default false) returns jsonb language sql as $$
+  select nfl_seeds_set('nfl-post-2026', (select jsonb_agg(jsonb_build_object('club', t.ext, 'conf', t.conf,
+    'seed', case when swap and t.ext = '2001' then 2 when swap and t.ext = '2002' then 1 else t.seed end)) from w_teams t))
+$$;
+select pg_temp.expect('the seeds aren''t kept until the whole field is in',
+  nfl_seeds_set('nfl-post-2026', (select jsonb_agg(jsonb_build_object('club', t.ext, 'conf', t.conf, 'seed', t.seed)) from w_teams t where t.seed < 7)) is null
+  and (select not coalesce(detail ? 'seeds', false) from competitions where id = 'nfl-post-2026'));
+select pg_temp.expect('nor a field with a seed twice', nfl_seeds_set('nfl-post-2026', (select jsonb_agg(jsonb_build_object('club', t.ext, 'conf', t.conf,
+  'seed', least(t.seed, 6))) from w_teams t)) is null);
+-- standings that don't match the games (the NFC's 1 and 2 the wrong way round): kept, but no bracket from them
+select pg_temp.w_seeds(true);
+select pg_temp.expect('seeds that don''t pair 2 v 7, 3 v 6 and 4 v 5 don''t open the bracket',
+  _bracket_reseeds('nfl-post-2026', 1) and not _bracket_ok('nfl-post-2026', 1) and not _bracket_reseeds('nfl-post-2026', 2));
+select pg_temp.w_seeds();
+select pg_temp.expect('with the right seeds the wild card round makes a bracket', _bracket_ok('nfl-post-2026', 1) and _bracket_reseed_ok('nfl-post-2026', 1)
+  and (select count(*) = 14 from _bracket_seeds('nfl-post-2026')));
+select pg_temp.expect('and the start page offers it from the wild card round', (select (e->>'open_round')::int = 1 and e->'kinds' ? 'bracket' from pg_temp.ev() e));
+select pg_temp.expect('the tree: each conference''s wild card games together, the AFC''s first, on to their own divisional round, championship and Super Bowl',
+  (select array_agg(t.series_id order by t.pos) from _bracket_tree('nfl-post-2026', 1) t where t.round = 1)
+    = array[pg_temp.ser(101), pg_temp.ser(103), pg_temp.ser(106), pg_temp.ser(102), pg_temp.ser(104), pg_temp.ser(105)]
+  and (select bool_and(t.next_id = pg_temp.ser(201)) from _bracket_tree('nfl-post-2026', 1) t where t.series_id in (pg_temp.ser(101), pg_temp.ser(103), pg_temp.ser(106)))
+  and (select bool_and(t.next_id = pg_temp.ser(203)) from _bracket_tree('nfl-post-2026', 1) t where t.series_id in (pg_temp.ser(102), pg_temp.ser(104), pg_temp.ser(105)))
+  and (select bool_and(t.next_id = pg_temp.ser(302)) from _bracket_tree('nfl-post-2026', 1) t where t.series_id in (pg_temp.ser(201), pg_temp.ser(202)))
+  and (select bool_and(t.next_id = pg_temp.ser(301)) from _bracket_tree('nfl-post-2026', 1) t where t.series_id in (pg_temp.ser(203), pg_temp.ser(204)))
+  and (select bool_and(t.next_id = pg_temp.ser(401)) from _bracket_tree('nfl-post-2026', 1) t where t.round = 3)
+  and (select count(*) = 1 from _bracket_tree('nfl-post-2026', 1) t where t.next_id is null));
+select pg_temp.expect('the divisional round''s tree is as it was', (select bool_and(t.next_id = pg_temp.ser(302)) from _bracket_tree('nfl-post-2026', 2) t where t.series_id in (pg_temp.ser(201), pg_temp.ser(202))));
+
+select pg_temp.as_('d1', null);
+set role authenticated;
+select (pool_start('Wild Card Club', '#34d399')->>'id')::int as pd \gset
+select pg_temp.as_('d1', :pd);
+select (pool_start_games(:pd, jsonb_build_array(jsonb_build_object('kind', 'bracket', 'competition', 'nfl-post-2026', 'rules', '{}'::jsonb)))->>0)::bigint as bkd \gset
+select pool_share_link() as dcode \gset
+reset role;
+select pg_temp.expect('the bracket starts from the wild card round, Classic 1, 2, 4 and 8, locked at the first wild card kickoff',
+  (select rules->>'from_round' = '1' and rules->'points' = '{"1": 1, "2": 2, "3": 4, "4": 8}'::jsonb from pool_games where id = :bkd)
+  and _rank_lock(:bkd) = (select starts_at from series where id = pg_temp.ser(102)));
+select pg_temp.as_('07', null);
+set role authenticated;
+select accept_invite(:'dcode');
+reset role;
+select pg_temp.as_('08', null);
+set role authenticated;
+select accept_invite(:'dcode');
+reset role;
+
+-- a reseeded bracket by seeds: the AFC's three wild card winners (games 101, 103, 106), its two divisional winners (the
+-- 1 seed's game first) and champion, the same for the NFC (102, 104, 105), the Super Bowl
+create or replace function pg_temp.rb(a1 text, a2 text, a3 text, ad1 text, ad2 text, ac text, n1 text, n2 text, n3 text, nd1 text, nd2 text, nc text, sb text)
+returns jsonb language sql stable as $$
+  select jsonb_build_object('winners', jsonb_build_object(
+    pg_temp.ser(101), pg_temp.club(a1), pg_temp.ser(103), pg_temp.club(a2), pg_temp.ser(106), pg_temp.club(a3),
+    pg_temp.ser(201), pg_temp.club(ad1), pg_temp.ser(202), pg_temp.club(ad2), pg_temp.ser(302), pg_temp.club(ac),
+    pg_temp.ser(102), pg_temp.club(n1), pg_temp.ser(104), pg_temp.club(n2), pg_temp.ser(105), pg_temp.club(n3),
+    pg_temp.ser(203), pg_temp.club(nd1), pg_temp.ser(204), pg_temp.club(nd2), pg_temp.ser(301), pg_temp.club(nc), pg_temp.ser(401), pg_temp.club(sb)))
+$$;
+-- d1, the host: every favourite. The AFC's 4 is the lowest seed left, so the 1 meets the 4 and the 2 the 3.
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pg_temp.expect('the board carries the seeds, each conference''s 1 seed and each game''s conference',
+  (select b->'reseed'->'seeds'->>pg_temp.club('1007')::text = '7' and jsonb_array_length(b->'reseed'->'byes') = 2
+     and b->'reseed'->'byes'->0->>'conf' = 'AFC' and (b->'reseed'->'byes'->0->'club'->>'id')::bigint = pg_temp.club('1001')
+     and b->'series'->0->>'conf' = 'AFC' and (b->'series'->0->>'id')::bigint = pg_temp.ser(101) and jsonb_array_length(b->'series') = 13
+   from (select pool_game_board(:bkd)->'bracket' b) x));
+select pool_game_pick(:bkd, 'bracket', pg_temp.rb('1002', '1003', '1004', '1001', '1002', '1001', '2002', '2003', '2004', '2001', '2002', '2001', '1001'));
+select pool_game_pick(:bkd, 'tiebreak', '{"runs": 47}');
+select pg_temp.raises('the 1 seed meets the lowest seed left, not the 2', format('select pool_game_pick(%s, %L, %L)', :bkd, 'bracket',
+  pg_temp.rb('1002', '1003', '1004', '1002', '1001', '1001', '2002', '2003', '2004', '2001', '2002', '2001', '1001')), 'picked to win');
+select pg_temp.raises('a wild card winner is one of its two teams', format('select pool_game_pick(%s, %L, %L)', :bkd, 'bracket',
+  pg_temp.rb('1005', '1003', '1004', '1001', '1002', '1001', '2002', '2003', '2004', '2001', '2002', '2001', '1001')), 'one of the two teams');
+select pg_temp.raises('a champion comes from the divisional round', format('select pool_game_pick(%s, %L, %L)', :bkd, 'bracket',
+  pg_temp.rb('1002', '1003', '1004', '1001', '1002', '1004', '2002', '2003', '2004', '2001', '2002', '2001', '1001')), 'picked to win');
+select pg_temp.raises('every game is picked', format('select pool_game_pick(%s, %L, %L)', :bkd, 'bracket',
+  pg_temp.rb('1002', '1003', '1004', '1001', '1002', '1001', '2002', '2003', '2004', '2001', '2002', '2001', '1001') #- array['winners', pg_temp.ser(401)::text]),
+  'every game');
+reset role;
+-- 07 calls it all: the AFC's 6 upsets the 3, so the 1 meets the 6 and the 2 the 4; the NFC's 5 upsets the 4, so the 1
+-- meets the 5 and the 2 the 3
+select pg_temp.as_('07', :pd);
+set role authenticated;
+select pool_game_pick(:bkd, 'bracket', pg_temp.rb('1002', '1006', '1004', '1006', '1002', '1002', '2002', '2003', '2005', '2001', '2003', '2001', '1002'));
+reset role;
+-- 08 sends the AFC's 7 through, so the 1 meets the 7 and the 6 the 4: she has the 6 winning a divisional game, which it
+-- will, in the other game
+select pg_temp.as_('08', :pd);
+set role authenticated;
+select pool_game_pick(:bkd, 'bracket', pg_temp.rb('1007', '1006', '1004', '1001', '1006', '1006', '2002', '2003', '2005', '2005', '2002', '2002', '1006'));
+reset role;
+select pg_temp.expect('a reseeded bracket is kept as the member made it', (select pick->'winners' from pool_picks where game_id = :bkd and thing = 'bracket'
+  and team_id = pg_temp.seat('08', :pd)) = pg_temp.rb('1007', '1006', '1004', '1001', '1006', '1006', '2002', '2003', '2005', '2005', '2002', '2002', '1006')->'winners');
+select set_config('request.jwt.claim.sub', '', false), set_config('app.league_id', '', false);
+
 -- ───────────── wild card weekend ─────────────
 -- Saturday and Sunday's five games are played (one upset a conference: the 6th seed in the AFC, the 5th in the NFC)
 select pg_temp.w_final(102, 27, 17), pg_temp.w_final(101, 31, 13), pg_temp.w_final(103, 20, 23), pg_temp.w_final(104, 24, 21), pg_temp.w_final(105, 17, 20);
@@ -188,6 +288,23 @@ select pg_temp.expect('wild card winners from their games', (select winner = pg_
   and (select winner = pg_temp.club('2005') from series where id = pg_temp.ser(105)) and (select state = 'scheduled' from series where id = pg_temp.ser(106)));
 select pg_temp.expect('mid-weekend the start page offers no bracket and no ranking: the wild card round is under way and the divisional round isn''t set',
   (select (e->>'open_round')::int = 1 and e->'kinds' ? 'series' and not e->'kinds' ? 'bracket' and not e->'kinds' ? 'rank' from pg_temp.ev() e));
+
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pool_scoreboard() as sd1 \gset
+reset role;
+select pg_temp.expect('Wild Card Club after five wild card games: 07 five right, 08 four, d1 three, and what each can still make',
+  (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('07', :pd))->>'score')::int = 5 and (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('07', :pd))->>'possible')::int = 30 and (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('08', :pd))->>'score')::int = 4 and (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('08', :pd))->>'possible')::int = 29 and (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('d1', :pd))->>'score')::int = 3 and (pg_temp.row_of(:'sd1', :bkd, pg_temp.seat('d1', :pd))->>'possible')::int = 28);
+select pg_temp.expect('the chances play the AFC''s divisional round as the wild card winners reseed it (the 1 seed against the 6), and add up to one',
+  (select bool_and(winner in (pg_temp.club('1001'), pg_temp.club('1006'))) and count(*) = 40 from _bracket_reseed_runs(:bkd, 40) where sid = pg_temp.ser(201))
+  and (select count(*) = 13 * 40 from _bracket_reseed_runs(:bkd, 40))
+  and (select abs(sum(chance) - 1) < 0.01 from _bracket_chances(:bkd, 200)));
+select pg_temp.as_('08', :pd);
+set role authenticated;
+select pg_temp.raises('the reseeded bracket locked at the first wild card kickoff', format('select pool_game_pick(%s, %L, %L)', :bkd, 'bracket',
+  pg_temp.rb('1002', '1006', '1004', '1006', '1002', '1002', '2002', '2003', '2005', '2001', '2003', '2001', '1002')), 'locked at the first game');
+reset role;
+select set_config('request.jwt.claim.sub', '', false), set_config('app.league_id', '', false);
 
 -- Pool C ("Couch Crew") opens mid-weekend with a grid; its host tries the bracket from the divisional round and is told
 -- to wait
@@ -375,6 +492,14 @@ select pg_temp.expect('03''s bracket is dead: no points, nothing possible', (pg_
   and (pg_temp.row_of(:'sb2', :bk, pg_temp.seat('03', :pb))->>'possible')::int = 0);
 select pg_temp.expect('the bracket is still open while games are left', (select status = 'open' from pool_games where id = :bk));
 
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pool_scoreboard() as sd2 \gset
+reset role;
+-- 08's AFC 6 won a divisional game: not the one she had it in (she had it against the 4), but it counts, 2 points
+select pg_temp.expect('Wild Card Club after the divisional round: a reseeded pick is right whichever game its team won',
+  (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('07', :pd))->>'score')::int = 14 and (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('07', :pd))->>'possible')::int = 30 and (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('08', :pd))->>'score')::int = 7 and (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('08', :pd))->>'possible')::int = 19 and (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('d1', :pd))->>'score')::int = 8 and (pg_temp.row_of(:'sd2', :bkd, pg_temp.seat('d1', :pd))->>'possible')::int = 12);
+
 -- ───────────── the conference championships ─────────────
 select pg_temp.w_final(302, 27, 24), pg_temp.w_final(301, 31, 28);
 update w_games set home = '1002', away = '2001' where id = 401;
@@ -389,6 +514,15 @@ select pg_temp.expect('after the championships: b1 6 points and 10 possible, 02 
 select pg_temp.expect('the Super Bowl is named, the AFC''s champion the home side (the top of the grids)',
   (select high_club = :a2 and low_club = :n1 and state = 'scheduled' from series where id = :sb)
   and (select count(*) from fixtures where series_id = :sb) = 1);
+
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pool_scoreboard() as sd3 \gset
+reset role;
+select pg_temp.expect('Wild Card Club after the championships: only 07 can still win it',
+  (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('07', :pd))->>'score')::int = 22 and (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('07', :pd))->>'possible')::int = 30 and (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('08', :pd))->>'score')::int = 7 and (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('08', :pd))->>'possible')::int = 7 and (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('d1', :pd))->>'score')::int = 12 and (pg_temp.row_of(:'sd3', :bkd, pg_temp.seat('d1', :pd))->>'possible')::int = 12
+  and (select chance = 1 from _bracket_chances(:bkd, 50) where team_id = pg_temp.seat('07', :pd))
+  and (select chance = 0 from _bracket_chances(:bkd, 50) where team_id = pg_temp.seat('d1', :pd)));
 
 -- Couch Crew's host deletes the pool before the Super Bowl: its games, picks, squares and coins go with it
 select pg_temp.as_('c1', :pc);
@@ -523,6 +657,16 @@ select pg_temp.expect('and the game is done with the tiebreak''s winner alone, a
   (select status = 'done' and winners = array[pg_temp.seat('b1', :pb)] from pool_games where id = :bk)
   and exists (select 1 from messages where league_id = :pb and body like '🏆 The bracket is done: % with 10 points.' and body not like '% and %'));
 
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pool_scoreboard() as sd4 \gset
+reset role;
+select pg_temp.expect('Wild Card Club is done: 07 called all thirteen games for 30 points',
+  (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('07', :pd))->>'score')::int = 30 and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('07', :pd))->>'possible')::int = 30 and pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('07', :pd))->>'line' = '13 right' and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('07', :pd))->>'rank')::int = 1
+  and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('d1', :pd))->>'score')::int = 12 and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('d1', :pd))->>'possible')::int = 12 and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('08', :pd))->>'score')::int = 7 and (pg_temp.row_of(:'sd4', :bkd, pg_temp.seat('08', :pd))->>'possible')::int = 7
+  and (select status = 'done' and winners = array[pg_temp.seat('07', :pd)] from pool_games where id = :bkd)
+  and exists (select 1 from messages where league_id = :pd and body like '🏆 The bracket is done: % with 30 points.'));
+
 -- the feed runs again on the same page (as it does every few minutes): nothing pays twice, nothing moves
 select (select count(*) from pool_square_pays) n_pays, (select count(*) from coin_ledger) n_coins, (select count(*) from messages) n_msgs,
   (select sum(balance) from coin_balances where team_id in (select id from teams where league_id in (:pa, :pb))) coins_now \gset
@@ -534,6 +678,10 @@ select pg_temp.expect('feeding the same final again pays nothing twice and posts
 select pg_temp.as_('b1', :pb);
 set role authenticated;
 select pg_temp.expect('and the bracket''s table is as it was', pool_scoreboard()->'games' = :'sb4'::jsonb->'games');
+reset role;
+select pg_temp.as_('d1', :pd);
+set role authenticated;
+select pg_temp.expect('and the reseeded one''s', pool_scoreboard()->'games' = :'sd4'::jsonb->'games');
 reset role;
 
 -- the playoffs are over: off the start page, and the test's competition left as migration 187 made it

@@ -13,7 +13,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { nbaPlayoffPayload } from '../_shared/nbaPlayoffs.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
-import { afClub, afFixture, API_FOOTBALL, assignRounds, espnClub, espnFixture, espnNinety, espnPath, espnPlayoffPayload, espnTournamentPayload, ESPN, type NeutralFixture } from '../_shared/soccer.ts';
+import { afClub, afFixture, API_FOOTBALL, assignRounds, espnClub, espnFixture, espnNinety, espnPath, espnPlayoffPayload, espnTournamentPayload, ESPN, nflSeeds, type NeutralFixture } from '../_shared/soccer.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -143,7 +143,21 @@ async function espnPlayoffSeries(c: Competition) {
   const rounds: any[] = (cal.find((x) => String(x.value) === '3')?.entries ?? []).filter((w: any) => !/pro bowl/i.test(String(w.label ?? '')));
   const pages = [];
   for (const w of rounds) pages.push(await espn(`${base}/scoreboard?${season}seasontype=3&week=${w.value}`));
-  return check(await db.rpc('sport_ingest', { p_competition: c.id, p: espnPlayoffPayload(rounds, pages) }));
+  const payload = espnPlayoffPayload(rounds, pages);
+  // the NFL's seeds, once the field is set, for the bracket from wild card weekend (migration 375): the seeded teams go
+  // in with the clubs (the 1 seeds play no wild card game), the seeds after the ingest. A failed read is no seeds.
+  const seeded = c.sport === 'nfl' && payload.series.length
+    ? nflSeeds(await espn(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings${c.ext_season ? `?season=${c.ext_season}` : ''}`).catch(() => null))
+    : { clubs: [], seeds: [] };
+  const known = new Set(payload.clubs.map((x) => x.ext_id));
+  payload.clubs.push(...seeded.clubs.filter((x) => !known.has(x.ext_id)));
+  const out = check(await db.rpc('sport_ingest', { p_competition: c.id, p: payload }));
+  if (seeded.seeds.length) {
+    // the seeds never stop the feed: an error is logged and the next run tries again
+    const r = await db.rpc('nfl_seeds_set', { p_competition: c.id, p_seeds: seeded.seeds });
+    if (r.error) console.warn(`nfl seeds for ${c.id}: ${r.error.message}`);
+  }
+  return out;
 }
 
 // March Madness (migration 201): the tournament day by day, from the week before the First Four to the final; outside

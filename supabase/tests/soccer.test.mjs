@@ -2,7 +2,7 @@
 // soccer_ingest() writes. The sample items follow API-Football v3's documented shape.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { afClub, afFixture, espnFixture, espnOdds, espnPlayoffPayload, espnTournamentPayload, gameweekOf } from '../functions/_shared/soccer.ts';
+import { afClub, afFixture, espnFixture, espnOdds, espnPlayoffPayload, espnTournamentPayload, gameweekOf, nflSeeds } from '../functions/_shared/soccer.ts';
 
 const sql = fs.readFileSync(new URL('../migrations/20261005000148_soccer.sql', import.meta.url), 'utf8');
 const row = JSON.parse(sql.match(/\$sport\$([\s\S]*?)\$sport\$/)[1]);
@@ -174,3 +174,17 @@ const even = espnOdds({ odds: [{ moneyline: { home: { close: { odds: 'EVEN' } },
   pointSpread: { home: { close: { line: '+1.5' } } }, overUnder: 221.5 }] });
 assert.ok(even && even.line === 1.5 && even.total === 221.5, 'an EVEN moneyline keeps the line');
 assert.ok(even.home < even.away && Math.abs(even.home + even.away - 1) < 0.002, 'EVEN reads as +100');
+
+// the NFL's seeds from ESPN's standings (migration 375): seven a conference or none
+const conf = (abbr, name, base, n) => ({ abbreviation: abbr, name, standings: { entries: Array.from({ length: 16 }, (_, i) => ({
+  team: { id: String(base + i), displayName: `${abbr} ${i + 1}`, abbreviation: `${abbr[0]}${i + 1}` },
+  stats: [{ name: 'wins', value: 10 }, { name: 'playoffSeed', value: i < n ? i + 1 : i + 1 > 7 ? i + 1 : 0 }] })) } });
+const full = nflSeeds({ children: [conf('AFC', 'American Football Conference', 100, 7), conf('NFC', 'National Football Conference', 200, 7)] });
+assert.equal(full.seeds.length, 14, 'fourteen seeds');
+assert.deepEqual(full.seeds.find((x) => x.club === '201'), { club: '201', conf: 'NFC', seed: 2 });
+assert.equal(full.clubs.length, 14, 'the seeded teams go in as clubs (the 1 seeds play no wild card game)');
+assert.equal(full.clubs[0].name, 'AFC 1');
+assert.deepEqual(nflSeeds({ children: [conf('AFC', 'American Football Conference', 100, 7), conf('NFC', 'National Football Conference', 200, 6)] }),
+  { clubs: [], seeds: [] }, 'a conference short of a seed sends none');
+assert.deepEqual(nflSeeds(null), { clubs: [], seeds: [] }, 'a failed read sends none');
+console.log('ok: the NFL seeds come from the standings, a whole field or nothing');

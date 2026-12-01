@@ -157,6 +157,30 @@ export function espnOdds(c: Any): NeutralOdds | null {
 // NFL's out meant the divisional bracket could never open, since its later rounds only appeared once their teams were
 // named. A slot gets its game once both clubs are named; a side named early (the top seed after its bye) is kept. Before
 // the field is set (no game on any page has both teams) nothing is filed, so the event stays off the start page.
+// The NFL's seeds (migration 375), from ESPN's standings (/apis/v2/sports/football/nfl/standings: a child per conference,
+// each team's `playoffSeed` among its stats), so the bracket can open on wild card weekend and reseed the divisional
+// round as the league does. Only a whole field is sent: seeds 1 to 7 in each conference, each once; anything less (a bad
+// response, a season still being played out) sends none, and the database keeps what it had.
+export function nflSeeds(standings: Any): { clubs: NeutralClub[]; seeds: { club: string; conf: 'AFC' | 'NFC'; seed: number }[] } {
+  const clubs: NeutralClub[] = [], seeds: { club: string; conf: 'AFC' | 'NFC'; seed: number }[] = [];
+  for (const ch of standings?.children ?? []) {
+    const name = `${ch.abbreviation ?? ''} ${ch.name ?? ''}`;
+    const conf = /\bAFC\b|american/i.test(name) ? 'AFC' : /\bNFC\b|national/i.test(name) ? 'NFC' : null;
+    if (!conf) continue;
+    for (const en of ch.standings?.entries ?? []) {
+      const seed = Number((en.stats ?? []).find((x: Any) => x?.name === 'playoffSeed')?.value);
+      if (!en.team?.id || !Number.isInteger(seed) || seed < 1 || seed > 7) continue;
+      clubs.push(espnClub(en.team));
+      seeds.push({ club: String(en.team.id), conf, seed });
+    }
+  }
+  const whole = (['AFC', 'NFC'] as const).every((c) => {
+    const got = seeds.filter((x) => x.conf === c).map((x) => x.seed).sort((a, b) => a - b);
+    return got.join() === '1,2,3,4,5,6,7';
+  });
+  return whole ? { clubs, seeds } : { clubs: [], seeds: [] };
+}
+
 export const PLAYOFF_STATE: Record<string, string> = { FT: 'final', AET: 'final', PEN: 'final', AWD: 'final', NS: 'scheduled', PST: 'postponed', CANC: 'cancelled', ABD: 'cancelled' };
 export function espnPlayoffPayload(rounds: { label?: string }[], pages: Any[]) {
   const clubs = new Map<string, NeutralClub>();
