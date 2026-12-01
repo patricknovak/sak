@@ -8618,3 +8618,86 @@ select set_config('app.league_id', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 \i supabase/migrations/20261005000371_account_delete.sql
 select 'account deletion', true;
+
+-- ───────────── where a pool came from, for a signed-in host (migration 373) ─────────────
+reset role;
+select set_config('app.league_id', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f7', 'host.one@mailbox.test'),
+  ('00000000-0000-0000-0000-0000000000f8', 'host.two@mailbox.test') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f7', false);
+set role authenticated;
+select (pool_start('Host Program Pool', '#f7c548')->>'id')::int as hp \gset
+select pg_temp.expect('the host''s own pool keeps the link that started it and the first touch',
+  pool_start_source(:hp, jsonb_build_object(
+    'link', jsonb_build_object('src', 'Hosts', 'source', 'x', 'medium', 'social', 'campaign', 'SP_HOSTS_WINTER', 'landing', '/host.html?utm_source=x#top', 'at', now()::text),
+    'first_touch', jsonb_build_object('referrer', 'https://user:pw@News.Example.org:8443/story?id=1', 'landing', '/fans/EDM?x=1', 'at', (now() - interval '20 days')::text))));
+select pg_temp.expect('written once', not pool_start_source(:hp, '{"link": {"source": "other"}}'::jsonb));
+select pg_temp.raises('nobody can read where pools came from', 'select * from private.pool_sources', 'permission denied');
+select pg_temp.raises('not a platform admin', 'select platform_pool_sources(30)', 'Platform admins only');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f8', false);
+select pg_temp.expect('someone else''s pool records nothing', not pool_start_source(:hp, '{}'::jsonb));
+select (pool_start('Second Host Pool', '#38bdf8')->>'id')::int as hp2 \gset
+reset role;
+-- a pool from the new-account door is already recorded there (migration 241); an hour-old pool is too late
+insert into private.pool_signups (ip_hash, user_id, league_id, utm_source) values ('iphash-373', '00000000-0000-0000-0000-0000000000f8', :hp2, 'newsletter');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f8', false);
+set role authenticated;
+select pg_temp.expect('a pool the new-account door recorded is not recorded twice', not pool_start_source(:hp2, '{"link": {"source": "x"}}'::jsonb));
+reset role;
+delete from private.pool_signups where league_id = :hp2;
+update leagues set created_at = now() - interval '2 hours' where id = :hp2;
+set role authenticated;
+select pg_temp.expect('an hour after the start is too late', not pool_start_source(:hp2, '{"link": {"source": "x"}}'::jsonb));
+reset role;
+update leagues set created_at = now() where id = :hp2;
+set role authenticated;
+-- no link and our own site as the referrer: (direct), a future time dropped
+select pg_temp.expect('a start with no link', pool_start_source(:hp2, jsonb_build_object('link', 'nope',
+  'first_touch', jsonb_build_object('referrer', 'https://www.superpoolsai.com/host.html', 'at', (now() + interval '1 day')::text))));
+reset role;
+set role anon;
+select pg_temp.raises('the public key records nothing', format('select pool_start_source(%s, ''{}''::jsonb)', :hp), 'permission denied');
+reset role;
+select pg_temp.expect('the row: tags lowercased, the referrer its host, the landing a path, no person',
+  (select src = 'hosts' and link_source = 'x' and link_campaign = 'sp_hosts_winter' and link_landing = '/host.html' and link_at is not null
+     and first_touch_source = 'news.example.org' and first_touch_medium = '(referral)' and first_touch_referrer = 'news.example.org'
+     and first_touch_landing = '/fans/EDM' and first_touch_at < now() - interval '19 days'
+   from private.pool_sources where league_id = :hp)
+  and (select first_touch_source = '(direct)' and first_touch_medium = '(none)' and first_touch_referrer is null and first_touch_at is null and link_source is null
+       from private.pool_sources where league_id = :hp2)
+  and not exists (select 1 from information_schema.columns where table_schema = 'private' and table_name = 'pool_sources' and column_name in ('user_id', 'email')));
+-- the Platform page
+insert into ops.platform_admins (user_id) values ('00000000-0000-0000-0000-0000000000f7') on conflict do nothing;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f7', false);
+set role authenticated;
+select pg_temp.expect('the Platform page counts the pool under the link that started it',
+  exists (select 1 from jsonb_array_elements(platform_pool_sources(30)) e
+          where e->>'door' = 'signed_in' and e->>'src' = 'hosts' and e->>'source' = 'x' and e->>'campaign' = 'sp_hosts_winter' and (e->>'pools')::int >= 1));
+reset role;
+delete from ops.platform_admins where user_id = '00000000-0000-0000-0000-0000000000f7';
+-- Mission Control (convention v1): by source and campaign, test accounts left out, passcode-gated
+insert into mission_control.counts_passcode (sha256_hex) values (encode(extensions.digest('flow-test-mc-passcode', 'sha256'), 'hex')) on conflict do nothing;
+insert into waitlist (email, name, utm_source, utm_campaign) values ('fan.373@mailbox.test', 'Fan', 'Newsletter', 'np_x_sp_launch') on conflict do nothing;
+set role anon;
+select pg_temp.raises('a wrong passcode is forbidden',
+  $$select * from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'nope')$$, 'forbidden');
+select pg_temp.expect('Mission Control counts the host''s pool and the waitlist sign-up by source and campaign',
+  exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'source' and key = 'x' and last_7d >= 1)
+  and exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'campaign' and key = 'sp_hosts_winter' and last_7d >= 1 and last_30d >= last_7d)
+  and exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension = 'campaign' and key = 'np_x_sp_launch')
+  and not exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+          where dimension not in ('source', 'campaign') or key is null));
+reset role;
+update accounts set is_test = true where user_id = '00000000-0000-0000-0000-0000000000f7';
+select pg_temp.expect('a test account''s pool is left out',
+  not exists (select 1 from mission_control_channels(now() - interval '7 days', now() + interval '1 minute', now() - interval '30 days', 'flow-test-mc-passcode')
+              where dimension = 'campaign' and key = 'sp_hosts_winter'));
+delete from waitlist where email = 'fan.373@mailbox.test';
+select set_config('app.league_id', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+\i supabase/migrations/20261005000373_pool_start_source.sql
+select 'pool start source', true;

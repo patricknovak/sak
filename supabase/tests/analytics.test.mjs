@@ -9,6 +9,9 @@ import {
   analyticsAllowed,
   awaitPoolCreatedFlush,
   captureFirstTouch,
+  captureLastTouch,
+  readLastTouch,
+  startSourceAttr,
   currentAppPath,
   flushPendingCtaArrival,
   flushPendingPoolCreated,
@@ -809,6 +812,31 @@ function readSpConsentCookie() {
   initAnalytics();
   assert.equal(getAnalyticsConsent(), 'denied', 'localStorage keeps its own answer');
   assert.equal(getAdsConsent(), 'denied');
+}
+
+// --- where a pool came from (migration 373): the first touch keeps its landing and time; the last tagged link is kept
+// seven days and survives untagged hops; startSourceAttr sends both ---
+{
+  __testResetAnalytics();
+  installDom({ hash: '#/fans/EDM?utm_source=reddit&utm_campaign=sp_fans' });
+  const ft = captureFirstTouch();
+  assert.equal(ft.landing, '/fans/EDM', 'the first landing as a path only');
+  assert.ok(ft.at && !Number.isNaN(Date.parse(ft.at)));
+  assert.equal(readLastTouch()?.campaign ?? null, null);
+  assert.equal(captureLastTouch().source, 'reddit', 'a tagged visit is the last touch');
+  location.hash = '#/new?src=hosts&utm_source=x&utm_campaign=sp_hosts_winter';
+  captureLastTouch();
+  location.hash = '#/pools';
+  assert.equal(captureLastTouch().src, 'hosts', 'an untagged hop keeps the last link');
+  const a = startSourceAttr();
+  assert.deepEqual([a.link.src, a.link.source, a.link.campaign, a.link.landing], ['hosts', 'x', 'sp_hosts_winter', '/new']);
+  assert.deepEqual([a.first_touch.source, a.first_touch.campaign, a.first_touch.landing], ['reddit', 'sp_fans', '/fans/EDM']);
+  // a week later the link is gone; the first touch stays
+  const old = JSON.parse(localStorage.getItem('sp_last_touch'));
+  localStorage.setItem('sp_last_touch', JSON.stringify({ ...old, at: new Date(Date.now() - 8 * 864e5).toISOString() }));
+  assert.equal(readLastTouch(), null, 'a link older than seven days is dropped');
+  assert.equal(startSourceAttr().link, null);
+  assert.equal(startSourceAttr().first_touch.source, 'reddit');
 }
 
 console.log('analytics tests passed');

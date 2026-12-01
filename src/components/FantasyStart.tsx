@@ -12,7 +12,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { rpc, setRemember, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { signOut } from '../lib/guest';
-import { attributionFields, trackPoolCreated, trackSignUp } from '../lib/analytics';
+import { attributionFields, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { CATEGORIES, STANDARD_CATEGORIES } from '../lib/categories';
 import { Spinner } from './ui';
 import { humanField } from '../lib/turnstile';
@@ -67,6 +67,8 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
   const params = () => ({ p_name: name.trim(), p_color: color, p_seats: teams, p_format: format, p_categories: scoring === 'cats' ? cats : null, p_keepers: keepers, p_playoffs: po, p_snake: snake });
   const startAsMember = async () => {
     const r = await rpc<{ id: number; slug: string }>('fantasy_start', params());
+    // where the pool came from (migration 373); never holds up the start
+    await rpc('pool_start_source', { p_league: r.id, p_attr: startSourceAttr() }).catch(() => undefined);
     await trackPoolCreated({ id: r.id, kind: 'fantasy', sport: 'nhl' });
     await openPool({ league_id: r.id, slug: r.slug }, '/commish');
   };
