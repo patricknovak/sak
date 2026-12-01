@@ -73,7 +73,7 @@ begin
 end $$;
 revoke execute on function public._series_stand_in() from public, anon, authenticated;
 
-drop trigger if exists series_stand_in on public.series;
-create trigger series_stand_in after update of high_club, low_club on public.series
+-- `or replace` keeps it safe to run twice
+create or replace trigger series_stand_in after update of high_club, low_club on public.series
   for each row when (old.high_club is distinct from new.high_club or old.low_club is distinct from new.low_club)
   execute function public._series_stand_in();
