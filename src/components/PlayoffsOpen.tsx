@@ -28,18 +28,22 @@ export function PlayoffsOpen() {
   // the postseason of a sport this pool follows, with a pick still to lock and no game of the pool's on it yet
   const e = events.find((x) => playoffOf(own, x) && !!x.next_lock && Date.parse(x.next_lock) > Date.now() && !hiddenFor(lid, x.competition));
   if (!e) return null;
-  const name = inFinal(e) ? finalName(e) : `The ${e.name.replace(/\s+\d{4}(-\d{2})?$/, '').replace(/^The /, '')}`;
+  // "The NFL Playoffs are open", but "March Madness is open": a plural name takes "The", a proper name stands alone
+  const bare = e.name.replace(/\s+\d{4}(-\d{2})?$/, '').replace(/^The /, '');
+  // a plural ends in a single s ("Playoffs", "Finals"); "March Madness" ends in two and is a name
+  const many = (n: string) => /[^s]s$/.test(n);
+  const name = inFinal(e) ? finalName(e) : many(bare) ? `The ${bare}` : bare;
   const plays = [...e.kinds.filter((k) => k in KINDS), ...(!e.kinds.includes('squares') && eventGrids(e).length ? ['squares' as const] : [])]
     .map((k) => KINDS[k].title.replace(/^The (.)/, (_, c: string) => c.toUpperCase()));
   const hide = () => { try { localStorage.setItem(KEY(lid, e.competition), '1'); } catch { /* private mode */ } setGone(gone + 1); };
   return (
-    <section className="card relative overflow-hidden p-0" aria-label={`${name} are open`}>
+    <section className="card relative overflow-hidden p-0" aria-label={`${name} ${many(name) ? 'are' : 'is'} open`}>
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(var(--gold-rgb)/.22),transparent_70%)]" />
       <div className="relative flex items-start gap-3 px-4 pt-4">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl">{EMOJI[e.sport] ?? '🏆'}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">Open now · for the host</div>
-          <h2 className="mt-0.5 text-balance text-lg font-bold leading-tight text-white">{name} {/s$/.test(name) ? 'are' : 'is'} open. Add {/s$/.test(name) ? 'them' : 'it'} to this pool.</h2>
+          <h2 className="mt-0.5 text-balance text-lg font-bold leading-tight text-white">{name} {many(name) ? 'are' : 'is'} open. Add {many(name) ? 'them' : 'it'} to this pool.</h2>
         </div>
         <button type="button" onClick={hide} aria-label="Not now" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><X size={16} /></button>
       </div>

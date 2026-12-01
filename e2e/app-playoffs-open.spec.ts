@@ -9,6 +9,11 @@ const NFL = { competition: 'nfl', name: 'NFL', sport: 'nfl', kinds: ['pickem', '
 const POST = { competition: 'nfl-post-2026', name: 'NFL Playoffs', sport: 'nfl', kinds: ['series', 'bracket', 'survivor', 'sweep'], pack: null, stage: 'Wild card next', open_round: 1, open_label: 'Wild card', final_round: 4, final_label: 'Super Bowl', club_word: 'team', sheets: [],
   grids: [{ id: 9, round: 4, label: 'Super Bowl', short: 'Super Bowl', best_of: 1, starts_at: null, tbd: true, high: null, low: null }], game_grids: [], next_lock: soon, final_starts: null };
 
+// March Madness counts as basketball: a pool on the NBA's weeks, started from the hosts' page, is offered the tournament
+const NBA = { ...NFL, competition: 'nba-2026-27', name: 'NBA 2026-27', sport: 'nba', kinds: ['pickem', 'survivor', 'streak'] };
+const MM = { ...POST, competition: 'ncaam-2027', name: 'March Madness 2027', sport: 'ncaab', kinds: ['bracket', 'series'], grids: [], open_label: 'First Round', final_label: 'National Championship' };
+let EVENTS: unknown[] = [NFL, POST];
+
 function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
 }
@@ -28,7 +33,7 @@ async function asHost(page: Page, own: unknown[]) {
     if (url.includes('/auth/v1/')) return route.fulfill(json({}));
     if (url.includes('/rest/v1/rpc/')) {
       const name = url.split('/rest/v1/rpc/')[1]?.split('?')[0] ?? '';
-      if (name === 'pool_event_list') return route.fulfill(json([NFL, POST]));
+      if (name === 'pool_event_list') return route.fulfill(json(EVENTS));
       if (name === 'pool_competitions') return route.fulfill(json(own));
       return route.fulfill(json(null));
     }
@@ -54,6 +59,16 @@ test.describe('The playoffs are open, on the pool home', () => {
     if (process.env.SHOT) { await card.evaluate((el) => el.scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.SHOT }); }
     await card.getByRole('button', { name: /Not now/i }).click();
     await expect(card).toBeHidden();
+  });
+
+  test('a pool on the NBA is offered March Madness, named as a name', async ({ page }) => {
+    EVENTS = [NBA, MM];
+    try {
+      await asHost(page, [{ id: 'nba-2026-27', name: 'NBA 2026-27', short: 'NBA', sport: 'nba', format: 'rounds', ext_id: null }]);
+      await page.goto('./#/');
+      await expect(page.getByRole('heading', { name: /March Madness is open\. Add it to this pool\./i })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('region', { name: /March Madness is open/i })).toBeVisible();
+    } finally { EVENTS = [NFL, POST]; }
   });
 
   test('a pool already on the playoffs, or on another sport, is not', async ({ page }) => {

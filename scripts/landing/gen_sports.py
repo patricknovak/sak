@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes landing/{hockey,football,basketball,soccer}-pools.html, and the event pages (nfl-playoff-pools,
-super-bowl-squares, stanley-cup-playoff-pools; events_content.py), from one template, so the head, header, footer and
+super-bowl-squares, stanley-cup-playoff-pools; events_content.py) and the hosts' page (host; hosts_content.py), from one template, so the head, header, footer and
 the FAQPage JSON-LD (built from the visible FAQ) stay the same on all of them."""
 import html, json, re, sys
 from pathlib import Path
@@ -46,7 +46,7 @@ def footer(league_note):
     <div class="cols">
       <div><h2>Play</h2><ul><li><a href="./fantasy-hockey.html">Fantasy league</a></li><li><a href="./hockey-pools.html">Hockey pools</a></li><li><a href="./football-pools.html">NFL pools</a></li><li><a href="./basketball-pools.html">NBA pools</a></li><li><a href="./soccer-pools.html">Soccer pools</a></li><li><a href="./together.html">Show pools</a></li></ul></div>
       <div><h2>Coming up</h2><ul><li><a href="./nfl-playoff-pools.html">NFL playoff pools</a></li><li><a href="./super-bowl-squares.html">Super Bowl squares</a></li><li><a href="./stanley-cup-playoff-pools.html">Stanley Cup playoff pools</a></li></ul></div>
-      <div><h2>Look around</h2><ul><li><a href="./fans.html">Fan zones</a></li><li><a href="./example-pool.html">An example pool</a></li><li><a href="./pricing.html">Pricing</a></li><li><a href="./changelog.html">Changelog</a></li></ul></div>
+      <div><h2>Look around</h2><ul><li><a href="./fans.html">Fan zones</a></li><li><a href="./example-pool.html">An example pool</a></li><li><a href="./host.html">Run your group's pool</a></li><li><a href="./pricing.html">Pricing</a></li><li><a href="./changelog.html">Changelog</a></li></ul></div>
       <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
       <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
     </div>
@@ -262,7 +262,8 @@ def page(p):
 sys.path.insert(0, str(Path(__file__).parent))
 from sports_content import PAGES  # noqa: E402
 from events_content import EVENT_PAGES  # noqa: E402
+from hosts_content import HOST_PAGES  # noqa: E402
 
-for p in PAGES + EVENT_PAGES:
+for p in PAGES + EVENT_PAGES + HOST_PAGES:
     (OUT / f"{p['slug']}.html").write_text(page(p))
     print('wrote', p['slug'])
