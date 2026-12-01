@@ -274,7 +274,7 @@ Two things in one repo:
   'score', migrations 203 and 204), read through the `pool_survivors` / `pool_predictors` views and their pick views, and `#/centre/<competition>` is their centre
   (`src/pages/RoundCentre.tsx`: NFL centre, Match centre); a pool's own result on a match (the host's, in
   `pool_result_overrides`, read through `_pool_fixture`) settles every game on it (migration 177); the bracket
-  (migration 185) is a kind on `series`, its tree read from each round's order (`_bracket_tree`); the prop sheet (migration 208)
+  (migration 185) is a kind on `series`, its tree read from each round's order (`_bracket_tree`), the NFL's from its wild card round reseeded, seeds from `nfl_seeds_set` (migrations 375 and 376); the prop sheet (migration 208)
   is a kind on one postseason game, eight calls settled from the score and the score by period (`_props_tick`, run by `sport_ingest`); the daily streak (migration 231) is a kind on any event's games, one winner a day, the longest run of right picks winning (`_streak_table`, read from `_pool_fixture`); the sweepstake (migration 236) deals an event's clubs from the hat (`rules.deal`, `_sweep_tick`); win totals (migration 297) is over or under on each club's season wins, lines from the competition's `detail.win_lines` (BPI) or the host, decided once they can't change (`_wins_clubs`, `_wins_tick`); the start page and the host's desk list events through
   `pool_event_list()` (`pool_events()` stays for older copies of the site). The box pool (migration 188) is the first kind on nhl-sync's own `games` and
   `player_games` (competition `nhl-2026`, format 'players'): one player a box, its boxes kept in the game's rules; on an NHL series competition

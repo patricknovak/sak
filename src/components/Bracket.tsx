@@ -2,6 +2,9 @@
 // Round by round on a phone: a first-round series offers its two clubs; a later one, the two winners picked in the
 // series below it, so changing an early pick clears the later ones it broke. Once it locks, each pick shows right,
 // wrong or still alive, and everyone's champion shows. The host can fill one in for a member who asked.
+// The NFL from wild card weekend (migration 375) reseeds: the 1 seed sits out the wild card round, then meets the lowest
+// seed left in its conference while the other two meet, so a divisional game offers the pair the member's own wild card
+// picks make, and a pick from there on is right when its team won a game of that round, whichever game it was.
 import { useMemo, useState } from 'react';
 import { Check, Crown, Lock, Minus, Plus, Trophy } from 'lucide-react';
 import { useLeague } from '../lib/store';
@@ -16,6 +19,7 @@ export interface BSeries {
   id: number; round: number; label: string; short: string | null; best_of: number; pos: number; next: number | null;
   high: Club | null; low: Club | null; high_wins: number; low_wins: number; winner: number | null; state: 'scheduled' | 'live' | 'final';
   starts_at: string | null; points: number;
+  conf?: string | null;   // 'AFC' or 'NFC' (migration 375)
 }
 export interface BracketData {
   locks_at: string | null; locked: boolean; series: BSeries[]; mine: Record<string, number> | null; picked: number;
@@ -23,6 +27,8 @@ export interface BracketData {
   lengths?: Record<string, number> | null; games_bonus?: number;
   champions: { team_id: number; club: number }[] | null;
   tiebreak: { locks_at: string | null; locked: boolean; mine: number | null; label: string | null };
+  // a reseeding bracket (migration 375): every seed, and each conference's 1 seed, who sits out the wild card round
+  reseed?: { seeds: Record<string, number>; byes: { conf: string; club: Club }[] } | null;
 }
 
 const lockText = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'when the first game is set');
@@ -48,14 +54,46 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
   const feeders = (s: BSeries) => data.series.filter((x) => x.next === s.id).sort((a, b) => a.pos - b.pos);
   const clubs = new Map<number, Club>();
   data.series.forEach((s) => { if (s.high) clubs.set(s.high.id, s.high); if (s.low) clubs.set(s.low.id, s.low); });
+  const rs = data.reseed ?? null;
+  rs?.byes.forEach((b) => clubs.set(b.club.id, b.club));
+  const seedOf = (id: number | undefined) => (id != null ? rs?.seeds[String(id)] : undefined);
+  const inRound = (round: number, conf?: string | null) => data.series.filter((x) => x.round === round && (conf == null || x.conf === conf)).sort((a, b) => a.pos - b.pos);
+  // reseeding: a wild card game offers its two teams; a divisional game the 1 seed and the lowest seed the member sent
+  // through (the conference's first) or the other two (its second); a championship its conference's two divisional
+  // winners, the Super Bowl the two champions
+  const reseeded = (s: BSeries, p: Record<string, number>): (Club | null)[] => {
+    const pick = (x: BSeries) => (p[String(x.id)] ? clubs.get(p[String(x.id)]) ?? null : null);
+    if (s.round === 1) return [s.high, s.low];
+    if (s.round === 2) {
+      const bye = rs?.byes.find((b) => b.conf === s.conf)?.club ?? null;
+      const first = inRound(2, s.conf)[0]?.id === s.id;
+      const through = inRound(1, s.conf).map((x) => p[String(x.id)]).filter((x): x is number => !!x).sort((a, b) => (seedOf(a) ?? 99) - (seedOf(b) ?? 99));
+      if (through.length < 3) return first ? [bye, null] : [null, null];
+      return first ? [bye, clubs.get(through[2]) ?? null] : [clubs.get(through[0]) ?? null, clubs.get(through[1]) ?? null];
+    }
+    return inRound(s.round - 1, s.round === 4 ? null : s.conf).map(pick);
+  };
   // who a series offers: its two clubs in the first round, else the two winners picked below it
   const options = (s: BSeries): (Club | null)[] => {
+    if (rs) return reseeded(s, picks);
     const f = feeders(s);
     if (!f.length) return [s.high, s.low];
     return f.map((x) => (picks[String(x.id)] ? clubs.get(picks[String(x.id)]) ?? null : null));
   };
+  // did a team win a game of this round (a reseeded pick is right whichever game it was)
+  const wonIn = (round: number, club: number) => data.series.some((x) => x.round === round && x.state === 'final' && x.winner === club);
   // a pick changed: later picks that relied on the old winner go
   const choose = (s: BSeries, club: number) => {
+    if (rs) {
+      // reseeding: any later pick the new picks no longer offer goes, round by round
+      const next: Record<string, number> = { ...picks, [String(s.id)]: club };
+      [...data.series].filter((x) => x.round > s.round).sort((a, b) => a.round - b.round || a.pos - b.pos).forEach((x) => {
+        const v = next[String(x.id)];
+        if (v && !reseeded(x, next).some((c) => c?.id === v)) delete next[String(x.id)];
+      });
+      setDraft(next);
+      return;
+    }
     const next = { ...picks, [String(s.id)]: club };
     let cur: BSeries | undefined = s;
     const old = picks[String(s.id)];
@@ -86,10 +124,12 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
     const rows = [...data.series].sort((a, b) => b.round - a.round || a.pos - b.pos).slice(0, 8).map((s) => {
       const pick = saved[String(s.id)], c = clubs.get(pick);
       const decided = s.state === 'final' && s.winner != null;
-      return { q: s.high && s.low ? `${s.short ?? s.label} · ${s.high.short ?? s.high.name} v ${s.low.short ?? s.low.name}` : s.label, answer: c?.short ?? c?.name ?? '–', right: decided ? s.winner === pick : out.has(pick) ? false : null };
+      const hit = rs ? wonIn(s.round, pick) : decided && s.winner === pick;
+      return { q: s.high && s.low ? `${s.short ?? s.label} · ${s.high.short ?? s.high.name} v ${s.low.short ?? s.low.name}` : s.label, answer: c?.short ?? c?.name ?? '–',
+        right: hit ? true : rs ? (out.has(pick) ? false : null) : decided ? false : out.has(pick) ? false : null };
     });
     const ch = final ? clubs.get(saved[String(final.id)] ?? -1) : undefined;
-    const hits = data.series.filter((s) => s.state === 'final' && s.winner != null && s.winner === saved[String(s.id)]).length;
+    const hits = data.series.filter((s) => (rs ? wonIn(s.round, saved[String(s.id)]) : s.state === 'final' && s.winner != null && s.winner === saved[String(s.id)])).length;
     return shareCard({ kind: 'sheet', eyebrow: 'My bracket', brand: cardBrand, who: '', title: ch ? `${ch.name} to win it all` : 'My bracket',
       score: `${hits} right so far`, rows },
       ch ? `My bracket has ${ch.name} all the way.` : 'My bracket.');
@@ -107,6 +147,11 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
         </div>
         {!open && <Lock className="h-4 w-4 shrink-0 text-mute" />}
       </div>
+      {rs && (
+        <p className="px-1 text-xs leading-relaxed text-mute">
+          The NFL reseeds. Each conference&rsquo;s 1 seed sits out wild card weekend, then plays the lowest seed left; the other two play each other. Your wild card picks set your divisional games.
+        </p>
+      )}
 
       {rounds.map((r) => {
         const list = data.series.filter((s) => s.round === r).sort((a, b) => a.pos - b.pos);
@@ -117,23 +162,27 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                 const opts = options(s);
                 const mine = picks[String(s.id)];
                 const decided = s.state === 'final' && s.winner != null;
+                // a reseeded game's own score shows only when it is the pair this bracket has there
+                const ownGame = !rs || s.round === 1 || (!!s.high && !!s.low && opts.every((c) => c && (c.id === s.high?.id || c.id === s.low?.id)));
                 return (
                   <div key={s.id} className="card p-2.5">
                     <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-black uppercase tracking-[.14em]">
                       <span className="text-white">{s.short ?? s.label}</span>
-                      <span className="text-mute">{decided ? (s.best_of === 1 ? 'Final' : `Final ${Math.max(s.high_wins, s.low_wins)}-${Math.min(s.high_wins, s.low_wins)}`) : s.state === 'live' ? (s.best_of === 1 ? 'Live' : `${s.high_wins}-${s.low_wins}`) : s.best_of === 1 ? (s.starts_at ? new Date(s.starts_at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : `Best of ${s.best_of}`}</span>
+                      <span className="text-mute">{!ownGame ? (decided ? 'Played' : '') : decided ? (s.best_of === 1 ? 'Final' : `Final ${Math.max(s.high_wins, s.low_wins)}-${Math.min(s.high_wins, s.low_wins)}`) : s.state === 'live' ? (s.best_of === 1 ? 'Live' : `${s.high_wins}-${s.low_wins}`) : s.best_of === 1 ? (s.starts_at ? new Date(s.starts_at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : `Best of ${s.best_of}`}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {opts.map((c, i) => {
                         if (!c) return <div key={i} className="grid min-h-12 place-items-center rounded-xl border border-dashed border-white/10 px-2 text-center text-[11px] text-mute">{s.best_of === 1 ? 'Pick the game before' : 'Pick the series before'}</div>;
                         const on = mine === c.id;
-                        const right = decided && on && s.winner === c.id, wrong = on && (decided ? s.winner !== c.id : out.has(c.id));
+                        const right = on && (rs ? wonIn(s.round, c.id) : decided && s.winner === c.id);
+                        const wrong = on && !right && (rs ? out.has(c.id) : decided ? s.winner !== c.id : out.has(c.id));
+                        const seed = seedOf(c.id);
                         return (
                           <button key={c.id} type="button" disabled={!open || busy} onClick={() => choose(s, c.id)}
                             className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition disabled:cursor-default
                               ${right ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : wrong ? 'bg-red-500/10 text-red-200/80 ring-red-400/30 line-through' : on ? 'bg-gold/15 text-white ring-gold' : 'bg-white/[.03] text-slate-200 ring-white/10 enabled:hover:bg-white/[.07]'}`}>
                             <Crest c={c} size={22} />
-                            <span className="min-w-0 flex-1 text-balance leading-tight">{c.name}</span>
+                            <span className="min-w-0 flex-1 text-balance leading-tight">{seed != null && <span className="num mr-1 text-[11px] font-bold text-mute">{seed}</span>}{c.name}</span>
                             {on && !wrong && <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
                           </button>
                         );
