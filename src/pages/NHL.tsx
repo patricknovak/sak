@@ -133,6 +133,8 @@ export default function NHL() {
         {/* the league's own night first: the scoreboard, lit while a game is on */}
         <Link to="/scoreboard" className={`tab flex shrink-0 items-center gap-1.5 ${gamesLive ? 'bg-goal/15 text-white ring-1 ring-goal/40' : 'bg-white/[.05]'}`}>{gamesLive ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" /> : '📡'} {brand.short} tonight</Link>
         {([['top', '🔥 Top'], ['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>)}
+        {/* every other sport's scores and news, without leaving the app (the Sports centre, 6 December 2026) */}
+        <Link to="/sports" className="tab shrink-0 bg-white/[.05]">🌎 Other sports</Link>
       </div>
       {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">NHL data didn’t load: {err}</div>}
 

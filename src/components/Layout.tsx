@@ -18,7 +18,7 @@ import { useRinkOn } from '../lib/rink/net';
 import { PRODUCT } from '../lib/brand';
 import {
   Bell, ClipboardList, Dices, Home, Landmark, Lightbulb, LogOut, Menu, MessageCircle, Radio, Repeat2, Search, Shield, Target,
-  Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick } from 'lucide-react';
+  Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick, Globe2 } from 'lucide-react';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
 type Item = { to: string; label: string; icon: LucideIcon; commish?: boolean; short?: string; group?: Group };
@@ -208,6 +208,8 @@ export function Layout({ children }: { children: ReactNode }) {
     ...(nhl ? [{ to: '/nhl', label: 'NHL centre', icon: Tv, group: 'Sport centres' }] : []),
     ...(nhlPost ? [{ to: '/sport/nhl', label: 'Stanley Cup playoffs', icon: Tv, group: 'Sport centres' }] : []),
     ...(rounds ? [{ to: `/centre/${rounds.id}`, label: centreName(rounds.sport), icon: Tv, group: 'Sport centres' }] : []),
+    // every league's scores, news and tables in one place (6 December 2026)
+    { to: '/sports', label: 'Sports centre', icon: Globe2, group: 'Sport centres' },
     { to: '/host', label: 'Host', icon: Wand2, commish: true, group: 'You' },
     { to: '/pools', label: 'My pools', icon: Layers, group: 'You' },
     { to: '/profile', label: 'My Profile', icon: UserRound, group: 'You' },
@@ -217,6 +219,8 @@ export function Layout({ children }: { children: ReactNode }) {
     ...(draftish ? [] : [{ to: '/scoreboard', label: 'Live scoreboard', icon: Radio, group: 'Tonight' }]),
     // the sport's own centre ("NHL centre" for hockey), from the sports row
     { to: '/nhl', label: sport.words.centre ?? 'NHL centre', icon: Tv, group: 'Tonight' },
+    // every other sport too, so nobody leaves the app for a score or a headline (6 December 2026)
+    { to: '/sports', label: 'Sports centre', icon: Globe2, group: 'Tonight' },
     ...(runs.questions ? [{ to: '/questions', label: 'Questions', icon: Sparkles, group: 'Tonight' }] : []),
     ...(rinkOn ? [{ to: '/rink', label: 'Rink Duel', icon: Gamepad2, group: 'Play' }, { to: '/rod', label: 'Rod Hockey', icon: Joystick, group: 'Play' }] : []),
     // the league's own club's fan zone (league_rules.info.fan_club; SaK's is Edmonton), or any club's
