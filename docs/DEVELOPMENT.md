@@ -2253,3 +2253,41 @@ for the first two months of the season (7 October to 5 December):
 - **The Stanley Cup feed** failed every half hour (`series_best_of_check`): all season the NHL answers next spring's
   bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
   has games (PR #406).
+
+### 9.56 Live or not: the chip, pull to update, and a phone that comes back from sleep, 6 December 2026
+
+Patrick: "make it such that updating is clearer and you can tell if you have live data or old data that is not updated
+and ideally make it such that you can update to live data easier."
+
+What was behind the old numbers. Not the feed: the night of 5 December ran nhl-sync about four times a minute from 6 pm
+to 1 am ET with no failed call, and the clock, scores and stats-cache jobs all ran every minute (pg_cron and the function
+logs). The phone was the gap:
+
+- **No way to pull.** `body { overscroll-behavior-y: none }` (index.css) switches the browser's own pull to refresh off,
+  and the app installed on the Home Screen never had one. The only way to update was to close the app.
+- **The live line after a sleep.** The store opened one realtime channel at sign-in and never watched it: no status
+  callback, nothing reopened when it dropped, and whatever changed while the phone slept was never heard. Coming back to
+  the screen read eight tables; the players (projections, injuries, unrostered), the league, the teams, the season and the
+  windows were read once at sign-in, so an app left open for days kept the first copy of the players.
+- **Silent failures.** Each loader read `{ data }` and dropped the `error`, so a read that failed (an expired sign-in at
+  the moment of waking, no signal) left the old numbers on screen as if they were current.
+
+What changed (no migration):
+
+- `src/lib/store.tsx`: `sync` (`rt` connecting/live/down, `online`, `at` when the last read came back clean, `busy`,
+  `failed`) and `refreshAll()` (every table this sign-in has read, then the `sak:refresh` event for the pages' own data;
+  `onRefresh(fn)` joins it, as `useKeptHub` and the night's goals do). The loaders throw on an error (`got`). The realtime
+  channel reports its status; a drop reopens it on a widening wait (5 s to a minute) and reads what moved once it's back.
+  Back on screen after more than a minute away, or back online, the store reads everything and opens a fresh channel.
+  The players, the league and the teams read again every hour.
+- `src/components/SyncChip.tsx`: the chip in the phone's top bar and the sidebar. **Live** (green, pulsing while a game
+  is on) only when the realtime channel is open and the last read came back; **Not live** or **12m ago** (amber) when it
+  isn't; **Offline** (red); a tap reads everything again and draws the page afresh (unless something is typed on it).
+  `PullToRefresh`: pull down at the top of any page (not over Rink Duel and Rod Hockey, not with a sheet open, not inside
+  a list that's scrolled) and let go to update; a puck-sized spinner says Pull to update, Let go to update, Updating, Up to
+  date, or that it couldn't.
+- The live scoreboard says "Not live on this phone · Update now" beside tonight's points while a game is on and the line
+  is down.
+- The top bar's room: the Switch pill shows its word from 430 px, and under 375 px the league's mark stands without its
+  wordmark, so the chip, the bell and the profile fit at 360.
+- New pages that read their own data (a feed, a page-only table) call `onRefresh` so a pull updates them too.

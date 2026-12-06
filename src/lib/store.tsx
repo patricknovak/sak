@@ -41,7 +41,7 @@ interface Store {
   freshNews: Map<number, number>;   // players with headlines, trades, injury or lineup news in the last 48 hours
   online: Set<number>;
   draftRoom: boolean;           // the draft room at the edge is live: the clock and the picks come from it
-  refresh: (what?: Table[]) => Promise<void>;
+  refresh: (what?: Table[]) => Promise<boolean>;
   serverOffset: number;        // ms to add to Date.now() to match the database clock
   leagueDay: string;           // today for the league: last night until its final game ends
   gamesLive: boolean;          // a game is on, or drops the puck within half an hour: what live polls key on
@@ -52,6 +52,20 @@ interface Store {
   // the league's live room hands over tonight's points (all of them on joining, then what moved): while it does, the
   // store reads none of its own (E5's edge half: one read a league, not one a phone)
   roomPoints: (day: string, rows: ({ player_id: number } & DayPoint)[], full: boolean) => void;
+  // how fresh what's on screen is (6 December 2026, Patrick: "you can tell if you have live data or old data"): whether
+  // the realtime line is open, whether the phone is online, and when the app last read the server without an error
+  sync: Sync;
+  // read everything again now (pull to refresh, the header's chip): every table this sign-in has loaded, and the pages'
+  // own data through the 'sak:refresh' event (onRefresh, below). Resolves true when every read came back
+  refreshAll: () => Promise<boolean>;
+}
+
+export interface Sync {
+  rt: 'connecting' | 'live' | 'down';   // the realtime line that pushes scores, rosters and standings as they move
+  online: boolean;                     // the phone says it has a connection
+  at: number;                          // when the last read came back clean (ms; 0 before the first)
+  busy: boolean;                       // a full refresh is on its way
+  failed: boolean;                     // the last full refresh had a read that failed
 }
 
 export interface DayPoint { fpts: number; stats: Record<string, number>; game_id: number; nhl_team: string | null; updated_at: string | null }
@@ -73,6 +87,19 @@ const readKind = (k: string): Kind | null => { try { const v = localStorage.getI
 const writeKind = (k: string, v: Kind) => { try { localStorage.setItem(k, v); } catch { /* private window: no guess next time */ } };
 
 const Ctx = createContext<Store | null>(null);
+
+// a read that came back with an error throws, so the refresh that made it says it failed rather than leaving the old
+// numbers on screen as if they were current
+function got<T>(r: { data: T | null; error: unknown }): T | null {
+  if (r.error) throw r.error;
+  return r.data;
+}
+// a page's own data (a feed, a page-only table) joins a full refresh through this event
+export const REFRESH_EVENT = 'sak:refresh';
+export function onRefresh(fn: () => void) {
+  window.addEventListener(REFRESH_EVENT, fn);
+  return () => window.removeEventListener(REFRESH_EVENT, fn);
+}
 
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -113,6 +140,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState<Set<number>>(new Set());
   const [loaded, setLoaded] = useState(false);
   const [serverOffset, setServerOffset] = useState(0);
+  const [sync, setSync] = useState<Sync>(() => ({ rt: 'connecting', online: typeof navigator === 'undefined' || navigator.onLine !== false, at: 0, busy: false, failed: false }));
+  const patchSync = useCallback((p: Partial<Sync>) => setSync((s) => {
+    for (const k of Object.keys(p) as (keyof Sync)[]) if (s[k] !== p[k]) return { ...s, ...p };
+    return s;
+  }), []);
 
   useEffect(() => {
     if (!configured) return;
@@ -150,9 +182,9 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   const loaders: Record<Table, () => Promise<void>> = useMemo(() => ({
     league: async () => {
-      const { data } = await supabase.from('league').select('*').single();
+      const data = got(await supabase.from('league').select('*').maybeSingle());
       if (data) setLeague(data as League);
-      const { data: lg } = await supabase.from('leagues').select('brand,short_name,sport,kind').eq('id', (data as League | null)?.league_id ?? 1).maybeSingle();
+      const lg = got(await supabase.from('leagues').select('brand,short_name,sport,kind').eq('id', (data as League | null)?.league_id ?? 1).maybeSingle()) as { brand: unknown; short_name: string | null; sport: string | null; kind: string | null } | null;
       setBrand(brandOf(lg?.brand as Partial<Brand> | null, lg?.short_name as string | null));
       // the ref at once too: the first load reads it the moment this returns, before the next render
       kindRef.current = lg?.kind === 'predict' ? 'predict' : 'fantasy';
@@ -167,16 +199,16 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         setSport(cfg ? { ...NHL, ...cfg, words: { ...NHL.words, ...(cfg.words ?? {}) } } : NHL);
       }
     },
-    teams: async () => { const { data } = await supabase.from('teams').select('*').order('id'); if (data) setAllTeams(data as Team[]); },
+    teams: async () => { const data = got(await supabase.from('teams').select('*').order('id')); if (data) setAllTeams(data as Team[]); },
     players: async () => {
       const rows = await selectAll<Player>('league_players', 'id,name,first,last_name,pos,elig,nhl_team,num,headshot,last_fp,proj,proj_gp,rank,status,last_stats,injury_note,injury_status,injury_date,injury_return,injury_part,injury_list', 1000, ['id']);
       setPlayers(new Map(rows.map((p) => [p.id, p])));
     },
     rosters: async () => setRosters(await selectAll<Roster>('rosters')),
     picks: async () => setPicks(await selectAll<DraftPick>('draft_picks')),
-    draft: async () => { const { data } = await supabase.from('draft_state').select('*').single(); if (data) setDraft(data as DraftState); },
+    draft: async () => { const data = got(await supabase.from('draft_state').select('*').maybeSingle()); if (data) setDraft(data as DraftState); },
     standings: async () => {
-      const [{ data }, { data: po }, { data: cp }] = await Promise.all([supabase.from('standings').select('*'), supabase.from('playoff_standings').select('*'), supabase.from('sak_cup_standings').select('*')]);
+      const [data, po, cp] = (await Promise.all([supabase.from('standings').select('*'), supabase.from('playoff_standings').select('*'), supabase.from('sak_cup_standings').select('*')])).map(got);
       if (data) setStandings(data as Standing[]);
       if (po) setPlayoffs((po as Standing[]).map((r) => ({ ...r, moves: 0 })));
       if (cp) setCup((cp as Standing[]).map((r) => ({ ...r, moves: 0 })));
@@ -195,7 +227,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       // from yesterday: last night's games may still be going after midnight
       const today = new Date(new Date(etCalendarToday() + 'T12:00:00Z').getTime() - 86400000).toISOString().slice(0, 10);
       const end = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10);
-      const { data } = await supabase.from('games').select('*').gte('date', today).lte('date', end).order('start_utc');
+      const data = got(await supabase.from('games').select('*').gte('date', today).lte('date', end).order('start_utc'));
       if (data) {
         // set the league-day hold before anything renders with these games (a late game from last night still on)
         const going = (data as Game[]).some((g) => g.date === today && new Date(g.start_utc).getTime() <= Date.now() && !settled(g.state));
@@ -211,17 +243,17 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       setDayPoints({ day, pts: new Map(rows.map((r) => [r.player_id, { fpts: Number(r.fpts), stats: r.stats ?? {}, game_id: r.game_id, nhl_team: r.nhl_team, updated_at: r.updated_at }])) });
     },
     notifications: async () => {
-      const { data } = await supabase.from('notifications').select('*').order('id', { ascending: false }).limit(50);
+      const data = got(await supabase.from('notifications').select('*').order('id', { ascending: false }).limit(50));
       if (data) setNotifications(data as Notification[]);
     },
     gameday: async () => {
       const today = etToday();
       const since = new Date(Date.now() - 48 * 3600000).toISOString();
-      const [{ data: st }, { data: nw }, { data: ev }] = await Promise.all([
+      const [st, nw, ev] = (await Promise.all([
         supabase.from('player_status').select('*').gte('date', today),
         supabase.from('news').select('player_ids').gte('published', since),
         supabase.from('player_events').select('player_id').gte('at', since),
-      ]);
+      ])).map(got);
       if (st) setStatuses(new Map((st as PlayerStatus[]).map((s) => [`${s.player_id}|${s.date}`, s])));
       const fresh = new Map<number, number>();
       for (const n of (nw ?? []) as { player_ids: number[] }[]) for (const id of n.player_ids ?? []) fresh.set(id, (fresh.get(id) ?? 0) + 1);
@@ -233,12 +265,29 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   // the tables loaded at least once since sign-in, and whether the hockey tables wait to be asked for (a pool)
   const requested = useRef(new Set<Table>());
   const onDemand = useRef(false);
-  const refresh = useCallback(async (what?: Table[]) => {
+  const refresh = useCallback(async (what?: Table[]): Promise<boolean> => {
     // in a pool, a hockey table nothing has read yet stays unloaded: the first read loads it fresh (need, below)
     const keys = (what ?? (Object.keys(loaders) as Table[])).filter((k) => !(onDemand.current && ON_DEMAND.includes(k) && !requested.current.has(k)));
     for (const k of keys) requested.current.add(k);
-    await Promise.all(keys.map((k) => loaders[k]().catch((e) => console.warn('load', k, e))));
-  }, [loaders]);
+    let ok = true;
+    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; console.warn('load', k, e); })));
+    // every read came back: what's on screen matches the server as of now
+    if (ok && keys.length) patchSync({ at: Date.now() });
+    return ok;
+  }, [loaders, patchSync]);
+  // everything again, now: every table this sign-in has read, then the pages' own data
+  const allBusy = useRef<Promise<boolean> | null>(null);
+  const refreshAll = useCallback(() => {
+    if (allBusy.current) return allBusy.current;
+    patchSync({ busy: true });
+    const p = refresh([...requested.current]).then((ok) => {
+      window.dispatchEvent(new Event(REFRESH_EVENT));
+      patchSync({ busy: false, failed: !ok, online: navigator.onLine !== false || ok });
+      return ok;
+    }).finally(() => { allBusy.current = null; });
+    allBusy.current = p;
+    return p;
+  }, [refresh, patchSync]);
   // a page read one of the hockey tables in a pool: load it now (once; refreshes keep it current from then on)
   const need = (t: Table) => {
     if (!onDemand.current || requested.current.has(t)) return;
@@ -289,8 +338,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   // for this league only (inserts and updates carry league_id, so the filter holds them back at the server); deletes
   // can't be filtered by Realtime, so they are still heard from every league and only cost a refetch.
   const rtLeague = league?.league_id ?? null;
+  // the line is opened afresh (a new epoch) when it drops, and when the phone comes back from a long sleep: a socket a
+  // phone put to sleep can look open while nothing comes down it, and whatever moved in the meantime was never heard
+  const [rtEpoch, setRtEpoch] = useState(0);
+  const rtRetry = useRef(0);
   useEffect(() => {
     if (!session) return;
+    let closing = false, retry = 0;
     const timers = new Map<Table, number>();
     const bump = (t: Table, delay = 250) => {
       clearTimeout(timers.get(t));
@@ -328,7 +382,24 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     }
     // the box scores moved (stats_gen, migration 248): tonight's points and the standings read once, for every page
     ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'stats_gen' }, () => { if (!roomFed()) bump('points', 3000); bump('standings', 3000); });
-    ch.subscribe();
+    patchSync({ rt: 'connecting' });
+    ch.subscribe((status) => {
+      if (closing) return;
+      if (status === 'SUBSCRIBED') {
+        patchSync({ rt: 'live' });
+        // back after a drop: read what moved while nothing was heard (a line reopened after a sleep follows a full read)
+        if (rtRetry.current > 0) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
+        rtRetry.current = 0;
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        patchSync({ rt: 'down' });
+        // try again on a widening wait (5 s, 10 s, 20 s... a minute at most); the minute tick keeps the numbers coming meanwhile
+        if (!retry) {
+          const wait = Math.min(60_000, 5_000 * 2 ** rtRetry.current);
+          rtRetry.current++;
+          retry = window.setTimeout(() => setRtEpoch((e) => e + 1), wait);
+        }
+      }
+    });
     // live scoring: while a game is on (or about to drop the puck) standings refresh every minute and season stats
     // every 5; with nothing on, the numbers can't move, so every 5 and every 30. Game starts and finals arrive by
     // realtime on `games`, which flips the pace without waiting for a tick.
@@ -340,16 +411,37 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       // scores, clocks and points arrive by realtime as they move; this is the backstop for a dropped connection
       if (tick % 5 === 0) refresh(live && !roomFed() ? ['standings', 'games', 'points'] : ['standings', 'games']);
       if (live ? tick % 5 === 0 : tick % 30 === 0) refresh(['season', 'windows', 'gameday']);
+      // the players (projections, injuries, who's on a roster) were read once at sign-in; an app left open for days
+      // kept the first copy, so they read again every hour
+      if (tick % 60 === 0) refresh(['players', 'league', 'teams']);
     }, 60_000);
-    const onVis = () => { if (document.visibilityState === 'visible') refresh(['draft', 'picks', 'rosters', 'standings', 'notifications', 'gameday', 'games', 'points']); };
+    // back on screen. A short look away reads what moves on a game night; a long one (the phone slept, the app sat in the
+    // background) reads everything again and opens a fresh line, so nothing on screen is older than the moment it came back
+    let hiddenAt = document.visibilityState === 'visible' ? 0 : Date.now();
+    const onVis = () => {
+      if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (away > 60_000) { refreshAll(); setRtEpoch((e) => e + 1); }
+      else refresh(['draft', 'picks', 'rosters', 'standings', 'notifications', 'gameday', 'games', 'points']);
+    };
     document.addEventListener('visibilitychange', onVis);
+    // the connection: gone says so at once; back reads everything and opens a fresh line
+    const onOff = () => patchSync({ online: false });
+    const onOn = () => { patchSync({ online: true }); refreshAll(); setRtEpoch((e) => e + 1); };
+    window.addEventListener('offline', onOff);
+    window.addEventListener('online', onOn);
     return () => {
+      closing = true;
+      clearTimeout(retry);
       supabase.removeChannel(ch);
       clearInterval(i1);
       document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('offline', onOff);
+      window.removeEventListener('online', onOn);
       timers.forEach((t) => clearTimeout(t));
     };
-  }, [uid, loaders, refresh, rtLeague]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uid, loaders, refresh, rtLeague, rtEpoch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // presence: who's online right now, GMs and spectators alike. Everyone in a league shares its 'online:<league>'
   // topic, so wait for any previous copy (a quick sign-out/in) to finish leaving before joining again.
@@ -425,7 +517,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const value: Store = {
     ready: authReady && hostReady && (!session || loaded), host, hostElsewhere: !!host && !!league && league.league_id !== host.id && tabLeague() !== league.league_id, session, me, league, brand, sport, kind, teams, spectators, can, team, rosters, owner, picks, draft,
     standings, playoffs, cup, games, gamesLive, gamesByTeam, notifications, online, draftRoom, refresh, serverOffset, leagueDay,
-    dayPoints: dayPoints.pts, pointsDay: dayPoints.day, roomPoints,
+    dayPoints: dayPoints.pts, pointsDay: dayPoints.day, roomPoints, sync, refreshAll,
     // the hockey tables, loaded on first read in a pool (ON_DEMAND, above); in a fantasy league they're simply there
     get players() { need('players'); return players; },
     get season() { need('season'); return season; },

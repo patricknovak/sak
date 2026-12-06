@@ -14,6 +14,7 @@ import { currentSubscription } from '../lib/push';
 import { Sheet, TeamBadge } from './ui';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
+import { PullToRefresh, SyncChip } from './SyncChip';
 import { useRinkOn } from '../lib/rink/net';
 import { PRODUCT } from '../lib/brand';
 import {
@@ -98,6 +99,18 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   useUsage(!!me, league?.league_id);
   const updateReady = useAppUpdate();
+  // a full update asked for by hand (the chip, a pull): the page is drawn again so its own reads run again too, unless
+  // something is typed on it that would be lost
+  const [pageGen, setPageGen] = useState(0);
+  useEffect(() => {
+    const again = () => {
+      const typed = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('main input, main textarea')]
+        .some((el) => !['checkbox', 'radio', 'hidden', 'range', 'button', 'submit'].includes(el.type) && el.value.trim() !== '');
+      if (!typed) setPageGen((n) => n + 1);
+    };
+    window.addEventListener('sak:remount', again);
+    return () => window.removeEventListener('sak:remount', again);
+  }, []);
   const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
   // the ones that were new when the bell was opened: opening it marks them read, so the sheet keeps which they were
@@ -310,6 +323,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
+        <SyncChip wide className="mt-3 self-start" />
         <div className="mt-3 flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/[.07] bg-white/[.03] p-2.5">
           <TeamBadge team={me ?? undefined} size={36} />
           <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{me?.name}</div><div className="text-xs text-mute">{kind === 'predict' ? me?.gm_name : `GM ${me?.gm_name}`}</div></div>
@@ -321,21 +335,24 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         {/* mobile top bar */}
         <header className="pt-safe sticky top-0 z-30 border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
-          <div className="flex h-12 items-center gap-2 px-3">
-            <button onClick={() => nav('/')} className="flex items-center gap-2">
+          <div className="flex h-12 items-center gap-1.5 px-3 min-[430px]:gap-2">
+            <button onClick={() => nav('/')} className="flex shrink-0 items-center gap-2">
               <LeagueMark size={32} className="drop-shadow-[0_4px_10px_rgb(var(--gold-rgb)/.5)]" />
-              <WordmarkStack />
+              {/* on the smallest phones the mark alone carries the name, so the live chip, the bell and you all fit */}
+              <WordmarkStack className="max-[374px]:hidden" />
             </button>
             {/* every pool on this account, one tap away */}
             <button onClick={() => nav('/pools')} aria-label="My pools: switch league or pool" title="My pools" className="relative flex h-7 items-center gap-1 rounded-full bg-white/[.06] pl-2 pr-1.5 text-[11px] font-semibold text-white/80 ring-1 ring-white/10 after:absolute after:-inset-2 after:content-[''] hover:text-white">
-              <Layers size={13} />Switch<ChevronDown size={13} />
+              {/* the word on the widest phones; on the rest it gives its room to the live chip (the label says what it is) */}
+              <Layers size={13} /><span className="hidden min-[430px]:inline">Switch</span><ChevronDown size={13} />
             </button>
             <div className="flex-1" />
-            <button className="relative grid h-9 w-9 place-items-center rounded-full bg-white/[.05] ring-1 ring-white/10" onClick={openNotif} aria-label="Notifications">
+            <SyncChip />
+            <button className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[.05] ring-1 ring-white/10" onClick={openNotif} aria-label="Notifications">
               <Bell size={18} />
               {unreadN > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold shadow-[0_0_10px_rgba(239,42,79,.8)]">{unreadN}</span>}
             </button>
-            <button onClick={() => nav('/profile')} aria-label="My profile"><TeamBadge team={me ?? undefined} size={32} /></button>
+            <button className="shrink-0" onClick={() => nav('/profile')} aria-label="My profile"><TeamBadge team={me ?? undefined} size={32} /></button>
           </div>
         </header>
 
@@ -354,9 +371,11 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
-        <main key={loc.pathname} className="page-in mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:py-6 xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
+        <main key={`${loc.pathname}#${pageGen}`} className="page-in mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:py-6 xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
         {/* on Home, a phone browser's member is asked once to add the app to the Home Screen (full screen, alerts) */}
         {loc.pathname === '/' && <InstallPrompt />}
+        {/* pull down at the top of a page to update it (not over the table games, where a thumb drags the whole screen) */}
+        <PullToRefresh off={loc.pathname.startsWith('/rink') || loc.pathname.startsWith('/rod')} />
       </div>
 
       {/* mobile dock */}
