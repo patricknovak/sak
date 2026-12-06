@@ -2378,3 +2378,13 @@ the trade tools from the league's own scoring and schedule). No migration.
   pick or pickups, three at most, each with Build this. When nothing helps both lineups it says so and shows the deals
   that help yours and cost the other GM least. "Change this offer" puts the declined offer back in the builder as it
   was sent. A suggested deal's Build this button drops under the text on a narrow phone rather than squeezing it.
+
+### 9.59 The standings ask for the league day once (migration 387), 6 December 2026
+
+The review's finding 5: the home page waited on `standings` and `sak_cup_standings` at every open. The plan was a
+cached table; the cause turned out to be smaller. The three standings views called `today_et()` inside their
+aggregates, five times for each team-day and bench-day they add up, and it reads the night's games on every call (the
+rule migration 364 wrote down for `player_season_live`). Migration 387 asks once, `(select today_et())`, and changes
+nothing else. Proved on live with a read-only query before writing it: `standings` 489 ms to 108 ms,
+`sak_cup_standings` 428 ms to 58 ms, and not one row differs between the old and the new for SaK's eight teams. Every
+league's standings get the same gain, so no cache and nothing to keep in step. Not live until Patrick says "apply 387".
