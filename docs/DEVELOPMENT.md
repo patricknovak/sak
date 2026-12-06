@@ -2253,6 +2253,10 @@ for the first two months of the season (7 October to 5 December):
 - **The Stanley Cup feed** failed every half hour (`series_best_of_check`): all season the NHL answers next spring's
   bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
   has games (PR #406).
+- **A no with a reason** (migration 386). The season had 106 offers and one approved trade; 66 were declined and not one
+  said why. `decline_trade(trade, reason)` turns an offer down as `respond_trade(id, false)` does, keeps up to 140
+  characters on `trades.decline_reason` and puts them in the offering GM's bell. The site's reason chips come in a
+  later pull request, once 386 is live; `respond_trade` stays for older copies.
 
 ### 9.55 The Sports centre: every other sport without leaving the app, 6 December 2026
 
