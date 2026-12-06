@@ -53,6 +53,7 @@ const Survivor = lazy(() => import('./pages/Survivor'));
 const Predictor = lazy(() => import('./pages/Predictor'));
 const Picks = lazy(() => import('./pages/Picks'));
 const SportCentre = lazy(() => import('./pages/SportCentre'));
+const Sports = lazy(() => import('./pages/Sports'));
 const RoundCentre = lazy(() => import('./pages/RoundCentre'));
 const Calibration = lazy(() => import('./pages/Calibration'));
 const DraftTV = lazy(() => import('./pages/DraftTV'));
@@ -177,6 +178,9 @@ function App() {
           {/* Watch live joined NHL centre's scores (11 October 2026) */}
           <Route path="/watch" element={<Navigate to="/nhl?t=scores" replace />} />
           <Route path="/sport/:sport" element={<SportCentre />} />
+          {/* every other sport, without leaving the app (6 December 2026) */}
+          <Route path="/sports" element={<Sports />} />
+          <Route path="/sports/:league" element={<Sports />} />
           <Route path="/centre/:competition" element={<RoundCentre />} />
           <Route path="/host" element={<PoolHost />} />
           <Route path="/draft" element={<DraftCentre />} />
