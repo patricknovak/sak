@@ -12,12 +12,14 @@
 //   ?task=injuries     (hourly) injury / suspension status from ESPN's public injury report
 //   ?task=gameday      (every 15 min, afternoon and evening) injuries again, starting goalies, scratches: who plays
 //   ?task=news         (every 2 hours) NHL headlines, tagged with the players they mention
-//   ?task=daily        (late morning ET) lineup auto-pilot for teams that turned it on: today's best lineup
-//   ?task=lineups-late (before puck drop) the auto-pilot again, for late scratches and injuries; skips any team
-//                      whose GM moved players by hand today
+//   ?task=daily        (late morning ET) lineup auto-pilot for teams that turned it on: today's best lineup; then the
+//                      night's guard for every other team: a starter out tonight is swapped out (auto-pilot on) or the
+//                      GM is told (nightGuard)
+//   ?task=lineups-late (before puck drop) the auto-pilot and the guard again, for late scratches and injuries; the
+//                      auto-pilot skips any team whose GM set the lineup by hand or by a plan today, the guard doesn't
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { etDate, gameRow, gameStats, NHL, readInjury, STARTED } from '../_shared/nhl.ts';
-import { optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
+import { gameToday, guardSwaps, optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
 import { forecastTeam, winChance, type FPlayer } from '../_shared/forecast.ts';
 import { projectAll, type GoalieSeason, type ProjPlayer, type SkaterSeason } from '../_shared/projections.ts';
 import { playoffOdds, type NhlTeamIn, type SeriesIn } from '../_shared/playoffs.ts';
@@ -488,18 +490,21 @@ async function autoLineupsFor(lid: number) {
   const { data: league } = await ldb.from('league').select('phase,roster').single();
   if (league?.phase !== 'season') return { skipped: league?.phase };
   const today = await leagueToday();
-  const teams = check(await db.from('teams').select('id,auto_mode,auto_basis,lineup_touched').eq('league_id', lid).neq('auto_mode', 'off')) as
+  // every team: the auto-pilot sets the best lineup for those who turned it on and haven't set one by hand today; the
+  // night's guard (below) looks after everyone else
+  const teams = check(await db.from('teams').select('id,auto_mode,auto_basis,lineup_touched').eq('league_id', lid)) as
     { id: number; auto_mode: Mode; auto_basis: Basis; lineup_touched: string | null }[];
-  const todo = teams.filter((t) => t.lineup_touched !== today);
-  if (!todo.length) return { teams: 0, skipped_manual: teams.length };
+  const auto = (t: { auto_mode: Mode | 'off' }) => !!t.auto_mode && t.auto_mode !== 'off';
+  const todo = teams.filter((t) => auto(t) && t.lineup_touched !== today);
+  if (!teams.length) return { teams: 0 };
   const rows = await every<{ team_id: number; player_id: number; slot: string; pin: string | null }>((a, b) =>
-    db.from('rosters').select('team_id,player_id,slot,pin').in('team_id', todo.map((t) => t.id)).order('team_id').order('player_id').range(a, b));
+    db.from('rosters').select('team_id,player_id,slot,pin').in('team_id', teams.map((t) => t.id)).order('team_id').order('player_id').range(a, b));
   const ids = rows.map((r) => r.player_id);
-  const players = new Map<number, LPlayer>(), season = new Map<number, LSeason>();
+  const players = new Map<number, LPlayer & { name?: string; status?: string | null }>(), season = new Map<number, LSeason>();
   for (let i = 0; i < ids.length; i += 300) {
     const chunk = ids.slice(i, i + 300);
     const [ps, ss] = await Promise.all([
-      ldb.from('league_players').select('id,pos,elig,proj,proj_gp,nhl_team,injury_status').in('id', chunk),
+      ldb.from('league_players').select('id,name,status,pos,elig,proj,proj_gp,nhl_team,injury_status').in('id', chunk),
       ldb.from('player_season').select('player_id,gp,fpts,gp14,fpts14').in('player_id', chunk),
     ]);
     for (const p of check(ps) ?? []) players.set(p.id, { ...p, proj: Number(p.proj), proj_gp: p.proj_gp == null ? null : Number(p.proj_gp) });
@@ -537,7 +542,67 @@ async function autoLineupsFor(lid: number) {
     const { error } = await db.from('predictions').upsert(calls, { onConflict: 'league_id,kind,subject' });
     if (error) console.error('auto lineup calls', error.message);
   }
-  return { teams: todo.length, skipped_manual: teams.length - todo.length, moves: out, calls: calls.length };
+  const guard = await nightGuard(lid, teams, new Set(todo.map((t) => t.id)), rows, players, ctx, auto, today);
+  return { teams: todo.length, skipped_manual: teams.filter(auto).length - todo.length, moves: out, calls: calls.length, guard };
+}
+
+// The night's guard (December 2026, docs/DEVELOPMENT.md §9.54): a lineup set by hand or by a saved plan switches the
+// auto-pilot off for the day, so a starter ruled out since (on the injury report as out, scratched, or a goalie named
+// the backup) stayed in. For a GM with the auto-pilot on, the guard makes only the swaps that take him out
+// (guardSwaps: the best bench player who plays tonight and fits, nothing else moves) and says so on the bell; for
+// everyone else, and when nobody on the bench can take his place, the bell tells the GM with a link to the lineup.
+// Each player is told once a day. It also tells a GM, once a week, of a healthy player left on IR.
+async function nightGuard(lid: number, teams: { id: number; auto_basis: Basis; auto_mode: Mode }[], setByPilot: Set<number>,
+  rows: { team_id: number; player_id: number; slot: string; pin: string | null }[], players: Map<number, LPlayer & { name?: string; status?: string | null }>,
+  ctx: { today: string; weekEnd: string; now: number; games: { home: string; away: string; date: string; start_utc: string; state: string }[]; season: Map<number, LSeason>; caps: Record<string, number> },
+  auto: (t: { auto_mode: Mode | 'off' }) => boolean, today: string) {
+  if (!teams.length) return { teams: 0 };
+  const name = (id: number | null) => (id == null ? '' : players.get(id)?.name ?? 'A player');
+  const since = `${today}T00:00:00-05:00`;
+  const recent = (check(await db.from('notifications').select('team_id,body,created_at').eq('league_id', lid).eq('kind', 'lineup')
+    .gte('created_at', new Date(Date.now() - 7 * 86400e3).toISOString())) ?? []) as { team_id: number; body: string; created_at: string }[];
+  const told = new Set(recent.filter((n) => n.created_at >= since).map((n) => `${n.team_id}|${n.body}`));
+  const toldWeek = new Set(recent.map((n) => `${n.team_id}|${n.body}`));
+  const bells: { league_id: number; team_id: number; kind: string; body: string; link: string }[] = [];
+  const out: Record<number, number> = {};
+  for (const t of teams) {
+    if (setByPilot.has(t.id)) continue;   // the auto-pilot has just set this lineup from scratch
+    const g = guardSwaps(rows.filter((r) => r.team_id === t.id), players, t.auto_basis ?? 'proj', ctx);
+    if (!g.swaps.length) continue;
+    let fixed = false;
+    if (auto(t) && g.moves.length) {
+      const { error } = await dbFor(lid).rpc('apply_auto_lineup', { p_team: t.id, p_slots: Object.fromEntries(g.moves.map((m) => [m.player_id, m.to])) });
+      if (error) console.error('night guard', t.id, error.message); else { fixed = true; out[t.id] = g.moves.length; }
+    }
+    for (const s of g.swaps) {
+      // a backup goalie with no other goalie who plays tonight: nothing to do, so nothing to tell
+      if (s.in == null && players.get(s.out)?.pos === 'G') continue;
+      const why = players.get(s.out)?.pos === 'G' && players.get(s.out)?.gs === 'backup' ? 'is the backup tonight' : 'is out tonight';
+      const body = fixed && s.in != null
+        ? `🔁 Auto-pilot: ${name(s.out)} ${why}, so ${name(s.in)} starts in his place`
+        : `🚑 ${name(s.out)} ${why} and is in your lineup${s.in != null ? `: ${name(s.in)} could take his ${s.slot} slot` : ''}`;
+      if (told.has(`${t.id}|${body}`)) continue;
+      told.add(`${t.id}|${body}`);
+      bells.push({ league_id: lid, team_id: t.id, kind: 'lineup', body, link: '/team' });
+    }
+  }
+  // a healthy player left on IR: his points don't count there (four of them scored 92 points on IR in SaK's first two
+  // months, Tavares 16 games). Told once a week a player, on a night he plays; the GM decides whom to make room for.
+  for (const t of teams) {
+    for (const r of rows.filter((x) => x.team_id === t.id && x.slot === 'IR')) {
+      const p = players.get(r.player_id);
+      if (!p || p.injury_status || p.status === 'unrostered' || p.gs === 'out' || p.gs === 'scratched' || !gameToday(p.nhl_team, ctx)) continue;
+      const body = `🩹 ${name(r.player_id)} is healthy and plays tonight, but he's on IR, where his points don't count`;
+      if (toldWeek.has(`${t.id}|${body}`)) continue;
+      toldWeek.add(`${t.id}|${body}`);
+      bells.push({ league_id: lid, team_id: t.id, kind: 'lineup', body, link: '/team' });
+    }
+  }
+  if (bells.length) {
+    const { error } = await db.from('notifications').insert(bells);
+    if (error) console.error('night guard bells', error.message);
+  }
+  return { teams: teams.length, swapped: out, bells: bells.length };
 }
 
 // the prediction log's head-to-head win chances: each morning, every points matchup on this week gets the chance the

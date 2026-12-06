@@ -51,6 +51,11 @@ export function nhlPlayoffPayload(season: string, bracket: J, games: Record<stri
   const clubs = new Map<string, J>();
   const series: J[] = [];
   const fixtures: J[] = [];
+  // All season long the NHL answers the coming spring's bracket as it would stand if the season ended today: clubs in
+  // every first-round slot, no games and a series length of 0. That is a projection, not the draw: nothing is written
+  // until at least one series has its games on the schedule, so a playoff pool opened early keeps its slots open
+  // (6 December 2026: the projection's length of 0 broke series_best_of_check on every run).
+  if (!Object.values(games).some((x: J) => (x?.games ?? []).length)) return { clubs: [], series, fixtures };
   for (const s of bracket?.series ?? []) {
     const letter = String(s.seriesLetter ?? '').toUpperCase();
     if (!letter) continue;
@@ -61,7 +66,7 @@ export function nhlPlayoffPayload(season: string, bracket: J, games: Record<stri
     const sched = games[letter];
     const list: J[] = [...(sched?.games ?? [])].sort((a, b) => (a.gameNumber ?? 0) - (b.gameNumber ?? 0));
     series.push({
-      ext_id: key, round: s.playoffRound, label: s.seriesTitle, short: s.seriesAbbrev ?? null, best_of: sched?.length ?? 7,
+      ext_id: key, round: s.playoffRound, label: s.seriesTitle, short: s.seriesAbbrev ?? null, best_of: sched?.length >= 1 && sched.length <= 9 ? sched.length : 7,
       high: top ? String(top.id) : null, low: bottom ? String(bottom.id) : null,
       starts_at: list[0]?.startTimeUTC ?? null, tbd: !(top && bottom) || !list.length, sort: letter.charCodeAt(0) - 64,
     });

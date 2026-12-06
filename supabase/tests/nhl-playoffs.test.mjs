@@ -56,3 +56,12 @@ const withP = nhlPlayoffPayload('20252026', bracket, games, { [p.fixtures[0].ext
 assert.deepEqual(withP.fixtures[0].periods, [{ n: 1, home: 1, away: 0 }]);
 assert.equal(withP.fixtures[1].periods, undefined);
 console.log('nhl playoffs ok');
+
+// the projection the NHL answers all season (clubs in the slots, no games, a length of 0) writes nothing
+const projected = nhlPlayoffPayload('20262027', { series: [{ seriesLetter: 'A', playoffRound: 1, seriesTitle: '1st Round', topSeedTeam: team(22, 'EDM', 'Edmonton Oilers'), bottomSeedTeam: team(26, 'LAK', 'Los Angeles Kings') }] },
+  { A: { length: 0, games: [] } });
+assert.deepEqual(projected, { clubs: [], series: [], fixtures: [] });
+// once games are drawn, a series whose schedule hasn't set its length is a best of seven
+const drawn = nhlPlayoffPayload('20262027', bracket, { A: { length: 0, games: games.A.games } });
+assert.equal(drawn.series[0].best_of, 7);
+console.log('nhl playoffs projection: ok');

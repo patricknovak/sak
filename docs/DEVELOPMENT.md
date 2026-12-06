@@ -2228,3 +2228,28 @@ The rule (Patrick's to approve with the pull request):
 A new table that holds a person's own data (a user id, an email, words they wrote) joins `account_delete` in the same
 migration; the flow test's "deleting your own account" section is the place to prove it.
 
+
+### 9.54 The SaK review: the night's guard and the Stanley Cup feed, 6 December 2026
+
+Patrick asked for a thorough review of the SaK pool to make it the best hockey pool there is. Read from the live data
+for the first two months of the season (7 October to 5 December):
+
+- **Starters who never played.** 241 times a starter's club played and he didn't: 180 goalies (the backup in a G slot;
+  32 of those nights a bench goalie on the same roster started), 61 skaters, most on the injury report the morning of
+  (Sergachev from IR twice, Stone day-to-day three times, Hyman from IR twice). Most were on plan days: a lineup saved
+  ahead for a day (the strip on My Team, Best lineup for the week, Daily lineups) or a hand move switches the auto-pilot
+  off for that day, so the 5:30 pm run that exists for late scratches never looked. Patrick's own auto-pilot hadn't set
+  his lineup once this season: a saved plan or a hand move every game day.
+- **The night's guard** (`guardSwaps` in `_shared/lineup.ts`, `nightGuard` in nhl-sync's `daily` and `lineups-late`
+  runs): for every team the auto-pilot didn't set, a starter whose club plays tonight and who is out (injury report:
+  out, IR, suspended; game day: out or scratched) or a goalie named the backup gives his slot to the best bench player
+  who plays tonight and fits it, straight or through Util. Nothing else moves, a pin to bench is kept, a game under way
+  locks both. With the auto-pilot on the swap is made and the bell says so; with it off (or when nobody fits) the bell
+  tells the GM, once a player a day, with a link to the lineup (a backup goalie with no other goalie playing is left
+  unsaid: there is nothing to do). Bells of kind `lineup` (🔁). Patrick chose the swap for auto-pilot teams on
+  6 December 2026.
+- **Healthy players left on IR.** Points on IR don't count, and four healthy players scored 92 there (Tavares 16 games,
+  Ullmark 10, Faber 11, Konecny 11). The guard bells the GM once a week a player, on a night he plays.
+- **The Stanley Cup feed** failed every half hour (`series_best_of_check`): all season the NHL answers next spring's
+  bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
+  has games (PR #406).
