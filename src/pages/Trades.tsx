@@ -38,6 +38,16 @@ function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need
 // a multi-team builder line: one asset, where it comes from and where it goes
 type MItem = { from: number; to: number; player_id?: number; pick_id?: number };
 
+// how the league's trades are filtered. A countered offer was replaced by its counter, so it fell through with the rest
+type ListView = 'open' | 'done' | 'dead' | 'all';
+const DEAD = ['declined', 'cancelled', 'vetoed', 'failed', 'countered'];
+const LIST_VIEWS: { key: ListView; label: string; empty: string }[] = [
+  { key: 'open', label: 'Open', empty: 'No open offers' },
+  { key: 'done', label: 'Done deals', empty: 'No done deals yet' },
+  { key: 'dead', label: 'Fell through', empty: 'Nothing fell through' },
+  { key: 'all', label: 'All', empty: 'No trades yet' },
+];
+
 export default function Trades() {
   const { me, teams, team, rosters, players, picks, league, season } = useLeague();
   const FILTERS = ['all', ...positionKeys(useSport()), 'picks'];
@@ -244,6 +254,17 @@ export default function Trades() {
     done: trades.filter((t) => !['proposed', 'accepted'].includes(t.status)),
   }), [trades, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the league's trades under one filter (see the list at the foot of the page). Open leaves out the offers waiting on
+  // this GM and the ones waiting on the commish: those sit at the top with their buttons
+  const [listView, setListView] = useSticky<ListView>('trades:list', 'open');
+  const lists = useMemo(() => ({
+    open: [...groups.outgoing, ...groups.league].sort((a, b) => b.id - a.id),
+    done: trades.filter((t) => t.status === 'approved'),
+    dead: trades.filter((t) => DEAD.includes(t.status)),
+    all: trades,
+  }), [trades, groups]);
+  const shown = lists[listView] ?? lists.open;
+
   // a trade as a card. A render function, not a component made inside this page: a component defined in here would be a
   // new type on every render (the clock ticks, live scores land), so React would rebuild the card and everything in it,
   // and the analysis tabs and filters a GM had open would snap back to their defaults
@@ -399,7 +420,13 @@ export default function Trades() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={<Repeat2 size={22} className="text-blue" />} title="Trades" sub={<>Deadline {league?.trade_deadline ? fmtDateTime(league.trade_deadline) : 'TBD'}</>} />
+      <PageHeader icon={<Repeat2 size={22} className="text-blue" />} title="Trades" sub={<>Deadline {league?.trade_deadline ? fmtDateTime(league.trade_deadline) : 'TBD'}</>}
+        right={lists.open.length > 0 && (
+          // the open offers sit under the trade builder; on a phone that's a long way down, so the header jumps there
+          <button type="button" className="btn-ghost btn-sm" onClick={() => { setListView('open'); document.getElementById('trade-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            {lists.open.length} open {lists.open.length === 1 ? 'offer' : 'offers'} ↓
+          </button>
+        )} />
 
       {groups.incoming.length > 0 && (
         <Section title="Offers for you">
@@ -578,26 +605,40 @@ export default function Trades() {
         )}
       </Section>
 
-      {groups.league.length > 0 && (
-        <Section title="Around the league" right={<span className="text-xs text-mute">every open offer, graded</span>}>
-          <div className="space-y-2">{groups.league.map((t) => <Fragment key={t.id}>{tradeCard(t)}</Fragment>)}</div>
-        </Section>
-      )}
-
-      {groups.outgoing.length > 0 && (
-        <Section title="Your pending offers">
-          <div className="space-y-2">{groups.outgoing.map((t) => (
-            <Fragment key={t.id}>{tradeCard(t, <>
-              {t.from_team === me?.id ? <button className="btn-ghost" disabled={busy} onClick={() => run(async () => { await rpc('cancel_trade', { p_trade: t.id }); load(); }, 'Offer withdrawn')}>Withdraw</button>
-                : <span className="text-xs text-mute">You accepted. Waiting on {partiesOf(t).filter((p) => !(t.accepted_by ?? []).includes(p)).map((p) => team(p)?.gm_name).join(', ')}.</span>}
-            </>)}</Fragment>
-          ))}</div>
-        </Section>
-      )}
-
-      <Section title="Trade history">
-        {groups.done.length === 0 ? <div className="card"><Empty icon="🤝" title="No trades yet">The league wants trades. Go make one.</Empty></div>
-          : <div className="space-y-2">{groups.done.map((t) => <Fragment key={t.id}>{tradeCard(t)}</Fragment>)}</div>}
+      <Section id="trade-list" title="League trades">
+        {/* one list with a filter, open first: a league's old declined and withdrawn offers soon outnumber the live ones,
+            and a GM who wants to see what's on the table shouldn't have to scroll past them. The choice sticks for the
+            visit (useSticky), so stepping into a player's card and back keeps it. */}
+        <div role="tablist" aria-label="Which trades" className="mb-2.5 flex gap-1 rounded-full border border-white/[.07] bg-white/[.04] p-1">
+          {LIST_VIEWS.map((v) => {
+            const n = lists[v.key].length, on = listView === v.key;
+            return (
+              <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => setListView(v.key)}
+                className={`flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12.5px] font-semibold transition-colors ${on ? 'bg-white text-ice shadow' : 'text-slate-300 hover:bg-white/[.06]'}`}>
+                {v.label}
+                <span className={`rounded-full px-1.5 text-[10.5px] tabular-nums ${on ? 'bg-ice/10' : v.key === 'open' && n > 0 ? 'bg-gold/20 text-gold' : 'bg-white/10 text-mute'}`}>{n}</span>
+              </button>
+            );
+          })}
+        </div>
+        {/* offers waiting on you and trades waiting on the commish keep their buttons up top; say so rather than draw them twice */}
+        {(listView === 'open' || listView === 'all') && groups.incoming.length + groups.review.length > 0 && (
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="mb-2 flex w-full items-center gap-2 rounded-xl border border-gold/25 bg-gold/[.07] px-3 py-2 text-left text-xs text-slate-200">
+            <span aria-hidden>⬆️</span>
+            <span className="min-w-0 flex-1">{[groups.incoming.length > 0 && `${groups.incoming.length} offer${groups.incoming.length > 1 ? 's' : ''} for you to answer`, groups.review.length > 0 && `${groups.review.length} awaiting the commissioner`].filter(Boolean).join(' and ')}, at the top of the page.</span>
+          </button>
+        )}
+        {shown.length === 0 ? (
+          <div className="card"><Empty icon={listView === 'open' ? '📭' : '🤝'} title={LIST_VIEWS.find((v) => v.key === listView)!.empty}>
+            {listView === 'open' ? (lists.all.length > 0 ? 'Nothing on the table right now. Build one above.' : 'The league wants trades. Go make one.') : listView === 'done' ? 'Once the commish signs off on a deal, it lands here.' : listView === 'dead' ? 'Nobody has turned an offer down. Yet.' : 'The league wants trades. Go make one.'}
+          </Empty></div>
+        ) : (
+          <div className="space-y-2">{shown.map((t) => <Fragment key={t.id}>{tradeCard(t, groups.outgoing.includes(t) ? <>
+            {t.from_team === me?.id ? <button className="btn-ghost" disabled={busy} onClick={() => run(async () => { await rpc('cancel_trade', { p_trade: t.id }); load(); }, 'Offer withdrawn')}>Withdraw</button>
+              : <span className="text-xs text-mute">You accepted. Waiting on {partiesOf(t).filter((p) => !(t.accepted_by ?? []).includes(p)).map((p) => team(p)?.gm_name).join(', ')}.</span>}
+          </> : undefined)}</Fragment>)}</div>
+        )}
       </Section>
     </div>
   );

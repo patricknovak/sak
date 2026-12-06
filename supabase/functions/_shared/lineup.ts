@@ -233,3 +233,54 @@ export function weekEndOf(today: string) {
   d.setUTCDate(d.getUTCDate() + ((7 - dow) % 7));
   return d.toISOString().slice(0, 10);
 }
+
+// ── The night's guard: starters who won't play tonight ─────────────────────────────────────────────────────────
+// A lineup set by hand or by a saved plan (a plan is often set days ahead) switches the auto-pilot off for the day, so
+// a starter ruled out since stayed in: 41 skaters and 180 goalies in SaK's first two months started a game they never
+// played, Sergachev twice from IR on a plan day with the auto-pilot on. The guard makes only the swaps that take such a
+// starter out, never a reshuffle: the GM's own choices stand. A starter won't play tonight when his team plays and he
+// is on the injury report as out, ruled out or scratched for tonight, or a goalie named the backup. Each one gives his
+// slot to the best bench player who plays tonight and fits it, straight or through the Util slot (the Util skater
+// slides into the slot and the bench player takes Util). A pin to bench keeps a player off; a game under way locks
+// both sides.
+export const outTonight = (p: LPlayer, ctx: LContext) =>
+  !!gameToday(p.nhl_team, ctx) && (isOut(p.injury_status) || p.gs === 'out' || p.gs === 'scratched' || (p.pos === 'G' && p.gs === 'backup'));
+
+export interface Guard {
+  moves: { player_id: number; from: string; to: string }[];
+  swaps: { out: number; in: number | null; slot: string }[];   // in: null when nobody could take his place
+}
+
+export function guardSwaps(rows: LRow[], players: Map<number, LPlayer>, basis: Basis, ctxIn: LContext): Guard {
+  const ctx = ctxIn.avail ? ctxIn : { ...ctxIn, avail: availability(players.values()) };
+  const slot = new Map(rows.map((r) => [r.player_id, r.slot]));
+  const pin = new Map(rows.map((r) => [r.player_id, r.pin ?? null]));
+  const free = (id: number) => { const p = players.get(id); return !!p && !locked(p, ctx); };
+  const plays = (p: LPlayer) => !outTonight(p, ctx) && worth(p, 'day', basis, ctx) > PLAYS_FLOOR / 2 && statusChance(p.gs) !== 0;
+  const swaps: Guard['swaps'] = [];
+  const dead = rows.filter((r) => STARTING.includes(r.slot) && free(r.player_id) && outTonight(players.get(r.player_id)!, ctx))
+    .sort((a, b) => (players.get(b.player_id)!.proj ?? 0) - (players.get(a.player_id)!.proj ?? 0));
+  const bench = () => rows.filter((r) => slot.get(r.player_id) === 'BN' && pin.get(r.player_id) !== 'bench' && free(r.player_id) && plays(players.get(r.player_id)!))
+    .map((r) => players.get(r.player_id)!).sort((a, b) => worth(b, 'day', basis, ctx) - worth(a, 'day', basis, ctx));
+  for (const d of dead) {
+    const s = d.slot;
+    const direct = bench().find((p) => slotOk(p, s));
+    if (direct) {
+      slot.set(d.player_id, 'BN'); slot.set(direct.id, s);
+      swaps.push({ out: d.player_id, in: direct.id, slot: s });
+      continue;
+    }
+    // through Util: a Util skater who plays tonight and fits the slot moves into it, a bench skater takes Util
+    const util = s === 'Util' || s === 'G' ? undefined : rows.map((r) => r.player_id).find((id) => slot.get(id) === 'Util' && free(id)
+      && slotOk(players.get(id)!, s) && plays(players.get(id)!));
+    const sub = util != null ? bench().find((p) => slotOk(p, 'Util')) : undefined;
+    if (util != null && sub) {
+      slot.set(d.player_id, 'BN'); slot.set(util, s); slot.set(sub.id, 'Util');
+      swaps.push({ out: d.player_id, in: sub.id, slot: s });
+      continue;
+    }
+    swaps.push({ out: d.player_id, in: null, slot: s });
+  }
+  const moves = rows.filter((r) => slot.get(r.player_id) !== r.slot).map((r) => ({ player_id: r.player_id, from: r.slot, to: slot.get(r.player_id)! }));
+  return { moves, swaps };
+}
