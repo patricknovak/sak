@@ -2150,7 +2150,7 @@ but for one cron line.
 
 - **A lineup move without the scroll.** On a phone the bench sits some 2,200 px under the starters (Hot and cold, Sit
   or start and Compare are between them), and a move is two taps: the player, then the place. The second tap meant a
-  long scroll with nothing saying where to go. (Replaced by the move sheet, §9.56.) Once a player is picked, a bar at the foot of the screen (`moveTargets`
+  long scroll with nothing saying where to go. (Replaced by the move sheet, §9.57.) Once a player is picked, a bar at the foot of the screen (`moveTargets`
   in `MyTeam.tsx`) lists every place `canTarget` allows, the worthwhile ones lit and first: for a bench player the
   starting slots whose player has no game or is hurt, for a starter the bench players with a game who can take his
   slot. A tap there is the same `tap()` the rows use, so the save, the undo, What if and a day ahead all behave as
@@ -2285,7 +2285,7 @@ last read, so the age is the source's and not the phone's. Coming back to the ap
 Next: golf, F1 and tennis (leaderboards, not two-team scores), the CFL and the PWHL (not on ESPN's feed: a source to
 find), and a member's own clubs (follow a team, not only a league).
 
-### 9.56 Setting a lineup on a phone: the move sheet, 6 December 2026
+### 9.57 Setting a lineup on a phone: the move sheet, 6 December 2026
 
 Patrick, after a week of setting SaK's lineup on his phone: too much scrolling, and it isn't clear what the options are
 for a player. The bar from §9.50 put the places at the foot of the screen, but as a sideways strip of small chips (three
