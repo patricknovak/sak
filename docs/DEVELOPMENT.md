@@ -2255,8 +2255,9 @@ for the first two months of the season (7 October to 5 December):
   has games (PR #406).
 - **A no with a reason** (migration 386). The season had 106 offers and one approved trade; 66 were declined and not one
   said why. `decline_trade(trade, reason)` turns an offer down as `respond_trade(id, false)` does, keeps up to 140
-  characters on `trades.decline_reason` and puts them in the offering GM's bell. The site's reason chips come in a
-  later pull request, once 386 is live; `respond_trade` stays for older copies.
+  characters on `trades.decline_reason` and puts them in the offering GM's bell (live 6 December 2026). Decline on
+  the Trades page opens one-tap reasons (not enough coming back, need a D, need a goalie, not moving him, not right
+  now) or the GM's own words; the reason shows on the offer and its chat card. `respond_trade` stays for older copies.
 
 ### 9.55 The Sports centre: every other sport without leaving the app, 6 December 2026
 
