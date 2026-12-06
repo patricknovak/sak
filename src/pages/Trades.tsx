@@ -8,7 +8,7 @@ import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
 import { Empty, Section, TeamBadge, TeamName, useAction, PageHeader } from '../components/ui';
-import { TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
+import { AfterNo, TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from '../components/TradeScout';
 import { TradeBlock } from '../components/TradeBlock';
 import { activeAfter, dropOrder, evaluateSide, gradeSide, type Side } from '../lib/trade';
@@ -365,6 +365,31 @@ export default function Trades() {
     // the builder is further down the page: take the GM there once it has the deal in it
     window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
+  // a declined offer goes back in the builder as it was sent, to change and send again
+  const again = (t: Trade) => {
+    if (!me) return;
+    const items = (t.trade_items ?? []).filter((i) => !i.release);
+    const mineOut = items.filter((i) => i.from_team === me.id), theirsOut = items.filter((i) => i.from_team === t.to_team);
+    const ids = (xs: typeof items, k: 'player_id' | 'pick_id') => xs.map((i) => i[k]).filter((x): x is number => x != null).join(',');
+    const sum = (xs: typeof items, k: 'pickups' | 'coins') => xs.reduce((n, i) => n + (i[k] ?? 0), 0);
+    const q: Record<string, string> = { with: String(t.to_team), give: ids(mineOut, 'player_id'), get: ids(theirsOut, 'player_id') };
+    if (ids(mineOut, 'pick_id')) q.givePicks = ids(mineOut, 'pick_id');
+    if (ids(theirsOut, 'pick_id')) q.getPicks = ids(theirsOut, 'pick_id');
+    if (sum(mineOut, 'pickups')) q.givePk = String(sum(mineOut, 'pickups'));
+    if (sum(theirsOut, 'pickups')) q.getPk = String(sum(theirsOut, 'pickups'));
+    if (sum(mineOut, 'coins')) q.giveCoins = String(sum(mineOut, 'coins'));
+    if (sum(theirsOut, 'coins')) q.getCoins = String(sum(theirsOut, 'coins'));
+    setMode('two');
+    setParams(q);
+    window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+  // after a no: under the offering GM's own declined two-team offer of the last two weeks (AfterNo in TradeTools)
+  const afterNo = (t: Trade) => {
+    if (!me || me.role === 'spectator' || pastDeadline || t.status !== 'declined' || t.parties || t.from_team !== me.id || t.to_team == null) return undefined;
+    if (now - Date.parse(t.created_at) > 14 * 86400e3) return undefined;
+    const pl = (side: number) => (t.trade_items ?? []).filter((i) => !i.release && i.from_team === side && i.player_id != null).map((i) => i.player_id!);
+    return <AfterNo partner={t.to_team} give={pl(me.id)} get={pl(t.to_team)} reason={t.decline_reason} onBuild={buildFromFinder} onAgain={() => again(t)} />;
+  };
   // (a render function too, for the same reason: its scroll position and open peeks survive the page refreshing)
   const assetList = ({ tid, players: ps, picks: ks, isOn, onFlip, dest }: { tid: number; players: Player[]; picks: DraftPick[]; isOn: (k: 'player_id' | 'pick_id', id: number) => boolean; onFlip: (k: 'player_id' | 'pick_id', id: number) => void; dest?: (k: 'player_id' | 'pick_id', id: number) => React.ReactNode }) => (
     <div className="max-h-[32rem] divide-y divide-white/[.06] overflow-y-auto rounded-xl border border-line">
@@ -660,7 +685,7 @@ export default function Trades() {
           <div className="space-y-2">{shown.map((t) => <Fragment key={t.id}>{tradeCard(t, groups.outgoing.includes(t) ? <>
             {t.from_team === me?.id ? <button className="btn-ghost" disabled={busy} onClick={() => run(async () => { await rpc('cancel_trade', { p_trade: t.id }); load(); }, 'Offer withdrawn')}>Withdraw</button>
               : <span className="text-xs text-mute">You accepted. Waiting on {partiesOf(t).filter((p) => !(t.accepted_by ?? []).includes(p)).map((p) => team(p)?.gm_name).join(', ')}.</span>}
-          </> : undefined)}</Fragment>)}</div>
+          </> : afterNo(t))}</Fragment>)}</div>
         )}
       </Section>
     </div>

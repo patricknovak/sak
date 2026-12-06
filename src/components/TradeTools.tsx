@@ -306,7 +306,7 @@ export function SuggestionRow({ s, onBuild }: { s: Suggestion; onBuild: (b: Buil
   return (
     <div className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-sm">
       <TeamBadge team={team(s.partner)} size={22} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[13rem]">
         <div><span className="text-mute">You send</span> <b>{assetsText(s.give, s.givePicks, s.givePk)}</b> <span className="text-mute">for</span> <b>{assetsText(s.get, s.getPicks, s.getPk)}</b> <span className="text-mute">from {who}</span></div>
         <div className="text-[11px] text-mute">Your starters <span className={`num font-semibold ${tone(s.me.startersDelta)}`}>{d(s.me.startersDelta)}</span> · theirs <span className={`num font-semibold ${tone(s.them.startersDelta)}`}>{d(s.them.startersDelta)}</span> · value to you <span className="num">{d(s.me.net)}</span> · to them <span className="num">{d(s.them.net)}</span></div>
         <div className="text-[11px]">
@@ -316,7 +316,64 @@ export function SuggestionRow({ s, onBuild }: { s: Suggestion; onBuild: (b: Buil
         </div>
         {spots.length > 0 && <div className="text-[11px] text-amber-100/80">Roster spots: {spots.join('; ')}.</div>}
       </div>
-      <button className="btn-ghost btn-sm shrink-0" onClick={() => onBuild(specOf(s))}>Build this</button>
+      <button className="btn-ghost btn-sm ml-auto shrink-0" onClick={() => onBuild(specOf(s))}>Build this</button>
+    </div>
+  );
+}
+
+// After a no (December 2026, docs/DEVELOPMENT.md §9.58): what a GM can do with a declined offer besides sending it
+// again unchanged. SaK's first two months had 106 offers and one trade; Todd offered Darin eight times. The reason the
+// other GM gave steers the search: "Need a D" or "Need a goalie" looks for deals that send one, "Not moving him" leaves
+// out the players he was asked for, and anything else looks for deals built round the same players that help both
+// lineups, evened out with a pick or pickups. The old offer can also go back in the builder to change by hand.
+export function AfterNo({ partner, give, get, reason, onBuild, onAgain }: { partner: number; give: number[]; get: number[]; reason?: string | null;
+  onBuild: (b: BuildSpec) => void; onAgain: () => void }) {
+  const { me, team } = useLeague();
+  const { v, rosterMax, ctxOf, sched } = useTradeValuer();
+  const [res, setRes] = useState<Suggestion[] | null>(null);
+  const [oneWay, setOneWay] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const who = team(partner)?.gm_name ?? 'them';
+  const why = (reason ?? '').toLowerCase();
+  const needs = /goalie|\bg\b/.test(why) ? ['G'] : /\bd\b|defen/.test(why) ? ['D'] : [];
+  const keep = /not moving/.test(why);
+  const find = () => {
+    if (!me) return;
+    setBusy(true);
+    setTimeout(() => {
+      const mine = ctxOf(me.id), them = [ctxOf(partner)];
+      const base = { limit: 3, winWin: true, balance: true, sched };
+      const near = (s: { give: Player[]; get: Player[] }) => s.give.some((p) => give.includes(p.id)) || s.get.some((p) => get.includes(p.id));
+      const tries = [
+        needs.length ? { ...base, givePos: needs, only: (s: { give: Player[]; get: Player[] }) => s.give.some((p) => needs.includes(p.pos)) } : null,
+        keep ? { ...base, only: (s: { give: Player[]; get: Player[] }) => !s.get.some((p) => get.includes(p.id)) } : null,
+        !needs.length && !keep ? { ...base, only: near } : null,
+        base,
+      ].filter((o): o is NonNullable<typeof o> => !!o);
+      let out: Suggestion[] = [];
+      for (const o of tries) { out = findTrades(mine, them, v, rosterMax, o); if (out.length) break; }
+      // nothing helps both lineups: the deals that help yours and cost the other GM least, said as such
+      setOneWay(!out.length);
+      if (!out.length) out = findTrades(mine, them, v, rosterMax, { ...base, winWin: false });
+      setRes(out);
+      setBusy(false);
+    }, 30);
+  };
+  return (
+    <div className="w-full space-y-2 rounded-xl border border-sky-400/25 bg-sky-500/[.07] p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="btn-gold btn-sm" disabled={busy} onClick={find}>{busy ? 'Looking…' : `Find a deal ${who} could take`}</button>
+        <button className="btn-ghost btn-sm" onClick={onAgain}>Change this offer</button>
+      </div>
+      {res && res.length === 0 && <div className="text-xs text-mute">No deal with {who} helps your lineup right now. Rosters change every week, so it’s worth another look after a few games.</div>}
+      {res && res.length > 0 && (
+        <>
+          <div className="text-[11px] text-sky-100/90">{oneWay ? `Nothing helps both lineups right now. These help yours and cost ${who} the least, so add something to make it worth a yes` : needs.length ? `Deals that send ${who} a ${needs[0] === 'G' ? 'goalie' : 'defenceman'}, fairest first` : keep ? `Deals that leave ${who}’s untouchables alone, fairest first` : 'Deals that help both lineups, fairest first'}:</div>
+          <div className="divide-y divide-white/[.06] overflow-hidden rounded-xl border border-white/[.08] bg-ice/40">
+            {res.map((s, i) => <SuggestionRow key={i} s={s} onBuild={onBuild} />)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

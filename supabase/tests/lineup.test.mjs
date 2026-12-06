@@ -1,5 +1,5 @@
 // node --experimental-strip-types supabase/tests/lineup.test.mjs
-import { guardSwaps, optimize, weekEndOf } from '../functions/_shared/lineup.ts';
+import { creaseCall, guardSwaps, optimize, weekEndOf } from '../functions/_shared/lineup.ts';
 const assert = (c, m) => { if (!c) { console.error('FAIL', m); process.exit(1); } console.log('ok', m); };
 const P = (id, pos, elig, proj, team, inj = null) => ({ id, pos, elig, proj, nhl_team: team, injury_status: inj });
 const today = '2026-10-14';
@@ -79,5 +79,22 @@ assert(weekEndOf('2026-10-14') === '2026-10-18' && weekEndOf('2026-10-18') === '
   // a pin to bench keeps a player off
   g = guardSwaps(r.map((x) => (x.player_id === 22 ? { ...x, pin: 'bench' } : x)), ps, 'proj', ctx({ caps }));
   assert(g.moves.find((m) => m.player_id === 21)?.to === 'D' && !g.moves.some((m) => m.player_id === 22), 'guard: a pin to bench is respected, the next D takes the slot');
+}
+// the crease call (December 2026): no goalie of yours starts tonight and a confirmed one is free
+{
+  const caps = { C: 1, LW: 1, RW: 0, D: 1, Util: 1, G: 1, IR: 1, BN: 6 };
+  const ps = new Map([
+    [40, { ...P(40, 'G', ['G'], 150, 'EDM'), gs: 'backup' }], [41, P(41, 'G', ['G'], 120, 'BOS')],   // BOS is off tonight
+    [42, { ...P(42, 'G', ['G'], 90, 'TOR'), gs: 'confirmed' }], [43, { ...P(43, 'G', ['G'], 130, 'CGY'), gs: 'confirmed' }],
+    [44, { ...P(44, 'G', ['G'], 200, 'MTL'), gs: 'confirmed' }], [45, { ...P(45, 'G', ['G'], 300, 'TOR'), gs: 'expected' }],
+  ]);
+  const r = [{ player_id: 40, slot: 'G' }, { player_id: 41, slot: 'BN' }];
+  const taken = new Set([40, 41, 44]);
+  assert(creaseCall(r, taken, ps, 'proj', ctx({ caps })) === 43, 'crease: both goalies sit, the best confirmed free agent is the call (never one another GM holds, never a maybe)');
+  assert(creaseCall(r, taken, new Map([...ps, [40, P(40, 'G', ['G'], 150, 'EDM')]]), 'proj', ctx({ caps })) === null, 'crease: nothing while a goalie of his own might still start');
+  assert(creaseCall(r, taken, new Map([...ps, [40, { ...P(40, 'G', ['G'], 150, 'EDM'), gs: 'confirmed' }]]), 'proj', ctx({ caps })) === null, 'crease: nothing when his own goalie starts');
+  assert(creaseCall(r, new Set([40, 41, 42, 43, 44]), ps, 'proj', ctx({ caps })) === null, 'crease: nothing when no confirmed starter is free');
+  assert(creaseCall(r, taken, ps, 'proj', ctx({ caps: { ...caps, G: 0 } })) === null, 'crease: nothing in a league with no goalie slot');
+  assert(creaseCall([{ player_id: 40, slot: 'G' }, { player_id: 42, slot: 'IR' }], new Set([40, 42, 44]), ps, 'proj', ctx({ caps })) === 43, 'crease: a goalie on IR is not one he can dress');
 }
 console.log('lineup optimizer tests passed');

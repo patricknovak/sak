@@ -19,7 +19,7 @@
 //                      auto-pilot skips any team whose GM set the lineup by hand or by a plan today, the guard doesn't
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { etDate, gameRow, gameStats, NHL, readInjury, STARTED } from '../_shared/nhl.ts';
-import { gameToday, guardSwaps, optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
+import { creaseCall, gameToday, guardSwaps, optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
 import { forecastTeam, winChance, type FPlayer } from '../_shared/forecast.ts';
 import { projectAll, type GoalieSeason, type ProjPlayer, type SkaterSeason } from '../_shared/projections.ts';
 import { playoffOdds, type NhlTeamIn, type SeriesIn } from '../_shared/playoffs.ts';
@@ -511,7 +511,7 @@ async function autoLineupsFor(lid: number) {
     for (const x of check(ss) ?? []) season.set(x.player_id, { gp: Number(x.gp), fpts: Number(x.fpts), gp14: Number(x.gp14 ?? 0), fpts14: x.fpts14 == null ? null : Number(x.fpts14) });
   }
   // every goalie in the league, so a hurt starter's starts can go to his healthy partner
-  for (const g of check(await ldb.from('league_players').select('id,pos,elig,proj,proj_gp,nhl_team,injury_status').eq('pos', 'G')) ?? []) {
+  for (const g of check(await ldb.from('league_players').select('id,name,status,pos,elig,proj,proj_gp,nhl_team,injury_status').eq('pos', 'G')) ?? []) {
     if (!players.has(g.id)) players.set(g.id, { ...g, proj: Number(g.proj), proj_gp: g.proj_gp == null ? null : Number(g.proj_gp) });
   }
   // tonight's starting goalies, scratches and injury calls
@@ -597,6 +597,17 @@ async function nightGuard(lid: number, teams: { id: number; auto_basis: Basis; a
       toldWeek.add(`${t.id}|${body}`);
       bells.push({ league_id: lid, team_id: t.id, kind: 'lineup', body, link: '/team' });
     }
+  }
+  // the crease call: no goalie of his starts tonight and a confirmed starter is free (creaseCall). Once a day a team.
+  const taken = new Set(rows.map((r) => r.player_id));
+  const creaseTold = new Set(recent.filter((n) => n.created_at >= since && n.body.startsWith('🥅')).map((n) => n.team_id));
+  for (const t of teams) {
+    if (creaseTold.has(t.id)) continue;
+    const id = creaseCall(rows.filter((r) => r.team_id === t.id), taken, players, t.auto_basis ?? 'proj', ctx);
+    const p = id == null ? null : players.get(id);
+    if (!p || p.status === 'unrostered') continue;
+    bells.push({ league_id: lid, team_id: t.id, kind: 'lineup', link: '/players',
+      body: `🥅 No goalie of yours starts tonight. ${name(id)} (${p.nhl_team}) is confirmed in goal and is a free agent` });
   }
   if (bells.length) {
     const { error } = await db.from('notifications').insert(bells);

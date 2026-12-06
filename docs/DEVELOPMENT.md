@@ -2358,3 +2358,23 @@ only.
   starters' heading, not 2,460.
 - A locked player's row opens his card in place rather than his page.
 
+
+### 9.58 The SaK review, second round: the crease call and what to do after a no, 6 December 2026
+
+Patrick: carry on with the review's list (§9.54), and make each fix a Super Pools feature. Both of these read the
+league's own roster rules and run for every fantasy league (the guard's bells through `run_league`'s `dbFor(league)`,
+the trade tools from the league's own scoring and schedule). No migration.
+
+- **The crease call** (`creaseCall` in `_shared/lineup.ts`, rung by `nightGuard`). 180 of the 241 dead starts were a
+  backup in a G slot, and the guard can only help when a bench goalie is confirmed. The rest are nights nobody on the
+  roster starts. When every goalie a GM could dress (IR aside) has no game or is out or the named backup, and a goalie
+  nobody in the league holds is confirmed for a game that hasn't started, the bell names the best of them: "🥅 No
+  goalie of yours starts tonight. X (CLUB) is confirmed in goal and is a free agent", link to Players, once a day a
+  team. Nothing while one of his own is still a maybe, and nothing in a league with no G slot.
+- **After a no** (`AfterNo` in `TradeTools.tsx`, under the offering GM's own declined two-team offer for two weeks).
+  The decline reason (migration 386) now does something: "Find a deal Terry could take" runs the trade finder against
+  that GM alone, steered by the reason ("Need a D" or "Need a goalie": deals that send one; "Not moving him": deals
+  that leave the players he was asked for alone; otherwise deals round the same players), win-win and evened out with a
+  pick or pickups, three at most, each with Build this. When nothing helps both lineups it says so and shows the deals
+  that help yours and cost the other GM least. "Change this offer" puts the declined offer back in the builder as it
+  was sent. A suggested deal's Build this button drops under the text on a narrow phone rather than squeezing it.
