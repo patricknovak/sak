@@ -2,7 +2,8 @@
 // report and the league leaders, the way NHL centre has them for hockey. One set of tabs for every sport ESPN's public
 // feeds cover (soccer's leagues, the NFL, MLB, the NBA, college basketball), through nhl-hub (?task=sport-*), which trims
 // and caches them. A sport ESPN keeps no injury report for (soccer) simply has no Injuries tab.
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fresh } from './Fresh';
 import { ExternalLink, HeartPulse, ListOrdered, Newspaper, TrendingUp } from 'lucide-react';
 import { hub } from '../lib/nhlhub';
 import { useNow } from '../lib/store';
@@ -26,12 +27,22 @@ export const deskTabs = (path: string | null, opts: { standings?: boolean } = {}
   ['leaders', path.startsWith('soccer/') ? 'Scorers' : 'Leaders', TrendingUp],
 ] as [DeskTab, string, typeof Newspaper][]);
 
-function useDesk<T>(task: string, sport: string) {
+// each tab's data with its age (`at`, when nhl-hub last read ESPN) and a Refresh past the edge's copy (Fresh)
+function useDesk<T extends { at?: string; stale?: boolean }>(task: string, sport: string) {
   const [data, setData] = useState<T | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { setData(null); setErr(null); hub<T>(task, { sport }).then(setData, (e) => setErr(e.message)); }, [task, sport]);
-  return { data, err };
+  const [busy, setBusy] = useState(false);
+  const [got, setGot] = useState<number | null>(null);
+  const load = useCallback((direct: boolean) => {
+    setBusy(true);
+    hub<T>(task, { sport }, { direct }).then((d) => { setData(d); setErr(null); setGot(Date.now()); }, (e) => setErr(e.message)).finally(() => setBusy(false));
+  }, [task, sport]);
+  useEffect(() => { setData(null); setErr(null); load(false); }, [load]);
+  const at = data?.at ? new Date(data.at).getTime() : got;
+  return { data, err, fresh: { at, busy, stale: !!data?.stale, every: SPAN[task] ?? 600_000, onRefresh: () => load(true) } };
 }
+// how often each tab is read again from ESPN (nhl-hub's SPORT_TASKS)
+const SPAN: Record<string, number> = { 'sport-news': 600_000, 'sport-standings': 1_800_000, 'sport-injuries': 3_600_000, 'sport-leaders': 3_600_000 };
 
 // whether a club the pool follows is this one, however each feed names it ("Guardians", "Cleveland Guardians")
 const isClub = (follow: string[], name: string, short?: string | null) => follow.some((f) => f === name || f === short || name.endsWith(` ${f}`) || (!!short && f.endsWith(` ${short}`)));
@@ -50,7 +61,7 @@ const Nothing = ({ children }: { children: React.ReactNode }) => <div className=
 // ── News: the sport's headlines, newest first; a chip narrows them to one club the story names
 interface Story { id: string; headline: string; blurb: string | null; image: string | null; link: string | null; at: string | null; premium: boolean; tags: string[] }
 export function DeskNews({ sport, follow = [] }: { sport: string; follow?: string[] }) {
-  const { data, err } = useDesk<{ items: Story[] }>('sport-news', sport);
+  const { data, err, fresh } = useDesk<{ items: Story[] } & { at?: string; stale?: boolean }>('sport-news', sport);
   const now = useNow(60_000);
   const [only, setOnly] = useState<string | null>(null);
   // the clubs the pool follows that the news names, to filter by
@@ -62,6 +73,7 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
   const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${on ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`;
   return (
     <div className="space-y-3">
+      <Fresh {...fresh} />
       {named.length > 0 && (
         <div className="scroll-x flex items-center gap-1">
           <button type="button" className={chip(!only)} onClick={() => setOnly(null)}>All</button>
@@ -89,7 +101,7 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
 // ── Standings: each group's table in the sport's own columns, the places that mean something marked down the side
 interface StRow { abbrev: string | null; name: string; short: string | null; logo: string | null; seed: number | null; cells: string[]; note: { text: string; color: string | null } | null }
 export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: string[] }) {
-  const { data, err } = useDesk<{ season: string | null; cols: string[]; groups: { name: string; rows: StRow[] }[] }>('sport-standings', sport);
+  const { data, err, fresh } = useDesk<{ season: string | null; cols: string[]; groups: { name: string; rows: StRow[] }[] } & { at?: string; stale?: boolean }>('sport-standings', sport);
   if (err) return <Failed what="standings" err={err} />;
   if (!data) return <Loading />;
   if (!data.groups.length) return <Nothing>No table yet this season.</Nothing>;
@@ -97,6 +109,7 @@ export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: 
   for (const g of data.groups) for (const r of g.rows) if (r.note) marks.set(r.note.text, r.note.color ?? '#94a3b8');
   return (
     <div className="space-y-4">
+      <Fresh {...fresh} />
       {data.groups.map((g) => (
         <div key={g.name} className="card overflow-hidden">
           <div className="border-b border-white/[.06] px-3 py-2 text-[10px] font-black uppercase tracking-[.16em] text-mute">{g.name}</div>
@@ -129,7 +142,7 @@ export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: 
 interface Inj { name: string; pos: string | null; headshot: string | null; status: string; part: string | null; back: string | null; note: string | null; at: string | null }
 const tone = (s: string) => /out|injured reserve|-il|60-day|suspend/i.test(s) ? 'bg-red-500/15 text-red-300' : /doubtful/i.test(s) ? 'bg-orange-500/15 text-orange-300' : 'bg-amber-400/15 text-amber-200';
 export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: string[] }) {
-  const { data, err } = useDesk<{ teams: { team: string; rows: Inj[] }[] }>('sport-injuries', sport);
+  const { data, err, fresh } = useDesk<{ teams: { team: string; rows: Inj[] }[] } & { at?: string; stale?: boolean }>('sport-injuries', sport);
   const [q, setQ] = useState('');
   if (err) return <Failed what="injury report" err={err} />;
   if (!data) return <Loading />;
@@ -139,6 +152,7 @@ export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: s
     .filter((t) => !q || t.team.toLowerCase().includes(q.toLowerCase()) || t.rows.some((r) => r.name.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="space-y-3">
+      <Fresh {...fresh} />
       <input className="input w-full" placeholder="Find a team or player" value={q} onChange={(e) => setQ(e.target.value)} />
       {teams.map((t) => (
         <details key={t.team} className="card group overflow-hidden" open={!!q}>
@@ -170,7 +184,7 @@ export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: s
 // ── Leaders: the top ten in each of the sport's headline stats
 interface Lead { name: string; team: string | null; pos: string | null; headshot: string | null; value: string; sub: string | null }
 export function DeskLeaders({ sport }: { sport: string }) {
-  const { data, err } = useDesk<{ cats: { name: string; rows: Lead[] }[] }>('sport-leaders', sport);
+  const { data, err, fresh } = useDesk<{ cats: { name: string; rows: Lead[] }[] } & { at?: string; stale?: boolean }>('sport-leaders', sport);
   const [cat, setCat] = useState(0);
   if (err) return <Failed what="leaders" err={err} />;
   if (!data) return <Loading />;
@@ -179,6 +193,7 @@ export function DeskLeaders({ sport }: { sport: string }) {
   const [top, ...rest] = c.rows;
   return (
     <div className="space-y-3">
+      <Fresh {...fresh} />
       <div className="scroll-x flex gap-1">{data.cats.map((x, i) => <button key={x.name} type="button" onClick={() => setCat(i)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${i === cat ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{x.name}</button>)}</div>
       {top && (
         <div className="card-hero relative flex items-center gap-4 overflow-hidden p-4">

@@ -223,6 +223,13 @@ give the pool a home for following the sport):**
   their scores, from ESPN's public feeds through nhl-hub (`?task=sport-*`, cached in hub_cache), drawn by
   `src/components/SportDesk.tsx`; the pool's clubs are highlighted. A pool's centres keep to its own events
   (`pool_competitions()`): the switcher lists only them and MLB centre opens on the pool's event.
+  *The Sports centre (6 December 2026, `#/sports`, `src/pages/Sports.tsx`): every league in one place for every member
+  of every league and pool, so nobody leaves the app for a score or a headline. My sports puts today's games of the
+  leagues a member follows on one board (live first) with all their headlines; each league (`#/sports/<key>`, the list in
+  `src/lib/sports.ts`: the NHL, NFL, NBA, MLB, WNBA, six soccer leagues and the Champions League, college football and
+  basketball) has its scores day by day and the desk. The scores are nhl-hub's `sport-scores` (ESPN's scoreboard, memory
+  and edge cache only); every view says how old its numbers are and refreshes past the edge (`src/components/Fresh.tsx`).
+  Headlines link out to the publisher; nothing is copied past the headline and summary.*
 - **P12. A pool keeps to its own events (10 October 2026, migration 242).** Every SQL read a member sees was already
   the pool's own; what crossed over was the site reading the shared catalogue: the host's desk offered every
   competition (Premier League matchweeks in an MLB pool), the centres switched between every league, and chat's

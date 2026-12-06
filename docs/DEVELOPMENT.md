@@ -2150,7 +2150,7 @@ but for one cron line.
 
 - **A lineup move without the scroll.** On a phone the bench sits some 2,200 px under the starters (Hot and cold, Sit
   or start and Compare are between them), and a move is two taps: the player, then the place. The second tap meant a
-  long scroll with nothing saying where to go. (Replaced by the move sheet, §9.55.) Once a player is picked, a bar at the foot of the screen (`moveTargets`
+  long scroll with nothing saying where to go. (Replaced by the move sheet, §9.56.) Once a player is picked, a bar at the foot of the screen (`moveTargets`
   in `MyTeam.tsx`) lists every place `canTarget` allows, the worthwhile ones lit and first: for a bench player the
   starting slots whose player has no game or is hurt, for a starter the bench players with a game who can take his
   slot. A tap there is the same `tap()` the rows use, so the save, the undo, What if and a day ahead all behave as
@@ -2254,7 +2254,38 @@ for the first two months of the season (7 October to 5 December):
   bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
   has games (PR #406).
 
-### 9.55 Setting a lineup on a phone: the move sheet, 6 December 2026
+### 9.55 The Sports centre: every other sport without leaving the app, 6 December 2026
+
+Patrick: "make a sports centre for all other sports such that in the app you don't have to go to another app to see
+scores and news and information for other sports and ideally you can get all your sports news from within the app".
+
+What it is. `#/sports` (`src/pages/Sports.tsx`), under Tonight in a fantasy league's More and under Sport centres in a
+pool's, and the last tab of NHL centre ("Other sports"), so it is two taps from the dock. **My sports** is the home: the
+games on now in every league the member follows on one board, then each league's day (four games, then a link), then
+all their headlines newest first. The followed list is kept on the phone (`sp_sports_follow`, `useFollowed` in
+`src/lib/sports.ts`; the NHL, NFL, NBA, MLB, Premier League and MLS until changed), so it needs no account and no
+migration. **A league's page** (`#/sports/<key>`) has Scores (a date strip, arrows that jump to the next game day from
+ESPN's calendar, a card per game that opens to the line score, the top performer on each side, venue, line and US TV,
+and the link to the full game on ESPN) and the desk every pool centre already had (News, Standings, Injuries, Leaders:
+`SportDesk`). The NHL's page leads to NHL centre, which stays the deep one.
+
+Data. ESPN's public site API, the same feeds the pools engine, the fan zones and the desks already read; no key, no
+account, no cost. nhl-hub gains `?task=sport-scores&sport=<path>&date=now|YYYY-MM-DD` (kept in memory and the edge only:
+30 s while a game is on, two minutes when one starts within the hour, six hours for a past day of finals) and `sportOk`
+admits `hockey/nhl` and `football/college-football`. Headlines show ESPN's headline, summary and picture and open the
+story on ESPN; nothing else is copied. The caveat stands as in POOL-TYPES §8 and MARKET §7: the API is unofficial and
+has no terms for us, so a licensed feed replaces it once a sport earns one.
+
+How old it is. Every view carries `Fresh` (`src/components/Fresh.tsx`): "Updated 3 min ago · ESPN", green when as fresh
+as it should be, a red pulse while games are on (the scores then poll every 30 s), amber "May be out of date" once the
+copy is three refresh windows old or nhl-hub answered from its last good copy (`stale`), and a Refresh that asks the
+function directly, past the edge (`hub(..., { direct: true })`). nhl-hub's sport tasks now send `at`, when ESPN was
+last read, so the age is the source's and not the phone's. Coming back to the app after a minute away reads again.
+
+Next: golf, F1 and tennis (leaderboards, not two-team scores), the CFL and the PWHL (not on ESPN's feed: a source to
+find), and a member's own clubs (follow a team, not only a league).
+
+### 9.56 Setting a lineup on a phone: the move sheet, 6 December 2026
 
 Patrick, after a week of setting SaK's lineup on his phone: too much scrolling, and it isn't clear what the options are
 for a player. The bar from §9.50 put the places at the foot of the screen, but as a sideways strip of small chips (three
