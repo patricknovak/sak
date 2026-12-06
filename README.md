@@ -10,7 +10,7 @@ your home screen like an app.
 |---|---|
 | **Keepers** | Pick up to 6 from your 2025-26 roster. Last season's top scorer on each team is blocked automatically and returns to the draft. |
 | **Live draft room** | Snake draft with a server-enforced 90-second clock, autopick (queue first, then best projected at a needed position), commissioner pause/undo/pick-for-team, traded picks, pick announcements, and draft chat side by side. Phones get a tabbed layout; desktops get board + players + chat at once. |
-| **Daily lineups** | C C LW LW RW RW D D D Util G G + 12 BN + 2 IR. Tap a player, tap where he goes. Players lock at puck drop. "Auto-set today" and an optional every-morning auto-lineup. |
+| **Daily lineups** | C C LW LW RW RW D D D Util G G + 12 BN + 2 IR. Tap a player to see every place he can go, best first. Players lock at puck drop. "Auto-set today" and an optional every-morning auto-lineup. |
 | **Live scoring** | NHL box scores every minute during games → SaK points (G 1.5, A 1, +/- 0.5, PIM −0.2, PPP 0.5, GWG 1, SOG 0.2, HIT 0.1, BLK 0.2; GS 1, W 3, L −1, GA −0.5, SV 0.05, SO 2). Lineups are frozen per game at puck drop, so only starters score. |
 | **Trash Talk** | League chat, draft chat and private DMs with reactions, replies, @mentions (with notifications) and one-tap chirps. Adds, drops, trades, bets and fines are announced automatically. |
 | **Side bets** | Challenge a GM (or post an open challenge) for cash and/or stakes. Head-to-head fantasy-point bets track live. Both sides confirm the result; the commish can rule. Running tab of who owes whom. |
