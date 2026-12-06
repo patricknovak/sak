@@ -178,7 +178,7 @@ Two things in one repo:
   row-level security; the site calls them with `rpc(...)` from `src/lib/supabase.ts`. Views compute
   standings, daily points, coin balances and money.
 - Edge functions in `supabase/functions`: `nhl-sync` (scores, box scores, lineup snapshots, schedule,
-  injuries, game-day status, news, projections, auto-lineups and the night's guard, which takes a starter who is out tonight out of every other lineup or bells the GM, docs/DEVELOPMENT.md §9.53; tasks via `?task=`; the projections (`_shared/projections.ts`, model 'sak-2') blend this season's games in at 12 a game against the last three seasons' 5/3/2 and run every morning, migration 334; `?task=players` marks a player on no
+  injuries, game-day status, news, projections, auto-lineups and the night's guard, which takes a starter who is out tonight out of every other lineup or bells the GM, docs/DEVELOPMENT.md §9.54; tasks via `?task=`; the projections (`_shared/projections.ts`, model 'sak-2') blend this season's games in at 12 a game against the last three seasons' 5/3/2 and run every morning, migration 334; `?task=players` marks a player on no
   NHL roster, with no injury on file and no game in five days, `status` 'unrostered', and the projections give him no
   games, so retired and unsigned players stop showing as pickups, 10 October 2026), `nhl-hub` (NHL centre
   data, cached in `hub_cache`; `?task=sport-news|sport-standings|sport-injuries|sport-leaders&sport=<espn path>` is every

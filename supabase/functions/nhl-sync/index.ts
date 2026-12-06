@@ -546,7 +546,7 @@ async function autoLineupsFor(lid: number) {
   return { teams: todo.length, skipped_manual: teams.filter(auto).length - todo.length, moves: out, calls: calls.length, guard };
 }
 
-// The night's guard (December 2026, docs/DEVELOPMENT.md §9.53): a lineup set by hand or by a saved plan switches the
+// The night's guard (December 2026, docs/DEVELOPMENT.md §9.54): a lineup set by hand or by a saved plan switches the
 // auto-pilot off for the day, so a starter ruled out since (on the injury report as out, scratched, or a goalie named
 // the backup) stayed in. For a GM with the auto-pilot on, the guard makes only the swaps that take him out
 // (guardSwaps: the best bench player who plays tonight and fits, nothing else moves) and says so on the bell; for

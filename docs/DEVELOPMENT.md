@@ -2229,7 +2229,7 @@ A new table that holds a person's own data (a user id, an email, words they wrot
 migration; the flow test's "deleting your own account" section is the place to prove it.
 
 
-### 9.53 The SaK review: the night's guard and the Stanley Cup feed, 6 December 2026
+### 9.54 The SaK review: the night's guard and the Stanley Cup feed, 6 December 2026
 
 Patrick asked for a thorough review of the SaK pool to make it the best hockey pool there is. Read from the live data
 for the first two months of the season (7 October to 5 December):
