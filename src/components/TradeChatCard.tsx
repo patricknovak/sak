@@ -120,6 +120,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
         </Link>
       )}
       {trade?.note && <p className="border-t border-white/[.07] px-3 py-1.5 text-xs italic text-slate-300">“{trade.note}” <span className="not-italic text-mute">· {team(trade.from_team)?.gm_name}</span></p>}
+      {trade?.status === 'declined' && trade.decline_reason && <p className="border-t border-white/[.07] px-3 py-1.5 text-xs text-red-200/90">Why not: “{trade.decline_reason}” {!trade.parties && <span className="text-mute">· {team(trade.to_team)?.gm_name}</span>}</p>}
 
       {last.length > 0 && (
         <div className="space-y-1 border-t border-white/[.07] px-3 py-2">
