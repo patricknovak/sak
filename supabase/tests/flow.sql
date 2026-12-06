@@ -8701,3 +8701,30 @@ select set_config('app.league_id', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 \i supabase/migrations/20261005000373_pool_start_source.sql
 select 'pool start source', true;
+
+-- ── a no with a reason (migration 386): only the GM the offer went to turns it down, and the reason reaches the offer
+-- and the bell of the GM who made it
+\i supabase/migrations/20261005000386_trade_decline_reason.sql
+select set_config('app.league_id', '1', false);
+reset role;
+update league set trade_deadline = null, phase = 'season' where true;
+select pg_temp.as_team(5);
+set role authenticated;
+select propose_trade(6, array[(select player_id from rosters where team_id = 5 and slot <> 'IR' order by player_id limit 1)],
+  array[(select player_id from rosters where team_id = 6 and slot <> 'IR' order by player_id limit 1)], '{}', '{}', 'one for one') as why_trade \gset
+select pg_temp.as_team(7);
+select pg_temp.raises('a GM outside the offer can''t turn it down', format('select decline_trade(%s, %L)', :why_trade, 'no'), 'can''t respond');
+select pg_temp.as_team(6);
+select decline_trade(:why_trade, '   Not enough coming back, I need a D   ');
+reset role;
+select pg_temp.expect('the offer is declined with its reason, trimmed',
+  (select status = 'declined' and decline_reason = 'Not enough coming back, I need a D' from trades where id = :why_trade));
+select pg_temp.expect('the offering GM''s bell carries the reason',
+  exists (select 1 from notifications where team_id = 5 and kind = 'trade' and body like '%declined the trade offer: Not enough coming back, I need a D'));
+select pg_temp.as_team(6);
+set role authenticated;
+select pg_temp.raises('a declined offer can''t be declined again', format('select decline_trade(%s, null)', :why_trade), 'can''t respond');
+reset role;
+select set_config('app.league_id', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+select 'trade decline reason', true;
