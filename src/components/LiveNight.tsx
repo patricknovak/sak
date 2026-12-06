@@ -9,6 +9,7 @@ import { Play, Volume2, VolumeX } from 'lucide-react';
 import type { Player, Standing, Team } from '../lib/types';
 import { fmtPts, ordinal, readable } from '../lib/format';
 import { gamesOf } from '../lib/lineup';
+import { onRefresh } from '../lib/store';
 import { Headshot, TeamBadge } from './ui';
 import { PlayerTag } from './PlayerCard';
 import { Video } from './LiveWatch';
@@ -331,9 +332,11 @@ export function useNightGoals(day: string, live: boolean, owner: (id: number) =>
     let dead = false;
     const read = () => import('../lib/nhlhub').then(({ hub }) => hub<{ games?: FeedGame[] }>('scores', { date: day })).then((s) => { if (!dead) setGames(s?.games ?? []); }, () => { if (!dead) setGames((g) => g ?? []); });
     read();
-    if (!live) return () => { dead = true; };
+    // a full update by hand reads the night's goals again too
+    const off = onRefresh(read);
+    if (!live) return () => { dead = true; off(); };
     const i = setInterval(() => { if (document.visibilityState === 'visible') read(); }, 60_000);
-    return () => { dead = true; clearInterval(i); };
+    return () => { dead = true; clearInterval(i); off(); };
   }, [day, live]);
   return useMemo(() => {
     if (!games) return null;

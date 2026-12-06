@@ -84,7 +84,7 @@ const HOLD_MS = 2 * 3_600_000;
 const addDays = (d: string, n: number) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)).toISOString().slice(0, 10);
 
 export default function Scoreboard() {
-  const { me, teams, players, rosters, games, league, standings, leagueDay, dayPoints, pointsDay, team } = useLeague();
+  const { me, teams, players, rosters, games, league, standings, leagueDay, dayPoints, pointsDay, team, sync, refreshAll } = useLeague();
   const toast = useToast();
   const [horn, setHorn] = useHorn();
   const sport = useSport();
@@ -333,9 +333,18 @@ export default function Scoreboard() {
       <span className="block text-mute">{fresh.sub}</span>
     </span>
   );
+  // "updated" above says when the NHL last moved a box score; this says whether this phone is hearing it as it happens.
+  // A game on and the live line down (asleep, a bad connection): the numbers can be behind, said plainly with a way out
+  const behind = !past && anyLive && (sync.rt !== 'live' || !sync.online || sync.failed);
   const updatedLine = fresh && (
-    <div className="-mt-1 mb-2.5 flex flex-wrap items-center gap-x-1.5 px-1 text-[11px] leading-tight sm:hidden">
-      {liveDot}<span className="font-semibold text-slate-200">{fresh.head}</span><span className="text-mute">· {fresh.sub}</span>
+    <div className={`-mt-1 mb-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 px-1 text-[11px] leading-tight ${behind ? '' : 'sm:hidden'}`}>
+      <span className="contents sm:hidden">{liveDot}<span className="font-semibold text-slate-200">{fresh.head}</span><span className="text-mute">· {fresh.sub}</span></span>
+      {behind && (
+        <button type="button" onClick={() => { refreshAll(); }} disabled={sync.busy}
+          className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 font-bold text-amber-200 ring-1 ring-amber-300/30 sm:ml-auto">
+          {sync.busy ? 'Updating…' : !sync.online ? 'Offline · try again' : 'Not live on this phone · Update now'}
+        </button>
+      )}
     </div>
   );
 

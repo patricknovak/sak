@@ -6,6 +6,7 @@
 // itself again a little later, twice at most.
 import { useEffect, useRef, useState } from 'react';
 import { hub } from './nhlhub';
+import { onRefresh } from './store';
 
 interface Kept { key: string; at: number; body: unknown }
 const mem = new Map<string, Kept>();
@@ -93,6 +94,8 @@ export function useKeptHub<T>(task: string, q: Record<string, string>, key: stri
     ask(0);
     return () => { live = false; timers.forEach(clearTimeout); };
   }, [task, id, tries, enabled]);
+  // a full update by hand (pull to refresh, the header's chip) asks the function again
+  useEffect(() => onRefresh(() => setTries((n) => n + 1)), []);
   const mine = state.id === id;
   return {
     data: mine ? state.data : null,
