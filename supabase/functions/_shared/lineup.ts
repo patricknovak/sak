@@ -286,7 +286,8 @@ export function guardSwaps(rows: LRow[], players: Map<number, LPlayer>, basis: B
 }
 
 // The crease call (December 2026, docs/DEVELOPMENT.md §9.58): the nights no goalie of a GM's will start. Every goalie
-// he could dress (IR aside) either has no game tonight or is out or the named backup, and a goalie nobody in the league
+// he could dress (IR aside) either has no game tonight or is out or the named backup (and at least one has a game: a
+// night off for all of them is the schedule, which rang four of SaK's eight GMs on its first night), and a goalie nobody in the league
 // holds is confirmed for a game that hasn't started: the best of those is the call. Nothing while one of his own is
 // still a maybe (expected, or not named yet): the morning's guess isn't worth a bell. 180 of SaK's 241 dead starts in
 // its first two months were backups in a G slot, most on rosters with no starter that night.
@@ -294,7 +295,8 @@ export function creaseCall(rows: LRow[], taken: Set<number>, players: Map<number
   const ctx = ctxIn.avail ? ctxIn : { ...ctxIn, avail: availability(players.values()) };
   if (!((ctx.caps?.G ?? 0) > 0)) return null;
   const mine = rows.filter((r) => r.slot !== 'IR').map((r) => players.get(r.player_id)).filter((p): p is LPlayer => !!p && p.pos === 'G');
-  if (!mine.length || mine.some((p) => gameToday(p.nhl_team, ctx) && !outTonight(p, ctx))) return null;
+  // a night off for every goalie he has is the schedule, not a dead start: only when one of them has a game and sits
+  if (!mine.some((p) => gameToday(p.nhl_team, ctx)) || mine.some((p) => gameToday(p.nhl_team, ctx) && !outTonight(p, ctx))) return null;
   const free = [...players.values()].filter((p) => p.pos === 'G' && !taken.has(p.id) && p.gs === 'confirmed' && !isOut(p.injury_status)
     && gameToday(p.nhl_team, ctx) && !locked(p, ctx));
   free.sort((a, b) => worth(b, 'day', basis, ctx) - worth(a, 'day', basis, ctx));

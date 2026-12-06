@@ -95,6 +95,7 @@ assert(weekEndOf('2026-10-14') === '2026-10-18' && weekEndOf('2026-10-18') === '
   assert(creaseCall(r, taken, new Map([...ps, [40, { ...P(40, 'G', ['G'], 150, 'EDM'), gs: 'confirmed' }]]), 'proj', ctx({ caps })) === null, 'crease: nothing when his own goalie starts');
   assert(creaseCall(r, new Set([40, 41, 42, 43, 44]), ps, 'proj', ctx({ caps })) === null, 'crease: nothing when no confirmed starter is free');
   assert(creaseCall(r, taken, ps, 'proj', ctx({ caps: { ...caps, G: 0 } })) === null, 'crease: nothing in a league with no goalie slot');
+  assert(creaseCall([{ player_id: 41, slot: 'G' }], taken, ps, 'proj', ctx({ caps })) === null, 'crease: nothing on a night none of his goalies has a game (the schedule, not a dead start)');
   assert(creaseCall([{ player_id: 40, slot: 'G' }, { player_id: 42, slot: 'IR' }], new Set([40, 42, 44]), ps, 'proj', ctx({ caps })) === 43, 'crease: a goalie on IR is not one he can dress');
 }
 console.log('lineup optimizer tests passed');
