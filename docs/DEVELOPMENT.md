@@ -2371,6 +2371,8 @@ the trade tools from the league's own scoring and schedule). No migration.
   nobody in the league holds is confirmed for a game that hasn't started, the bell names the best of them: "🥅 No
   goalie of yours starts tonight. X (CLUB) is confirmed in goal and is a free agent", link to Players, once a day a
   team. Nothing while one of his own is still a maybe, and nothing in a league with no G slot.
+  First night on live (6 December, 5:30 pm ET): it rang four GMs, one of them (Patrick) only because all four of his
+  goalies had the night off. Narrowed the same evening: at least one of his goalies has a game tonight and sits.
 - **After a no** (`AfterNo` in `TradeTools.tsx`, under the offering GM's own declined two-team offer for two weeks).
   The decline reason (migration 386) now does something: "Find a deal Terry could take" runs the trade finder against
   that GM alone, steered by the reason ("Need a D" or "Need a goalie": deals that send one; "Not moving him": deals
