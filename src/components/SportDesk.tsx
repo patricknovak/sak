@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Fresh } from './Fresh';
 import { ExternalLink, HeartPulse, ListOrdered, Newspaper, TrendingUp } from 'lucide-react';
 import { hub } from '../lib/nhlhub';
-import { useNow } from '../lib/store';
+import { onRefresh, useNow } from '../lib/store';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
 // where ESPN keeps a competition: soccer by its league code, the rest by sport and league
@@ -38,6 +38,8 @@ function useDesk<T extends { at?: string; stale?: boolean }>(task: string, sport
     hub<T>(task, { sport }, { direct }).then((d) => { setData(d); setErr(null); setGot(Date.now()); }, (e) => setErr(e.message)).finally(() => setBusy(false));
   }, [task, sport]);
   useEffect(() => { setData(null); setErr(null); load(false); }, [load]);
+  // pull to update reads the tab again too
+  useEffect(() => onRefresh(() => load(true)), [load]);
   const at = data?.at ? new Date(data.at).getTime() : got;
   return { data, err, fresh: { at, busy, stale: !!data?.stale, every: SPAN[task] ?? 600_000, onRefresh: () => load(true) } };
 }

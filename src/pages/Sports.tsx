@@ -4,13 +4,13 @@
 // follows on one board, live first, with all their headlines underneath; a league's own page has its scores day by day,
 // its news, its table, its injury report and its leaders (SportDesk, the same desk the pool centres use). Every number
 // says how old it is and a tap on Refresh reads the source again, past the edge's copy. Headlines open on the publisher.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Globe2, Plus, Star, Tv } from 'lucide-react';
 import { PageHeader, Sheet } from '../components/ui';
 import { Fresh, ago } from '../components/Fresh';
 import { CentreTabs, SportDesk, deskTabs, type DeskTab } from '../components/SportDesk';
-import { useNow } from '../lib/store';
+import { onRefresh, useNow } from '../lib/store';
 import { hub } from '../lib/nhlhub';
 import {
   SPORTS_LEAGUES, etDate, leagueByKey, shiftDate, useFeed, useFollowed,
@@ -172,6 +172,10 @@ function useMany(leagues: SportsLeague[]) {
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setBoards(new Map()); setAt(null); load(); }, [keys]);
+  // pull to update reads every board again, past the edge's copy
+  const latest = useRef(load);
+  latest.current = load;
+  useEffect(() => onRefresh(() => { latest.current(true); }), []);
   const live = [...boards.values()].some((d) => d?.games.some((g) => g.state === 'in'));
   const every = live ? 30_000 : 180_000;
   useEffect(() => {
