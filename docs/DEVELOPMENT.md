@@ -2150,7 +2150,7 @@ but for one cron line.
 
 - **A lineup move without the scroll.** On a phone the bench sits some 2,200 px under the starters (Hot and cold, Sit
   or start and Compare are between them), and a move is two taps: the player, then the place. The second tap meant a
-  long scroll with nothing saying where to go. Once a player is picked, a bar at the foot of the screen (`moveTargets`
+  long scroll with nothing saying where to go. (Replaced by the move sheet, §9.55.) Once a player is picked, a bar at the foot of the screen (`moveTargets`
   in `MyTeam.tsx`) lists every place `canTarget` allows, the worthwhile ones lit and first: for a bench player the
   starting slots whose player has no game or is hurt, for a starter the bench players with a game who can take his
   slot. A tap there is the same `tap()` the rows use, so the save, the undo, What if and a day ahead all behave as
@@ -2253,3 +2253,33 @@ for the first two months of the season (7 October to 5 December):
 - **The Stanley Cup feed** failed every half hour (`series_best_of_check`): all season the NHL answers next spring's
   bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
   has games (PR #406).
+
+### 9.55 Setting a lineup on a phone: the move sheet, 6 December 2026
+
+Patrick, after a week of setting SaK's lineup on his phone: too much scrolling, and it isn't clear what the options are
+for a player. The bar from §9.50 put the places at the foot of the screen, but as a sideways strip of small chips (three
+showed at 360 px), naming a slot and a player and nothing about what the move would do, and the bench still sat some
+2,460 px under the starters at 390 px. Walked again at 360 and 390 px against the same stand-in for the database. Site
+only.
+
+- **The move sheet** (`src/components/lineup/MoveSheet.tsx`). Tapping a player opens a sheet from the foot of the screen
+  with every place he can go, grouped by where it is (a starter: swap with the bench, elsewhere in the lineup, IR; a
+  bench player: start him, IR; a player on IR: back into the lineup, back to the bench). Each place shows who is there
+  now and his night (his game and expected points, or no game, or hurt in amber), what else the move does ("Miller to
+  the bench", "Konecny takes RW"), and what it is worth: the lineup's expected points on the day after the move, against
+  now (`kit.dayStats`). Sorted by that, an open slot before a swap on a tie, the first marked Best; bench players with no
+  game fold under "N more". Slots he could play but whose player has started are named under a lock line, so a missing
+  option has a reason. The sheet's header has his card and his pin. The rules are the ones the rows always used
+  (`canMove`, which `canTarget` now calls with the picked player), and a tap goes through the same `doMove`: the save
+  with an undo, What if, a day ahead, and IR's single move all behave as before.
+- **Fill a slot.** Tapping an empty starting slot ("Empty · tap to fill") opens the sheet the other way round: everyone
+  who can play it, those with a game first, ranked by what they add.
+- **Compact rows**, the default on a phone (under 640 px wide; the choice is kept on the phone, `sak-lineup-compact`;
+  "Rows: Compact / With stats" above the lineup). A row is the player, his clubs and positions, and on the right his
+  points or expected points with the opponent and puck drop; the stat line, the season and week counts, the Light chip,
+  and the ⓘ and pin buttons (both in the move sheet) are left out. A row is about 60 px instead of 90 to 100.
+- **The bench under the starters.** The bench and IR now come straight after the starters; Hot and cold and Sit or start
+  follow them (the Tonight card's Sit or start button still scrolls to it). At 390 px the bench starts 770 px under the
+  starters' heading, not 2,460.
+- A locked player's row opens his card in place rather than his page.
+
