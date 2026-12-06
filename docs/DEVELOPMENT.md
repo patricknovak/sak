@@ -2245,7 +2245,11 @@ for the first two months of the season (7 October to 5 December):
   out, IR, suspended; game day: out or scratched) or a goalie named the backup gives his slot to the best bench player
   who plays tonight and fits it, straight or through Util. Nothing else moves, a pin to bench is kept, a game under way
   locks both. With the auto-pilot on the swap is made and the bell says so; with it off (or when nobody fits) the bell
-  tells the GM, once a player a day, with a link to the lineup. Bells of kind `lineup` (🔁).
+  tells the GM, once a player a day, with a link to the lineup (a backup goalie with no other goalie playing is left
+  unsaid: there is nothing to do). Bells of kind `lineup` (🔁). Patrick chose the swap for auto-pilot teams on
+  6 December 2026.
+- **Healthy players left on IR.** Points on IR don't count, and four healthy players scored 92 there (Tavares 16 games,
+  Ullmark 10, Faber 11, Konecny 11). The guard bells the GM once a week a player, on a night he plays.
 - **The Stanley Cup feed** failed every half hour (`series_best_of_check`): all season the NHL answers next spring's
   bracket as it would stand today, clubs in the slots, no games, a length of 0. Nothing is written now until a series
   has games (PR #406).
