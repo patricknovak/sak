@@ -40,6 +40,8 @@ type MItem = { from: number; to: number; player_id?: number; pick_id?: number };
 
 // how the league's trades are filtered. A countered offer was replaced by its counter, so it fell through with the rest
 type ListView = 'open' | 'done' | 'dead' | 'all';
+// the usual reasons for a no, one tap each
+const DECLINE_WHY = ['Not enough coming back', 'Need a D', 'Need a goalie', 'Not moving him', 'Not right now'];
 const DEAD = ['declined', 'cancelled', 'vetoed', 'failed', 'countered'];
 const LIST_VIEWS: { key: ListView; label: string; empty: string }[] = [
   { key: 'open', label: 'Open', empty: 'No open offers' },
@@ -231,6 +233,10 @@ export default function Trades() {
   const [openTrade, setOpenTrade] = useState<number | null>(null);
   // accepting an offer that leaves you over the roster limit: name who goes first
   const [accepting, setAccepting] = useState<{ id: number; need: number; pool: Player[]; drops: Set<number> } | null>(null);
+  // turning an offer down: one tap for the usual reasons (or the GM's own words), so the GM who made it knows what
+  // would work next time (migration 386: 106 offers, one trade, and not one no said why)
+  const [declining, setDeclining] = useState<{ id: number; reason: string } | null>(null);
+  const decline = (t: Trade, reason: string) => run(async () => { await rpc('decline_trade', { p_trade: t.id, p_reason: reason.trim() || null }); setDeclining(null); load(); }, 'Declined');
   const accept = (t: Trade, drops: number[] = []) => run(async () => { await rpc('respond_trade', { p_trade: t.id, p_accept: true, p_drops: drops }); setAccepting(null); load(); },
     t.parties ? 'Accepted. Waiting on the others.' : 'Accepted! Off to the commish.');
   const tryAccept = (t: Trade) => {
@@ -307,6 +313,7 @@ export default function Trades() {
         {isOpen(t) && <div className="mt-2"><TradeAnalysis sides={sidesOf(t)} compact /></div>}
         {t.note && <p className="mt-2 rounded-lg bg-boards px-2 py-1 text-xs italic">“{t.note}”</p>}
         {t.review_note && <p className="mt-1 text-xs text-mute">Commish: {t.review_note}</p>}
+        {t.status === 'declined' && t.decline_reason && <p className="mt-1 text-xs text-red-200/90">Why not: “{t.decline_reason}”</p>}
         {talk.get(t.id) && (
           <Link to={`/chat?m=${talk.get(t.id)!.line}`} className="mt-2 flex items-center gap-2 rounded-xl border border-gold/25 bg-gold/[.08] px-3 py-2 text-sm font-semibold text-gold transition hover:bg-gold/[.14]">
             💬 {talk.get(t.id)!.n ? `${talk.get(t.id)!.n} comment${talk.get(t.id)!.n === 1 ? '' : 's'} in the chat` : 'Talk about it in the chat'}<span className="ml-auto text-xs">→</span>
@@ -442,8 +449,24 @@ export default function Trades() {
                   </div>
                 </div>
               ) : <button className="btn-primary" disabled={busy} onClick={() => tryAccept(t)}>Accept</button>}
-              <button className="btn-ghost" disabled={busy} onClick={() => run(async () => { await rpc('respond_trade', { p_trade: t.id, p_accept: false }); load(); }, 'Declined')}>Decline</button>
-              {!t.parties && <button className="btn-ghost" disabled={busy} onClick={() => counter(t)}>Counter</button>}
+              {declining?.id === t.id ? (
+                <div className="w-full space-y-2 rounded-xl border border-red-400/25 bg-red-500/[.08] p-2.5">
+                  <div className="text-xs font-semibold text-red-100">Tell {team(t.from_team)?.gm_name ?? 'them'} why (optional): it goes with the no</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DECLINE_WHY.map((w) => (
+                      <button key={w} type="button" onClick={() => setDeclining({ id: t.id, reason: w })}
+                        className={`chip min-h-8 ${declining.reason === w ? 'border-gold/60 bg-gold/15 text-gold' : ''}`}>{w}</button>
+                    ))}
+                  </div>
+                  <input className="input" maxLength={140} placeholder="Or in your own words" value={declining.reason}
+                    onChange={(e) => setDeclining({ id: t.id, reason: e.target.value })} />
+                  <div className="flex gap-2">
+                    <button className="btn-sm rounded-lg bg-red-500/80 px-3 font-bold text-white disabled:opacity-50" disabled={busy} onClick={() => decline(t, declining.reason)}>Decline</button>
+                    <button className="btn-ghost btn-sm" onClick={() => setDeclining(null)}>Not yet</button>
+                  </div>
+                </div>
+              ) : <button className="btn-ghost" disabled={busy} onClick={() => setDeclining({ id: t.id, reason: '' })}>Decline</button>}
+              {!t.parties && declining?.id !== t.id && <button className="btn-ghost" disabled={busy} onClick={() => counter(t)}>Counter</button>}
             </>)}</Fragment>
           ))}</div>
         </Section>
