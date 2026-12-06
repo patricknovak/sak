@@ -4,6 +4,7 @@
 // the "My sports" page puts together (today's games and the headlines of every league followed).
 import { useCallback, useEffect, useState } from 'react';
 import { hub } from './nhlhub';
+import { onRefresh } from './store';
 
 export interface SportsLeague {
   key: string; // the page's own name for it: #/sports/<key>
@@ -85,6 +86,8 @@ export function useFeed<T extends { at?: string; stale?: boolean }>(task: string
     const i = setInterval(() => { if (document.visibilityState === 'visible') load(); }, every);
     return () => clearInterval(i);
   }, [every, load]);
+  // pull to update (and the header's chip) reads the source again too, past the edge's copy
+  useEffect(() => onRefresh(() => { load(true); }), [load]);
   // back to the app after a while away: read again rather than show what was there when it was left
   useEffect(() => {
     const on = () => { if (document.visibilityState === 'visible' && got && Date.now() - got > 60_000) load(); };

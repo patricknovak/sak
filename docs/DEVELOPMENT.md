@@ -2284,7 +2284,8 @@ How old it is. Every view carries `Fresh` (`src/components/Fresh.tsx`): "Updated
 as it should be, a red pulse while games are on (the scores then poll every 30 s), amber "May be out of date" once the
 copy is three refresh windows old or nhl-hub answered from its last good copy (`stale`), and a Refresh that asks the
 function directly, past the edge (`hub(..., { direct: true })`). nhl-hub's sport tasks now send `at`, when ESPN was
-last read, so the age is the source's and not the phone's. Coming back to the app after a minute away reads again.
+last read, so the age is the source's and not the phone's. Coming back to the app after a minute away reads again. Pull to update and the header's chip (§9 freshness, `refreshAll`) read every Sports centre feed and desk tab again
+too, through `onRefresh`.
 
 Next: golf, F1 and tennis (leaderboards, not two-team scores), the CFL and the PWHL (not on ESPN's feed: a source to
 find), and a member's own clubs (follow a team, not only a league).
