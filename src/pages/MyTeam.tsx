@@ -17,12 +17,13 @@ import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { TeamScout } from '../components/TeamScout';
 import { TIMEFRAMES, lineFor, type Timeframe } from '../lib/playerstats';
 import { LineupTools } from '../components/LineupTools';
-import { Section, TeamBadge, TeamName, useAction } from '../components/ui';
+import { Headshot, Section, TeamBadge, TeamName, useAction } from '../components/ui';
 import { irOk } from '../lib/lineup';
 import { useLineupKit, useDayPoints, useLines, useForm, addDays, hurt, longDay, monthDay, weekday, type Kit } from '../lib/lineupKit';
 import { FormCard, FormChip } from '../components/lineup/FormCard';
 import { GameLine, SaveProvider, SlotPill, diffMoves, fmt1, useSave } from '../components/lineup/bits';
 import { OptimizeSheet } from '../components/lineup/OptimizeSheet';
+import { MoveSheet, type MoveGroup, type MoveOption } from '../components/lineup/MoveSheet';
 import { SitStart, useSitStart, type Swap } from '../components/SitStart';
 
 // the lineup (the page's first view) comes with the page; every other view, and the full-year forecast at the foot of
@@ -67,6 +68,8 @@ function TeamPage({ kit }: { kit: Kit }) {
   const t = team(teamId);
   const mine = teamId === me?.id;
   const [sel, setSel] = useState<number | null>(null);
+  // an empty starting slot tapped: the sheet lists who can fill it
+  const [fill, setFill] = useState<Slot | null>(null);
   const [info, setInfo] = useState<number | null>(null);
   // what if: trial moves kept on this phone, slot by player, until the GM saves or throws them away
   const [trial, setTrial] = useState<Map<number, string> | null>(null);
@@ -87,7 +90,7 @@ function TeamPage({ kit }: { kit: Kit }) {
     const n = nextView.current;
     nextView.current = null;
     setView((v) => n ?? (KEEP.includes(v) ? v : teamId === me?.id ? 'lineup' : 'scout'));
-    setSel(null); setTrial(null);
+    setSel(null); setFill(null); setTrial(null);
   }, [teamId]); // eslint-disable-line react-hooks/exhaustive-deps
   const goTeam = (tid: number, v: View) => {
     if (tid === teamId) { setView(v); return; }
@@ -114,6 +117,10 @@ function TeamPage({ kit }: { kit: Kit }) {
       : [fp, `${l.gp} GP`, `${t.g ?? 0} G ${t.a ?? 0} A`, `${t.pm != null && t.pm > 0 ? '+' : ''}${t.pm ?? 0} +/-`, `${t.sog ?? 0} SOG`, `${t.hit ?? 0} H ${t.blk ?? 0} B`];
   };
   const [tools, setTools] = useState(false);
+  // compact rows: the player, his game and his points, without the stat line and the season and week counts, so the
+  // whole roster fits in a couple of thumb-flicks on a phone. Kept on this phone; a phone starts compact, a wide screen full.
+  const [compact, setCompact0] = useState(() => { try { const v = localStorage.getItem('sak-lineup-compact'); return v == null ? window.innerWidth < 640 : v === '1'; } catch { return false; } });
+  const setCompact = (on: boolean) => { setCompact0(on); try { localStorage.setItem('sak-lineup-compact', on ? '1' : '0'); } catch { /* storage off */ } };
 
   // the roster as saved, and as the page draws it: in What if, each player in his trial slot
   const saved0 = useMemo(() => rosters.filter((r) => r.team_id === teamId).map((r) => ({ r, p: players.get(r.player_id)! })).filter((x) => x.p), [rosters, players, teamId]);
@@ -164,7 +171,7 @@ function TeamPage({ kit }: { kit: Kit }) {
   useEffect(() => { if (teamId) kit.loadPlans([teamId]); }, [teamId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (cur === 'league' || cur === 'compare' || ahead) kit.loadPlans(gmIds); }, [cur, gmIds.length, ahead]); // eslint-disable-line react-hooks/exhaustive-deps
   // trial moves belong to the day they were tried on
-  useEffect(() => { setTrial(null); setSel(null); }, [lday]);
+  useEffect(() => { setTrial(null); setSel(null); setFill(null); }, [lday]);
   // the comparison opens against the team just above in the standings (the one to catch), else the next one down
   const [other, setOther] = useState<number | null>(null);
   useEffect(() => {
@@ -209,23 +216,24 @@ function TeamPage({ kit }: { kit: Kit }) {
   // coming off IR is free at any time, his game started or not (migration 309): tonight still counts him as he was at
   // puck drop. Every other move waits, and nobody goes onto IR once his game has started.
   const offIr = (x: Row, slot: Slot) => x.r.slot === 'IR' && slot !== 'IR';
-  const canTarget = (slot: Slot, occupant?: Row) => {
-    if (!selected || !mine) return false;
-    if (occupant?.p.id === selected.p.id) return false;
-    if (!slotOk(selected.p, slot)) return false;
-    if (locked(selected.p) && !offIr(selected, slot)) return false;
-    if (occupant && locked(occupant.p) && !offIr(occupant, selected.r.slot as Slot)) return false;
-    if (!occupant && slot === selected.r.slot) return false;
+  const canMove = (who: Row, slot: Slot, occupant?: Row) => {
+    if (!mine) return false;
+    if (occupant?.p.id === who.p.id) return false;
+    if (!slotOk(who.p, slot)) return false;
+    if (locked(who.p) && !offIr(who, slot)) return false;
+    if (occupant && locked(occupant.p) && !offIr(occupant, who.r.slot as Slot)) return false;
+    if (!occupant && slot === who.r.slot) return false;
     if (!occupant && slot !== 'BN' && slot !== 'IR' && bySlot(slot).length >= (cap[slot] ?? 0)) return false;
     // a full bench takes a starter only in a swap with someone on it (the server said "Too many players at BN" to a
     // GM four times in a row on 23 November); coming off IR keeps its own answer from the server
-    if (!occupant && slot === 'BN' && selected.r.slot !== 'IR' && bench.length >= (cap.BN ?? 12)) return false;
+    if (!occupant && slot === 'BN' && who.r.slot !== 'IR' && bench.length >= (cap.BN ?? 12)) return false;
     // IR is set for real or not at all: What if and a day ahead leave it as it is
-    if ((trial || ahead) && (slot === 'IR' || selected.r.slot === 'IR')) return false;
+    if ((trial || ahead) && (slot === 'IR' || who.r.slot === 'IR')) return false;
     // a swap sends the other player to the selected one's place, or to the bench when he can't play it
-    if (occupant && !slotOk(occupant.p, selected.r.slot) && selected.r.slot !== 'BN' && bench.length >= (cap.BN ?? 12)) return false;
+    if (occupant && !slotOk(occupant.p, who.r.slot) && who.r.slot !== 'BN' && bench.length >= (cap.BN ?? 12)) return false;
     return true;
   };
+  const canTarget = (slot: Slot, occupant?: Row) => !!selected && canMove(selected, slot, occupant);
 
   // a move as the lineup it makes: the player into the slot, and whoever was there into his old place (or the bench
   // when he can't play it), the way the server's single move has always worked
@@ -240,34 +248,37 @@ function TeamPage({ kit }: { kit: Kit }) {
     return { next, label: back === from ? `${short(who.p)} ⇄ ${short(occ.p)}` : `${short(who.p)} to ${slot}, ${short(occ.p)} to the bench` };
   };
   const working = busy || saving;
+  // one move, from a row, the move sheet or a slot being filled: on and off IR stays the single move it was (the lineup
+  // save leaves IR alone); everything else saves the whole lineup, with an undo, or joins What if's trial
+  const doMove = (who: Row, slot: Slot, x?: Row) => {
+    setSel(null); setFill(null);
+    if (slot === 'IR' || who.r.slot === 'IR') {
+      run(async () => { await rpc('move_player', { p_player: who.p.id, p_slot: slot, p_swap: x?.p.id ?? null }); await refresh(['rosters']); });
+      return;
+    }
+    const m = moved(who, slot, x);
+    if (trial) setTrial(m.next);
+    else save(lday, m.next, saved, ahead ? `${m.label} · ${weekday(lday)} ${monthDay(lday)}` : m.label);
+  };
   const tap = (slot: Slot, x?: Row) => {
-    if (!mine || league?.phase === 'keepers') { if (x) nav(`/player/${x.p.id}`); return; }
+    if (!mine || league?.phase === 'keepers') { if (x) setInfo(x.p.id); return; }
     if (working) return;
     if (selected) {
       if (x?.p.id === selected.p.id) { setSel(null); return; }
-      if (canTarget(slot, x)) {
-        const who = selected;
-        setSel(null);
-        // on and off IR stays the single move it was (the lineup save leaves IR alone); everything else saves the
-        // whole lineup, with an undo
-        if (slot === 'IR' || who.r.slot === 'IR') {
-          run(async () => { await rpc('move_player', { p_player: who.p.id, p_slot: slot, p_swap: x?.p.id ?? null }); await refresh(['rosters']); });
-          return;
-        }
-        const m = moved(who, slot, x);
-        if (trial) setTrial(m.next);
-        else save(lday, m.next, saved, ahead ? `${m.label} · ${weekday(lday)} ${monthDay(lday)}` : m.label);
-        return;
-      }
+      if (canTarget(slot, x)) { doMove(selected, slot, x); return; }
       if (x && (!locked(x.p) || x.r.slot === 'IR') && !((trial || ahead) && x.r.slot === 'IR')) { setSel(x.p.id); return; }
       setSel(null);
       return;
     }
     if (x) {
-      if (locked(x.p) && x.r.slot !== 'IR') { nav(`/player/${x.p.id}`); return; }
+      // a player whose game has started can't move: his card says how his night is going instead
+      if (locked(x.p) && x.r.slot !== 'IR') { setInfo(x.p.id); return; }
       if ((trial || ahead) && x.r.slot === 'IR') return;
       setSel(x.p.id);
+      return;
     }
+    // an empty starting slot: who can fill it
+    if (slot !== 'BN' && slot !== 'IR' && !offseason) setFill(slot);
   };
 
   const st = standings.find((s) => s.team_id === teamId);
@@ -326,21 +337,87 @@ function TeamPage({ kit }: { kit: Kit }) {
   const trialMoves = trial ? diffMoves(saved, trial) : [];
   const trialGain = trial && teamId ? kit.dayStats(teamId, lday, trial).pts - kit.dayStats(teamId, lday, saved).pts : 0;
 
-  // every place the picked player can go, for the bar at the foot of the screen: starting slots (an empty one, or a
-  // swap with who's in it) and, for a starter, the bench and whoever on it can take his place (a bench player who
-  // can't would only send him to the bench, which the bench's own chip already says). A place whose player
-  // has no game on the day, or is hurt, comes first: that is the move a GM is usually there to make.
-  const moveTargets = (() => {
-    if (!selected || !mine) return [] as { slot: Slot; x?: Row; idle: boolean; note: string | null }[];
-    const starting = selected.r.slot !== 'BN' && selected.r.slot !== 'IR';
-    const noteOf = (x?: Row) => (!x ? null : hurt(x.p) ? (x.p.injury_status ?? 'hurt') : !playsToday(x.p) ? 'no game' : (() => { const g = gameOf(x.p); return g ? (g.home === x.p.nhl_team ? `vs ${g.away}` : `@ ${g.home}`) : null; })());
-    const all = [...rows, ...(selected.r.slot !== 'BN' ? [{ slot: 'BN' as Slot, x: undefined as Row | undefined }, ...bench.filter((x) => slotOk(x.p, selected.r.slot as Slot)).map((x) => ({ slot: 'BN' as Slot, x }))] : [])]
-      .filter((t) => canTarget(t.slot, t.x))
-      // the move worth making, lit and listed first: into the lineup, a place whose player sits idle; out of it, a
-      // bench player with a game who can take the place
-      .map((t) => ({ ...t, idle: starting ? t.slot === 'BN' && !!t.x && playsToday(t.x.p) && !hurt(t.x.p) : t.slot !== 'BN' && (!t.x || hurt(t.x.p) || !playsToday(t.x.p)), note: noteOf(t.x) }));
-    const rank = (t: (typeof all)[number]) => (t.idle ? 0 : t.slot === 'BN' && !t.x ? 2 : 1);
-    return all.sort((a, b) => rank(a) - rank(b));
+  // every place the picked player can go, for the move sheet: grouped by where he'd go, each with who is there now, what
+  // the move does and what it is worth on the day (the lineup's expected points after it, against now), the best first
+  const baseExp = teamId && mine && (selected || fill) ? kit.dayStats(teamId, lday, slots).pts : 0;
+  const gainOf = (who: Row, slot: Slot, x?: Row) =>
+    !teamId || slot === 'IR' || who.r.slot === 'IR' || x?.r.slot === 'IR' ? null : kit.dayStats(teamId, lday, moved(who, slot, x).next).pts - baseExp;
+  const oppOf = (p: Player) => { const g = gameOf(p); return g ? (g.home === p.nhl_team ? `vs ${g.away}` : `@ ${g.home}`) + (ahead || hasStarted(sport, g.state) ? '' : ` ${fmtTime(g.start_utc)}`) : null; };
+  // a player's night in a few words: hurt, no game, or his game and expected points
+  const nightOf = (p: Player): { note: string; tone: 'good' | 'bad' | null } =>
+    hurt(p) ? { note: p.injury_status ?? 'hurt', tone: 'bad' } : !playsToday(p) ? { note: `no game ${night}`, tone: 'bad' } : { note: `${oppOf(p)} · ${fmt1(kit.expPts(p))} exp`, tone: 'good' };
+  // the most points first; on a tie, an open slot before benching someone for it
+  const byGain = (a: MoveOption, b: MoveOption) => Math.abs((b.gain ?? -99) - (a.gain ?? -99)) > 0.05 ? (b.gain ?? -99) - (a.gain ?? -99) : (a.who ? 1 : 0) - (b.who ? 1 : 0);
+  const optionFor = (who: Row, slot: Slot, x?: Row): MoveOption => {
+    const m = moved(who, slot, x);
+    const back = x ? m.next.get(x.p.id) : undefined;
+    const n = x ? nightOf(x.p) : null;
+    return {
+      key: `${slot}:${x?.p.id ?? 'open'}`, slot, who: x?.p,
+      title: x ? x.p.name : slot === 'BN' ? 'To the bench' : slot === 'IR' ? 'To IR' : `Open ${slot} slot`,
+      note: n?.note ?? (slot === 'IR' ? 'frees a roster spot' : null), tone: n?.tone ?? null,
+      result: !x ? null : back === 'BN' ? `${short(x.p)} to the bench` : `${short(x.p)} takes ${back}`,
+      gain: gainOf(who, slot, x), pick: () => doMove(who, slot, x),
+    };
+  };
+  const sheet = (() => {
+    if (!mine || cur !== 'lineup') return null;
+    if (selected) {
+      const who = selected;
+      const from = who.r.slot as Slot;
+      const starting = from !== 'BN' && from !== 'IR';
+      // (a swap inside his own slot changes nothing)
+      const into = rows.filter((r) => r.slot !== from).filter((r) => canMove(who, r.slot, r.x)).map((r) => optionFor(who, r.slot, r.x))
+        .filter((o, i, a) => a.findIndex((y) => y.key === o.key) === i).sort(byGain);   // one row for two open slots alike
+      // the bench: an open spot, or a swap with someone who can take his place (one who can't would only send him to
+      // the bench, which the open spot already says); those with a game first, the rest folded away
+      const swaps = from === 'BN' ? [] : bench.filter((x) => slotOk(x.p, from) && canMove(who, 'BN', x)).map((x) => optionFor(who, 'BN', x)).sort(byGain);
+      const benchOpen = from !== 'BN' && canMove(who, 'BN') ? [optionFor(who, 'BN')] : [];
+      const playing = swaps.filter((o) => o.tone === 'good'), idle = swaps.filter((o) => o.tone !== 'good');
+      const irs = from === 'IR' ? [] : [...(ir.length < (cap.IR ?? 2) && canMove(who, 'IR') ? [optionFor(who, 'IR')] : []), ...ir.filter((x) => canMove(who, 'IR', x)).map((x) => optionFor(who, 'IR', x))];
+      // the starting slots he could play but can't take now, because whoever is there has started
+      const shut = rows.filter((r) => r.x && slotOk(who.p, r.slot) && r.x.p.id !== who.p.id && locked(r.x.p)).map((r) => `${r.slot} ${short(r.x!.p)}`);
+      const groups: MoveGroup[] = starting
+        ? [{ title: 'Swap with the bench', options: [...playing, ...(playing.length ? [] : idle), ...benchOpen], more: playing.length ? idle : undefined, moreLabel: `${idle.length} more with no game ${night}` },
+           { title: 'Elsewhere in the lineup', options: into }, { title: 'Injured reserve', options: irs }]
+        : [{ title: from === 'IR' ? 'Back into the lineup' : 'Start him', options: into }, ...(from === 'IR' ? [{ title: 'Back to the bench', options: [...benchOpen, ...swaps] }] : []), { title: 'Injured reserve', options: irs }];
+      const n = nightOf(who.p);
+      return {
+        title: `Move ${who.p.name}`, groups,
+        locked: shut.length ? `Locked, their games have started: ${shut.join(', ')}.` : locked(who.p) ? 'His game has started: only an IR move is open until tomorrow.' : null,
+        empty: `No place is open for ${short(who.p)} ${night}.`,
+        head: (
+          <div className="mb-3.5 flex items-center gap-2.5 rounded-2xl bg-black/25 p-2.5 ring-1 ring-white/10">
+            <SlotPill slot={from} />
+            <Headshot p={who.p} size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="break-words text-[15px] font-bold leading-tight text-white">{who.p.name}</div>
+              <div className="text-[11px] text-mute">{who.p.elig.filter((e) => e !== 'Util').join(' / ') || who.p.pos} · {from === 'BN' ? 'on the bench' : from === 'IR' ? 'on IR' : `starting at ${from}`}</div>
+              <div className={`text-[11px] ${n.tone === 'bad' ? 'text-amber-300' : 'text-emerald-300'}`}>{n.note}</div>
+            </div>
+            <div className="flex shrink-0 flex-col items-stretch gap-1">
+              <button type="button" onClick={() => { setSel(null); setInfo(who.p.id); }} className="rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs font-semibold text-sky-300">ⓘ Card</button>
+              {/* the pin rides here too, since compact rows leave it out */}
+              <button type="button" disabled={working} onClick={() => cyclePin(who)} title="Tap to always start, never start, or unpin"
+                className="rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs font-semibold text-slate-200">{who.r.pin === 'start' ? '📌 Starts' : who.r.pin === 'bench' ? '🚫 Sits' : '📍 Pin'}</button>
+            </div>
+          </div>
+        ),
+      };
+    }
+    if (fill) {
+      // an empty slot: everyone who can fill it, from the bench (and IR, which frees a roster spot) and from other slots
+      const cands = roster.filter((x) => x.r.slot !== fill && canMove(x, fill)).map((x) => {
+        const n = nightOf(x.p);
+        return { key: `f${x.p.id}`, slot: x.r.slot, who: x.p, title: x.p.name, note: n.note, tone: n.tone, result: x.r.slot === 'BN' ? null : `from ${x.r.slot}`, gain: gainOf(x, fill), pick: () => doMove(x, fill) } as MoveOption;
+      }).sort(byGain);
+      const good = cands.filter((o) => o.tone === 'good'), rest = cands.filter((o) => o.tone !== 'good');
+      return {
+        title: `Fill the open ${fill} slot`, locked: null, head: null, empty: `Nobody who can play ${fill} is free to move in ${night}.`,
+        groups: [{ title: `Playing ${night}`, options: good.length ? good : rest, more: good.length ? rest : undefined, moreLabel: `${rest.length} more with no game ${night}` }],
+      };
+    }
+    return null;
   })();
   // the strip of days in the Tonight card: tonight and the two weeks after it, each with what the lineup saved for it
   // is expected to score and whether it has a lineup of its own
@@ -358,7 +435,7 @@ function TeamPage({ kit }: { kit: Kit }) {
     const live = !!g && isLive(sport, g.state);
     const done = !!g && isFinal(sport, g.state);
     const starter = slot !== 'BN' && slot !== 'IR';
-    const parts = x ? statLine(x.p) : null;
+    const parts = x && !compact ? statLine(x.p) : null;
     const tried = !!trial && !!x && saved.get(x.p.id) !== slot;
     const ln = x ? lines.get(x.p.id) : undefined;
     return (
@@ -368,11 +445,11 @@ function TeamPage({ kit }: { kit: Kit }) {
         {x ? (
           <>
             <div className="min-w-0 flex-1">
-              <PlayerRow p={x.p} wrap dim={!offseason && starter && !playing} game={ahead ? g ?? null : undefined} badges={!offseason && <>
+              <PlayerRow p={x.p} wrap={!compact} wrapName dim={!offseason && starter && !playing} game={compact && !offseason && playing && !live && !done ? null : ahead ? g ?? null : undefined} badges={!offseason && <>
                 <FormChip f={formOf(x.p)} />
                 {/* his forward line or defence pair tonight, from the shift charts; the top line in the league's colour */}
                 {ln && /^[LD]/.test(ln) && <span className={`rounded-md px-1.5 py-px text-[9px] font-black ${ln === 'L1' || ln === 'D1' ? 'bg-gold/20 text-gold' : 'bg-white/[.08] text-slate-300'}`} title={ln.startsWith('L') ? `Forward line ${ln.slice(1)}, from the shift charts` : `Defence pair ${ln.slice(1)}, from the shift charts`}>{ln}</span>}
-                {kit.light(lday) && playing && starter && <span className="rounded-full bg-sky-400/15 px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-sky-200" title="A light night: five games or fewer">Light</span>}
+                {!compact && kit.light(lday) && playing && starter && <span className="rounded-full bg-sky-400/15 px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-sky-200" title="A light night: five games or fewer">Light</span>}
               </>} />
               {parts && (
                 <div className="num mt-1 flex flex-wrap gap-x-2 gap-y-0.5 pl-11 text-[11px] leading-tight text-slate-400">
@@ -382,32 +459,34 @@ function TeamPage({ kit }: { kit: Kit }) {
             </div>
             {/* the info and pin buttons stacked in a narrow column, so the player's details keep the width; each one's tap
                 area reaches past its edges (about 48 by 36) so a thumb doesn't hit its neighbour */}
-            <div className="-my-0.5 flex shrink-0 flex-col items-center">
+            {/* compact rows on your own lineup leave both to the move sheet (a tap on the player), for the name's sake */}
+            {!(compact && mine && !offseason) && <div className="-my-0.5 flex shrink-0 flex-col items-center">
               <button aria-label={`About ${x.p.name}`} title="Injury, game-day status, news and stats"
                 onClick={(e) => { e.stopPropagation(); setInfo(x.p.id); }}
                 className="relative grid h-8 w-8 place-items-center rounded-lg text-sm text-sky-300 transition after:absolute after:-inset-x-2 after:-inset-y-0.5 after:content-[''] hover:bg-white/10">ⓘ</button>
-              {mine && !offseason && (
+              {mine && !offseason && !compact && (
                 <button aria-label={`Pin ${x.p.name}`} title={x.r.pin === 'start' ? 'Pinned: always start' : x.r.pin === 'bench' ? 'Pinned: never start' : 'Pin: tap to always start / never start'}
                   onClick={(e) => { e.stopPropagation(); cyclePin(x); }}
                   className={`relative grid h-8 w-8 place-items-center rounded-lg text-xs transition after:absolute after:-inset-x-2 after:-inset-y-0.5 after:content-[''] hover:bg-white/10 ${x.r.pin ? '' : 'opacity-30'}`}>
                   {x.r.pin === 'start' ? '📌' : x.r.pin === 'bench' ? '🚫' : '📍'}
                 </button>
               )}
-            </div>
+            </div>}
             <div className="flex shrink-0 flex-col items-end gap-1">
               {offseason ? <div className="text-sm font-semibold">{fmtPts(x.p.last_fp, 0)}</div>
                 : tp != null || done ? <div className={`text-sm font-semibold ${tp != null && tp > 0 ? 'text-emerald-300' : ''}`}>{fmtPts(tp ?? 0, 1)}{done && <span className="ml-1 text-[10px] font-normal text-mute">final</span>}</div>
                 : live ? <div className="text-xs font-semibold text-goal">● LIVE</div>
+                : playing && compact ? <div className="text-right"><div className="num text-sm font-bold text-emerald-200">{fmt1(kit.expPts(x.p))}<span className="ml-1 text-[9px] font-semibold uppercase tracking-wider text-mute">exp</span></div><div className="whitespace-nowrap text-[10px] text-mute">{g!.home === x.p.nhl_team ? 'vs' : '@'} {g!.home === x.p.nhl_team ? g!.away : g!.home} · {fmtTime(g!.start_utc)}</div></div>
                 : playing ? <div className="text-right"><div className="num text-sm font-bold text-emerald-200">{fmt1(kit.expPts(x.p))}</div><div className="text-[9px] font-semibold uppercase tracking-wider text-mute">exp · {fmtTime(g!.start_utc)}</div></div>
                 : <div className="inline-block whitespace-nowrap rounded-md bg-white/[.06] px-1.5 py-0.5 text-[11px] text-mute">No game</div>}
               {offseason
                 ? <div className="whitespace-nowrap text-[10px] text-mute">’25-26</div>
-                : <div className="text-right text-[10px] leading-tight text-mute"><div className="whitespace-nowrap">{fmtPts(season.get(x.p.id)?.fpts ?? 0, 0)} szn</div><div className="whitespace-nowrap">{weekGames(x.p.nhl_team)}g this wk</div></div>}
+                : !compact && <div className="text-right text-[10px] leading-tight text-mute"><div className="whitespace-nowrap">{fmtPts(season.get(x.p.id)?.fpts ?? 0, 0)} szn</div><div className="whitespace-nowrap">{weekGames(x.p.nhl_team)}g this wk</div></div>}
               {lk && <span title="Locked: his game has started. Lineup changes reopen tomorrow." className="text-xs">🔒</span>}
             </div>
           </>
         ) : (
-          <div className={`flex-1 self-center text-sm ${target ? 'font-semibold text-emerald-300' : 'text-mute'}`}>{target ? 'Move here' : 'Empty'}</div>
+          <div className={`flex-1 self-center text-sm ${target ? 'font-semibold text-emerald-300' : 'text-mute'}`}>{target ? 'Move here' : mine && !offseason && starter ? 'Empty · tap to fill' : 'Empty'}</div>
         )}
       </div>
     );
@@ -556,27 +635,11 @@ function TeamPage({ kit }: { kit: Kit }) {
       {/* What if: the trial's moves and what they're worth, then save them all (with an undo) or throw them away */}
       {/* a move in two taps without the scroll between them: the bench is a long way under the starters on a phone, so
           once a player is picked, every place he can go rides along at the foot of the screen (idle starters first) */}
-      {mine && selected && cur === 'lineup' && moveTargets.length > 0 && (
-        <div className={`fixed inset-x-0 z-40 px-4 md:bottom-6 ${trial ? 'bottom-[196px] md:bottom-[124px]' : 'bottom-[84px]'}`} data-move-bar><div className="mx-auto max-w-md rounded-2xl bg-[#0f1729]/95 p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.55)] ring-1 ring-gold/40 backdrop-blur">
-          <div className="flex items-center gap-2 px-0.5 text-xs text-slate-200">
-            <SlotPill slot={selected.r.slot} size="sm" />
-            <span className="min-w-0 flex-1 break-words">Moving <b className="text-white">{short(selected.p)}</b>: tap where he goes</span>
-            <button type="button" className="-my-1 shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold text-sky-300" onClick={() => setSel(null)}>Cancel</button>
-          </div>
-          <div className="scroll-x mt-2 flex gap-1.5 pb-0.5">
-            {moveTargets.map((t) => (
-              <button key={`${t.slot}:${t.x?.p.id ?? 'open'}`} type="button" disabled={working} onClick={() => tap(t.slot, t.x)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1.5 text-left ring-1 transition active:scale-[.97] ${t.idle ? 'bg-gold/15 ring-gold/50' : 'bg-white/[.05] ring-white/10'}`}>
-                <SlotPill slot={t.slot} size="sm" />
-                <span className="min-w-0">
-                  <span className="block max-w-[9rem] truncate text-xs font-semibold text-white">{t.x ? short(t.x.p) : t.slot === 'BN' ? 'To the bench' : 'Open slot'}</span>
-                  {t.note && <span className={`block text-[10px] leading-tight ${t.idle ? 'text-gold' : 'text-mute'}`}>{t.note}</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div></div>
-      )}
+      {/* a move in two taps without the scroll between them: the bench is a long way under the starters on a phone, so a
+          picked player opens a sheet with every place he can go, what each does and what it's worth, the best first */}
+      <MoveSheet open={!!sheet} onClose={() => { setSel(null); setFill(null); }} title={sheet?.title ?? ''} head={sheet?.head} groups={sheet?.groups ?? []}
+        locked={sheet?.locked} empty={sheet?.empty} busy={working} day={ahead ? `on ${weekday(lday)}` : 'tonight'}
+        foot={trial ? 'Nothing saves until you tap Save in What if.' : ahead ? `Saves as ${weekday(lday)}’s lineup.` : 'One tap makes the move, with an undo.'} />
       {mine && trial && cur === 'lineup' && (
         <div className="fixed inset-x-0 bottom-[84px] z-40 px-4 md:bottom-6"><div className="mx-auto max-w-md rounded-2xl bg-[#1c1433]/95 p-3 shadow-[0_12px_32px_rgba(0,0,0,.55)] ring-1 ring-violet-300/40 backdrop-blur">
           <div className="flex items-center gap-2 text-sm text-violet-100">
@@ -602,11 +665,18 @@ function TeamPage({ kit }: { kit: Kit }) {
       </div>
       {cur === 'lineup' && (
         <div className="scroll-x -mt-2 flex items-center gap-1">
-          <span className="mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Stat lines</span>
-          {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => (
-            <button key={x.k} disabled={x.live && !liveOk} title={x.live && !liveOk ? 'Once the season starts' : x.label} onClick={() => setTf(x.k)}
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>
+          <span className="mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Rows</span>
+          {([[true, 'Compact'], [false, 'With stats']] as const).map(([on, label]) => (
+            <button key={label} type="button" aria-pressed={compact === on} onClick={() => setCompact(on)}
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${compact === on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{label}</button>
           ))}
+          {!compact && <>
+            <span className="ml-2 mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Stats</span>
+            {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => (
+              <button key={x.k} disabled={x.live && !liveOk} title={x.live && !liveOk ? 'Once the season starts' : x.label} onClick={() => setTf(x.k)}
+                className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>
+            ))}
+          </>}
         </div>
       )}
       {cur !== 'lineup' && cur !== 'scout' ? <Suspense fallback={<ViewLoading />}>{
@@ -623,17 +693,11 @@ function TeamPage({ kit }: { kit: Kit }) {
       <div className="grid gap-4 lg:grid-cols-2">
         {(!offseason || anyStarter) && (
           <Section title="Starters" className="min-w-0" right={!offseason ? <span className="text-xs text-mute"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-400" />{playingStarters} of {starterSlots} play {night}</span> : undefined}>
-            {mine && !offseason && <p className="mb-1.5 px-1 text-[11px] text-mute">{trial ? 'What if: tap a player, then the slot he should go to. Nothing saves until you tap Save.' : ahead ? `Setting ${weekday(lday)}, ${monthDay(lday)}: tap a player, then the slot he should go to. It saves for that day. IR moves are made on today.` : 'Tap a player, then tap the slot he should go to. Green bar: his club plays tonight. Grey: no game, he sits idle.'}</p>}
+            {mine && !offseason && <p className="mb-1.5 px-1 text-[11px] text-mute">{trial ? 'What if: tap a player to see where he can go. Nothing saves until you tap Save.' : ahead ? `Setting ${weekday(lday)}, ${monthDay(lday)}: tap a player to see where he can go. It saves for that day. IR moves are made on today.` : 'Tap any player to see every place he can go, best first. Tap an empty slot to see who can fill it. Green bar: his club plays tonight. Grey: no game.'}</p>}
             <div className="card divide-y divide-white/[.06] overflow-hidden">{rows.map((r, i) => <Fragment key={i}>{Row({ slot: r.slot, x: r.x })}</Fragment>)}</div>
           </Section>
         )}
         <div className="min-w-0 space-y-4">
-          {!offseason && roster.length > 1 && <FormCard roster={roster} formOf={formOf} onInfo={setInfo} mine={mine} />}
-          {!offseason && !ahead && roster.length > 1 && (
-            <div id="sit-start" className="scroll-mt-20">
-              <SitStart kit={kit} roster={roster} swaps={sitStart.swaps} exp={sitStart.exp} weekGames={weekGames} mine={mine} busy={working} onSwap={doSwap} onInfo={setInfo} />
-            </div>
-          )}
           {offseason && !anyStarter ? (
             <Section title={`Roster (${bench.length})`}>
               <div className="card divide-y divide-white/[.06] overflow-hidden">
@@ -677,6 +741,13 @@ function TeamPage({ kit }: { kit: Kit }) {
               );
             })()}
           </Section>
+          {/* the bench comes straight under the starters, so a GM sees his whole roster before the cards about it */}
+          {!offseason && roster.length > 1 && <FormCard roster={roster} formOf={formOf} onInfo={setInfo} mine={mine} />}
+          {!offseason && !ahead && roster.length > 1 && (
+            <div id="sit-start" className="scroll-mt-20">
+              <SitStart kit={kit} roster={roster} swaps={sitStart.swaps} exp={sitStart.exp} weekGames={weekGames} mine={mine} busy={working} onSwap={doSwap} onInfo={setInfo} />
+            </div>
+          )}
           <Section title="Transactions">
             <div className="card divide-y divide-white/[.06]">
               {tx.length === 0 && <div className="p-3 text-sm text-mute">None yet.</div>}
