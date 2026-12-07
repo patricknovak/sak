@@ -2390,3 +2390,17 @@ rule migration 364 wrote down for `player_season_live`). Migration 387 asks once
 nothing else. Proved on live with a read-only query before writing it: `standings` 489 ms to 108 ms,
 `sak_cup_standings` 428 ms to 58 ms, and not one row differs between the old and the new for SaK's eight teams. Every
 league's standings get the same gain, so no cache and nothing to keep in step. Not live until Patrick says "apply 387".
+
+### 9.60 The Golden Globes ballot (migration 380), 7 December 2026
+
+The first of the winter show packs the growth review named (§9.41, §9.51): the 84th Golden Globes on Sunday 10 January
+2027 (CBS and Paramount+, 7:30 pm ET, Nikki Glaser hosting), written the morning the nominations came out. Nineteen
+questions in pack `golden-globes-2027`: fourteen from the ballot (the two Best Motion Picture awards, director, the four
+lead film acting awards, animated, Cinematic and Box Office Achievement, the three TV series awards, Best Podcast, and how
+many The Odyssey wins from its nine nominations), nominees as the Globes list them, and five about the night that need
+no nominee (the most-awarded film's haul, picture and director together, how many films share the acting awards, a TV
+show with three, and whether the show runs past three hours). Every question closes as the show goes on air, 12:30 am
+UTC on the 11th; coins drop the day the pack opened and the morning of the show. Its room is a new lounge, Awards nights
+(`awards`), where the Grammys and the Oscars can follow. The flow test checks the pack is whole. Not live until Patrick
+says "apply 380"; the together page's "Next: the Golden Globes" line gets its start link (`#/new?pack=golden-globes-2027`)
+once it is.
