@@ -208,6 +208,7 @@ BASKETBALL = dict(
     ],
     cal_label='On the calendar',
     cal=[
+        dict(attrs={'data-until': '2027-04-06T04:00:00Z'}, href='./march-madness-pools.html', icon='bracket', name='March Madness', line='The bracket, a pick on every tournament game and the sweepstake. The bracket opens on Selection Sunday, 14 March.', tag='March', go='See'),
         dict(attrs={'data-until': '2027-04-15T04:00:00Z'}, icon='bracket', name='Playoff pools', line='The bracket, pick the series, prop sheets, squares by quarter and the sweepstake.',
              when=[('Opens mid-April', {})]),
         dict(attrs={'data-from': '2027-04-15T04:00:00Z', 'data-until': '2027-06-01T04:00:00Z'}, href=a('src=basketball'), icon='bracket', name='Playoff pools',

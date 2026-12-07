@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>March Madness Bracket Pool for Your Office, Free | Super Pools</title>
+  <meta name="description" content="A free March Madness bracket pool for your office or group chat: the whole bracket, a pick on every tournament game and the sweepstake. It scores itself as games end. Never money." />
+  <link rel="canonical" href="https://superpoolsai.com/march-madness-pools" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Super Pools" />
+  <meta property="og:url" content="https://superpoolsai.com/march-madness-pools" />
+  <meta property="og:title" content="The bracket pool that scores itself" />
+  <meta property="og:description" content="The whole March Madness bracket, a pick on every game and the sweepstake, scored as each game ends. One link for the group chat. Never money." />
+  <meta property="og:image" content="https://superpoolsai.com/og-host.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Super Pools: one pool for the group, from the NFL playoffs to March Madness." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="The bracket pool that scores itself" />
+  <meta name="twitter:description" content="The whole March Madness bracket, a pick on every game and the sweepstake, scored as each game ends. One link for the group chat. Never money." />
+  <meta name="twitter:image" content="https://superpoolsai.com/og-host.png" />
+  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./site.css" />
+  <link rel="stylesheet" href="./site-sports.css" />
+  <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it free, and is there any money in it?","acceptedAnswer":{"@type":"Answer","text":"It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a bracket, that stays between you."}},{"@type":"Question","name":"When can we fill in brackets?","acceptedAnswer":{"@type":"Answer","text":"The bracket opens the night the field is set, Selection Sunday, 14 March 2027, and locks at the First Round's first tip on Thursday 18 March. Start the pool before then on the NBA, and add the bracket in one tap that night."}},{"@type":"Question","name":"How is the bracket scored?","acceptedAnswer":{"@type":"Answer","text":"Classic scoring doubles each round: a point for each First Round game, two in the Second Round, four in the Sweet 16, eight in the Elite Eight, sixteen in the Final Four and thirty-two for the title. Flat scoring, a point a game, is the other choice. The tiebreaker is the final's total points."}},{"@type":"Question","name":"Do the Opening Round games count?","acceptedAnswer":{"@type":"Answer","text":"No. The 2027 tournament adds an Opening Round on 16 and 17 March, before the bracket of 64. The bracket starts at the First Round, so you pick once the field of 64 is set."}},{"@type":"Question","name":"What if my bracket busts early?","acceptedAnswer":{"@type":"Answer","text":"Run a pick on every game beside it. Each game opens as its matchup is set, so everyone, busted or late, plays to the final."}},{"@type":"Question","name":"How many people can join?","acceptedAnswer":{"@type":"Answer","text":"Any number. A family of six and an office of two hundred run the same way, and nobody has to install anything."}},{"@type":"Question","name":"Do my friends need an app?","acceptedAnswer":{"@type":"Answer","text":"No. They tap your link and join with just a name, in the browser on any phone. Add it to the Home Screen for alerts if you like."}}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="wordmark" href="./" aria-label="Super Pools home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#111b30"/><circle cx="32" cy="32" r="17" fill="none" stroke="#f7c548" stroke-width="4"/><circle cx="32" cy="32" r="4.5" fill="#f7c548"/><g stroke="#f7c548" stroke-width="2.6" stroke-linecap="round"><line x1="25" y1="8" x2="25" y2="12.5"/><line x1="39" y1="8" x2="39" y2="12.5"/><line x1="25" y1="51.5" x2="25" y2="56"/><line x1="39" y1="51.5" x2="39" y2="56"/></g></svg>
+      <span><b>SUPER</b> POOLS</span>
+    </a>
+    <nav class="navlinks" aria-label="Doors"><a href="./fantasy-hockey.html">Fantasy league</a><a href="./#kinds">Sports pools</a><a href="./together.html">Show pools</a><a href="./fans.html">Fan zones</a><a href="./pricing.html">Pricing</a></nav>
+    <div class="head-right">
+      <a class="signin" href="https://app.superpoolsai.com/">Sign in</a>
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open the menu">
+        <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="menu" id="menu" aria-label="Menu">
+      <a href="./fantasy-hockey.html"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-trophy"/></svg></span><span><b>Fantasy league</b><small>Keepers, the draft room, a league voice</small></span></a>
+      <a href="./#kinds"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-target"/></svg></span><span><b>Sports pools</b><small>The NFL, NHL, NBA and soccer</small></span></a>
+      <a href="./together.html"><span class="mi r"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-tv"/></svg></span><span><b>Show pools</b><small>Call what happens next, with your group</small></span></a>
+      <a href="./fans.html"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-chart"/></svg></span><span><b>Fan zones</b><small>Every club, read like a front office</small></span></a>
+      <a href="./pricing.html"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-coin"/></svg></span><span><b>Pricing</b><small>Per pool, never per person</small></span></a>
+      <a href="https://app.superpoolsai.com/"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-users"/></svg></span><span><b>Sign in</b><small>Back to your pools</small></span></a>
+    </nav>
+  </header>
+  <main id="main">
+
+    <!-- 1. Hero: the claim, the one gold button, and this sport's events open right now (real, from the app) -->
+    <section class="hero2 hero2-split" id="top">
+      <div class="hero2-copy">
+        <div class="eyebrow">March Madness 2027 · Selection Sunday 14 March · the final 5 April</div>
+        <h1 class="display">The bracket pool <span class="l2"><em>that scores itself.</em></span></h1>
+        <p class="sub">The whole bracket, a pick on every tournament game and the sweepstake, scored as each game ends, so nobody keeps the spreadsheet. <b>Never money.</b></p>
+        <div class="cta2">
+          <a class="btn btn-gold btn-lg" data-gold data-until="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=bracket&amp;src=march-madness">Start a bracket pool</a><a class="btn btn-gold btn-lg" data-gold data-from="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?src=march-madness">Start a pool</a>
+          <a class="textlink" href="#demo">See a bracket</a>
+        </div>
+        <p class="deadline"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-clock"/></svg><span data-until="2027-03-15T04:00:00Z"><b>The bracket opens on Selection Sunday, 14 March.</b> Start your pool now on the NBA, and the bracket joins it in a tap that night</span><span data-from="2027-03-15T04:00:00Z" data-until="2027-03-18T16:00:00Z"><b>The bracket is open.</b> It locks at the First Round's first tip, Thursday 18 March</span><span data-from="2027-03-18T16:00:00Z" data-until="2027-04-06T04:00:00Z"><b>The tournament is on.</b> Brackets are locked, and a pick on every game left is still open</span><span data-from="2027-04-06T04:00:00Z"><b>The title has been won.</b> Bracket pools open again next March</span></p>
+        <p class="proofline" id="proof"><span class="pi" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-bracket"/></svg></span>Settled from public score feeds: every game locks at its own tip, the table moves as games end, and the split shows after the lock, never before.</p>
+      </div>
+      <div class="nowpanel" id="open">
+        <div class="nowhead">
+          <h2 class="display">The next deadline</h2>
+          <span class="livetag" id="now-tag" aria-live="polite">From the app</span>
+          <p>Every event open right now, with the next lock counting down.</p>
+        </div>
+        <div class="rail" id="now" data-src="march-madness" data-sport="">
+          <div class="ev ghost"></div><div class="ev ghost"></div>
+        </div>
+        <p class="swipe">Swipe for every event</p>
+      </div>
+    </section>
+
+    <!-- 2. The pools open on this sport today, each link keeping its kind; the ones still to come say when -->
+    <section id="kinds">
+      <div class="shead rv">
+        <div class="eyebrow">The pools</div>
+        <h2 class="display">Three ways to play the tournament.</h2>
+        <p class="lead"><span data-until="2027-03-15T04:00:00Z">Tap one and name your pool. Until the field is set on Selection Sunday the start page opens on the NBA and says so; the bracket is one tap to add that night, same pool, same crew.</span><span data-from="2027-03-15T04:00:00Z">Tap one and the start page opens on it. Run two or three in the same pool: they share one table and one chat.</span></p>
+      </div>
+      <ul class="kindlist">
+        <li><a class="kl" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=bracket&amp;src=march-madness"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-bracket"/></svg></span><b>The bracket</b><span class="ln">All 63 games from the First Round to the final in Detroit, picked before the first tip, each round worth double the last.</span><span class="go"><small>Locks 18 Mar</small>Start</span></a></li>
+        <li><a class="kl" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=series&amp;src=march-madness"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-series"/></svg></span><b>A pick on every game</b><span class="ln">Call each game as its matchup is set, round by round, so a busted bracket or a late joiner still plays to the final.</span><span class="go"><small>Each round</small>Start</span></a></li>
+        <li><a class="kl" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=sweep&amp;src=march-madness"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-hat"/></svg></span><b>The sweepstake</b><span class="ln">Everyone is dealt teams from the hat. Nothing to pick: hold the champion and you win it.</span><span class="go"><small>Pure luck</small>Start</span></a></li>
+      </ul>
+      <div class="label klabel">Open tonight</div>
+      <ul class="kindlist">
+        <li data-until="2027-03-15T04:00:00Z"><a class="kl" href="https://app.superpoolsai.com/#/new?comp=nba-2026-27&amp;kind=pickem&amp;src=march-madness"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-check"/></svg></span><b>NBA pick'em, until Selection Sunday</b><span class="ln">Get the crew in now on every NBA game of the week, and the bracket joins the same pool in a tap on 14 March.</span><span class="go"><small>NBA</small>Start</span></a></li>
+        <li data-until="2027-02-14T23:30:00Z"><a class="kl" href="./nfl-playoff-pools.html"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-bracket"/></svg></span><b>The NFL playoffs first</b><span class="ln">The playoff bracket, a pick on every game and Super Bowl squares, in the same pool that runs March Madness.</span><span class="go"><small>January</small>See</span></a></li>
+      </ul>
+      <p class="kl-more"><span>Running the office pool all winter? The hosts' page has the NFL playoffs to the Stanley Cup in one pool.</span><a class="textlink" href="./host.html">Run your group's pool</a></p>
+    </section>
+
+    <!-- 3. Three steps from the group chat to a table -->
+    <section id="how">
+      <div class="shead rv">
+        <div class="eyebrow">How it works</div>
+        <h2 class="display">Three steps to the first tip.</h2>
+      </div>
+      <div class="steps">
+        <div class="card rv"><div class="num">01</div><h3>Start it, send one link</h3><p>Pick the pool, name it and drop the link in the group chat or the office channel. People join with just a name, in the browser, and any number can play.</p></div>
+        <div class="card rv"><div class="num">02</div><h3>Fill it in before the First Round</h3><p>The bracket locks at the First Round's first tip on Thursday 18 March. A pick on every game stays open round by round.</p></div>
+        <div class="card rv"><div class="num">03</div><h3>It scores itself</h3><p>Results land as each game goes final, overtime included, and the table shows what each bracket can still win.</p></div>
+      </div>
+    </section>
+
+    <!-- 4. One sample pool, drawn in HTML (fictional, captioned so) -->
+    <section id="demo">
+      <div class="pillar3">
+        <div class="rv">
+          <div class="eyebrow">Sample pool</div>
+          <h2 class="display">One bracket, alive to the final.</h2>
+          <p class="lead">Your points, where you stand and what your bracket can still reach. Keep your champion alive and the big rounds are still yours.</p>
+        </div>
+        <figure class="scr bk rv" aria-label="A sample March Madness bracket entry">
+          <span class="sample-cap">Sample pool</span>
+          <div class="scr-head"><b>Your bracket</b><small>63 games</small></div>
+          <div class="sub2"><span>The Office Pool · March Madness</span><span><b>58</b> points · 3rd of 24</span></div>
+          <div class="bk-rounds">
+            <div class="bk-r"><span class="bk-h">First Round <i>1 pt</i></span>
+              <span class="bk-t y">29 of 32</span></div>
+            <div class="bk-r"><span class="bk-h">Second Round <i>2 pts</i></span>
+              <span class="bk-t y">11 of 16</span></div>
+            <div class="bk-r"><span class="bk-h">Sweet 16 <i>4 pts</i></span>
+              <span class="bk-t y">EAST</span><span class="bk-t n">WEST</span><span class="bk-t w">SOUTH</span><span class="bk-t w">MIDWEST</span></div>
+            <div class="bk-r fin"><span class="bk-h">Final Four to the title <i>8 to 32 pts</i></span>
+              <span class="bk-t w me">Your champion alive</span></div>
+          </div>
+          <div class="bk-tab">
+            <div class="bx-row"><span class="rk">1</span><span>Cinderella Story</span><span class="tot">63</span><span class="mv">88 still to win</span></div>
+            <div class="bx-row"><span class="rk">2</span><span>Buzzer Beaters</span><span class="tot">60</span><span class="mv">72 still to win</span></div>
+            <div class="bx-row me"><span class="rk">3</span><b>Your bracket</b><span class="tot">58</span><span class="mv">104 still to win</span></div>
+          </div>
+          <div class="pk-foot"><span>Tiebreaker · the final's total points</span><b>Your call: 141</b></div>
+          <figcaption>Sample pool · names and results made up</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5. Proof: the founding league, and what these pools do every game (docs/BRAND.md section 3; research gap-3 section 5) -->
+    <section id="league">
+      <div class="shead rv">
+        <div class="eyebrow">Why it holds up</div>
+        <h2 class="display">Built by a league.</h2>
+      </div>
+      <div class="proof2 rv">
+        <div>
+          <div class="crest-head"><img src="./img/sak-icon.svg" alt="The SaK Superleague crest" width="64" height="64" loading="lazy" data-gold /><div><b>SaK Superleague</b><small>Keeper league · est. 2013 · eight teams</small></div></div>
+          <p class="founded">The founding league has run on Super Pools every night of the 2026-27 season, from the keeper deadline on.</p>
+        </div>
+        <ul class="prooflist">
+          <li><span class="pi" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-target"/></svg></span><span><b>Scored from public score feeds.</b> Every game settles as it goes final, overtime included.</span></li>
+          <li><span class="pi" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-users"/></svg></span><span><b>The pool's split shows after each lock, never before,</b> so nobody copies the room.</span></li>
+          <li><span class="pi" aria-hidden="true"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-shield"/></svg></span><span><b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 6. Before you ask (the FAQPage JSON-LD above is written from these words) -->
+    <section class="faq" id="faq">
+      <div class="shead">
+        <div class="eyebrow">Questions</div>
+        <h2 class="display">Before you ask.</h2>
+      </div>
+      <details><summary>Is it free, and is there any money in it?</summary><p>It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a bracket, that stays between you.</p></details>
+      <details><summary>When can we fill in brackets?</summary><p>The bracket opens the night the field is set, Selection Sunday, 14 March 2027, and locks at the First Round's first tip on Thursday 18 March. Start the pool before then on the NBA, and add the bracket in one tap that night.</p></details>
+      <details><summary>How is the bracket scored?</summary><p>Classic scoring doubles each round: a point for each First Round game, two in the Second Round, four in the Sweet 16, eight in the Elite Eight, sixteen in the Final Four and thirty-two for the title. Flat scoring, a point a game, is the other choice. The tiebreaker is the final's total points.</p></details>
+      <details><summary>Do the Opening Round games count?</summary><p>No. The 2027 tournament adds an Opening Round on 16 and 17 March, before the bracket of 64. The bracket starts at the First Round, so you pick once the field of 64 is set.</p></details>
+      <details><summary>What if my bracket busts early?</summary><p>Run a pick on every game beside it. Each game opens as its matchup is set, so everyone, busted or late, plays to the final.</p></details>
+      <details><summary>How many people can join?</summary><p>Any number. A family of six and an office of two hundred run the same way, and nobody has to install anything.</p></details>
+      <details><summary>Do my friends need an app?</summary><p>No. They tap your link and join with just a name, in the browser on any phone. Add it to the Home Screen for alerts if you like.</p></details>
+    </section>
+
+    <!-- 7. The gold button once more, and one quiet way in for the other reader -->
+    <section id="start">
+      <div class="closer rv">
+        <h2 class="display">Get the office in before Selection Sunday.</h2>
+        <p>A minute to set up, one link for the group chat, and people join with just a name.</p>
+        <div class="cta2">
+          <a class="btn btn-gold btn-lg" data-gold data-until="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=bracket&amp;src=march-madness">Start a bracket pool</a><a class="btn btn-gold btn-lg" data-gold data-from="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?src=march-madness">Start a pool</a>
+          <a class="textlink" href="./basketball-pools.html">Every basketball pool</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-foot">
+    <div class="cols">
+      <div><h2>Play</h2><ul><li><a href="./fantasy-hockey.html">Fantasy league</a></li><li><a href="./hockey-pools.html">Hockey pools</a></li><li><a href="./football-pools.html">NFL pools</a></li><li><a href="./basketball-pools.html">NBA pools</a></li><li><a href="./soccer-pools.html">Soccer pools</a></li><li><a href="./together.html">Show pools</a></li></ul></div>
+      <div><h2>Coming up</h2><ul><li><a href="./nfl-playoff-pools.html">NFL playoff pools</a></li><li><a href="./super-bowl-squares.html">Super Bowl squares</a></li><li><a href="./march-madness-pools.html">March Madness pools</a></li><li><a href="./stanley-cup-playoff-pools.html">Stanley Cup playoff pools</a></li></ul></div>
+      <div><h2>Look around</h2><ul><li><a href="./fans.html">Fan zones</a></li><li><a href="./example-pool.html">An example pool</a></li><li><a href="./host.html">Run your group's pool</a></li><li><a href="./pricing.html">Pricing</a></li><li><a href="./changelog.html">Changelog</a></li></ul></div>
+      <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
+      <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
+    </div>
+    <div class="base"><span>© 2026 Super Pools · superpoolsai.com · Supercoins, never money</span><span>Planetterrian Ventures · 963 8th Ave W, Vancouver, BC V5Z 1E4, Canada</span><span>Scores from public score feeds. Not affiliated with the NCAA or any school. March Madness is a trademark of the NCAA.</span></div>
+  </footer>
+
+  <div class="stickybar" id="sticky"><a class="btn btn-gold" data-until="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?comp=ncaam-2027&amp;kind=bracket&amp;src=march-madness">Start a bracket pool</a><a class="btn btn-gold" data-from="2027-04-06T04:00:00Z" href="https://app.superpoolsai.com/#/new?src=march-madness">Start a pool</a></div>
+  <script src="./site.js"></script>
+</body>
+</html>
