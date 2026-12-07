@@ -51,6 +51,10 @@ Every page is plain HTML on one design system. Each start button opens the app's
   button depends on a guessed hour. The dated line under the hero (`deadline`) and the buttons (`ctas`) follow the
   calendar through `data-from` / `data-until`. Their drawn samples (a bracket, a grid of squares) are section 4.5 of
   `site-sports.css`. The sport pages' playoff rows and every generated page's footer ("Coming up") link to them.
+- `march-madness-pools.html` (7 December 2026), the fourth event page, from the weekly SEO run: no page answered a
+  search for a March Madness bracket pool. Same generator; its kinds are the three `comingEvents.ts` offers on
+  `ncaam-2027` (bracket, series, sweep), it shares `og-host.png` until it has a card of its own, and the hero's rail
+  shows every open event (`data-sport` empty) because nothing college basketball is open before Selection Sunday.
 - `together.html`, show pools for any group, in rose: what's on and what's next (every line dated), the drawn invite,
   the try-it question, women's sport with a pool on it.
 - `traitors.html`: The Traitors season 5 pool (Peacock, from 14 January 2027; pack `traitors-s5`, migration 362): three

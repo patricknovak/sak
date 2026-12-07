@@ -8,13 +8,20 @@
 # Dates. The NFL: wild card weekend 16 to 18 January 2027 (the first kickoff Saturday 4:30 pm ET), the divisional round
 # 23 and 24 January, the conference championships 31 January, Super Bowl LXI on Sunday 14 February, 6:30 pm ET, SoFi
 # Stadium (fbschedules.com, read 24 November 2026). The regular season ends Sunday 10 January. The NHL's regular season
-# ends 10 April 2027; the playoff field is set that night and the first round starts in the days after.
+# ends 10 April 2027; the playoff field is set that night and the first round starts in the days after. March Madness
+# 2027 (ncaa.com, "2027 Selection Sunday", read 1 December 2026; hosts_content.py has the same): Selection Sunday 14
+# March, a 76-team field with an Opening Round on 16 and 17 March, the First Round 18 and 19 March, the Final Four 3
+# April and the final 5 April in Detroit. The bracket is the 63 games from the First Round (migration 201), so it locks
+# at the First Round's first tip and the Opening Round stays out of it.
 import html
 from sports_content import a, MONEY_Q, APP_Q, APP_A
 
 FIELD = '2027-01-11T05:00:00Z'       # the NFL field is set (the night of Sunday 10 January, Eastern)
 WILD = '2027-01-16T21:30:00Z'        # the first wild card kickoff: the bracket locks
 SB = '2027-02-14T23:30:00Z'          # Super Bowl LXI kicks off
+MM_FIELD = '2027-03-15T04:00:00Z'    # Selection Sunday is over (14 March, Eastern)
+MM_LOCK = '2027-03-18T16:00:00Z'     # the First Round's first tip, about noon Eastern
+MM_END = '2027-04-06T04:00:00Z'      # the national final is over (5 April, Detroit)
 CUP_FIELD = '2027-04-11T04:00:00Z'   # the NHL's last regular-season night is over
 CUP_END = '2027-06-25T04:00:00Z'     # by when a Cup final is over
 
@@ -307,4 +314,101 @@ CUP = dict(
     league_note='Not affiliated with the NHL or any club. Stanley Cup is a trademark of the NHL.',
 )
 
-EVENT_PAGES = [NFL_PLAYOFFS, SUPER_BOWL, CUP]
+# ---------------------------------------------------------------- March Madness (7 December 2026)
+# The weekly SEO run found no page for the query a March Madness host types ("march madness bracket pool", "office
+# pool") while the hosts' page and the start page already sell the bracket. The page is up in December so it is
+# crawled before Selection Sunday. Kinds are the three comingEvents.ts offers on ncaam-2027: bracket, series, sweep.
+MM_DEMO = """        <figure class="scr bk rv" aria-label="A sample March Madness bracket entry">
+          <span class="sample-cap">Sample pool</span>
+          <div class="scr-head"><b>Your bracket</b><small>63 games</small></div>
+          <div class="sub2"><span>The Office Pool · March Madness</span><span><b>58</b> points · 3rd of 24</span></div>
+          <div class="bk-rounds">
+            <div class="bk-r"><span class="bk-h">First Round <i>1 pt</i></span>
+              <span class="bk-t y">29 of 32</span></div>
+            <div class="bk-r"><span class="bk-h">Second Round <i>2 pts</i></span>
+              <span class="bk-t y">11 of 16</span></div>
+            <div class="bk-r"><span class="bk-h">Sweet 16 <i>4 pts</i></span>
+              <span class="bk-t y">EAST</span><span class="bk-t n">WEST</span><span class="bk-t w">SOUTH</span><span class="bk-t w">MIDWEST</span></div>
+            <div class="bk-r fin"><span class="bk-h">Final Four to the title <i>8 to 32 pts</i></span>
+              <span class="bk-t w me">Your champion alive</span></div>
+          </div>
+          <div class="bk-tab">
+            <div class="bx-row"><span class="rk">1</span><span>Cinderella Story</span><span class="tot">63</span><span class="mv">88 still to win</span></div>
+            <div class="bx-row"><span class="rk">2</span><span>Buzzer Beaters</span><span class="tot">60</span><span class="mv">72 still to win</span></div>
+            <div class="bx-row me"><span class="rk">3</span><b>Your bracket</b><span class="tot">58</span><span class="mv">104 still to win</span></div>
+          </div>
+          <div class="pk-foot"><span>Tiebreaker · the final's total points</span><b>Your call: 141</b></div>
+          <figcaption>Sample pool · names and results made up</figcaption>
+        </figure>"""
+
+MM_Q = 'comp=ncaam-2027&kind=%s&src=march-madness'
+MARCH_MADNESS = dict(
+    slug='march-madness-pools', og_image='og-host.png',
+    og_alt='Super Pools: one pool for the group, from the NFL playoffs to March Madness.', src='march-madness', sport='', ghosts=2,
+    title='March Madness Bracket Pool for Your Office, Free | Super Pools',
+    desc='A free March Madness bracket pool for your office or group chat: the whole bracket, a pick on every tournament game and the sweepstake. It scores itself as games end. Never money.',
+    og_title='The bracket pool that scores itself',
+    og_desc='The whole March Madness bracket, a pick on every game and the sweepstake, scored as each game ends. One link for the group chat. Never money.',
+    eyebrow='March Madness 2027 · Selection Sunday 14 March · the final 5 April',
+    h1='The bracket pool <span class="l2"><em>that scores itself.</em></span>',
+    sub='The whole bracket, a pick on every tournament game and the sweepstake, scored as each game ends, so nobody keeps the spreadsheet.',
+    ctas=[
+        dict(q=MM_Q % 'bracket', label='Start a bracket pool', attrs={'data-until': MM_END}),
+        dict(q='src=march-madness', label='Start a pool', attrs={'data-from': MM_END}),
+    ],
+    demo_link='See a bracket',
+    deadline=(
+        f'<span data-until="{MM_FIELD}"><b>The bracket opens on Selection Sunday, 14 March.</b> Start your pool now on the NBA, and the bracket joins it in a tap that night</span>'
+        f'<span data-from="{MM_FIELD}" data-until="{MM_LOCK}"><b>The bracket is open.</b> It locks at the First Round\'s first tip, Thursday 18 March</span>'
+        f'<span data-from="{MM_LOCK}" data-until="{MM_END}"><b>The tournament is on.</b> Brackets are locked, and a pick on every game left is still open</span>'
+        f'<span data-from="{MM_END}"><b>The title has been won.</b> Bracket pools open again next March</span>'),
+    proof_icon='bracket',
+    proofline='Settled from public score feeds: every game locks at its own tip, the table moves as games end, and the split shows after the lock, never before.',
+    now_tag='From the app', now_p='Every event open right now, with the next lock counting down.',
+    kinds_h2='Three ways to play the tournament.',
+    kinds_lead=(
+        f'<span data-until="{MM_FIELD}">Tap one and name your pool. Until the field is set on Selection Sunday the start page opens on the NBA and says so; the bracket is one tap to add that night, same pool, same crew.</span>'
+        f'<span data-from="{MM_FIELD}">Tap one and the start page opens on it. Run two or three in the same pool: they share one table and one chat.</span>'),
+    kinds=[
+        dict(href=a(MM_Q % 'bracket'), icon='bracket', name='The bracket', line='All 63 games from the First Round to the final in Detroit, picked before the first tip, each round worth double the last.', tag='Locks 18 Mar'),
+        dict(href=a(MM_Q % 'series'), icon='series', name='A pick on every game', line='Call each game as its matchup is set, round by round, so a busted bracket or a late joiner still plays to the final.', tag='Each round'),
+        dict(href=a(MM_Q % 'sweep'), icon='hat', name='The sweepstake', line='Everyone is dealt teams from the hat. Nothing to pick: hold the champion and you win it.', tag='Pure luck'),
+    ],
+    cal_label='Open tonight',
+    cal=[
+        dict(attrs={'data-until': MM_FIELD}, href=a('comp=nba-2026-27&kind=pickem&src=march-madness'), icon='check', name="NBA pick'em, until Selection Sunday", line='Get the crew in now on every NBA game of the week, and the bracket joins the same pool in a tap on 14 March.', tag='NBA'),
+        dict(attrs={'data-until': '2027-02-14T23:30:00Z'}, href='./nfl-playoff-pools.html', icon='bracket', name='The NFL playoffs first', line='The playoff bracket, a pick on every game and Super Bowl squares, in the same pool that runs March Madness.', tag='January', go='See'),
+    ],
+    more="""
+      <p class="kl-more"><span>Running the office pool all winter? The hosts' page has the NFL playoffs to the Stanley Cup in one pool.</span><a class="textlink" href="./host.html">Run your group's pool</a></p>""",
+    steps_h2='Three steps to the first tip.',
+    steps=[
+        ('Start it, send one link', 'Pick the pool, name it and drop the link in the group chat or the office channel. People join with just a name, in the browser, and any number can play.'),
+        ('Fill it in before the First Round', 'The bracket locks at the First Round\'s first tip on Thursday 18 March. A pick on every game stays open round by round.'),
+        ('It scores itself', 'Results land as each game goes final, overtime included, and the table shows what each bracket can still win.'),
+    ],
+    demo_h2='One bracket, alive to the final.',
+    demo_lead='Your points, where you stand and what your bracket can still reach. Keep your champion alive and the big rounds are still yours.',
+    demo=MM_DEMO,
+    proof_h2='Built by a league.',
+    proof=[
+        ('target', '<b>Scored from public score feeds.</b> Every game settles as it goes final, overtime included.'),
+        ('users', "<b>The pool's split shows after each lock, never before,</b> so nobody copies the room."),
+        ('shield', '<b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.'),
+    ],
+    faq=[
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a bracket, that stays between you.'),
+        ('When can we fill in brackets?', 'The bracket opens the night the field is set, Selection Sunday, 14 March 2027, and locks at the First Round\'s first tip on Thursday 18 March. Start the pool before then on the NBA, and add the bracket in one tap that night.'),
+        ('How is the bracket scored?', 'Classic scoring doubles each round: a point for each First Round game, two in the Second Round, four in the Sweet 16, eight in the Elite Eight, sixteen in the Final Four and thirty-two for the title. Flat scoring, a point a game, is the other choice. The tiebreaker is the final\'s total points.'),
+        ('Do the Opening Round games count?', 'No. The 2027 tournament adds an Opening Round on 16 and 17 March, before the bracket of 64. The bracket starts at the First Round, so you pick once the field of 64 is set.'),
+        ('What if my bracket busts early?', 'Run a pick on every game beside it. Each game opens as its matchup is set, so everyone, busted or late, plays to the final.'),
+        ('How many people can join?', 'Any number. A family of six and an office of two hundred run the same way, and nobody has to install anything.'),
+        (APP_Q, APP_A),
+    ],
+    close_h2='Get the office in before Selection Sunday.',
+    close_p='A minute to set up, one link for the group chat, and people join with just a name.',
+    close_link=('Every basketball pool', './basketball-pools.html'),
+    league_note='Not affiliated with the NCAA or any school. March Madness is a trademark of the NCAA.',
+)
+
+EVENT_PAGES = [NFL_PLAYOFFS, SUPER_BOWL, MARCH_MADNESS, CUP]
