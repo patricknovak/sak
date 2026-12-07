@@ -3420,6 +3420,13 @@ select pg_temp.expect('loading the pack twice adds nothing', _pool_load_pack(:li
 select pg_temp.expect('the Traitors season 5 pack is whole', (select jsonb_array_length(markets) = 17 and lounge = 'traitors' and jsonb_array_length(drops) = 10
   and not exists (select 1 from jsonb_array_elements(markets) m where jsonb_array_length(m->'outcomes') < 2 or coalesce(m->>'rule', '') = ''
     or (m->>'closes_at')::timestamptz not between '2027-01-15T02:00:00Z' and '2027-03-19T01:00:00Z') from pool_packs where slug = 'traitors-s5'));
+-- The 2027 Golden Globes pack (migration 380): nineteen questions, the ballot from the 7 December nominations and the
+-- night's own, every one closing together as the show goes on air (the shift above may move that time), in the awards room
+select pg_temp.expect('the Golden Globes pack is whole', (select jsonb_array_length(markets) = 19 and lounge = 'awards' and jsonb_array_length(drops) = 2
+  and not exists (select 1 from jsonb_array_elements(markets) m where jsonb_array_length(m->'outcomes') < 2 or coalesce(m->>'rule', '') = ''
+    or (m->>'closes_at')::timestamptz < '2027-01-11T00:30:00Z')
+  and (select count(distinct m->>'closes_at') from jsonb_array_elements(markets) m) = 1
+  and (select count(distinct m->>'title') from jsonb_array_elements(markets) m) = 19 from pool_packs where slug = 'golden-globes-2027'));
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000081', 'host81@example.com'), ('00000000-0000-0000-0000-000000000082', 'friend82@example.com');
 insert into league_invites (code, league_id, team_id, role, created_by, expires_at, max_uses)
   values ('hostseat81', :lib, (select id from teams where league_id = :lib), 'gm', '00000000-0000-0000-0000-000000000001', now() + interval '1 day', 1);
