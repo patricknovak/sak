@@ -81,6 +81,22 @@ CARDS = [
       <div class="r"><i><span>Playoff bracket</span><span>Live</span></i><span class="t y">13 games</span></div>
       <div class="r"><i><span>Super Bowl squares</span><span>14 Feb</span></i><span class="t">10 by 10</span></div>
       <div class="r fin"><i><span>March Madness</span><span>From 14 Mar</span></i><span class="t">Next</span></div>'''),
+    dict(name='march-madness', eye='March Madness · Selection Sunday 14 March', h1='The bracket pool <em>that scores itself.</em>',
+         sub='The whole bracket, a pick on every game and the sweepstake, scored as each game ends.',
+         panel='''<div class="ph">Your bracket <small>3rd of 24</small></div>
+      <div class="r"><i><span>First Round</span><span>1 pt</span></i><span class="t y">29 of 32</span></div>
+      <div class="r"><i><span>Second Round</span><span>2 pts</span></i><span class="t y">11 of 16</span></div>
+      <div class="r"><i><span>Sweet 16</span><span>4 pts</span></i><span class="t y">East</span><span class="t n">West</span><span class="t">South</span><span class="t">Midwest</span></div>
+      <div class="r fin"><i><span>Final Four to the title</span><span>8 to 32</span></i><span class="t">Champion alive</span></div>'''),
+    dict(name='super-bowl-props', eye='Super Bowl LXI · Sunday 14 February', h1='The prop sheet <em>that marks itself.</em>',
+         sub='Eight calls on the game, filled in on every phone from one link, marked quarter by quarter.',
+         panel='''<div class="ph">Your sheet <small>3 of 4 right</small></div>
+      <div class="q"><span>Who leads after the 1st?</span><b>NFC &#10003;</b></div>
+      <div class="q"><span>1st-quarter points, over 9.5?</span><b>Over &#10003;</b></div>
+      <div class="q"><span>Who leads at the half?</span><b>NFC &#10003;</b></div>
+      <div class="q"><span>A side held to 10 or fewer?</span><b>Yes &#10007;</b></div>
+      <div class="q"><span>Who wins?</span><b>NFC &middot; 17-13</b></div>
+      <div class="q"><span>Total points, over 44.5?</span><b>Over &middot; 30 so far</b></div>'''),
 ]
 
 for c in CARDS:

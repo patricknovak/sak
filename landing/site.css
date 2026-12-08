@@ -457,6 +457,8 @@ footer a, footer button { color: var(--soft) !important; }
 .site-foot a, .site-foot button, footer nav a { display: inline-block; padding: 6px 0; }
 .site-foot .cols { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 760px) { .site-foot .cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* five columns (Play, Coming up, Look around, Your pools, The fine print) sit on one row on a wide screen */
+@media (min-width: 1000px) { .site-foot .cols { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } }
 .site-foot h2 { margin: 0 0 8px; font: 700 12px/1.2 'Barlow Condensed', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
 .site-foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .site-foot a, .site-foot button { font-size: 14px; }

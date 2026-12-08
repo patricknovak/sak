@@ -45,8 +45,8 @@ HOST_DEMO = '''        <figure class="scr bk rv" aria-label="A sample pool's tab
 HOSTS = dict(
     slug='host', og_image='og-host.png',
     og_alt='Super Pools: run the pool, skip the spreadsheet. One sample pool from the NFL playoffs to March Madness.', src='hosts', sport='', ghosts=2,
-    title='Run Your Office Pool, Free: NFL Playoffs to March Madness | Super Pools',
-    desc='For the person who runs the pool. One free pool for your office, team or group chat: NFL pick\'em, the playoff bracket, Super Bowl squares, March Madness and the Stanley Cup. It scores itself. Never money.',
+    title='Run Your Office Pool All Winter, Free | Super Pools',
+    desc='For whoever runs the pool: one free pool for your office or group chat, from NFL pick\'em and Super Bowl squares to March Madness. It scores itself.',
     og_title='Run the pool. Skip the spreadsheet.',
     og_desc='One link for the group chat, one pool all winter: the NFL playoffs, the Super Bowl grid, March Madness and the Cup. It scores itself.',
     eyebrow="For whoever runs the pool · free",
