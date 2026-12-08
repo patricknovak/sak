@@ -596,6 +596,24 @@ function spWhenSeen(el, start) {
     body: JSON.stringify({ p_step: 'view', p_page: page, p_src: src }) }).catch(function () { /* a count missed */ });
 })();
 
+// Cross-brand landings, counted (migration 388, Planetterrian attribution convention v1 section 4): a visit that
+// arrives with a utm_campaign adds one to that day's total for its whole tag (source, medium, campaign, content) and
+// page, so the weekly campaign review can score each house ad without GA4. Untagged visits send nothing. No cookie, no
+// referrer, nothing that names or follows anyone. Once per campaign per tab.
+(function () {
+  if (!window.fetch || !window.URLSearchParams) return;
+  var q = new URLSearchParams(location.search);
+  var clean = function (v, n) { return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').slice(0, n); };
+  var campaign = clean(q.get('utm_campaign'), 64); if (!campaign) return;
+  var key = 'pv_landed_' + campaign;
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { /* count it anyway */ }
+  var page = location.pathname.toLowerCase().replace(/\.html$/, '').replace(/\/+$/, '').replace(/[^a-z0-9/_.-]+/g, '_').slice(0, 80) || '/';
+  fetch('https://quakdkzdafzlhgjvmypg.supabase.co/rest/v1/rpc/landing_hit', { method: 'POST', keepalive: true,
+    headers: { apikey: 'sb_publishable_AMcluryqKenfAO6vFJ2f1A_50DhQz1b', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_source: clean(q.get('utm_source'), 40), p_medium: clean(q.get('utm_medium'), 24), p_campaign: campaign,
+      p_content: clean(q.get('utm_content'), 64), p_page: page }) }).catch(function () { /* a count missed */ });
+})();
+
 // The founding league's record ([data-proof]), read live from the app's proof_counts() (migration 350): the scored
 // calls, the average miss, the share within two points and the game nights with a morning column the next day. The
 // page carries the numbers as of its last edit, so a failed read leaves them as they were.
