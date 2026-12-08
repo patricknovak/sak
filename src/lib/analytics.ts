@@ -280,7 +280,11 @@ export function readFirstTouch(): FirstTouch | null {
   try { return JSON.parse(raw) as FirstTouch; } catch { return null; }
 }
 
-// Fields safe to send with a waitlist row or pool signup (no empty strings).
+// Fields safe to send with a waitlist row or pool signup (no empty strings). The first touch, as the convention says;
+// but when the browser's first visit carried no tag at all and a tagged link brought it back this week, that link's
+// tags go instead (8 December 2026). A host who had once opened the app untagged and then started a pool from
+// Patrick's ask (utm_campaign=sp_hosts_winter) used to be recorded as untagged: the one place the new-account door
+// keeps where a pool came from.
 export function attributionFields(): Record<string, string> {
   const t = readFirstTouch() ?? captureFirstTouch();
   const out: Record<string, string> = {};
@@ -288,7 +292,27 @@ export function attributionFields(): Record<string, string> {
     const v = t[k];
     if (v) out[k] = v;
   });
+  const lt = readLastTouch();
+  if (!t.utm_source && !t.utm_medium && !t.utm_campaign && lt && (lt.source || lt.medium || lt.campaign)) {
+    const map: [keyof LastTouch, string][] = [['source', 'utm_source'], ['medium', 'utm_medium'], ['campaign', 'utm_campaign'], ['content', 'utm_content']];
+    for (const [k, out_k] of map) { const v = lt[k]; if (v) out[out_k] = v; }
+  }
   return out;
+}
+
+// Whether this visit came from a tagged link that is not an ad: a host from Patrick's email, a friend's referral, a
+// show's notes. The start page's "Did an ad bring you here?" makes no sense to them, so it isn't asked (it stays
+// unanswered, which counts as no). An ad click carries gclid / gbraid / wbraid or a paid medium, and still asks.
+const PAID_MEDIUM = /^(cpc|ppc|paid|paid_social|paidsocial|display|cpm|ads?)$/i;
+export function arrivedFromNonAdLink(): boolean {
+  if (typeof location === 'undefined') return false;
+  const all = new URLSearchParams(location.search || '');
+  if (location.hash.includes('?')) new URLSearchParams(location.hash.slice(location.hash.indexOf('?') + 1)).forEach((v, k) => all.set(k, v));
+  if (all.has('gclid') || all.has('gbraid') || all.has('wbraid')) return false;
+  const lt = readLastTouch();
+  const medium = all.get('utm_medium') || lt?.medium || '';
+  if (!medium) return false;
+  return !PAID_MEDIUM.test(medium.trim());
 }
 
 // HashRouter path as AnalyticsRoute records it: "/team" or "/p/foo?x=1".
