@@ -59,8 +59,8 @@ NFL_Q = 'comp=nfl-post-2026&kind=%s&src=nfl-playoffs'
 NFL_PLAYOFFS = dict(
     slug='nfl-playoff-pools', og_image='og-nfl-playoffs.png',
     og_alt='Super Pools: the NFL playoff pool that scores itself. A sample bracket, wild card weekend to the Super Bowl.', src='nfl-playoffs', sport='nfl', ghosts=1,
-    title="NFL Playoff Pool: Bracket, Pick'em and Squares, Free | Super Pools",
-    desc="A free NFL playoff pool for your office or group chat: the bracket, a pick on every playoff game, the Eliminator, prop sheets and Super Bowl squares. It scores itself. Never money.",
+    title="NFL Playoff Pool: Bracket, Pick'em, Squares | Super Pools",
+    desc="A free NFL playoff pool for your office or group chat: the bracket, a pick on every game, the Eliminator, prop sheets and Super Bowl squares. Never money.",
     og_title='The NFL playoff pool that scores itself',
     og_desc='The bracket, a pick on every playoff game, prop sheets and Super Bowl squares. One link for the group chat. Never money.',
     eyebrow='NFL playoffs · wild card weekend 16 January · Super Bowl LXI 14 February',
@@ -96,7 +96,8 @@ NFL_PLAYOFFS = dict(
              attrs={'data-until': '2027-01-09T17:00:00Z'}),
     ],
     more='''
-      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="./super-bowl-squares.html">Super Bowl squares</a></p>''',
+      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="./super-bowl-squares.html">Super Bowl squares</a></p>
+      <p class="kl-more"><span>Planning the party? Eight calls on the big game, marked by itself.</span><a class="textlink" href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></p>''',
     steps_h2='Three steps to wild card weekend.',
     steps=[
         ('Start it, send one link', 'Pick the pool, name it and drop the link in the office chat. It unfurls as an invite, and people join with just a name, in the browser.'),
@@ -159,7 +160,7 @@ SUPER_BOWL = dict(
     slug='super-bowl-squares', og_image='og-super-bowl-squares.png',
     og_alt='Super Pools: Super Bowl squares, run for you. A sample 10 by 10 grid with the half-time square lit.', src='super-bowl', sport='nfl', ghosts=1,
     title='Super Bowl Squares Online, Free for Your Group | Super Pools',
-    desc='Run Super Bowl squares online, free: a 10 by 10 or 5 by 5 grid your group fills from one link, digits drawn fairly, every quarter scored by itself. Supercoins, never money.',
+    desc='Super Bowl squares online, free: a 10 by 10 or 5 by 5 grid your group fills from one link, digits drawn fairly, every quarter scored. Never money.',
     og_title='Super Bowl squares, run for you',
     og_desc='One link for the group chat. The grid fills, the digits are drawn fairly, and every quarter pays itself. Never money.',
     eyebrow='Super Bowl LXI · Sunday 14 February 2027 · 6:30 pm ET',
@@ -187,7 +188,8 @@ SUPER_BOWL = dict(
              attrs={'data-until': WILD}),
     ],
     more='''
-      <p class="kl-more"><span>Want the whole postseason? The bracket, a pick on every game and the Eliminator are on the playoff page.</span><a class="textlink" href="./nfl-playoff-pools.html">NFL playoff pools</a></p>''',
+      <p class="kl-more"><span>Want the whole postseason? The bracket, a pick on every game and the Eliminator are on the playoff page.</span><a class="textlink" href="./nfl-playoff-pools.html">NFL playoff pools</a></p>
+      <p class="kl-more"><span>Something for the people who don't hold a square: eight calls on the game, a point each.</span><a class="textlink" href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></p>''',
     steps_h2='Three steps to kickoff.',
     steps=[
         ('Start it, send one link', 'Pick 10 by 10 or 5 by 5, what a square costs in Supercoins and how many each person can hold. Drop the link in the chat; people join with just a name.'),
@@ -245,8 +247,8 @@ CUP_Q = 'comp=nhl-post-2027&kind=%s&src=cup-playoffs'
 CUP = dict(
     slug='stanley-cup-playoff-pools', og_image='og-cup-playoffs.png',
     og_alt='Super Pools: the Stanley Cup playoff pool, counted live. A sample playoff box pool entry.', src='cup-playoffs', sport='nhl', ghosts=2,
-    title='Stanley Cup Playoff Pool: Box Pool and Bracket, Free | Super Pools',
-    desc='A free Stanley Cup playoff pool for your office or group chat: the playoff box pool, the bracket, pick the series, prop sheets and squares by period. Points count themselves, live. Never money.',
+    title='Stanley Cup Playoff Pool: Box Pool, Bracket | Super Pools',
+    desc='A free Stanley Cup playoff pool for your office or group chat: the playoff box pool, the bracket, series picks and prop sheets, counted live. Never money.',
     og_title='The playoff pool, counted live',
     og_desc='The playoff box pool, the bracket and pick the series, scored from the NHL box scores as every goal goes in. Never money.',
     eyebrow='Stanley Cup playoffs 2027 · round 1 in mid-April',
@@ -343,10 +345,10 @@ MM_DEMO = """        <figure class="scr bk rv" aria-label="A sample March Madnes
 
 MM_Q = 'comp=ncaam-2027&kind=%s&src=march-madness'
 MARCH_MADNESS = dict(
-    slug='march-madness-pools', og_image='og-host.png',
-    og_alt='Super Pools: one pool for the group, from the NFL playoffs to March Madness.', src='march-madness', sport='', ghosts=2,
-    title='March Madness Bracket Pool for Your Office, Free | Super Pools',
-    desc='A free March Madness bracket pool for your office or group chat: the whole bracket, a pick on every tournament game and the sweepstake. It scores itself as games end. Never money.',
+    slug='march-madness-pools', og_image='og-march-madness.png',
+    og_alt='Super Pools: the March Madness bracket pool that scores itself. A sample bracket, alive to the final.', src='march-madness', sport='', ghosts=2,
+    title='March Madness Bracket Pool for the Office | Super Pools',
+    desc='A free March Madness bracket pool for your office or group chat: the bracket, a pick on every game and the sweepstake, scored as games end. Never money.',
     og_title='The bracket pool that scores itself',
     og_desc='The whole March Madness bracket, a pick on every game and the sweepstake, scored as each game ends. One link for the group chat. Never money.',
     eyebrow='March Madness 2027 · Selection Sunday 14 March · the final 5 April',
@@ -411,4 +413,100 @@ MARCH_MADNESS = dict(
     league_note='Not affiliated with the NCAA or any school. March Madness is a trademark of the NCAA.',
 )
 
-EVENT_PAGES = [NFL_PLAYOFFS, SUPER_BOWL, MARCH_MADNESS, CUP]
+# ---------------------------------------------------------------- the Super Bowl prop sheet (8 December 2026)
+# The SEO push of 8 December found "Super Bowl prop sheet" and "Super Bowl party game" answered only by printable PDFs
+# from sportsbooks, and the prop sheet already built (migration 208, an NFL week's since 216): eight calls on one game,
+# a point each, settled from the score by quarter, the game's total as the tiebreak, the split after the lock (210).
+# A sheet goes on any game starting in the next seven days (`_props_games`), so the Super Bowl's opens a week before
+# kickoff, Sunday 7 February 2027, 6:30 pm ET. The eight calls below are the football sheet's own words (`_props_sheet`).
+SB_SHEET = '2027-02-07T23:30:00Z'    # seven days before Super Bowl LXI: its sheet can go on a pool
+
+PROPS_DEMO = """        <figure class="scr pk ps rv" aria-label="A sample Super Bowl prop sheet">
+          <span class="sample-cap">Sample pool</span>
+          <div class="scr-head"><b>Your sheet</b><span class="live">Live</span></div>
+          <div class="sub2"><span>The Party Pool · Super Bowl LXI</span><span><b>3</b> of 4 right so far · 2nd of 14</span></div>
+          <ol class="pk-list">
+            <li class="pk-g"><span class="mk y" aria-label="Right">✓</span><div class="pk-t"><span class="q2">Who leads after the 1st quarter?</span><span class="tm me">NFC</span></div><div class="pk-s"><b>7-3</b><small>1st</small></div></li>
+            <li class="pk-g"><span class="mk y" aria-label="Right">✓</span><div class="pk-t"><span class="q2">1st-quarter points: over or under 9.5?</span><span class="tm me">Over</span></div><div class="pk-s"><b>10</b><small>1st</small></div></li>
+            <li class="pk-g"><span class="mk y" aria-label="Right">✓</span><div class="pk-t"><span class="q2">Who leads at the half?</span><span class="tm me">NFC</span></div><div class="pk-s"><b>17-13</b><small>Half</small></div><div class="pk-sp"><span class="bar2"><i style="--w:57%"></i></span><span>8 of 14 said NFC</span></div></li>
+            <li class="pk-g"><span class="mk n" aria-label="Wrong">✗</span><div class="pk-t"><span class="q2">A side held to 10 points or fewer?</span><span class="tm me">Yes</span></div><div class="pk-s"><b>No</b><small>Both past 10</small></div></li>
+            <li class="pk-g now"><span class="mk o" aria-label="Still open"></span><div class="pk-t"><span class="q2">Who wins?</span><span class="tm me">NFC</span></div><div class="pk-s"><b>17-13</b><small>3rd, 9:40</small></div></li>
+            <li class="pk-g now"><span class="mk o" aria-label="Still open"></span><div class="pk-t"><span class="q2">Total points: over or under 44.5?</span><span class="tm me">Over</span></div><div class="pk-s"><b>30</b><small>so far</small></div></li>
+            <li class="pk-g"><span class="mk w" aria-label="Still to settle"></span><div class="pk-t"><span class="q2">The winning margin</span><span class="tm me">1 to 7</span></div><div class="pk-s"><b>4</b><small>for now</small></div></li>
+            <li class="pk-g"><span class="mk w" aria-label="Still to settle"></span><div class="pk-t"><span class="q2">Overtime?</span><span class="tm me">No</span></div><div class="pk-s"><b>&ndash;</b><small>at the end</small></div></li>
+          </ol>
+          <div class="pk-foot"><span>Tiebreaker · the game's total points</span><b>Your call: 48</b></div>
+          <figcaption>Sample pool · teams, names and scores made up</figcaption>
+        </figure>"""
+
+PROPS_Q = 'comp=nfl-post-2026&kind=props&src=super-bowl-props'
+SUPER_BOWL_PROPS = dict(
+    slug='super-bowl-prop-sheet', og_image='og-super-bowl-props.png',
+    og_alt='Super Pools: the Super Bowl prop sheet that scores itself. A sample sheet of eight calls, three right at the half.', src='super-bowl-props', sport='nfl', ghosts=1,
+    title='Super Bowl Prop Sheet, Free and Online | Super Pools',
+    desc='A free Super Bowl prop sheet for your party or office: eight calls on the game, filled in on any phone, scored by itself quarter by quarter. Never money.',
+    og_title='The Super Bowl prop sheet that scores itself',
+    og_desc='Eight calls on the game, filled in on any phone from one link, marked quarter by quarter. No printing, no pencil. Never money.',
+    eyebrow='Super Bowl LXI · Sunday 14 February 2027 · 6:30 pm ET',
+    h1='The prop sheet <span class="l2"><em>that marks itself.</em></span>',
+    sub='Eight calls on the Super Bowl, filled in on every phone at the party from one link, and marked quarter by quarter as the score lands.',
+    ctas=[
+        dict(q=PROPS_Q, label='Start a prop sheet', attrs={'data-until': SB}),
+        dict(q='src=super-bowl-props', label='Start a pool', attrs={'data-from': SB}),
+    ],
+    demo_link='See a sheet',
+    deadline=(
+        f'<span data-until="{FIELD}"><b>The Super Bowl sheet opens Sunday 7 February,</b> a week before kickoff. Until then, a sheet goes on any NFL game in the next seven days</span>'
+        f'<span data-from="{FIELD}" data-until="{SB_SHEET}"><b>Playoff sheets are open.</b> A sheet goes on each playoff game in the week before it, and the Super Bowl\'s from Sunday 7 February</span>'
+        f'<span data-from="{SB_SHEET}" data-until="{SB}"><b>The Super Bowl sheet is open.</b> It locks at kickoff, Sunday 14 February, 6:30&nbsp;pm&nbsp;ET</span>'
+        f'<span data-from="{SB}"><b>Super Bowl LXI has kicked off.</b> Prop sheets go on the NBA and Stanley Cup playoffs this spring</span>'),
+    proof_icon='sheet',
+    proofline='No printouts and nobody marking sheets at the end: every call settles from the score by quarter, and the split shows only once the game starts.',
+    now_tag='From the app', now_p='The NFL as it stands. A sheet can go on any game in the next seven days.',
+    kinds_h2='One sheet, or the whole party.',
+    kinds_lead='A pool can run more than one game on the same night. They share its members, its table and its chat.',
+    kinds=[
+        dict(href=a(PROPS_Q), icon='sheet', name='The Super Bowl prop sheet', line='Eight calls on the game: who wins, the total, the margin, who leads after the 1st and at the half, 1st-quarter points, overtime and a side held to 10.', tag='14 Feb'),
+        dict(href=a(PROPS_Q), icon='sheet', name='A sheet on every playoff game', line='The same eight calls on any playoff game in the week before it: wild card weekend, the divisional round and both conference championships.', tag='From 16 Jan',
+             attrs={'data-until': '2027-02-01T05:00:00Z'}),
+        dict(href=a('comp=nfl-post-2026&kind=squares&src=super-bowl-props'), icon='grid', name='Super Bowl squares', line='The 10 by 10 grid, or 5 by 5 for a small party, scored after every quarter in Supercoins.', tag='Same night'),
+        dict(href=a('comp=nfl-post-2026&kind=bracket&src=super-bowl-props'), icon='bracket', name='The playoff bracket', line='Every game from wild card weekend to the Super Bowl, picked before the first kickoff on 16 January.', tag='Locks 16 Jan',
+             attrs={'data-until': WILD}),
+    ],
+    cal_label='Open tonight',
+    cal=[
+        dict(attrs={'data-until': FIELD}, href=a('comp=nfl&kind=props&src=super-bowl-props'), icon='sheet', name="A sheet on this week's NFL", line='Try the sheet on any game in the next seven days with the same crew, and add the Super Bowl\'s to the same pool the week of the game.', tag='This week'),
+    ],
+    more="""
+      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="./super-bowl-squares.html">Super Bowl squares</a></p>""",
+    steps_h2='Three steps to kickoff.',
+    steps=[
+        ('Start it, send one link', 'Start a pool and add the Super Bowl sheet from the week of the game. Drop the link in the group chat or on the party\'s TV; people join with just a name, in the browser.'),
+        ('Everyone fills in a sheet', 'Eight calls and a guess at the total points for the tiebreak, about a minute a sheet. Sheets lock at kickoff, and the room\'s split on each call shows only then.'),
+        ('It marks itself', 'Each call settles as its quarter ends, from the score by quarter. The table moves through the game, and nobody marks a pile of paper at the end.'),
+    ],
+    demo_h2='Your sheet, as the game plays.',
+    demo_lead='Calls tick right or wrong as the quarters end, the split on each call shows once it locks, and the table knows who can still catch up.',
+    demo=PROPS_DEMO,
+    proof_h2='Built by a league.',
+    proof=[
+        ('target', '<b>Settled from public score feeds,</b> quarter by quarter, overtime included. A call the feed cannot settle counts for nobody.'),
+        ('users', "<b>The pool's split shows after the lock, never before,</b> so nobody copies the room."),
+        ('shield', '<b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.'),
+    ],
+    faq=[
+        ('What is on the Super Bowl prop sheet?', 'Eight calls: who wins; total points, over or under a line; the winning margin (1 to 7, 8 to 14, or 15 or more); who leads after the 1st quarter; who leads at the half; 1st-quarter points, over or under 9.5; overtime, yes or no; and whether either side is held to 10 points or fewer. Each right call is a point.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Sheets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your party collects a few dollars a sheet, that stays between you.'),
+        ('When can I set it up?', 'A sheet goes on any game starting in the next seven days, so the Super Bowl\'s opens Sunday 7 February 2027, a week before kickoff. Start the pool sooner and run a sheet on a playoff game first; the Super Bowl\'s joins the same pool in a tap.'),
+        ('Where does the total-points line come from?', 'It is fixed when the sheet goes on the pool: the usual line for the game at that moment, made a half point so it can\'t land exactly, or 44.5 when there isn\'t one. It is there for picking, and a right call is worth a point, nothing more.'),
+        ('When do sheets lock, and who wins a tie?', 'Every sheet locks at kickoff. The most right calls wins once the game is final, and a tie goes to the closest guess at the game\'s total points.'),
+        ('Do we need to print anything?', 'No. Everyone fills in their sheet on their own phone, the table is on every phone and on the TV if you cast it, and it marks itself as the quarters end.'),
+        (APP_Q, APP_A),
+    ],
+    close_h2='Get the sheets in before kickoff.',
+    close_p='A minute to set up, one link for the party, and everyone joins with just a name.',
+    close_link=('NFL playoff pools', './nfl-playoff-pools.html'),
+    league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
+)
+
+EVENT_PAGES = [NFL_PLAYOFFS, SUPER_BOWL, SUPER_BOWL_PROPS, MARCH_MADNESS, CUP]

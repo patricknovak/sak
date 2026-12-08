@@ -251,7 +251,7 @@ Two things in one repo:
   games on its events, their scores and members climbing its table, pushed; the rest is the built site. The plan for the edge is `docs/DEVELOPMENT.md` §8.3; the
   Super Pools marketing site (`landing/`, rebuilt 4 November 2026, its README the map: the home `index.html`,
   `fantasy-hockey.html`, `pricing.html`, `changelog.html` (written by `scripts/landing-changelog.mjs` from
-  `src/data/changelog.ts`), the four sport pages and the three event pages (`nfl-playoff-pools`, `super-bowl-squares`, `stanley-cup-playoff-pools`; a link to an event before its field is set opens on the league as it stands, `src/lib/comingEvents.ts`, 24 November 2026) written by `scripts/landing/gen_sports.py`, `together.html`,
+  `src/data/changelog.ts`), the four sport pages and the event pages (`nfl-playoff-pools`, `super-bowl-squares`, `super-bowl-prop-sheet`, `march-madness-pools`, `stanley-cup-playoff-pools`; a link to an event before its field is set opens on the league as it stands, `src/lib/comingEvents.ts`, 24 November 2026) written by `scripts/landing/gen_sports.py`, `together.html`,
   `traitors.html`, `love-is-blind.html`, `example-pool.html` and `fans.html`, on `site.css` with `site-sports.css`,
   `site-commish.css` and `site-shows.css`; `vhl.html` (26 November 2026; the Super Hockey League's `shl.html` until 28 November) is the vHL (V Hockey League) concept page, on
   `site-vhl.css` and `vhl.js`, its film under `landing/media/` served in byte ranges by the landing Worker's own code

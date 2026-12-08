@@ -53,8 +53,16 @@ Every page is plain HTML on one design system. Each start button opens the app's
   `site-sports.css`. The sport pages' playoff rows and every generated page's footer ("Coming up") link to them.
 - `march-madness-pools.html` (7 December 2026), the fourth event page, from the weekly SEO run: no page answered a
   search for a March Madness bracket pool. Same generator; its kinds are the three `comingEvents.ts` offers on
-  `ncaam-2027` (bracket, series, sweep), it shares `og-host.png` until it has a card of its own, and the hero's rail
+  `ncaam-2027` (bracket, series, sweep), its card is `og-march-madness.png` (8 December 2026), and the hero's rail
   shows every open event (`data-sport` empty) because nothing college basketball is open before Selection Sunday.
+- `super-bowl-prop-sheet.html` (8 December 2026), the fifth event page, from the SEO push of 8 December: a search for a
+  Super Bowl prop sheet or party game found only printable sheets. Same generator; its kind is the prop sheet (migration
+  208, eight calls on one game settled from the score by quarter), whose Super Bowl sheet can go on a pool from seven days
+  before kickoff (`_props_games`), so the dated line says Sunday 7 February. Its card is `og-super-bowl-props.png`.
+- Every generated page carries a BreadcrumbList beside its FAQPage (`CRUMBS` in `gen_sports.py`: home, the sport page an
+  event belongs to, the page); a new generated page adds itself there or the generator stops. The hand-written pages'
+  footers carry the same "Coming up" column as the generated ones, and the home's JSON-LD adds the app as a
+  `WebApplication` (free today).
 - `together.html`, show pools for any group, in rose: what's on and what's next (every line dated), the drawn invite,
   the try-it question, women's sport with a pool on it.
 - `traitors.html`: The Traitors season 5 pool (Peacock, from 14 January 2027; pack `traitors-s5`, migration 362): three
@@ -161,7 +169,7 @@ wager, payout, market, push).
   cached for a week).
 - The share cards, 1200 by 630: `og.png` (the home, the commissioner's, pricing, the sport pages and the change log),
   `og-together.png` (together, traitors and the example pool) and `og-love-is-blind.png`, each drawn from its `og*.html`.
-  The event pages have a card each (`og-nfl-playoffs.png`, `og-super-bowl-squares.png`, `og-cup-playoffs.png`), as does the hosts' page (`og-host.png`), their HTML written by `python3 scripts/landing/gen_og.py`. The fan page's card is drawn by the app's Worker (`/og/fans/NHL.png`). Re-bake a card after changing its HTML, with the
+  The event pages have a card each (`og-nfl-playoffs.png`, `og-super-bowl-squares.png`, `og-super-bowl-props.png`, `og-march-madness.png`, `og-cup-playoffs.png`), as does the hosts' page (`og-host.png`), their HTML written by `python3 scripts/landing/gen_og.py`. The fan page's card is drawn by the app's Worker (`/og/fans/NHL.png`). Re-bake a card after changing its HTML, with the
   pre-installed headless Chromium:
 
 ```

@@ -45,7 +45,7 @@ def footer(league_note):
     return f'''  <footer class="site-foot">
     <div class="cols">
       <div><h2>Play</h2><ul><li><a href="./fantasy-hockey.html">Fantasy league</a></li><li><a href="./hockey-pools.html">Hockey pools</a></li><li><a href="./football-pools.html">NFL pools</a></li><li><a href="./basketball-pools.html">NBA pools</a></li><li><a href="./soccer-pools.html">Soccer pools</a></li><li><a href="./together.html">Show pools</a></li></ul></div>
-      <div><h2>Coming up</h2><ul><li><a href="./nfl-playoff-pools.html">NFL playoff pools</a></li><li><a href="./super-bowl-squares.html">Super Bowl squares</a></li><li><a href="./march-madness-pools.html">March Madness pools</a></li><li><a href="./stanley-cup-playoff-pools.html">Stanley Cup playoff pools</a></li></ul></div>
+      <div><h2>Coming up</h2><ul><li><a href="./nfl-playoff-pools.html">NFL playoff pools</a></li><li><a href="./super-bowl-squares.html">Super Bowl squares</a></li><li><a href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></li><li><a href="./march-madness-pools.html">March Madness pools</a></li><li><a href="./stanley-cup-playoff-pools.html">Stanley Cup playoff pools</a></li></ul></div>
       <div><h2>Look around</h2><ul><li><a href="./fans.html">Fan zones</a></li><li><a href="./example-pool.html">An example pool</a></li><li><a href="./host.html">Run your group's pool</a></li><li><a href="./pricing.html">Pricing</a></li><li><a href="./changelog.html">Changelog</a></li></ul></div>
       <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
       <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
@@ -54,11 +54,31 @@ def footer(league_note):
   </footer>
 '''
 
+# each generated page's place in the site, for its BreadcrumbList: its own name, and the sport page above it (or None)
+NFL, NHL, NBA = ('NFL pools', 'football-pools'), ('Hockey pools', 'hockey-pools'), ('NBA pools', 'basketball-pools')
+CRUMBS = {
+    'hockey-pools': ('Hockey pools', None), 'football-pools': ('NFL pools', None),
+    'basketball-pools': ('NBA pools', None), 'soccer-pools': ('Soccer pools', None),
+    'host': ("Run your group's pool", None),
+    'nfl-playoff-pools': ('NFL playoff pools', NFL), 'super-bowl-squares': ('Super Bowl squares', NFL),
+    'super-bowl-prop-sheet': ('Super Bowl prop sheet', NFL),
+    'march-madness-pools': ('March Madness pools', NBA), 'stanley-cup-playoff-pools': ('Stanley Cup playoff pools', NHL),
+}
+
 def head(p):
     faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": strip_tags(q), "acceptedAnswer": {"@type": "Answer", "text": strip_tags(a)}} for q, a in p['faq']]}
     faq_json = json.dumps(faq, ensure_ascii=False, separators=(',', ':'))
     url = f"https://superpoolsai.com/{p['slug']}"
+    # the trail search shows under the title: home, the sport page an event belongs to, the page (CRUMBS below)
+    name, parent = CRUMBS[p['slug']]
+    trail = [('Super Pools', 'https://superpoolsai.com/')]
+    if parent:
+        trail.append((parent[0], f'https://superpoolsai.com/{parent[1]}'))
+    trail.append((name, url))
+    crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}
+    crumbs_json = json.dumps(crumbs, ensure_ascii=False, separators=(',', ':'))
     e = lambda s: html.escape(s, quote=True)
     # an event page has a share card of its own (gen_og.py); the sport pages share the home's
     og = f"https://superpoolsai.com/{p.get('og_image', 'og.png')}"
@@ -93,6 +113,7 @@ def head(p):
   <link rel="stylesheet" href="./site-sports.css" />
   <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->
   <script type="application/ld+json">{faq_json}</script>
+  <script type="application/ld+json">{crumbs_json}</script>
 </head>
 '''
 
