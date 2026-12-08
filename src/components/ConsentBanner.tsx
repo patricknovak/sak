@@ -7,7 +7,7 @@
 // nothing Google loads before an Accept.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getAdsConsent, getAnalyticsConsent, hasGaId, setAdsConsent, setAnalyticsConsent } from '../lib/analytics';
+import { arrivedFromNonAdLink, getAdsConsent, getAnalyticsConsent, hasGaId, setAdsConsent, setAnalyticsConsent } from '../lib/analytics';
 
 const onStart = () => /^#\/new(\?|$)/.test(window.location.hash);
 // Where a page wants the line (24 November 2026). Floating over the foot of a phone, it sat on whatever a newcomer was
@@ -37,7 +37,8 @@ export function ConsentBanner() {
   }, []);
   const start = hasGaId() && onStart();
   const askAnalytics = hasGaId() && getAnalyticsConsent() == null;
-  const askAds = start && getAdsConsent() == null;
+  // never to someone a personal or referral link brought (a host from Patrick's email asked "Did an ad bring you here?")
+  const askAds = start && getAdsConsent() == null && !arrivedFromNonAdLink();
   const up = askAnalytics || askAds;
   // on the start page the sheet sits at the top, so the page is told how far down it reaches and leaves that much room
   // (--consent-space, read by NewPool): the title used to sit under it, a stranger's first sight of the product

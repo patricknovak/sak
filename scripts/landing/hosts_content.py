@@ -60,7 +60,7 @@ HOSTS = dict(
     ],
     demo_link='See a pool',
     deadline=(
-        f'<span data-until="{FIELD}"><b>Start now and play the last five weeks of the NFL season.</b> The playoff bracket joins the same pool in a tap on Sunday 10 January</span>'
+        f'<span data-until="{FIELD}"><b>Start now and play the rest of the NFL regular season.</b> The playoff bracket joins the same pool in a tap on Sunday 10 January</span>'
         f'<span data-from="{FIELD}" data-until="{WILD}"><b>The NFL bracket is open.</b> It locks at the first wild card kickoff, Saturday 16 January, 4:30&nbsp;pm&nbsp;ET</span>'
         f'<span data-from="{WILD}" data-until="{SB}"><b>The NFL playoffs are on.</b> A pick on every game left, and a grid on the Super Bowl, Sunday 14 February</span>'
         f'<span data-from="{SB}" data-until="{MM_FIELD}"><b>March Madness is next.</b> Start now on the NBA, and the bracket joins the same pool on Selection Sunday, 14 March</span>'
@@ -73,7 +73,7 @@ HOSTS = dict(
     kinds_h2='One pool for the whole winter.',
     kinds_lead='Start it once. Each event below joins the same pool from its Host page, under Add a game, the night it opens: same members, same chat, one table.',
     kinds=[
-        dict(href=a('comp=nfl&kind=pickem&' + H), icon='check', name='NFL pick&rsquo;em, weeks 14 to 18', line='A winner on every game, week by week, to warm the group up. A late joiner starts next week.', tag='Open now',
+        dict(href=a('comp=nfl&kind=pickem&' + H), icon='check', name='NFL pick&rsquo;em, the rest of the regular season', line='A winner on every game, week by week to week 18, to warm the group up. A late joiner starts next week.', tag='Open now',
              attrs={'data-until': FIELD}),
         dict(href=a('comp=nfl-post-2026&kind=bracket&' + H), icon='bracket', name='The NFL playoff bracket', line='All 13 games from wild card weekend to the Super Bowl, picked before the first kickoff, each round worth double the last.', tag='Locks 16 Jan',
              attrs={'data-until': WILD}),

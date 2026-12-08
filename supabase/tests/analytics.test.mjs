@@ -9,6 +9,8 @@ import {
   analyticsAllowed,
   awaitPoolCreatedFlush,
   captureFirstTouch,
+  attributionFields,
+  arrivedFromNonAdLink,
   captureLastTouch,
   readLastTouch,
   startSourceAttr,
@@ -837,6 +839,34 @@ function readSpConsentCookie() {
   assert.equal(readLastTouch(), null, 'a link older than seven days is dropped');
   assert.equal(startSourceAttr().link, null);
   assert.equal(startSourceAttr().first_touch.source, 'reddit');
+}
+
+// --- a host from Patrick's ask (8 December 2026): an untagged first visit doesn't hide the tagged link that brought them
+// back, and a personal or referral link never asks "Did an ad bring you here?" ---
+{
+  __testResetAnalytics();
+  installDom({ hash: '#/' });
+  captureFirstTouch();
+  assert.deepEqual(attributionFields(), {}, 'an untagged first visit has nothing to send');
+  location.hash = '#/new?comp=nfl-post-2026&kind=bracket&src=hosts&utm_source=superpools&utm_medium=email&utm_campaign=sp_hosts_winter&utm_content=terry';
+  captureLastTouch();
+  assert.deepEqual(attributionFields(), { utm_source: 'superpools', utm_medium: 'email', utm_campaign: 'sp_hosts_winter', utm_content: 'terry' });
+  assert.equal(arrivedFromNonAdLink(), true, 'an email ask is not an ad');
+  location.hash = '#/new?utm_source=google&utm_medium=cpc&utm_campaign=sp_nfl';
+  assert.equal(arrivedFromNonAdLink(), false, 'a paid medium still asks');
+  location.hash = '#/new?gclid=abc&utm_medium=email';
+  assert.equal(arrivedFromNonAdLink(), false, 'an ad click id still asks');
+  // a tagged first touch is kept as it is
+  __testResetAnalytics();
+  installDom({ hash: '#/fans?utm_source=reddit&utm_medium=social&utm_campaign=sp_fans' });
+  captureFirstTouch();
+  location.hash = '#/new?utm_source=superpools&utm_medium=email&utm_campaign=sp_hosts_winter';
+  captureLastTouch();
+  assert.equal(attributionFields().utm_campaign, 'sp_fans', 'the first touch wins when it carries a tag');
+  // no tag anywhere: the ads question is asked as before
+  __testResetAnalytics();
+  installDom({ hash: '#/new' });
+  assert.equal(arrivedFromNonAdLink(), false);
 }
 
 console.log('analytics tests passed');
