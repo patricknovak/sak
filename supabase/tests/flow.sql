@@ -8539,6 +8539,27 @@ select set_config('request.jwt.claim.sub', '', false);
 \i supabase/migrations/20261005000361_funnel_counts.sql
 select 'front door counted', true;
 
+-- ===== cross-brand landings, counted (migration 388): the whole tag, anyone adds one, nobody outside reads =====
+set role anon;
+select landing_hit('nerra', 'show_notes', 'sp_x_nerra_nfl_playoffs', 'prediction_markets', '/nfl-playoff-pools');
+select landing_hit('nerra', 'show_notes', 'SP_x_nerra_nfl_playoffs', 'prediction_markets', '/nfl-playoff-pools');
+select landing_hit('nerra', 'show_notes', '', 'prediction_markets', '/');
+select landing_hit('nerra', 'show_notes', '<script>', 'x', '/');
+select landing_hit('a b c', 'show_notes', 'sp_x_lw', 'evil content!', '/home');
+reset role;
+select pg_temp.expect('two landings from the Nerra show notes are one row of two',
+  (select n = 2 from private.landing_daily where campaign = 'sp_x_nerra_nfl_playoffs' and content = 'prediction_markets'
+     and source = 'nerra' and page = '/nfl-playoff-pools'));
+select pg_temp.expect('an untagged or misshapen campaign is not counted',
+  not exists (select 1 from private.landing_daily where campaign not in ('sp_x_nerra_nfl_playoffs', 'sp_x_lw')));
+select pg_temp.expect('a bad source or content is kept only as other',
+  (select n = 1 from private.landing_daily where campaign = 'sp_x_lw' and source = 'other' and content = 'other'));
+set role anon;
+select pg_temp.raises('the public key cannot read the landings', $q$ select count(*) from private.landing_daily $q$, 'permission denied');
+reset role;
+\i supabase/migrations/20261005000388_landing_counts.sql
+select 'cross-brand landings counted', true;
+
 -- ===== deleting your own account (migration 371): seats stay, the person goes =====
 -- Dot starts a pool and a fantasy league, Dee joins both and posts; Solo has a pool of her own. Dot leaves: both
 -- pass to Dee, Dot's pool seat stays as "Former member" with its coins, her fantasy seat waits for a GM. Solo leaves:
