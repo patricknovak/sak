@@ -98,7 +98,11 @@ select pg_temp.expect('authenticated can set_lineup',
   has_function_privilege('authenticated', 'public.set_lineup(jsonb)', 'execute'));
 select pg_temp.expect('authenticated can propose_trade',
   has_function_privilege('authenticated',
-    'public.propose_trade(integer, integer[], integer[], integer[], integer[], text, integer, integer, integer, integer, integer[], bigint)',
+    'public.propose_trade(integer, integer[], integer[], integer[], integer[], text, integer, integer, integer, integer, integer[], bigint, text)',
+    'execute'));
+select pg_temp.expect('the old propose_trade is closed (migration 390)',
+  not has_function_privilege('authenticated',
+    'public.propose_trade_before_future(integer, integer[], integer[], integer[], integer[], text, integer, integer, integer, integer, integer[], bigint)',
     'execute'));
 select pg_temp.expect('authenticated can create_bet_v2',
   has_function_privilege('authenticated', 'public.create_bet_v2(jsonb)', 'execute'));

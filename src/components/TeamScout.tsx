@@ -53,8 +53,12 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
 
   const sorted = useMemo(() => sortPlayers(theirs, scout.sort, sctx), [theirs, scout.sort, sctx]);
 
-  // picks this team owns for this draft and next year's
-  const seasons = [...new Set(picks.map((k) => k.season))].sort();
+  // picks this team owns for this draft and the next two (migration 390); a draft that's been held drops off the list
+  const seasons = [...new Set(picks.filter((k) => !k.player_id).map((k) => k.season))].sort();
+  const whenOf = (s: string) => {
+    const ahead = Number(s.split('-')[0]) - Number((draft?.season ?? s).split('-')[0]) - (draft?.status === 'done' ? 1 : 0);
+    return ahead <= 0 ? 'next draft' : ahead === 1 ? 'the draft after' : 'two drafts out';
+  };
   const owned = (s: string) => picks.filter((k) => k.season === s && k.team_id === teamId && !k.player_id).sort((a, b) => a.round - b.round);
   const pickLabel = (k: DraftPick) => `R${k.round}${k.overall ? ` #${k.overall}` : ''}${k.original_team !== k.team_id ? ` · via ${team(k.original_team)?.abbrev}` : ''}`;
 
@@ -127,7 +131,7 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
             const traded = picks.filter((k) => k.season === s && k.original_team === teamId && k.team_id !== teamId && !k.player_id);
             return (
               <div key={s} className="card p-3">
-                <div className="mb-2 flex items-center justify-between"><span className="font-bold">{s} draft{s === draft?.season ? '' : ' (next year)'}</span><span className="text-xs text-mute">{list.length} picks</span></div>
+                <div className="mb-2 flex items-center justify-between"><span className="font-bold">{s} draft <span className="text-xs font-normal text-mute">· {whenOf(s)}</span></span><span className="text-xs text-mute">{list.length} picks</span></div>
                 <div className="flex flex-wrap gap-1.5">
                   {list.map((k) => {
                     const on = wantPicks.has(k.id);

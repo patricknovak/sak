@@ -40,7 +40,9 @@ export function makeValuer(players: Map<number, Player>, season: Map<number, Pla
     // the slot when it's known, otherwise the middle of its round
     const slot = k.overall ? k.overall - 1 : Math.max(0, (k.round - 1) * Math.max(1, nTeams) + Math.floor(nTeams / 2));
     const v = pool[Math.min(slot, pool.length - 1)] ?? 0;
-    return v * (k.season === currentSeason ? 0.85 : 0.6);
+    // further out is less certain: this draft, next year's, and two drafts out (migration 390)
+    const ahead = currentSeason ? Number(k.season.split('-')[0]) - Number(currentSeason.split('-')[0]) : 1;
+    return v * (ahead <= 0 ? 0.85 : ahead === 1 ? 0.6 : 0.45);
   };
   const fa = free.filter(healthy).sort((a, b) => player(b) - player(a)).slice(0, 40);
   // one pickup buys the best free agent over your weakest player; each extra one is worth 60% of the one before

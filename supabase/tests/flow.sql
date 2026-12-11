@@ -209,6 +209,47 @@ do $$ begin
 end $$;
 select 'future pick trade', status from trades where id = :pick_trade;
 
+-- picks two drafts out (migration 390): every GM owns them, they trade like any other, and a deal can carry a line of
+-- future considerations that stays on the record after approval
+select pg_temp.expect('every GM owns the picks two drafts out',
+  (select count(*) from draft_picks where league_id = 1 and season = _next_season(_next_season((select season from league_rules where league_id = 1))))
+  = (select count(*) from teams where league_id = 1 and role = 'gm') * (select draft_rounds from league_rules where league_id = 1));
+select pg_temp.expect('a pick two drafts out belongs to its own league',
+  not exists (select 1 from draft_picks d join teams t on t.id = d.original_team where d.league_id <> t.league_id));
+select pg_temp.as_team(5);
+set role authenticated;
+select propose_trade(6, '{}', '{}',
+  array[(select id from draft_picks where season = _next_season(_next_season((select season from league))) and original_team = 5 and round = 3)], '{}',
+  p_future => '  Team 6 sends a 2nd if team 5 misses the playoffs  ') as fc_trade \gset
+reset role;
+select pg_temp.expect('future considerations are kept, trimmed',
+  (select future_considerations from trades where id = :fc_trade) = 'Team 6 sends a 2nd if team 5 misses the playoffs');
+select pg_temp.expect('the offer line says there is more to it',
+  exists (select 1 from messages where (meta->>'trade')::bigint = :fc_trade and body like '%plus future considerations'));
+select pg_temp.as_team(6);
+set role authenticated;
+select respond_trade(:fc_trade, true);
+reset role;
+select pg_temp.as_team(1);
+set role authenticated;
+select review_trade(:fc_trade, true, null);
+reset role;
+select pg_temp.expect('the pick two drafts out moved and the considerations stay on the approved trade',
+  (select team_id from draft_picks where season = _next_season(_next_season((select season from league_rules where league_id = 1))) and original_team = 5 and round = 3 and league_id = 1) = 6
+  and (select status = 'approved' and future_considerations is not null from trades where id = :fc_trade));
+-- blank is none, and a novel is refused
+select pg_temp.as_team(5);
+set role authenticated;
+select propose_trade(6, '{}', '{}', array[(select id from draft_picks where season = _next_season((select season from league)) and team_id = 5 and player_id is null order by round limit 1)], '{}', p_future => '   ') as blank_fc \gset
+reset role;
+select pg_temp.expect('blank future considerations are none', (select future_considerations is null from trades where id = :blank_fc));
+select pg_temp.raises('500 characters at most', $q$select public._future_text(repeat('x', 501))$q$, '500 characters');
+select pg_temp.as_team(5);
+set role authenticated;
+select cancel_trade(:blank_fc);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+
 -- ── bets
 select pg_temp.as_team(7);
 set role authenticated;
