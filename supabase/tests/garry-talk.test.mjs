@@ -74,6 +74,11 @@ assert.match(wrap('Todd stays parked in last.') ?? '', /in last/);
 assert.equal(wrap('Terry slept on the lead for 48 nights straight and watched Jason cut 17 off it.'), null);
 assert.equal(wrap('Todd posts the league-high 20 and grabs the Dangler.'), null);
 assert.equal(wrap('Trystan stays parked in last.'), null);
+// the 10 December wrap: the night's best score, told as a nap
+assert.match(wrap('Todd naps his way to 20 and still climbs past Patrick.') ?? '', /coasted/);
+assert.equal(wrap('Terry naps through another night on top.'), null);
+// unless the stories say the best night was still a quiet one for them
+assert.equal(beatsCheck([...beats, { kind: 'gap', weight: 5, text: 'on a below-average night for Todd (20 against a usual 25)', gms: ['Todd'], players: [], nums: ['20', '25'] }], table.map((r) => ({ gm: r.gm, team: `${r.gm} FC` })), [], table)('Todd naps his way to 20 and still climbs past Patrick.'), null);
 assert.equal(wrap('Trystan posted the second-highest total of the night and remains last.'), null);
 
 console.log('garry talk tests passed');
