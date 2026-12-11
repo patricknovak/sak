@@ -26,6 +26,21 @@ export const gameRow = (g: any) => ({
 
 export const STARTED = new Set(['LIVE', 'CRIT', 'OFF', 'FINAL']);
 
+// The playoff games that are no longer on the NHL's schedule. The NHL lists a series' games 5 to 7 ahead of time
+// as "if necessary" and takes them off the schedule once the series is decided, but a schedule sync only ever adds
+// and updates rows, so an unneeded game would stay in `games` as a game still to come: players locked at its puck
+// drop, the league day held open until 6 am, the night's recap waiting for it, an eliminated club's players looking
+// like they still play on the lineup page and to the auto-pilot, and any Book line on it never settled. Only
+// playoff games (type 03) that haven't started, on the dates the feed answered for, are picked; the caller marks
+// them cancelled (CNCL), which every reader already skips and which voids a Book line on the game.
+export const playoffGameType = (id: number) => Math.floor(id / 10000) % 100;
+export function vanishedPlayoffGames(
+  have: { id: number; date: string; state: string }[], feedIds: Set<number>, feedDates: Set<string>,
+): number[] {
+  return have.filter((g) => playoffGameType(g.id) === 3 && (g.state === 'FUT' || g.state === 'PRE')
+    && feedDates.has(g.date) && !feedIds.has(g.id)).map((g) => g.id);
+}
+
 const bump = (m: Map<number, number>, id: number) => m.set(id, (m.get(id) || 0) + 1);
 
 // box = /gamecenter/{id}/boxscore, landing = /gamecenter/{id}/landing,

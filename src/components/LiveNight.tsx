@@ -207,7 +207,7 @@ function ShareNight({ rows, me, past }: { rows: NightRow[]; me: Team | null; pas
 // ---------- the race, live ----------
 // the season table as it stands if the night ended now: each team's total before tonight plus tonight's points, and how
 // far it has moved since puck drop. The standings view counts today's points in its total, so "before" takes them out.
-export function LiveRace({ rows, standings, me, onTeam }: { rows: NightRow[]; standings: Standing[]; me: Team | null; onTeam: (id: number) => void }) {
+export function LiveRace({ rows, standings, me, onTeam, playoffs = false }: { rows: NightRow[]; standings: Standing[]; me: Team | null; onTeam: (id: number) => void; playoffs?: boolean }) {
   const race = useMemo(() => {
     const tonight = new Map(rows.map((r) => [r.t.id, r.pts]));
     const list = rows.map((r) => {
@@ -224,7 +224,7 @@ export function LiveRace({ rows, standings, me, onTeam }: { rows: NightRow[]; st
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between gap-2 border-b border-white/[.06] px-3 py-2">
         <span className="text-[11px] font-black uppercase tracking-[.16em] text-mute">If it ended now</span>
-        <span className="text-[10px] text-mute">season total · tonight · since puck drop</span>
+        <span className="text-[10px] text-mute">{playoffs ? 'playoff total' : 'season total'} · tonight · since puck drop</span>
       </div>
       <div className="divide-y divide-white/[.05]">
         {race.map((x, i) => (

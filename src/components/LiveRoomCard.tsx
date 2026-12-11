@@ -162,7 +162,9 @@ function GameSwing({ s, game, onOpen }: { s: Swing; game?: Game; onOpen?: (gameI
 // a team climbing the standings tonight, worked out on the phone from the standings the store reads as points move
 type Climb = { id: number; at: string; kind: 'climb'; early?: boolean; team: number; from: number; to: number };
 function useClimbs(on: boolean) {
-  const { standings } = useLeague();
+  const { standings: regular, playoffs } = useLeague();
+  // once the NHL playoffs are scoring, the climbs are up the playoff table
+  const standings = playoffs.some((s) => Number(s.points) !== 0) ? playoffs : regular;
   const last = useRef<Map<number, number> | null>(null);
   const [climbs, setClimbs] = useState<Climb[]>([]);
   useEffect(() => {

@@ -11,7 +11,7 @@ import type { Night } from './tonight.ts';
 type Db = {
   from: (table: string) => ReturnType<SupabaseClient['from']>;
   rpc: (fn: string, args?: Record<string, unknown>) => ReturnType<SupabaseClient['rpc']>;
-  brand: { bot: { name: string }; coin: { name: string }; booby: string }; league: { short_name: string };
+  brand: { bot: { name: string }; coin: { name: string }; booby: string; regular?: string; playoff?: string; trophy?: string }; league: { short_name: string };
   // tonight as the optimizer sees it (tonight.ts): the one source of lineup advice
   night?: (day: string) => Promise<Night>;
 };
@@ -404,16 +404,23 @@ export async function answer(db: Db, question: string, askerTeam: number, opts: 
     if (league.features && league.features.money !== true) {
       return reply('money', `No money in this league: it’s for bragging rights and ${db.brand.coin.name}, which can’t be bought or cashed out. Last place still gets ${db.brand.booby}. 👉 #/league?t=rules`);
     }
-    const n = teams.length, entry = Number(league.entry_fee), fund = Number(league.sak_fee), share = Number(league.playoff_share ?? 40) / 100;
+    // three pots, the same split as the Money page (src/lib/prizes.ts): the regular season, the playoffs (NHL playoff
+    // games only) and the full year; the regular season's share is what the other two leave
+    const n = teams.length, entry = Number(league.entry_fee), fund = Number(league.sak_fee);
+    const poShare = Number(league.playoff_share ?? 25) / 100, cupShare = Number(league.cup_share ?? 25) / 100;
+    const regShare = Math.max(0, 1 - poShare - cupShare);
     const pool = (entry - fund) * n, split = (league.prize_split ?? [60, 30, 10]).map(Number);
     const pots = (amt: number) => split.map((p: number, i: number) => `${['1st', '2nd', '3rd'][i]} ${money(amt * p / 100)}`).join(', ');
-    return reply('money', `${n} GMs × ${money(entry)}, with ${money(fund)} each to the ${db.league.short_name} Fund, makes a ${money(pool)} pool (fund: ${money(fund * n)}). Regular season (${Math.round((1 - share) * 100)}%, ${money(pool * (1 - share))}): ${pots(pool * (1 - share))}. Playoffs (${Math.round(share * 100)}%, ${money(pool * share)}): ${pots(pool * share)}. Last place pays for ${db.brand.booby}. 👉 #/league?t=money`);
+    const pot = (label: string, share: number) => `${label} (${Math.round(share * 100)}%, ${money(pool * share)}): ${pots(pool * share)}.`;
+    const line = [pot(`${db.brand.regular ?? "The regular season prize"}, the regular season`, regShare), poShare > 0 ? pot(`${db.brand.playoff ?? "The playoff prize"}, playoff games only`, poShare) : '',
+      cupShare > 0 ? pot(`${db.brand.trophy ?? "The full-year trophy"}, the full year`, cupShare) : ''].filter(Boolean).join(' ');
+    return reply('money', `${n} GMs × ${money(entry)}, with ${money(fund)} each to the ${db.league.short_name} Fund, makes a ${money(pool)} pool (fund: ${money(fund * n)}). ${line} Last place pays for ${db.brand.booby}. 👉 #/league?t=money`);
   }
 
   // ── rules and deadlines
   if (has(/\b(rule|rules|deadline|limit|how many (pickups|keepers)|allowed)\b/)) {
     const td = league.trade_deadline ? new Date(league.trade_deadline).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'long', day: 'numeric' }) : 'TBD';
-    return reply('rules', `Keep ${league.keepers} (not your top scorer), ${league.max_acquisitions} free pickups (+${league.playoff_bonus_acq ?? 3} in the playoffs, trade for more), trade deadline ${td}, lineups lock at each player’s puck drop, and the regular-season and playoff pots are separate races. Full rulebook: 👉 #/league?t=rules`);
+    return reply('rules', `Keep ${league.keepers} (not your top scorer), ${league.max_acquisitions} free pickups (+${league.playoff_bonus_acq ?? 3} in the playoffs, trade for more), trade deadline ${td}, lineups lock at each player’s puck drop, and the regular season, the playoffs and the full year are three separate races. Full rulebook: 👉 #/league?t=rules`);
   }
 
   if (topic) return reply(topic, HELP[topic]);
