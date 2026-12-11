@@ -2407,7 +2407,7 @@ aggregates, five times for each team-day and bench-day they add up, and it reads
 rule migration 364 wrote down for `player_season_live`). Migration 387 asks once, `(select today_et())`, and changes
 nothing else. Proved on live with a read-only query before writing it: `standings` 489 ms to 108 ms,
 `sak_cup_standings` 428 ms to 58 ms, and not one row differs between the old and the new for SaK's eight teams. Every
-league's standings get the same gain, so no cache and nothing to keep in step. Not live until Patrick says "apply 387".
+league's standings get the same gain, so no cache and nothing to keep in step. Live since 11 December 2026 (00:51 UTC, on Patrick's word): the three views give the same rows as before to the last digit, at about 75 ms each.
 
 ### 9.60 The Golden Globes ballot (migration 380), 7 December 2026
 
