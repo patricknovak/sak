@@ -2404,3 +2404,22 @@ UTC on the 11th; coins drop the day the pack opened and the morning of the show.
 (`awards`), where the Grammys and the Oscars can follow. The flow test checks the pack is whole. Not live until Patrick
 says "apply 380"; the together page's "Next: the Golden Globes" line gets its start link (`#/new?pack=golden-globes-2027`)
 once it is.
+
+### 9.61 A saved plan that leaves a spot empty no longer locks the day (migration 389), 10 December 2026
+
+Craig's plan for 10 December, saved on the 7th, had two D in three D spots and 13 on a 12-man bench (`set_lineup_plans`
+holds only the starting spots to their caps, since the roster can change before the day). `apply_lineup_plans` put it in
+as saved, and `_apply_lineup` checks the whole roster after every change, so every save that day was refused with "Too
+many players at BN": four of Craig's Greaves-for-Dobes swaps (Dobes was the named backup) and the night's guard's own swap
+at 5:30 pm. Jason's plans for 6 and 8 December had the same shape. Garry told Craig, three times, that 24 players off IR
+was the problem (it is the exact limit) and named Terry for Todd's open challenge.
+
+- `apply_lineup_plans`: once the plan is in, while the bench is over its cap and a starting spot is open, the best bench
+  player who fits takes it (one who plays today first, then by projection; G, D, C, LW, RW, then Util).
+- `_apply_lineup`: a spot already over its cap doesn't refuse a change that leaves it no fuller; a change that makes a
+  spot fuller than its cap is still refused. Daily lineups stops showing "Bench is full" for today when the bench is no
+  longer than it was.
+- Garry: the asking GM's card carries `slots_now` (each spot against its cap), the rules say what "Bench is full" means,
+  and the league feed's lines name the GM beside a team's name.
+
+Patrick ruled the night itself: Craig's 10 December snapshots were changed by hand to Greaves in G and Dobes on the bench.

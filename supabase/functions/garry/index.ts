@@ -1303,7 +1303,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ORD = (n: number) => `${n}${['st', 'nd', 'rd'][((n + 90) % 100 - 10) % 10 - 1] ?? 'th'}`;
 
 // one card per GM: where they stand, who carries them, who's hurt, how they bet, what they've said lately
-async function gmCards(ids: number[], byId: Map<number, Team>, standings: any[], n: Night | null = null, full: number[] = []) {
+async function gmCards(ids: number[], byId: Map<number, Team>, standings: any[], n: Night | null = null, full: number[] = [], caps: Record<string, number> | null = null) {
   if (!ids.length) return [];
   const [{ data: rows }, { data: bets }, { data: bals }, { data: said }, { data: modes }] = await Promise.all([
     from('rosters').select('team_id,player_id,slot').in('team_id', ids),
@@ -1337,6 +1337,13 @@ async function gmCards(ids: number[], byId: Map<number, Team>, standings: any[],
         const p = pl.get(r.player_id), inj = p?.injury_status as string | null | undefined;
         return `${r.slot}: ${p?.name}${inj ? ` (${inj}${r.slot === 'IR' ? '' : /suspen/i.test(inj) ? ', suspended: can\'t go on IR' : ', can go on IR'})` : r.slot === 'IR' ? ' (healthy now; may stay on IR)' : ''}`;
       }) } : {}),
+      // how full each spot is against its cap, for the GM asking: on 10 December Craig's saved plan left a D spot empty
+      // with 13 on a 12-man bench, every save was refused as "Bench is full", and Garry blamed 24 players off IR (the
+      // exact limit, fine) three times. Read it from here: an empty spot and a long bench is the real story.
+      ...(full.includes(id) && caps ? { slots_now: SLOT_ORDER.filter((s) => s !== 'IR' && caps[s] != null).map((s) => {
+        const have = mine.filter((r) => r.slot === s).length, cap = Number(caps[s]);
+        return `${s} ${have} of ${cap}${have < cap ? ` (${cap - have} empty)` : have > cap ? ` (${have - cap} over: fill the empty spot from the bench to fix it)` : ''}`;
+      }).join(', ') } : {}),
       autopilot: (modes ?? []).find((x) => x.id === id)?.auto_mode ?? 'off',
       bets_won_lost: `${mb.filter((b) => b.winner_team === id).length}-${mb.filter((b) => b.winner_team && b.winner_team !== id).length}`,
       coins_free: bal ? Number(bal.balance) - Number(bal.escrow) : null,
@@ -1363,6 +1370,7 @@ function siteRules(league: { roster?: Record<string, number> | null } | null) {
   return [
     `Lineup: ${slots} start; ${caps.BN ?? 0} bench spots. A player locks when his own game starts; everyone else can still move.`,
     `Roster: at most ${active} players off IR. Players on IR don't count toward it.`,
+    `"Bench is full" or "Too many players at BN" with ${active} or fewer off IR means a starting spot is empty and the bench holds the extra player: put a bench player into the empty spot (slots_now on the GM's card shows which), then the rest saves. It never means drop someone.`,
     ...(caps.IR ? [
       `IR: ${caps.IR} spots. A player can be moved onto IR only while he's on the NHL injury report; any listing counts, day-to-day included; a suspension doesn't.`,
       `A player on IR who gets healthy may stay there: it blocks nothing and costs nothing.`,
@@ -1506,7 +1514,7 @@ async function converse(m: ChatMsg) {
   const [st, now, mine, thread, cards, ans, mem, players, wire, parent] = await Promise.all([
     state(), situation(), recentLines(5),
     from('messages').select('id,team_id,kind,body').eq('channel', m.channel).eq('deleted', false).lte('id', m.id).order('id', { ascending: false }).limit(16),
-    L.kind === 'predict' ? Promise.resolve([]) : gmCards(cardIds, byId, standings, n, [m.team_id]),
+    L.kind === 'predict' ? Promise.resolve([]) : gmCards(cardIds, byId, standings, n, [m.team_id], (league?.roster ?? null) as Record<string, number> | null),
     // a pool's facts come from its questions, never from the fantasy answer engine (no NHL slate in a Love Is Blind pool)
     L.kind === 'predict' ? Promise.resolve(null) : answer(facade(), m.body, m.team_id, { plain: true }).catch(() => null),
     recall(byId, [m.team_id, ...mentioned.map((t) => t.id)], 30, m.body).then((xs) => xs.filter((x) => !CRUDE.test(x))),
@@ -1518,7 +1526,13 @@ async function converse(m: ChatMsg) {
   const shown = new Set((thread.data ?? []).map((x) => x.id as number));
   const before = await exchanges(m, shown).catch(() => [] as string[]);
   // the site's own lines (a trade offer, a pickup, the Book) are the league feed, not a GM talking
-  const lines = (thread.data ?? []).reverse().map((x) => `${x.kind === 'bot' ? bot() : x.kind === 'system' || x.team_id == null ? '[league feed]' : byId.get(x.team_id)?.gm_name ?? 'someone'}: ${x.body.replace(/\s+/g, ' ').slice(0, 280)}`);
+  // the feed names teams, not GMs: say whose team it is, or the model guesses (10 December: Todd's open challenge,
+  // posted as "Hughes Your Daddy", was told to the room as Terry's four times)
+  const whose = (body: string) => teams.reduce((b, t) => t.name && b.includes(t.name) ? b.split(t.name).join(`${t.name} (${t.gm_name}'s team)`) : b, body);
+  const lines = (thread.data ?? []).reverse().map((x) => {
+    const feed = x.kind === 'system' || (x.kind !== 'bot' && x.team_id == null);
+    return `${x.kind === 'bot' ? bot() : feed ? '[league feed]' : byId.get(x.team_id)?.gm_name ?? 'someone'}: ${(feed ? whose(x.body) : x.body).replace(/\s+/g, ' ').slice(0, 280)}`;
+  });
   const replyingTo = parent ? `${asker?.gm_name} is replying to ${parent.kind === 'bot' ? 'your' : `${byId.get(parent.team_id)?.gm_name ?? 'someone'}'s`} message from ${String(parent.created_at).slice(0, 16).replace('T', ' ')} UTC: "${String(parent.body).replace(/\s+/g, ' ').slice(0, 500)}"` : '';
   const table = [...standings].sort((a, b) => a.rank - b.rank).map((x) => `${x.rank}. ${byId.get(x.team_id)?.gm_name} (${byId.get(x.team_id)?.name}) ${f1(Number(x.points))}`);
   const useful = ans && !['unknown', 'hello', 'chat'].includes(ans.topic);

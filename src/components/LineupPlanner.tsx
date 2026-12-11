@@ -131,7 +131,10 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
   const counts = useMemo(() => { const c: Record<string, number> = {}; for (const s of slots.values()) c[s] = (c[s] ?? 0) + 1; return c; }, [slots]);
   // a later day's plan may leave a spot empty and the bench long; tonight's lineup is the roster itself, and the
   // server holds its bench to the cap, so say it here rather than let Save fail
-  const over = Object.entries(counts).filter(([s, n]) => (s !== 'BN' || day === today) && n > (caps[s] ?? 0))
+  // a bench already long when the day began (a saved plan that left a spot empty) doesn't stop a save that leaves it no
+  // longer: the server allows that too (migration 389)
+  const liveBench = useMemo(() => [...liveSlots.values()].filter((s) => s === 'BN').length, [liveSlots]);
+  const over = Object.entries(counts).filter(([s, n]) => (s !== 'BN' || day === today) && n > Math.max(caps[s] ?? 0, s === 'BN' ? liveBench : 0))
     .map(([s, n]) => s === 'BN' ? `Bench is full: start ${n - (caps[s] ?? 0)} more` : `${n - (caps[s] ?? 0)} too many at ${s}`);
   const setSlot = (id: number, s: string) => setDraft(new Map([...slots, [id, s]]));
 

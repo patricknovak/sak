@@ -605,6 +605,52 @@ set role authenticated;
 select 'clear a day (expect 1)', clear_lineup_plans(array[today_et() + 2]);
 reset role;
 
+-- a saved plan that leaves a starting spot empty (migration 389, 10 December 2026): the plan puts everyone on the
+-- bench, so the bench runs over its cap; going live fills the open spots from the bench, and a bench already long
+-- doesn't refuse a swap that leaves it no longer (Craig's Dec 10: four saves and the night's guard refused)
+create temp table team1_slots as select player_id, slot from rosters where team_id = 1;
+create temp table team1_plans as select * from lineup_plans where team_id = 1 and date = today_et();
+create temp table team1_applied as select * from lineup_plan_applied where team_id = 1 and date = today_et();
+delete from lineup_plans where team_id = 1 and date = today_et();
+delete from lineup_plan_applied where team_id = 1 and date = today_et();
+update rosters set slot = 'BN' where team_id = 1 and slot <> 'IR' and not player_locked(player_id);
+insert into lineup_plans (team_id, date, player_id, slot)
+  select 1, today_et(), player_id, 'BN' from rosters where team_id = 1 and slot <> 'IR';
+select pg_temp.expect('the long plan goes live', apply_lineup_plans() >= 1);
+select pg_temp.expect('the bench is back under its cap, or no spot is left for a bench player',
+  (select count(*) from rosters where team_id = 1 and slot = 'BN') <= _cap('BN', 1)
+  or not exists (select 1 from rosters r join league_players pl on pl.id = r.player_id, unnest(array['C','LW','RW','D','Util','G']) s
+    where r.team_id = 1 and r.slot = 'BN' and slot_ok(pl.elig, pl.pos, s)
+      and (select count(*) from rosters x where x.team_id = 1 and x.slot = s) < _cap(s, 1)));
+-- a bench left long by hand: a straight swap still saves, a change that lengthens the bench doesn't
+do $$ declare st int; bn int; sl text; extra int; begin
+  select r.player_id, r.slot into st, sl from rosters r where r.team_id = 1 and r.slot in ('C','LW','RW','D')
+    and not player_locked(r.player_id) order by r.player_id limit 1;
+  select r.player_id into bn from rosters r join league_players pl on pl.id = r.player_id where r.team_id = 1 and r.slot = 'BN'
+    and not player_locked(r.player_id) and slot_ok(pl.elig, pl.pos, sl) order by r.player_id limit 1;
+  if st is null or bn is null then raise exception 'FAILED: no starter and bench player to swap'; end if;
+  -- make the bench one too long: a starter of another spot goes to the bench behind the checks' back
+  select r.player_id into extra from rosters r where r.team_id = 1 and r.slot in ('C','LW','RW','D','Util','G')
+    and r.player_id <> st and not player_locked(r.player_id) order by r.player_id limit 1;
+  update rosters set slot = 'BN' where team_id = 1 and player_id = extra;
+  while (select count(*) from rosters where team_id = 1 and slot = 'BN') <= _cap('BN', 1) loop
+    update rosters set slot = 'BN' where team_id = 1 and player_id = (select player_id from rosters where team_id = 1
+      and slot in ('C','LW','RW','D','Util','G') and player_id <> st and not player_locked(player_id) order by player_id limit 1);
+  end loop;
+  perform _apply_lineup(1, jsonb_build_object(st::text, 'BN', bn::text, sl));
+  if (select slot from rosters where team_id = 1 and player_id = bn) <> sl then raise exception 'FAILED: the swap didn''t save'; end if;
+  begin
+    perform _apply_lineup(1, jsonb_build_object(bn::text, 'BN'));
+    raise exception 'FAILED: a longer bench was allowed';
+  exception when others then if sqlerrm not like 'Too many players at BN%' then raise; end if; end;
+end $$;
+update rosters r set slot = x.slot from team1_slots x where r.team_id = 1 and r.player_id = x.player_id;
+delete from lineup_plans where team_id = 1 and date = today_et();
+insert into lineup_plans select * from team1_plans;
+delete from lineup_plan_applied where team_id = 1 and date = today_et();
+insert into lineup_plan_applied select * from team1_applied;
+drop table team1_slots, team1_plans, team1_applied;
+
 -- ───────────── untaken bets expire after 7 days ─────────────
 select pg_temp.as_team(3);
 set role authenticated;
@@ -935,6 +981,8 @@ select 'saved plan kept him in (expect Util)', slot from rosters where player_id
 update players set injury_status = 'Out' where id = :lk_q;
 delete from lineup_snapshots where player_id = :lk_q;
 update rosters set slot = 'IR' where player_id = :lk_q;
+-- the saved plan above named only him, so going live filled the open spots from the bench (migration 389): free C again
+update rosters set slot = 'BN' where team_id = :lk_t and slot = 'C' and not player_locked(player_id);
 select r.player_id as ir_y from rosters r join players p on p.id = r.player_id
   where r.team_id = :lk_t and r.slot = 'BN' and p.nhl_team is distinct from 'SEA' and p.pos <> 'G' order by r.player_id limit 1 \gset
 select set_config('t.ir_y', :'ir_y', false);
