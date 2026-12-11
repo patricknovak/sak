@@ -5,6 +5,7 @@ import { useHistory } from '../lib/history';
 import { useBrand } from '../lib/brand';
 import { hasFeature } from '../lib/features';
 import { fmtDateTime, fmtMoney } from '../lib/format';
+import { prizes } from '../lib/prizes';
 import { Sheet, useAction } from './ui';
 
 // The league's constitution on the League page. The rules that are settings (teams, roster, keepers, the draft, trades,
@@ -32,6 +33,9 @@ export function Constitution() {
   if (!league) return null;
   const sections = mine ?? rules;
   const money = hasFeature(league, 'money');
+  const seasonLeague = league.format !== 'h2h' && !league.categories?.length;
+  const pz = prizes(league, teams.length);
+  const bare = (x: string) => x.replace(/^The /, '');
 
   const roster = SLOTS.filter(([k]) => (league.roster?.[k as keyof typeof league.roster] ?? 0) > 0).map(([k, l]) => `${l} ${league.roster[k as keyof typeof league.roster]}`).join(' · ');
   const facts: [string, string, string][] = [
@@ -40,8 +44,11 @@ export function Constitution() {
     ['🔒', 'Keepers', league.keepers > 0 ? `${league.keepers} per team${league.top_scorer_rule ? '; last season’s top scorer can’t be kept' : ''}` : 'None: a fresh draft every season'],
     ['🎯', 'Draft', `${league.draft_rounds} rounds, ${league.snake ? 'snake' : 'straight'} order, ${league.pick_seconds} seconds a pick${league.draft_at ? ` · ${fmtDateTime(league.draft_at)}` : ''}`],
     ['🤝', 'Trades', `Reviewed for ${league.trade_review_hours} hours before they go through${league.trade_deadline ? ` · deadline ${fmtDateTime(league.trade_deadline)}` : ''}`],
-    ['🛒', 'Pickups', `${league.max_acquisitions} free a season${money && league.extra_acq_fee ? `, then ${fmtMoney(league.extra_acq_fee)} each` : ''}`],
-    ...(money ? [['💵', 'Money', `${fmtMoney(league.entry_fee)} to enter · the prize pool splits ${league.prize_split.join(' / ')}%`] as [string, string, string]] : []),
+    ['🛒', 'Pickups', `${league.max_acquisitions} free for the season and the playoffs${league.playoff_bonus_acq ? `, plus ${league.playoff_bonus_acq} more once the NHL regular season ends` : ''}${money && league.extra_acq_fee ? `, then ${fmtMoney(league.extra_acq_fee)} each` : ''}`],
+    // a points league played for the season total carries on through the NHL playoffs (migration 011): a separate
+    // table from zero, NHL playoff games only, and the full-year trophy adding the two
+    ...(seasonLeague ? [['🔥', 'Playoffs', `${bare(brand.playoff)}: a separate table that starts at zero when the NHL playoffs start, NHL playoff games only, same rosters and daily lineups${pz.pots.cup.pct > 0 || !money ? ` · ${bare(brand.trophy)}: the whole year, regular season plus playoffs` : ''}`] as [string, string, string]] : []),
+    ...(money ? [['💵', 'Money', `${fmtMoney(league.entry_fee)} to enter${pz.fund > 0 ? `, ${fmtMoney(pz.fund)} of it to the ${brand.fund}` : ''} · ${pz.pots.regular.pct}% ${bare(brand.regular)}${pz.pots.playoffs.pct ? `, ${pz.pots.playoffs.pct}% ${bare(brand.playoff)}` : ''}${pz.pots.cup.pct ? `, ${pz.pots.cup.pct}% ${bare(brand.trophy)}` : ''} · each pays ${league.prize_split.join(' / ')}%`] as [string, string, string]] : []),
     [brand.coin.emoji, brand.coin.name, `Played at the Book and in side bets; never real money`],
   ];
 

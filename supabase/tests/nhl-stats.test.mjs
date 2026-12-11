@@ -28,5 +28,11 @@ assert.equal(skaters.reduce((t, l) => t + l.stats.ppg, 0), ppGoals, 'PPG matches
 const faceoffs = pbp.plays.filter((p) => p.typeDescKey === 'faceoff').length;
 assert.equal(skaters.reduce((t, l) => t + l.stats.fow, 0), faceoffs, 'one faceoff win per faceoff');
 for (const l of skaters) assert.equal(l.stats.pts, l.stats.g + l.stats.a);
+// a playoff game lost in overtime is a loss, never an overtime loss: the NHL keeps no OTL column in the playoffs and
+// marks the goalie 'L' (2024030157 went to double overtime), so the goalie scores the loss, not the OTL point
+if (Math.floor(Number(id) / 10000) % 100 === 3 && box.periodDescriptor?.periodType === 'OT') {
+  assert.equal(goalies.filter((g) => g.stats.otl).length, 0, 'no OTL in a playoff game');
+  assert.equal(goalies.filter((g) => g.stats.l).length, 1, 'the overtime loser takes an L');
+}
 console.log(`ok: game ${id}, ${skaters.length} skaters, ${goalies.length} goalies, GWG`,
   skaters.find((l) => l.stats.gwg)?.player_id, 'PP goals', ppGoals, 'faceoffs', faceoffs);

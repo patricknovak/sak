@@ -84,7 +84,7 @@ const HOLD_MS = 2 * 3_600_000;
 const addDays = (d: string, n: number) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10) + n)).toISOString().slice(0, 10);
 
 export default function Scoreboard() {
-  const { me, teams, players, rosters, games, league, standings, leagueDay, dayPoints, pointsDay, team, sync, refreshAll } = useLeague();
+  const { me, teams, players, rosters, games, league, standings: regular, playoffs, leagueDay, dayPoints, pointsDay, team, sync, refreshAll } = useLeague();
   const toast = useToast();
   const [horn, setHorn] = useHorn();
   const sport = useSport();
@@ -128,6 +128,10 @@ export default function Scoreboard() {
     return (stored ? games : oldGames).filter((g) => g.date === today).map((g) => (fresh.has(g.id) ? { ...g, ...fresh.get(g.id) } : g))
       .sort((a, b) => a.start_utc.localeCompare(b.start_utc));
   }, [games, oldGames, stored, today, roomNight]);
+  // a night of NHL playoff games (the 03 in the NHL's game id) counts in the playoff table, so the race and the ranks
+  // read that table; a regular-season night reads the season's
+  const poNight = slate.some((g) => Math.floor(Number(g.id) / 10000) % 100 === 3);
+  const standings = poNight ? playoffs : regular;
   // the scores strip leads with what's on (24 October 2026, Patrick): games under way, then the ones still to come, then
   // the finals, each in puck-drop order, so late in the evening the night's live games are first; an earlier night reads
   // in order
@@ -401,7 +405,7 @@ export default function Scoreboard() {
       )}
 
       {/* the season race as the night stands, right under the scores (24 October 2026, Patrick) */}
-      {raceOn && <Section title="🏁 The race, live"><LiveRace rows={rows} standings={standings} me={me} onTeam={jumpTo} /></Section>}
+      {raceOn && <Section title="🏁 The race, live"><LiveRace rows={rows} standings={standings} me={me} onTeam={jumpTo} playoffs={poNight} /></Section>}
 
       {/* the night at a glance: yours, the ticker and the stars side by side on a wide screen */}
       {rows.some((r) => r.lines.length) && (

@@ -18,7 +18,7 @@
 //   ?task=lineups-late (before puck drop) the auto-pilot and the guard again, for late scratches and injuries; the
 //                      auto-pilot skips any team whose GM set the lineup by hand or by a plan today, the guard doesn't
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { etDate, gameRow, gameStats, NHL, readInjury, STARTED } from '../_shared/nhl.ts';
+import { etDate, gameRow, gameStats, NHL, readInjury, STARTED, vanishedPlayoffGames } from '../_shared/nhl.ts';
 import { creaseCall, gameToday, guardSwaps, optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
 import { forecastTeam, winChance, type FPlayer } from '../_shared/forecast.ts';
 import { projectAll, type GoalieSeason, type ProjPlayer, type SkaterSeason } from '../_shared/projections.ts';
@@ -102,7 +102,11 @@ async function keepStats() {
 async function clock() {
   const now = new Date();
   const days = [etDate(new Date(now.getTime() - 86400000)), etDate(now)];
-  const games = (await Promise.all(days.map((d) => get(`/score/${d}`)))).flatMap((j) => j.games ?? []).filter((g: any) => g.gameType === 2 || g.gameType === 3); // regular season and playoffs (no preseason)
+  const feeds = await Promise.all(days.map((d) => get(`/score/${d}`)));
+  const games = feeds.flatMap((j) => j.games ?? []).filter((g: any) => g.gameType === 2 || g.gameType === 3); // regular season and playoffs (no preseason)
+  // a playoff game the NHL no longer lists for these days won't be played (the series ended first): cancel it
+  const answered = new Set(days.filter((d, i) => Array.isArray(feeds[i]?.games) && (!feeds[i].currentDate || feeds[i].currentDate === d)));
+  await cancelVanished(days, answered, new Set(games.map((g: any) => g.id as number)));
   // write only the games whose line moved: every write fans out to each open browser through realtime
   let moved = 0;
   if (games.length) {
@@ -142,21 +146,39 @@ async function corrections(days: number) {
   return { rechecked: ids.length, days, lines, teams_told: told };
 }
 
+// Playoff games still to come in `games` on days the feed answered for, which the feed no longer lists: the "if
+// necessary" games of a series that ended first (vanishedPlayoffGames). Marked CNCL, never deleted, so a lineup
+// snapshot or a Book line that points at one keeps its row (the Book voids a line on a CNCL game).
+async function cancelVanished(dates: string[], answered: Set<string>, feedIds: Set<number>) {
+  if (!answered.size) return 0;
+  const have = (check(await db.from('games').select('id,date,state').in('date', [...answered]).in('state', ['FUT', 'PRE'])) ?? []) as { id: number; date: string; state: string }[];
+  const gone = vanishedPlayoffGames(have, feedIds, answered);
+  if (gone.length) {
+    check(await db.from('games').update({ state: 'CNCL', updated_at: new Date().toISOString() }).in('id', gone));
+    console.log('playoff games off the schedule, cancelled', dates.join(','), gone.join(','));
+  }
+  return gone.length;
+}
+
 async function upsertSchedule(starts: string[]) {
-  const rows = (await Promise.all(starts.map((d) => get(`/schedule/${d}`))))
-    .flatMap((j) => j.gameWeek ?? [])
+  const weeks = (await Promise.all(starts.map((d) => get(`/schedule/${d}`)))).flatMap((j) => j.gameWeek ?? []);
+  const rows = weeks
     .flatMap((w: any) => (w.games ?? []).filter((g: any) => g.gameType === 2 || g.gameType === 3).map((g: any) => ({ ...g, gameDate: w.date })))
     .map(gameRow);
   const uniq = [...new Map(rows.map((r) => [r.id, r])).values()];
-  // don't clobber live scores with schedule placeholders
+  // don't clobber live scores with schedule placeholders; a postponed or cancelled row is refreshed from the feed,
+  // so a game put back on the schedule comes back
   const skip = new Set<number>();
   for (let i = 0; i < uniq.length; i += 300) {
-    const { data: started } = await db.from('games').select('id').in('id', uniq.slice(i, i + 300).map((r) => r.id)).neq('state', 'FUT');
+    const { data: started } = await db.from('games').select('id').in('id', uniq.slice(i, i + 300).map((r) => r.id)).in('state', [...STARTED, 'PRE']);
     for (const g of started ?? []) skip.add(g.id);
   }
   const fresh = uniq.filter((r) => !skip.has(r.id));
   for (let i = 0; i < fresh.length; i += 300) check(await db.from('games').upsert(fresh.slice(i, i + 300)));
-  return fresh.length;
+  // every day of the weeks the feed answered for: a playoff game it no longer lists is off
+  const answered = new Set<string>(weeks.filter((w: any) => Array.isArray(w.games) && w.date).map((w: any) => String(w.date)));
+  const cancelled = await cancelVanished([...answered], answered, new Set(uniq.map((r) => r.id)));
+  return fresh.length + cancelled;
 }
 const weekStarts = (from: Date, weeks: number) => Array.from({ length: weeks }, (_, i) => etDate(new Date(from.getTime() + i * 7 * 86400000)));
 

@@ -65,3 +65,21 @@ assert.deepEqual(projected, { clubs: [], series: [], fixtures: [] });
 const drawn = nhlPlayoffPayload('20262027', bracket, { A: { length: 0, games: games.A.games } });
 assert.equal(drawn.series[0].best_of, 7);
 console.log('nhl playoffs projection: ok');
+
+// SaK's own games table: a series decided in five takes games 6 and 7 off the NHL's schedule, and they must not
+// stay behind as games still to come (they'd lock players, hold the league day and keep the eliminated club "playing")
+const { vanishedPlayoffGames, playoffGameType } = await import('../functions/_shared/nhl.ts');
+assert.equal(playoffGameType(2026030116), 3);
+assert.equal(playoffGameType(2026020500), 2);
+const have = [
+  { id: 2026030115, date: '2027-04-28', state: 'OFF' },  // game 5, played: never touched
+  { id: 2026030116, date: '2027-04-30', state: 'FUT' },  // game 6, no longer listed: cancelled
+  { id: 2026030117, date: '2027-05-02', state: 'FUT' },  // game 7, on a day the feed didn't answer for: left alone
+  { id: 2026030126, date: '2027-04-30', state: 'FUT' },  // another series' game 6, still listed: kept
+  { id: 2026020999, date: '2027-04-30', state: 'FUT' },  // a regular-season game the feed dropped: not ours to cancel
+  { id: 2026030136, date: '2027-04-30', state: 'PPD' },  // already postponed: left as it is
+];
+assert.deepEqual(vanishedPlayoffGames(have, new Set([2026030126]), new Set(['2027-04-28', '2027-04-30'])), [2026030116]);
+// a feed that answered for nothing cancels nothing
+assert.deepEqual(vanishedPlayoffGames(have, new Set(), new Set()), []);
+console.log('nhl playoffs if-necessary games: ok');

@@ -2425,3 +2425,40 @@ was the problem (it is the exact limit) and named Terry for Todd's open challeng
   and the league feed's lines name the GM beside a team's name.
 
 Patrick ruled the night itself: Craig's 10 December snapshots were changed by hand to Greaves in G and Dobes on the bench.
+
+### 9.64 The first playoffs in SaK: the review and what it fixed (migration 391), 11 December 2026
+
+The 2026-27 season is the first in which the NHL playoffs count in SaK. Patrick asked for the whole path to be checked
+before April. What runs today, unchanged: every NHL game with a 03 in its id is a playoff game (`games.game_type`, migration
+011); a starter's points from one go to the playoff table (`playoff_standings`, from zero) and the full-year table
+(`sak_cup_standings`), never the regular season's, which freezes after the last regular-season game; `_playoffs_on()`
+(the day after `season_end`) adds the playoff pickups (`playoff_bonus_acq`); lineups, plans, the auto-pilot, the night's
+guard, IR and locks run as in the season; trades stay shut from the deadline on; the Book's regular-season markets settle
+the day after `season_end`; Garry's wrap switches to the playoff table (`playoff_daily`). The flow test already covered
+the tables, the pickups, plans past `season_end` and the season markets. A playoff overtime loss is an 'L' in the NHL's box
+score (no OTL column in the playoffs), so the goalie takes the loss, not the OTL point: `test:nhl` now also parses
+2024030157, a double-overtime playoff game, and checks it.
+
+Fixed:
+
+- "If necessary" games. The NHL lists a series' later games ahead of time and drops them from the schedule once the
+  series is decided; nhl-sync only ever added and updated `games`, so an unneeded game would have stayed as a game to
+  come: its players locked at its puck drop, the league day held to 6 am, the night's recap waiting for it, the clock job
+  polling, an eliminated club's players shown with a game to the lineup page and the auto-pilot, a Book line on it never
+  settled. `clock()` (the two days of the score feed) and `upsertSchedule()` (each week the feed answers for) now mark a
+  playoff game the feed no longer lists, still to come, CNCL (`vanishedPlayoffGames` in `_shared/nhl.ts`), which every
+  reader skips and the Book voids; and a schedule sync refreshes postponed and cancelled rows, so a game put back on the
+  schedule comes back.
+- Migration 391: the Playoff Cup and full-year futures settle the morning after the Cup is won (`_cup_final_over()`: four
+  wins in round 4 of this season's playoffs, every box score in, the last game before the league day) instead of waiting
+  for `playoffs_end` (30 June), which stays the backstop; a regular-season player prop counts regular-season games only.
+- The scoreboard's "race, live" added tonight's playoff points to the regular-season table; a night of playoff games reads
+  the playoff table (and its ranks), and the live room's climbs follow the playoff table once it scores.
+- Garry's money answer split the pool two ways from a default of 40% (the regular season taking the SAK Cup's share);
+  it now gives the three pots from `playoff_share` and `cup_share`, as the Money page does.
+- The rules at a glance (League page) say the playoff pickups, the playoff table and the full-year trophy, and the three
+  pots, all read from the settings.
+
+Patrick's to decide (asked in the thread, 11 December): the written Money rule says 60% regular season and 40% playoffs,
+while the settings and every page say 50% regular season, 25% playoffs and 25% the full year; and whether "last season's
+top scorer" for keepers counts playoff points (`prev_fp` is loaded by hand at the rollover; nothing writes it).

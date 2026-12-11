@@ -1349,6 +1349,31 @@ select pg_temp.expect('regular-season futures and props settled, playoff futures
   and (select status from markets where id = :tp_id) in ('settled', 'void')
   and (select count(*) from markets where kind = 'future' and status = 'open') = 2);
 select pg_temp.expect('the champion future paid the top of the table', (select winner_key from markets where id = :fut_id) = 't' || (select team_id from standings where team_id in (select id from teams where league_id = 1) order by rank, team_id limit 1));
+-- the Stanley Cup final (round 4): the playoff futures wait for the fourth win and its box score, not for playoffs_end
+-- (migration 391)
+insert into games (id, date, start_utc, home, away, state, home_score, away_score, final_synced) values
+  (2026030411, today_et() - 6, now() - interval '6 days', 'EDM', 'FLA', 'OFF', 3, 2, true),
+  (2026030412, today_et() - 4, now() - interval '4 days', 'EDM', 'FLA', 'OFF', 1, 4, true),
+  (2026030413, today_et() - 3, now() - interval '3 days', 'FLA', 'EDM', 'OFF', 2, 5, true),
+  (2026030414, today_et() - 2, now() - interval '2 days', 'FLA', 'EDM', 'OFF', 3, 4, true)
+  on conflict (id) do update set state = excluded.state, home_score = excluded.home_score, away_score = excluded.away_score, final_synced = excluded.final_synced, date = excluded.date;
+select pg_temp.expect('three wins in the final is not the Cup', not _cup_final_over());
+select pg_temp.expect('the playoff futures wait for the Cup', settle_season_markets() = 0 and (select count(*) from markets where kind = 'future' and status = 'open') = 2);
+insert into games (id, date, start_utc, home, away, state, home_score, away_score, final_synced) values
+  (2026030415, today_et() - 1, now() - interval '1 day', 'EDM', 'FLA', 'OFF', 6, 1, false)
+  on conflict (id) do update set state = excluded.state, home_score = excluded.home_score, away_score = excluded.away_score, final_synced = excluded.final_synced, date = excluded.date;
+select pg_temp.expect('the fourth win waits for its box score', not _cup_final_over());
+update games set final_synced = true where id = 2026030415;
+select pg_temp.expect('four wins and every box score in: the Cup is won', _cup_final_over());
+select pg_temp.expect('playoffs_end is still ahead', (select playoffs_end from league) > today_et());
+select settle_season_markets() as n_po_settled \gset
+select pg_temp.expect('the Playoff Cup and full-year futures settle the morning after the final', :n_po_settled = 2
+  and (select count(*) from markets where kind = 'future' and status = 'open') = 0
+  and (select winner_key from markets where kind = 'future' and subject->>'what' = 'playoffs') = 't' || (select team_id from playoff_standings where team_id in (select id from teams where league_id = 1 and role = 'gm') order by rank, team_id limit 1));
+-- a final game played today doesn't count yet: the futures settle the morning after
+update games set date = today_et() where id = 2026030415;
+select pg_temp.expect('a final won tonight settles tomorrow', not _cup_final_over());
+delete from games where id between 2026030411 and 2026030415;
 -- the north league sees none of it
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
 set role authenticated;
