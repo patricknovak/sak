@@ -1,0 +1,148 @@
+// How Garry talks to a GM who asks him something (11 December 2026). Kept apart from index.ts so it can be tested.
+//
+// On 10 December Craig asked why his goalie swap wouldn't save. Garry told him four times that "Bench is full" meant 24
+// players off IR and that he had to drop or deal someone (24 is the limit, and fine; a saved plan had left a D spot
+// empty), ignored every "but" Craig came back with, and ended three answers with Todd's open bet, credited to Terry. Three
+// habits made that: he guessed a cause he had no fact for, he said the same thing again when told it was wrong, and he
+// padded a help answer with whatever league news was in front of him. So a question is sorted before he answers it; a
+// help question gets the team's lineup worked out (`doctor`) and the site's own error messages explained, and no league
+// news; a GM pushing back is a sign he was wrong, not a cue to repeat himself; and the answer is checked for each habit.
+
+export type Intent = 'help' | 'advice' | 'roast' | 'joke' | 'banter';
+
+const strip = (text: string, bot: string) => text.replace(new RegExp(`@?\\b${bot}\\b[,:!]?`, 'ig'), ' ').replace(/\s+/g, ' ').trim();
+
+// help: something on the site isn't doing what they want, or how a rule works
+const HELP = /\b(why (can|can'?t|cannot|won'?t|isn'?t|doesn'?t|is|does|did|am|do|are)\b|saves?\b|saving|how (do|can|come|does|to)\b|can'?t (save|move|start|add|drop|bench|sit|swap|get|make|set|put|pick)|cannot|unable|won'?t (save|let|work|go|move)|not (saving|letting|working|showing)|error|prompt|pop[- ]?up|bench is full|too many|locked|is full|roster (is )?full|\bir\b|injured reserve|rules?\b|allowed|am i able|is it possible|what happens|where (do|is|can)|bug|broken|glitch|keeps? (saying|telling))/i;
+// advice: what they should do with their team
+const ADVICE = /\b(should i|who (do|should|would) (i|you)|start or sit|sit or start|worth (it|a|adding|starting|picking|grabbing)|pick ?up|trade for|good trade|fair trade|accept (it|this|the)|drop (him|her)|who'?s better|better (option|play|pick)|rest of (the )?season|keep or)\b/i;
+const ROAST = /\b(roast|trash ?talk|chirp|rip (on|into)|destroy|clown on|burn)\b/i;
+const JOKE = /\b(joke|make me laugh|something funny)\b/i;
+
+export function intentOf(text: string, bot = 'garry'): Intent {
+  const t = strip(text, bot);
+  if (ROAST.test(t)) return 'roast';
+  if (JOKE.test(t)) return 'joke';
+  if (HELP.test(t)) return 'help';
+  if (ADVICE.test(t)) return 'advice';
+  return 'banter';
+}
+
+// "but I have 24 active players", "but I can save other days", "fuck off you are not helpful": the GM is telling him
+// his last answer was wrong
+const PUSH_START = /^(but|no+\b|nope|wrong|that'?s not|not true|still\b|i (already|did|do|have|can|just)|it (still|won'?t|doesn'?t)|should(n'?t| not) be|what\?|huh\b)/i;
+const PUSH_ANY = /\b(not helpful|no help|unhelpful|you'?re wrong|you are wrong|that'?s wrong|not true|makes no sense|useless|fuck off|still (can'?t|won'?t|doesn'?t|not)|already (did|tried|have)|but (i )?(can'?t|cannot|it won'?t|it doesn'?t|still)|didn'?t (help|work)|doesn'?t (help|work)|not what i asked|read (my|the) (question|message))\b/i;
+export function isPushback(text: string, bot = 'garry') {
+  const t = strip(text, bot);
+  return PUSH_START.test(t) || PUSH_ANY.test(t);
+}
+
+// a GM swore at him or told him off: the answer concedes, it doesn't chirp back
+export const FED_UP = /\b(fuck off|piss off|shut up|useless|not helpful|you suck|worthless|go away)\b/i;
+
+const sentencesOf = (body: string) => body.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+const COMMON = new Set(['the', 'and', 'you', 'your', 'that', 'this', 'with', 'for', 'are', 'was', 'his', 'her', 'its', "it's", 'but', 'not', 'just',
+  'all', 'any', 'can', "can't", 'has', 'have', 'had', 'from', 'than', 'then', 'they', 'them', 'their', 'there', 'what', 'when', 'who', 'one',
+  'out', 'now', 'get', 'got', 'still', 'tonight', 'night', 'right', 'here', 'into', 'over', 'only', 'more', 'been', 'will', 'would', 'about']);
+const ONES: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', twenty: '20', thirty: '30' };
+const words = (s: string) => {
+  const t = s.toLowerCase().replace(/[’]/g, "'").replace(/\b(twenty|thirty)[- ](one|two|three|four|five|six|seven|eight|nine)\b/g, (_, a, b) => String(Number(ONES[a]) + Number(ONES[b])));
+  return new Set((t.match(/[\p{L}\p{N}']{3,}/gu) ?? []).map((w) => ONES[w] ?? w.replace(/'s$/, '')).filter((w) => !COMMON.has(w)));
+};
+
+// the same point twice: a sentence of the new answer that is mostly a sentence he already sent this GM in this
+// conversation (Craig's four answers all said "24 off IR, drop or deal someone", and three said Terry's bet)
+export function repeatCheck(previous: string[]) {
+  const before = previous.flatMap(sentencesOf).map(words).filter((w) => w.size >= 4);
+  return (body: string): string | null => {
+    for (const s of sentencesOf(body)) {
+      const w = words(s);
+      if (w.size < 5) continue;
+      for (const p of before) {
+        const shared = [...w].filter((x) => p.has(x)).length;
+        if (shared / w.size >= 0.5 && shared >= 4) return `it says again "${s}", which you already told them`;
+      }
+    }
+    return null;
+  };
+}
+
+// a help or advice answer is about the people in the conversation: a sentence that brings in another GM goes (Todd's
+// bet, credited to Terry, at the end of three answers to Craig about his goalie)
+export function stayOnTopic(body: string, allowed: string[], everyone: string[]): string {
+  const others = everyone.filter((g) => !allowed.some((a) => a.toLowerCase() === g.toLowerCase()));
+  const named = (s: string) => others.some((g) => new RegExp(`(^|[^\\p{L}])@?${g}(?![\\p{L}])`, 'iu').test(s));
+  const lines = body.split('\n').map((line) => line.split(/(?<=[.!?])\s+/).filter((s) => !named(s)).join(' ').trim());
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// ─────────────── the lineup doctor ───────────────
+// What's true of a team's lineup this minute and in its saved plans, worked out rather than guessed, with what each
+// thing means and the fix, plus the claims an answer may not make given it.
+export type Row = { name: string; slot: string; injury?: string | null };
+export type Plan = { date: string; slots: Record<string, number> };
+export const STARTING = ['C', 'LW', 'RW', 'D', 'Util', 'G'];
+
+export function doctor(rows: Row[], caps: Record<string, number>, plans: Plan[], autopilot: boolean) {
+  const facts: string[] = [];
+  const forbid: { re: RegExp; why: string }[] = [];
+  const count = (s: string) => rows.filter((r) => r.slot === s).length;
+  const max = Object.entries(caps).filter(([k]) => k !== 'IR').reduce((n, [, v]) => n + Number(v), 0);
+  const off = rows.filter((r) => r.slot !== 'IR').length;
+  const empty = STARTING.filter((s) => caps[s] != null && count(s) < Number(caps[s]));
+  const bench = count('BN'), benchCap = Number(caps.BN ?? 0);
+  facts.push(off <= max
+    ? `Players off IR: ${off} of ${max}, the most allowed is ${max}, so the roster is within the limit${off === max ? ' (full: a pickup needs a drop, and a player on IR comes off only with a drop)' : ''}. The count off IR never stops a lineup change.`
+    : `Players off IR: ${off} of ${max}, ${off - max} over the limit: drop or trade someone, or move an injured player to IR, before anything else saves.`);
+  if (off <= max) {
+    forbid.push({ re: /\b(drop|deal|trade|cut|release)\b[^.!?]{0,25}\b(someone|somebody|anyone|a player|one of)\b/i, why: `it tells them to drop or deal someone, and with ${off} of ${max} off IR the roster limit isn't what's stopping them` });
+    forbid.push({ re: new RegExp(`\\b(${off}|${max})\\s+(off ir|active|players)\\b[^.!?]{0,60}\\b(full|lock|locks|locked|block|blocks|maxed|stops?)\\b`, 'i'), why: `it blames ${off} players off IR, and ${off} of ${max} is within the limit` });
+  }
+  const spots = STARTING.filter((s) => caps[s] != null).map((s) => `${s} ${count(s)} of ${caps[s]}`);
+  facts.push(`Lineup now: ${spots.join(', ')}, bench ${bench} of ${benchCap}${caps.IR != null ? `, IR ${count('IR')} of ${caps.IR}` : ''}.`);
+  if (empty.length) facts.push(`Empty starting spot${empty.length > 1 ? 's' : ''} now: ${empty.map((s) => `${s} (${Number(caps[s]) - count(s)} empty)`).join(', ')}. Putting a bench player who can play ${empty.length > 1 ? 'them' : 'it'} there scores points and shortens the bench.`);
+  if (bench > benchCap) facts.push(empty.length
+    ? `The bench holds ${bench}, ${bench - benchCap} over its ${benchCap}, because ${empty.length > 1 ? 'starting spots are' : 'a starting spot is'} empty. That is what "Bench is full" or "Too many players at BN" is about: fill ${empty.join(' and ')} from the bench and the bench is back to ${benchCap}. A swap that doesn't make the bench longer saves even now.`
+    : `The bench holds ${bench}, ${bench - benchCap} over its ${benchCap}.`);
+  for (const p of plans) {
+    const pe = STARTING.filter((s) => caps[s] != null && (p.slots[s] ?? 0) < Number(caps[s]));
+    const pb = p.slots.BN ?? 0;
+    if (pe.length || pb > benchCap) facts.push(`Their saved plan for ${p.date} leaves ${pe.length ? pe.map((s) => `${s} at ${p.slots[s] ?? 0} of ${caps[s]}`).join(', ') : 'every spot full'}${pb > benchCap ? ` with ${pb} on the bench` : ''}: unless they fix the plan, that day starts that way${autopilot ? ' (the auto-pilot fills an empty spot from the bench that morning)' : ''}.`);
+  }
+  const hurt = rows.filter((r) => r.injury && r.slot !== 'IR' && !/suspen/i.test(r.injury)).map((r) => `${r.name} (${r.injury}, in ${r.slot})`);
+  if (hurt.length && caps.IR != null && count('IR') < Number(caps.IR)) facts.push(`On the injury report and not on IR, so they can go there: ${hurt.join(', ')}.`);
+  facts.push(autopilot
+    ? 'Auto-pilot: on. It sets the lineup before the games on any day they haven\'t set it by hand.'
+    : 'Auto-pilot: off. Nothing in this lineup moves unless they save it themselves; never say the site, the auto-pilot or anyone else will change it.');
+  if (!autopilot) forbid.push({ re: /\b(auto[- ]?pilot|the site|the guard|night'?s guard|garry|i)\s+(will|'ll|is going to|are going to|sets?|fix(es)?|swaps?|takes? care)\b/i, why: 'it says the site will change their lineup, and their auto-pilot is off: nothing moves unless they save it' });
+  return { facts, forbid, empty, benchOver: bench - benchCap, off, max };
+}
+
+export function forbidCheck(forbid: { re: RegExp; why: string }[]) {
+  return (body: string) => forbid.find((f) => f.re.test(body))?.why ?? null;
+}
+
+// what the site's own messages mean, from the SQL that raises them (move_player, _apply_lineup, set_lineup_plans,
+// add_player), so "it says X" is read, not guessed
+export const SITE_MESSAGES = [
+  '"Bench is full" / "Too many players at BN": the change would leave more players on the bench than it holds. Nearly always a starting spot is empty (see the lineup doctor): fill it from the bench. A change that doesn\'t make the bench longer still saves.',
+  '"Too many players at <spot> on <date>": a saved plan for that day puts more players in that spot than it holds.',
+  '"<spot> is full: pick someone to swap with": moving a player into a full spot needs a swap partner.',
+  '"<player> is locked: his game has started": once a player\'s own game starts he stays where he is that night (coming off IR is the exception).',
+  '"<player> can\'t play <spot>": he isn\'t eligible at that position.',
+  '"<player> isn\'t on the injury report": only a player on the NHL injury report goes on IR; suspended players can\'t.',
+  '"No roster spot to bring <player> off IR": the roster already has the most players allowed off IR; that one does need a drop or trade.',
+  '"Roster is full": adding a free agent needs a drop.',
+  '"You\'ve used all of your free-agent pickups": extra pickups are traded between GMs.',
+  '"Today\'s lineup is set live on the lineup page": plans are for later days; today is set on the lineup itself.',
+];
+
+// ─────────────── the lineup nudge ───────────────
+// the move itself is written by code, the needle by him: on 10 December the nudge read "Guentzel plays tonight, Suzuki
+// projects lower, so bench Suzuki and slot Geekie at C", and on 2 December "sitting Fowler, Vasilevskiy and Morrissey for
+// Markstrom, Levi and Montour" left it unclear who should start
+export type Move = { start: string; start_pos: string; start_game: string; sit: string | null; sit_why: string | null; gain: number; shuffle?: string[] };
+export function moveLine(w: Move) {
+  return `Start ${w.start} (${w.start_game})${w.sit ? `, bench ${w.sit} (${w.sit_why})` : ' in the empty spot'}${w.shuffle?.length ? `, moving ${w.shuffle.join(', ')}` : ''}: +${Number(w.gain).toFixed(1)}.`;
+}

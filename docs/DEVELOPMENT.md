@@ -1845,6 +1845,24 @@ interactive when someone talks to him.
   eleven in last place while the 1.8-point cushion above him just got a little thicker", where 1.8 was Darin's gap to
   Panagiotis (Trystan's was 41.2, and it shrank). The check read the clause after "while" as naming nobody and let it
   pass; a clause that names nobody now belongs to whoever its sentence is about, until a full stop or a semicolon.
+- 11 December 2026: "still makes a lot of mistakes and not helpful, funny, interesting or useful". The worst of it was a
+  reply, not a wrap: on 10 December Craig asked four times why his goalie swap wouldn't save and was told four times that 24
+  players off IR meant dropping someone (24 is the limit; a saved plan had left a D spot empty), each answer padded with
+  Todd's open bet credited to Terry. Answers are now sorted before they're written (`garry/talk.ts`): a help question
+  (something on the site isn't doing what they want, or a rule) gets the asker's lineup worked out (`doctor`: off IR against
+  the limit, every spot against its cap, the empty spots and a long bench and what they mean, saved plans that leave a
+  spot empty, the auto-pilot) and what each of the site's own error messages means, no league news and no memories, low
+  reasoning and a cool temperature; an advice question likewise without the doctor. A GM coming back with "but..." is
+  taken as him having been wrong: his earlier answers in the conversation are shown, he may not say them again
+  (`repeatCheck`), and if the facts don't show the cause he says so and names the commissioner rather than guess. The
+  answer is held to what the lineup rules out (`forbidCheck`: no "drop someone" with room on the roster, no "the site will
+  swap it" with the auto-pilot off, Patrick's rule of 10 December), a sentence that drags in another GM is cut
+  (`stayOnTopic`), and an answer that still repeats or still blames the ruled-out cause is replaced with the honest one.
+  The wraps: a role told about one GM alone must be theirs (the lead, last place, the night's best score; the 4 December
+  wrap opened "Jason slept on the lead for 48 nights straight", Terry's lead), and a gag is used only when the story fits
+  it. The 5 pm nudge's moves are written by code from the optimizer (`moveLine`: "Start X (game), bench Y (why): +n"), and
+  he writes only the needle in front of each; on 10 December his own wording of Craig's moves didn't say who to start.
+  `supabase/tests/garry-talk.test.mjs` replays Craig's conversation and the 4 December wrap.
 
 ### 9.40 Side bets show their math, 13 November 2026
 
