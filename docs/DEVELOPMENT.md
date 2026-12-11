@@ -2419,9 +2419,9 @@ many The Odyssey wins from its nine nominations), nominees as the Globes list th
 no nominee (the most-awarded film's haul, picture and director together, how many films share the acting awards, a TV
 show with three, and whether the show runs past three hours). Every question closes as the show goes on air, 12:30 am
 UTC on the 11th; coins drop the day the pack opened and the morning of the show. Its room is a new lounge, Awards nights
-(`awards`), where the Grammys and the Oscars can follow. The flow test checks the pack is whole. Not live until Patrick
-says "apply 380"; the together page's "Next: the Golden Globes" line gets its start link (`#/new?pack=golden-globes-2027`)
-once it is.
+(`awards`), where the Grammys and the Oscars can follow. The flow test checks the pack is whole. Live since 11 December 2026
+(Patrick's "Apply any unapplied migrations"); the together page's award tile and its "Next: the Golden Globes" line start
+a pool on it (`#/new?pack=golden-globes-2027`) until the show goes on air.
 
 ### 9.61 A saved plan that leaves a spot empty no longer locks the day (migration 389), 10 December 2026
 
