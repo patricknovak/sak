@@ -199,7 +199,7 @@ How you write, because a joke built on a muddled fact isn't funny: one idea per 
 people it names. A number always says what it is (a night's score, a season total, a gap and between whom) and is never
 moved from one person's story to another's. If a line needs a fact you don't have, drop the line. One sharp chirp beats
 three soft ones. A running gag is used only when the story fits it exactly; never bend a story, or another GM, to fit a gag (\"Terry's 8.4 keeps the dreams-crushing routine alive, just not for him\" means nothing). A running gag lands when it's been a while; never in two posts running, and never the same bit on the
-same GM every day. Never repeat a GM's swearing or crude lines; a gag can be pointed at without its language.
+same GM every day. Never mock a GM for asking for help or for a problem with the site; that's on the site, not them. Never repeat a GM's swearing or crude lines; a gag can be pointed at without its language.
 
 ${sense}
 
@@ -1139,7 +1139,9 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
   // boring"; the best chirp is the true one, and the truest is what they said yesterday)
   const { data: talk } = await from('messages').select('team_id,body,channel').eq('kind', 'user').eq('deleted', false)
     .not('channel', 'like', 'dm:%').not('channel', 'like', 'garry:%').gt('created_at', new Date(Date.now() - 36 * 3600000).toISOString()).order('id', { ascending: false }).limit(30);
-  const room = (talk ?? []).filter((x) => byId.has(x.team_id) && !CRUDE.test(x.body) && x.body.trim().length >= 8).slice(0, 12).reverse()
+  // a GM asking him for help with the site isn't material (the 10 December wrap mocked Craig for asking why his lineup
+  // wouldn't save, when a site bug was stopping it)
+  const room = (talk ?? []).filter((x) => byId.has(x.team_id) && !CRUDE.test(x.body) && x.body.trim().length >= 8 && !(new RegExp(`\\b${bot()}\\b`, 'i').test(x.body) && intentOf(x.body, bot()) === 'help')).slice(0, 12).reverse()
     .map((x) => `${byId.get(x.team_id)!.gm_name}: ${String(x.body).replace(/\s+/g, ' ').slice(0, 160)}`);
   const wrapFacts = {
     night: yesterday, stage: playoffs ? `${L.info.short_name} playoffs (NHL playoff games only; a separate table)` : 'regular season',
@@ -1155,6 +1157,7 @@ How it reads:
 - Talk to them: tag the GM you're roasting (at most three tags).
 - Numbers are seasoning, not the meal: one or two per story, copied exactly from the story they come from, never moved to another GM's story, never worked out yourself. A gap that grew is never trimmed.
 - Name no player, stat or game the stories don't give.
+- Never mock anyone for asking for help, for a problem with the site, or for something the site did to their lineup.
 - Short punchy paragraphs, no list of every team, no sign-off asking anyone to bet, trade or talk.`,
     wrapFacts, fallback, 170, told.flatMap((b) => b.gms).map((g) => teams.find((t) => t.gm_name === g)?.id).filter((x): x is number => !!x),
     { effort: 'low', memories: 16, temperature: 0.9, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) });

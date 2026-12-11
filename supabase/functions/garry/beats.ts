@@ -229,6 +229,8 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // for 48 nights straight then watched it shrink by 17": the lead and the 48 nights were Terry's, the 17 was Jason's night)
 const LEADS = /\b((his|her|their) lead\b|on the lead\b|(sits?|sitting|stays?|still|remains?|parked) (in )?first\b|on top\b|in first\b|first place\b|top spot\b|atop\b|nights? (straight )?(on top|in first|at the top|first))/i;
 const LASTS = /\b((sits?|sitting|stays?|still|remains?|parked|plants?|stuck) (dead )?(in )?last\b|in the (basement|cellar)\b|last place\b|straight nights? (in )?last)/i;
+// asleep on a night they topped the league (the 10 December wrap: "Jason naps his way to 33", the night's best score)
+const COAST = /\b(naps?|napp(ing|ed)|coast(s|ed|ing)?|sleeps?|sleeping|slept|asleep|snooz\w*|phones? (it )?in|phoned (it )?in|mails? it in|mailed it in)\b/i;
 const TOPNIGHT = /(?<!(second|third|fourth|\d+(st|nd|rd|th)?)[- ])\b(the dangler|dangler of the (day|night)|league[- ]high|night'?s high|top night|best night in the league|highest (score|total) of the night)\b/i;
 export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[], roster: string[], table: { gm: string; now: number }[] = []) {
   const allowed = new Set(beats.flatMap((b) => b.nums));
@@ -280,8 +282,17 @@ export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[]
       const first = table.filter((r) => r.now === 1).map((r) => r.gm), lastAt = Math.max(...table.map((r) => r.now));
       const last = table.filter((r) => r.now === lastAt).map((r) => r.gm);
       const top = beats.find((b) => b.kind === 'best_night')?.gms ?? [];
-      for (const thought of text.split(/(?<=[.!?])\s+|\n+|[;:]\s*|,\s*(?=(?:while|but|and)\b)/)) {
+      for (const thought of text.split(/(?<=[.!?])\s+|\n+|[;:]\s*|,\s*(?=(?:while|but|and)\b)|\s+(?=(?:while|whereas|as the rest|as everyone)\b)/)) {
         const gms = gmRe.filter((g) => g.re.test(thought)).map((g) => g.gm);
+        // the coast is told of whoever the thought opens on, up to the next GM it names ("Jason naps his way to 33 and
+        // still stretches the lead on Terry")
+        const at = (g: string) => thought.search(gmRe.find((x) => x.gm === g)!.re);
+        const lead = [...gms].sort((a, b) => at(a) - at(b));
+        // unless the stories say it was a below-average night for them anyway (a quiet slate, 2 December)
+        if (lead.length && top.includes(lead[0]) && !beats.some((b) => b.text.includes(`below-average night for ${lead[0]}`))) {
+          const upTo = lead.length > 1 ? thought.slice(0, at(lead[1])) : thought;
+          if (COAST.test(upTo)) return `it says ${lead[0]} coasted, and ${lead[0]} had the night's best score`;
+        }
         if (gms.length !== 1) continue;
         const [g] = gms;
         if (LEADS.test(thought) && !first.includes(g)) return `it gives ${g} the lead, and ${first.join(' and ')} is first`;

@@ -1863,6 +1863,10 @@ interactive when someone talks to him.
   it. The 5 pm nudge's moves are written by code from the optimizer (`moveLine`: "Start X (game), bench Y (why): +n"), and
   he writes only the needle in front of each; on 10 December his own wording of Craig's moves didn't say who to start.
   `supabase/tests/garry-talk.test.mjs` replays Craig's conversation and the 4 December wrap.
+  The first wrap after (10 December) had every number right and two misses: "Jason naps his way to 33" (the night's best
+  score; the check now refuses a nap, a coast or a phoned-in night for the GM with the night's best score, unless the
+  stories say it was below their usual) and a jab at Craig for asking why his lineup wouldn't save, when a site bug was
+  stopping it (a help question to Garry no longer reaches the_room_lately, and he never mocks anyone for a site problem).
 
 ### 9.40 Side bets show their math, 13 November 2026
 
