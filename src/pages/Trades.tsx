@@ -8,6 +8,7 @@ import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
 import { Empty, Section, TeamBadge, TeamName, useAction, PageHeader } from '../components/ui';
+import { FutureConsiderations, FutureConsiderationsField, useFutureConsiderationsOn } from '../components/FutureConsiderations';
 import { AfterNo, TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from '../components/TradeScout';
 import { TradeBlock } from '../components/TradeBlock';
@@ -65,6 +66,10 @@ export default function Trades() {
   const [givePicks, setGivePicks] = useState<Set<number>>(new Set(ids('givePicks')));
   const [getPicks, setGetPicks] = useState<Set<number>>(new Set(ids('getPicks')));
   const [note, setNote] = useState('');
+  const [future, setFuture] = useState('');
+  const fcOn = useFutureConsiderationsOn();
+  // only sent when there's something in it, so an offer never depends on the line being in the database yet
+  const fcArg = () => (fcOn && future.trim() ? { p_future: future.trim() } : {});
   // unused free-agent pickups and the league's coins can go in a deal too
   const [extras, setExtras] = useState({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 });
   const pkStatus = usePickupStatus();
@@ -140,13 +145,13 @@ export default function Trades() {
   const propose = () => run(async () => {
     await rpc('propose_trade', { p_to: partner, p_give: [...give], p_get: [...get], p_give_picks: [...givePicks], p_get_picks: [...getPicks], p_note: note || null,
       p_give_pickups: extras.givePk, p_get_pickups: extras.getPk, p_give_coins: extras.giveCoins, p_get_coins: extras.getCoins, p_drops: needDrops > 0 ? [...myDrops] : [],
-      ...(countering && countering.from_team === partner ? { p_counter: countering.id } : {}) });
-    setGive(new Set()); setGet(new Set()); setGivePicks(new Set()); setGetPicks(new Set()); setNote(''); setParams({}); setExtras({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 }); setMyDrops(new Set());
+      ...(countering && countering.from_team === partner ? { p_counter: countering.id } : {}), ...fcArg() });
+    setGive(new Set()); setGet(new Set()); setGivePicks(new Set()); setGetPicks(new Set()); setNote(''); setFuture(''); setParams({}); setExtras({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 }); setMyDrops(new Set());
     load();
   }, countering ? 'Counter-offer sent 📨' : 'Trade offer sent 📨');
   const proposeMulti = () => run(async () => {
-    await rpc('propose_multi_trade', { p_items: mitems, p_note: note || null, p_drops: needDropsM > 0 ? [...myDrops] : [] });
-    setMitems([]); setParties([]); setNote(''); setMyDrops(new Set());
+    await rpc('propose_multi_trade', { p_items: mitems, p_note: note || null, p_drops: needDropsM > 0 ? [...myDrops] : [], ...fcArg() });
+    setMitems([]); setParties([]); setNote(''); setFuture(''); setMyDrops(new Set());
     load();
   }, 'Multi-team offer sent 📨');
 
@@ -300,6 +305,7 @@ export default function Trades() {
             </div>
           ))}
         </div>
+        <FutureConsiderations text={t.future_considerations} className="mt-2" />
         {(t.status === 'proposed' || t.status === 'accepted') && (() => {
           const gs = gradesOf(t);
           return (
@@ -362,6 +368,7 @@ export default function Trades() {
     if (sum(theirsOut, 'coins')) q.getCoins = String(sum(theirsOut, 'coins'));
     setMode('two');
     setParams(q);
+    setFuture(t.future_considerations ?? '');
     // the builder is further down the page: take the GM there once it has the deal in it
     window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
@@ -381,6 +388,7 @@ export default function Trades() {
     if (sum(theirsOut, 'coins')) q.getCoins = String(sum(theirsOut, 'coins'));
     setMode('two');
     setParams(q);
+    setFuture(t.future_considerations ?? '');
     window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   // after a no: under the offering GM's own declined two-team offer of the last two weeks (AfterNo in TradeTools)
@@ -580,6 +588,7 @@ export default function Trades() {
                     {dropBox}
                     <TradeAnalysis sides={twoSides} />
                     <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+                    {fcOn && <FutureConsiderationsField value={future} onChange={setFuture} />}
                     {extrasN > 0 && <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs text-slate-300">Also in the deal: {[extras.givePk && `you send ${extras.givePk} pickup${extras.givePk > 1 ? 's' : ''}`, extras.giveCoins && `you send ${extras.giveCoins} coins`, extras.getPk && `you get ${extras.getPk} pickup${extras.getPk > 1 ? 's' : ''}`, extras.getCoins && `you get ${extras.getCoins} coins`].filter(Boolean).join(' · ')}. Pickups are this season's free adds; a spare one is worth more to a GM who's out of them than to you.</div>}
                     <button className="btn-primary w-full" disabled={busy || give.size + get.size + givePicks.size + getPicks.size + extrasN === 0 || myDrops.size !== needDrops} onClick={propose}>{countering && countering.from_team === partner ? 'Send counter-offer to' : 'Send offer to'} {team(partner)?.name}</button>
                     {give.size > 0 && get.size === 0 && getPicks.size + extras.getPk + extras.getCoins > 0 && <div className="text-center text-[11px] text-mute">Players for picks, pickups or coins, nothing back: that works. Their roster has to have room, or they'll name a drop when they accept.</div>}
@@ -641,6 +650,7 @@ export default function Trades() {
                     {dropBox}
                     <TradeAnalysis sides={multiSides} />
                     <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+                    {fcOn && <FutureConsiderationsField value={future} onChange={setFuture} />}
                     <button className="btn-primary w-full" disabled={busy || mitems.length === 0 || !allParties.every((t) => mitems.some((i) => i.from === t || i.to === t)) || myDrops.size !== needDropsM} onClick={proposeMulti}>
                       Send {allParties.length}-team offer to {parties.map((t) => team(t)?.gm_name).join(' and ')}
                     </button>

@@ -68,7 +68,9 @@ Two things in one repo:
   The home page's League transactions (`LeagueTransactions`) lists every move and trade with the same GM picker.
   A trade's line in the chat (`meta.trade`) is a card to talk about (`TradeChatCard`, 7 November 2026): comments are replies
   to the line, and migration 351's `_trade_line` adds a "Who won the trade?" league poll and a bell to every other team. Every offer and counter-offer posts
-  its own line as it's made (migration 353, `_trade_offer_line`), drawn as the same card with where the offer stands.
+  its own line as it's made (migration 353, `_trade_offer_line`), drawn as the same card with where the offer stands. Picks are
+  tradable three drafts deep (this one and the next two, `ensure_future_picks`), and a trade can carry a Future
+  Considerations line (`trades.future_considerations`, a note never settled by the site, migration 390).
 - Installing on a phone (24 October 2026): the app runs full screen from the Home Screen (`manifest.webmanifest`, Apple's
   web-app tags); `InstallPrompt` (`src/lib/install.ts`) shows the steps once on Home to a member in a phone browser (Chrome's
   own install prompt on Android) and stays on Profile until it's installed.

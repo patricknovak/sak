@@ -2443,3 +2443,22 @@ was the problem (it is the exact limit) and named Terry for Todd's open challeng
   and the league feed's lines name the GM beside a team's name.
 
 Patrick ruled the night itself: Craig's 10 December snapshots were changed by hand to Greaves in G and Dobes on the bench.
+
+### 9.62 Picks two drafts out and Future Considerations on a trade (migration 390), 10 December 2026
+
+Patrick asked for two things on trades: picks tradable two years into the future rather than one, and a line called
+"Future Considerations" for terms that can't be defined when the trade is made.
+
+- Picks: `ensure_future_picks` now keeps three drafts' picks for every GM (the league's season, the next, and the one
+  after), so after this summer's draft a GM can deal 2027-28 and 2028-29 picks. The trigger on `league_rules` (season or
+  rounds changed) tops them up as the seasons roll; the migration tops up every league that already has picks. A pick
+  two drafts out is valued at 45% of the player taken there (this draft 85%, next 60%, `makeValuer`). Team pages list
+  the drafts with picks still to use ("next draft", "the draft after"); the commish's pick editor lists every unused
+  pick, not only this draft's.
+- Future Considerations: `trades.future_considerations` (500 characters at most, blank is none, `_future_text`), written
+  by `propose_trade` and `propose_multi_trade` (`p_future`; the old signatures are `*_before_future`, closed). It is a note
+  on the record, never enforced or settled: shown on the offer under what each side sends, on the trade card in chat
+  (`TradeChatCard`), on the Trades page's done deals, and the offer's chat line ends "plus future considerations". A
+  counter or a resend starts from the offer's line. The builder asks the database whether the column exists before
+  showing the field (`useFutureConsiderationsOn`), so the site can deploy before the migration without breaking offers.
+- Tests: `flow.sql` trades a pick two drafts out with considerations through approval; `e2e/app-future-considerations.spec.ts`.
