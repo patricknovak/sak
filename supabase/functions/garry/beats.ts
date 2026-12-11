@@ -225,7 +225,12 @@ const GREW = /\b(gr[eo]w(n|s)?|widen(ed|s)?|stretch(ed|es)?|extend(ed|s)?|pull(e
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // the post held to its stories. `people` names each GM and their team; `roster` is every player on a league roster
-export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[], roster: string[]) {
+// who holds a role tonight, so a line can't hand it to someone else (the 4 December wrap opened "Jason slept on the lead
+// for 48 nights straight then watched it shrink by 17": the lead and the 48 nights were Terry's, the 17 was Jason's night)
+const LEADS = /\b((his|her|their) lead\b|on the lead\b|(sits?|sitting|stays?|still|remains?|parked) (in )?first\b|on top\b|in first\b|first place\b|top spot\b|atop\b|nights? (straight )?(on top|in first|at the top|first))/i;
+const LASTS = /\b((sits?|sitting|stays?|still|remains?|parked|plants?|stuck) (dead )?(in )?last\b|in the (basement|cellar)\b|last place\b|straight nights? (in )?last)/i;
+const TOPNIGHT = /(?<!(second|third|fourth|\d+(st|nd|rd|th)?)[- ])\b(the dangler|dangler of the (day|night)|league[- ]high|night'?s high|top night|best night in the league|highest (score|total) of the night)\b/i;
+export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[], roster: string[], table: { gm: string; now: number }[] = []) {
   const allowed = new Set(beats.flatMap((b) => b.nums));
   const rounded = new Set([...allowed].map((n) => String(Math.round(Number(n)))));
   const named = new Set(beats.flatMap((b) => b.players).flatMap((p) => [p, p.split(/\s+/).slice(1).join(' ')]).map((s) => s.toLowerCase()).filter(Boolean));
@@ -269,6 +274,20 @@ export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[]
         }
       }
      }
+    }
+    // a role told about one GM alone is that GM's: the lead, last place, the night's best score
+    if (table.length) {
+      const first = table.filter((r) => r.now === 1).map((r) => r.gm), lastAt = Math.max(...table.map((r) => r.now));
+      const last = table.filter((r) => r.now === lastAt).map((r) => r.gm);
+      const top = beats.find((b) => b.kind === 'best_night')?.gms ?? [];
+      for (const thought of text.split(/(?<=[.!?])\s+|\n+|[;:]\s*|,\s*(?=(?:while|but|and)\b)/)) {
+        const gms = gmRe.filter((g) => g.re.test(thought)).map((g) => g.gm);
+        if (gms.length !== 1) continue;
+        const [g] = gms;
+        if (LEADS.test(thought) && !first.includes(g)) return `it gives ${g} the lead, and ${first.join(' and ')} is first`;
+        if (LASTS.test(thought) && !last.includes(g)) return `it puts ${g} in last, and ${last.join(' and ')} is last`;
+        if (top.length && TOPNIGHT.test(thought) && !top.includes(g)) return `it gives ${g} the night's best score, and that was ${top.join(' and ')}`;
+      }
     }
     for (const p of players) {
       const m = body.match(p.re);
