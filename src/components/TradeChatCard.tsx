@@ -9,6 +9,7 @@ import { MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
+import { FutureConsiderations } from './FutureConsiderations';
 import { useBrand } from '../lib/brand';
 import type { Message, Reaction, Trade, TradeItem } from '../lib/types';
 import { PlayerTag } from './PlayerCard';
@@ -119,6 +120,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
           📬 This offer is to you<span className="ml-auto text-xs font-semibold">Answer it →</span>
         </Link>
       )}
+      {trade?.future_considerations && <div className="border-t border-white/[.07] px-3 py-2"><FutureConsiderations text={trade.future_considerations} /></div>}
       {trade?.note && <p className="border-t border-white/[.07] px-3 py-1.5 text-xs italic text-slate-300">“{trade.note}” <span className="not-italic text-mute">· {team(trade.from_team)?.gm_name}</span></p>}
       {trade?.status === 'declined' && trade.decline_reason && <p className="border-t border-white/[.07] px-3 py-1.5 text-xs text-red-200/90">Why not: “{trade.decline_reason}” {!trade.parties && <span className="text-mute">· {team(trade.to_team)?.gm_name}</span>}</p>}
 

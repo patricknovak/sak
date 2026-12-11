@@ -197,8 +197,9 @@ export default function Commish() {
           <div className="flex flex-wrap gap-2">
             <select className="input w-auto" value={pickEdit.pick} onChange={(e) => setPickEdit({ ...pickEdit, pick: e.target.value })}>
               <option value="">Pick…</option>
-              {seasonPicks.filter((p) => !p.player_id).sort((a, b) => (a.overall ?? 999) - (b.overall ?? 999) || a.round - b.round).map((p) => (
-                <option key={p.id} value={p.id}>{p.overall ? `#${p.overall} ` : ''}R{p.round} · orig {team(p.original_team)?.abbrev} · now {team(p.team_id)?.abbrev}</option>
+              {/* every pick not yet used, this draft's and the next two (migration 390) */}
+              {picks.filter((p) => !p.player_id).sort((a, b) => a.season.localeCompare(b.season) || (a.overall ?? 999) - (b.overall ?? 999) || a.round - b.round || a.original_team - b.original_team).map((p) => (
+                <option key={p.id} value={p.id}>{p.season} {p.overall ? `#${p.overall} ` : ''}R{p.round} · orig {team(p.original_team)?.abbrev} · now {team(p.team_id)?.abbrev}</option>
               ))}
             </select>
             <select className="input w-auto" value={pickEdit.team} onChange={(e) => setPickEdit({ ...pickEdit, team: e.target.value })}>
