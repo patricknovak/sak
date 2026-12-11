@@ -614,9 +614,18 @@ create temp table team1_applied as select * from lineup_plan_applied where team_
 delete from lineup_plans where team_id = 1 and date = today_et();
 delete from lineup_plan_applied where team_id = 1 and date = today_et();
 update rosters set slot = 'BN' where team_id = 1 and slot <> 'IR' and not player_locked(player_id);
+create temp table team1_mode as select auto_mode from teams where id = 1;
+-- the auto-pilot off: the plan goes in as saved, nothing else moves (Patrick: no lineup changes unless auto is on)
+update teams set auto_mode = 'off' where id = 1;
 insert into lineup_plans (team_id, date, player_id, slot)
   select 1, today_et(), player_id, 'BN' from rosters where team_id = 1 and slot <> 'IR';
 select pg_temp.expect('the long plan goes live', apply_lineup_plans() >= 1);
+select pg_temp.expect('auto-pilot off: nobody starts that the plan didn''t start',
+  not exists (select 1 from rosters where team_id = 1 and slot in ('C','LW','RW','D','Util','G') and not player_locked(player_id)));
+-- the auto-pilot on: the open spots fill from the bench
+update teams set auto_mode = 'day' where id = 1;
+delete from lineup_plan_applied where team_id = 1 and date = today_et();
+select pg_temp.expect('the long plan goes live again', apply_lineup_plans() >= 1);
 select pg_temp.expect('the bench is back under its cap, or no spot is left for a bench player',
   (select count(*) from rosters where team_id = 1 and slot = 'BN') <= _cap('BN', 1)
   or not exists (select 1 from rosters r join league_players pl on pl.id = r.player_id, unnest(array['C','LW','RW','D','Util','G']) s
@@ -649,7 +658,8 @@ delete from lineup_plans where team_id = 1 and date = today_et();
 insert into lineup_plans select * from team1_plans;
 delete from lineup_plan_applied where team_id = 1 and date = today_et();
 insert into lineup_plan_applied select * from team1_applied;
-drop table team1_slots, team1_plans, team1_applied;
+update teams set auto_mode = (select auto_mode from team1_mode) where id = 1;
+drop table team1_slots, team1_plans, team1_applied, team1_mode;
 
 -- ───────────── untaken bets expire after 7 days ─────────────
 select pg_temp.as_team(3);
@@ -981,7 +991,8 @@ select 'saved plan kept him in (expect Util)', slot from rosters where player_id
 update players set injury_status = 'Out' where id = :lk_q;
 delete from lineup_snapshots where player_id = :lk_q;
 update rosters set slot = 'IR' where player_id = :lk_q;
--- the saved plan above named only him, so going live filled the open spots from the bench (migration 389): free C again
+-- the saved plan above named only him, so with the auto-pilot on going live filled the open spots from the bench
+-- (migration 389): free C again
 update rosters set slot = 'BN' where team_id = :lk_t and slot = 'C' and not player_locked(player_id);
 select r.player_id as ir_y from rosters r join players p on p.id = r.player_id
   where r.team_id = :lk_t and r.slot = 'BN' and p.nhl_team is distinct from 'SEA' and p.pos <> 'G' order by r.player_id limit 1 \gset

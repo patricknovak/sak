@@ -8,8 +8,10 @@
 -- saves and a refused guard swap; Jason's Dec 6 and Dec 8 plans had the same shape.
 --
 -- Two changes:
---   1. apply_lineup_plans: once the plan is in, while the bench is over its cap and a starting spot is open, the best
---      bench player who fits the spot takes it (one who plays today first, then by projection). Locked players stay put.
+--   1. apply_lineup_plans: for a GM with the auto-pilot on, once the plan is in, while the bench is over its cap and a
+--      starting spot is open, the best bench player who fits the spot takes it (one who plays today first, then by
+--      projection). Locked players stay put. With the auto-pilot off nothing moves but the plan (Patrick, 10 December:
+--      no lineup changes happen on their own unless auto is on); change 2 keeps that lineup saveable.
 --   2. _apply_lineup: a spot already over its cap before the change doesn't refuse a change that leaves it no fuller.
 --      A change that makes any spot fuller than its cap is still refused, as before.
 
@@ -47,8 +49,9 @@ begin
       end if;
     end loop;
     -- a bench over its cap with a starting spot open: the plan left the spot empty, so the best bench player who fits
-    -- it starts there (goalies first, then defence, then the forwards, Util last so it takes whoever is left)
-    for s in select unnest(array['G','D','C','LW','RW','Util']) loop
+    -- it starts there (goalies first, then defence, then the forwards, Util last so it takes whoever is left). Only for a
+    -- GM with the auto-pilot on: with it off, the lineup is his own, as he saved it
+    for s in select unnest(array['G','D','C','LW','RW','Util']) where coalesce((select auto_mode from teams where id = t), 'off') <> 'off' loop
       loop
         exit when (select count(*) from rosters where team_id = t and slot = 'BN') <= _cap('BN', lg);
         exit when (select count(*) from rosters where team_id = t and slot = s) >= _cap(s, lg);

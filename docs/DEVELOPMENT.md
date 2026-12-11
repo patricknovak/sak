@@ -2414,8 +2414,10 @@ many players at BN": four of Craig's Greaves-for-Dobes swaps (Dobes was the name
 at 5:30 pm. Jason's plans for 6 and 8 December had the same shape. Garry told Craig, three times, that 24 players off IR
 was the problem (it is the exact limit) and named Terry for Todd's open challenge.
 
-- `apply_lineup_plans`: once the plan is in, while the bench is over its cap and a starting spot is open, the best bench
-  player who fits takes it (one who plays today first, then by projection; G, D, C, LW, RW, then Util).
+- `apply_lineup_plans`: for a GM with the auto-pilot on, once the plan is in, while the bench is over its cap and a
+  starting spot is open, the best bench player who fits takes it (one who plays today first, then by projection; G, D,
+  C, LW, RW, then Util). With the auto-pilot off the plan goes in as saved and nothing else moves (Patrick, 10 December:
+  no lineup changes happen on their own unless auto is on).
 - `_apply_lineup`: a spot already over its cap doesn't refuse a change that leaves it no fuller; a change that makes a
   spot fuller than its cap is still refused. Daily lineups stops showing "Bench is full" for today when the bench is no
   longer than it was.
