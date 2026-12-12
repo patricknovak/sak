@@ -105,7 +105,7 @@ export function buildBeats(input: {
     const h = sea.get(lo.gm);
     const angle = [
       lo.tonight < 0 ? 'negative: an empty lineup would have scored more' : '',
-      h && h.nights > 3 && lo.tonight < h.prev_worst ? `${lo.gm}'s worst night of the season` : h && h.avg > 0 && lo.tonight < h.avg / 3 ? `under a third of ${lo.gm}'s usual night (${n1(h.avg)})` : '',
+      h && h.nights > 3 && lo.tonight < h.prev_worst ? `${lo.gm}'s worst night of the season` : h && h.avg > 0 && lo.tonight < h.avg / 3 ? `under ${fractionUnder(lo.tonight / h.avg)} of ${lo.gm}'s usual night (${n1(h.avg)})` : '',
       lo.now === 1 ? 'from the team in first place' : '',
     ].filter(Boolean);
     out.push(beat('worst_night', 2.5 + (lo.now === 1 ? 1.5 : 0) + (lo.tonight <= 1 ? 1 : 0) + angle.length * 0.8,
@@ -231,6 +231,14 @@ const LEADS = /\b((his|her|their) lead\b|on the lead\b|(sits?|sitting|stays?|sti
 const LASTS = /\b((sits?|sitting|stays?|still|remains?|parked|plants?|stuck) (dead )?(in )?last\b|in the (basement|cellar)\b|last place\b|straight nights? (in )?last)/i;
 // asleep on a night they topped the league (the 10 December wrap: "Jason naps his way to 33", the night's best score)
 const COAST = /\b(naps?|napp(ing|ed)|coast(s|ed|ing)?|sleeps?|sleeping|slept|asleep|snooz\w*|phones? (it )?in|phoned (it )?in|mails? it in|mailed it in)\b/i;
+// the smallest plain fraction a night stays under: 0.8 against a usual 15.9 is under a tenth, not "barely a third" (the
+// 11 December wrap)
+export function fractionUnder(r: number) {
+  return r < 0.1 ? 'a tenth' : r < 0.2 ? 'a fifth' : r < 0.25 ? 'a quarter' : 'a third';
+}
+// a fraction in the wrap is one a story gives, said the way the story says it: "under a third" can't become "about a third"
+const FRACTION = /\b(?:(barely|about|roughly|nearly|almost|around|just|close to|only|under|less than|not even|below)\s+)?(a|one)[- ](third|quarter|fifth|tenth)\b/gi;
+const NEAR = /^(barely|about|roughly|nearly|almost|around|just|close to|only)$/i;
 const TOPNIGHT = /(?<!(second|third|fourth|\d+(st|nd|rd|th)?)[- ])\b(the dangler|dangler of the (day|night)|league[- ]high|night'?s high|top night|best night in the league|highest (score|total) of the night)\b/i;
 export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[], roster: string[], table: { gm: string; now: number }[] = []) {
   const allowed = new Set(beats.flatMap((b) => b.nums));
@@ -243,7 +251,14 @@ export function beatsCheck(beats: Beat[], people: { gm: string; team: string }[]
     return { full, re: new RegExp(`(^|[^\\p{L}])(${esc(full)}|${esc(lastName)})(?![\\p{L}])`, 'u') };
   }).filter((p) => p.full.includes(' '));
   return (body: string): string | null => {
-    const text = wordsToDigits(body.replace(/@/g, ''));
+    for (const m of body.matchAll(FRACTION)) {
+      const frac = `a ${m[3].toLowerCase()}`;
+      const home = beats.find((b) => b.text.includes(`under ${frac}`) || b.text.includes(frac));
+      if (!home) return `it says ${m[0].trim()}, which none of the stories has`;
+      if (home.text.includes(`under ${frac}`) && m[1] && NEAR.test(m[1])) return `it says ${m[0].trim()}, and the story says under ${frac}`;
+    }
+    // a fraction is not a number: "a third" is not 3
+    const text = wordsToDigits(body.replace(/@/g, '').replace(FRACTION, (x) => x.replace(/\b(third|quarter|fifth|tenth)\b/i, 'part')));
     for (const n of numsOf(text)) {
       if (FREE.has(n) || allowed.has(n) || (!n.includes('.') && rounded.has(n))) continue;
       return `it says ${n}, which none of the stories has`;

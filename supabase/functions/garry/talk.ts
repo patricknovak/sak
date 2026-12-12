@@ -146,3 +146,17 @@ export type Move = { start: string; start_pos: string; start_game: string; sit: 
 export function moveLine(w: Move) {
   return `Start ${w.start} (${w.start_game})${w.sit ? `, bench ${w.sit} (${w.sit_why})` : ' in the empty spot'}${w.shuffle?.length ? `, moving ${w.shuffle.join(', ')}` : ''}: +${Number(w.gain).toFixed(1)}.`;
 }
+
+// the needle in front of the moves: one line with no numbers and no names, since the @ already names the GM and the moves
+// name the players ("@Craig, Craig, plugging Seider in for Walker is like giving a life preserver to a fish", 12 December)
+export function needleFor(raw: unknown, gm: string, lines: string, crude: RegExp = /$^/): string | null {
+  if (typeof raw !== 'string') return null;
+  const first = gm.split(/\s+/)[0];
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let x = raw.trim().replace(/\s*—\s*/g, ', ').replace(new RegExp(`^@?${esc(first)}[,:!]?\\s+`, 'i'), '');
+  if (!x || /\d/.test(x) || x.split(/\s+/).length > 18 || crude.test(x)) return null;
+  // a player's name from the moves: any capitalised word of four letters or more that the move lines also carry
+  const names = new Set([...lines.matchAll(/\b[A-Z][\p{L}'-]{3,}\b/gu)].map((m) => m[0]).filter((w) => !/^(Start|Bench|Moving)$/.test(w)));
+  if ([...x.matchAll(/\b[A-Z][\p{L}'-]{3,}\b/gu)].some((m) => names.has(m[0]))) return null;
+  return x[0].toUpperCase() + x.slice(1);
+}

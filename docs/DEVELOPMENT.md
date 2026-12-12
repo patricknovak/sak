@@ -1867,6 +1867,12 @@ interactive when someone talks to him.
   score; the check now refuses a nap, a coast or a phoned-in night for the GM with the night's best score, unless the
   stories say it was below their usual) and a jab at Craig for asking why his lineup wouldn't save, when a site bug was
   stopping it (a help question to Garry no longer reaches the_room_lately, and he never mocks anyone for a site problem).
+  The 11 December wrap had every number right but called Terry's 0.8 against a usual 15.9 "barely a third of his average":
+  the story now gives the smallest fraction that holds (under a tenth, a fifth, a quarter or a third, `fractionUnder`), and
+  the check refuses a fraction no story has, or "barely", "about" or "nearly" in front of one the story says is "under".
+  The first nudge on the new code (12 December) read "@Craig, Craig, plugging Seider in for Walker is like giving a life
+  preserver to a fish": the needle now drops a leading name, and is left out if it names a player from the moves
+  (`needleFor`, talk.ts).
 
 ### 9.40 Side bets show their math, 13 November 2026
 
