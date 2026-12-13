@@ -30,7 +30,7 @@ import { night, type Night, type TeamNight } from './tonight.ts';
 import { salvage } from './salvage.ts';
 import { movesCheck } from './moves.ts';
 import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, seasonOf, type Beat } from './beats.ts';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, type Intent } from './talk.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
 
@@ -1202,13 +1202,15 @@ async function nudge() {
   // 11 December: "Guentzel plays tonight, Suzuki projects lower, so bench Suzuki and slot Geekie at C" left Craig guessing)
   const fixes = issues.map((i) => ({ gm: i.gm, lines: n.teams.get(teams.find((t) => t.gm_name === i.gm)!.id)!.swaps.slice(0, 3).map(moveLine) }));
   const st = await state();
-  const raw = await grok(system(st), `Lineup check before tonight's ${n.games} games. For each GM below, write one needle: a single short sentence (at most 14 words, no numbers, no player names) that mocks them for leaving their lineup like this, built on what's wrong (a goalie who isn't starting, an empty spot, a player with no game). The exact moves are added after your line by the site; don't restate them. Each GM gets a different joke.
+  const raw = await grok(system(st), `Lineup check before tonight's ${n.games} games. For each GM below, write one needle: a single short sentence (at most 14 words, no numbers, no player names, not starting with their name) that mocks them for leaving their lineup like this (never the fix itself, which is the right move), built on what's wrong (a goalie who isn't starting, an empty spot, a player with no game). The exact moves are added after your line by the site; don't restate them. Each GM gets a different joke.
 ${JSON.stringify(issues.map((i) => ({ gm: i.gm, whats_wrong: i.swaps })))}
 Return JSON only: {"<GM first name>": "<needle>", ...}`, 400, 0.95, true, 'none');
   let needles: Record<string, string> = {};
   try { needles = JSON.parse(raw ?? '{}'); } catch { needles = {}; }
-  const ok = (x: unknown) => typeof x === 'string' && x.trim() && !/\d/.test(x) && x.split(/\s+/).length <= 18 && !CRUDE.test(x);
-  const body = fixes.map((f) => `@${f.gm}, ${ok(needles[f.gm]) ? `${String(needles[f.gm]).trim().replace(/\s*—\s*/g, ', ')} ` : ''}${f.lines.join(' ')}`).join('\n\n');
+  const body = fixes.map((f) => {
+    const jab = needleFor(needles[f.gm], f.gm, f.lines.join(' '), CRUDE);
+    return `@${f.gm}, ${jab ? `${jab} ` : ''}${f.lines.join(' ')}`;
+  }).join('\n\n');
   await post(body, { type: 'nudge', date: today });
   return { posted: 'lineup nudge', teams: issues.length, autopilot: covered };
 }

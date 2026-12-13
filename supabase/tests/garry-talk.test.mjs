@@ -1,8 +1,8 @@
 // Garry answering a GM (11 December 2026): Craig's goalie swap of 10 December replayed, and the 4 December wrap that
 // gave Terry's lead to Jason.
 import assert from 'node:assert/strict';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine } from '../functions/garry/talk.ts';
-import { beatsCheck } from '../functions/garry/beats.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine, needleFor } from '../functions/garry/talk.ts';
+import { beatsCheck, fractionUnder } from '../functions/garry/beats.ts';
 
 // what Craig asked, in order, and what Garry said back
 const asked = [
@@ -80,5 +80,23 @@ assert.equal(wrap('Terry naps through another night on top.'), null);
 // unless the stories say the best night was still a quiet one for them
 assert.equal(beatsCheck([...beats, { kind: 'gap', weight: 5, text: 'on a below-average night for Todd (20 against a usual 25)', gms: ['Todd'], players: [], nums: ['20', '25'] }], table.map((r) => ({ gm: r.gm, team: `${r.gm} FC` })), [], table)('Todd naps his way to 20 and still climbs past Patrick.'), null);
 assert.equal(wrap('Trystan posted the second-highest total of the night and remains last.'), null);
+
+// the 11 December wrap: 0.8 against a usual 15.9 is under a tenth, told as "barely a third"
+assert.equal(fractionUnder(0.8 / 15.9), 'a tenth');
+assert.equal(fractionUnder(4 / 15), 'a third');
+const low = [...beats, { kind: 'worst_night', weight: 4, text: "Terry had the quietest night: 0.8 points, the fewest in the league; under a tenth of Terry's usual night (15.9)", gms: ['Terry'], players: [], nums: ['0.8', '15.9'] }];
+const lowWrap = beatsCheck(low, table.map((r) => ({ gm: r.gm, team: `${r.gm} FC` })), [], table);
+assert.match(lowWrap('Terry bottoms the room at 0.8, barely a third of his average.') ?? '', /none of the stories/);
+assert.match(lowWrap('Terry bottoms the room at 0.8, barely a tenth of his average.') ?? '', /under a tenth/);
+assert.equal(lowWrap('Terry bottoms the room at 0.8, under a tenth of his usual night.'), null);
+assert.equal(lowWrap('Terry bottoms the room at 0.8, not even a tenth of his usual 15.9.'), null);
+
+// the 12 December nudge: "@Craig, Craig, plugging Seider in for Walker is like giving a life preserver to a fish"
+const seider = 'Start Moritz Seider (vs FLA), bench Sean Walker (no game tonight): +1.3.';
+assert.equal(needleFor('Craig, plugging Seider in for Walker is like giving a life preserver to a fish.', 'Craig', seider), null);
+assert.equal(needleFor('Craig, your blue line is a parking lot tonight.', 'Craig', seider), 'Your blue line is a parking lot tonight.');
+assert.equal(needleFor('Your blue line is a parking lot tonight.', 'Craig', seider), 'Your blue line is a parking lot tonight.');
+assert.equal(needleFor('Two of your guys have the night off.', 'Craig', seider), 'Two of your guys have the night off.');
+assert.equal(needleFor('Starting 2 ghosts again.', 'Craig', seider), null);
 
 console.log('garry talk tests passed');
