@@ -74,3 +74,21 @@ for (const name of pages) {
 }
 
 console.log('landing review tests passed');
+
+// Internal links go to the clean address (14 December 2026). Cloudflare's static assets 307 every /page.html to /page,
+// and /page is each page's canonical and its sitemap entry, so a ./page.html link cost every crawl and every click a
+// redirect hop. Links point at /page; the retired pages (whats-new, world-series-pools) stay unserved and unlinked.
+{
+  const { readdirSync } = await import('node:fs');
+  const served = readdirSync(landing).filter((f) => f.endsWith('.html') && !f.startsWith('og')
+    && !['whats-new.html', 'world-series-pools.html'].includes(f));
+  for (const name of served) {
+    const bad = read(name).match(/href="(?:\.\/)?[a-z0-9-]+\.html/g);
+    assert.equal(bad, null, `${name} links an internal page by .html (link /page instead): ${bad}`);
+  }
+  for (const src of ['scripts/landing/gen_sports.py', 'scripts/landing/sports_content.py',
+    'scripts/landing/events_content.py', 'scripts/landing/hosts_content.py', 'scripts/landing-changelog.mjs']) {
+    const text = readFileSync(join(root, src), 'utf8');
+    assert.doesNotMatch(text, /href="\.\/[a-z0-9-]+\.html|'\.\/[a-z0-9-]+\.html'/, `${src} writes a .html link`);
+  }
+}

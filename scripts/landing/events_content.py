@@ -96,8 +96,8 @@ NFL_PLAYOFFS = dict(
              attrs={'data-until': '2027-01-09T17:00:00Z'}),
     ],
     more='''
-      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="./super-bowl-squares.html">Super Bowl squares</a></p>
-      <p class="kl-more"><span>Planning the party? Eight calls on the big game, marked by itself.</span><a class="textlink" href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></p>''',
+      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="/super-bowl-squares">Super Bowl squares</a></p>
+      <p class="kl-more"><span>Planning the party? Eight calls on the big game, marked by itself.</span><a class="textlink" href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></p>''',
     steps_h2='Three steps to wild card weekend.',
     steps=[
         ('Start it, send one link', 'Pick the pool, name it and drop the link in the office chat. It unfurls as an invite, and people join with just a name, in the browser.'),
@@ -116,11 +116,11 @@ NFL_PLAYOFFS = dict(
         ('How is the bracket scored?', 'A point for each wild card winner, two in the divisional round, four for a conference champion and eight for the Super Bowl. Flat scoring, a point a game, is the other choice. Ties go to the closest call on the Super Bowl\'s total points.'),
         ('What if someone joins after wild card weekend?', "They can't fill in a bracket, but a pool can run more than one game: pick every game, the Eliminator and the prop sheets all take a late joiner from the next round."),
         (APP_Q, APP_A),
-        ('Can we run Super Bowl squares in the same pool?', 'Yes. Add the grid from the pool\'s Host page, under Add a game, once the field is set. It shares the pool\'s members and chat. <a href="./super-bowl-squares.html">How the squares work.</a>'),
+        ('Can we run Super Bowl squares in the same pool?', 'Yes. Add the grid from the pool\'s Host page, under Add a game, once the field is set. It shares the pool\'s members and chat. <a href="/super-bowl-squares">How the squares work.</a>'),
     ],
     close_h2='Get the crew in before wild card weekend.',
     close_p='A minute to set up, one link for the group chat, and friends join with just a name.',
-    close_link=('Every NFL pool', './football-pools.html'),
+    close_link=('Every NFL pool', '/football-pools'),
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
 )
 
@@ -188,8 +188,8 @@ SUPER_BOWL = dict(
              attrs={'data-until': WILD}),
     ],
     more='''
-      <p class="kl-more"><span>Want the whole postseason? The bracket, a pick on every game and the Eliminator are on the playoff page.</span><a class="textlink" href="./nfl-playoff-pools.html">NFL playoff pools</a></p>
-      <p class="kl-more"><span>Something for the people who don't hold a square: eight calls on the game, a point each.</span><a class="textlink" href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></p>''',
+      <p class="kl-more"><span>Want the whole postseason? The bracket, a pick on every game and the Eliminator are on the playoff page.</span><a class="textlink" href="/nfl-playoff-pools">NFL playoff pools</a></p>
+      <p class="kl-more"><span>Something for the people who don't hold a square: eight calls on the game, a point each.</span><a class="textlink" href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></p>''',
     steps_h2='Three steps to kickoff.',
     steps=[
         ('Start it, send one link', 'Pick 10 by 10 or 5 by 5, what a square costs in Supercoins and how many each person can hold. Drop the link in the chat; people join with just a name.'),
@@ -217,7 +217,7 @@ SUPER_BOWL = dict(
     ],
     close_h2='Fill the grid before kickoff.',
     close_p='A minute to set up, one link for the group chat, and friends join with just a name.',
-    close_link=('NFL playoff pools', './nfl-playoff-pools.html'),
+    close_link=('NFL playoff pools', '/nfl-playoff-pools'),
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
 )
 
@@ -285,7 +285,7 @@ CUP = dict(
         dict(attrs={'data-until': '2027-04-10T16:00:00Z'}, href=a('pack=nhl-2026-27&src=cup-playoffs'), icon='q', name='Who wins the Cup?', line="The Cup, the Presidents' Trophy and the scoring races, with the group's chance on every answer.", tag='Open now'),
     ],
     more='''
-      <p class="kl-more"><span>Keeper league? Keepers, the draft room with a clock and a league voice live on the fantasy side.</span><a class="textlink" href="./fantasy-hockey.html">Bring your keeper league</a></p>''',
+      <p class="kl-more"><span>Keeper league? Keepers, the draft room with a clock and a league voice live on the fantasy side.</span><a class="textlink" href="/fantasy-hockey">Bring your keeper league</a></p>''',
     steps_h2='Three steps to round 1.',
     steps=[
         ('Start it, send one link', 'Pick the pool, name it and drop the link in the group chat. Poolies join with just a name, in the browser, and any number can play.'),
@@ -312,7 +312,7 @@ CUP = dict(
     ],
     close_h2='Get the crew in before round 1.',
     close_p='A minute to set up, one link for the group chat, and poolies join with just a name.',
-    close_link=('Every hockey pool', './hockey-pools.html'),
+    close_link=('Every hockey pool', '/hockey-pools'),
     league_note='Not affiliated with the NHL or any club. Stanley Cup is a trademark of the NHL.',
 )
 
@@ -379,10 +379,10 @@ MARCH_MADNESS = dict(
     cal_label='Open tonight',
     cal=[
         dict(attrs={'data-until': MM_FIELD}, href=a('comp=nba-2026-27&kind=pickem&src=march-madness'), icon='check', name="NBA pick'em, until Selection Sunday", line='Get the crew in now on every NBA game of the week, and the bracket joins the same pool in a tap on 14 March.', tag='NBA'),
-        dict(attrs={'data-until': '2027-02-14T23:30:00Z'}, href='./nfl-playoff-pools.html', icon='bracket', name='The NFL playoffs first', line='The playoff bracket, a pick on every game and Super Bowl squares, in the same pool that runs March Madness.', tag='January', go='See'),
+        dict(attrs={'data-until': '2027-02-14T23:30:00Z'}, href='/nfl-playoff-pools', icon='bracket', name='The NFL playoffs first', line='The playoff bracket, a pick on every game and Super Bowl squares, in the same pool that runs March Madness.', tag='January', go='See'),
     ],
     more="""
-      <p class="kl-more"><span>Running the office pool all winter? The hosts' page has the NFL playoffs to the Stanley Cup in one pool.</span><a class="textlink" href="./host.html">Run your group's pool</a></p>""",
+      <p class="kl-more"><span>Running the office pool all winter? The hosts' page has the NFL playoffs to the Stanley Cup in one pool.</span><a class="textlink" href="/host">Run your group's pool</a></p>""",
     steps_h2='Three steps to the first tip.',
     steps=[
         ('Start it, send one link', 'Pick the pool, name it and drop the link in the group chat or the office channel. People join with just a name, in the browser, and any number can play.'),
@@ -409,7 +409,7 @@ MARCH_MADNESS = dict(
     ],
     close_h2='Get the office in before Selection Sunday.',
     close_p='A minute to set up, one link for the group chat, and people join with just a name.',
-    close_link=('Every basketball pool', './basketball-pools.html'),
+    close_link=('Every basketball pool', '/basketball-pools'),
     league_note='Not affiliated with the NCAA or any school. March Madness is a trademark of the NCAA.',
 )
 
@@ -478,7 +478,7 @@ SUPER_BOWL_PROPS = dict(
         dict(attrs={'data-until': FIELD}, href=a('comp=nfl&kind=props&src=super-bowl-props'), icon='sheet', name="A sheet on this week's NFL", line='Try the sheet on any game in the next seven days with the same crew, and add the Super Bowl\'s to the same pool the week of the game.', tag='This week'),
     ],
     more="""
-      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="./super-bowl-squares.html">Super Bowl squares</a></p>""",
+      <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="/super-bowl-squares">Super Bowl squares</a></p>""",
     steps_h2='Three steps to kickoff.',
     steps=[
         ('Start it, send one link', 'Start a pool and add the Super Bowl sheet from the week of the game. Drop the link in the group chat or on the party\'s TV; people join with just a name, in the browser.'),
@@ -505,7 +505,7 @@ SUPER_BOWL_PROPS = dict(
     ],
     close_h2='Get the sheets in before kickoff.',
     close_p='A minute to set up, one link for the party, and everyone joins with just a name.',
-    close_link=('NFL playoff pools', './nfl-playoff-pools.html'),
+    close_link=('NFL playoff pools', '/nfl-playoff-pools'),
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
 )
 
