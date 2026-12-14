@@ -53,8 +53,8 @@ FOOTBALL = dict(
         dict(href=a('comp=nfl&kind=streak&src=football'), icon='flame', name='Daily streak', line='One pick a game day. The longest run of right picks wins.', tag='NFL'),
         dict(href=a('pack=nfl-2026&src=football'), icon='q', name="The season's questions", line="The Super Bowl, each conference and MVP, with the group's chance on every answer. Opens beside pick'em; untick it for questions alone.", tag='NFL'),
         # the playoffs and the Super Bowl grid have pages of their own (events_content.py, 24 November 2026)
-        dict(href='./nfl-playoff-pools.html', icon='bracket', name='Playoff pools', line='The bracket, a pick on every playoff game, the Eliminator and prop sheets. Start now; the bracket opens 10 January.', tag='January', go='See'),
-        dict(href='./super-bowl-squares.html', icon='grid', name='Super Bowl squares', line='The grid on Super Bowl LXI, 14 February, paid every quarter in Supercoins.', tag='14 Feb', go='See'),
+        dict(href='/nfl-playoff-pools', icon='bracket', name='Playoff pools', line='The bracket, a pick on every playoff game, the Eliminator and prop sheets. Start now; the bracket opens 10 January.', tag='January', go='See'),
+        dict(href='/super-bowl-squares', icon='grid', name='Super Bowl squares', line='The grid on Super Bowl LXI, 14 February, paid every quarter in Supercoins.', tag='14 Feb', go='See'),
     ],
     steps_h2='Three steps to Sunday.',
     steps=[
@@ -131,11 +131,11 @@ HOCKEY = dict(
         dict(attrs={'data-until': '2027-02-08T05:00:00Z'}, href=a('comp=nhl-2026&kind=players&src=hockey'), icon='box', name='The second-half box pool',
              line='A fresh box pool any night: start one in January for the second half, its boxes dealt the day it starts.', tag='NHL'),
         # the Stanley Cup playoffs have a page of their own (events_content.py, 24 November 2026)
-        dict(attrs={'data-until': '2027-06-25T04:00:00Z'}, href='./stanley-cup-playoff-pools.html', icon='bracket', name='Playoff pools',
+        dict(attrs={'data-until': '2027-06-25T04:00:00Z'}, href='/stanley-cup-playoff-pools', icon='bracket', name='Playoff pools',
              line='The playoff box pool before round 1, the bracket, pick the series, prop sheets and squares by period.', tag='April', go='See'),
     ],
     more='''
-      <p class="kl-more"><span>Keeper league? Keepers, the draft room with a clock and a league voice live on the fantasy side.</span><a class="textlink" href="./fantasy-hockey.html">Bring your keeper league</a></p>''',
+      <p class="kl-more"><span>Keeper league? Keepers, the draft room with a clock and a league voice live on the fantasy side.</span><a class="textlink" href="/fantasy-hockey">Bring your keeper league</a></p>''',
     steps_h2='Three steps to puck drop.',
     steps=[
         ('Start it, send one link', 'Pick Classic, ten boxes of six, or Quick, five of five, and drop the link in the group chat. Poolies join with just a name.'),
@@ -157,11 +157,11 @@ HOCKEY = dict(
         ('When is the deadline?', "The first puck drop of the pool's first night. Every entry locks then, and the table counts live for a week, four weeks or the rest of the season."),
         ('Can two poolies take the same player?', 'Yes. Boxes are not a draft, so the same player can be on every entry, and any number of poolies can play.'),
         ('Is there a playoff pool?', 'In April: the playoff box pool before round 1, dealt on expected playoff games, plus the bracket, pick the series, prop sheets, squares by period and the sweepstake.'),
-        ('We run a keeper league. Is that here too?', 'Yes, on the fantasy side: keepers, the draft room with a clock, live points at every puck drop and a league voice. <a href="./fantasy-hockey.html">Bring your league.</a>'),
+        ('We run a keeper league. Is that here too?', 'Yes, on the fantasy side: keepers, the draft room with a clock, live points at every puck drop and a league voice. <a href="/fantasy-hockey">Bring your league.</a>'),
     ],
     close_h2='Your pool, live tonight.',
     close_p='A minute to set up, one link for the group chat, and poolies join with just a name.',
-    close_link=('Bring your keeper league', './fantasy-hockey.html'),
+    close_link=('Bring your keeper league', '/fantasy-hockey'),
     league_note='Not affiliated with the NHL or any club.',
 )
 
@@ -208,7 +208,7 @@ BASKETBALL = dict(
     ],
     cal_label='On the calendar',
     cal=[
-        dict(attrs={'data-until': '2027-04-06T04:00:00Z'}, href='./march-madness-pools.html', icon='bracket', name='March Madness', line='The bracket, a pick on every tournament game and the sweepstake. The bracket opens on Selection Sunday, 14 March.', tag='March', go='See'),
+        dict(attrs={'data-until': '2027-04-06T04:00:00Z'}, href='/march-madness-pools', icon='bracket', name='March Madness', line='The bracket, a pick on every tournament game and the sweepstake. The bracket opens on Selection Sunday, 14 March.', tag='March', go='See'),
         dict(attrs={'data-until': '2027-04-15T04:00:00Z'}, icon='bracket', name='Playoff pools', line='The bracket, pick the series, prop sheets, squares by quarter and the sweepstake.',
              when=[('Opens mid-April', {})]),
         dict(attrs={'data-from': '2027-04-15T04:00:00Z', 'data-until': '2027-06-01T04:00:00Z'}, href=a('src=basketball'), icon='bracket', name='Playoff pools',

@@ -22,7 +22,7 @@ HEADER = '''  <header class="site-head">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#111b30"/><circle cx="32" cy="32" r="17" fill="none" stroke="#f7c548" stroke-width="4"/><circle cx="32" cy="32" r="4.5" fill="#f7c548"/><g stroke="#f7c548" stroke-width="2.6" stroke-linecap="round"><line x1="25" y1="8" x2="25" y2="12.5"/><line x1="39" y1="8" x2="39" y2="12.5"/><line x1="25" y1="51.5" x2="25" y2="56"/><line x1="39" y1="51.5" x2="39" y2="56"/></g></svg>
       <span><b>SUPER</b> POOLS</span>
     </a>
-    <nav class="navlinks" aria-label="Doors"><a href="./fantasy-hockey.html">Fantasy league</a><a href="./#kinds">Sports pools</a><a href="./together.html">Show pools</a><a href="./fans.html">Fan zones</a><a href="./pricing.html">Pricing</a></nav>
+    <nav class="navlinks" aria-label="Doors"><a href="/fantasy-hockey">Fantasy league</a><a href="./#kinds">Sports pools</a><a href="/together">Show pools</a><a href="/fans">Fan zones</a><a href="/pricing">Pricing</a></nav>
     <div class="head-right">
       <a class="signin" href="https://app.superpoolsai.com/">Sign in</a>
       <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open the menu">
@@ -31,11 +31,11 @@ HEADER = '''  <header class="site-head">
       </button>
     </div>
     <nav class="menu" id="menu" aria-label="Menu">
-      <a href="./fantasy-hockey.html"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-trophy"/></svg></span><span><b>Fantasy league</b><small>Keepers, the draft room, a league voice</small></span></a>
+      <a href="/fantasy-hockey"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-trophy"/></svg></span><span><b>Fantasy league</b><small>Keepers, the draft room, a league voice</small></span></a>
       <a href="./#kinds"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-target"/></svg></span><span><b>Sports pools</b><small>The NFL, NHL, NBA and soccer</small></span></a>
-      <a href="./together.html"><span class="mi r"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-tv"/></svg></span><span><b>Show pools</b><small>Call what happens next, with your group</small></span></a>
-      <a href="./fans.html"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-chart"/></svg></span><span><b>Fan zones</b><small>Every club, read like a front office</small></span></a>
-      <a href="./pricing.html"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-coin"/></svg></span><span><b>Pricing</b><small>Per pool, never per person</small></span></a>
+      <a href="/together"><span class="mi r"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-tv"/></svg></span><span><b>Show pools</b><small>Call what happens next, with your group</small></span></a>
+      <a href="/fans"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-chart"/></svg></span><span><b>Fan zones</b><small>Every club, read like a front office</small></span></a>
+      <a href="/pricing"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-coin"/></svg></span><span><b>Pricing</b><small>Per pool, never per person</small></span></a>
       <a href="https://app.superpoolsai.com/"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-users"/></svg></span><span><b>Sign in</b><small>Back to your pools</small></span></a>
     </nav>
   </header>
@@ -44,9 +44,9 @@ HEADER = '''  <header class="site-head">
 def footer(league_note):
     return f'''  <footer class="site-foot">
     <div class="cols">
-      <div><h2>Play</h2><ul><li><a href="./fantasy-hockey.html">Fantasy league</a></li><li><a href="./hockey-pools.html">Hockey pools</a></li><li><a href="./football-pools.html">NFL pools</a></li><li><a href="./basketball-pools.html">NBA pools</a></li><li><a href="./soccer-pools.html">Soccer pools</a></li><li><a href="./together.html">Show pools</a></li></ul></div>
-      <div><h2>Coming up</h2><ul><li><a href="./nfl-playoff-pools.html">NFL playoff pools</a></li><li><a href="./super-bowl-squares.html">Super Bowl squares</a></li><li><a href="./super-bowl-prop-sheet.html">Super Bowl prop sheet</a></li><li><a href="./march-madness-pools.html">March Madness pools</a></li><li><a href="./stanley-cup-playoff-pools.html">Stanley Cup playoff pools</a></li></ul></div>
-      <div><h2>Look around</h2><ul><li><a href="./fans.html">Fan zones</a></li><li><a href="./example-pool.html">An example pool</a></li><li><a href="./host.html">Run your group's pool</a></li><li><a href="./pricing.html">Pricing</a></li><li><a href="./changelog.html">Changelog</a></li></ul></div>
+      <div><h2>Play</h2><ul><li><a href="/fantasy-hockey">Fantasy league</a></li><li><a href="/hockey-pools">Hockey pools</a></li><li><a href="/football-pools">NFL pools</a></li><li><a href="/basketball-pools">NBA pools</a></li><li><a href="/soccer-pools">Soccer pools</a></li><li><a href="/together">Show pools</a></li></ul></div>
+      <div><h2>Coming up</h2><ul><li><a href="/nfl-playoff-pools">NFL playoff pools</a></li><li><a href="/super-bowl-squares">Super Bowl squares</a></li><li><a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></li><li><a href="/march-madness-pools">March Madness pools</a></li><li><a href="/stanley-cup-playoff-pools">Stanley Cup playoff pools</a></li></ul></div>
+      <div><h2>Look around</h2><ul><li><a href="/fans">Fan zones</a></li><li><a href="/example-pool">An example pool</a></li><li><a href="/host">Run your group's pool</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/changelog">Changelog</a></li></ul></div>
       <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
       <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
     </div>

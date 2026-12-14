@@ -86,7 +86,7 @@ HOSTS = dict(
         dict(href=a('type=questions&' + H), icon='q', name='Your own questions', line='Write the calls your group already argues about: the awards, the office, the family. Everyone answers; you settle them.', tag='Any time'),
     ],
     more='''
-      <p class="kl-more"><span>Running a fantasy league instead? Keepers, the draft room and a league voice live on the fantasy side.</span><a class="textlink" href="./fantasy-hockey.html">Bring your league</a></p>''',
+      <p class="kl-more"><span>Running a fantasy league instead? Keepers, the draft room and a league voice live on the fantasy side.</span><a class="textlink" href="/fantasy-hockey">Bring your league</a></p>''',
     steps_h2='What hosting takes.',
     steps=[
         ('A minute to start it', 'Pick what you are playing, name the pool and you are its host. Nothing to install, nothing to pay.'),
@@ -110,7 +110,7 @@ HOSTS = dict(
         ('How many people can join?', 'Any number. Send the link to the whole office or just the family chat; a pool of six and a pool of sixty run the same way.'),
         ('What if someone joins late?', 'They can\'t fill in a bracket that has locked, but pick\'em takes them from the next week, and every event you add later starts fresh for everyone.'),
         ('What if I step away?', 'The pool keeps going. Picks lock and results settle without you, and if you ever delete your account the pool passes to the member who joined first, so the group keeps its table.'),
-        ('What happens when billing starts?', 'Nothing is charged today. When it starts, the plan is that a pool begun in the 2026-27 season keeps every feature free until its season ends, then pays a founding rate. <a href="./pricing.html">The planned prices.</a>'),
+        ('What happens when billing starts?', 'Nothing is charged today. When it starts, the plan is that a pool begun in the 2026-27 season keeps every feature free until its season ends, then pays a founding rate. <a href="/pricing">The planned prices.</a>'),
     ],
     close_h2='Get your crew in before the playoffs.',
     close_p='Hosting ten or more people, or a pool you have run on a spreadsheet for years? Write to us and we will help you set it up.',
