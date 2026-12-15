@@ -1,4 +1,4 @@
--- Lifecycle email (migration 392): who is due which step, the switch, the quiet rule, the holdout, unsubscribing.
+-- Lifecycle email (migration 393): who is due which step, the switch, the quiet rule, the holdout, unsubscribing.
 \set QUIET on
 \set ON_ERROR_STOP on
 
@@ -47,7 +47,8 @@ select pg_temp.mine(lifecycle_plan()) as p1 \gset
 select pg_temp.expect('dry: the host is due the invite reminder and the member their first call, as dry rows',
   jsonb_array_length(:'p1'::jsonb) = 2
   and exists (select 1 from jsonb_array_elements(:'p1'::jsonb) e where e->>'email' = 'life-01@example.com'
-                and e->>'step' = 'invite_reminder' and e->>'status' = 'dry' and (e->>'members')::int = 2 and e->>'pool' = 'Lifecycle Pool')
+                and e->>'step' = 'invite_reminder' and e->>'status' = 'dry' and (e->>'members')::int = 2 and e->>'pool' = 'Lifecycle Pool'
+                and e->>'invite' = :'lcode')
   and exists (select 1 from jsonb_array_elements(:'p1'::jsonb) e where e->>'email' = 'life-02@example.com'
                 and e->>'step' = 'first_call' and length(e->>'unsub') = 32)
   and (select count(*) from private.lifecycle_sends where user_id in (pg_temp.uid('01'), pg_temp.uid('02')) and status = 'dry') = 2);
@@ -93,8 +94,9 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false), set_config('app.league_id', '', false);
 update league_members set joined_at = now() - interval '30 hours' where league_id = :lp3;
 update private.lifecycle_settings set value = '100' where key = 'holdout_pct';
+select pg_temp.mine(lifecycle_plan()) as p3 \gset
 select pg_temp.expect('held out: a holdout row, nothing returned to send',
-  pg_temp.mine(lifecycle_plan()) = '[]'::jsonb
+  :'p3'::jsonb = '[]'::jsonb
   and exists (select 1 from private.lifecycle_sends where user_id = pg_temp.uid('04') and status = 'holdout' and step = 'invite_reminder'));
 update private.lifecycle_settings set value = '10' where key = 'holdout_pct';
 
@@ -114,8 +116,44 @@ update private.lifecycle_settings set value = '0' where key = 'holdout_pct';
 select pg_temp.expect('an unsubscribed address is never planned again',
   not exists (select 1 from jsonb_array_elements(pg_temp.mine(lifecycle_plan())) e where e->>'email' = 'life-04@example.com'));
 
+-- picks about to lock: a pick'em round kicks off tomorrow; the member with nothing in is due, the one who picked isn't
+insert into competitions (id, sport, name, short, season, provider, ext_id, ext_season, active)
+values ('lc-cup', 'soccer', 'Reminder Cup', 'RC', '2026', 'espn', 'lccup', '2026', true) on conflict (id) do nothing;
+select soccer_ingest('lc-cup', jsonb_build_object(
+  'clubs', jsonb_build_array(jsonb_build_object('ext_id', 'rc1', 'name', 'Alder', 'short', 'ALD'), jsonb_build_object('ext_id', 'rc2', 'name', 'Birch', 'short', 'BIR')),
+  'fixtures', jsonb_build_array(jsonb_build_object('ext_id', 'rc-1', 'gameweek', 1, 'kickoff', now() + interval '1 day', 'status', 'NS', 'home', 'rc1', 'away', 'rc2'))));
+select id as rc1 from fixtures where ext_id = 'rc-1' \gset
+select pg_temp.as_('01', :lp);
+set role authenticated;
+select pool_game_start('pickem', 'lc-cup') as rcg \gset
+select pool_pickem_save(:rcg, 1, jsonb_build_array(jsonb_build_object('fixture', :rc1, 'pick', 'H')));
+reset role;
+select set_config('request.jwt.claim.sub', '', false), set_config('app.league_id', '', false);
+delete from private.lifecycle_sends where user_id in (pg_temp.uid('01'), pg_temp.uid('02'), pg_temp.uid('07'));
+update private.lifecycle_settings set value = 'dry' where key = 'mode';
+select pg_temp.mine(lifecycle_plan()) as p4 \gset
+select pg_temp.expect('picks lock tomorrow: the members with nothing in are due, once, with the game and the time',
+  (select count(*) from jsonb_array_elements(:'p4'::jsonb) e where e->>'step' = 'picks_lock') = 2
+  and exists (select 1 from jsonb_array_elements(:'p4'::jsonb) e where e->>'step' = 'picks_lock' and e->>'email' = 'life-02@example.com'
+                and e->>'locks_at' is not null and e->>'game' is not null and e->>'pool' = 'Lifecycle Pool'));
+select pg_temp.expect('the host already picked, so no reminder for them',
+  not exists (select 1 from jsonb_array_elements(:'p4'::jsonb) e where e->>'step' = 'picks_lock' and e->>'email' = 'life-01@example.com'));
+select pg_temp.expect('the deadline went first: no other step to the same person that day',
+  (select count(*) from jsonb_array_elements(:'p4'::jsonb) e where e->>'email' = 'life-02@example.com') = 1);
+select pg_temp.expect('and the same lock is never planned twice', pg_temp.mine(lifecycle_plan()) = '[]'::jsonb);
+update pool_games set status = 'done' where id = :rcg;
+
+-- the preview is one of every step, to one inbox, with nobody real in it and nothing written
+select pg_temp.expect('the preview has all four steps and writes nothing',
+  jsonb_array_length(lifecycle_sample('Someone@Example.com')) = 4
+  and (lifecycle_sample('Someone@Example.com')->0->>'email') = 'someone@example.com'
+  and not exists (select 1 from private.lifecycle_sends where league_id = 0));
+
 -- the readout counts; the public key can't plan, mark, read it or flip the switch
+insert into private.lifecycle_sends (user_id, league_id, sequence, step, status, sent_at)
+  values (pg_temp.uid('07'), :lp, 'first_call', 'first_call', 'sent', now());
 select set_config('request.jwt.claim.role', 'service_role', false);
+select pg_temp.expect('the status names the switch', lifecycle_status()->>'mode' = 'dry' and (lifecycle_status()->>'suppressed')::int >= 1);
 select pg_temp.expect('the readout counts the sent first call and its goal not yet reached',
   exists (select 1 from jsonb_array_elements(lifecycle_readout(28)) r where r->>'step' = 'first_call' and r->>'status' = 'sent' and (r->>'goal')::int = 0));
 select set_config('request.jwt.claim.role', '', false);

@@ -148,7 +148,11 @@ begin
   return query
     select 2, p.user_id, p.email, l.id, m.team_id, 'host_activation'::text,
            case when m.joined_at <= now() - interval '96 hours' then 'invite_last_call' else 'invite_reminder' end, ''::text,
-           jsonb_build_object('pool', l.name, 'slug', l.slug, 'name', t.gm_name, 'members', _lc_members(l.id))
+           -- the pool's open invite link, if it has one (the email never makes one: pool_share_link does, in the app)
+           jsonb_build_object('pool', l.name, 'slug', l.slug, 'name', t.gm_name, 'members', _lc_members(l.id),
+             'invite', (select i.code from league_invites i where i.league_id = l.id and i.team_id is null and i.invitee is null
+                          and i.role = 'gm' and not i.revoked and i.expires_at > now() + interval '1 day' and i.uses < i.max_uses
+                        order by i.expires_at desc limit 1))
     from league_members m join leagues l on l.id = m.league_id join _lc_reachable() p on p.user_id = m.user_id
     left join teams t on t.id = m.team_id
     where m.role = 'commish' and l.kind = 'predict' and l.status = 'active'
@@ -195,8 +199,8 @@ begin
       on conflict do nothing returning id into new_id;
     continue when new_id is null;
     n := n + 1;
-    out := out || jsonb_build_object('id', new_id, 'status', case when mode = 'on' then 'queued' else 'dry' end,
-      'email', c.email, 'unsub', _lc_sig(c.email), 'sequence', c.sequence, 'step', c.step, 'league', c.league_id) || c.ctx;
+    out := out || jsonb_build_array(jsonb_build_object('id', new_id, 'status', case when mode = 'on' then 'queued' else 'dry' end,
+      'email', c.email, 'unsub', _lc_sig(c.email), 'sequence', c.sequence, 'step', c.step, 'league', c.league_id) || c.ctx);
     new_id := null;
   end loop;
   return out;
@@ -209,6 +213,30 @@ language sql security definer set search_path = public, private as $$
     sent_at = case when p_status = 'sent' then now() else sent_at end
   where id = p_id and status = 'queued' and p_status in ('sent', 'failed')
 $$;
+
+-- The preview: one of every step with made-up names, for the edge function's ?preview=1 (Patrick reads the real
+-- emails in his own inbox before approving them). Nothing is written and nobody real is in it.
+create or replace function public.lifecycle_sample(p_email text) returns jsonb
+language sql stable security definer set search_path = public, private as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', 0, 'status', 'preview', 'email', lower(btrim(p_email)), 'unsub', _lc_sig(p_email),
+      'sequence', x.sequence, 'step', x.step, 'league', 0, 'pool', 'Friday Night Pool', 'slug', 'friday-night-pool',
+      'name', 'Alex', 'members', x.members, 'invite', 'sample-invite', 'game', 'Weekly pick''em', 'round', 'Week 16',
+      'locks_at', (now() + interval '22 hours')::text)), '[]')
+  from (values ('picks_lock', 'picks_lock', 6), ('host_activation', 'invite_reminder', 1),
+               ('host_activation', 'invite_last_call', 2), ('first_call', 'first_call', 6)) x (sequence, step, members)
+$$;
+
+-- The hourly job (the _cron migration beside this one): with the switch off it does nothing at all, so no request
+-- leaves the database until Patrick turns the switch; otherwise it calls the lifecycle edge function.
+create or replace function public._lifecycle_tick() returns void
+language plpgsql security definer set search_path = public, private as $$
+begin
+  if coalesce(_lc_setting('mode'), 'off') not in ('dry', 'on') then return; end if;
+  perform net.http_post(url := 'https://quakdkzdafzlhgjvmypg.supabase.co/functions/v1/lifecycle',
+    headers := public._edge_headers(true), body := '{}'::jsonb, timeout_milliseconds := 60000);
+end $$;
+revoke execute on function public._lifecycle_tick(), public.lifecycle_sample(text) from public, anon, authenticated;
+grant execute on function public.lifecycle_sample(text) to service_role;
 
 -- The unsubscribe link (the app's Worker, /u, calls this with the public key): signed per address, one click,
 -- no sign-in. Stops every lifecycle email to the address at once; sign-in codes and resets are untouched.
@@ -234,6 +262,16 @@ begin
   end if;
   return (select jsonb_object_agg(key, value) from private.lifecycle_settings);
 end $$;
+
+-- where the switch stands, for the platform admins (and the edge function)
+create or replace function public.lifecycle_status() returns jsonb
+language sql stable security definer set search_path = public, private as $$
+  select case when is_platform_admin() or auth.role() = 'service_role' then
+    (select jsonb_object_agg(key, value) from private.lifecycle_settings)
+    || jsonb_build_object('suppressed', (select count(*) from private.lifecycle_suppressed)) end
+$$;
+revoke execute on function public.lifecycle_status() from public, anon;
+grant execute on function public.lifecycle_status() to authenticated, service_role;
 
 -- The readout (docs/lifecycle-email.md section 6), for the platform admins and the Monday campaign review: per step,
 -- how many were sent, dry, held out or failed in the window, and how many of each reached the step's goal (the host's
