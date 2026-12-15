@@ -2,7 +2,10 @@
 // to the group chat (my call, the call that came in, the standings), drawn on the phone in the pool's own colours, so
 // it costs nothing to make and nothing leaves the device until the member shares it. 1080 x 1350, the shape every chat
 // and story shows whole.
+import qrcode from 'qrcode-generator';
 import type { ShareJob } from './share';
+import { rpc } from './supabase';
+import { inviteLinkWithSrc } from './inviteShare';
 
 export interface CardBrand { wordmark: { a: string; b: string }; color: string; coin: { name: string; emoji: string }; pool: string }
 export type ShareCard =
@@ -32,7 +35,25 @@ export function fit(ctx: CanvasRenderingContext2D, text: string, max: number, li
 }
 const n = (x: number) => Math.round(x).toLocaleString();
 
-export async function drawCard(c: ShareCard): Promise<Blob> {
+// the pool's join link on the card (15 December 2026): a card posted in a group chat or a story is the pool's best
+// advert, and until now it led nowhere. In a prediction pool every card carries the pool's open link (pool_share_link,
+// migration 311): printed under the pool's name, as a QR code a friend can scan off a screenshot, and as the link the
+// share sheet sends with the picture. The link's src names the card, so a join it brings is counted against it.
+type Joinable = ShareCard & { join?: string };
+const qrOn = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) => {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), pad = 10, cell = (size - pad * 2) / n;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(x, y, size, size, 16); ctx.fill();
+  ctx.fillStyle = '#070c18';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) ctx.fillRect(x + pad + k * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+};
+export const cardSrc = (c: ShareCard) => `card_${('eyebrow' in c && c.eyebrow ? c.eyebrow : c.kind).toLowerCase().replace(/^my\s+/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24)}`;
+async function joinLinkFor(c: ShareCard): Promise<string | null> {
+  try { const code = await rpc<string>('pool_share_link'); return code ? inviteLinkWithSrc(code, { src: cardSrc(c) }) : null; }
+  catch { return null; }   // a fantasy league, a spectator's seat: no open link, and the card is drawn as before
+}
+
+export async function drawCard(c: Joinable): Promise<Blob> {
   // a canvas only draws with a font that has loaded, and the page may not have used these weights yet
   await Promise.all([`italic 800 76px ${DISPLAY}`, `800 40px ${DISPLAY}`, `900 96px ${DISPLAY}`, `800 34px ${SANS}`, `700 34px ${SANS}`, `600 34px ${SANS}`]
     .map((f) => document.fonts?.load(f).catch(() => null)));
@@ -116,16 +137,28 @@ export async function drawCard(c: ShareCard): Promise<Blob> {
 
   // the footer: the pool and where it lives
   ctx.fillStyle = '#ffffff14'; ctx.fillRect(80, H - 170, W - 160, 2);
-  ctx.font = `700 34px ${SANS}`; ctx.fillStyle = '#ffffffdd'; ctx.fillText(fit(ctx, c.brand.pool, 620, 1, 34, 26, (px) => `700 ${px}px ${SANS}`).lines[0], 80, H - 100);
-  ctx.font = `800 34px ${DISPLAY}`; ctx.fillStyle = '#f7c548'; ctx.textAlign = 'right'; ctx.fillText('SUPER POOLS', W - 80, H - 100); ctx.textAlign = 'left';
-  ctx.font = `500 26px ${SANS}`; ctx.fillStyle = '#ffffff66'; ctx.fillText('Coins only, never money · superpoolsai.com', 80, H - 60);
+  if (c.join) {
+    // the way in: the code to scan on the right, the pool, the ask and the link itself on the left
+    const qs = 140;
+    qrOn(ctx, c.join, W - 80 - qs, H - 160, qs);
+    const left = W - 160 - qs - 30;
+    ctx.font = `700 34px ${SANS}`; ctx.fillStyle = '#ffffffdd'; ctx.fillText(fit(ctx, c.brand.pool, left, 1, 34, 24, (px) => `700 ${px}px ${SANS}`).lines[0], 80, H - 112);
+    ctx.font = `800 32px ${DISPLAY}`; ctx.fillStyle = col; ctx.fillText('SCAN TO JOIN · FREE, NEVER MONEY', 80, H - 68);
+    ctx.font = `500 24px ${SANS}`; ctx.fillStyle = '#ffffff88'; ctx.fillText(fit(ctx, c.join.replace(/^https?:\/\//, '').replace(/\?.*$/, ''), left, 1, 24, 18, (px) => `500 ${px}px ${SANS}`).lines[0], 80, H - 30);
+  } else {
+    ctx.font = `700 34px ${SANS}`; ctx.fillStyle = '#ffffffdd'; ctx.fillText(fit(ctx, c.brand.pool, 620, 1, 34, 26, (px) => `700 ${px}px ${SANS}`).lines[0], 80, H - 100);
+    ctx.font = `800 34px ${DISPLAY}`; ctx.fillStyle = '#f7c548'; ctx.textAlign = 'right'; ctx.fillText('SUPER POOLS', W - 80, H - 100); ctx.textAlign = 'left';
+    ctx.font = `500 26px ${SANS}`; ctx.fillStyle = '#ffffff66'; ctx.fillText('Coins only, never money · superpoolsai.com', 80, H - 60);
+  }
 
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Couldn’t draw the card'))), 'image/png'));
 }
 
 // the card as a share: the picture, the words and the link, for the share sheet (src/components/ShareSheet.tsx) to send
 // wherever the member likes
-export async function shareCard(card: ShareCard, text: string, url?: string): Promise<ShareJob> {
-  const blob = await drawCard(card);
-  return { blob, text, url, title: card.brand.pool, file: 'super-pools.png' };
+export async function shareCard(card: ShareCard, text: string, url?: string, opts?: { ask?: string }): Promise<ShareJob> {
+  const join = url ? null : await joinLinkFor(card);
+  const blob = await drawCard(join ? { ...card, join } : card);
+  // with the pool's link, the words end on the way in ("Join the pool, free:" unless the card has its own ask)
+  return { blob, text: join ? `${text} ${opts?.ask ?? `Join ${card.brand.pool}, free:`}` : text, url: url ?? join ?? undefined, title: card.brand.pool, file: 'super-pools.png' };
 }

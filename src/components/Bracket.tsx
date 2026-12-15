@@ -135,6 +135,22 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
       ch ? `My bracket has ${ch.name} all the way.` : 'My bracket.');
   };
 
+  // before the lock, the challenge (15 December 2026): the champion and the last two rounds only, never the whole
+  // bracket (the room's picks stay hidden until the lock, and so do most of mine), with the pool's link to join and fill
+  // one in. The share card carries the link and a QR code (src/lib/shareCard.ts).
+  const shareChallenge = () => {
+    const top = Math.max(...data.series.map((s) => s.round));
+    const rows = [...data.series].filter((s) => s.round >= top - 1).sort((a, b) => b.round - a.round || a.pos - b.pos).map((s) => {
+      const c = clubs.get(saved[String(s.id)]);
+      return { q: s.next == null ? 'Champion' : (s.short ?? s.label), answer: c?.short ?? c?.name ?? '–', right: null };
+    });
+    const ch = final ? clubs.get(saved[String(final.id)] ?? -1) : undefined;
+    return shareCard({ kind: 'sheet', eyebrow: 'Beat my bracket', brand: cardBrand, who: '', title: ch ? `${ch.name} to win it all` : 'My bracket is in',
+      score: data.locks_at ? `Locks ${new Date(data.locks_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'Before the lock', rows },
+      ch ? `My bracket has ${ch.name} winning it all. Think you can beat it? Fill yours in before it locks.` : 'My bracket is in. Think you can beat it? Fill yours in before it locks.',
+      undefined, { ask: 'Join free:' });
+  };
+
   return (
     <div className="space-y-4">
       {/* the champion and how far along the bracket is */}
@@ -239,6 +255,15 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
         </div>
       )}
 
+      {open && !actAs && data.mine && !dirty && (
+        <div className="card flex flex-wrap items-center gap-3 p-4">
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-white">Your bracket is in. Who can beat it?</div>
+            <div className="text-xs text-mute">Send your champion to the group chat with the pool&rsquo;s link. The rest of your picks stay hidden until the lock.</div>
+          </div>
+          <ShareButton className="btn-gold w-full" label="Challenge friends" heading="Beat my bracket" make={shareChallenge} />
+        </div>
+      )}
       {data.locked && !actAs && data.mine && <ShareButton className="btn-ghost w-full" label="Share my bracket" make={shareMine} />}
 
       {data.champions && data.champions.length > 0 && (
