@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Premier League Score Predictor With Friends | Super Pools</title>
+  <meta name="description" content="Run a Premier League score predictor league with friends: call every score before kick-off, 3 points for the exact score, 1 for the result, one banker doubled. Free." />
+  <link rel="canonical" href="https://superpoolsai.com/score-predictor" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Super Pools" />
+  <meta property="og:url" content="https://superpoolsai.com/score-predictor" />
+  <meta property="og:title" content="A score predictor league for your group" />
+  <meta property="og:description" content="Call every Premier League score before kick-off. 3 for the exact score, 1 for the result, one banker doubled." />
+  <meta property="og:image" content="https://superpoolsai.com/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Super Pools: Fantasy Pools from the Future. Fun fantasy pools with friends, for all. AI-enhanced. Fun for all." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="A score predictor league for your group" />
+  <meta name="twitter:description" content="Call every Premier League score before kick-off. 3 for the exact score, 1 for the result, one banker doubled." />
+  <meta name="twitter:image" content="https://superpoolsai.com/og.png" />
+  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./site.css" />
+  <link rel="stylesheet" href="./site-sports.css" />
+  <link rel="stylesheet" href="./site-guides.css" />
+  <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does a score predictor league work?","acceptedAnswer":{"@type":"Answer","text":"Before each matchweek every player calls the score of every match. On Super Pools an exact score earns 3 points and the right result earns 1. One match each week is your banker and scores double."}},{"@type":"Question","name":"What is a banker?","acceptedAnswer":{"@type":"Answer","text":"The one match each matchweek that you choose to score double. Use it on the result you are most sure of."}},{"@type":"Question","name":"When do predictions lock?","acceptedAnswer":{"@type":"Answer","text":"Each call locks at its own kick-off, so you can still change Sunday's matches after Saturday's have been played."}},{"@type":"Question","name":"Can my friends see my predictions?","acceptedAnswer":{"@type":"Answer","text":"Only after a match has kicked off. Before that, everyone's calls are hidden."}},{"@type":"Question","name":"Can we start part way through the season?","acceptedAnswer":{"@type":"Answer","text":"Yes. A league starts from the next matchweek still to be played."}},{"@type":"Question","name":"Is there any money in it?","acceptedAnswer":{"@type":"Answer","text":"No. Super Pools is free and pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money."}},{"@type":"Question","name":"Do my friends need an app?","acceptedAnswer":{"@type":"Answer","text":"No. They tap your link and join with just a name, in the browser on any phone. Add it to the Home Screen for alerts if you like."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Super Pools","item":"https://superpoolsai.com/"},{"@type":"ListItem","position":2,"name":"Pool guides","item":"https://superpoolsai.com/guides"},{"@type":"ListItem","position":3,"name":"Score predictor leagues","item":"https://superpoolsai.com/score-predictor"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"A score predictor league for your group.","description":"Run a Premier League score predictor league with friends: call every score before kick-off, 3 points for the exact score, 1 for the result, one banker doubled. Free.","url":"https://superpoolsai.com/score-predictor","datePublished":"2026-12-15","dateModified":"2026-12-15","author":{"@type":"Organization","name":"Super Pools","url":"https://superpoolsai.com/"},"publisher":{"@type":"Organization","name":"Super Pools","url":"https://superpoolsai.com/"}}</script>
+</head>
+<body class="gpage">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-head">
+    <a class="wordmark" href="./" aria-label="Super Pools home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#111b30"/><circle cx="32" cy="32" r="17" fill="none" stroke="#f7c548" stroke-width="4"/><circle cx="32" cy="32" r="4.5" fill="#f7c548"/><g stroke="#f7c548" stroke-width="2.6" stroke-linecap="round"><line x1="25" y1="8" x2="25" y2="12.5"/><line x1="39" y1="8" x2="39" y2="12.5"/><line x1="25" y1="51.5" x2="25" y2="56"/><line x1="39" y1="51.5" x2="39" y2="56"/></g></svg>
+      <span><b>SUPER</b> POOLS</span>
+    </a>
+    <nav class="navlinks" aria-label="Doors"><a href="/fantasy-hockey">Fantasy league</a><a href="./#kinds">Sports pools</a><a href="/together">Show pools</a><a href="/fans">Fan zones</a><a href="/pricing">Pricing</a></nav>
+    <div class="head-right">
+      <a class="signin" href="https://app.superpoolsai.com/">Sign in</a>
+      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open the menu">
+        <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="menu" id="menu" aria-label="Menu">
+      <a href="/fantasy-hockey"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-trophy"/></svg></span><span><b>Fantasy league</b><small>Keepers, the draft room, a league voice</small></span></a>
+      <a href="./#kinds"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-target"/></svg></span><span><b>Sports pools</b><small>The NFL, NHL, NBA and soccer</small></span></a>
+      <a href="/together"><span class="mi r"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-tv"/></svg></span><span><b>Show pools</b><small>Call what happens next, with your group</small></span></a>
+      <a href="/fans"><span class="mi"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-chart"/></svg></span><span><b>Fan zones</b><small>Every club, read like a front office</small></span></a>
+      <a href="/pricing"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-coin"/></svg></span><span><b>Pricing</b><small>Per pool, never per person</small></span></a>
+      <a href="https://app.superpoolsai.com/"><span class="mi n"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-users"/></svg></span><span><b>Sign in</b><small>Back to your pools</small></span></a>
+    </nav>
+  </header>
+  <main id="main">
+
+    <section class="hero2 ghero" id="top">
+      <div class="hero2-copy">
+        <div class="eyebrow"><a href="/guides">Pool guides</a> · Premier League · call the score</div>
+        <h1 class="display">A score predictor league <span class="l2"><em>for your group.</em></span></h1>
+        <p class="sub">Before each matchweek, everyone calls the score of every match. Get the result right and you score. Get the exact score and you score big. It rewards people who actually watch, and it gives every match in the weekend something riding on it for your group.</p>
+        <div class="cta2 noprint">
+          <a class="btn btn-gold btn-lg" data-gold href="https://app.superpoolsai.com/#/new?comp=epl&amp;kind=score&amp;src=guide-predictor">Start a predictor league</a>
+          <a class="textlink" href="#points">How the points work</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="points" class="gsec">
+      <div class="shead">
+        <div class="eyebrow">The scoring</div>
+        <h2 class="display">How the points work.</h2>
+      </div>
+      <div class="guide">
+        <table class="gtable gnum">
+          <tr><th>Your call</th><th>The match ends</th><th>You score</th><th>Why</th></tr>
+          <tr><td>2-1</td><td>2-1</td><td>3</td><td>The exact score.</td></tr>
+          <tr><td>2-1</td><td>1-0</td><td>1</td><td>The right result: a home win.</td></tr>
+          <tr><td>1-1</td><td>0-0</td><td>1</td><td>The right result: a draw.</td></tr>
+          <tr><td>2-1</td><td>1-1</td><td>0</td><td>The wrong result.</td></tr>
+          <tr><td>2-1 as your banker</td><td>2-1</td><td>6</td><td>The banker doubles the match.</td></tr>
+        </table>
+        <p>That is the scoring Super Pools uses: 3 for the exact score, 1 for the right result, and one banker a matchweek that doubles whatever that match earns. Every call locks at its own kick-off.</p>
+      </div>
+    </section>
+
+    <section id="tips" class="gsec">
+      <div class="shead">
+        <div class="eyebrow">Playing it well</div>
+        <h2 class="display">How to pick up points.</h2>
+      </div>
+      <div class="guide">
+        <h3>Get the result right first</h3>
+        <p>Over a season, most of your points come from right results, not exact scores. Decide who wins, then choose a score. Do not start from a score you like and talk yourself into the result.</p>
+        <h3>Call common scores</h3>
+        <p>Low scores are far more common than high ones. 1-0, 2-1, 1-1 and 2-0 between them cover a large share of football matches. A 4-3 is memorable because it is rare. Save the wild scores for the pub.</p>
+        <h3>Do not be afraid of the draw</h3>
+        <p>Around a quarter of Premier League matches end level, and most people call far fewer draws than that. When two mid-table sides meet, 1-1 is often the best call on the board, and fewer of your rivals will have it.</p>
+        <h3>Use the banker on your surest result</h3>
+        <p>The banker doubles what the match earns, so it is worth most on the match where you are most sure of the result. A strong home side against a struggling one is the usual place for it.</p>
+        <h3>Never leave a match blank</h3>
+        <p>A blank scores nothing. A quick 1-1 gives you a real chance of a point. If you are short of time, fill in every match first and tidy up afterwards.</p>
+      </div>
+    </section>
+
+    <section id="run" class="gsec">
+      <div class="shead">
+        <div class="eyebrow">Running one</div>
+        <h2 class="display">What makes a good league.</h2>
+      </div>
+      <div class="guide">
+        <ul>
+          <li><b>A table for the matchweek and a table for the season.</b> The season rewards the best player; the week gives everyone else a chance.</li>
+          <li><b>Calls hidden until kick-off.</b> Otherwise the last person to call just copies the leader.</li>
+          <li><b>A reminder on Friday.</b> Matchweeks start earlier than people expect.</li>
+          <li><b>Somewhere to gloat.</b> A league with its own chat lasts longer than one without.</li>
+        </ul>
+        <p class="gnote"><b>On Super Pools:</b> this game is called Call the score. It runs on the Premier League and the WSL, every call locks at its own kick-off, the group's calls show only once a match has started, and results come in from the public score feeds as matches finish. The same pool can also run <a href="/last-man-standing">last one standing</a> and pick'em side by side, on one table.</p>
+      </div>
+    </section>
+
+    <section id="next" class="noprint">
+      <div class="shead">
+        <div class="eyebrow">Keep going</div>
+        <h2 class="display">Next to this.</h2>
+      </div>
+      <ul class="kindlist">
+        <li><a class="kl" href="/last-man-standing"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-shield"/></svg></span><b>Last man standing</b><span class="ln">The Premier League version: one club a matchweek, a draw puts you out.</span><span class="go">Read</span></a></li>
+        <li><a class="kl" href="/soccer-pools"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-target"/></svg></span><b>Soccer pools</b><span class="ln">Every game you can run on the Premier League today.</span><span class="go">See</span></a></li>
+        <li><a class="kl" href="/office-pool"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-users"/></svg></span><b>How to run an office pool</b><span class="ln">Pick the format for your crowd, and a calendar for the whole year.</span><span class="go">Read</span></a></li>
+        <li><a class="kl" href="/pool-names"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-trophy"/></svg></span><b>Pool names</b><span class="ln">More than a hundred names for brackets, squares, survivor and hockey pools.</span><span class="go">Browse</span></a></li>
+      </ul>
+    </section>
+
+    <section class="faq noprint" id="faq">
+      <div class="shead">
+        <div class="eyebrow">Questions</div>
+        <h2 class="display">Before you ask.</h2>
+      </div>
+      <details><summary>How does a score predictor league work?</summary><p>Before each matchweek every player calls the score of every match. On Super Pools an exact score earns 3 points and the right result earns 1. One match each week is your banker and scores double.</p></details>
+      <details><summary>What is a banker?</summary><p>The one match each matchweek that you choose to score double. Use it on the result you are most sure of.</p></details>
+      <details><summary>When do predictions lock?</summary><p>Each call locks at its own kick-off, so you can still change Sunday's matches after Saturday's have been played.</p></details>
+      <details><summary>Can my friends see my predictions?</summary><p>Only after a match has kicked off. Before that, everyone's calls are hidden.</p></details>
+      <details><summary>Can we start part way through the season?</summary><p>Yes. A league starts from the next matchweek still to be played.</p></details>
+      <details><summary>Is there any money in it?</summary><p>No. Super Pools is free and pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money.</p></details>
+      <details><summary>Do my friends need an app?</summary><p>No. They tap your link and join with just a name, in the browser on any phone. Add it to the Home Screen for alerts if you like.</p></details>
+    </section>
+
+    <section id="start" class="noprint">
+      <div class="closer">
+        <h2 class="display">Call this weekend with your group.</h2>
+        <p>A minute to set up and one link for the group chat. Friends join with just a name, and the table updates as the matches finish.</p>
+        <div class="cta2">
+          <a class="btn btn-gold btn-lg" data-gold href="https://app.superpoolsai.com/#/new?comp=epl&amp;kind=score&amp;src=guide-predictor">Start a predictor league</a>
+          <a class="textlink" href="/soccer-pools">Soccer pools</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-foot">
+    <div class="cols">
+      <div><h2>Play</h2><ul><li><a href="/fantasy-hockey">Fantasy league</a></li><li><a href="/hockey-pools">Hockey pools</a></li><li><a href="/football-pools">NFL pools</a></li><li><a href="/basketball-pools">NBA pools</a></li><li><a href="/soccer-pools">Soccer pools</a></li><li><a href="/together">Show pools</a></li></ul></div>
+      <div><h2>Coming up</h2><ul><li><a href="/nfl-playoff-bracket">NFL playoff picture</a></li><li><a href="/nfl-playoff-pools">NFL playoff pools</a></li><li><a href="/super-bowl-squares">Super Bowl squares</a></li><li><a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></li><li><a href="/march-madness-pools">March Madness pools</a></li><li><a href="/stanley-cup-playoff-pools">Stanley Cup playoff pools</a></li></ul></div>
+      <div><h2>Look around</h2><ul><li><a href="/fans">Fan zones</a></li><li><a href="/example-pool">An example pool</a></li><li><a href="/host">Run your group's pool</a></li><li><a href="/guides">Pool guides and free tools</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/changelog">Changelog</a></li></ul></div>
+      <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
+      <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
+    </div>
+    <div class="base"><span>© 2026 Super Pools · superpoolsai.com · Supercoins, never money</span><span>Planetterrian Ventures · 963 8th Ave W, Vancouver, BC V5Z 1E4, Canada</span><span>Scores from public score feeds. Not affiliated with the Premier League, the WSL or any club.</span></div>
+  </footer>
+
+  <div class="stickybar" id="sticky"><a class="btn btn-gold" href="https://app.superpoolsai.com/#/new?comp=epl&amp;kind=score&amp;src=guide-predictor">Start a predictor league</a></div>
+  <script src="./site.js"></script>
+</body>
+</html>

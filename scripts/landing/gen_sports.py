@@ -46,7 +46,7 @@ def footer(league_note):
     <div class="cols">
       <div><h2>Play</h2><ul><li><a href="/fantasy-hockey">Fantasy league</a></li><li><a href="/hockey-pools">Hockey pools</a></li><li><a href="/football-pools">NFL pools</a></li><li><a href="/basketball-pools">NBA pools</a></li><li><a href="/soccer-pools">Soccer pools</a></li><li><a href="/together">Show pools</a></li></ul></div>
       <div><h2>Coming up</h2><ul><li><a href="/nfl-playoff-bracket">NFL playoff picture</a></li><li><a href="/nfl-playoff-pools">NFL playoff pools</a></li><li><a href="/super-bowl-squares">Super Bowl squares</a></li><li><a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></li><li><a href="/march-madness-pools">March Madness pools</a></li><li><a href="/stanley-cup-playoff-pools">Stanley Cup playoff pools</a></li></ul></div>
-      <div><h2>Look around</h2><ul><li><a href="/fans">Fan zones</a></li><li><a href="/example-pool">An example pool</a></li><li><a href="/host">Run your group's pool</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/changelog">Changelog</a></li></ul></div>
+      <div><h2>Look around</h2><ul><li><a href="/fans">Fan zones</a></li><li><a href="/example-pool">An example pool</a></li><li><a href="/host">Run your group's pool</a></li><li><a href="/guides">Pool guides and free tools</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/changelog">Changelog</a></li></ul></div>
       <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
       <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
     </div>
@@ -65,13 +65,28 @@ CRUMBS = {
     'march-madness-pools': ('March Madness pools', NBA), 'stanley-cup-playoff-pools': ('Stanley Cup playoff pools', NHL),
 }
 
+# the guides and free tools each page points to (guides_content.py, 15 December 2026)
+GUIDE_LINKS = {
+    'football-pools': ('New to one of these?', [('How survivor pools work', '/survivor-pool'), ("Pick'em rules", '/nfl-pickem-pool'), ('Confidence pools', '/confidence-pool')]),
+    'soccer-pools': ('New to one of these?', [('Last man standing rules', '/last-man-standing'), ('Score predictor leagues', '/score-predictor')]),
+    'hockey-pools': ('Running your first?', [('How to run a hockey pool', '/hockey-pool-guide'), ('Pool names', '/pool-names')]),
+    'host': ('For the one who runs it.', [('How to run an office pool', '/office-pool'), ('Pool names', '/pool-names'), ('Every guide', '/guides')]),
+    'nfl-playoff-pools': ('On paper too.', [('Printable bracket', '/printable-nfl-playoff-bracket'), ('How the Eliminator works', '/survivor-pool')]),
+    'nfl-playoff-bracket': ('Want it on paper?', [('Printable NFL playoff bracket', '/printable-nfl-playoff-bracket')]),
+    'super-bowl-squares': ('A grid for the fridge?', [('Free squares generator, printable', '/football-squares-generator')]),
+    'super-bowl-prop-sheet': ('For the party.', [('Free squares generator', '/football-squares-generator'), ('Pool names', '/pool-names')]),
+    'march-madness-pools': ('Before Selection Sunday.', [('Bracket pool names', '/pool-names'), ('How to run an office pool', '/office-pool')]),
+    'stanley-cup-playoff-pools': ('Running your first?', [('How to run a hockey pool', '/hockey-pool-guide')]),
+    'basketball-pools': ('New to one of these?', [('Confidence pools', '/confidence-pool'), ('How survivor pools work', '/survivor-pool')]),
+}
+
 def head(p):
     faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": strip_tags(q), "acceptedAnswer": {"@type": "Answer", "text": strip_tags(a)}} for q, a in p['faq']]}
     faq_json = json.dumps(faq, ensure_ascii=False, separators=(',', ':'))
     url = f"https://superpoolsai.com/{p['slug']}"
     # the trail search shows under the title: home, the sport page an event belongs to, the page (CRUMBS below)
-    name, parent = CRUMBS[p['slug']]
+    name, parent = p['crumb'] if p.get('crumb') else CRUMBS[p['slug']]
     trail = [('Super Pools', 'https://superpoolsai.com/')]
     if parent:
         trail.append((parent[0], f'https://superpoolsai.com/{parent[1]}'))
@@ -83,6 +98,8 @@ def head(p):
     # an event page has a share card of its own (gen_og.py); the sport pages share the home's
     og = f"https://superpoolsai.com/{p.get('og_image', 'og.png')}"
     og_alt = p.get('og_alt', 'Super Pools: Fantasy Pools from the Future. Fun fantasy pools with friends, for all. AI-enhanced. Fun for all.')
+    extra_css = ''.join(f'\n  <link rel="stylesheet" href="./{c}" />' for c in p.get('css', []))
+    extra_ld = ''.join('\n  <script type="application/ld+json">%s</script>' % json.dumps(d, ensure_ascii=False, separators=(',', ':')) for d in p.get('ld', []))
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -110,10 +127,10 @@ def head(p):
   <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./site.css" />
-  <link rel="stylesheet" href="./site-sports.css" />
+  <link rel="stylesheet" href="./site-sports.css" />{extra_css}
   <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->
   <script type="application/ld+json">{faq_json}</script>
-  <script type="application/ld+json">{crumbs_json}</script>
+  <script type="application/ld+json">{crumbs_json}</script>{extra_ld}
 </head>
 '''
 
@@ -198,6 +215,11 @@ def page(p):
 {chr(10).join(kind_row(k) for k in p['cal'])}
       </ul>'''
     more = p.get('more', '')
+    # the guides that go with this page (guides_content.py): how it works, a printable, a free tool
+    if p['slug'] in GUIDE_LINKS:
+        links = ''.join(f'<a class="textlink" href="{h}">{n}</a>' for n, h in GUIDE_LINKS[p['slug']][1])
+        more += f'''
+      <p class="kl-more kl-guides"><span>{GUIDE_LINKS[p['slug']][0]}</span>{links}</p>'''
     s.append(f'''
     <!-- 2. The pools open on this sport today, each link keeping its kind; the ones still to come say when -->
     <section id="kinds">
@@ -297,12 +319,109 @@ def page(p):
     return ''.join(s)
 
 
+def guide_page(p):
+    """A guide or a free tool (guides_content.py, 15 December 2026): the same head, header, footer, FAQ and closer as the
+    sport pages, around plain reading sections instead of the open-now board and the drawn sample. Each page answers one
+    thing people search for (how a survivor pool works, a printable bracket, a squares grid to print) and ends on the
+    pool that does it for them."""
+    g = dict(p)
+    g['crumb'] = (p['name'], ('Pool guides', 'guides') if p['slug'] != 'guides' else None)
+    g['css'] = ['site-guides.css']
+    url = f"https://superpoolsai.com/{p['slug']}"
+    g['ld'] = [{"@context": "https://schema.org", "@type": p.get('ld_type', 'Article'), "headline": strip_tags(p['h1']),
+                "description": p['desc'], "url": url, "datePublished": p['published'], "dateModified": p.get('modified', p['published']),
+                "author": {"@type": "Organization", "name": "Super Pools", "url": "https://superpoolsai.com/"},
+                "publisher": {"@type": "Organization", "name": "Super Pools", "url": "https://superpoolsai.com/"}}] + p.get('ld_more', [])
+    s = [head(g), '<body class="gpage">\n  <a class="skip" href="#main">Skip to content</a>\n', HEADER, '  <main id="main">\n']
+    crumb = '<a href="/guides">Pool guides</a>' if p['slug'] != 'guides' else 'Super Pools'
+    cta = buttons(p, 'btn btn-gold btn-lg') if p.get('cta') or p.get('ctas') else ''
+    jump = f'<a class="textlink" href="{p["jump"][1]}">{p["jump"][0]}</a>' if p.get('jump') else ''
+    s.append(f'''
+    <section class="hero2 ghero" id="top">
+      <div class="hero2-copy">
+        <div class="eyebrow">{crumb} · {p['eyebrow']}</div>
+        <h1 class="display">{p['h1']}</h1>
+        <p class="sub">{p['sub']}</p>
+        <div class="cta2 noprint">
+          {cta}
+          {jump}
+        </div>
+      </div>
+    </section>
+''')
+    for sec in p['sections']:
+        cls = ' ' + sec['cls'] if sec.get('cls') else ''
+        eyebrow = f'<div class="eyebrow">{sec["eyebrow"]}</div>\n        ' if sec.get('eyebrow') else ''
+        s.append(f'''
+    <section id="{sec['id']}" class="gsec{cls}">
+      <div class="shead">
+        {eyebrow}<h2 class="display">{sec['h2']}</h2>
+      </div>
+      <div class="guide">
+{sec['html']}
+      </div>
+    </section>
+''')
+    if p.get('related'):
+        rel = '\n'.join(f'        <li><a class="kl" href="{h}"><span class="ki">{ico(i)}</span><b>{n}</b><span class="ln">{l}</span><span class="go">{go}</span></a></li>' for i, n, l, h, go in p['related'])
+        s.append(f'''
+    <section id="next" class="noprint">
+      <div class="shead">
+        <div class="eyebrow">Keep going</div>
+        <h2 class="display">{p.get('related_h2', 'Next to this.')}</h2>
+      </div>
+      <ul class="kindlist">
+{rel}
+      </ul>
+    </section>
+''')
+    if p['faq']:
+        faq = '\n'.join(f'      <details><summary>{q}</summary><p>{a}</p></details>' for q, a in p['faq'])
+        s.append(f'''
+    <section class="faq noprint" id="faq">
+      <div class="shead">
+        <div class="eyebrow">Questions</div>
+        <h2 class="display">Before you ask.</h2>
+      </div>
+{faq}
+    </section>
+''')
+    if cta:
+        s.append(f'''
+    <section id="start" class="noprint">
+      <div class="closer">
+        <h2 class="display">{p['close_h2']}</h2>
+        <p>{p['close_p']}</p>
+        <div class="cta2">
+          {cta}
+          <a class="textlink" href="{p['close_link'][1]}">{p['close_link'][0]}</a>
+        </div>
+      </div>
+    </section>
+
+''')
+    s.append('  </main>\n\n')
+    s.append(footer(p.get('league_note', 'Not affiliated with any league or team.')))
+    scripts = ''.join(f'\n  <script src="./{j}" defer></script>' for j in p.get('js', []))
+    sticky = f'\n  <div class="stickybar" id="sticky">{buttons(p, "btn btn-gold", gold=False)}</div>' if cta and not p.get('no_sticky') else ''
+    s.append(f'''{sticky}
+  <script src="./site.js"></script>{scripts}
+</body>
+</html>
+''')
+    return ''.join(s)
+
+
 sys.path.insert(0, str(Path(__file__).parent))
 from sports_content import PAGES  # noqa: E402
+from guides_content import GUIDE_PAGES  # noqa: E402
 from events_content import EVENT_PAGES  # noqa: E402
 from hosts_content import HOST_PAGES  # noqa: E402
 from bracket_content import BRACKET_PAGES  # noqa: E402
 
 for p in PAGES + EVENT_PAGES + HOST_PAGES + BRACKET_PAGES:
     (OUT / f"{p['slug']}.html").write_text(page(p))
+    print('wrote', p['slug'])
+for p in GUIDE_PAGES:
+    (OUT / f"{p['slug']}.html").write_text(guide_page(p))
     print('wrote', p['slug'])
