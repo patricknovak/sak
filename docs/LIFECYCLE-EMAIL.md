@@ -32,14 +32,16 @@ On the Platform page, **Reminder emails**: Off (the default; nothing is worked o
 what, sends nothing), On (sends the ticked steps). In SQL: `select lifecycle_set('dry')`,
 `select lifecycle_set('on', 'picks_lock,first_call')`.
 
-Before it can send, the `lifecycle` edge function needs two secrets (Supabase → Edge Functions → Secrets):
+Before it can send, the `lifecycle` edge function needs one secret (Supabase → Edge Functions → Secrets):
 
 - `RESEND_API_KEY`: a Resend API key with sending access for superpoolsai.com (the sign-in email's key lives only in
   Supabase's SMTP settings and can't be read from there).
-- `MAILING_ADDRESS`: the postal address that goes in every email's footer (Canada's anti-spam law asks for one).
+- Optional `MAILING_ADDRESS`: the postal address in every email's footer (Canada's anti-spam law asks for one). Left
+  unset, the footer carries the company address the privacy page and the landing pages already publish
+  (`PUBLISHED_ADDRESS` in the function; change both together if the company moves).
 - Optional `LIFECYCLE_FROM`, default `Super Pools <hello@superpoolsai.com>`.
 
-With either missing and the switch On, the job plans nothing, so no reminder is claimed and lost.
+With the key missing and the switch On, the job plans nothing, so no reminder is claimed and lost.
 
 **Email me one of each** on the Platform page sends all four, with made-up names, to the signed-in admin's own
 address, in any mode. Read them there before ticking a step.
