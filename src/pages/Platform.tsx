@@ -66,6 +66,7 @@ export default function Platform() {
       <FrontDoor />
       <PageUse />
       <Switches />
+      <LifecycleEmail />
 
       <Requests leagues={rows} reload={load} />
 
@@ -486,6 +487,76 @@ function Switches() {
             </span>
           </div>
         ))}
+      </div>
+    </Section>
+  );
+}
+
+// Lifecycle email (migration 395): the reminders Super Pools sends because of what someone did or didn't do. The
+// switch (off, dry run, on), the steps approved to send, what the last four weeks did, and a button that sends one of
+// every step to the admin's own inbox so the real emails are read before they are approved.
+interface LcStatus { mode?: string; enabled?: string; holdout_pct?: string; suppressed?: number }
+interface LcRow { sequence: string; step: string; status: string; n: number; goal: number }
+const LC_STEPS = [
+  { step: 'picks_lock', label: 'Picks lock tomorrow', note: 'A member with nothing in, 4 to 30 hours before the lock' },
+  { step: 'invite_reminder', label: 'Host: invite reminder', note: 'A day after starting a pool that is under three people' },
+  { step: 'invite_last_call', label: 'Host: last reminder', note: 'Around day five, same pool still under three' },
+  { step: 'first_call', label: 'First call', note: 'A day after joining with no call made' },
+];
+function LifecycleEmail() {
+  const [st, setSt] = useState<LcStatus | null>(null);
+  const [missing, setMissing] = useState<string[] | null>(null);
+  const [rows, setRows] = useState<LcRow[]>([]);
+  const [note, setNote] = useState('');
+  const load = () => {
+    rpc<LcStatus>('lifecycle_status').then((r) => setSt(r), () => setSt(null));
+    rpc<LcRow[]>('lifecycle_readout', { p_days: 28 }).then((r) => setRows(r ?? []), () => setRows([]));
+    supabase.functions.invoke('lifecycle', { body: { status: true } }).then(({ data }) => setMissing((data as { missing?: string[] } | null)?.missing ?? null), () => setMissing(null));
+  };
+  useEffect(load, []);
+  const { run, busy } = useAction();
+  if (!st) return null;
+  const mode = st.mode ?? 'off';
+  const enabled = new Set((st.enabled ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+  const set = (m: string, en?: Set<string>) => run(async () => { await rpc('lifecycle_set', { p_mode: m, p_enabled: en ? [...en].join(',') : null }); load(); });
+  const n = (step: string, status: string) => rows.filter((r) => r.step === step && r.status === status).reduce((a, r) => a + r.n, 0);
+  const goal = (step: string, status: string) => rows.filter((r) => r.step === step && r.status === status).reduce((a, r) => a + r.goal, 0);
+  const preview = () => run(async () => {
+    const { data, error } = await supabase.functions.invoke('lifecycle', { body: { preview: true } });
+    const d = data as { ok?: boolean; preview?: string; error?: string } | null;
+    setNote(error || !d?.ok ? (d?.error ?? 'Couldn’t send the previews just now.') : `Sent one of each to ${d.preview}.`);
+  });
+  return (
+    <Section title="Reminder emails">
+      <div className="card space-y-3 p-3">
+        <p className="text-xs leading-snug text-mute">Short factual emails to people one step short: a host whose pool is under three, a member who hasn’t made a call, picks about to lock. Nobody is emailed until this is On and a step is ticked.</p>
+        <div className="flex flex-wrap gap-2">
+          {[{ k: 'off', l: 'Off' }, { k: 'dry', l: 'Dry run' }, { k: 'on', l: 'On' }].map((m) => (
+            <button key={m.k} disabled={busy} onClick={() => set(m.k)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${mode === m.k ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>{m.l}</button>
+          ))}
+        </div>
+        <p className="text-xs leading-snug text-mute">{mode === 'off' ? 'Off: nothing is worked out or written.' : mode === 'dry' ? 'Dry run: every hour it works out who would get what and counts it below. Nothing is sent.' : 'On: the ticked steps are sent, hourly. Unticked steps wait.'}</p>
+        {missing && missing.length > 0 && <p className="rounded-lg bg-amber-400/10 p-2 text-xs leading-snug text-amber-200">Before anything can send, set {missing.join(' and ')} in the lifecycle function’s secrets (docs/LIFECYCLE-EMAIL.md).</p>}
+        <div className="divide-y divide-white/[.06]">
+          {LC_STEPS.map((x) => {
+            const sent = n(x.step, 'sent'), dry = n(x.step, 'dry'), held = n(x.step, 'holdout');
+            return (
+              <label key={x.step} className="flex items-start gap-3 py-2.5">
+                <input type="checkbox" className="mt-1" disabled={busy} checked={enabled.has(x.step)}
+                  onChange={(e) => { const en = new Set(enabled); if (e.target.checked) en.add(x.step); else en.delete(x.step); set(mode, en); }} />
+                <span className="min-w-0 flex-1">
+                  <b className="block text-sm text-slate-100">{x.label}</b>
+                  <span className="block text-xs leading-snug text-mute">{x.note}</span>
+                  <span className="mt-0.5 block text-xs leading-snug text-slate-300">28 days: {sent} sent{sent ? ` (${goal(x.step, 'sent')} came back)` : ''} · {dry} dry · {held} held out{held ? ` (${goal(x.step, 'holdout')} came back)` : ''}{n(x.step, 'failed') ? ` · ${n(x.step, 'failed')} failed` : ''}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn-ghost btn-sm" disabled={busy} onClick={preview}>Email me one of each</button>
+          <span className="text-xs text-mute">{note || `${st.suppressed ?? 0} unsubscribed · ${st.holdout_pct ?? '10'}% held out to measure`}</span>
+        </div>
       </div>
     </Section>
   );

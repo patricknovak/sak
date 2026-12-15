@@ -16,4 +16,6 @@ $PSQL -d sak_test -f supabase/tests/winter_pools.sql >> /tmp/sak-flow.out
 $PSQL -d sak_test -f supabase/tests/tenancy.sql >> /tmp/sak-flow.out
 # anon grants, team_directory and the public key's surface (migration 240)
 $PSQL -d sak_test -f supabase/tests/security.sql >> /tmp/sak-flow.out
+# lifecycle email: who is due which step, the switch, the quiet rule, the holdout, unsubscribing (migration 395)
+$PSQL -d sak_test -f supabase/tests/lifecycle.sql >> /tmp/sak-flow.out
 echo "database flow test passed"
