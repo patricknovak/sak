@@ -111,8 +111,7 @@ begin
   return new;
 end $$;
 revoke execute on function public._pool_joined_alert() from public, anon, authenticated;
-drop trigger if exists teams_pool_joined on public.teams;
-create trigger teams_pool_joined after insert or update of user_id on public.teams
+create or replace trigger teams_pool_joined after insert or update of user_id on public.teams
   for each row execute function public._pool_joined_alert();
 
 -- the hourly pool job sends the two reminders too
