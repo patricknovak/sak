@@ -448,7 +448,7 @@ function PageUse() {
 // the front door, counted (migration 361): marketing pages opened, the start page opened, Start pressed, then what the
 // database knows (pools started by real accounts, seats taken), as one path over the last four weeks and by source.
 // Counts only: nothing here can follow one visitor from a step to the next, so read it as totals, not as a journey.
-type Funnel = { counts: { day: string; step: 'view' | 'start_open' | 'start_go'; page: string; src: string; n: number }[]; started: { day: string; n: number }[]; seats: { day: string; n: number }[] };
+type Funnel = { counts: { day: string; step: 'view' | 'start_open' | 'start_step' | 'start_go'; page: string; src: string; n: number }[]; started: { day: string; n: number }[]; seats: { day: string; n: number }[] };
 // The launch switches (docs/LAUNCH-READINESS-2026-10-28.md): the two the join function can answer for, so whoever sets a
 // key sees here that it took, without making a test account to find out. Each is off until its keys are in Supabase's
 // function secrets; the line under an unfinished one says what is missing.
@@ -500,6 +500,9 @@ function FrontDoor() {
   const steps = [
     { k: 'Site visits', v: sum('view'), sub: 'superpoolsai.com pages' },
     { k: 'Start page', v: sum('start_open'), sub: 'opened' },
+    // how far into the start page people got (migration 392): the step's page ends in its name
+    { k: 'Chose an event', v: f.counts.filter((c) => c.step === 'start_step' && /-(kinds|details)$/.test(c.page) && !c.page.startsWith('fantasy')).reduce((n, c) => n + c.n, 0), sub: 'past what & which' },
+    { k: 'Reached the name', v: f.counts.filter((c) => c.step === 'start_step' && c.page.endsWith('-details')).reduce((n, c) => n + c.n, 0), sub: 'the last step' },
     { k: 'Start pressed', v: sum('start_go'), sub: 'tried to start' },
     { k: 'Started', v: f.started.reduce((n, x) => n + x.n, 0), sub: 'by real accounts' },
     { k: 'Seats taken', v: f.seats.reduce((n, x) => n + x.n, 0), sub: 'in every pool' },
@@ -508,7 +511,7 @@ function FrontDoor() {
   // where visitors came from: the sources with the most site visits, and how many of each reached the start page
   const bySrc = new Map<string, { view: number; open: number }>();
   for (const c of f.counts) {
-    if (c.step === 'start_go') continue;
+    if (c.step !== 'view' && c.step !== 'start_open') continue;
     const s = bySrc.get(c.src || '(direct)') ?? { view: 0, open: 0 };
     if (c.step === 'view') s.view += c.n; else s.open += c.n;
     bySrc.set(c.src || '(direct)', s);

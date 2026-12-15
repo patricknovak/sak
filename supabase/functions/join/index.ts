@@ -160,6 +160,7 @@ async function startPool(req: Request, b: { pool?: { name?: string; color?: stri
   const pool = String(b.pool?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
   const color = /^#[0-9a-f]{6}$/i.test(String(b.pool?.color ?? '')) ? String(b.pool!.color).toLowerCase() : null;
   const pack = /^[a-z0-9-]{3,60}$/.test(String(b.pool?.pack ?? '')) ? String(b.pool!.pack) : null;
+  if (b.guest === true) return startPoolAsGuest(req, b, pool, color, pack);
   const email = String(b.email ?? '').trim().toLowerCase();
   const password = String(b.password ?? '');
   const name = String(b.name ?? '').trim().slice(0, 40);
@@ -186,6 +187,38 @@ async function startPool(req: Request, b: { pool?: { name?: string; color?: stri
     return reply(400, { error: started.error.message.replace(/^.*?ERROR:\s*/, '') });
   }
   return reply(200, { ok: true, pool: started.data });
+}
+
+// someone new opens a pool with just their name (15 December 2026): the start page asked for a name, an email and a
+// password before the host had seen their own pool, and 229 openings of it in three weeks led to one press of Start.
+// The host now gets what a joining friend gets (migration 332): an account on a placeholder address with a long random
+// password, both handed back once so the phone signs in and keeps the session, and an email added on the pool's home
+// keeps it everywhere (KeepSeat, the claim door). The same limits as an email start (_pool_signup_check: three a day
+// from one connection, sixty a day in all), and no address to count against means an email after all (fails closed).
+async function startPoolAsGuest(req: Request, b: Record<string, unknown>, pool: string, color: string | null, pack: string | null) {
+  const name = String(b.name ?? '').trim().slice(0, 40);
+  if (pool.length < 3) return reply(400, { error: 'Give the pool a name (3 to 40 characters).' });
+  if (name.length < 2) return reply(400, { error: 'Tell us your name.' });
+  const ip = await addressHash(req);
+  if (!ip) return reply(429, { error: 'Add an email to start the pool.', needEmail: true });
+  const { data: why, error: we } = await db.rpc('_pool_signup_check', { p_ip: ip });
+  if (we) { console.error('check', we); return reply(500, { error: 'Couldn’t start the pool. Try again in a minute.' }); }
+  if (why) return reply(429, { error: why, needEmail: true });
+
+  const email = `host-${crypto.randomUUID()}@${GUEST_DOMAIN}`;
+  const password = secret();
+  const { data: made, error: ue } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, guest: true, host: true } });
+  if (ue || !made?.user) { console.error('create guest host', ue); return reply(500, { error: 'Couldn’t start the pool. Try again in a minute.' }); }
+  const base = { p_user: made.user.id, p_name: pool, p_color: color, p_pack: pack, p_host: name, p_ip: ip };
+  let started = await db.rpc('_pool_start_new', { ...base, ...attribution(b) });
+  if (started.error && /utm_|referrer|could not find|PGRST202|42883/i.test(started.error.message)) {
+    started = await db.rpc('_pool_start_new', base);
+  }
+  if (started.error) {
+    await db.auth.admin.deleteUser(made.user.id);
+    return reply(400, { error: started.error.message.replace(/^.*?ERROR:\s*/, '') });
+  }
+  return reply(200, { ok: true, pool: started.data, email, password });
 }
 
 // someone new opens a fantasy league from the landing's door (migration 347): the same door as a pool's, then the

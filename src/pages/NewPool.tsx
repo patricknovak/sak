@@ -140,6 +140,9 @@ export default function NewPool() {
   const [signIn, setSignIn] = useState(false);
   // "already have an account": sign in right here and start the pool as that account, with the steps kept
   const [haveAccount, setHaveAccount] = useState(false);
+  // someone new hosts with just a name by default (15 December 2026), as a friend joins; an email is a tap away, and
+  // the join function asks for one after all on a busy day (needEmail)
+  const [withEmail, setWithEmail] = useState(false);
   // the join function wants the email confirmed first: the code step, with the body to send again once it's in
   const [codeFor, setCodeFor] = useState<{ email: string; body: Record<string, unknown> } | null>(null);
   const [afterSignIn, setAfterSignIn] = useState(false);
@@ -327,7 +330,7 @@ export default function NewPool() {
   // any signed-in account hosts a sports or questions pool, seat or not (migration 349: a fan from the fan zones, a host
   // whose pools went); a fantasy league still starts from an account that plays (fantasy_start)
   const canHost = member || (!!session && mode !== 'fantasy');
-  const ready = !!following && (!event || kinds.length > 0) && pool.trim().length >= 3 && (canHost || (haveAccount ? okEmail && pw.length > 0 : name.trim().length >= 2 && okEmail && pw.length >= 8));
+  const ready = !!following && (!event || kinds.length > 0) && pool.trim().length >= 3 && (canHost || (haveAccount ? okEmail && pw.length > 0 : name.trim().length >= 2 && (!withEmail || (okEmail && pw.length >= 8))));
 
   // the steps this kind of start has, the one open (the one asked for, unless an earlier one is still unanswered: an
   // event's kinds can't be skipped with nothing ticked), and what each folded step says was chosen
@@ -336,6 +339,9 @@ export default function NewPool() {
   const want = order.includes(open) ? open : order[order.length - 1];
   const cur = order.find((s) => !answered[s] && order.indexOf(s) < order.indexOf(want)) ?? want;
   const curAt = order.indexOf(cur);
+  // which step the start page got to (migration 392): the count said 229 opened it and one pressed Start, but not where
+  // the rest stopped. Counted once per step per tab, by the step's name; a function from before 392 ignores it.
+  useEffect(() => { if (mode && !resolving) funnelHit('start_step', `${mode}-${cur}`, srcParam ?? params.get('utm_source')); }, [mode, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = (s: StepKey) => order.includes(s) && order.indexOf(s) <= curAt;
   const folded = (s: StepKey) => order.indexOf(s) < curAt;
   const kindTitle = (k: GameKind | 'questions') => (k === 'questions' ? 'The questions' : KINDS[k].title);
@@ -358,6 +364,7 @@ export default function NewPool() {
     : canHost ? null
     : haveAccount ? (!okEmail ? { text: email.trim() ? 'Check your email' : 'Add your email', step: 'details', focus: 'np-email' } : !pw ? { text: 'Add your password', step: 'details', focus: 'np-pw' } : null)
     : name.trim().length < 2 ? { text: 'Add your name', step: 'details', focus: 'np-name' }
+    : !withEmail ? null
     : !okEmail ? { text: email.trim() ? 'Check your email' : 'Add your email', step: 'details', focus: 'np-email' }
     : pw.length < 8 ? { text: pw ? 'Password: 8+ characters' : 'Add a password', step: 'details', focus: 'np-pw' }
     : null;
@@ -436,9 +443,34 @@ export default function NewPool() {
         setAfterSignIn(true);
         return;
       }
+      if (!withEmail) { await startAsGuest(); return; }
       // attribution rides along; the join function drops it when the columns are not live yet
       await openDoor({ pool: { name: pool.trim(), color, pack: openPack }, email: login, password: pw, name: name.trim(), ...attributionFields(), ...(await humanField()) });
     } catch (x) { setErr((x as Error).message); setBusy(false); }
+  };
+  // someone new with just a name: the join function makes the host's account on a placeholder address and hands its
+  // sign-in back once; the pool's home then asks for an email to keep it on every phone (KeepSeat). A busy day, or a
+  // join function from before this door, asks for the email after all.
+  const startAsGuest = async () => {
+    const { data, error } = await supabase.functions.invoke('join', { body: { pool: { name: pool.trim(), color, pack: openPack }, name: name.trim(), guest: true, ...attributionFields(), ...(await humanField()) } });
+    const made = data as { pool?: { id: number; slug: string }; email?: string; password?: string } | null;
+    if (error || !made?.email || !made.password) {
+      const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      setBusy(false);
+      setWithEmail(true);
+      setErr(b?.needEmail && b?.error ? b.error : 'Add an email and a password to start the pool.');
+      return;
+    }
+    setRemember(true);
+    await trackPoolCreated({ id: made.pool?.id, pack: openPack, sport: mode === 'questions' ? null : event?.sport ?? null, kind: mode });
+    const { error: se } = await supabase.auth.signInWithPassword({ email: made.email, password: made.password });
+    if (se) { setBusy(false); setErr('Your pool is open, but this phone couldn’t sign in to it. Try again in a minute.'); return; }
+    await trackSignUp('guest');
+    if (made.pool) {
+      await startGames(made.pool.id).catch((x) => setErr(`Your pool is open, but its games didn’t start: ${(x as Error).message}. Add them from the Host page.`));
+      markShareAfterCreate();
+      await openPool({ league_id: made.pool.id, slug: made.pool.slug }, '/');
+    } else { window.location.hash = '#/'; window.location.reload(); }
   };
   // the door itself: once, or twice when the join function wants the email confirmed first (a code step in between,
   // after which the same body goes again with the phone signed in as that address)
@@ -776,11 +808,17 @@ export default function NewPool() {
                   <button type="button" className="text-xs text-white/60 underline" onClick={() => { setHaveAccount((v) => !v); setErr(''); setSignIn(false); }}>{haveAccount ? 'New here? Make an account' : 'Already have an account?'}</button>
                 </div>
                 {!haveAccount && <input id="np-name" className="input w-full" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" maxLength={40} />}
+                {!haveAccount && !withEmail && (
+                  <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this phone; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
+                )}
+                {(haveAccount || withEmail) && <>
                 <input id="np-email" className="input w-full" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
                 <div className="relative">
                   <input id="np-pw" className="input w-full pr-16" type={showPw ? 'text' : 'password'} autoComplete={haveAccount ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} placeholder={haveAccount ? 'Your password' : 'A password, 8+ characters'} />
                   <button type="button" className="absolute inset-y-0 right-3 text-xs font-semibold text-white/70" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide the password' : 'Show the password'}>{showPw ? 'Hide' : 'Show'}</button>
                 </div>
+                {!haveAccount && <button type="button" className="text-xs text-white/60 underline" onClick={() => { setWithEmail(false); setErr(''); }}>Just my name for now</button>}
+                </>}
                 {haveAccount
                   ? <p className="text-[11px] leading-snug text-white/50">The pool goes on your account beside the others, on My pools.</p>
                   : <p className="text-[11px] leading-snug text-white/50">Starting a pool means you agree to the <a href="#/terms" className="underline">Terms of use</a>. <a href="#/privacy" className="underline">What we keep, held in the United States</a>.</p>}
