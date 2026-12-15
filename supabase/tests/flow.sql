@@ -8646,10 +8646,13 @@ select funnel_hit('view', 'home', 'reddit');
 select funnel_hit('view', 'home', 'reddit');
 select funnel_hit('start_open', 'new', '');
 select funnel_hit('nonsense', 'home', '');
+select funnel_hit('start_step', 'sports-details', '');   -- migration 394: the start page's step reached
 select funnel_hit('view', '<script>', 'a very long source name that goes on and on past the limit');
 reset role;
 select pg_temp.expect('two views of home from reddit are one row of two',
   (select n = 2 from private.funnel_daily where step = 'view' and page = 'home' and src = 'reddit' and day = today_et()));
+select pg_temp.expect('a step of the start page is counted by its name',
+  (select n = 1 from private.funnel_daily where step = 'start_step' and page = 'sports-details' and day = today_et()));
 select pg_temp.expect('an unknown step is not counted', not exists (select 1 from private.funnel_daily where step = 'nonsense'));
 select pg_temp.expect('a bad page or source is kept only as other',
   (select n = 1 from private.funnel_daily where step = 'view' and page = 'other' and src = 'other' and day = today_et()));
