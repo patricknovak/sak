@@ -96,6 +96,7 @@ NFL_PLAYOFFS = dict(
              attrs={'data-until': '2027-01-09T17:00:00Z'}),
     ],
     more='''
+      <p class="kl-more"><span>Who is in, who has the bye and the wild card games if the season ended today.</span><a class="textlink" href="/nfl-playoff-bracket">The NFL playoff picture</a></p>
       <p class="kl-more"><span>Only here for the grid? Super Bowl squares has a page of its own.</span><a class="textlink" href="/super-bowl-squares">Super Bowl squares</a></p>
       <p class="kl-more"><span>Planning the party? Eight calls on the big game, marked by itself.</span><a class="textlink" href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></p>''',
     steps_h2='Three steps to wild card weekend.',

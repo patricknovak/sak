@@ -1,4 +1,4 @@
-// The unsubscribe link in every lifecycle email (migration 393): /u?e=<address>&s=<signature>. The signature is made
+// The unsubscribe link in every lifecycle email (migration 395): /u?e=<address>&s=<signature>. The signature is made
 // in the database from the address and a key only the database holds, so a link stops email only to its own inbox.
 //   GET   a small page with one button. Opening the link alone changes nothing, because mail scanners and link
 //         previews open every link in an email, and one of those must never unsubscribe a person.

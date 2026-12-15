@@ -1,4 +1,4 @@
-// Lifecycle email (migration 393; the studio's pattern: planetterrian.com docs/lifecycle-email.md). The database
+// Lifecycle email (migration 395; the studio's pattern: planetterrian.com docs/lifecycle-email.md). The database
 // decides who is due which step and claims a row for each before anything is sent (lifecycle_plan); this function
 // writes the email (the words are in _shared/lifecycleCopy.ts), sends it through Resend and marks the row.
 //

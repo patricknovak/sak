@@ -6,7 +6,12 @@
   // the edge code (worker/landing.ts, 26 November 2026): the films under /media/ are served in byte ranges, which a
   // phone's player needs and static assets alone do not do; every other path is the files, served as before
   "main": "../worker/landing.ts",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/media/*"] },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/media/*", "/nfl-playoff-bracket"] },
+  // the public keys the playoff page reads the standings and the bracket with (worker/landing.ts); the same as the app's
+  "vars": {
+    "SUPABASE_URL": "https://quakdkzdafzlhgjvmypg.supabase.co",
+    "SUPABASE_ANON": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1YWtka3pkYWZ6bGhnanZteXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyMjEzOTQsImV4cCI6MjEwNTc5NzM5NH0.aAkN2kU_Sg4i1PGXpinOEKaNK2BNbcbLx1c4rc4ZroA"
+  },
   "workers_dev": false,
   // Zone routes, not custom domains: they deploy beside the old Vercel records and take the traffic only once the apex
   // and www records are proxied through Cloudflare (orange cloud). Switching back is turning the proxy off again.

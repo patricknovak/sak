@@ -25,6 +25,16 @@ http.createServer((req, res) => {
   const st = JSON.parse(fs.readFileSync(S, 'utf8'));
   const j = (b, c = 200) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); };
   if (u.pathname === '/count') return j({ reads, ticks, autopicks, lineReads });
+  // the marketing site's playoff page (worker/landing.ts) reads public data with the anon key, which names no one
+  if (!who && u.pathname === '/functions/v1/nhl-hub' && u.searchParams.get('task') === 'fan-sport-league') {
+    const clubs = [];
+    for (const conf of ['AFC', 'NFC']) for (let seed = 1; seed <= 16; seed++)
+      clubs.push({ name: `${conf} Team ${seed}`, short: `${conf}${seed}`, conf, seed, w: 17 - seed, l: seed - 1, d: 0, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/mia.png', note: seed === 1 ? 'Clinched division' : null });
+    clubs.push({ name: 'Evil <script>', conf: 'AFC', seed: 17, w: 0, l: 16 });
+    return j({ clubs });
+  }
+  if (!who && u.pathname === '/rest/v1/series' && u.searchParams.get('competition') === 'eq.nfl-post-2026') return j(st.nflSeries ?? []);
+  if (!who && u.pathname === '/rest/v1/clubs') return j([{ id: 1, name: 'AFC Team 2', short: 'AFC2' }, { id: 2, name: 'AFC Team 7', short: 'AFC7' }]);
   if (!who || who === 'forged') return j({ message: 'JWT invalid' }, 401);
   if (who === 'down') return j({ message: 'unavailable' }, 503);
   const t = u.pathname.replace('/rest/v1/', '');

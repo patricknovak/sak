@@ -1,4 +1,4 @@
--- Lifecycle email (migration 393): who is due which step, the switch, the quiet rule, the holdout, unsubscribing.
+-- Lifecycle email (migration 395): who is due which step, the switch, the quiet rule, the holdout, unsubscribing.
 \set QUIET on
 \set ON_ERROR_STOP on
 

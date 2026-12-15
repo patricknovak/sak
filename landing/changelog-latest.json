@@ -1,6 +1,12 @@
 {
- "updated": "2026-11-24",
+ "updated": "2026-12-15",
  "entries": [
+  {
+   "date": "2026-12-15",
+   "title": "A pool that fills itself before the playoffs",
+   "line": "Start a pool with just your name: no email or password until you want to keep it on another phone.",
+   "to": "https://app.superpoolsai.com/#/new"
+  },
   {
    "date": "2026-11-24",
    "title": "Lineup moves without the scroll",
@@ -18,12 +24,6 @@
    "title": "An easier way in for someone new",
    "line": "Starting a pool asks its two cookie questions in one slim line each, so the page shows under them.",
    "to": "https://app.superpoolsai.com/#/new"
-  },
-  {
-   "date": "2026-10-24",
-   "title": "The Oilers fan zone",
-   "line": "A page for the Oilers: the verdict on their season with a grade, strengths and weaknesses ranked against all 32 clubs, a luck check and what management and the coaches should do about it; who's rising and who's fading, the goalies and the prospects; the latest news, the last ten games and the next few; and the history, from the 1984 Cup to the rafters.",
-   "to": "https://app.superpoolsai.com/#/fans"
   }
  ]
 }

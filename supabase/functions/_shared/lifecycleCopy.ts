@@ -1,4 +1,4 @@
-// The words of Super Pools' lifecycle emails (migration 393; the studio's pattern is planetterrian.com
+// The words of Super Pools' lifecycle emails (migration 395; the studio's pattern is planetterrian.com
 // docs/lifecycle-email.md). Kept apart from the sending so a test can read every email: its one link, its tags, its
 // footer and its vocabulary (never a wagering word: the public line is free to play, Supercoins, never money).
 //

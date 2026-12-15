@@ -492,7 +492,7 @@ function Switches() {
   );
 }
 
-// Lifecycle email (migration 393): the reminders Super Pools sends because of what someone did or didn't do. The
+// Lifecycle email (migration 395): the reminders Super Pools sends because of what someone did or didn't do. The
 // switch (off, dry run, on), the steps approved to send, what the last four weeks did, and a button that sends one of
 // every step to the admin's own inbox so the real emails are read before they are approved.
 interface LcStatus { mode?: string; enabled?: string; holdout_pct?: string; suppressed?: number }
@@ -568,9 +568,15 @@ function FrontDoor() {
   useEffect(() => { rpc<Funnel>('platform_funnel', { p_days: days }).then((r) => setF(r), () => setF(null)); }, [days]);
   if (!f) return null;
   const sum = (step: string) => f.counts.filter((c) => c.step === step).reduce((n, c) => n + c.n, 0);
+  // the start page's own steps ride on start_open under their own page names (NewPool.tsx): 'new' is the page opened
+  const at = (page: string) => f.counts.filter((c) => c.step === 'start_open' && c.page === page).reduce((n, c) => n + c.n, 0);
   const steps = [
     { k: 'Site visits', v: sum('view'), sub: 'superpoolsai.com pages' },
-    { k: 'Start page', v: sum('start_open'), sub: 'opened' },
+    { k: 'Start page', v: at('new'), sub: 'opened' },
+    { k: 'Kind picked', v: at('new-mode'), sub: 'pool or league' },
+    { k: 'Event picked', v: at('new-kinds'), sub: 'sports pools only' },
+    { k: 'Name step', v: at('new-details'), sub: 'reached' },
+    { k: 'Form filled', v: at('new-ready'), sub: 'ready to start' },
     { k: 'Start pressed', v: sum('start_go'), sub: 'tried to start' },
     { k: 'Started', v: f.started.reduce((n, x) => n + x.n, 0), sub: 'by real accounts' },
     { k: 'Seats taken', v: f.seats.reduce((n, x) => n + x.n, 0), sub: 'in every pool' },
@@ -579,7 +585,7 @@ function FrontDoor() {
   // where visitors came from: the sources with the most site visits, and how many of each reached the start page
   const bySrc = new Map<string, { view: number; open: number }>();
   for (const c of f.counts) {
-    if (c.step === 'start_go') continue;
+    if (c.step === 'start_go' || (c.step === 'start_open' && c.page !== 'new')) continue;
     const s = bySrc.get(c.src || '(direct)') ?? { view: 0, open: 0 };
     if (c.step === 'view') s.view += c.n; else s.open += c.n;
     bySrc.set(c.src || '(direct)', s);

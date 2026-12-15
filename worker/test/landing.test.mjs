@@ -59,3 +59,17 @@ const get = (path, headers = {}, method = 'GET') => fetch(base + path, { method,
 }
 
 console.log('landing worker tests passed');
+
+{ // the NFL playoff picture, drawn into the page at the edge (worker/picture.ts) from the stand-in's standings
+  const res = await get('/nfl-playoff-bracket');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /id="nfl-picture" aria-live="off" data-live="1"/);
+  assert.match(html, /AFC Team 1<\/b> hold the 1 seed and the only bye/);
+  assert.match(html, /NFC Team 7/);
+  assert.doesNotMatch(html, /Evil <script>/);
+  assert.match(html, /<title>NFL Playoff Picture/);
+  const old = await get('/nfl-playoff-bracket.html');   // the file's own name still forwards to the page
+  assert.ok([301, 307, 308].includes(old.status), `page.html forwards (${old.status})`);
+}
+console.log('nfl playoff picture drawn at the edge');

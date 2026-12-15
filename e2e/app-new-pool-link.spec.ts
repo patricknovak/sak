@@ -96,6 +96,7 @@ test.describe('NewPool hash query re-selects template', () => {
     await expect(page.getByLabel(/Name your pool/i)).toBeVisible({ timeout: 30_000 });
     await page.getByLabel(/Name your pool/i).fill('My Typed Pool');
     await page.getByPlaceholder(/Your name/i).fill('Alex');
+    await page.getByRole('button', { name: /Use my email now/i }).click();
     await page.getByPlaceholder(/you@example.com/i).fill('alex@example.com');
 
     // Identical template query (src only): must not wipe the typed pool name.

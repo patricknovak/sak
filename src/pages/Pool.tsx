@@ -143,6 +143,10 @@ export function PoolHome() {
   const people = teams.filter((t) => t.role === 'gm' && t.user_id).length;
   const alone = !!me?.is_commish && people < 2;
   const toInvite = () => document.getElementById('pool-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // a bell that says "send the invite" (migration 394: someone joined, the pool is thin before a lock) opens on the card
+  const [inviteParams] = useSearchParams();
+  const wantInvite = inviteParams.get('invite') === '1' && !!me?.is_commish;
+  useEffect(() => { if (wantInvite) { const t = setTimeout(toInvite, 400); return () => clearTimeout(t); } }, [wantInvite]);
   return (
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-[28px] border border-gold/25 p-5" style={{ background: 'radial-gradient(120% 90% at 0% 0%, rgb(var(--gold-rgb)/.30), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(167,139,250,.20), transparent 60%), linear-gradient(160deg,#1a1430,#0b1222 70%)' }}>
@@ -230,11 +234,11 @@ export function PoolHome() {
 
       {/* a pool of two or three is a group chat that hasn't been told yet: the host's invite sits up top until it has
           grown (the gate is people, docs/DEVELOPMENT.md §8.4 item 1) */}
-      {me?.is_commish && !alone && people < 4 && <InviteCard />}
+      {me?.is_commish && !alone && people < 4 && <div id="pool-invite"><InviteCard /></div>}
 
       {/* a host in on this phone only: the email that keeps the seat comes before the games (a lost host is a pool
           nobody can settle or invite into) */}
-      {me?.is_commish && isGuestEmail(session?.user?.email) && <KeepSeat />}
+      {me?.is_commish && isGuestEmail(session?.user?.email) && <KeepSeat host />}
 
       <PoolGameCards />
 

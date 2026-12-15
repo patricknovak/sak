@@ -2509,3 +2509,32 @@ Fixed:
 Patrick's to decide (asked in the thread, 11 December): the written Money rule says 60% regular season and 40% playoffs,
 while the settings and every page say 50% regular season, 25% playoffs and 25% the full year; and whether "last season's
 top scorer" for keepers counts playoff points (`prev_fp` is loaded by hand at the rollover; nothing writes it).
+
+### 9.65 Playoff growth built into the product (migration 394), 15 December 2026
+
+The front door read 233 openings of the start page and one press of Start in a month, one pool of three or more, and
+no tagged landing since 7 December. What changed, so a pool grows without anyone sending outreach:
+
+- **Tagged landings.** The zero is real: `scripts/check-tagged-links.sh` (daily, `.github/workflows/links.yml`) follows
+  the www, `.html` and clean addresses and all keep their tags, and `landing_hit` writes a row when called as a browser
+  calls it. No tagged visitor has arrived; nothing was broken.
+- **A page for search.** `/nfl-playoff-bracket` (`landing/nfl-playoff-bracket.html`, `scripts/landing/bracket_content.py`)
+  shows the seeds, byes and wild card games as the standings stand, drawn into the HTML by the landing Worker
+  (`worker/picture.ts`), then the real bracket once the field is set. Its buttons start a bracket pool.
+- **Start with just a name.** `#/new` asks someone new for a name only; the join function's `guest: true` pool door
+  (`startPoolAsGuest`) makes the host's account on a placeholder address under the same daily limits, and the pool's
+  home asks for an email (`KeepSeat host`: "Keep your pool"). "Use my email now" is one tap away; a join function
+  without the door, or a busy day, falls back to email and password. The step counts are #431's (`start_open` with
+  pages `new-mode`, `new-kinds`, `new-details`, `new-ready`; no migration).
+- **Cards that lead somewhere.** Every share card in a prediction pool prints the pool's join link and a QR code and
+  sends the link with the picture (`src/lib/shareCard.ts`, src `card_<kind>`); a saved bracket goes out before the lock
+  as "Beat my bracket", showing the champion and the last two rounds only.
+- **Reminders (migration 394).** `_pool_lock_eve`: a member with nothing in hears between 30 and 6 hours before a game
+  that locks once (bracket, rank, prop sheet, squares), beside the six-hour bell. `_pool_fill_nudge`: the host of a
+  pool of one to three hears around three days and one day before the earliest such lock, with a link that opens the
+  invite card (`/?invite=1`). `teams_pool_joined`: the host hears each of the first eleven friends take a seat. All
+  through `_pool_alert`, once each, marked in `private.soccer_nudged` ('lock_eve', 'host_fill'); the two reminders run
+  in the hourly pool job. Checked in `supabase/tests/winter_pools.sql`.
+
+The site is safe to merge before the migration (nothing in it reads 394). The join function must deploy for the
+name-only start; until it does the page falls back to email and password by itself.

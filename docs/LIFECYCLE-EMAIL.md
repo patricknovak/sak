@@ -1,6 +1,6 @@
 # Reminder emails (lifecycle email)
 
-Since 15 December 2026 (migrations 393 and 394). The studio's shared pattern is planetterrian.com
+Since 15 December 2026 (migrations 395 and 396). The studio's shared pattern is planetterrian.com
 `docs/lifecycle-email.md`; this is Super Pools' build of it. Before this the product sent email only to sign people in.
 
 ## What it does

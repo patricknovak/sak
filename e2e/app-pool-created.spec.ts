@@ -330,6 +330,7 @@ async function startQuestionsPoolAsGuest(page: Page) {
   await page.getByRole('button', { name: /E2E Show/i }).click();
   await page.getByLabel(/Name your pool/i).fill('E2E Guest Pool');
   await page.getByPlaceholder(/Your name/i).fill('Guest Host');
+  await page.getByRole('button', { name: /Use my email now/i }).click();
   await page.getByPlaceholder(/you@example.com/i).fill('e2e-new@example.com');
   await page.getByPlaceholder(/A password/i).fill('secret12');
   await page.getByRole('button', { name: /Start my pool/i }).click();
@@ -422,6 +423,7 @@ test.describe('pool_created after Accept (mocked create paths)', () => {
     await page.getByRole('button', { name: /E2E Show/i }).click();
     await page.getByLabel(/Name your pool/i).fill('E2E Pending Pool');
     await page.getByPlaceholder(/Your name/i).fill('Pending Host');
+    await page.getByRole('button', { name: /Use my email now/i }).click();
     await page.getByPlaceholder(/you@example.com/i).fill('e2e-pending@example.com');
     await page.getByPlaceholder(/A password/i).fill('secret12');
     await page.getByRole('button', { name: /Start my pool/i }).click();

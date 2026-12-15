@@ -132,6 +132,12 @@ Every page is plain HTML on one design system. Each start button opens the app's
 
 A page says what is true on the day it is read, without a redeploy:
 
+- `support/widget.js`: the Help chat (the last block of `site.js` adds "Ask a question" above every footer's email, and a
+  floating Help button on wide screens once the cookie bar is answered; never a floating button on a phone, whose bottom
+  edge is the gold Start button's; not on `vhl.html`). A copy of
+  planetterrian.com's `support/widget.js`, version in its header: copy it again when that one changes, never link to it. The
+  answers come from Super Pools' sheet in planetterrian.com's `src/support/brands.ts`; change them there when a price, a
+  plan or a page here changes. The app's `#/privacy` describes it (The help chat).
 - `data-until="<ISO time>"`: the element is removed from that moment (site.js, on load).
 - `data-from="<ISO time>"`: the element appears from that moment. `site.css` hides `[data-from]` until the script has
   checked it, so without the script a page reads as it did before the date.
