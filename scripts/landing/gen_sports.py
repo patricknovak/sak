@@ -45,7 +45,7 @@ def footer(league_note):
     return f'''  <footer class="site-foot">
     <div class="cols">
       <div><h2>Play</h2><ul><li><a href="/fantasy-hockey">Fantasy league</a></li><li><a href="/hockey-pools">Hockey pools</a></li><li><a href="/football-pools">NFL pools</a></li><li><a href="/basketball-pools">NBA pools</a></li><li><a href="/soccer-pools">Soccer pools</a></li><li><a href="/together">Show pools</a></li></ul></div>
-      <div><h2>Coming up</h2><ul><li><a href="/nfl-playoff-pools">NFL playoff pools</a></li><li><a href="/super-bowl-squares">Super Bowl squares</a></li><li><a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></li><li><a href="/march-madness-pools">March Madness pools</a></li><li><a href="/stanley-cup-playoff-pools">Stanley Cup playoff pools</a></li></ul></div>
+      <div><h2>Coming up</h2><ul><li><a href="/nfl-playoff-bracket">NFL playoff picture</a></li><li><a href="/nfl-playoff-pools">NFL playoff pools</a></li><li><a href="/super-bowl-squares">Super Bowl squares</a></li><li><a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a></li><li><a href="/march-madness-pools">March Madness pools</a></li><li><a href="/stanley-cup-playoff-pools">Stanley Cup playoff pools</a></li></ul></div>
       <div><h2>Look around</h2><ul><li><a href="/fans">Fan zones</a></li><li><a href="/example-pool">An example pool</a></li><li><a href="/host">Run your group's pool</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/changelog">Changelog</a></li></ul></div>
       <div><h2>Your pools</h2><ul><li><a href="https://app.superpoolsai.com/">Sign in</a></li><li><a href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a></li></ul></div>
       <div><h2>The fine print</h2><ul><li><a href="https://app.superpoolsai.com/#/privacy">Privacy</a></li><li><a href="https://app.superpoolsai.com/#/terms">Terms</a></li><li><button type="button" class="linkbtn" data-cookie-settings>Cookie settings</button></li></ul></div>
@@ -60,7 +60,7 @@ CRUMBS = {
     'hockey-pools': ('Hockey pools', None), 'football-pools': ('NFL pools', None),
     'basketball-pools': ('NBA pools', None), 'soccer-pools': ('Soccer pools', None),
     'host': ("Run your group's pool", None),
-    'nfl-playoff-pools': ('NFL playoff pools', NFL), 'super-bowl-squares': ('Super Bowl squares', NFL),
+    'nfl-playoff-pools': ('NFL playoff pools', NFL), 'nfl-playoff-bracket': ('NFL playoff picture and bracket', NFL), 'super-bowl-squares': ('Super Bowl squares', NFL),
     'super-bowl-prop-sheet': ('Super Bowl prop sheet', NFL),
     'march-madness-pools': ('March Madness pools', NBA), 'stanley-cup-playoff-pools': ('Stanley Cup playoff pools', NHL),
 }
@@ -169,6 +169,23 @@ def page(p):
           {ghosts}
         </div>{swipe}
       </div>
+    </section>
+''')
+    # 1b. the live picture (the bracket page): the landing Worker draws it into #nfl-picture (worker/picture.ts)
+    if p.get('picture'):
+        pc = p['picture_cta']
+        s.append(f'''
+    <!-- 1b. The picture as it stands, drawn at the edge from the live standings, then the real bracket -->
+    <section id="picture">
+      <div class="shead rv">
+        <div class="eyebrow">The picture</div>
+        <h2 class="display">{p['picture_h2']}</h2>
+        <p class="lead">{p['picture_lead']}</p>
+      </div>
+      <div class="pc" id="nfl-picture" aria-live="off">
+        {p['picture']}
+      </div>
+      <div class="cta2 pc-cta"><a class="btn btn-gold" href="{app(pc['q'])}">{pc['label']}</a></div>
     </section>
 ''')
     # 2. kinds
@@ -284,7 +301,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from sports_content import PAGES  # noqa: E402
 from events_content import EVENT_PAGES  # noqa: E402
 from hosts_content import HOST_PAGES  # noqa: E402
+from bracket_content import BRACKET_PAGES  # noqa: E402
 
-for p in PAGES + EVENT_PAGES + HOST_PAGES:
+for p in PAGES + EVENT_PAGES + HOST_PAGES + BRACKET_PAGES:
     (OUT / f"{p['slug']}.html").write_text(page(p))
     print('wrote', p['slug'])
