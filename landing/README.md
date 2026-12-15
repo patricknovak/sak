@@ -59,6 +59,17 @@ Every page is plain HTML on one design system. Each start button opens the app's
   Super Bowl prop sheet or party game found only printable sheets. Same generator; its kind is the prop sheet (migration
   208, eight calls on one game settled from the score by quarter), whose Super Bowl sheet can go on a pool from seven days
   before kickoff (`_props_games`), so the dated line says Sunday 7 February. Its card is `og-super-bowl-props.png`.
+- The guides and free tools (15 December 2026), from the search and app store thread: `guides.html` (the hub) and ten pages
+  that each answer something people search before they look for an app: `survivor-pool`, `nfl-pickem-pool`,
+  `confidence-pool`, `last-man-standing`, `score-predictor`, `hockey-pool-guide`, `office-pool`, `pool-names`, and two
+  free tools, `printable-nfl-playoff-bracket` (a blank 14-team bracket that prints on one landscape page) and
+  `football-squares-generator` (names in, a 10 by 10 or 5 by 5 grid filled at random, the digits drawn, printed; all on
+  the visitor's device, `guide-tools.js`). Written by the same generator through `guide_page()` from
+  `scripts/landing/guides_content.py`, styled by `site-guides.css` (its last section is the print sheet). Each carries
+  Article (or WebPage / WebApplication), FAQPage and BreadcrumbList data, and its start button a `src=guide-...`. The
+  sport and event pages link their guides through `GUIDE_LINKS` in `gen_sports.py`; every footer links the hub. What a
+  guide says Super Pools does must be true of the app that day; `supabase/tests/landing-guides.test.mjs` holds the
+  rest (sitemap, hub, length, links that resolve, the printables).
 - Every generated page carries a BreadcrumbList beside its FAQPage (`CRUMBS` in `gen_sports.py`: home, the sport page an
   event belongs to, the page); a new generated page adds itself there or the generator stops. The hand-written pages'
   footers carry the same "Coming up" column as the generated ones, and the home's JSON-LD adds the app as a

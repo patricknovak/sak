@@ -87,7 +87,7 @@ console.log('landing review tests passed');
     assert.equal(bad, null, `${name} links an internal page by .html (link /page instead): ${bad}`);
   }
   for (const src of ['scripts/landing/gen_sports.py', 'scripts/landing/sports_content.py',
-    'scripts/landing/events_content.py', 'scripts/landing/hosts_content.py', 'scripts/landing-changelog.mjs']) {
+    'scripts/landing/events_content.py', 'scripts/landing/hosts_content.py', 'scripts/landing/guides_content.py', 'scripts/landing-changelog.mjs']) {
     const text = readFileSync(join(root, src), 'utf8');
     assert.doesNotMatch(text, /href="\.\/[a-z0-9-]+\.html|'\.\/[a-z0-9-]+\.html'/, `${src} writes a .html link`);
   }
