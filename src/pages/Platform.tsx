@@ -500,7 +500,7 @@ function FrontDoor() {
   const steps = [
     { k: 'Site visits', v: sum('view'), sub: 'superpoolsai.com pages' },
     { k: 'Start page', v: sum('start_open'), sub: 'opened' },
-    // how far into the start page people got (migration 392): the step's page ends in its name
+    // how far into the start page people got (migration 394): the step's page ends in its name
     { k: 'Chose an event', v: f.counts.filter((c) => c.step === 'start_step' && /-(kinds|details)$/.test(c.page) && !c.page.startsWith('fantasy')).reduce((n, c) => n + c.n, 0), sub: 'past what & which' },
     { k: 'Reached the name', v: f.counts.filter((c) => c.step === 'start_step' && c.page.endsWith('-details')).reduce((n, c) => n + c.n, 0), sub: 'the last step' },
     { k: 'Start pressed', v: sum('start_go'), sub: 'tried to start' },

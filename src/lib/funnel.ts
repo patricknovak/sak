@@ -4,7 +4,7 @@
 // never an error in front of someone starting a pool. Once per step, page and source per tab, so a reload isn't a visit.
 import { supabase } from './supabase';
 
-// 'start_step' (migration 392): the step of the start page reached, its page '<mode>-<step>' (sports-kinds, questions-details)
+// 'start_step' (migration 394): the step of the start page reached, its page '<mode>-<step>' (sports-kinds, questions-details)
 export type FunnelStep = 'start_open' | 'start_step' | 'start_go';
 const clean = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 32);
 

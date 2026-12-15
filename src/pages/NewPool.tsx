@@ -339,8 +339,8 @@ export default function NewPool() {
   const want = order.includes(open) ? open : order[order.length - 1];
   const cur = order.find((s) => !answered[s] && order.indexOf(s) < order.indexOf(want)) ?? want;
   const curAt = order.indexOf(cur);
-  // which step the start page got to (migration 392): the count said 229 opened it and one pressed Start, but not where
-  // the rest stopped. Counted once per step per tab, by the step's name; a function from before 392 ignores it.
+  // which step the start page got to (migration 394): the count said 229 opened it and one pressed Start, but not where
+  // the rest stopped. Counted once per step per tab, by the step's name; a function from before 394 ignores it.
   useEffect(() => { if (mode && !resolving) funnelHit('start_step', `${mode}-${cur}`, srcParam ?? params.get('utm_source')); }, [mode, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = (s: StepKey) => order.includes(s) && order.indexOf(s) <= curAt;
   const folded = (s: StepKey) => order.indexOf(s) < curAt;
