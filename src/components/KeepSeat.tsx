@@ -8,7 +8,9 @@ import { useLeague } from '../lib/store';
 import { isGuestEmail } from '../lib/guest';
 import { Spinner } from './ui';
 
-export function KeepSeat() {
+// `host`: the pool's host started with just a name (15 December 2026); without an email a lost or wiped phone is a pool
+// nobody can settle or invite into, so the card says so in the host's terms
+export function KeepSeat({ host = false }: { host?: boolean }) {
   const { session } = useLeague();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -53,8 +55,10 @@ export function KeepSeat() {
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 ring-1 ring-gold/40"><ShieldCheck className="h-5 w-5 text-gold" /></span>
         <div className="min-w-0 flex-1">
-          <div className="font-display text-lg font-extrabold leading-tight text-white">Keep your place</div>
-          <p className="mt-0.5 text-sm leading-snug text-slate-300">You&apos;re in on this phone only. Add an email to sign in anywhere, and your calls and coins come with you.</p>
+          <div className="font-display text-lg font-extrabold leading-tight text-white">{host ? 'Keep your pool' : 'Keep your place'}</div>
+          <p className="mt-0.5 text-sm leading-snug text-slate-300">{host
+            ? 'Your pool lives on this phone only. Add an email so you can run it from any device, and so a lost phone never leaves your friends without a host.'
+            : 'You\u2019re in on this phone only. Add an email to sign in anywhere, and your calls and coins come with you.'}</p>
         </div>
       </div>
       {!open ? (
