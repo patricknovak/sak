@@ -38,6 +38,7 @@ async function toCodeStep(page: Page) {
   await page.getByRole('button', { name: /Your own questions/i }).click();
   await page.getByLabel(/Name your pool/i).fill('E2E Code Pool');
   await page.getByPlaceholder(/Your name/i).fill('Code Host');
+  await page.getByRole('button', { name: /Use my email now/i }).click();
   await page.getByPlaceholder(/you@example.com/i).fill('e2e-code@example.com');
   await page.getByPlaceholder(/A password/i).fill('secret12');
   await page.getByRole('button', { name: /Start my pool/i }).click();
