@@ -339,9 +339,6 @@ export default function NewPool() {
   const want = order.includes(open) ? open : order[order.length - 1];
   const cur = order.find((s) => !answered[s] && order.indexOf(s) < order.indexOf(want)) ?? want;
   const curAt = order.indexOf(cur);
-  // which step the start page got to (migration 394): the count said 229 opened it and one pressed Start, but not where
-  // the rest stopped. Counted once per step per tab, by the step's name; a function from before 394 ignores it.
-  useEffect(() => { if (mode && !resolving) funnelHit('start_step', `${mode}-${cur}`, srcParam ?? params.get('utm_source')); }, [mode, cur]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = (s: StepKey) => order.includes(s) && order.indexOf(s) <= curAt;
   const folded = (s: StepKey) => order.indexOf(s) < curAt;
   const kindTitle = (k: GameKind | 'questions') => (k === 'questions' ? 'The questions' : KINDS[k].title);
@@ -381,6 +378,19 @@ export default function NewPool() {
   // before the kind of start is picked, count the sports pool's four steps
   const stepCount = mode ? order.length : 4;
   const progress = (order.filter((s) => answered[s]).length + (ready ? 1 : 0)) / stepCount;
+
+  // how far into the steps each visit got, counted the same cookieless way as the page's opening (15 December 2026:
+  // 233 opens and one Start pressed in 30 days, with nothing saying which step lost the rest). Every step up to the one
+  // open counts once per tab, so a link that lands mid-way still reads as having passed the steps it answered, and
+  // 'ready' is the form filled in with the start button lit. Pages 'new-mode' (the kind of start picked), 'new-follow',
+  // 'new-kinds', 'new-details' and 'new-ready', beside the opening's 'new'.
+  const funnelSrc = srcParam ?? params.get('utm_source');
+  useEffect(() => {
+    if (resolving || !mode) return;
+    funnelHit('start_open', 'new-mode', funnelSrc);
+    for (const s of order.slice(1, curAt + 1)) funnelHit('start_open', `new-${s}`, funnelSrc);
+  }, [resolving, mode, curAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) funnelHit('start_open', 'new-ready', funnelSrc); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a tap that opens a step brings it into view when the fold left it off screen
   useEffect(() => {

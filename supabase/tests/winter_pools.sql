@@ -257,7 +257,7 @@ select pg_temp.raises('every game is picked', format('select pool_game_pick(%s, 
   pg_temp.rb('1002', '1003', '1004', '1001', '1002', '1001', '2002', '2003', '2004', '2001', '2002', '2001', '1001') #- array['winners', pg_temp.ser(401)::text]),
   'every game');
 reset role;
--- the pool fills itself (migration 395): the host heard each friend take a seat, hears that the pool is thin three days
+-- the pool fills itself (migration 394): the host heard each friend take a seat, hears that the pool is thin three days
 -- from the lock and again the day before, and the two with no bracket hear the evening before. Each once.
 select pg_temp.expect('the host heard both friends join, with the count', (select count(*) = 2 and bool_or(body like '%3 in now%')
   from notifications where team_id = pg_temp.seat('d1', :pd) and body like '🎉 %joined the pool%'));
