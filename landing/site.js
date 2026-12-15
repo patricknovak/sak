@@ -772,3 +772,40 @@ function libStage() { for (var i = 0; i < LIB_STAGES.length; i++) if (LIB_STAGES
   // site.css keeps data-from hidden, so without the script a page reads as it did before its date
   document.querySelectorAll('[data-from]').forEach(function (el) { if (now < Date.parse(el.getAttribute('data-from'))) el.remove(); else el.removeAttribute('data-from'); });
 })();
+
+// Help chat (15 December 2026): the support desk's panel (landing/support/widget.js, a copy of planetterrian.com's; the desk
+// itself is Mission Control). It answers common questions at once from the help text and hands the rest to a person; if the
+// desk can't be reached it shows hello@superpoolsai.com. No cookie. Every footer's email gains an "Ask a question" link that
+// opens it. On a wide screen a Help button also floats bottom right, once the cookie bar is answered; a phone has no
+// floating button, because the bottom of a phone belongs to the gold Start button. The script is fetched only when it is
+// needed, so it never holds up a first paint. The vHL concept page is not a Super Pools page.
+(function () {
+  if (/\/vhl(\.html)?$/.test(location.pathname) || /\/og-[a-z-]+(\.html)?$/.test(location.pathname)) return;
+  var loaded = false;
+  function load(openNow, launcher) {
+    if (loaded) return;
+    loaded = true;
+    var s = document.createElement('script');
+    s.src = '/support/widget.js';
+    s.dataset.brand = 'superpools';
+    s.dataset.email = 'hello@superpoolsai.com';
+    s.dataset.accent = '#1d4ed8';
+    if (!launcher) s.dataset.launcher = 'off';
+    if (openNow) s.dataset.open = '1';
+    document.body.appendChild(s);
+  }
+  var wide = window.matchMedia && window.matchMedia('(min-width: 900px)').matches;
+  document.querySelectorAll('footer a[href^="mailto:hello@superpoolsai.com"]').forEach(function (a) {
+    var li = a.closest('li');
+    if (!li || !li.parentNode) return;
+    var item = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Ask a question'; b.setAttribute('data-support-open', '');
+    // the first press fetches the panel and opens it; after that the panel's own listener answers
+    b.addEventListener('click', function () { if (!loaded) load(true, wide); });
+    item.appendChild(b);
+    li.parentNode.insertBefore(item, li);
+  });
+  function floatIt() { if (wide && !document.getElementById('sp-consent')) load(false, true); }
+  function start() { floatIt(); document.addEventListener('sp:consent', floatIt); if (/[?&]support=1(&|$)/.test(location.search) || location.hash === '#support') load(true, wide); }
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
