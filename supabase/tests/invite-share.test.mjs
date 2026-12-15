@@ -102,9 +102,9 @@ function installDom({ hash = '#/', hostname = 'app.superpoolsai.com' } = {}) {
 }
 
 {
-  // Create confirmation: mark before openPool on both NewPool paths; consume on Pool; funnel event exists.
+  // Create confirmation: mark before openPool on every NewPool path (signed in, a new email account, a name-only host); consume on Pool; funnel event exists.
   const newPool = readFileSync(join(root, 'src/pages/NewPool.tsx'), 'utf8');
-  assert.equal((newPool.match(/markShareAfterCreate\(\)/g) || []).length, 2, 'both create paths mark share-after-create');
+  assert.equal((newPool.match(/markShareAfterCreate\(\)/g) || []).length, 3, 'every create path marks share-after-create');
   assert.match(newPool, /markShareAfterCreate\(\);\s*\n\s*await openPool/, 'mark runs immediately before openPool');
   const pool = readFileSync(join(root, 'src/pages/Pool.tsx'), 'utf8');
   assert.match(pool, /consumeShareAfterCreate\(\)/, 'Pool consumes the create flag');

@@ -265,13 +265,15 @@ select pg_temp.expect('a friend hears nothing of another joining', not exists (s
 select pg_temp.w_at(8.0);
 select set_config('app.league_id', :'pd', false);
 select pg_temp.expect('three days out: nobody is told about the lock yet, the host of a pool of three is told to invite',
-  _pool_lock_eve(:pd) = 0 and _pool_fill_nudge(:pd) = 1 and _pool_fill_nudge(:pd) = 0
-  and (select body like '📣 The bracket locks % ET and only three of you are in.%' and link = '/?invite=1'
+  _pool_lock_eve(:pd) = 0 and _pool_fill_nudge(:pd) = 1 and _pool_fill_nudge(:pd) = 0);
+select pg_temp.expect('and the bell says when it locks, how many are in, and opens the invite card',
+  (select body like '📣 The bracket locks % ET and only three of you are in.%' and link = '/?invite=1'
        from notifications where team_id = pg_temp.seat('d1', :pd) and body like '📣%' order by id desc limit 1));
 select pg_temp.w_at(9.9);
 select pg_temp.expect('the day before: the two with no bracket hear once, the host who has one doesn''t; the host hears about the room once more',
-  _pool_lock_eve(:pd) = 2 and _pool_lock_eve(:pd) = 0 and _pool_fill_nudge(:pd) = 1 and _pool_fill_nudge(:pd) = 0
-  and (select count(*) = 1 from notifications where team_id = pg_temp.seat('07', :pd) and body like '📅 The bracket locks % ET.%' and link = '/picks?g=' || :bkd)
+  _pool_lock_eve(:pd) = 2 and _pool_lock_eve(:pd) = 0 and _pool_fill_nudge(:pd) = 1 and _pool_fill_nudge(:pd) = 0);
+select pg_temp.expect('each of those bells rang once, for the right member',
+  (select count(*) = 1 from notifications where team_id = pg_temp.seat('07', :pd) and body like '📅 The bracket locks % ET.%' and link = '/picks?g=' || :bkd)
   and not exists (select 1 from notifications where team_id = pg_temp.seat('d1', :pd) and body like '📅%')
   and (select count(*) = 2 from notifications where team_id = pg_temp.seat('d1', :pd) and body like '📣%'));
 select pg_temp.expect('another pool''s job doesn''t ring this one', _pool_lock_eve(:pa) = 0 and _pool_fill_nudge(:pa) = 0);
