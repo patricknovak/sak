@@ -1,0 +1,25 @@
+name: Tagged links
+
+# Tagged links keep their tags (15 December 2026): scripts/check-tagged-links.sh follows the addresses sibling brands
+# and host asks use (www, page.html, the clean address) and fails when one lands without its utm_campaign, which is
+# what makes the campaign review read zero. Daily, on any change to the landing site or the check, and by hand.
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  pull_request:
+    paths:
+      - 'landing/**'
+      - 'scripts/check-tagged-links.sh'
+      - '.github/workflows/links.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-tagged-links.sh

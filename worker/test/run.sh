@@ -14,6 +14,6 @@ node worker/test/live.test.mjs "$DAY"
 node worker/test/draft.test.mjs
 node worker/test/pool.test.mjs "$DAY"
 # the marketing site's Worker (worker/landing.ts): the film in byte ranges, every other path the files as before
-setsid npx -y wrangler@4 dev --config landing/wrangler.jsonc --port 8788 --ip 127.0.0.1 > /dev/null 2>&1 & LAND=$!
+setsid npx -y wrangler@4 dev --config landing/wrangler.jsonc --port 8788 --ip 127.0.0.1 --var SUPABASE_URL:http://127.0.0.1:8799 > /dev/null 2>&1 & LAND=$!
 for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8788/ && break; sleep 2; done
 node worker/test/landing.test.mjs http://127.0.0.1:8788
