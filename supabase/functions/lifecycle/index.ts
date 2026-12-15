@@ -10,15 +10,19 @@
 //                                   to their own address only): the switch, what is missing before sending can start, the readout.
 //
 // Secrets: RESEND_API_KEY (Resend's API key; until now the key lived only in Supabase's SMTP settings, for sign-in
-// email), MAILING_ADDRESS (the postal address the law asks for in every email), and optionally LIFECYCLE_FROM.
-// With either of the first two missing, nothing is planned or sent in 'on' (no reminder is claimed and then lost).
+// email), and optionally MAILING_ADDRESS (the postal address the law asks for in every email; without it the
+// published company address below is used) and LIFECYCLE_FROM.
+// With the key missing, nothing is planned or sent in 'on' (no reminder is claimed and then lost).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
 import { render, type LifecycleRow } from '../_shared/lifecycleCopy.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const KEY = () => Deno.env.get('RESEND_API_KEY') ?? '';
-const ADDRESS = () => (Deno.env.get('MAILING_ADDRESS') ?? '').trim();
+// The postal address is the one the privacy page and every landing page already publish (src/pages/Privacy.tsx);
+// the MAILING_ADDRESS secret replaces it if the company moves before the pages are changed.
+const PUBLISHED_ADDRESS = 'Planetterrian Ventures, 963 8th Ave W, Vancouver, BC V5Z 1E4, Canada';
+const ADDRESS = () => (Deno.env.get('MAILING_ADDRESS') ?? '').trim() || PUBLISHED_ADDRESS;
 const FROM = () => Deno.env.get('LIFECYCLE_FROM') ?? 'Super Pools <hello@superpoolsai.com>';
 
 const missing = () => [!KEY() && 'RESEND_API_KEY', !ADDRESS() && 'MAILING_ADDRESS'].filter(Boolean) as string[];
