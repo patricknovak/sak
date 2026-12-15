@@ -53,8 +53,7 @@ test.describe('start page step counts', () => {
     expect(hits).not.toContain('start_open:new-ready:home');
 
     await page.locator('#np-name').fill('Pat Host');
-    await page.locator('#np-email').fill('host@example.com');
-    await page.locator('#np-pw').fill('longenough1');
+    // someone new starts with just a name (name-only start): the form is ready without an email or a password
     await expect.poll(() => hits).toContain('start_open:new-ready:home');
     // nothing is counted twice in one tab
     expect(new Set(hits).size).toBe(hits.length);
