@@ -375,6 +375,19 @@ export default function NewPool() {
   const stepCount = mode ? order.length : 4;
   const progress = (order.filter((s) => answered[s]).length + (ready ? 1 : 0)) / stepCount;
 
+  // how far into the steps each visit got, counted the same cookieless way as the page's opening (15 December 2026:
+  // 233 opens and one Start pressed in 30 days, with nothing saying which step lost the rest). Every step up to the one
+  // open counts once per tab, so a link that lands mid-way still reads as having passed the steps it answered, and
+  // 'ready' is the form filled in with the start button lit. Pages 'new-mode' (the kind of start picked), 'new-follow',
+  // 'new-kinds', 'new-details' and 'new-ready', beside the opening's 'new'.
+  const funnelSrc = srcParam ?? params.get('utm_source');
+  useEffect(() => {
+    if (resolving || !mode) return;
+    funnelHit('start_open', 'new-mode', funnelSrc);
+    for (const s of order.slice(1, curAt + 1)) funnelHit('start_open', `new-${s}`, funnelSrc);
+  }, [resolving, mode, curAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready) funnelHit('start_open', 'new-ready', funnelSrc); }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // a tap that opens a step brings it into view when the fold left it off screen
   useEffect(() => {
     if (!tapped.current) return;
