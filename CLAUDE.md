@@ -210,7 +210,7 @@ Two things in one repo:
   (gated by `_scores_due()`), nhl-clock (every 20 seconds, gated by `_clock_due()`), nhl-gameday, nhl-injuries, nhl-schedule, season-schedule, nhl-news,
   nhl-players, nhl-players-pregame, nhl-standings, nhl-corrections, nhl-corrections-deep, projections,
   auto-lineups, auto-lineups-late, bestball, guillotine, garry-daily, garry-weekly, garry-nudge, garry-moments (the yearly garry-draftprep is off since migration 357; its post is fired by hand), open-book,
-  open-book-season, settle-book, settle-book-season, predict, score-predictions, settle-bets, expire-bets, h2h-notes, pool-drops (which also rings the day before a lock and the host of a thin pool, `_pool_lock_eve` and `_pool_fill_nudge`, migration 394), pool-settle, soccer-fixtures, soccer-live (gated by `_soccer_due()`), mlb-live (gated by `_mlb_due()`), mlb-schedule, process-pending (every 10 s), stats-cache, health-check (minutes 5 and 35, off the quarter hour where `_scores_due()` is always true, migration 370), fund-price, cron-history, cost-snapshot,
+  open-book-season, settle-book, settle-book-season, lifecycle-email (hourly, does nothing while the switch is off), predict, score-predictions, settle-bets, expire-bets, h2h-notes, pool-drops (which also rings the day before a lock and the host of a thin pool, `_pool_lock_eve` and `_pool_fill_nudge`, migration 394), pool-settle, soccer-fixtures, soccer-live (gated by `_soccer_due()`), mlb-live (gated by `_mlb_due()`), mlb-schedule, process-pending (every 10 s), stats-cache, health-check (minutes 5 and 35, off the quarter hour where `_scores_due()` is always true, migration 370), fund-price, cron-history, cost-snapshot,
   cost-watch, platform-monday. A job that does a league's work runs once per active league: in SQL through
   `run_league_jobs(job)` (sets `app.league_id`, one league's failure doesn't stop the others), in an edge function
   through a client with the service key and an `x-league` header (`dbFor(league)` in nhl-sync and Garry).
@@ -428,6 +428,13 @@ wasn't applied); #75 was the hotfix.
 - Deleting an account (migration 371, docs/DEVELOPMENT.md §9.52): `account_delete` removes the person and what they wrote
   and leaves their seats nameless (a fantasy team open for a new GM, a pool seat as "Former member"); what they host
   passes to a co-host or the first to join. A new table that holds a person's own data joins it in the same migration.
+- Reminder emails (lifecycle email, migrations 395 and 396, docs/LIFECYCLE-EMAIL.md; the studio's pattern is
+  planetterrian.com docs/lifecycle-email.md): `lifecycle_plan()` claims a row in `private.lifecycle_sends` for everyone due
+  a step (picks about to lock, a host's pool under three, no first call), the `lifecycle` edge function writes the email
+  (`_shared/lifecycleCopy.ts`), sends through Resend's API and marks it; `/u` on the app's Worker is the unsubscribe page.
+  The switch is `off` until Patrick turns it on the Platform page (off, dry run, on, and a tick per step). Every step is
+  factual and about a pool the person is in; a step that asks for a return for its own sake needs consent on record and
+  isn't built. A new step follows "Adding a step" in that doc; the copy never uses a wagering word (a test holds it).
 - Keep the docs true in the same pull request as the change: `docs/SUPERPOOLS.md`, `docs/EXPANSION.md`, this file.
 
 ## Team ids (SaK, league 1)

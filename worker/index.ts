@@ -14,6 +14,8 @@
 //                     or the pulse), each unfurling with a picture drawn from its own numbers (/og/fans/<club>(-<page>).png),
 //                     then the app (#/fans/…); /api/fans/<club> the fans' open data (worker/fans.ts); every other
 //                     league's at /fans/<league>(/<CLUB>)(/<page>), /og/fans/<league>(/<CLUB>)(-<page>).png, /api/fans/<league>(/<CLUB>)
+//   /u?e=…&s=…       the unsubscribe link in a lifecycle email (worker/unsubscribe.ts): a page with one button, and
+//                     the mail app's own one-click unsubscribe (a POST)
 // Everything else is the app, unchanged. Postgres stays the source of truth: the Worker reads only what the public key
 // may (invite_preview, league_by_host) and the public sports feeds.
 import { hub, img } from './hub';
@@ -22,6 +24,7 @@ import { draftRoom, DraftRoom } from './draft';
 import { poolRoom, PoolRoom } from './pool';
 import { inviteImage, invitePage, poolImage, poolPage } from './preview';
 import { fansApi, fansImage, fansPage, robots, sitemap } from './fans';
+import { unsubscribe } from './unsubscribe';
 import { withSecurity } from './headers';
 
 export interface Env {
@@ -44,6 +47,7 @@ export default {
         const canon = /(^|\.)superpoolsai\.com$/.test(url.hostname) ? 'https://app.superpoolsai.com' : url.origin;
         return withSecurity(p === '/robots.txt' ? robots(canon) : await sitemap(canon, env, ctx));
       }
+      if (p === '/u') return withSecurity(await unsubscribe(req, url, env));
       if (p === '/api/img') return withSecurity(await img(req, ctx));
       if (p === '/api/fans' || p.startsWith('/api/fans/')) return withSecurity(await fansApi(p.slice('/api/fans'.length), url, env, ctx));
       if (/^\/api\/live\/\d+\/draft$/.test(p)) return withSecurity(await draftRoom(req, env));
