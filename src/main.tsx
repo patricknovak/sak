@@ -13,12 +13,14 @@ import { Spinner, ToastHost } from './components/ui';
 import { ErrorBoundary, reloadForNewVersion } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
 import { initAnalytics, trackPageView } from './lib/analytics';
+import { initErrorReports } from './lib/errors';
 import { PRODUCT } from './lib/brand';
 import { isProductHost } from './lib/host';
 import { ProductMark } from './components/Brand';
 import { signOut } from './lib/guest';
 
 initAnalytics();
+initErrorReports();
 
 // Vite fires this when a lazily-loaded page can't be fetched (a new deploy replaced it, or the connection dropped): the
 // app reloads once rather than leaving a blank screen, and a second failure inside the guard's window shows the error

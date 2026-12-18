@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { reportError } from '../lib/errors';
 
 // After a deploy, a phone that still has the old page open asks for code chunks that no longer
 // exist. Reload once onto the new version instead of showing a blank screen.
@@ -23,6 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   componentDidCatch(error: Error) {
     console.error(error);
     if (isChunkError(error)) reloadForNewVersion();
+    else reportError(error);
   }
   render() {
     if (!this.state.error) return this.props.children;
