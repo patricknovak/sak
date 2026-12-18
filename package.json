@@ -17,6 +17,7 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@sentry/browser": "11.28.0",
     "@supabase/supabase-js": "2.118.0",
     "canvas-confetti": "^1.9.4",
     "hls.js": "^1.7.3",

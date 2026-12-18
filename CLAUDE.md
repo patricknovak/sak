@@ -400,6 +400,7 @@ wasn't applied); #75 was the hotfix.
   (`garry.<task>`, `hub.x_feed`) and the league it served (0 = shared by every league). A new paid call does the same,
   or the dashboard (`#/costs`, platform admins in `ops.platform_admins` only) won't see it. Fixed bills are edited on
   that page. The ledger lives in schema `ops`, which the API doesn't serve.
+- Error reports (18 December 2026): `src/lib/errors.ts` loads Sentry (`VITE_SENTRY_DSN` in `.env.production`, a public key; empty means nothing loads) only on the product's own addresses and never in a scripted browser. It sends unhandled errors and what the error screen catches, with no user, cookie, header, typed text or breadcrumb, and only the first part of the page address (`safePage`). New code that reports an error calls `reportError`; anything more sent to Sentry changes `#/privacy` in the same pull request.
 - Never commit credentials. Secrets live in Supabase function secrets and GitHub Actions secrets. The test
   team's login is kept out of the repo.
 - Sign-in is email and password (GMs' own emails, set by the commissioner on the Commish page; open sign-up is off).
