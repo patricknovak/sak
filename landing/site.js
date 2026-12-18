@@ -583,8 +583,11 @@ function spWhenSeen(el, start) {
 // The front door, counted (migration 361): one more view of this page today, by where the visitor came from. No
 // cookie, no address, nothing that names or follows anyone: a day's total per page and source, read only by the
 // platform's admins beside the app's own counts (the start page opened, Start pressed). Once per page per tab.
+// Only on the site's own address and never from a browser driven by a script (18 December 2026): the test suite and
+// local previews were writing to the live count, about seven in ten of the views counted on 13 to 15 December.
+var spCountsHere = /(^|\.)superpoolsai\.com$/.test(location.hostname) && !navigator.webdriver;
 (function () {
-  if (!window.fetch) return;
+  if (!window.fetch || !spCountsHere) return;
   var page = (location.pathname.replace(/^\/+|\.html$|\/+$/g, '') || 'home').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32);
   var q = new URLSearchParams(location.search);
   var src = (q.get('utm_source') || q.get('src') || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 32);
@@ -601,7 +604,7 @@ function spWhenSeen(el, start) {
 // page, so the weekly campaign review can score each house ad without GA4. Untagged visits send nothing. No cookie, no
 // referrer, nothing that names or follows anyone. Once per campaign per tab.
 (function () {
-  if (!window.fetch || !window.URLSearchParams) return;
+  if (!window.fetch || !window.URLSearchParams || !spCountsHere) return;
   var q = new URLSearchParams(location.search);
   var clean = function (v, n) { return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, '_').slice(0, n); };
   var campaign = clean(q.get('utm_campaign'), 64); if (!campaign) return;
