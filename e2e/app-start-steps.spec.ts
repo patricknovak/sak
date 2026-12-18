@@ -13,8 +13,11 @@ function json(data: unknown) {
   return { status: 200, contentType: 'application/json', body: JSON.stringify(data) };
 }
 
-async function mockAndRecord(page: Page) {
+// Counts are sent only from the product's own address, never from a test browser (src/lib/funnel.ts); the session key
+// asks for them here, where every request is answered by the test and nothing reaches the live count.
+async function mockAndRecord(page: Page, count = true) {
   const hits: string[] = [];
+  if (count) await page.addInitScript(() => { try { sessionStorage.setItem('sp-funnel-test', '1'); } catch { /* no storage */ } });
   await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
     const req = route.request();
     const url = req.url();
@@ -65,5 +68,14 @@ test.describe('start page step counts', () => {
     await expect.poll(() => hits, { timeout: 30_000 }).toContain('start_open:new-details:football-pools');
     expect(hits).toContain('start_open:new-follow:football-pools');
     expect(hits).toContain('start_open:new-kinds:football-pools');
+  });
+
+  test('a preview or a test browser adds nothing to the count', async ({ page }) => {
+    const hits = await mockAndRecord(page, false);
+    await page.goto('./#/new?src=home');
+    await expect(page.getByText(/What are you starting/i)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: /A sports pool/i }).click();
+    await expect(page.getByRole('button', { name: /NFL/ }).first()).toBeVisible();
+    expect(hits).toEqual([]);
   });
 });
