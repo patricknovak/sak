@@ -3,6 +3,7 @@
 // counts its own page views the same way (landing/site.js). Fire and forget: a count that fails is a count missed,
 // never an error in front of someone starting a pool. Once per step, page and source per tab, so a reload isn't a visit.
 import { supabase } from './supabase';
+import { siteHostname } from './platform';
 
 export type FunnelStep = 'start_open' | 'start_go';
 const clean = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 32);
@@ -19,7 +20,7 @@ function countsHere(host: string, driven: boolean, test = false) {
 const here = () => {
   let test = false;
   try { test = sessionStorage.getItem(TEST_KEY) === '1'; } catch { /* no storage */ }
-  return countsHere(location.hostname, !!navigator.webdriver, test);
+  return countsHere(siteHostname(), !!navigator.webdriver, test);
 };
 
 export function funnelHit(step: FunnelStep, page: string, src?: string | null) {

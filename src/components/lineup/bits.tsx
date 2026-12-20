@@ -8,6 +8,7 @@ import { hasStarted, isLive, periodShort } from '../../lib/sport';
 import { teamLogo } from '../../lib/format';
 import { isStart, type Kit } from '../../lib/lineupKit';
 import type { Game, Player } from '../../lib/types';
+import { haptic } from '../../lib/native';
 
 export const SLOT_TONE: Record<string, string> = {
   C: 'from-sky-400/30 to-sky-500/10 text-sky-100 ring-sky-300/40', LW: 'from-emerald-400/30 to-emerald-500/10 text-emerald-100 ring-emerald-300/40',
@@ -72,6 +73,7 @@ export function SaveProvider({ kit, children }: { kit: Kit; children: ReactNode 
     setBusy(true); setErr(null);
     try {
       await write(day, next, prev);
+      haptic('success');
       window.clearTimeout(timer.current);
       setUndo({ label, day, prev });
       timer.current = window.setTimeout(() => setUndo(null), 7000);

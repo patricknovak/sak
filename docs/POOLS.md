@@ -80,8 +80,9 @@ both the consideration and the prize.
 - **Prizes of any kind** (even a gift card) bring contest law, Apple 5.3 sponsor rules and, in Canada, the Criminal Code
   s.206 skill-testing rule. Counsel first, market by market.
 - **App stores.** A play-money pool is neither a real-money app nor a social casino; Apple rates infrequent simulated
-  gambling 13+, frequent 18+. We rate the app 17+ when it is listed and keep ads (we have none) away from simulated
-  gambling.
+  gambling 13+, frequent 18+. Apple's tiers are 4+, 9+, 13+, 16+ and 18+ since 2025 (17+ is gone): we answer the
+  questionnaire honestly for the Book and bets when the app is listed (expect 16+ or 18+) and keep ads (we have none)
+  away from simulated gambling. The store app's plan: `docs/DEVELOPMENT.md` §9.66.
 
 Money comes from the software (the tiers in `docs/MARKET.md`), never from the coins.
 

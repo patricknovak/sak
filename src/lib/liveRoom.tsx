@@ -6,6 +6,7 @@
 //
 // Only on the product's own addresses, where the Worker runs; anywhere else (the GitHub Pages copy, a local build) the
 // pages keep their own minute-by-minute reads, as before.
+import { liveOrigin } from './platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLeague } from './store';
@@ -87,7 +88,7 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       if (!alive) return;
       setRoom((r) => ({ ...r, status: r.status === 'live' ? 'live' : 'connecting', day }));
-      const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/${leagueId}/${day}`);
+      const s = new WebSocket(`${liveOrigin()}/api/live/${leagueId}/${day}`);
       ws.current = s;
       s.onopen = () => hello(s, 'hello');
       s.onmessage = (ev) => {

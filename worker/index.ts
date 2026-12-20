@@ -14,6 +14,8 @@
 //                     or the pulse), each unfurling with a picture drawn from its own numbers (/og/fans/<club>(-<page>).png),
 //                     then the app (#/fans/…); /api/fans/<club> the fans' open data (worker/fans.ts); every other
 //                     league's at /fans/<league>(/<CLUB>)(/<page>), /og/fans/<league>(/<CLUB>)(-<page>).png, /api/fans/<league>(/<CLUB>)
+//   /.well-known/apple-app-site-association, /.well-known/assetlinks.json   the files that let invite, pool and fan
+//                     zone links open the store app (worker/appLinks.ts)
 //   /u?e=…&s=…       the unsubscribe link in a lifecycle email (worker/unsubscribe.ts): a page with one button, and
 //                     the mail app's own one-click unsubscribe (a POST)
 // Everything else is the app, unchanged. Postgres stays the source of truth: the Worker reads only what the public key
@@ -26,8 +28,9 @@ import { inviteImage, invitePage, poolImage, poolPage } from './preview';
 import { fansApi, fansImage, fansPage, robots, sitemap } from './fans';
 import { unsubscribe } from './unsubscribe';
 import { withSecurity } from './headers';
+import { androidAssetLinks, appleAssociation, type AppLinkEnv } from './appLinks';
 
-export interface Env {
+export interface Env extends AppLinkEnv {
   ASSETS: Fetcher;
   LIVE: DurableObjectNamespace<LiveRoom>;
   DRAFT: DurableObjectNamespace<DraftRoom>;
@@ -47,6 +50,8 @@ export default {
         const canon = /(^|\.)superpoolsai\.com$/.test(url.hostname) ? 'https://app.superpoolsai.com' : url.origin;
         return withSecurity(p === '/robots.txt' ? robots(canon) : await sitemap(canon, env, ctx));
       }
+      if (p === '/.well-known/apple-app-site-association') return appleAssociation(env);
+      if (p === '/.well-known/assetlinks.json') return androidAssetLinks(env);
       if (p === '/u') return withSecurity(await unsubscribe(req, url, env));
       if (p === '/api/img') return withSecurity(await img(req, ctx));
       if (p === '/api/fans' || p.startsWith('/api/fans/')) return withSecurity(await fansApi(p.slice('/api/fans'.length), url, env, ctx));

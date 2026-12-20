@@ -1,0 +1,61 @@
+name: Apps
+
+# The store app (docs/DEVELOPMENT.md §9.66): the native shells for iPhone and iPad (ios/) and Android (android/) still
+# build whenever they, the Capacitor setup or the packages change. Debug builds only, unsigned: nothing here talks to
+# Apple, Google or the live project. Signed store builds come once the developer accounts exist.
+on:
+  pull_request:
+    paths: ['ios/**', 'android/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', 'scripts/app-web.mjs', '.github/workflows/apps.yml']
+  push:
+    branches: [main]
+    paths: ['ios/**', 'android/**', 'capacitor.config.ts', 'package.json', 'package-lock.json', 'scripts/app-web.mjs', '.github/workflows/apps.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Capacitor 9's command line wants Node 24; the site itself builds the same on 22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run app:sync
+      - name: Build the debug app
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run app:sync
+      # Capacitor 9 builds with Xcode 27 or newer: pick the newest the runner has
+      - name: Pick Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -n "$x" ] && sudo xcode-select -s "$x"
+          xcodebuild -version
+      - name: Build for the simulator (unsigned)
+        working-directory: ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}

@@ -2,6 +2,7 @@
 // pool's home open, the app joins the pool's room at the edge: the room reads the pool's table and today's games on its
 // events once for everyone and pushes what moves (a game starting, a score, a final, a member climbing the table), and
 // who's watching. Only on the product's own addresses, where the Worker runs; elsewhere the page keeps its own reads.
+import { liveOrigin } from './platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLeague } from './store';
 import { supabase } from './supabase';
@@ -51,7 +52,7 @@ export function usePoolRoom(onTable?: () => void): PoolRoom {
     const clubs = (list: PoolClub[] | undefined, prev: Map<number, PoolClub>) => (list?.length ? new Map(list.map((c) => [c.id, c])) : prev);
     const connect = () => {
       if (!alive) return;
-      const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/${lid}/pool/${etToday()}`);
+      const s = new WebSocket(`${liveOrigin()}/api/live/${lid}/pool/${etToday()}`);
       ws = s;
       s.onopen = () => say(s, 'hello');
       s.onmessage = (ev) => {

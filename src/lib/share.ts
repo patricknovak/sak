@@ -5,17 +5,21 @@
 // email, and a QR code to show a friend across the table. Links go through the app's Worker, so each unfurls with its own
 // picture (worker/fans.ts, worker/preview.ts).
 import qrcode from 'qrcode-generator';
+import { isNativeApp } from './platform';
+import { shareInApp } from './native';
 
 export interface ShareJob { title: string; text: string; url?: string; blob?: Blob | null; file?: string }
 
-export const onPhone = () => typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+export const onPhone = () => isNativeApp() || (typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
 const nav = () => navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-export const canShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-export const canShareFile = (file: File) => { try { return !!nav().canShare?.({ files: [file] }); } catch { return false; } };
+// inside the store app the phone's own sheet is always there (Android's web view has no navigator.share)
+export const canShare = () => isNativeApp() || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+export const canShareFile = (file: File) => { if (isNativeApp()) return true; try { return !!nav().canShare?.({ files: [file] }); } catch { return false; } };
 export const fileOf = (job: ShareJob) => (job.blob ? new File([job.blob], job.file ?? 'super-pools.png', { type: job.blob.type || 'image/png' }) : null);
 
 // the phone's own sheet: the picture where the phone takes one, else the words and the link
 export async function shareNative(job: ShareJob): Promise<'shared' | 'cancelled' | 'unsupported'> {
+  if (isNativeApp()) return shareInApp(job);
   if (!canShare()) return 'unsupported';
   const file = fileOf(job);
   const data: ShareData = file && canShareFile(file)
@@ -38,6 +42,8 @@ export async function shareOrCopy(job: ShareJob, copy = job.url ?? job.text): Pr
 
 // the picture saved to the phone (where it can't be shared as a file, or on purpose)
 export function savePicture(blob: Blob, name = 'super-pools.png') {
+  // a web view saves nothing from a download link: inside the app the picture goes to the phone's sheet, Save Image first
+  if (isNativeApp()) { void shareInApp({ title: name, text: '', blob, file: name }); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();

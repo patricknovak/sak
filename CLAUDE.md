@@ -74,6 +74,12 @@ Two things in one repo:
 - Installing on a phone (24 October 2026): the app runs full screen from the Home Screen (`manifest.webmanifest`, Apple's
   web-app tags); `InstallPrompt` (`src/lib/install.ts`) shows the steps once on Home to a member in a phone browser (Chrome's
   own install prompt on Android) and stays on Profile until it's installed.
+- The store app (20 December 2026, docs/DEVELOPMENT.md §9.66): the same site in a Capacitor 9 shell for iPhone, iPad and
+  Android (`capacitor.config.ts`, `ios/`, `android/`; `npm run app:sync`, Node 24). Inside it the page runs at
+  `capacitor://localhost`, so code that reads the address to build a link, open a live room or decide whether this is the
+  product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone; native
+  pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
+  Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it.
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone

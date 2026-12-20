@@ -2538,3 +2538,35 @@ no tagged landing since 7 December. What changed, so a pool grows without anyone
 
 The site is safe to merge before the migration (nothing in it reads 394). The join function must deploy for the
 name-only start; until it does the page falls back to email and password by itself.
+
+### 9.66 The store app, phase 1: the shell (Capacitor 9), 20 December 2026
+
+Patrick's ask: an iPhone and iPad app that uses what Apple's phones do best, and the Android one beside it. The plan is a
+Claude Doc (["Super Pools on iPhone, iPad and Android: the plan"](https://claude.ai/artifact/JDXaN19nhqRohRizAeobeQ)):
+the same site carried in a native shell, then Lock Screen Live Activities, widgets and Android Live Updates fed by the
+store's live clock, in both stores by 15 April 2027 (before the Stanley Cup playoffs). Patrick chose Capacitor and
+store accounts in Planetterrian Ventures' name. Phase 1, this change, with no migration:
+
+- **The shell.** `capacitor.config.ts` (app id `com.superpoolsai.app`, "Super Pools"), `ios/` (Swift Package Manager,
+  iPhone portrait, iPad every way round, iOS 16 and up, Xcode 27) and `android/` (API 26 and up, target 37). One app for
+  every pool and league, SaK included. `npm run app:sync` builds the site, copies it to `dist-app/` without the promo
+  films (`scripts/app-web.mjs`, 5 MB instead of 22) and runs `cap sync`; Capacitor 9's command line needs Node 24. The
+  icon and launch screen are the faceoff dot (`scripts/app-icons.mjs` into `assets/`, then `@capacitor/assets`).
+- **The site inside it** (`src/lib/platform.ts`, no imports): `isNativeApp()`; the page runs at `capacitor://localhost`
+  or `https://localhost`, so whatever read the address now asks `siteHostname()`, which answers app.superpoolsai.com in
+  the app. Links a member shares (`appBase`, invites) are the real ones, the live rooms connect to
+  `wss://app.superpoolsai.com` (`liveOrigin`), error reports and the front-door counts treat the app as the product.
+  Google Analytics stays out of the app (no consent question, nothing to declare as tracking).
+- **What the app does that a browser can't** (`src/lib/native.ts`, loaded only in the app): invite, pool and fan zone
+  links open the app at their page (`linkToRoute`; the Worker answers `/.well-known/apple-app-site-association` and
+  `/.well-known/assetlinks.json` from `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` once the accounts exist,
+  `worker/appLinks.ts`, 404 until then); Android's back gesture walks back through pages; a tap you feel when a lineup
+  saves and with the goal horn (`haptic`); the phone's own share sheet with the picture (`shareInApp`, through
+  `share.ts`, so every `ShareSheet` gets it). The Home Screen steps and the web push card stay out of the app.
+- **Checked:** `supabase/tests/platform.test.mjs` (links to pages, the app's address, the two link files), and
+  `.github/workflows/apps.yml` builds both shells unsigned on every change to them.
+
+Next: native push through APNs and FCM (a device-token table by account, migration and the `push` function, its own
+pull request), then the Lock Screen (phase 2). Open: Cloudflare Turnstile has to be proven inside the app's web view; if
+it fails there the join doors take App Attest and Play Integrity instead. Store review will look for a way to block a
+member in chat (Apple 1.2) and should not see SaK's dollar pages (5.3): both are phase 2.
