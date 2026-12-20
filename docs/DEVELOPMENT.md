@@ -3066,7 +3066,7 @@ reads it again every few hours, so next week's lock turns up with its reminder a
   asks about before subscribing (the store app's web view passes it to the phone); anywhere else Google Calendar's
   add-by-address page. Until 401 is live the peek fails and the button isn't drawn.
 - Checked: the flow test's section (two leagues, a wrong token, a reset, a seat changing hands, the table closed to the
-  web), `calendar.test.mjs`, two journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
+  web), `calendar.test.mjs`, the address itself under the Worker (`worker/test/calendar.test.mjs`, in `npm run test:live`), three journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
   checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
   subscription on its own schedule (often hourly to daily), so a lock added an hour before it closes may not arrive.
 - **A new address** (`CalendarAddressRow` on Profile, only for a member who has one): two taps, the old address shuts,
