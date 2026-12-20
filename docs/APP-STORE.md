@@ -63,7 +63,7 @@ Apple works the rating out from the answers; these are the honest ones.
 | Parental Controls, Age Assurance | No | Neither is built. The terms ask for 13 and over (14 in Quebec). |
 | Contests | Yes | A pool is a ranking among friends. |
 | Gambling | No | Nothing is staked, bought or paid out in money. |
-| Simulated Gambling | **Yes, to be decided, see section 6** | A pool's questions are called with Supercoins, and a fantasy league has Side Bets in coins. Apple's definition is "betting or wagering without using real money". |
+| Simulated Gambling | **Yes** (see section 6) | A pool's questions are called by staking Supercoins at moving prices, and a fantasy league has Side Bets in coins. Apple's definition is "betting or wagering without using real money", and that is what it is whatever the app calls it. |
 | Everything else (violence, mature themes, medical, alcohol...) | None | |
 
 ## 3. App Privacy (the "nutrition label")
@@ -129,12 +129,13 @@ league's names).
 ## 6. What could get it turned down, most likely first
 
 1. **Guideline 5.3 (gambling and contests).** Apple has turned down a free score-prediction app that gave prizes,
-   reading it as real-money gaming. Super Pools gives no prizes and sells nothing, which is the strong answer, but the
-   app's own words matter: a fantasy league's menu says "Side Bets" under a dice icon, a game's sheet has a "lines and
-   bets" tab, and the chat filter has "bets". Two ways through, and it is Patrick's call: answer Simulated Gambling
-   "yes" and take the higher age rating, or reword those places in the store apps ("Side calls", "Lines and calls") so
-   the answer can honestly be "no". The second is a small change behind `isNativeApp()`; the first costs reach among
-   teenagers and nothing else.
+   reading it as real-money gaming. Super Pools gives no prizes and sells nothing, which is the strong answer, and the
+   reviewer's notes say so first. Supercoins staked on an outcome are still simulated gambling by Apple's definition,
+   so the questionnaire says "yes" and the app takes the higher age rating that comes with it; answering "no" and
+   being found out costs the listing. The app's words can make a reviewer's first read harder than it need be: a
+   fantasy league's menu says "Side Bets" under a dice icon, a game's sheet has a "Lines & bets" tab, and the chat
+   filter has "Bets". Rewording those in the store apps ("Side calls", "Lines & calls") is a small change behind
+   `isNativeApp()` and is Patrick's call; it softens the read, it does not change the answer.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
 3. **Guideline 1.2 (user content).** Built: report, block, moderators, a contact address. Not built: a filter that
@@ -149,6 +150,6 @@ league's names).
 
 The same listing (title 30, short description 80: `Pools for your group chat: pick'em, brackets, squares, fantasy
 hockey. Free.`, full description 4,000). The Data safety form takes the table in section 3. The content rating is
-IARC's questionnaire, which asks the same simulated-gambling question, so section 6's first decision settles both.
+IARC's questionnaire, which asks the same simulated-gambling question and gets the same answer.
 An organization account skips the twelve-testers-for-fourteen-days rule that personal accounts have. Still to build
 for Android: alerts need Firebase (docs/DEVELOPMENT.md §9.67), and there is no Lock Screen card or widget yet.

@@ -2883,8 +2883,8 @@ Found reading the project against Apple's submission checks, neither seen on a p
   code: the listing's copy inside Apple's limits, the age-rating questionnaire, the App Privacy table (email, name,
   posted photos and content, the account id, the alert token, a nameless count of pages opened, crash data; no
   tracking), the notes for the reviewer, the screenshots to make and what is most likely to get the app turned down.
-  The open decision in it is Patrick's: the app says "Side Bets", "Lines & bets" and "Bets" in three places, which
-  makes the honest answer to Apple's simulated-gambling question "yes" unless the store apps reword them. Still
+  Supercoins staked on an outcome are simulated gambling by Apple's definition, so that answer is "yes" and the age
+  rating follows; whether the store apps reword "Side Bets", "Lines & bets" and "Bets" is Patrick's call. Still
   needed from him before a submission: a demo account in a seeded pool and league, and a recording of the Lock Screen
   card. The doc changes with the code, as `#/privacy` does.
 - **Android: press and hold the icon** (`android/app/src/main/res/xml/shortcuts.xml`): the same four places as the
