@@ -6,7 +6,8 @@
 //   FCM_SERVICE_ACCOUNT                   the Firebase project's service account (its JSON, whole)
 // A phone the store says is gone (the app deleted, alerts switched off in Settings) is reported back so its row goes.
 
-export interface NativeAlert { title: string; body: string; route: string; tag: string; urgent?: boolean }
+// badge: how many alerts the member hasn't read, across every team this phone is signed up for (the number on the app's icon)
+export interface NativeAlert { title: string; body: string; route: string; tag: string; urgent?: boolean; badge?: number }
 export type NativeResult = 'sent' | 'gone' | 'failed' | 'off';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
@@ -51,7 +52,7 @@ async function apnsOnce(host: string, token: string, a: NativeAlert) {
       'apns-collapse-id': a.tag.slice(0, 64),
     },
     body: JSON.stringify({
-      aps: { alert: { title: a.title, body: a.body }, sound: 'default', 'thread-id': a.tag.replace(/\d+$/, '') || 'alerts', ...(a.urgent ? { 'interruption-level': 'time-sensitive' } : {}) },
+      aps: { alert: { title: a.title, body: a.body }, sound: 'default', ...(typeof a.badge === 'number' ? { badge: a.badge } : {}), 'thread-id': a.tag.replace(/\d+$/, '') || 'alerts', ...(a.urgent ? { 'interruption-level': 'time-sensitive' } : {}) },
       route: a.route,
     }),
   });

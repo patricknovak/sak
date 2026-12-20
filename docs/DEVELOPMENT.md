@@ -2594,3 +2594,18 @@ The app can't run web push (no service worker in a web view), and on iPhone that
 
 Patrick's part once the accounts exist: an APNs key (.p8) in the Apple account and a Firebase project with the Android
 app, both put in as function secrets.
+
+### 9.68 The store app on Apple: first build in TestFlight, quick actions, the icon's number, 20 December 2026
+
+Where Apple stands: the account is Planetterrian Ventures' organization account (team `GZ9G6943WH`), the App ID
+`com.superpoolsai.app` has Push Notifications and Associated Domains, the App Store Connect record is "Super Pools",
+the four `APNS_*` function secrets are set, and build 1.0 (202612201053) is in TestFlight with an internal group.
+A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild archive` and `-exportArchive` with
+`DEVELOPMENT_TEAM=GZ9G6943WH`, automatic signing and a dated `CURRENT_PROJECT_VERSION`, using the release Xcode.
+
+- **Quick actions:** press and hold the app's icon for My lineup, Live scores, Chat and My pools. `Info.plist` names
+  them and the page each opens; `SceneDelegate.swift` hands the page to the site as an address on the one app's host,
+  the same road a link takes (`linkToRoute`), so a cold start and a return both land on the page.
+- **The icon's number:** an alert to an iPhone carries how many alerts are unread across every team that phone is
+  signed up for (`unreadOn` in the push function, capped at 99). Opening the app clears the delivered alerts and the
+  number (`clearDelivered` in `src/lib/native.ts`); the bell inside keeps what's unread.

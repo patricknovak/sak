@@ -53,6 +53,16 @@ async function init() {
 
 const ICONS: Record<string, string> = { draft: '⏰', trade: '🔄', bet: '🎲', mention: '💬', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐' };
 
+// the number on the app's icon: unread alerts across every team this phone is signed up for (one phone, every league
+// and pool); left off when the count can't be read, so the icon keeps what it showed
+async function unreadOn(token: string): Promise<number | undefined> {
+  const { data: seats } = await db.from('push_devices').select('team_id').eq('token', token);
+  const teams = (seats ?? []).map((s) => s.team_id);
+  if (!teams.length) return undefined;
+  const { count, error } = await db.from('notifications').select('id', { count: 'exact', head: true }).in('team_id', teams).eq('read', false);
+  return error || count == null ? undefined : Math.min(count, 99);
+}
+
 async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/') {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint,p256dh,auth').eq('team_id', teamId);
   // the store app's phones (migration 397); before it is applied the read fails and only browsers are rung
@@ -60,7 +70,7 @@ async function sendToTeam(teamId: number, payload: Record<string, unknown>, rout
   let sent = 0, gone = 0;
   const alert: NativeAlert = { title: String(payload.title ?? ''), body: String(payload.body ?? ''), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent };
   await Promise.all((phones ?? []).map(async (d) => {
-    const r = await sendNative(d.platform, d.token, alert);
+    const r = await sendNative(d.platform, d.token, d.platform === 'ios' ? { ...alert, badge: await unreadOn(d.token) } : alert);
     if (r === 'sent') { sent++; await db.from('push_devices').update({ last_ok: new Date().toISOString() }).eq('token', d.token).eq('team_id', teamId); }
     if (r === 'gone') { gone++; await db.from('push_devices').delete().eq('token', d.token); }
   }));

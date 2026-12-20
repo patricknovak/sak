@@ -4,6 +4,8 @@
 //  - Android's back gesture walks back through the app's pages, and closes the app only from home
 //  - the status bar sits over the app's own dark top bar
 //  - a tap you can feel (haptic) where the app confirms something: a lineup saved, a goal for your starters
+//  - press and hold the app's icon for My lineup, Live scores, Chat and My pools (ios SceneDelegate.swift)
+//  - the icon carries how many alerts are unread, cleared when the app opens
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
 import { isNativeApp, linkToRoute, nativePlatform } from './platform';
 
@@ -33,6 +35,11 @@ export async function startNative() {
     if (canGoBack && !home) history.back();
     else App.minimizeApp().catch(() => App.exitApp());
   });
+
+  // back in the app: the alerts on the lock screen have done their job, and the number on the icon goes with them
+  const seen = () => { void clearDelivered(); };
+  App.addListener('appStateChange', ({ isActive }) => { if (isActive) seen(); });
+  seen();
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
   // alerts already allowed: sign this phone up again (after the first screen, never in its way)
@@ -136,6 +143,13 @@ export async function disableNativePush() {
     await rpc('push_device_forget', { p_token: token });
   }
   try { localStorage.removeItem(TOKEN); } catch { /* no storage */ }
+}
+
+// opening the app clears its delivered alerts and the icon's number (the bell inside keeps what's unread)
+async function clearDelivered() {
+  if (!(await nativePushGranted().catch(() => false))) return;
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  await PushNotifications.removeAllDeliveredNotifications().catch(() => undefined);
 }
 
 // every start with alerts allowed: register again, so a new seat (a pool joined on the web) or a changed token is picked up

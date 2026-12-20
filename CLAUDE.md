@@ -79,7 +79,9 @@ Two things in one repo:
   `capacitor://localhost`, so code that reads the address to build a link, open a live room or decide whether this is the
   product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone; native
   pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
-  Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it.
+  Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
+  in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,
+  and an alert carries the unread count for the icon (§9.68).
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone
