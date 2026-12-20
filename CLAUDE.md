@@ -27,7 +27,7 @@ Two things in one repo:
   it loads league, teams, players, rosters, picks, draft, standings, season stats, windows, games,
   notifications and game-day status, subscribes to realtime, and exposes `leagueDay` and `brand` (in a prediction pool
   the hockey tables, `players`, `season`, `windows` and game-day status, load the first time a page reads them,
-  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). One live clock (11
+  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). The store opens on the copy this phone last kept (`src/lib/keep.ts`, §9.87) and the first read lands over it; a new store table that a first page needs joins `KeptLeague`, and a change to its shape bumps `KEEP_V`. One live clock (11
   October 2026): every page's scores, clocks and tonight's points come from the store and nowhere else. `games` rows are
   applied as realtime sends them (nhl-sync's clock task writes them every 20 seconds while a game is on, the `nhl-clock`
   job, migrations 246 and 247), and `dayPoints` (tonight's points, player by player) is read once each time a box score

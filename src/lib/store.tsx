@@ -8,6 +8,7 @@ import { etCalendarToday, etToday, setLeagueDayHold } from './format';
 import { applyBrandColors, brandOf, SAK_BRAND, type Brand } from './brand';
 import { calledOff, isFinal, NHL, type SportConfig } from './sport';
 import { hostLeague, tabLeague, type HostLeague } from './host';
+import { keepClear, keepRead, keepWrite } from './keep';
 import { useDraftRoom } from './draftRoom';
 
 const NET_DOWN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
@@ -106,6 +107,13 @@ export function onRefresh(fn: () => void) {
   return () => window.removeEventListener(REFRESH_EVENT, fn);
 }
 
+// what the phone keeps of a league between visits (src/lib/keep.ts)
+interface KeptLeague {
+  league: League; brand: Brand; kind: Kind; sport: SportConfig; allTeams: Team[]; players: Map<number, Player>; rosters: Roster[];
+  picks: DraftPick[]; draft: DraftState | null; standings: Standing[]; playoffs: Standing[]; cup: Standing[];
+  season: Map<number, PlayerSeason>; windows: Map<number, Record<string, PlayerWindow>>; games: Game[]; notifications: Notification[];
+}
+
 export function LeagueProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!configured);
@@ -159,7 +167,8 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!configured) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    // signing out (or a deleted account) takes the copy kept on this phone with it
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') { keepKey.current = null; void keepClear(); } setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -189,6 +198,21 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   }, []);
   const kindRef = useRef(kind);
   kindRef.current = kind;
+
+  // The league as this phone last saw it (src/lib/keep.ts, docs/DEVELOPMENT.md §9.87): the app opens on it at once and
+  // the first read lands behind it. Tonight's points and the game-day statuses are left out: they are only ever right
+  // now. It is written once a first read has come back whole, and again each time the app is put away.
+  const snap = useRef<KeptLeague | null>(null);
+  snap.current = league ? { league, brand, kind, sport, allTeams, players, rosters, picks, draft, standings, playoffs, cup, season, windows, games, notifications } : null;
+  const keepKey = useRef<string | null>(null);
+  const keepOk = useRef(false);
+  const keepNow = useCallback(() => { if (keepKey.current && keepOk.current && snap.current) void keepWrite(keepKey.current, snap.current); }, []);
+  useEffect(() => {
+    const away = () => { if (document.visibilityState === 'hidden') keepNow(); };
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('pagehide', keepNow);
+    return () => { document.removeEventListener('visibilitychange', away); window.removeEventListener('pagehide', keepNow); };
+  }, [keepNow]);
 
   const loaders: Record<Table, () => Promise<void>> = useMemo(() => ({
     league: async () => {
@@ -324,6 +348,21 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       const lid = tabLeague() ?? host?.id ?? 0;
       const key = kindKey(session.user.id, lid);
       const guess = host && lid === host.id && host.kind ? host.kind : readKind(key);
+      // open on what this phone last saw, if it kept a copy (a slow phone's storage is not waited for)
+      keepKey.current = `${session.user.id}:${lid}`;
+      keepOk.current = false;
+      const kept = await Promise.race([keepRead<KeptLeague>(keepKey.current), new Promise<null>((r) => setTimeout(() => r(null), 400))]).catch(() => null);
+      if (!alive) return false;
+      const old = kept?.data;
+      if (old?.league && Array.isArray(old.allTeams) && (!lid || old.league.league_id === lid)) {
+        setLeague(old.league); setBrand(old.brand); setSport(old.sport); kindRef.current = old.kind; setKind(old.kind);
+        setAllTeams(old.allTeams); setPlayers(old.players); setRosters(old.rosters); setPicks(old.picks); setDraft(old.draft);
+        setStandings(old.standings); setPlayoffs(old.playoffs); setCup(old.cup); setSeason(old.season); setWindows(old.windows);
+        setGames(old.games); setNotifications(old.notifications);
+        // the chip says how old these are until the fresh read lands
+        patchSync({ at: kept!.at });
+        setLoaded(true);
+      }
       const rest = (Object.keys(loaders) as Table[]).filter((k) => k !== 'league' && !HOCKEY.includes(k));
       const base = refresh(rest);
       const early = guess === 'fantasy' ? refresh(HOCKEY) : null;
@@ -336,7 +375,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         return first && (await Promise.all([base, refresh(['points'])])).every(Boolean);
       }
       return first && (await Promise.all([base, early ?? refresh(HOCKEY)])).every(Boolean);
-    })().then((ok) => { if (alive) { setLoadFailed(!ok && (netDown.current || navigator.onLine === false)); setLoaded(true); } });
+    })().then((ok) => {
+      if (!alive) return;
+      setLoadFailed(!ok && (netDown.current || navigator.onLine === false));
+      setLoaded(true);
+      // a whole first read: keep it (after the render that holds it)
+      if (ok) { keepOk.current = true; window.setTimeout(keepNow, 1500); }
+    });
     // measure clock skew against the database so every phone shows the same pick clock
     const t0 = Date.now();
     fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/team_directory?select=id&limit=1`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY } })
