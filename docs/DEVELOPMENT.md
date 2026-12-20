@@ -2830,6 +2830,10 @@ in four months. A member now switches off the groups they don't want pushed (Pro
   changes hands starts again with everything on (`_teams_forget_devices`). The card shows nothing until the table is
   there, and the push function treats a missing table as nothing switched off.
 - It is per seat, not per device: the same choice on every phone and browser the member has alerts on.
+- **Alerts with a clock on them** (`TIME_SENSITIVE`: the draft clock, calls about to close, a starter out tonight) go
+  to an iPhone at Apple's time-sensitive level, which comes through a Focus; the app carries the entitlement for it
+  (`com.apple.developer.usernotifications.time-sensitive`, added to the App ID by automatic signing). On the web only
+  the draft clock insists, as before.
 
 ### 9.79 A tap you can feel, 20 December 2026
 

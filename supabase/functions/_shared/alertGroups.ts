@@ -29,3 +29,7 @@ export const alertRings = (kind: string | null | undefined, muted: readonly stri
   const g = alertGroup(kind);
   return !g || !(muted ?? []).includes(g);
 };
+
+// Alerts with a clock on them: on an iPhone these come through a Focus (Apple's time-sensitive level; the member can
+// still turn that off for the app in Settings). The draft clock, calls about to close, a starter who is out tonight.
+export const TIME_SENSITIVE = new Set(['draft', 'pool_closing', 'lineup']);

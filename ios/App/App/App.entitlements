@@ -11,6 +11,9 @@
 		<string>applinks:app.superpoolsai.com</string>
 		<string>webcredentials:app.superpoolsai.com</string>
 	</array>
+	<!-- the draft clock, calls about to close and a starter out tonight may come through a Focus (alertGroups.ts) -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 	<!-- the group the widget extension reads its numbers from (Shared/Glance.swift) -->
 	<key>com.apple.security.application-groups</key>
 	<array>
