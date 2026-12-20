@@ -14,6 +14,8 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: { launchShowDuration: 600, backgroundColor: '#05080f', showSpinner: false },
     StatusBar: { style: 'DARK', overlaysWebView: true },
+    // an alert that lands while the app is open still shows, rings and badges
+    PushNotifications: { presentationOptions: ['badge', 'sound', 'banner', 'list'] },
   },
 };
 

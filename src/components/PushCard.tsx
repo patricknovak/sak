@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useBrand } from '../lib/brand';
 import { useLeague } from '../lib/store';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
-import { currentSubscription, disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush } from '../lib/push';
+import { pushOn, disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush } from '../lib/push';
 import { useAction } from './ui';
 import { isNativeApp } from '../lib/platform';
 
@@ -11,7 +11,7 @@ const SNOOZE = 'sak-push-later', SNOOZE_DAYS = 30;
 const snoozed = () => { try { return Date.now() - Number(localStorage.getItem(SNOOZE) ?? 0) < SNOOZE_DAYS * 86400000; } catch { return false; } };
 
 // "Turn on alerts" card: on-the-clock, trade offers, bets and @mentions straight to your phone
-function WebPushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: boolean }) {
+export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: boolean }) {
   const brand = useBrand();
   const { league, draft, kind } = useLeague();
   const pool = kind === 'predict';
@@ -27,7 +27,7 @@ function WebPushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: 
 
   useEffect(() => {
     if (!supported) { setOn(false); return; }
-    currentSubscription().then((s) => setOn(!!s && Notification.permission === 'granted')).catch(() => setOn(false));
+    pushOn().then(setOn).catch(() => setOn(false));
   }, [supported]);
 
   if (on === null || (hideWhenOn && on)) return null;
@@ -47,7 +47,7 @@ function WebPushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: 
           <p className="mt-0.5 text-sm text-slate-300">
             {on ? (pool ? 'You’ll get a buzz when your calls are about to close, a question settles or someone @mentions you.' : drafting ? 'You’ll get a buzz when you’re on the clock, get a trade offer, a bet challenge or an @mention.' : 'You’ll get a buzz for a trade offer, a bet challenge, an injury on your roster or an @mention.')
               : iosNeedsInstall ? `On iPhone: tap Share → “Add to Home Screen”, open ${brand.short} from your Home Screen, then turn alerts on here.`
-              : !supported ? 'This browser can’t do push notifications. Try Chrome, Edge or Safari on your phone.'
+              : !supported ? (isNativeApp() ? 'Alerts on this phone come with the next app update.' : 'This browser can’t do push notifications. Try Chrome, Edge or Safari on your phone.')
               : pool ? 'A buzz on your phone when your calls are about to close, a question settles or someone @mentions you, even with the site closed.'
               : drafting ? 'Never miss your pick: a buzz on your phone when you’re on the clock, even with the site closed.'
               : 'A buzz on your phone for a trade offer, a bet challenge, an injury on your roster or an @mention, even with the site closed.'}
@@ -67,9 +67,3 @@ function WebPushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: 
   );
 }
 
-// inside the store app web push can't run (no service worker in a web view); its own alerts come through Apple and
-// Google (the native push pull request), so the web card stays out of the app until then
-export function PushCard(p: { compact?: boolean; hideWhenOn?: boolean }) {
-  if (isNativeApp()) return null;
-  return <WebPushCard {...p} />;
-}

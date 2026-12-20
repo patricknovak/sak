@@ -1,12 +1,16 @@
 import { supabase } from './supabase';
 import { PRODUCT } from './brand';
+import { isNativeApp } from './platform';
+import { disableNativePush, enableNativePush, nativePushAvailable, nativePushGranted, nativePushToken } from './native';
 
 export const VAPID_PUBLIC = 'BEz86QWfjI0MlV7iV33KCnUSAahyR9UGXZ3O4MbbVil9vzmYXkoG6i_DhhWP8SYhjdwMcjVxCvGeU50IWMW2P20';
 
-export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// inside the store app alerts come through Apple and Google instead (src/lib/native.ts); every function here answers
+// for whichever the phone has, so the alerts card is one card
+export const pushSupported = () => (isNativeApp() ? nativePushAvailable() : 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
 // iPhones only allow web push once the site is added to the Home Screen
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const isStandalone = () => isNativeApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const b64ToBytes = (s: string) => {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -24,7 +28,15 @@ export async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
+// alerts are on for this device: a web push subscription with permission, or the app's token with permission
+export async function pushOn() {
+  if (isNativeApp()) return !!nativePushToken() && await nativePushGranted();
+  const s = await currentSubscription();
+  return !!s && Notification.permission === 'granted';
+}
+
 export async function enablePush() {
+  if (isNativeApp()) return enableNativePush();
   if (!pushSupported()) throw new Error(isIOS() && !isStandalone() ? `On iPhone, add ${PRODUCT.name} to your Home Screen first, then turn this on from there.` : 'This browser can’t do push notifications.');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them for this site in your browser settings.');
@@ -40,6 +52,7 @@ export async function enablePush() {
 }
 
 export async function disablePush() {
+  if (isNativeApp()) return disableNativePush();
   const sub = await currentSubscription();
   if (!sub) return;
   await supabase.rpc('push_unsubscribe', { p_endpoint: sub.endpoint });
