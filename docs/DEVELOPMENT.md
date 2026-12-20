@@ -2844,3 +2844,22 @@ is a light one. `haptic()` drops a second call within a fifth of a second, so a 
 thump twice. Nothing happens on the web. Still to do on this item: opening at once on the numbers last seen, Face ID
 to open the app, and working on a bad connection.
 
+### 9.80 Sign in with Apple inside the iPhone app, 20 December 2026
+
+The rest of the ranked list's item 3 for the app: a new member joins with Face ID, no password and no email code.
+
+- **The phone's own sheet.** `AppleSignInPlugin.swift` (registered beside the Lock Screen plugin) asks Apple with a
+  nonce and answers with Apple's signed token; `appleSignIn()` (`src/lib/appleNative.ts`) makes the nonce, hands Apple
+  its hash, and gives the token and the nonce to Supabase Auth (`signInWithIdToken`), which signs the member in where
+  they stand, with no page load. Apple gives the name only the first time and never in the token, so it is saved to
+  the account for the first seat (`providerName`). Closing the sheet is an answer, not an error.
+- **Where it shows.** `oauthProviders()` now answers Apple alone inside the iPhone app (and still nothing on
+  Android), when Supabase Auth says Apple is on, so the same `OAuthButtons` on the sign-in page, an invite and the
+  start page draw it. `continueWith` says whether the browser left ('left'), the member is in ('in') or closed the
+  sheet ('cancelled').
+- **To switch on (Patrick):** in Supabase, Authentication, Providers, Apple: enable it and add the app's id,
+  `com.superpoolsai.app`, to the client ids (the web's Services ID sits in the same list, §9.73). The app carries the
+  Sign in with Apple entitlement, which automatic signing adds to the App ID on the next archive.
+- **Not checked on a phone.** CI compiles it. The first thing to try on TestFlight: an invite link, Apple's sheet, the
+  name card, a seat. Apple's rule 4.8 is met in the app because Apple is the only outside sign-in offered there.
+

@@ -11,6 +11,11 @@
 		<string>applinks:app.superpoolsai.com</string>
 		<string>webcredentials:app.superpoolsai.com</string>
 	</array>
+	<!-- Sign in with Apple, the phone's own sheet (AppleSignInPlugin.swift) -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 	<!-- the draft clock, calls about to close and a starter out tonight may come through a Focus (alertGroups.ts) -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
