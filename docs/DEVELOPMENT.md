@@ -3104,5 +3104,8 @@ it felt less like an app than the thing it replaces. Every page is a hash route,
 - And a held finger on a button, a switch, a tab or a link to another page selects no text and raises no menu
   (`html.native-app …` in `src/index.css`, the app only). Chat messages, questions, rules and links out to the web keep
   the phone's own long press.
+- Found on the way: Profile told someone inside the store app how to "install the app" from Safari's Share menu.
+  Hidden there now. Looked at and fine: the "new version is ready" banner compares against the bundle the app
+  carries, so it never fires inside the app.
 - Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
 
