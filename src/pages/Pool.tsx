@@ -45,12 +45,14 @@ import type { PoolEvent } from '../lib/poolGames';
 import { HostGames, PoolGameCards, usePoolGames } from './Picks';
 import { kindOf, lockLink, usePoolAhead, usePoolScoreboard } from '../lib/poolScoreboard';
 import { Lock } from 'lucide-react';
+import { useKept } from '../lib/keepState';
 import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../components/PoolTable';
 import { ChevronRight, Dices } from 'lucide-react';
 
 function useLeaders() {
-  const [rows, setRows] = useState<PoolLeader[] | null>(null);
-  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => setRows([]));
+  // opens on what the phone last had (keepState.ts); a read that fails leaves it
+  const [rows, setRows, noRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
+  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => noRows([]));
   useEffect(() => { load(); }, []);
   return { leaders: rows, reloadLeaders: load };
 }
