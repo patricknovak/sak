@@ -361,6 +361,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     }
     return best;
   }, [feed, what, gm, msgs, reactions, now]);
+  // the reactions land a moment after the messages, and the chirp of the week with them: both add height above the
+  // newest message, which used to leave it half under the composer (seen in the store screenshots, 20 December 2026)
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current && lit == null) el.scrollTop = el.scrollHeight;
+  }, [reactions.length, chirp?.m.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
