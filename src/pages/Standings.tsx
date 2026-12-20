@@ -1,3 +1,4 @@
+import { useKept } from '../lib/keepState';
 import { useEffect, useMemo, useState } from 'react';
 import { RotoStandings } from '../components/RotoStandings';
 import { HeadToHeadStandings } from '../components/HeadToHead';
@@ -59,10 +60,14 @@ export default function Standings() {
   // once the playoffs start the page opens on them, once per visit; after that the GM's pick stays
   useEffect(() => { if (playoffsOn && !poShown) { poShown = true; setView('playoffs'); } }, [playoffsOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const isPo = view === 'playoffs', isCup = view === 'cup';
-  const [daily, setDaily] = useState<Daily[]>([]);
+  // each race's day-by-day points open on what this phone last saw (§9.87), so the trend lines are there at once
+  const [daily, setDaily] = useKept<Daily[]>(`standings.daily.${view}`, []);
   useEffect(() => {
-    selectAll<Daily>(isCup ? 'sak_cup_daily' : isPo ? 'playoff_daily' : 'team_daily', 'team_id,date,points', 1000, ['date', 'team_id']).then(setDaily, () => {});
-  }, [standings, playoffs, isPo, isCup]);
+    // a read that lands after the GM has moved to another race belongs to neither the screen nor that race's copy
+    let on = true;
+    selectAll<Daily>(isCup ? 'sak_cup_daily' : isPo ? 'playoff_daily' : 'team_daily', 'team_id,date,points', 1000, ['date', 'team_id']).then((d) => { if (on) setDaily(d); }, () => {});
+    return () => { on = false; };
+  }, [standings, playoffs, isPo, isCup, setDaily]);
   const table = useMemo(() => [...(isCup ? cup : isPo ? playoffs : standings)].sort((a, b) => a.rank - b.rank), [standings, playoffs, cup, isPo, isCup]);
   const money = prizes(league, teams.length);
   const useMoney = showsFeature(league, 'money');
