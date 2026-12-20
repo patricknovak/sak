@@ -67,3 +67,20 @@ export function poolDeadlines(pool: { id: number; name: string }, locks: { game:
   }
   return out.sort((a, b) => a.start.getTime() - b.start.getTime());
 }
+
+// A fantasy league's dates for the calendar: keepers due, draft night, the trade deadline; only the ones still ahead.
+export function leagueDates(l: { id: number; name: string; keeper_deadline?: string | null; draft_at?: string | null; trade_deadline?: string | null; pick_seconds?: number; draft_rounds?: number },
+  link: (path: string) => string, now = Date.now()): CalEvent[] {
+  const out: CalEvent[] = [];
+  const add = (key: string, at: string | null | undefined, e: Omit<CalEvent, 'uid' | 'start'>) => {
+    if (!at) return;
+    const d = new Date(at);
+    if (!(d.getTime() > now)) return;
+    out.push({ uid: `${key}-${l.id}-${d.getTime()}@superpoolsai.com`, start: d, ...e });
+  };
+  add('keepers', l.keeper_deadline, { title: `Keepers due: ${l.name}`, alarm: 24 * 60, url: link('/keepers'), note: 'Your keepers are locked in at this time.' });
+  add('draft', l.draft_at, { title: `Draft night: ${l.name}`, minutes: 180, alarm: 60, url: link('/draft'),
+    note: `${l.draft_rounds ? `${l.draft_rounds} rounds` : 'The draft'}${l.pick_seconds ? `, ${l.pick_seconds} seconds a pick` : ''}. The draft room opens in the app.` });
+  add('trades', l.trade_deadline, { title: `Trade deadline: ${l.name}`, alarm: 24 * 60, url: link('/trades'), note: 'No trades are made after this.' });
+  return out.sort((a, b) => a.start.getTime() - b.start.getTime());
+}

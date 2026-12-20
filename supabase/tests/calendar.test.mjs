@@ -1,6 +1,6 @@
 // "Add to calendar": the calendar file and a pool's deadlines (src/lib/ics.ts)
 import assert from 'node:assert/strict';
-import { ics, poolDeadlines } from '../../src/lib/ics.ts';
+import { ics, leagueDates, poolDeadlines } from '../../src/lib/ics.ts';
 
 const now = Date.UTC(2026, 11, 20, 12);
 const link = (p) => `https://app.superpoolsai.com/#${p}`;
@@ -28,4 +28,9 @@ for (const line of file.split('\r\n')) assert.ok(new TextEncoder().encode(line).
 assert.equal(ics('x', [{ uid: 'a', title: 'é'.repeat(60), start: new Date(now) }]).replace(/\r\n /g, '').includes('é'.repeat(60)), true, 'folding never splits a letter');
 // the same deadline twice is the same entry to a calendar
 assert.equal(poolDeadlines({ id: 7, name: 'P' }, [{ game: 3, title: 't', round: 'r', at: '2026-12-24T18:00:00Z' }], [], link, () => '/x', now)[0].uid, ev[2].uid);
+const lg = leagueDates({ id: 1, name: 'SaK', keeper_deadline: '2026-09-01T00:00:00Z', draft_at: '2027-09-27T23:00:00Z', trade_deadline: '2027-03-05T20:00:00Z', pick_seconds: 90, draft_rounds: 18 }, link, now);
+assert.deepEqual(lg.map((e) => e.title), ['Trade deadline: SaK', 'Draft night: SaK'], 'only what is still ahead, soonest first');
+assert.equal(lg[1].minutes, 180);
+assert.equal(lg[1].note, '18 rounds, 90 seconds a pick. The draft room opens in the app.');
+assert.ok(ics('SaK', lg).includes('TRIGGER:-PT1440M'));
 console.log('calendar: ok');

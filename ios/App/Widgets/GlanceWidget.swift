@@ -34,7 +34,7 @@ struct GlanceProvider: TimelineProvider {
     }
 }
 
-private func tint(_ hex: String) -> Color {
+private func hexColor(_ hex: String) -> Color {
     var s = hex.trimmingCharacters(in: .whitespaces)
     if s.hasPrefix("#") { s.removeFirst() }
     var v: UInt64 = 0
@@ -96,7 +96,7 @@ struct GlanceView: View {
     }
 
     private func small(_ g: Glance) -> some View {
-        let c = tint(g.color)
+        let c = hexColor(g.color)
         return VStack(alignment: .leading, spacing: 6) {
             Text(g.league.uppercased()).font(.caption2).fontWeight(.heavy).kerning(1).foregroundStyle(c).lineLimit(1)
             if !g.place.isEmpty {
@@ -115,7 +115,7 @@ struct GlanceView: View {
     }
 
     private func medium(_ g: Glance) -> some View {
-        let c = tint(g.color)
+        let c = hexColor(g.color)
         return HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(g.league.uppercased()).font(.caption2).fontWeight(.heavy).kerning(1).foregroundStyle(c).lineLimit(1)

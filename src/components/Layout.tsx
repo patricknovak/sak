@@ -1,5 +1,6 @@
 import { ConsentSlot } from './ConsentBanner';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { haptic } from '../lib/native';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useUsage } from '../lib/usage';
 import { usePlayerInfo } from '../lib/playerInfo';
@@ -391,7 +392,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {items.map((i) => {
             const a = isActive(i.to);
             return (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'} className="relative flex flex-col items-center justify-center gap-1">
+              <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => haptic('light')} className="relative flex flex-col items-center justify-center gap-1">
                 <span className={`grid h-8 w-11 place-items-center rounded-full transition-all duration-200 ${a ? 'bg-gradient-to-b from-gold/30 to-white/[.06] text-gold shadow-[0_0_18px_-4px_rgb(var(--gold-rgb)/.7)]' : i.to === '/scoreboard' && gamesLive ? 'text-goal' : 'text-slate-400'}`}>
                   <i.icon size={20} strokeWidth={a ? 2.4 : 2} />
                 </span>

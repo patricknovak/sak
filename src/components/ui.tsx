@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link } from 'react-router-dom';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, readable, teamLogo } from '../lib/format';
+import { haptic } from '../lib/native';
 
 export function TeamBadge({ team, size = 32, ring }: { team?: Team; size?: number; ring?: boolean }) {
   if (!team) return <div className="rounded-full bg-boards" style={{ width: size, height: size }} />;
@@ -145,6 +146,8 @@ export function ToastHost({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const push = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
     const id = Date.now() + Math.random();
+    // in the store app a result is felt as well as read (nothing on the web)
+    if (kind !== 'info') haptic(kind === 'err' ? 'error' : 'success');
     setToasts((t) => [...t, { id, text, kind }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'err' ? 6000 : 3500);
   }, []);
