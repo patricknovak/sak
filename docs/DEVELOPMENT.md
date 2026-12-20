@@ -3021,7 +3021,8 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
 - A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.
 - Checked: `e2e/app-instant-open.spec.ts` (a second visit with the connection cut opens on the copy; signing out
   empties it). Not checked: on a phone, and with SaK's full tables, where the copy is a few megabytes.
-
+- **A fantasy league's home too** (later the same day): the wire, the open bets and the trades in play read through
+  `useKept`, and a read that fails leaves what is on screen.
 
 ### 9.88 Face ID to open the app, 20 December 2026
 
