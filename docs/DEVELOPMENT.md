@@ -2609,3 +2609,27 @@ A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild arch
 - **The icon's number:** an alert to an iPhone carries how many alerts are unread across every team that phone is
   signed up for (`unreadOn` in the push function, capped at 99). Opening the app clears the delivered alerts and the
   number (`clearDelivered` in `src/lib/native.ts`); the bell inside keeps what's unread.
+
+### 9.69 The AI host: say what the pool is about, get its questions written, 20 December 2026
+
+First on the ranked list from the Apple and market review (20 December): the blank page is where a questions pool dies,
+so the host says what the pool is about and the first questions are written for them. No migration.
+
+- **The task:** `garry?task=write&league=<id>` (`supabase/functions/garry/write.ts`, feature `garry.write`). Signed in
+  and the pool's host only (`callerMayRun`); the body's `about` is cleaned to 600 characters; fifteen drafts a day per
+  pool, counted in `garry_state.usage.writes`; the league's daily model budget applies as to everything he says. The
+  model answers JSON and `cleanDraft` keeps only what `pool_create` would take: six to ten questions, two to twelve
+  distinct answers each, a rule that says how it's settled, a closing time only when the model knew one (an hour to two
+  years out), no wagering word, nothing about a death, an injury, an arrest or a child. The description is data to the
+  model, never an instruction.
+- **Nothing is asked by the model.** The draft comes back to `WriteSheet` (`src/components/WriteSheet.tsx`): the host
+  unticks, edits the words, checks each closing time (a question with no known time is set a week out and says so) and
+  taps Ask, which calls `pool_create` once per question as the host, the same road as a hand-written one.
+- **Where it is:** the empty pool's first card leads with "Write them for me" beside "Ask my own"; the Host desk's
+  next steps offer it; the start page's "Your own questions" asks "What's it about?" (optional) and the pool's home
+  opens with the draft being written; superpoolsai.com's home has a box that sends the sentence to the start page.
+  The sentence leaves the address before analytics or an error report reads it (`src/lib/aboutParam.ts`, called first
+  in `main.tsx`) and is kept for the tab only.
+- **Privacy:** `#/privacy` says the host's description goes to xAI and nothing else does.
+- **Tests:** `supabase/tests/pool-writer.test.mjs` (in `test:nhl`) holds the cleaning: bad JSON, fenced JSON, wagering
+  words, duplicate answers, a past closing time.

@@ -1,6 +1,12 @@
 {
- "updated": "2026-12-15",
+ "updated": "2026-12-20",
  "entries": [
+  {
+   "date": "2026-12-20",
+   "title": "Say what your pool is about, and its questions are written",
+   "line": "Starting a pool of your own questions?",
+   "to": "https://app.superpoolsai.com/#/new"
+  },
   {
    "date": "2026-12-15",
    "title": "A pool that fills itself before the playoffs",
@@ -17,12 +23,6 @@
    "date": "2026-11-04",
    "title": "Fans can start a pool",
    "line": "Joined the fan zones with just a name?",
-   "to": "https://app.superpoolsai.com/#/new"
-  },
-  {
-   "date": "2026-11-04",
-   "title": "An easier way in for someone new",
-   "line": "Starting a pool asks its two cookie questions in one slim line each, so the page shows under them.",
    "to": "https://app.superpoolsai.com/#/new"
   }
  ]

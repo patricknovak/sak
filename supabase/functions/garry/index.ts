@@ -33,6 +33,7 @@ import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, sea
 import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
+import { cleanDescription, cleanDraft, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -2414,6 +2415,31 @@ async function handle(req: Request) {
       const msgs = (Array.isArray(body?.messages) ? body.messages : []).filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-10);
       const result = await bookChat({ id: t.id, gm_name: t.gm_name }, token, msgs);
       return json({ task, ok: true, llm: apiKey ? MODEL : false, league: L.lid, result });
+    }
+    if (task === 'write') {
+      // the AI host (write.ts): a pool's host describes it, the model drafts the questions, and nothing is asked until
+      // the host taps Ask on the draft. Hosts only, a few a day per pool, billed to the pool as garry.write
+      const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /i, '');
+      const { data: u } = token && !isAnonCaller(token) ? await db.auth.getUser(token) : { data: null };
+      if (!u?.user) return json({ task, ok: false, error: 'Sign in first' }, 401);
+      const [lid] = await leaguesFor(req, url);
+      if (!lid) return json({ task, ok: false, error: 'No pool' }, 404);
+      await enter(lid);
+      if (!(await callerMayRun(req))) return json({ task, ok: false, error: 'The host writes the questions in this pool' }, 403);
+      const body = await req.json().catch(() => ({}));
+      const desc = cleanDescription(body?.about);
+      if (desc.length < 8) return json({ task, ok: false, error: 'Say a little more about the pool' }, 400);
+      if (!apiKey) return json({ task, ok: false, error: 'The writer is off right now. Ask your own questions for the moment.' }, 503);
+      const st = await state();
+      const day = etDate(new Date());
+      const writes = st?.usage?.day === day ? Number((st.usage as Record<string, unknown>).writes ?? 0) : 0;
+      if (writes >= WRITE_DAILY) return json({ task, ok: false, error: 'That’s the writer’s limit for today. It’s back tomorrow, and you can always ask your own.' }, 429);
+      const out = await grok(writeSystem(new Date().toISOString()), writeUser(desc), 2200, 0.8, true, 'low');
+      const fresh = await state();
+      const usage = fresh?.usage?.day === day ? fresh.usage : { day };
+      if (fresh) await from('garry_state').update({ usage: { ...usage, writes: writes + 1 } });
+      if (!out) return json({ task, ok: false, error: 'The writer didn’t answer. Try again in a moment.' }, 502);
+      return json({ task, ok: true, league: L.lid, result: cleanDraft(out), left: Math.max(0, WRITE_DAILY - writes - 1) });
     }
     const leagues = await leaguesFor(req, url, task);
     const results: Record<number, unknown> = {};

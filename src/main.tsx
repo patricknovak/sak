@@ -19,7 +19,10 @@ import { isProductHost } from './lib/host';
 import { ProductMark } from './components/Brand';
 import { signOut } from './lib/guest';
 import { startNative } from './lib/native';
+import { takeAboutFromLink } from './lib/aboutParam';
 
+// before analytics reads the address: a visitor's own sentence never rides in a page view
+takeAboutFromLink();
 initAnalytics();
 initErrorReports();
 

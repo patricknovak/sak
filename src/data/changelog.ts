@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-20', icon: '✨', tag: 'everyone', title: 'Say what your pool is about, and its questions are written', to: '/new',
+    body: 'Starting a pool of your own questions? Say what it\'s about in a sentence (Oscars night with the family, the office and the Super Bowl) and the first questions are written for you, each with its answers and how it\'s settled. You read every one, fix any words, untick what you don\'t want and set when each closes before the pool sees anything. It\'s on the start page, on an empty pool\'s home and on the Host page.' },
   { date: '2026-12-15', icon: '🏈', tag: 'everyone', title: 'A pool that fills itself before the playoffs', to: '/new',
     body: 'Start a pool with just your name: no email or password until you want to keep it on another phone. Every share card now carries the pool\'s join link and a code to scan, and a saved bracket can go to the group chat as a challenge before it locks (only your champion shows).' },
   { date: '2026-11-24', icon: '👆', tag: 'everyone', title: 'Lineup moves without the scroll', to: '/team',

@@ -20,6 +20,8 @@ import { shareCard } from '../lib/shareCard';
 import { hasTrackedFirstCall, newPoolPath, track } from '../lib/analytics';
 import { SurvivorCard } from './Survivor';
 import { AskSheet } from '../components/AskSheet';
+import { WriteSheet, keepPoolAbout, takePoolAbout } from '../components/WriteSheet';
+import { dropLinkAbout } from '../lib/aboutParam';
 import { PoolHowTo } from '../components/PoolHowTo';
 import { PredictorCard } from './Predictor';
 import { UserPlus } from 'lucide-react';
@@ -336,18 +338,26 @@ function PostCreateInvite({ blank = false }: { blank?: boolean }) {
   return <InviteCard />;
 }
 
-// a questions pool with nothing asked yet: the host asks the first one right here, before the invite goes out
+// a questions pool with nothing asked yet: the host gets the first ones right here, before the invite goes out: written
+// for them from a sentence about the pool (WriteSheet; a host who described it on the start page lands with the draft
+// already being written), or asked by hand
 function AskFirstCard({ onAsked }: { onAsked: () => void }) {
   const { drops } = usePool();
   const [asking, setAsking] = useState(false);
+  const [about] = useState(() => takePoolAbout());
+  const [writing, setWriting] = useState(about.length >= 8);
   return (
     <div className="card-hero relative overflow-hidden p-5">
       <div className="relative">
         <div className="label text-white/70">First things first</div>
-        <h3 className="mt-1 font-display text-2xl font-extrabold text-white">Ask your first question.</h3>
-        <p className="mt-1 text-sm text-white/80">A yes or no, a who, a how many: write it the way you’d ask the group chat. Every answer gets a price, and your friends call it before it closes.</p>
-        <button type="button" className="btn-gold mt-3 inline-flex items-center gap-2" onClick={() => setAsking(true)}><Plus className="h-4 w-4" /> Ask the first one</button>
+        <h3 className="mt-1 font-display text-2xl font-extrabold text-white">Get your first questions.</h3>
+        <p className="mt-1 text-sm text-white/80">Say what the pool is about and have them written for you, or write one the way you’d ask the group chat. Every answer gets a price, and your friends call it before it closes.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="btn-gold inline-flex items-center gap-2" onClick={() => setWriting(true)}><Sparkles className="h-4 w-4" /> Write them for me</button>
+          <button type="button" className="btn-ghost inline-flex items-center gap-2" onClick={() => setAsking(true)}><Plus className="h-4 w-4" /> Ask my own</button>
+        </div>
       </div>
+      <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); dropLinkAbout(); }} onAsked={onAsked} start={about} />
       <AskSheet open={asking} onClose={() => setAsking(false)} drops={drops} onAsked={onAsked} show={false} />
     </div>
   );
@@ -883,6 +893,7 @@ export function PoolHost() {
   const { busy, run } = useAction();
   const [drop, setDrop] = useState({ amount: '250', note: '', at: '' });
   const [open, setOpen] = useState(false);
+  const [writing, setWriting] = useState(false);
   if (!me?.is_commish) return <Empty icon="🔒" title="For the host">Only the pool’s host asks and settles the questions.</Empty>;
   // a pool about a show settles from what airs (its questions came from a show's pack); any other pool settles from
   // what happened
@@ -896,6 +907,7 @@ export function PoolHost() {
     ...(soon.length ? [{ icon: '⏳', text: `${soon.length === 1 ? 'One question closes' : `${soon.length} questions close`} ${closesIn(soon[0], now).replace(/^Closes /, '')}. Nothing to do until then: the pool nudges anyone who hasn’t called.`, to: '/questions' }] : []),
     ...(waiting.length ? [{ icon: '⚖️', text: `${waiting.length === 1 ? 'One question has' : `${waiting.length} questions have`} closed and wait on you: settle each from what aired, by its rule.`, to: `/q/${waiting[0].id}` }] : []),
     ...(nextDrop ? [{ icon: '🪙', text: `${nextDrop.amount} ${brand.coin.name.toLowerCase()} for everyone in ${countdown(new Date(nextDrop.at).getTime() - now)} (${nextDrop.note}).` }] : []),
+    ...(show ? [] : [{ icon: '✨', text: 'Have questions written for you: say what’s coming up and read the draft before the pool sees it.', act: () => setWriting(true) }]),
     !markets?.length
       ? { icon: '✍️', text: 'Ask your first question. A yes or no, a who, or a how many; it closes when you say.', act: () => setOpen(true) }
       : show
@@ -938,6 +950,7 @@ export function PoolHost() {
         </div>
       </Section>
       <AskSheet open={open} onClose={() => setOpen(false)} drops={drops} onAsked={reload} show={show} />
+      <WriteSheet open={writing} onClose={() => setWriting(false)} onAsked={reload} />
       <div className="flex items-center gap-2 px-1 text-xs text-mute"><Trophy className="h-4 w-4" /> {show ? 'Questions about a show are about what airs.' : 'Close a question before the answer is known; settle it by the rule you wrote.'}</div>
       <Section title="Pool settings"><LeagueFeatures only={['usage']} /></Section>
       <Section title="Delete the pool">
