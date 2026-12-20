@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLeague, useNow } from '../lib/store';
+import { appLink } from '../lib/host';
+import { isNativeApp } from '../lib/platform';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import type { Message, Reaction } from '../lib/types';
 import { ago, readable } from '../lib/format';
@@ -273,7 +275,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   };
 
   // a message out of the league, to a group chat or a friend: who said it, what, and a link back to it here
-  const linkTo = (m: Message) => `${location.origin}${location.pathname}#/chat?m=${m.id}`;
+  // inside the store app this page's own address is capacitor://localhost: the link is the one app's
+  const linkTo = (m: Message) => (isNativeApp() ? appLink(`/chat?m=${m.id}`) : `${location.origin}${location.pathname}#/chat?m=${m.id}`);
   const share = async (m: Message, image?: string | null) => {
     setPicker(null);
     const who = m.kind === 'bot' ? bot : m.kind === 'system' ? (league?.name ?? 'The league') : team(m.team_id)?.gm_name ?? 'Someone';
