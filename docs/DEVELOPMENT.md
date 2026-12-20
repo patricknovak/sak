@@ -2761,3 +2761,20 @@ the scoreboard.
 - **Next on this road:** Home Screen widgets (they need an App Group so the app can hand the widget its numbers), the
   draft clock as a second activity, and a pool's day (`usePoolRoom`) as a third.
 
+### 9.75 A pool's deadlines in your calendar, 20 December 2026
+
+The ranked list's item 10, the half that needs no native code. A pool's home has "Add the deadlines to my calendar"
+under the next lock (`AddToCalendar`, members with a seat, shown when something locks or a question is open).
+
+- **What goes in.** Every pick that locks in the next two weeks (`pool_ahead(336)`'s locks) and every open question
+  closing in that time, questions that close in the same minute as one entry. Each is a quarter-hour entry at the
+  deadline with the calendar's own reminder an hour before and a link to where the picks are made
+  (`poolDeadlines` in `src/lib/ics.ts`). The entry's id is the pool, the game and the time, so adding the file again
+  updates rather than doubles.
+- **The file.** `ics()` writes RFC 5545 by hand (escaped, folded at 75 bytes, UTC); `supabase/tests/calendar.test.mjs`.
+  It is built on the member's device from what they can already read; nothing is kept and no address is made.
+- **Handing it over.** The store app writes it to its cache and opens the share sheet (`shareInApp`); Safari on an
+  iPhone gets a `data:` link, which opens its add-to-calendar sheet; everything else downloads the `.ics`.
+- **Not built:** a calendar that keeps itself up to date (a subscribed `webcal` address needs a secret link per
+  member, a migration), and a fantasy league's dates (the draft, the trade deadline).
+

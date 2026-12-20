@@ -30,6 +30,7 @@ import { ShareSheet } from '../components/ShareSheet';
 import type { ShareJob } from '../lib/share';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
+import { AddToCalendar } from '../components/AddToCalendar';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
 import { PushCard } from '../components/PushCard';
@@ -213,6 +214,7 @@ export function PoolHome() {
             <span className="shrink-0 text-sm font-bold text-gold">{lockMissing ? 'Pick →' : 'See →'}</span>
           </Link>
         )}
+        {me?.role === 'gm' && (lock || open.length > 0) && <div className="mt-3"><AddToCalendar markets={open} /></div>}
         {nextDrop && (
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[.06] px-3 py-2.5 ring-1 ring-white/10">
             <CalendarClock className="h-5 w-5 shrink-0 text-gold" />
