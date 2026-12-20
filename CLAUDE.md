@@ -87,6 +87,10 @@ Two things in one repo:
   and an alert carries the unread count for the icon (§9.68). An alert carries buttons by its kind (one list,
   `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
+  A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
+  plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
+  for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose
+  field names are the Swift ContentState's.
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone

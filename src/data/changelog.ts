@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-20', icon: '📅', tag: 'everyone', title: 'Your pool\'s deadlines in your calendar', to: '/',
+    body: 'A pool\'s home has a new button under the next lock: Add the deadlines to my calendar. It hands your phone or computer every pick that locks and every question that closes in the next two weeks, each with a reminder an hour before and a link straight to the picks. You can also block a member (you stop seeing their messages, and they aren\'t told) or report a message from any message in the chat.' },
   { date: '2026-12-20', icon: '⏪', tag: 'everyone', title: 'What did I miss?', to: '/chat',
     body: 'Open the chat a good few messages behind and a card offers to catch you up: the main room since you were last here in a few lines, what was said to you first, and each line opens the message it came from. An alert on your phone now carries buttons (Set my lineup, See the offer, Make my calls).' },
   { date: '2026-12-20', icon: '✨', tag: 'everyone', title: 'Say what your pool is about, and its questions are written', to: '/new',

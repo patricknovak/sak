@@ -2726,3 +2726,55 @@ function change.
   unless a custom auth domain is bought.
 - **Tests:** `e2e/app-oauth.spec.ts` (no button when off, the leave, the return to the page left with the address
   clean, a first seat with the provider's name, a cancelled return, a fragment the tab didn't ask for).
+
+### 9.74 Game night on the Lock Screen, 20 December 2026
+
+The ranked list's item 2: a member's night without opening the app. An iPhone Live Activity (the Lock Screen, and the
+Dynamic Island on phones that have one) shows their points tonight, their place on the night, how many of their
+players are on the ice or still to play, the night's leader, and the last thing one of their starters did. A tap opens
+the scoreboard.
+
+- **One rule for the numbers.** `nightState()` (`supabase/functions/_shared/nightState.ts`, re-exported to the site as
+  `src/lib/nightState.ts`) works the card out of a night's frozen lineups, box-score lines and games: starters only,
+  tied teams share the better place, the way the scoreboard counts. The app feeds it from the league's live room, the
+  server from the database, so a card never says one thing open and another closed. `supabase/tests/lock-night.test.mjs`.
+- **The app's side.** A widget extension target, `SuperPoolsWidgets` (`ios/App/Widgets/`, iOS 16.2 and up; the app
+  itself still runs on 16.0 and simply has no card there), draws it; `NightAttributes` (`ios/App/Shared/`) is compiled
+  into both. The app's own Capacitor plugin (`LiveNightPlugin.swift`, registered by `AppViewController` in
+  `CapacitorView.swift`) starts, updates and ends it. `useLockNight` (`src/lib/liveNight.ts`), mounted by the live
+  room, starts a card when a game is on and the member has a starter live or still to play, updates it when a number
+  moves, and ends it on the final (it stays thirty minutes). A night already over is never put up. Profile, Alerts has
+  the switch (`LockNightRow`, the iPhone app only); the phone's Settings can keep Live Activities off too.
+- **While the app is closed** (migration 399): only Apple can change the card, on a push to that card's token. The
+  app leaves the token with `live_activity_register(token, day)` (`live_activities`, one card per team, kept like
+  `push_devices`; `live_activity_stop()` when it is switched off; a seat that changes hands drops it). nhl-sync's
+  scores run ends with `lockNights` (`_shared/liveActivity.ts`): for every open card it reads the night, runs the same
+  rule, and sends only what changed through `sendApnsActivity` (`_shared/nativePush.ts`, topic
+  `<app id>.push-type.liveactivity`, the same Apple key as alerts): urgent when the points, the place or the final
+  moved, quiet otherwise; a final ends the card. Before 399 is applied the table isn't there, the run finds nothing and
+  the app's register call is ignored, so the card still works whenever the app is open.
+- **The JSON keys are the Swift fields.** `NightState`'s names are `NightAttributes.ContentState`'s; change one and
+  change the other, or Apple drops the update without a word.
+- **Not checked on a phone yet.** CI builds the app with the extension; the card itself, and a push to it, need the
+  next TestFlight build on a game night. The extension's App ID (`com.superpoolsai.app.widgets`) is made by Xcode's
+  automatic signing on the first archive.
+- **Next on this road:** Home Screen widgets (they need an App Group so the app can hand the widget its numbers), the
+  draft clock as a second activity, and a pool's day (`usePoolRoom`) as a third.
+
+### 9.75 A pool's deadlines in your calendar, 20 December 2026
+
+The ranked list's item 10, the half that needs no native code. A pool's home has "Add the deadlines to my calendar"
+under the next lock (`AddToCalendar`, members with a seat, shown when something locks or a question is open).
+
+- **What goes in.** Every pick that locks in the next two weeks (`pool_ahead(336)`'s locks) and every open question
+  closing in that time, questions that close in the same minute as one entry. Each is a quarter-hour entry at the
+  deadline with the calendar's own reminder an hour before and a link to where the picks are made
+  (`poolDeadlines` in `src/lib/ics.ts`). The entry's id is the pool, the game and the time, so adding the file again
+  updates rather than doubles.
+- **The file.** `ics()` writes RFC 5545 by hand (escaped, folded at 75 bytes, UTC); `supabase/tests/calendar.test.mjs`.
+  It is built on the member's device from what they can already read; nothing is kept and no address is made.
+- **Handing it over.** The store app writes it to its cache and opens the share sheet (`shareInApp`); Safari on an
+  iPhone gets a `data:` link, which opens its add-to-calendar sheet; everything else downloads the `.ics`.
+- **Not built:** a calendar that keeps itself up to date (a subscribed `webcal` address needs a secret link per
+  member, a migration), and a fantasy league's dates (the draft, the trade deadline).
+

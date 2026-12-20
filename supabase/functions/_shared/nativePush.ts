@@ -76,6 +76,43 @@ export async function sendApns(token: string, a: NativeAlert): Promise<NativeRes
   }
 }
 
+// A Lock Screen card (a Live Activity, liveActivity.ts): Apple changes it on a push addressed to that one card's token.
+// `state` is the card's whole new content; an ended card stays on the Lock Screen until `dismiss`.
+export async function sendApnsActivity(token: string, state: Record<string, unknown>, o: { end?: boolean; loud?: boolean; staleIn?: number; dismissIn?: number } = {}): Promise<NativeResult> {
+  if (!apnsReady()) return 'off';
+  const now = Math.floor(Date.now() / 1000);
+  const once = async (host: string) => fetch(`https://${host}/3/device/${token}`, {
+    method: 'POST',
+    headers: {
+      authorization: `bearer ${await apnsJwt()}`,
+      'apns-topic': `${env('APNS_TOPIC') || 'com.superpoolsai.app'}.push-type.liveactivity`,
+      'apns-push-type': 'liveactivity',
+      // Apple budgets the urgent ones: a number that moved is urgent, a count that changed can wait its turn
+      'apns-priority': o.loud ? '10' : '5',
+      'apns-expiration': String(now + 600),
+    },
+    body: JSON.stringify({
+      aps: {
+        timestamp: now, event: o.end ? 'end' : 'update', 'content-state': state,
+        'stale-date': now + (o.staleIn ?? 15 * 60),
+        ...(o.end ? { 'dismissal-date': now + (o.dismissIn ?? 30 * 60) } : {}),
+      },
+    }),
+  });
+  try {
+    let r = await once('api.push.apple.com');
+    if (r.status === 400 && /BadDeviceToken/.test(await r.clone().text())) r = await once('api.sandbox.push.apple.com');
+    if (r.ok) return 'sent';
+    const why = await r.text();
+    if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
+    console.error('apns activity failed', r.status, why.slice(0, 200));
+    return 'failed';
+  } catch (e) {
+    console.error('apns activity failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
 // ───────────── Google ─────────────
 interface ServiceAccount { client_email: string; private_key: string; project_id: string }
 const account = (): ServiceAccount | null => {
