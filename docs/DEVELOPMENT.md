@@ -2775,8 +2775,11 @@ under the next lock (`AddToCalendar`, members with a seat, shown when something 
   It is built on the member's device from what they can already read; nothing is kept and no address is made.
 - **Handing it over.** The store app writes it to its cache and opens the share sheet (`shareInApp`); Safari on an
   iPhone gets a `data:` link, which opens its add-to-calendar sheet; everything else downloads the `.ics`.
+- **A fantasy league's dates** (`leagueDates`, `AddLeagueDates` under the League page's rules at a glance): keepers
+  due, draft night (three hours, a reminder an hour before) and the trade deadline (a reminder the day before), only
+  the ones still ahead; the button is absent when none is.
 - **Not built:** a calendar that keeps itself up to date (a subscribed `webcal` address needs a secret link per
-  member, a migration), and a fantasy league's dates (the draft, the trade deadline).
+  member, a migration).
 
 ### 9.76 Siri, Spotlight and Shortcuts, 20 December 2026
 
@@ -2827,4 +2830,13 @@ in four months. A member now switches off the groups they don't want pushed (Pro
   changes hands starts again with everything on (`_teams_forget_devices`). The card shows nothing until the table is
   there, and the push function treats a missing table as nothing switched off.
 - It is per seat, not per device: the same choice on every phone and browser the member has alerts on.
+
+### 9.79 A tap you can feel, 20 December 2026
+
+The ranked list's item 9, a first piece. In the store app every toast is felt as well as read (`ToastHost` in
+`components/ui.tsx`: the phone's success tap for a result, its error tap for a refusal, nothing for a plain note), so
+every action that goes through `useAction` or `useToast` confirms itself without each page asking; a tap on the dock
+is a light one. `haptic()` drops a second call within a fifth of a second, so a page that asks for its own doesn't
+thump twice. Nothing happens on the web. Still to do on this item: opening at once on the numbers last seen, Face ID
+to open the app, and working on a bad connection.
 
