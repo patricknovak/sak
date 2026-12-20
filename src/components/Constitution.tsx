@@ -1,3 +1,4 @@
+import { AddLeagueDates } from './AddToCalendar';
 import { useEffect, useState } from 'react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
@@ -73,6 +74,7 @@ export function Constitution() {
               </div>
             ))}
           </div>
+          <AddLeagueDates className="mt-3" />
           <p className="mt-2 text-[11px] text-white/45">Straight from the league’s settings, so these are always the rules in force.</p>
         </div>
       </div>

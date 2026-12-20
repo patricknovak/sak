@@ -11,6 +11,7 @@
 // Platform page reads it to show which switches are on.
 
 import { supabase } from './supabase';
+import { APP_URL, isNativeApp } from './platform';
 
 const BUILT_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() ?? '';
 
@@ -60,6 +61,7 @@ function load(): Promise<Turnstile> {
 export async function humanToken(): Promise<string | undefined> {
   const SITE_KEY = await siteKey();
   if (!SITE_KEY) return undefined;
+  if (isNativeApp()) return framedToken(SITE_KEY);
   const ts = await load().catch(() => null);
   if (!ts) return undefined;   // the script didn't load (blocked or offline): the function says so if it needed one
   const box = document.createElement('div');
@@ -82,6 +84,35 @@ export async function humanToken(): Promise<string | undefined> {
       'error-callback': () => { window.clearTimeout(timer); done(undefined); },
       'expired-callback': () => { window.clearTimeout(timer); done(undefined); },
     });
+  });
+}
+
+// Inside the store app the widget can't run on the page itself: Cloudflare's key allows the product's addresses, and the
+// app's own is capacitor://localhost. So the app frames one small page of the product's (public/human.html), which runs
+// the widget where it is allowed and hands the token up. Out of sight unless Cloudflare wants a click.
+function framedToken(key: string): Promise<string | undefined> {
+  const box = document.createElement('div');
+  box.setAttribute('aria-live', 'polite');
+  box.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:300px;height:65px;pointer-events:none;opacity:0';
+  const frame = document.createElement('iframe');
+  frame.title = 'Checking you’re a person';
+  frame.src = `${APP_URL}human.html?k=${encodeURIComponent(key)}`;
+  frame.style.cssText = 'border:0;width:300px;height:65px;background:transparent;color-scheme:dark';
+  box.appendChild(frame);
+  document.body.appendChild(box);
+  const origin = new URL(APP_URL).origin;
+  return new Promise<string | undefined>((resolve) => {
+    const done = (token?: string) => { window.clearTimeout(timer); window.removeEventListener('message', hear); box.remove(); resolve(token); };
+    const hear = (e: MessageEvent) => {
+      const m = e.data as { sp?: string; token?: unknown; error?: unknown; show?: unknown } | null;
+      if (e.origin !== origin || e.source !== frame.contentWindow || m?.sp !== 'human') return;
+      if (typeof m.token === 'string' && m.token) done(m.token);
+      else if (m.error) done(undefined);
+      // Cloudflare wants a click: the box comes into sight and takes the tap
+      else if (m.show) { box.style.opacity = '1'; box.style.pointerEvents = 'auto'; }
+    };
+    const timer = window.setTimeout(() => done(undefined), 60_000);
+    window.addEventListener('message', hear);
   });
 }
 

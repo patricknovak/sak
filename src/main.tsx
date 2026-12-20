@@ -107,7 +107,7 @@ function AnalyticsRoute() {
 }
 
 function App() {
-  const { ready, session, me, kind } = useLeague();
+  const { ready, session, me, kind, loadFailed, retryLoad } = useLeague();
   const { pathname } = useLocation();
   if (!configured) {
     return (
@@ -149,6 +149,19 @@ function App() {
   // they open in their own frame; a member of a league reads them in the league's layout below
   if (/^\/fans(\/|$)/.test(pathname) && (!session || !me)) return <Suspense fallback={<Loading />}><PublicFans /></Suspense>;
   if (!session) return <Login />;
+  // signed in, but the first read never came back (no connection, most often): say that, never "you're not in a pool"
+  if (!me && loadFailed) {
+    return (
+      <div className="grid min-h-dvh place-items-center p-6 text-center">
+        <div className="card max-w-md p-6">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-2xl" aria-hidden>📡</div>
+          <h1 className="mt-3 text-lg font-bold">Can’t reach {PRODUCT.name}</h1>
+          <p className="mt-1 text-sm text-slate-300">Your pools are safe. Check your connection and try again; this page tries by itself the moment you’re back online.</p>
+          <button type="button" className="btn-gold mt-4 inline-flex" onClick={retryLoad}>Try again</button>
+        </div>
+      </div>
+    );
+  }
   if (!me) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">

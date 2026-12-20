@@ -1,4 +1,5 @@
 import { OAuthButtons } from '../components/OAuthButtons';
+import { PasskeyButton } from '../components/Passkeys';
 import { oauthFailure } from '../lib/oauth';
 import { useEffect, useState } from 'react';
 import { remembered, setRemember, supabase } from '../lib/supabase';
@@ -127,6 +128,7 @@ export default function Login() {
         )}
         {mode === 'in' ? (
           <form onSubmit={signIn} className="card-hero animate-pop p-5">
+            <PasskeyButton onError={setErr} className="mb-2" />
             <OAuthButtons verb="Sign in" onError={setErr} />
             {emailField}
             <label className="label relative mt-3 block text-white/70" htmlFor="pw">Password</label>

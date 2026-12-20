@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		C0FFEE712B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE702B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */; };
+		C0FFEE732B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE722B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
@@ -18,11 +20,15 @@
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		C0FFEE022B1E4A7700D1CE01 /* NightActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE012B1E4A7700D1CE01 /* NightActivity.swift */; };
+		C0FFEE512B1E4A7700D1CE01 /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE502B1E4A7700D1CE01 /* Glance.swift */; };
 		C0FFEE032B1E4A7700D1CE01 /* NightActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE012B1E4A7700D1CE01 /* NightActivity.swift */; };
+		C0FFEE522B1E4A7700D1CE01 /* Glance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE502B1E4A7700D1CE01 /* Glance.swift */; };
 		C0FFEE052B1E4A7700D1CE01 /* LiveNightPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE042B1E4A7700D1CE01 /* LiveNightPlugin.swift */; };
 		C0FFEE412B1E4A7700D1CE01 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE402B1E4A7700D1CE01 /* AppShortcuts.swift */; };
+		C0FFEE612B1E4A7700D1CE01 /* AppleSignInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE602B1E4A7700D1CE01 /* AppleSignInPlugin.swift */; };
 		C0FFEE072B1E4A7700D1CE01 /* WidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE062B1E4A7700D1CE01 /* WidgetsBundle.swift */; };
 		C0FFEE092B1E4A7700D1CE01 /* NightLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE082B1E4A7700D1CE01 /* NightLiveActivity.swift */; };
+		C0FFEE542B1E4A7700D1CE01 /* GlanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE532B1E4A7700D1CE01 /* GlanceWidget.swift */; };
 		C0FFEE262B1E4A7700D1CE01 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE252B1E4A7700D1CE01 /* WidgetKit.framework */; };
 		C0FFEE282B1E4A7700D1CE01 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE272B1E4A7700D1CE01 /* SwiftUI.framework */; };
 		C0FFEE122B1E4A7700D1CE01 /* SuperPoolsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -54,6 +60,8 @@
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		C0FFEE702B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C0FFEE722B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -65,10 +73,13 @@
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		C0FFEE012B1E4A7700D1CE01 /* NightActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightActivity.swift; sourceTree = "<group>"; };
+		C0FFEE502B1E4A7700D1CE01 /* Glance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glance.swift; sourceTree = "<group>"; };
 		C0FFEE042B1E4A7700D1CE01 /* LiveNightPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveNightPlugin.swift; sourceTree = "<group>"; };
 		C0FFEE402B1E4A7700D1CE01 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
+		C0FFEE602B1E4A7700D1CE01 /* AppleSignInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInPlugin.swift; sourceTree = "<group>"; };
 		C0FFEE062B1E4A7700D1CE01 /* WidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetsBundle.swift; sourceTree = "<group>"; };
 		C0FFEE082B1E4A7700D1CE01 /* NightLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightLiveActivity.swift; sourceTree = "<group>"; };
+		C0FFEE532B1E4A7700D1CE01 /* GlanceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceWidget.swift; sourceTree = "<group>"; };
 		C0FFEE102B1E4A7700D1CE01 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SuperPoolsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FFEE252B1E4A7700D1CE01 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
@@ -125,10 +136,12 @@
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				C0FFEE042B1E4A7700D1CE01 /* LiveNightPlugin.swift */,
 				C0FFEE402B1E4A7700D1CE01 /* AppShortcuts.swift */,
+				C0FFEE602B1E4A7700D1CE01 /* AppleSignInPlugin.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
+				C0FFEE702B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
@@ -138,6 +151,7 @@
 			isa = PBXGroup;
 			children = (
 				C0FFEE012B1E4A7700D1CE01 /* NightActivity.swift */,
+				C0FFEE502B1E4A7700D1CE01 /* Glance.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -147,7 +161,9 @@
 			children = (
 				C0FFEE062B1E4A7700D1CE01 /* WidgetsBundle.swift */,
 				C0FFEE082B1E4A7700D1CE01 /* NightLiveActivity.swift */,
+				C0FFEE532B1E4A7700D1CE01 /* GlanceWidget.swift */,
 				C0FFEE102B1E4A7700D1CE01 /* Info.plist */,
+				C0FFEE722B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */,
 				C0FFEE252B1E4A7700D1CE01 /* WidgetKit.framework */,
 				C0FFEE272B1E4A7700D1CE01 /* SwiftUI.framework */,
 			);
@@ -248,6 +264,7 @@
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				C0FFEE712B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -255,6 +272,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0FFEE732B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -271,7 +289,9 @@
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				C0FFEE052B1E4A7700D1CE01 /* LiveNightPlugin.swift in Sources */,
 				C0FFEE412B1E4A7700D1CE01 /* AppShortcuts.swift in Sources */,
+				C0FFEE612B1E4A7700D1CE01 /* AppleSignInPlugin.swift in Sources */,
 				C0FFEE022B1E4A7700D1CE01 /* NightActivity.swift in Sources */,
+				C0FFEE512B1E4A7700D1CE01 /* Glance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -281,7 +301,9 @@
 			files = (
 				C0FFEE072B1E4A7700D1CE01 /* WidgetsBundle.swift in Sources */,
 				C0FFEE092B1E4A7700D1CE01 /* NightLiveActivity.swift in Sources */,
+				C0FFEE542B1E4A7700D1CE01 /* GlanceWidget.swift in Sources */,
 				C0FFEE032B1E4A7700D1CE01 /* NightActivity.swift in Sources */,
+				C0FFEE522B1E4A7700D1CE01 /* Glance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -470,6 +492,7 @@
 				DEVELOPMENT_TEAM = GZ9G6943WH;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = "Super Pools";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
@@ -497,6 +520,7 @@
 				DEVELOPMENT_TEAM = GZ9G6943WH;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Widgets/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Widgets/Widgets.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = "Super Pools";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;

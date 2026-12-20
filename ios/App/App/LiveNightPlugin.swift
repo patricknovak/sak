@@ -3,6 +3,7 @@ import Capacitor
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
+import WidgetKit
 
 // The game night on the Lock Screen, from the site's side (src/lib/liveNight.ts): the site starts it when a game
 // night is on and the member has players in it, keeps it fresh while the app is open, and ends it when the night is
@@ -16,7 +17,8 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "glance", returnType: CAPPluginReturnPromise)
     ]
 
     private var watching: Task<Void, Never>?
@@ -57,7 +59,12 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
             league: call.getString("league") ?? "Super Pools",
             team: call.getString("team") ?? "",
             color: call.getString("color") ?? "#f7c548",
-            route: call.getString("route") ?? "/scoreboard"
+            route: call.getString("route") ?? "/scoreboard",
+            pointsWord: call.getString("pointsWord") ?? "points tonight",
+            rankWord: call.getString("rankWord") ?? "tonight",
+            dayWord: call.getString("dayWord") ?? "Tonight",
+            liveWord: call.getString("liveWord") ?? "on the ice",
+            leftWord: call.getString("leftWord") ?? "to play"
         )
         let first = state(call)
         Task {
@@ -108,5 +115,23 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
             self.watching?.cancel(); self.watching = nil
             call.resolve(["ok": true])
         }
+    }
+
+    // The Home Screen and Lock Screen widget's numbers (Shared/Glance.swift): written whenever the site has them on
+    // screen, cleared when the member signs out. The widget is drawn again only when something it shows has changed.
+    @objc func glance(_ call: CAPPluginCall) {
+        guard let league = call.getString("league"), !league.isEmpty else {
+            if Glance.read() != nil { Glance.clear(); WidgetCenter.shared.reloadAllTimelines() }
+            call.resolve(["ok": true]); return
+        }
+        let at = call.getDouble("nextAt").map { Date(timeIntervalSince1970: $0 / 1000) }
+        let next = Glance(league: league, color: call.getString("color") ?? "#f7c548", place: call.getString("place") ?? "",
+                          of: call.getString("of") ?? "", score: call.getString("score") ?? "", next: call.getString("next") ?? "",
+                          nextAt: at, route: call.getString("route") ?? "/", asOf: Date())
+        var was = Glance.read()
+        was?.asOf = next.asOf
+        next.write()
+        if was != next { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve(["ok": true])
     }
 }

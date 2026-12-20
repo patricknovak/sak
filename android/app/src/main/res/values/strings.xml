@@ -4,4 +4,8 @@
     <string name="title_activity_main">Super Pools</string>
     <string name="package_name">com.superpoolsai.app</string>
     <string name="custom_url_scheme">com.superpoolsai.app</string>
+    <string name="shortcut_team">My lineup</string>
+    <string name="shortcut_scores">Live scores</string>
+    <string name="shortcut_chat">Chat</string>
+    <string name="shortcut_pools">My pools</string>
 </resources>

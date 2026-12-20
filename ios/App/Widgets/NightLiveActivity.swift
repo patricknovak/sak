@@ -47,13 +47,13 @@ struct NightLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(pts(s.points)).font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit().foregroundStyle(tint)
-                        Text("points tonight").font(.caption2).foregroundStyle(.secondary)
+                        Text(context.attributes.pointsWord).font(.caption2).foregroundStyle(.secondary)
                     }.padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(s.rank > 0 ? ordinal(s.rank) : "–").font(.system(size: 30, weight: .heavy, design: .rounded))
-                        Text(s.of > 0 ? "of \(s.of)" : "tonight").font(.caption2).foregroundStyle(.secondary)
+                        Text(s.of > 0 ? "of \(s.of)" : context.attributes.rankWord).font(.caption2).foregroundStyle(.secondary)
                     }.padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -62,7 +62,7 @@ struct NightLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 4) {
                         if !s.line.isEmpty { Text(s.line).font(.subheadline).fontWeight(.medium).lineLimit(2) }
-                        NightCounts(s: s, tint: tint)
+                        NightCounts(a: context.attributes, s: s, tint: tint)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 }
             } compactLeading: {
@@ -80,6 +80,7 @@ struct NightLiveActivity: Widget {
 
 @available(iOS 16.2, *)
 private struct NightCounts: View {
+    let a: NightAttributes
     let s: NightAttributes.ContentState
     let tint: Color
     var body: some View {
@@ -90,10 +91,10 @@ private struct NightCounts: View {
                 if s.live > 0 {
                     HStack(spacing: 4) {
                         Circle().fill(Color.red).frame(width: 6, height: 6)
-                        Text("\(s.live) on the ice").font(.caption).fontWeight(.semibold)
+                        Text("\(s.live) \(a.liveWord)").font(.caption).fontWeight(.semibold)
                     }
                 }
-                if s.left > 0 { Text("\(s.left) to play").font(.caption).foregroundStyle(.secondary) }
+                if s.left > 0 { Text("\(s.left) \(a.leftWord)").font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
             if !s.lead.isEmpty { Text("1st \(s.lead)").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
@@ -112,7 +113,7 @@ private struct NightLockScreen: View {
             HStack(alignment: .firstTextBaseline) {
                 Text(a.league.uppercased()).font(.caption2).fontWeight(.heavy).kerning(1.2).foregroundStyle(tint).lineLimit(1)
                 Spacer(minLength: 8)
-                Text(stale ? "Open for the latest" : s.final ? "Final" : "Tonight").font(.caption2).fontWeight(.semibold).foregroundStyle(.white.opacity(0.6))
+                Text(stale ? "Open for the latest" : s.final ? "Final" : a.dayWord).font(.caption2).fontWeight(.semibold).foregroundStyle(.white.opacity(0.6))
             }
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: -2) {
@@ -123,14 +124,14 @@ private struct NightLockScreen: View {
                 if s.rank > 0 {
                     VStack(alignment: .trailing, spacing: -2) {
                         Text(ordinal(s.rank)).font(.system(size: 28, weight: .heavy, design: .rounded)).foregroundStyle(tint)
-                        Text(s.of > 0 ? "of \(s.of) tonight" : "tonight").font(.caption).foregroundStyle(.white.opacity(0.65))
+                        Text(s.of > 0 ? "of \(s.of) \(a.rankWord)" : a.rankWord).font(.caption).foregroundStyle(.white.opacity(0.65))
                     }
                 }
             }
             if !s.line.isEmpty {
                 Text(s.line).font(.subheadline).fontWeight(.medium).foregroundStyle(.white).lineLimit(2)
             }
-            NightCounts(s: s, tint: tint).foregroundStyle(.white)
+            NightCounts(a: a, s: s, tint: tint).foregroundStyle(.white)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .opacity(stale ? 0.7 : 1)

@@ -26,7 +26,8 @@ export function OAuthButtons({ route, onError, before, verb = 'Continue', classN
   if (!on.length) return null;
   const go = async (p: Provider) => {
     setBusy(p);
-    try { before?.(); await continueWith(p, route); }
+    // the iPhone app's Apple sheet signs in where the member stands (or is closed): the page carries on from there
+    try { before?.(); if ((await continueWith(p, route)) !== 'left') setBusy(null); }
     catch { setBusy(null); onError?.('Couldn’t reach that sign-in. Try again, or use your email.'); }
   };
   return (

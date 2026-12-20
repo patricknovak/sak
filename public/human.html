@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Super Pools</title>
+<style>html,body{margin:0;background:transparent;color-scheme:dark}#box{display:flex;justify-content:center}</style>
+</head>
+<body>
+<div id="box"></div>
+<script>
+// The bot check for the store app (src/lib/turnstile.ts, docs/DEVELOPMENT.md §9.86). Cloudflare's widget only runs on a
+// page served from an address its key allows, and inside the app the page's own address is the app's. So the app
+// frames this page, which is on app.superpoolsai.com, and this page hands the token up. It speaks only to the app's
+// two addresses (iPhone, Android): framed anywhere else, nobody hears it.
+(function () {
+  var APPS = ['capacitor://localhost', 'https://localhost'];
+  var key = new URLSearchParams(location.search).get('k') || '';
+  function say(m) { m.sp = 'human'; APPS.forEach(function (o) { try { parent.postMessage(m, o); } catch (e) { /* not that one */ } }); }
+  if (parent === window || !/^[0-9A-Za-z_-]{10,80}$/.test(key)) return;
+  window.spHuman = function () {
+    window.turnstile.render('#box', {
+      sitekey: key, appearance: 'interaction-only', theme: 'dark',
+      callback: function (t) { say({ token: t }); },
+      'error-callback': function () { say({ error: true }); },
+      'expired-callback': function () { say({ error: true }); },
+      'before-interactive-callback': function () { say({ show: true }); }
+    });
+  };
+  var s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=spHuman';
+  s.async = true;
+  s.onerror = function () { say({ error: true }); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

@@ -58,4 +58,4 @@ jobs:
           xcodebuild -version
       - name: Build for the simulator (unsigned)
         working-directory: ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
+        run: code=0; xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || code=$?; tail -40 build.log; grep -E "(error|fatal error):" build.log | sort -u | head -60 || true; exit $code

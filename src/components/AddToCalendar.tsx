@@ -6,7 +6,7 @@ import { CalendarPlus } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { appLink } from '../lib/host';
-import { ics, poolDeadlines } from '../lib/ics';
+import { ics, leagueDates, poolDeadlines } from '../lib/ics';
 import { isNativeApp } from '../lib/platform';
 import { haptic, shareInApp } from '../lib/native';
 import { lockLink, type Ahead, type AheadLock } from '../lib/poolScoreboard';
@@ -54,6 +54,26 @@ export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket
   return (
     <button type="button" onClick={go} disabled={busy} className={`inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white/85 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-60 ${className}`}>
       <CalendarPlus className="h-3.5 w-3.5 text-gold" />{busy ? 'Getting the dates…' : 'Add the deadlines to my calendar'}
+    </button>
+  );
+}
+
+// a fantasy league's dates still ahead (keepers due, draft night, the trade deadline), on the League page's rules
+export function AddLeagueDates({ className = '' }: { className?: string }) {
+  const { league } = useLeague();
+  const toast = useToast();
+  if (!league) return null;
+  const events = leagueDates({ ...league, id: league.league_id }, appLink);
+  if (!events.length) return null;
+  const go = async () => {
+    const file = `${league.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-dates.ics`;
+    const ok = await deliver(ics(`${league.name} on Super Pools`, events), file, `${league.name}: dates`);
+    if (ok) { haptic('success'); toast(events.length === 1 ? 'One date, ready for your calendar' : `${events.length} dates, ready for your calendar`); }
+    else toast('This phone wouldn’t take the calendar file', 'err');
+  };
+  return (
+    <button type="button" onClick={go} className={`inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white/85 ring-1 ring-white/10 hover:bg-white/10 ${className}`}>
+      <CalendarPlus className="h-3.5 w-3.5 text-gold" />Add the league’s dates to my calendar
     </button>
   );
 }

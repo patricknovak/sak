@@ -10,6 +10,8 @@ import { useHistory } from '../lib/history';
 import { Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
 import { BlockedCard } from '../components/BlockedCard';
 import { LockNightRow } from '../components/LockNightRow';
+import { AlertKinds } from '../components/AlertKinds';
+import { PasskeyCard } from '../components/Passkeys';
 import type { GarryMemory, Team } from '../lib/types';
 import { PushCard } from '../components/PushCard';
 import { KeepSeat } from '../components/KeepSeat';
@@ -154,6 +156,7 @@ export default function Profile() {
 
       <Section title="Alerts">
         <PushCard />
+        <AlertKinds />
         <LockNightRow />
       </Section>
 
@@ -173,6 +176,7 @@ export default function Profile() {
             toast('Password changed. Signed out everywhere else.'); setPw({ a: '', b: '' });
           }}>Change password</button>
         </div>
+        <PasskeyCard />
       </Section>
 
       <div className="card p-3 text-sm text-mute">

@@ -48,11 +48,17 @@ export async function startNative() {
   SplashScreen.hide().catch(() => undefined);
 }
 
-// a light tap you can feel; nothing on the web
-export function haptic(kind: 'light' | 'success' | 'heavy' = 'light') {
+// a tap you can feel; nothing on the web. Every toast carries one (components/ui.tsx), so an action that also asks for
+// its own doesn't thump twice: a second call within a fifth of a second is dropped.
+let lastHaptic = 0;
+export function haptic(kind: 'light' | 'success' | 'heavy' | 'error' = 'light') {
   if (!isNativeApp()) return;
+  const now = Date.now();
+  if (now - lastHaptic < 200) return;
+  lastHaptic = now;
   void import('@capacitor/haptics').then(({ Haptics, ImpactStyle, NotificationType }) => {
     if (kind === 'success') return Haptics.notification({ type: NotificationType.Success });
+    if (kind === 'error') return Haptics.notification({ type: NotificationType.Error });
     return Haptics.impact({ style: kind === 'heavy' ? ImpactStyle.Heavy : ImpactStyle.Light });
   }).catch(() => undefined);
 }

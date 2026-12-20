@@ -31,6 +31,10 @@ import type { ShareJob } from '../lib/share';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
 import { AddToCalendar } from '../components/AddToCalendar';
+import { poolGlance, useGlance } from '../lib/glance';
+import { lockNightHere, useLockNight } from '../lib/liveNight';
+import { etToday } from '../lib/format';
+import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
 import { PushCard } from '../components/PushCard';
@@ -139,6 +143,24 @@ export function PoolHome() {
   const { ahead } = usePoolAhead();
   const lock = (ahead?.locks ?? []).filter((l) => new Date(l.at).getTime() > now).sort((a, b) => a.at.localeCompare(b.at))[0];
   const lockMissing = !!lock && !!me && lock.still_to_pick.includes(me.gm_name);
+  // the Home Screen widget in the store app: this pool's place and its soonest deadline (src/lib/glance.ts)
+  const soonest = open.slice().sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
+  useGlance(!league || !me || board === undefined || ahead === undefined || markets === null ? undefined : poolGlance({
+    league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score,
+    unit: main?.kind === 'questions' ? brand.coin.name.toLowerCase() : 'pts',
+    lock: lock ? { round: lock.round, at: lock.at, route: lockLink(lock) } : null,
+    closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null }));
+  // the pool's game day on the iPhone's Lock Screen (the store app only, src/lib/liveNight.ts, §9.83): the main game's
+  // table and today's games, as the room holds them; the feeds keep it moving once the app is closed
+  const lockOn = lockNightHere() && room.live && !!me && !!league;
+  const lockState = useMemo(() => {
+    if (!lockOn || !me || !room.table) return null;
+    const club = (id: number | null, abbr?: string) => abbr ?? (id != null ? room.clubs.get(id)?.short || room.clubs.get(id)?.name : null) ?? '';
+    return poolNightState(room.fixtures.map((f) => ({ id: f.id, kickoff: f.kickoff, state: f.state, home: club(f.home_club, f.home_abbr) || 'Home', away: club(f.away_club, f.away_abbr) || 'Away', home_score: f.home_score, away_score: f.away_score })),
+      room.table.rows, me.id, (id) => teams.find((x) => x.id === id)?.name ?? '');
+  }, [lockOn, room.fixtures, room.table, room.clubs, me?.id, teams]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLockNight(lockOn && me && league ? { league: league.league_id, day: etToday(), name: brand.short, team: me.name, color: brand.colors.gold, route: '/',
+    words: { pointsWord: 'in the pool', rankWord: 'in the pool', dayWord: 'Today', liveWord: 'live', leftWord: 'to start' } } : null, lockState);
   const gamesOnly = !!games?.length && markets !== null && !markets.length;
   // the host's questions pool with nothing asked yet and no games to pick: the first question comes first
   const blank = !!me?.is_commish && markets !== null && !markets.length && games !== null && !games.length;

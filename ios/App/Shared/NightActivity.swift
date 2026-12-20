@@ -24,5 +24,12 @@ struct NightAttributes: ActivityAttributes {
     var team: String              // the member's team
     var color: String             // the league's colour, "#rrggbb"
     var route: String             // the page a tap opens, inside the league ("/p/<web name>/scoreboard")
+    // The card's few words, so one card serves a fantasy night and a pool's game day (§9.83). The app sets them when
+    // it starts the card; a fantasy night's are the defaults in LiveNightPlugin.swift.
+    var pointsWord: String        // under the big number in the island: "points tonight", "in the pool"
+    var rankWord: String          // after "of 8": "tonight", "in the pool"
+    var dayWord: String           // the corner of the card: "Tonight", "Today"
+    var liveWord: String          // after the count of what's on now: "on the ice", "live"
+    var leftWord: String          // after the count of what's still to come: "to play", "to start"
 }
 #endif

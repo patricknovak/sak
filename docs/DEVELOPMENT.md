@@ -2751,8 +2751,8 @@ the scoreboard.
   scores run ends with `lockNights` (`_shared/liveActivity.ts`): for every open card it reads the night, runs the same
   rule, and sends only what changed through `sendApnsActivity` (`_shared/nativePush.ts`, topic
   `<app id>.push-type.liveactivity`, the same Apple key as alerts): urgent when the points, the place or the final
-  moved, quiet otherwise; a final ends the card. Before 399 is applied the table isn't there, the run finds nothing and
-  the app's register call is ignored, so the card still works whenever the app is open.
+  moved, quiet otherwise; a final ends the card. 399 was applied to live on 20 December 2026 (verified: fingerprints,
+  the ledger row, logs clean), as was 398 (§9.71) earlier the same day.
 - **The JSON keys are the Swift fields.** `NightState`'s names are `NightAttributes.ContentState`'s; change one and
   change the other, or Apple drops the update without a word.
 - **Not checked on a phone yet.** CI builds the app with the extension; the card itself, and a push to it, need the
@@ -2775,6 +2775,214 @@ under the next lock (`AddToCalendar`, members with a seat, shown when something 
   It is built on the member's device from what they can already read; nothing is kept and no address is made.
 - **Handing it over.** The store app writes it to its cache and opens the share sheet (`shareInApp`); Safari on an
   iPhone gets a `data:` link, which opens its add-to-calendar sheet; everything else downloads the `.ics`.
+- **A fantasy league's dates** (`leagueDates`, `AddLeagueDates` under the League page's rules at a glance): keepers
+  due, draft night (three hours, a reminder an hour before) and the trade deadline (a reminder the day before), only
+  the ones still ahead; the button is absent when none is.
 - **Not built:** a calendar that keeps itself up to date (a subscribed `webcal` address needs a secret link per
-  member, a migration), and a fantasy league's dates (the draft, the trade deadline).
+  member, a migration).
 
+### 9.76 Siri, Spotlight and Shortcuts, 20 December 2026
+
+The ranked list's item 7, its first step. Five places in the app have a name the phone knows
+(`ios/App/App/AppShortcuts.swift`, App Intents): My lineup, Live scores, My picks, Chat, My pools. With nothing to set
+up they answer to Siri ("My lineup in Super Pools"), show in Spotlight under the app, and can be put in a shortcut or
+on the Action button. Each opens the app at its page the way a Home Screen quick action does (an address on the app's
+own host, read by `linkToRoute`). None reads or says anything by itself yet: an intent that answers "how is my team
+doing" in Siri's own voice needs the member's sign-in outside the web view, which is the same piece the widget needs
+for live numbers (§9.77). Not checked on a phone; a cold start through an intent is the case to try first.
+
+### 9.77 Home Screen and Lock Screen widgets, 20 December 2026
+
+The ranked list's item 5. One widget, "My pool", in four sizes (small and medium on the Home Screen, a rectangle and
+a line on the Lock Screen): the member's place in the league or pool they last had open, and a countdown to the next
+thing with a time on it (a pick that locks, a question that closes, tonight's first puck drop). A tap opens the page
+the deadline belongs to.
+
+- **What it can know.** The widget has no sign-in of its own. The site hands the app the numbers each time they are
+  on screen (`useGlance` in `src/lib/glance.ts`: a fantasy league's from the live room's provider, a pool's from its
+  home; `fantasyGlance` and `poolGlance` in `glanceCalc.ts`, tested by `supabase/tests/glance.test.mjs`), the plugin's
+  `glance` writes them into the group the app and the extension share (`Glance` in `ios/App/Shared/`,
+  `group.com.superpoolsai.app`), and the widget is drawn again only when something it shows changed. So the place is
+  as fresh as the last time the app was open (the medium size says "As of"), while the countdown is always right
+  because the phone counts it; when the deadline passes the widget drops it. Signing out clears it.
+- **A league with no one table** (head to head, categories) shows no place, only the countdown.
+- **The App Group is new signing.** Both targets now carry `com.apple.security.application-groups`. Xcode's automatic
+  signing registers the group and adds it to both App IDs on the first archive (`-allowProvisioningUpdates` from the
+  command line); if an archive fails on provisioning, that is where to look. The extension must carry the app's build
+  number: pass `CURRENT_PROJECT_VERSION` on the `xcodebuild` line so both get it.
+- **Next:** the member's sign-in kept where the extension can use it (the Keychain, shared), so the widget and Siri can
+  read tonight's numbers themselves; a widget per league (a configurable intent); Android's.
+
+### 9.78 What rings your phone: a switch per kind of alert, 20 December 2026
+
+The rest of the ranked list's item 4. Alerts were all or nothing per device, and the injury wire alone rang 856 times
+in four months. A member now switches off the groups they don't want pushed (Profile, Alerts, `AlertKinds`).
+
+- **The groups** are one list, `supabase/functions/_shared/alertGroups.ts` (Your lineup, Injury news, Game night,
+  Trades, The draft in a fantasy league; Picks and deadlines in a pool; Results and Mentions in both), each naming the
+  notification kinds in it. A kind in no group (the commissioner's health check, a platform admin's week) always
+  rings, so a new kind of alert is heard until someone decides where it belongs.
+- **Off silences the buzz only.** The notification row is written as before and the bell in the app lists it; the
+  push function reads `push_prefs` for the team and answers `{muted: <group>}` instead of sending (`alertRings`).
+- **Migration 400:** `push_prefs` (one row per team, `muted text[]`; read by its owner and the push function),
+  `push_prefs_set(groups)` for the caller's seat in the league open now (unknown groups and repeats dropped;
+  `_push_groups()` is the SQL copy of the list, held equal by `supabase/tests/alert-groups.test.mjs`), and a seat that
+  changes hands starts again with everything on (`_teams_forget_devices`). The card shows nothing until the table is
+  there, and the push function treats a missing table as nothing switched off.
+- It is per seat, not per device: the same choice on every phone and browser the member has alerts on.
+- **Alerts with a clock on them** (`TIME_SENSITIVE`: the draft clock, calls about to close, a starter out tonight) go
+  to an iPhone at Apple's time-sensitive level, which comes through a Focus; the app carries the entitlement for it
+  (`com.apple.developer.usernotifications.time-sensitive`, added to the App ID by automatic signing). On the web only
+  the draft clock insists, as before.
+
+### 9.79 A tap you can feel, 20 December 2026
+
+The ranked list's item 9, a first piece. In the store app every toast is felt as well as read (`ToastHost` in
+`components/ui.tsx`: the phone's success tap for a result, its error tap for a refusal, nothing for a plain note), so
+every action that goes through `useAction` or `useToast` confirms itself without each page asking; a tap on the dock
+is a light one. `haptic()` drops a second call within a fifth of a second, so a page that asks for its own doesn't
+thump twice. Nothing happens on the web. Still to do on this item: opening at once on the numbers last seen, Face ID
+to open the app, and working on a bad connection.
+
+### 9.80 Sign in with Apple inside the iPhone app, 20 December 2026
+
+The rest of the ranked list's item 3 for the app: a new member joins with Face ID, no password and no email code.
+
+- **The phone's own sheet.** `AppleSignInPlugin.swift` (registered beside the Lock Screen plugin) asks Apple with a
+  nonce and answers with Apple's signed token; `appleSignIn()` (`src/lib/appleNative.ts`) makes the nonce, hands Apple
+  its hash, and gives the token and the nonce to Supabase Auth (`signInWithIdToken`), which signs the member in where
+  they stand, with no page load. Apple gives the name only the first time and never in the token, so it is saved to
+  the account for the first seat (`providerName`). Closing the sheet is an answer, not an error.
+- **Where it shows.** `oauthProviders()` now answers Apple alone inside the iPhone app (and still nothing on
+  Android), when Supabase Auth says Apple is on, so the same `OAuthButtons` on the sign-in page, an invite and the
+  start page draw it. `continueWith` says whether the browser left ('left'), the member is in ('in') or closed the
+  sheet ('cancelled').
+- **To switch on (Patrick):** in Supabase, Authentication, Providers, Apple: enable it and add the app's id,
+  `com.superpoolsai.app`, to the client ids (the web's Services ID sits in the same list, §9.73). The app carries the
+  Sign in with Apple entitlement, which automatic signing adds to the App ID on the next archive.
+- **Not checked on a phone.** CI compiles it. The first thing to try on TestFlight: an invite link, Apple's sheet, the
+  name card, a seat. Apple's rule 4.8 is met in the app because Apple is the only outside sign-in offered there.
+
+### 9.81 Two things the App Store checks that the first build lacked, 20 December 2026
+
+Found reading the project against Apple's submission checks, neither seen on a phone yet.
+
+- **A privacy manifest** (`PrivacyInfo.xcprivacy` in the app and in the widget extension): no tracking, no tracking
+  domains, and the reason each target reads the phone's key-value store (the app's own settings, and the group the
+  widget's numbers are kept in). Apple refuses an upload that uses that store without saying why. Capacitor's own
+  packages carry their own. The "what data is collected" answers are given in App Store Connect, not here.
+- **Why the camera and the photo library are asked for** (`Info.plist`): the chat's photo picker and a team's picture
+  come from the site's own file picker, and on an iPhone that picker offers "Take Photo"; without
+  `NSCameraUsageDescription` the phone closes the app the moment it is chosen. Saving a share card from the share
+  sheet needs `NSPhotoLibraryAddUsageDescription` the same way.
+
+
+### 9.82 The store listing written down, and Android's icon shortcuts, 20 December 2026
+
+- **`docs/APP-STORE.md`**: what goes into App Store Connect for the first submission, each answer drawn from the
+  code: the listing's copy inside Apple's limits, the age-rating questionnaire, the App Privacy table (email, name,
+  posted photos and content, the account id, the alert token, a nameless count of pages opened, crash data; no
+  tracking), the notes for the reviewer, the screenshots to make and what is most likely to get the app turned down.
+  Supercoins staked on an outcome are simulated gambling by Apple's definition, so that answer is "yes" and the age
+  rating follows; whether the store apps reword "Side Bets", "Lines & bets" and "Bets" is Patrick's call. Still
+  needed from him before a submission: a demo account in a seeded pool and league, and a recording of the Lock Screen
+  card. The doc changes with the code, as `#/privacy` does.
+- **Android: press and hold the icon** (`android/app/src/main/res/xml/shortcuts.xml`): the same four places as the
+  iPhone's quick actions (My lineup, Live scores, Chat, My pools), each a link the app already opens through
+  `linkToRoute`. Built in CI; not seen on a phone.
+- **End-to-end** (`e2e/app-alerts-calendar.spec.ts`): the alert switches on Profile (a pool's own groups, a flip
+  saves the list, no card on a database without the table) and the pool's calendar file (one event per lock and per
+  closing question, each with its reminder).
+
+### 9.83 A pool's game day on the Lock Screen, and the rooms the app never joined, 20 December 2026
+
+- **Found reading the code: inside the store app no live room was ever joined.** The league's live room, the pool's
+  room and the draft room each decided whether the Worker was there by reading `location.hostname`, which inside the
+  app is `localhost`. The page fell back to its own reads, so nothing looked broken, but the Lock Screen night (§9.74)
+  is fed by the live room and could never have started on a phone. All three now ask `siteHostname()`
+  (`src/lib/platform.ts`), as §9.66 says code that reads the address must. The first build to carry the fix is the
+  next one; the build in TestFlight has no Lock Screen night.
+- **The same mistake in four smaller places**, fixed with it: a chat message shared from the app carried
+  `capacitor://localhost` as its link (`ChatPanel`, now `appLink`); the fan pulse's export used a download link, which
+  a web view ignores (now the share sheet); share cards drew a club's letters instead of its logo because `/api/img`
+  was asked of the page's own address (`fanCards.ts`, now the one app's); and the sports data skipped the edge cache
+  for the same reason (`nhlhub.ts` asks `app.superpoolsai.com/api/hub`, which now answers any origin, and still falls
+  back to the function).
+- **The Lock Screen card for a prediction pool.** A pool is the product, and its members had no card. On a day with
+  games on the pool's events, opening the pool's home in the iPhone app starts the same card as a fantasy night:
+  the member's score and place in the pool's main game, how many games are live and how many are still to start, the
+  scores that are moving (two fit, the rest are counted), who leads. One rule, `_shared/poolNightState.ts`
+  (`supabase/tests/lock-pool.test.mjs`), with no memory of what came before, so the app (from the pool's room,
+  `src/pages/Pool.tsx`) and the feeds say the same thing. The card's few words ("points tonight", "on the ice") are
+  now set by the app when it starts the card (`NightAttributes`, five strings, a fantasy night's the defaults), so one
+  card serves both.
+- **While the app is closed** the feeds move it: `lockNights` (`_shared/liveActivity.ts`) reads which open cards
+  belong to a pool and works those out from `pool_scoreboard()` and `pool_competitions()` with the service key for
+  that league, then today's fixtures (a box pool's are the NHL's games), as the pool's room does. nhl-sync's scores
+  run moves both kinds; soccer-sync's `live` task and mlb-sync call it for pools only (`only: 'predict'`). No
+  migration: the card's token goes in `live_activities` as a fantasy night's does. Before this a pool's card, had one
+  existed, would have been sent a fantasy night's zeros.
+- **One card, kept across pages.** What the phone holds is now remembered beside the hook instead of in it, so
+  leaving the pool's home and coming back carries on with the card instead of starting another.
+- Not seen on a phone. Checked here: the rule's test, the type check, the build, `deno check` on the three feeds,
+  the iPhone build in CI.
+
+### 9.84 Opening the app with no connection, 20 December 2026
+
+Tried here by cutting every request to the database with a member signed in: the opening screen held for some
+seconds and then said "You're signed in, but you're not in a pool yet", with a button to start one. A member on a
+train reads that as their pools being gone. The store now remembers whether the first load came back
+(`loadFailed`: a read that never reached the server, in the browser's own words for it, or the phone saying it is
+offline; a read the server refused doesn't count, so an account that really has no pool still gets the old screen).
+When it didn't and there is no seat to show, the door (`src/main.tsx`) says "Can't reach Super Pools. Your pools are
+safe.", with Try again (`retryLoad`), and it tries by itself the moment the phone is back online. A member whose
+seat did load is untouched: the top bar's chip already says Offline (§9.56).
+`e2e/app-offline.spec.ts` holds both halves. Not built: opening on the numbers last seen, which is the larger
+piece of the ranked list's "instant open".
+
+### 9.85 Passkeys: sign in with Face ID or a fingerprint, 20 December 2026
+
+The last piece of the ranked list's one-tap sign-in. Supabase Auth has passkeys now (WebAuthn; its docs still call
+them experimental, and the client this repo pins, 2.118, has them on by default), so nothing of ours keeps a key.
+
+- **Built and dark**, as Google and Apple were (§9.73): `src/lib/passkeys.ts` asks Auth's public settings whether
+  passkeys are on (`passkey_enabled`; `VITE_PASSKEYS=on` in the build is the sure switch if the settings turn out
+  not to carry it, which could not be checked from here). Off, nothing shows anywhere.
+- **On the sign-in page** (`PasskeyButton`): "Sign in with a passkey" above the other buttons. The phone shows its
+  own sheet and the member is signed in where they stand, with no email typed. A passkey that isn't on an account
+  says to sign in with email and add it on the profile.
+- **On Profile** (`PasskeyCard`, under Password): set one up on this device, see each one's name (Auth reads it from
+  the authenticator: "iCloud Keychain", "Google Password Manager") with when it was added and last used, remove one.
+  A seat joined with just a name adds an email first (`KeepSeat`).
+- **Web only, on the product's own addresses.** A passkey belongs to its relying party, `superpoolsai.com`, so the
+  GitHub Pages copy can't use one; inside the store app the page's address is the app's own, and a native passkey
+  sheet (with `webcredentials` in the associated domains) is its own piece of work, not built.
+- **To switch on** (Patrick): Supabase, Authentication, Passkeys: enable, display name `Super Pools`, relying party
+  ID `superpoolsai.com`, origins `https://app.superpoolsai.com,https://sak.superpoolsai.com` (up to five; a league's
+  own subdomain that members sign in on needs to be listed). The relying party ID can't be changed later without
+  every passkey being set up again.
+- `#/privacy` says what is kept. Deleting an account removes its passkeys with the sign-in.
+- Checked: `e2e/app-passkeys.spec.ts` (off: no button; on: sign in; Profile: add, list, remove) with the phone's
+  sheet stood in for, and both screens at 360 and 390. Not checked: a real passkey against the live project, which
+  needs the switch.
+
+
+### 9.86 The bot check inside the store app, 20 December 2026
+
+Every door that makes an account wants a Cloudflare Turnstile token (§9.49), and Turnstile only runs on a page served
+over http or https from a host its widget lists. Inside the app the page is `capacitor://localhost` (iPhone) or
+`https://localhost` (Android), so the widget never answered there: someone new could not start or join a pool from the
+app at all.
+
+- **A page of ours runs it, framed.** `public/human.html` is served from `app.superpoolsai.com`, a listed host. It
+  takes the widget's public key (`?k=`), runs Turnstile and posts the token to the page that framed it, and only to
+  the app's two addresses (`capacitor://localhost`, `https://localhost`); anything else gets nothing.
+- **The app asks it.** `humanToken()` in `src/lib/turnstile.ts` goes to `framedToken()` when `isNativeApp()`: a frame
+  on `${APP_URL}human.html`, hidden unless Turnstile wants the person to tick its box (`show`), listening only to
+  messages from `https://app.superpoolsai.com`, and giving up after 60 seconds. On the web nothing changed.
+- **Headers.** `public/_headers` lets `/human.html` alone be framed (the site-wide `X-Frame-Options: DENY` and
+  `frame-ancestors 'none'` are detached for it) and keeps it out of caches. The page holds no data and no sign-in.
+- The server check is unchanged: the join function verifies the token with the secret as before.
+- Not checked: on a phone. It needs this pull request merged (the page has to be live on `app.superpoolsai.com`) and
+  a TestFlight build made from it. If Turnstile refuses to run in a frame under the app's address, the fallback is
+  App Attest on the iPhone and Play Integrity on Android, verified by the join function, which is its own piece.

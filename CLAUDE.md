@@ -84,13 +84,17 @@ Two things in one repo:
   pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
   Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
   in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,
-  and an alert carries the unread count for the icon (§9.68). An alert carries buttons by its kind (one list,
+  and an alert carries the unread count for the icon (§9.68). A member switches off the groups of alert they don't want pushed (`_shared/alertGroups.ts`, migration 400's `push_prefs`, §9.78; a new notification kind joins a group there or always rings). An alert carries buttons by its kind (one list,
   `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose
-  field names are the Swift ContentState's.
+  field names are the Swift ContentState's. A prediction pool's game day is the same card (§9.83): `_shared/poolNightState.ts`,
+  started from the pool's home and moved by `lockNights` from nhl-sync, soccer-sync and mlb-sync; the card's words are
+  set by the app when it starts one. A room on the Worker is joined where `siteHostname()` is the product's, never by `location.hostname`. The same extension has the Home Screen widget (§9.77): the site hands the app a
+  member's place and next deadline (`useGlance`, `src/lib/glance.ts`), kept in the app group for `GlanceWidget.swift`; and
+  `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76). What goes into App Store Connect and Google Play (the listing, the age-rating and privacy answers, the reviewer's notes) is `docs/APP-STORE.md`; a change to what the app collects or shows changes it in the same pull request (§9.82).
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone
@@ -423,7 +427,12 @@ wasn't applied); #75 was the hotfix.
 - Sign-in is email and password (GMs' own emails, set by the commissioner on the Commish page; open sign-up is off).
   Google and Apple sign-in is built and dark (20 December 2026, docs/DEVELOPMENT.md §9.73): `OAuthButtons` shows whichever
   provider Supabase Auth has switched on, and the provider's return is taken out of the address by `src/lib/oauthReturn.ts`
-  before the client exists; nothing else may read `location.hash` ahead of `src/lib/supabase.ts`.
+  before the client exists; nothing else may read `location.hash` ahead of `src/lib/supabase.ts`. Inside the iPhone app Apple is the
+  phone's own sheet (`AppleSignInPlugin.swift`, `src/lib/appleNative.ts`, §9.80), signed in with `signInWithIdToken`.
+  Passkeys are built and dark the same way (§9.85): `src/lib/passkeys.ts`, `PasskeyButton` on the sign-in page and `PasskeyCard` on
+  Profile show once Supabase Auth has passkeys on (relying party `superpoolsai.com`), on the web only.
+  Inside the store app the bot check runs in a framed page of ours (`public/human.html`, `framedToken` in
+  `src/lib/turnstile.ts`, §9.86): Turnstile won't run at the app's own address, so a new door asks `humanField()` as before.
   Auth email (the 6-digit password reset code) goes through Resend's SMTP from no-reply@superpoolsai.com; the key lives
   only in Supabase's SMTP settings. superpoolsai.com's DNS is on Cloudflare.
 - Money and a league fund are per-league options (`league_rules.features`: `money`, `fund`), never requirements: SQL checks

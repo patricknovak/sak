@@ -4,6 +4,7 @@
 // projected finish), the history (the titles and the all-time numbers), the fan's own calls beside the fans', the pulse
 // and a post from the board. 1080 x 1350, the shape every chat and story shows whole. Nothing leaves the phone until
 // the fan shares it; the link under the picture opens the page it came from.
+import { APP_URL, isNativeApp, siteHostname } from './platform';
 import { fit } from './shareCard';
 import type { ShareJob } from './share';
 
@@ -30,11 +31,13 @@ const TONE = { good: '#34d399', bad: '#f87171' };
 
 // an image the canvas may draw: ESPN's logos allow it; the NHL's don't, so on the product's addresses they come through
 // the Worker (/api/img); anywhere else the card draws the club's letters instead
-const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(location.hostname);
+// (inside the store app the Worker is the one app's: its pictures may be drawn from anywhere)
+const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(siteHostname());
+const IMG = () => (isNativeApp() ? `${APP_URL}api/img` : '/api/img');
 const CORS_OK = /^https:\/\/a\.espncdn\.com\//;
 function loadImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null);
-  const src = CORS_OK.test(url) ? url : EDGE ? `/api/img?u=${encodeURIComponent(url)}` : null;
+  const src = CORS_OK.test(url) ? url : EDGE ? `${IMG()}?u=${encodeURIComponent(url)}` : null;
   if (!src) return Promise.resolve(null);
   return new Promise((res) => {
     const img = new Image();

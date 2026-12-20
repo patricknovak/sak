@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-20', icon: '🔔', tag: 'everyone', title: 'Choose what rings your phone', to: '/profile',
+    body: 'Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions. Switch one off and it stops buzzing your phone, while the bell in the app still lists it. If you can\'t reach the internet when you open the app, it now says so and tries again by itself when you\'re back.' },
   { date: '2026-12-20', icon: '📅', tag: 'everyone', title: 'Your pool\'s deadlines in your calendar', to: '/',
     body: 'A pool\'s home has a new button under the next lock: Add the deadlines to my calendar. It hands your phone or computer every pick that locks and every question that closes in the next two weeks, each with a reminder an hour before and a link straight to the picks. You can also block a member (you stop seeing their messages, and they aren\'t told) or report a message from any message in the chat.' },
   { date: '2026-12-20', icon: '⏪', tag: 'everyone', title: 'What did I miss?', to: '/chat',
