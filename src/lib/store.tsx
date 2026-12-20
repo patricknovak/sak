@@ -112,6 +112,7 @@ interface KeptLeague {
   league: League; brand: Brand; kind: Kind; sport: SportConfig; allTeams: Team[]; players: Map<number, Player>; rosters: Roster[];
   picks: DraftPick[]; draft: DraftState | null; standings: Standing[]; playoffs: Standing[]; cup: Standing[];
   season: Map<number, PlayerSeason>; windows: Map<number, Record<string, PlayerWindow>>; games: Game[]; notifications: Notification[];
+  dayPoints?: { day: string; pts: Map<number, DayPoint> };
 }
 
 export function LeagueProvider({ children }: { children: ReactNode }) {
@@ -200,10 +201,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   kindRef.current = kind;
 
   // The league as this phone last saw it (src/lib/keep.ts, docs/DEVELOPMENT.md §9.87): the app opens on it at once and
-  // the first read lands behind it. Tonight's points and the game-day statuses are left out: they are only ever right
-  // now. It is written once a first read has come back whole, and again each time the app is put away.
+  // the first read lands behind it. Tonight's points are opened on only while it is still the same league day, and the
+  // game-day statuses are left out: they are only ever right now. It is written once a first read has come back
+  // whole, and again each time the app is put away.
   const snap = useRef<KeptLeague | null>(null);
-  snap.current = league ? { league, brand, kind, sport, allTeams, players, rosters, picks, draft, standings, playoffs, cup, season, windows, games, notifications } : null;
+  snap.current = league ? { league, brand, kind, sport, allTeams, players, rosters, picks, draft, standings, playoffs, cup, season, windows, games, notifications, dayPoints } : null;
   const keepKey = useRef<string | null>(null);
   const keepOk = useRef(false);
   const keepNow = useCallback(() => { if (keepKey.current && keepOk.current && snap.current) void keepWrite(keepKey.current, snap.current); }, []);
@@ -359,6 +361,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         setAllTeams(old.allTeams); setPlayers(old.players); setRosters(old.rosters); setPicks(old.picks); setDraft(old.draft);
         setStandings(old.standings); setPlayoffs(old.playoffs); setCup(old.cup); setSeason(old.season); setWindows(old.windows);
         setGames(old.games); setNotifications(old.notifications);
+        if (old.dayPoints?.day === etToday()) setDayPoints(old.dayPoints);
         // the chip says how old these are until the fresh read lands
         patchSync({ at: kept!.at });
         setLoaded(true);

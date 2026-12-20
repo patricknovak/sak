@@ -3000,8 +3000,8 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
 
 - **Kept on the phone.** `src/lib/keep.ts` keeps one copy per account and league in the browser's own database
   (IndexedDB, which holds the store's maps as they are): the league row, brand, sport, teams, players, rosters, picks,
-  draft, the three tables, season, windows, games and notifications. Not tonight's points or the game-day statuses,
-  which are only ever right now.
+  draft, the three tables, season, windows, games, notifications and tonight's points (opened on only while it is
+  still the same league day). Not the game-day statuses, which are only ever right now.
 - **Written** once a first read has come back whole, and again each time the app is put away (`visibilitychange`,
   `pagehide`). **Read** before the first load starts, waited for at most 400 ms; a copy older than seven days, of
   another shape (`KEEP_V`) or of another league is passed over and the visit begins as it always did.
