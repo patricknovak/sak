@@ -10,6 +10,7 @@ import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
 import { sendNative, type NativeAlert } from '../_shared/nativePush.ts';
 import { alertCategory } from '../_shared/alertActions.ts';
+import { alertGroup, alertRings } from '../_shared/alertGroups.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const db = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -115,6 +116,11 @@ Deno.serve(async (req) => {
     if (admin !== 'yes') return new Response(admin === 'unsure' ? 'try again' : 'forbidden', { status: admin === 'unsure' ? 503 : 403, headers: cors });
     const { data: n } = await db.from('notifications').select('id,team_id,kind,body,link').eq('id', id).single();
     if (!n) return new Response('not found', { status: 404, headers: cors });
+    // a kind of alert the member switched off (Profile, migration 400): the bell in the app has it, the phone stays quiet
+    const prefs = await db.from('push_prefs').select('muted').eq('team_id', n.team_id).maybeSingle();
+    if (!alertRings(n.kind, prefs.data?.muted as string[] | undefined)) {
+      return new Response(JSON.stringify({ sent: 0, muted: alertGroup(n.kind) }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
     const lg = await leagueOf(n.team_id);
     const cat = alertCategory(n.kind);
     // a line that opens with its own emoji ("⚔️ Week 2 starts today…") lends it to the title instead of showing it twice

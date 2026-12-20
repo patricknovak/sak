@@ -2810,3 +2810,21 @@ the deadline belongs to.
 - **Next:** the member's sign-in kept where the extension can use it (the Keychain, shared), so the widget and Siri can
   read tonight's numbers themselves; a widget per league (a configurable intent); Android's.
 
+### 9.78 What rings your phone: a switch per kind of alert, 20 December 2026
+
+The rest of the ranked list's item 4. Alerts were all or nothing per device, and the injury wire alone rang 856 times
+in four months. A member now switches off the groups they don't want pushed (Profile, Alerts, `AlertKinds`).
+
+- **The groups** are one list, `supabase/functions/_shared/alertGroups.ts` (Your lineup, Injury news, Game night,
+  Trades, The draft in a fantasy league; Picks and deadlines in a pool; Results and Mentions in both), each naming the
+  notification kinds in it. A kind in no group (the commissioner's health check, a platform admin's week) always
+  rings, so a new kind of alert is heard until someone decides where it belongs.
+- **Off silences the buzz only.** The notification row is written as before and the bell in the app lists it; the
+  push function reads `push_prefs` for the team and answers `{muted: <group>}` instead of sending (`alertRings`).
+- **Migration 400:** `push_prefs` (one row per team, `muted text[]`; read by its owner and the push function),
+  `push_prefs_set(groups)` for the caller's seat in the league open now (unknown groups and repeats dropped;
+  `_push_groups()` is the SQL copy of the list, held equal by `supabase/tests/alert-groups.test.mjs`), and a seat that
+  changes hands starts again with everything on (`_teams_forget_devices`). The card shows nothing until the table is
+  there, and the push function treats a missing table as nothing switched off.
+- It is per seat, not per device: the same choice on every phone and browser the member has alerts on.
+

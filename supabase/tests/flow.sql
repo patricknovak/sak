@@ -8989,3 +8989,30 @@ select pg_temp.expect('a seat that changes hands drops its card', not exists (se
 update teams set user_id = '00000000-0000-0000-0000-000000000001' where id = 1;
 select set_config('request.jwt.claim.sub', '', false);
 select 'lock screen night', true;
+
+-- what rings a member's phone (migration 400)
+reset role;
+select pg_temp.as_team(2);
+set role authenticated;
+select pg_temp.expect('everything rings to begin with', not exists (select 1 from push_prefs));
+select pg_temp.expect('Terry switches the injury wire and trades off; unknown groups and repeats are dropped',
+  push_prefs_set(array['trade', 'injury', 'nonsense', 'injury']) = array['injury', 'trade']);
+select pg_temp.expect('and reads his own row', (select muted from push_prefs) = array['injury', 'trade']);
+select pg_temp.expect('switching everything back on', push_prefs_set('{}') = '{}'::text[]);
+select push_prefs_set(array['night']);
+select pg_temp.as_team(3);
+set role authenticated;
+select pg_temp.expect('Jason can''t see Terry''s', not exists (select 1 from push_prefs));
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+set role authenticated;
+select pg_temp.expect('another league sets its own seat', push_prefs_set(array['calls']) = array['calls']);
+reset role;
+select pg_temp.expect('one row per seat, each in its league',
+  (select array_agg(team_id || ':' || league_id || ':' || muted[1] order by team_id) from push_prefs where team_id in (2, 99)) = array['2:1:night', '99:' || (select league_id from teams where id = 99) || ':calls']);
+select pg_temp.expect('the web can''t write the table', not has_table_privilege('authenticated', 'public.push_prefs', 'insert') and not has_table_privilege('anon', 'public.push_prefs', 'select'));
+update teams set user_id = null where id = 2;
+select pg_temp.expect('a seat that changes hands starts with everything on', not exists (select 1 from push_prefs where team_id = 2));
+update teams set user_id = '00000000-0000-0000-0000-000000000002' where id = 2;
+select set_config('request.jwt.claim.sub', '', false);
+select 'alert groups', true;
