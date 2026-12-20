@@ -3066,5 +3066,7 @@ reads it again every few hours, so next week's lock turns up with its reminder a
   web), `calendar.test.mjs`, two journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
   checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
   subscription on its own schedule (often hourly to daily), so a lock added an hour before it closes may not arrive.
-- Next: a reset button on Profile, the fantasy league's dates on the same address.
+- **A new address** (`CalendarAddressRow` on Profile, only for a member who has one): two taps, the old address shuts,
+  and the row says the subscribed calendar must be removed and added again.
+- Next: the fantasy league's dates on the same address.
 

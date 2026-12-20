@@ -101,6 +101,47 @@ export function KeepCalendar({ className = '' }: { className?: string }) {
   );
 }
 
+// On Profile, only for a member who has a calendar address: a new one shuts the old, for when the address has been
+// somewhere it shouldn't. Their calendar app keeps the old subscription until they remove it, so the row says so.
+export function CalendarAddressRow() {
+  const { league } = useLeague();
+  const toast = useToast();
+  const [has, setHas] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lid = league?.league_id;
+  useEffect(() => {
+    let on = true;
+    setHas(false); setSure(false);
+    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* not live yet, or no seat here */ });
+    return () => { on = false; };
+  }, [lid]);
+  if (!league || !has) return null;
+  const reset = async () => {
+    if (busy) return;
+    if (!sure) { setSure(true); return; }
+    setBusy(true);
+    try {
+      await rpc<string>('calendar_link_reset', {});
+      haptic('success'); setSure(false);
+      toast('Done. The old address is shut. Subscribe again from the pool’s home.');
+    } catch { toast('That didn’t go through. Nothing changed.', 'err'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/[.04] px-3 py-2.5 ring-1 ring-white/[.06]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06]"><CalendarSync className="h-4 w-4 text-gold" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">Your calendar follows {league.name}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-mute">{sure ? 'The calendar you subscribed stops updating. Remove it in your calendar app, then subscribe again.' : 'Through a private address. If it has been shared by mistake, make a new one.'}</span>
+      </span>
+      <button type="button" onClick={() => void reset()} disabled={busy} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 disabled:opacity-60 ${sure ? 'bg-gold text-ink ring-transparent' : 'bg-white/[.06] text-white/85 ring-white/10 hover:bg-white/10'}`}>
+        {busy ? 'Working…' : sure ? 'Yes, new address' : 'New address'}
+      </button>
+    </div>
+  );
+}
+
 // a fantasy league's dates still ahead (keepers due, draft night, the trade deadline), on the League page's rules
 export function AddLeagueDates({ className = '' }: { className?: string }) {
   const { league } = useLeague();

@@ -14,7 +14,7 @@ function json(data: unknown, status = 200) {
   return { status, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data) };
 }
 
-async function mock(page: Page, opts: { prefs: 'missing' | string[]; cal?: 'missing' }, seen: { muted?: string[] }) {
+async function mock(page: Page, opts: { prefs: 'missing' | string[]; cal?: 'missing' | 'has' }, seen: { muted?: string[]; reset?: number }) {
   const session = { access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER };
   await page.addInitScript((s) => {
     localStorage.setItem('sak-remember', '1');
@@ -40,10 +40,11 @@ async function mock(page: Page, opts: { prefs: 'missing' | string[]; cal?: 'miss
       seen.muted = (route.request().postDataJSON() as { p_muted: string[] }).p_muted;
       return route.fulfill(json(seen.muted));
     }
+    if (u.includes('/rest/v1/rpc/calendar_link_reset')) { seen.reset = (seen.reset ?? 0) + 1; return route.fulfill(json('cd'.repeat(32))); }
     if (u.includes('/rest/v1/rpc/calendar_link')) {
       if (opts.cal === 'missing') return route.fulfill(json({ code: 'PGRST202', message: 'Could not find the function public.calendar_link' }, 404));
       const peek = (route.request().postDataJSON() as { p_peek?: boolean }).p_peek;
-      return route.fulfill(json(peek ? null : 'ab'.repeat(32)));
+      return route.fulfill(json(peek && opts.cal !== 'has' ? null : 'ab'.repeat(32)));
     }
     if (u.includes('/rest/v1/rpc/pool_ahead')) {
       return route.fulfill(json({ games: [], members: 4, locks: [{ game: 3, kind: 'pickem', title: 'NFL pick’em', round: 'week 16', at: SOON(20), matches: 16, still_to_pick: ['Patrick'], of: 4 }] }));
@@ -130,5 +131,18 @@ test.describe('Deadlines to the calendar', () => {
     await page.goto('./#/');
     await expect(page.getByRole('button', { name: 'Add the deadlines to my calendar' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Keep my calendar up to date' })).toHaveCount(0);
+  });
+
+  test('Profile offers a new address only to a member who has one, and asks twice', async ({ page }) => {
+    const seen: { reset?: number } = {};
+    await mock(page, { prefs: [], cal: 'has' }, seen);
+    await page.goto('./#/profile');
+    const row = page.getByRole('button', { name: 'New address' });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await row.click();
+    expect(seen.reset ?? 0).toBe(0);
+    await page.getByRole('button', { name: 'Yes, new address' }).click();
+    await expect.poll(() => seen.reset ?? 0).toBe(1);
+    await expect(page.getByText('The old address is shut.')).toBeVisible();
   });
 });

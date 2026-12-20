@@ -13,6 +13,7 @@ import { LockNightRow } from '../components/LockNightRow';
 import { AlertKinds } from '../components/AlertKinds';
 import { PasskeyCard } from '../components/Passkeys';
 import { AppLockRow } from '../components/AppLock';
+import { CalendarAddressRow } from '../components/AddToCalendar';
 import type { GarryMemory, Team } from '../lib/types';
 import { PushCard } from '../components/PushCard';
 import { KeepSeat } from '../components/KeepSeat';
@@ -179,6 +180,7 @@ export default function Profile() {
         </div>
         <PasskeyCard />
         <AppLockRow />
+        <CalendarAddressRow />
       </Section>
 
       <div className="card p-3 text-sm text-mute">
