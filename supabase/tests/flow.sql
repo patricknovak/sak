@@ -7911,6 +7911,12 @@ select set_active_league(:bw);
 select pg_temp.expect('Fern reads it from her other Love Is Blind pool, from another pool than this one', (select from_league <> current_league_id() from lounge_messages where id = current_setting('t.lm')::bigint));
 select pg_temp.raises('a lounge her pools aren''t in stays closed to her post', 'select lounge_post(''nfl'', ''hi'')', 'isn''t in that lounge');
 select pg_temp.expect('a report: the first one bells the platform', lounge_report(current_setting('t.lm')::bigint) = 'reported');
+-- and a block (migration 398): Fern stops seeing whoever wrote it, a name she never had, until she unblocks
+select pg_temp.expect('Fern blocks whoever wrote the post', lounge_block(current_setting('t.lm')::bigint));
+select pg_temp.expect('and the post is gone from her lounge', not exists (select 1 from lounge_messages where id = current_setting('t.lm')::bigint));
+select pg_temp.expect('her count of blocks says one', my_block_count() = 1);
+select pg_temp.expect('unblocking everyone lets one go', chat_unblock_all() = 1);
+select pg_temp.expect('and the post is back', exists (select 1 from lounge_messages where id = current_setting('t.lm')::bigint));
 reset role;
 select pg_temp.expect('the platform admin hears of it', exists (select 1 from notifications n join teams t on t.id = n.team_id
   where t.user_id = '00000000-0000-0000-0000-000000000001' and n.kind = 'lounge_report' and n.body like '🚩 A post in the Love Is Blind lounge%'));
@@ -8924,3 +8930,31 @@ reset role;
 select pg_temp.expect('nothing of Patrick''s phone is left', not exists (select 1 from push_devices where token = 'apns-token-phone-1-0123456789abcdef'));
 select set_config('request.jwt.claim.sub', '', false);
 select 'store app phones', true;
+
+-- blocking a member and reporting a message in a league's own chat (migration 398)
+reset role;
+insert into messages (league_id, channel, team_id, body) values (1, 'general', 2, 'You call that a lineup?') returning id as rude \gset
+select pg_temp.as_team(3);
+set role authenticated;
+select pg_temp.expect('nobody blocked to begin with', not exists (select 1 from my_blocks()));
+select pg_temp.expect('Jason blocks Terry', chat_block(2));
+select pg_temp.expect('and Terry''s seat is on his list', (select array_agg(b) from my_blocks() b) = array[2]);
+select pg_temp.raises('nobody blocks themselves', 'select chat_block(3)', 'That''s you');
+select pg_temp.raises('or a seat in another league', 'select chat_block(99)', 'another league');
+select chat_block(2, false);
+select pg_temp.expect('unblocking takes him off', not exists (select 1 from my_blocks()));
+select pg_temp.expect('a report is taken', chat_report(:rude) = 'reported');
+select pg_temp.expect('and taken once', chat_report(:rude) = 'reported');
+reset role;
+select pg_temp.expect('the commissioner hears of it, once', (select count(*) from notifications where team_id = 1 and kind = 'chat_report' and link = '/chat?m=' || :rude) = 1);
+select pg_temp.expect('the web can''t read who blocked whom', not has_table_privilege('authenticated', 'private.chat_blocks', 'select'));
+select pg_temp.as_team(2);
+set role authenticated;
+select pg_temp.raises('nobody reports their own message', format('select chat_report(%s)', :rude), 'your own message');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+set role authenticated;
+select pg_temp.raises('another league''s message can''t be reported', format('select chat_report(%s)', :rude), 'another league');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select 'blocks and reports', true;

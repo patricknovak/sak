@@ -83,5 +83,7 @@ export function useLoungeFeed(key: string | null) {
     setMsgs((cur) => cur?.filter((x) => x.id !== id) ?? cur);
   }, []);
   const report = useCallback((id: number) => rpc<string>('lounge_report', { p_id: id }), []);
-  return { msgs, more, failed, reload: load, earlier, post, remove, report };
+  // stop seeing whoever wrote a post (migration 398): the reading rule leaves their posts out from then on, so read again
+  const block = useCallback(async (id: number) => { await rpc('lounge_block', { p_id: id }); await load(); }, [load]);
+  return { msgs, more, failed, reload: load, earlier, post, remove, report, block };
 }

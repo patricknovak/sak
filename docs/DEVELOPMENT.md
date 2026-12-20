@@ -2654,4 +2654,27 @@ Two more from the ranked list (rank 4, and the first App Store gate). No migrati
   line, the Commish page its money settings, the profile its prize column, and Side Bets shows coins and stakes with
   no dollar amount, no cash tab and no "$ amount" field. The web is unchanged, and `hasFeature()` still says what the
   league chose (the brand editor saves with it). New UI that draws a dollar asks `moneyShown()` or `showsFeature()`.
-  Still to do before review: a member can't yet block another in chat (Apple 1.2); it needs a migration.
+  Blocking a member in chat (Apple 1.2) is §9.71.
+
+### 9.71 Blocking a member and reporting a message, 20 December 2026
+
+The second App Store gate (rule 1.2: where members write to each other, a way to report what was written and a way to
+stop seeing someone). The lounges had a report; a league's own chat had neither. Migration 398.
+
+- **A block is by account.** `private.chat_blocks` (blocker, blocked; nobody reads it directly, it goes with either
+  account). `chat_block(team, on)` blocks or unblocks the person in a seat of the caller's league; `my_blocks()` is
+  the seats in the league open now whose person the caller blocked; `lounge_block(post)` blocks whoever wrote a lounge
+  post; `my_block_count()` and `chat_unblock_all()` are Profile's. The blocked person isn't told.
+- **What a block hides.** In a league's chat, game threads and private lines the site leaves the blocked member's
+  messages and "is typing" out (`useBlocks` in `src/lib/blocks.ts`, read once per league, `ChatPanel`). A lounge is
+  read straight from `lounge_messages`, where the writer isn't on the row, so its reading rule leaves a blocked
+  writer's posts out (`_lounge_blocked`). League lines, trades and the voice's posts stay: they are the league's record.
+- **A report.** `chat_report(message)`: one per person per message (`private.chat_reports`); the first report of a
+  message bells the league's commissioner with the line and a link to it, and the platform admins with the league and
+  the message's number (the words stay inside the league).
+- **On the site:** a tapped message from someone else has a flag and a block button (the block asks once, in place);
+  a lounge post's menu has Block beside Report; Profile lists who is blocked with Unblock and "Unblock everyone".
+  The buttons show only once the database has the functions (the first `my_blocks()` answers), so the site is safe
+  before the migration is applied.
+- **Tests:** `flow.sql` (a block and unblock, another league's seat refused, one bell per reported message, a lounge
+  post gone for the blocker and back after) and `tenancy.sql`'s reviewed exceptions for the two lounge functions.

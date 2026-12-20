@@ -4,7 +4,8 @@ import { realtimeChannel, supabase } from '../lib/supabase';
 import type { Message, Reaction } from '../lib/types';
 import { ago, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
-import { ArrowDown, BarChart3, Copy, Download, ImagePlus, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
+import { ArrowDown, Ban, BarChart3, Copy, Download, Flag, ImagePlus, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
+import { useBlocks } from '../lib/blocks';
 import { PollCard, PollComposer } from './PollCard';
 import { Link } from 'react-router-dom';
 import { useBrand } from '../lib/brand';
@@ -84,6 +85,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const toast = useToast();
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  // a member the reader blocked is left out of everything this chat draws; `asking` is the block waiting for its yes
+  const [asking, setAsking] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [picker, setPicker] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -304,7 +307,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     return () => document.removeEventListener('keydown', k);
   }, [viewer]);
   // what the filter lets through; a sparse filter reaches back on its own until it has a screenful or the start
-  const shown = useMemo(() => (feed && (what !== 'all' || gm) ? msgs.filter((m) => chatMatch(m, what, gm, mentions, (id) => byId.get(id))) : msgs), [msgs, feed, what, gm, mentions, byId]);
+  const blocks = useBlocks(lid);
+  const seen = useMemo(() => (blocks.blocked.size ? msgs.filter((m) => m.kind !== 'user' || m.team_id == null || !blocks.blocked.has(m.team_id)) : msgs), [msgs, blocks.blocked]);
+  const shown = useMemo(() => (feed && (what !== 'all' || gm) ? seen.filter((m) => chatMatch(m, what, gm, mentions, (id) => byId.get(id))) : seen), [seen, feed, what, gm, mentions, byId]);
   showRef.current = (m) => !(feed && (what !== 'all' || gm)) || chatMatch(m, what, gm, mentions, (id) => byId.get(id));
   useEffect(() => {
     if (!feed || shown.length >= 30 || !older || !msgs.length || loading.current) return;
@@ -330,7 +335,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   }, [feed, what, gm, msgs, reactions, now]);
 
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
-  const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id);
+  const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
 
   const highlight = (body: string) =>
     body.split(/(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu).map((part, i) => part.startsWith('👉')
@@ -369,6 +374,16 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     return () => clearInterval(i);
   }, [garryTyping, last?.id, postTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const reportMsg = async (m: Message) => {
+    setPicker(null);
+    try { await blocks.report(m.id); toast('Thanks. The commissioner has been told.'); }
+    catch (e) { toast((e as Error).message.replace(/^.*?ERROR:\s*/, ''), 'err'); }
+  };
+  const blockTeam = async (id: number) => {
+    setAsking(null); setPicker(null);
+    try { await blocks.block(id); toast('Blocked. You won’t see their messages.'); }
+    catch (e) { toast((e as Error).message.replace(/^.*?ERROR:\s*/, ''), 'err'); }
+  };
   // the actions under a message once it's tapped: reactions, then reply, copy, share and (your own) delete
   const actions = (m: Message, mine: boolean, image?: ChatImage | null) => picker === m.id && (
     <div className="animate-pop mt-1 flex w-max max-w-[calc(100vw-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
@@ -378,6 +393,19 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       {!image && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Copy" aria-label="Copy" onClick={() => copy(m)}><Copy size={14} /></button>}
       <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Share to another app" aria-label="Share" onClick={async () => share(m, image ? await signedUrl(image.path) : null)}><Share2 size={14} /></button>
       {mine && !m.deleted && <button className="grid h-7 w-7 place-items-center rounded-full text-red-300 hover:bg-white/10" title="Delete" aria-label="Delete" onClick={() => remove(m)}><Trash2 size={14} /></button>}
+      {/* someone else's message: report it to the commissioner, or stop seeing that member (migration 398) */}
+      {blocks.ready && !mine && m.kind === 'user' && m.team_id != null && !m.deleted && (asking === m.id ? (
+        <span className="flex basis-full flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-200">
+          <span className="min-w-0 flex-1">Block {team(m.team_id)?.gm_name ?? 'this member'}? You won’t see their messages. Unblock on your Profile.</span>
+          <button className="rounded-full bg-red-500/20 px-2.5 py-1 font-semibold text-red-200 ring-1 ring-red-400/30" onClick={() => blockTeam(m.team_id!)}>Block</button>
+          <button className="rounded-full px-2 py-1 text-mute" onClick={() => setAsking(null)}>Cancel</button>
+        </span>
+      ) : (
+        <>
+          <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Report this message" aria-label="Report this message" onClick={() => reportMsg(m)}><Flag size={14} /></button>
+          <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Block this member" aria-label="Block this member" onClick={() => setAsking(m.id)}><Ban size={14} /></button>
+        </>
+      ))}
     </div>
   );
 

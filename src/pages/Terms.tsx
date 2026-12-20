@@ -20,7 +20,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   ] },
   { title: 'What you post', body: [
     'What you write and the photos you share stay yours. You let us store them and show them to the people they\'re meant for: your pool, a lounge you post in, or, on the fan zones, everyone. Posts on a fan zone\'s board and knowledge base are public under your first name and initial and are part of the fans\' open data, which anyone may read and reuse.',
-    'Don\'t post anything illegal, hateful, harassing, sexual, violent or threatening, anything that isn\'t yours to share, other people\'s private details, spam or ads. Don\'t pretend to be someone else. A post other fans report three times comes down, and we can remove anything that breaks these rules and close an account that keeps breaking them.',
+    'Don\'t post anything illegal, hateful, harassing, sexual, violent or threatening, anything that isn\'t yours to share, other people\'s private details, spam or ads. Don\'t pretend to be someone else. In a pool\'s chat you can report a message to its host and block a member so you no longer see them. A post other fans report three times comes down, and we can remove anything that breaks these rules and close an account that keeps breaking them.',
   ] },
   { title: 'The voice', body: [
     'The pool\'s voice (the commentary and answers in the chat) is written by a language model from the pool\'s own numbers. It can be wrong. The analysis, the chances and the voice are for fun and conversation, not advice of any kind.',

@@ -65,6 +65,9 @@ Two things in one repo:
   (`_lounge_name`), the writer is kept in `private.lounge_posts`; `lounge_post` posts from the pool open now, `lounge_report`
   (three reports take a post down, the first bells the platform admins) and `lounge_remove` (the writer, or a platform admin).
   The room is a pill at the head of the chat's filter row (`RoomPicker`, 24 October 2026).
+  A member blocks another or reports a message from a tapped message (migration 398, docs/DEVELOPMENT.md §9.71): a block is
+  by account (`private.chat_blocks`, `chat_block`, `lounge_block`), read per league by `useBlocks` (`src/lib/blocks.ts`); new UI
+  that lists members' messages leaves `blocked` seats out, and a new shared room's reading rule asks `_lounge_blocked`.
   The home page's League transactions (`LeagueTransactions`) lists every move and trade with the same GM picker.
   A trade's line in the chat (`meta.trade`) is a card to talk about (`TradeChatCard`, 7 November 2026): comments are replies
   to the line, and migration 351's `_trade_line` adds a "Who won the trade?" league poll and a bell to every other team. Every offer and counter-offer posts

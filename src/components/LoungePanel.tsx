@@ -2,7 +2,8 @@
 // the posts from the caller's own pool. Names show as a first name and an initial; a post from one of the caller's own
 // pools says which. A member reports a post (three reports take it down) or takes down their own.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Flag, MoreHorizontal, Send, Trash2, Users } from 'lucide-react';
+import { Ban, Flag, MoreHorizontal, Send, Trash2, Users } from 'lucide-react';
+import { useBlocks } from '../lib/blocks';
 import { useLeague, useNow } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { rpc } from '../lib/supabase';
@@ -22,7 +23,8 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
   const toast = useToast();
   const now = useNow(30_000);
   const here = league?.league_id ?? null;
-  const { msgs, more, failed, reload, earlier, post, remove, report } = useLoungeFeed(lounge.key);
+  const { msgs, more, failed, reload, earlier, post, remove, report, block } = useLoungeFeed(lounge.key);
+  const blocks = useBlocks(here);
   const [onlyMine, setOnlyMine] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -53,6 +55,11 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
     setMenu(null);
     try { const r = await report(id); toast(r === 'removed' ? 'Thanks. That post is down.' : 'Thanks. We’ll take a look.'); }
     catch (err) { toast((err as Error).message, 'err'); }
+  };
+  const doBlock = async (id: number) => {
+    setMenu(null);
+    try { await block(id); toast('Blocked. You won’t see their posts. Unblock on your Profile.'); }
+    catch (err) { toast((err as Error).message.replace(/^.*?ERROR:\s*/, ''), 'err'); }
   };
   const doRemove = async (id: number) => {
     setMenu(null);
@@ -112,6 +119,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
                       {menu === m.id && (
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {!own && <button type="button" onClick={() => doReport(m.id)} className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[.06]"><Flag className="h-3.5 w-3.5" />Report</button>}
+                          {!own && blocks.ready && <button type="button" onClick={() => doBlock(m.id)} className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[.06]"><Ban className="h-3.5 w-3.5" />Block</button>}
                           {(own || admin) && <button type="button" onClick={() => doRemove(m.id)} className="flex items-center gap-1 rounded-full border border-red-400/30 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" />{own ? 'Delete' : 'Take down'}</button>}
                           <button type="button" onClick={() => setMenu(null)} className="rounded-full px-2.5 py-1 text-xs text-mute">Cancel</button>
                         </div>
