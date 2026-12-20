@@ -9,6 +9,7 @@ import { Layout } from './components/Layout';
 import { PlayerInfoProvider } from './lib/playerInfo';
 import { LiveRoomProvider } from './lib/liveRoom';
 import { GameSheetProvider } from './components/GameSheet';
+import { AppLockGate } from './components/AppLock';
 import { Spinner, ToastHost } from './components/ui';
 import { ErrorBoundary, reloadForNewVersion } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -265,6 +266,7 @@ createRoot(document.getElementById('root')!).render(
           <LiveRoomProvider>
             <App />
           </LiveRoomProvider>
+          <AppLockGate />
           <ConsentBanner />
         </LeagueProvider>
       </ToastHost>

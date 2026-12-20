@@ -3017,3 +3017,24 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
 - A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.
 - Checked: `e2e/app-instant-open.spec.ts` (a second visit with the connection cut opens on the copy; signing out
   empties it). Not checked: on a phone, and with SaK's full tables, where the copy is a few megabytes.
+
+
+### 9.88 Face ID to open the app, 20 December 2026
+
+From the ranked list's "native feel" item: a member's own choice, for a phone that gets passed around.
+
+- **The switch** is on Profile under the password (`AppLockRow`, `src/components/AppLock.tsx`), only on an iPhone or
+  iPad that can ask: "Ask for Face ID to open the app" (or Touch ID, or the passcode, as the phone has). Switching it
+  on or off asks the phone first, so nobody else flips it. The choice is kept on that phone only (`sp-app-lock`).
+- **The cover** (`AppLockGate`, at the app's root over everything): up when the app opens and when it comes back
+  after more than a minute away, down when the phone recognises its owner. Unlock asks again; Sign out instead is
+  the way out for someone who can't. Signed out there is no cover. A phone with no passcode left takes the lock off
+  rather than shutting its owner out.
+- **The phone does the asking**: `ios/App/App/AppLockPlugin.swift` (LocalAuthentication, the owner's face or finger
+  with the passcode behind it), `NSFaceIDUsageDescription` in `Info.plist`. Nothing is kept or sent; the site hears
+  yes or no.
+- It is a cover over the page, not encryption: it keeps a borrowed phone out of the pool, nothing more, and the
+  listing must not claim more.
+- Checked: `e2e/app-lock.spec.ts` with the phone stood in for (no switch on the web; refused, nothing changes; the
+  cover stays for the wrong face and lifts for the right one), both screens at 360 and 390. Not checked: on a phone.
+  Android has no switch yet.
