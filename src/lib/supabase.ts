@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { OAUTH_FAILED, OAUTH_SAYS, takeOAuthFragment } from './oauthReturn';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 export const configured = !!SUPABASE_URL && !SUPABASE_URL.includes('YOUR-PROJECT');
@@ -33,11 +34,20 @@ const withLeague: typeof fetch = (input, init) => {
   return fetch(input, { ...init, headers });
 };
 
+// a return from Google or Apple, taken out of the address before the client below can read it (oauthReturn.ts)
+const oauthBack = typeof window === 'undefined' ? null : takeOAuthFragment();
+
 export const supabase = createClient(SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'x', {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sak-auth', storage: authStorage },
   realtime: { params: { eventsPerSecond: 20 } },
   global: { fetch: withLeague },
 });
+
+if (oauthBack) {
+  void supabase.auth.setSession(oauthBack).then(({ error }) => {
+    if (error) { try { sessionStorage.setItem(OAUTH_FAILED, OAUTH_SAYS); } catch { /* nothing shown */ } }
+  });
+}
 
 // RPC helper that throws a readable message
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {

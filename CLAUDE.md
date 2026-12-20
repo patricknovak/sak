@@ -417,6 +417,9 @@ wasn't applied); #75 was the hotfix.
 - Never commit credentials. Secrets live in Supabase function secrets and GitHub Actions secrets. The test
   team's login is kept out of the repo.
 - Sign-in is email and password (GMs' own emails, set by the commissioner on the Commish page; open sign-up is off).
+  Google and Apple sign-in is built and dark (20 December 2026, docs/DEVELOPMENT.md §9.73): `OAuthButtons` shows whichever
+  provider Supabase Auth has switched on, and the provider's return is taken out of the address by `src/lib/oauthReturn.ts`
+  before the client exists; nothing else may read `location.hash` ahead of `src/lib/supabase.ts`.
   Auth email (the 6-digit password reset code) goes through Resend's SMTP from no-reply@superpoolsai.com; the key lives
   only in Supabase's SMTP settings. superpoolsai.com's DNS is on Cloudflare.
 - Money and a league fund are per-league options (`league_rules.features`: `money`, `fund`), never requirements: SQL checks

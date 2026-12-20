@@ -2697,3 +2697,32 @@ Rank 6 on the list, and it works the same on the web, the installed site and the
   when it is further back). Written for the member alone; nothing is posted.
 - **Privacy:** `#/privacy` says the main room's messages go to xAI when a member asks for a catch-up.
 - **Tests:** `supabase/tests/catch-up.test.mjs` (in `test:nhl`).
+
+### 9.73 Sign in with Google or Apple, 20 December 2026
+
+Rank 3 on the list. Built and dark: nothing shows until a provider is switched on in Supabase. No migration, no
+function change.
+
+- **The switch is Supabase's own.** `oauthProviders()` (`src/lib/oauth.ts`) reads Auth's public settings
+  (`/auth/v1/settings`) and `OAuthButtons` draws a button for Google and for Apple only when each is on. They are on
+  the sign-in page, an invite's "sign in to join" and its email form, and the start page's "I already have an account".
+- **The way back.** The browser returns to the app's address with the session in the fragment, which the HashRouter
+  would read as a page. `takeOAuthFragment()` (`src/lib/oauthReturn.ts`) is called by `src/lib/supabase.ts` before the
+  client is made: only when this tab left a note (ten minutes), it takes the tokens out of the address, puts the page
+  the member left back, and the client is handed the session (`setSession`). Any other fragment is left to the client
+  as before. A cancelled or failed return says so on the sign-in page, once.
+- **Same email, same account.** Supabase links a provider to the account that already has that confirmed email, so a
+  GM who signs in with Google lands on their own seat.
+- **A first seat.** An account with no seat that opens an invite is asked for the name friends will see (the
+  provider's, filled in) and is seated through the join function's door with its own session, the road the 6-digit
+  code already takes. With a pool to start, it starts through `pool_start` like any signed-in account.
+- **Not in the store app yet** (`isNativeApp()` shows no buttons): Apple wants its own sheet there, a native piece,
+  and its rule 4.8 wants Apple offered wherever Google is. On the web, switch Apple on with Google or before it.
+- **To switch on (Patrick, in the dashboards):** Google: an OAuth client (Web) in Google Cloud with the redirect
+  `https://quakdkzdafzlhgjvmypg.supabase.co/auth/v1/callback`, its id and secret pasted into Supabase, Authentication,
+  Providers, Google. Apple: a Services ID with Sign in with Apple, the same callback as its return address, and the
+  secret made from a Sign in with Apple key (it expires every six months). Supabase's redirect list must hold the
+  app's addresses (`https://app.superpoolsai.com/`, the SaK site's). The provider's screen names the Supabase address
+  unless a custom auth domain is bought.
+- **Tests:** `e2e/app-oauth.spec.ts` (no button when off, the leave, the return to the page left with the address
+  clean, a first seat with the provider's name, a cancelled return, a fragment the tab didn't ask for).
