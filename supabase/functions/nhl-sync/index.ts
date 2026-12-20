@@ -25,6 +25,7 @@ import { projectAll, type GoalieSeason, type ProjPlayer, type SkaterSeason } fro
 import { playoffOdds, type NhlTeamIn, type SeriesIn } from '../_shared/playoffs.ts';
 import { mergeStatus, type GameStatus } from '../_shared/gameday.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
+import { lockNights } from '../_shared/liveActivity.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -132,7 +133,9 @@ async function scores() {
   const moved = lines ? check(await db.rpc('sync_teams_from_box')) : 0;
   // the players' season and windows, kept ready for every page (migration 244): rebuilt now the numbers have moved
   const kept = lines ? await keepStats() : 0;
-  return { games, snapshots: snaps, synced: todo.length, lines, moved, kept };
+  // the nights on members' Lock Screens (the store app, _shared/liveActivity.ts): new numbers for every card that moved
+  const lock = await lockNights(db, dbFor, days).catch((e) => { console.error('lock nights', e); return { cards: 0, sent: 0 }; });
+  return { games, snapshots: snaps, synced: todo.length, lines, moved, kept, ...(lock.cards ? { lock } : {}) };
 }
 
 // the NHL revises stats (assists, hits, blocks, goalie decisions) after review; re-pull recent finals

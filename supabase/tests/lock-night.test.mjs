@@ -1,6 +1,6 @@
 // The Lock Screen game night: the card's numbers from the live room's night (src/lib/nightState.ts)
 import assert from 'node:assert/strict';
-import { nightState, lastName } from '../../src/lib/nightState.ts';
+import { nightState, lastName } from '../functions/_shared/nightState.ts';
 
 const states = { live: (s) => s === 'LIVE', final: (s) => s === 'FINAL' };
 const names = { team: (id) => ({ 1: 'Hip Czechs', 2: 'Terry', 3: 'Jason' })[id], player: (id) => ({ 97: 'Connor McDavid', 29: 'Leon Draisaitl' })[id] ?? 'Someone', did: () => 'Goal' };
@@ -21,7 +21,7 @@ assert.equal(s.live, 1);
 assert.equal(s.left, 1);
 assert.equal(s.lead, 'Terry 7.3');
 assert.equal(s.final, false);
-assert.equal(s.line, '', 'the counts say the rest');
+assert.equal(s.line, 'McDavid leads your night, 3.5', 'with nothing just in, the best of the night');
 
 const hit = nightState(night, 1, [1, 2, 3], names, states, [{ kind: 'p', team: 2, player: 8, d: 3 }, { kind: 'p', team: 1, player: 97, d: 3.5, what: { g: 1 } }, { kind: 'g' }]);
 assert.equal(hit.line, 'McDavid: goal, +3.5', 'the last thing one of your own starters did');
@@ -29,7 +29,7 @@ assert.equal(hit.line, 'McDavid: goal, +3.5', 'the last thing one of your own st
 const lead = nightState(night, 2, [1, 2, 3], names, states);
 assert.equal(lead.rank, 1);
 assert.equal(lead.lead, '', 'no leader line when it is you');
-assert.equal(lead.line, 'Your night is in');
+assert.equal(lead.line, 'Someone leads your night, 7.3');
 
 const tie = nightState({ ...night, pgs: [] }, 3, [1, 2, 3], names, states);
 assert.equal(tie.rank, 1, 'tied teams share the better place');
@@ -37,9 +37,12 @@ assert.equal(tie.line, 'Nobody in your lineup yet');
 
 const done = nightState({ ...night, games: night.games.map((g) => ({ ...g, state: 'FINAL' })) }, 1, [1, 2, 3], names, states);
 assert.equal(done.final, true);
-assert.equal(done.line, '');
+assert.equal(done.line, 'McDavid leads your night, 3.5');
 assert.equal(nightState(night, 9, [1, 2, 3], names, states), null, 'a spectator has no night');
 assert.equal(lastName('Connor McDavid'), 'McDavid');
 assert.equal(lastName('Trevor van Riemsdyk'), 'van Riemsdyk');
 assert.equal(lastName('Cher'), 'Cher');
+const quiet = nightState({ ...night, pgs: [], snaps: night.snaps.filter((x) => x.game_id === 2) }, 1, [1, 2], names, states);
+assert.equal(quiet.line, '', 'before anything has happened the counts say it all');
+assert.equal(quiet.left, 1);
 console.log('lock night: ok');

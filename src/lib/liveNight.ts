@@ -24,7 +24,10 @@ const OFF = 'sp-lock-night-off';
 export const lockNightOn = () => { try { return localStorage.getItem(OFF) !== '1'; } catch { return true; } };
 export function setLockNight(on: boolean) {
   try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); } catch { /* private mode */ }
-  if (!on) void plugin().then((p) => p?.end({ keep: false })).catch(() => {});
+  if (on) return;
+  void plugin().then((p) => p?.end({ keep: false })).catch(() => {});
+  // and the server stops sending to the card (the call answers an error until migration 399 is live)
+  void supabase.rpc('live_activity_stop').then(() => {}, () => {});
 }
 
 let loading: Promise<Plugin | null> | null = null;

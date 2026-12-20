@@ -8958,3 +8958,34 @@ select pg_temp.raises('another league''s message can''t be reported', format('se
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select 'blocks and reports', true;
+
+-- the Lock Screen game night's token (migration 399)
+reset role;
+select pg_temp.as_team(1);
+set role authenticated;
+select pg_temp.raises('a token that isn''t one is refused', 'select live_activity_register(''not a token'', today_et())', 'token');
+select pg_temp.raises('and a night long gone', 'select live_activity_register(repeat(''ab'', 40), today_et() - 9)', 'night');
+select pg_temp.expect('the app leaves its card''s token', live_activity_register(repeat('ab', 40), today_et()));
+select pg_temp.expect('a new card takes the old one''s place', live_activity_register(repeat('cd', 40), today_et()));
+select pg_temp.expect('the member can see they have one, and nothing of the token',
+  (select count(*) from live_activities) = 1 and not has_column_privilege('authenticated', 'public.live_activities', 'token', 'select'));
+reset role;
+select pg_temp.expect('one card per team, in the member''s league',
+  (select array_agg(team_id || ':' || league_id || ':' || left(token, 2)) from live_activities) = array['1:1:cd']);
+update live_activities set last = '{"points": 3}', sent_at = now() where team_id = 1;
+select pg_temp.as_team(1);
+set role authenticated;
+select pg_temp.expect('switching it off stops the server', live_activity_stop());
+select pg_temp.expect('and starting again clears what was sent', live_activity_register(repeat('ef', 40), today_et()));
+reset role;
+select pg_temp.expect('a fresh card', (select last is null and ended_at is null and sent_at is null from live_activities where team_id = 1));
+select pg_temp.as_team(9);
+set role authenticated;
+select pg_temp.expect('a spectator has no night', not live_activity_register(repeat('ab', 40), today_et()));
+reset role;
+select pg_temp.expect('the web can''t write the table', not has_table_privilege('authenticated', 'public.live_activities', 'insert') and not has_table_privilege('anon', 'public.live_activities', 'select'));
+update teams set user_id = null where id = 1;
+select pg_temp.expect('a seat that changes hands drops its card', not exists (select 1 from live_activities where team_id = 1));
+update teams set user_id = '00000000-0000-0000-0000-000000000001' where id = 1;
+select set_config('request.jwt.claim.sub', '', false);
+select 'lock screen night', true;
