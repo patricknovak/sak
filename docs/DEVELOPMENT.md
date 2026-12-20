@@ -2965,3 +2965,24 @@ them experimental, and the client this repo pins, 2.118, has them on by default)
 - Checked: `e2e/app-passkeys.spec.ts` (off: no button; on: sign in; Profile: add, list, remove) with the phone's
   sheet stood in for, and both screens at 360 and 390. Not checked: a real passkey against the live project, which
   needs the switch.
+
+
+### 9.86 The bot check inside the store app, 20 December 2026
+
+Every door that makes an account wants a Cloudflare Turnstile token (§9.49), and Turnstile only runs on a page served
+over http or https from a host its widget lists. Inside the app the page is `capacitor://localhost` (iPhone) or
+`https://localhost` (Android), so the widget never answered there: someone new could not start or join a pool from the
+app at all.
+
+- **A page of ours runs it, framed.** `public/human.html` is served from `app.superpoolsai.com`, a listed host. It
+  takes the widget's public key (`?k=`), runs Turnstile and posts the token to the page that framed it, and only to
+  the app's two addresses (`capacitor://localhost`, `https://localhost`); anything else gets nothing.
+- **The app asks it.** `humanToken()` in `src/lib/turnstile.ts` goes to `framedToken()` when `isNativeApp()`: a frame
+  on `${APP_URL}human.html`, hidden unless Turnstile wants the person to tick its box (`show`), listening only to
+  messages from `https://app.superpoolsai.com`, and giving up after 60 seconds. On the web nothing changed.
+- **Headers.** `public/_headers` lets `/human.html` alone be framed (the site-wide `X-Frame-Options: DENY` and
+  `frame-ancestors 'none'` are detached for it) and keeps it out of caches. The page holds no data and no sign-in.
+- The server check is unchanged: the join function verifies the token with the secret as before.
+- Not checked: on a phone. It needs this pull request merged (the page has to be live on `app.superpoolsai.com`) and
+  a TestFlight build made from it. If Turnstile refuses to run in a frame under the app's address, the fallback is
+  App Attest on the iPhone and Play Integrity on Android, verified by the join function, which is its own piece.

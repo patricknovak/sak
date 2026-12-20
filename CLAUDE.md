@@ -431,6 +431,8 @@ wasn't applied); #75 was the hotfix.
   phone's own sheet (`AppleSignInPlugin.swift`, `src/lib/appleNative.ts`, §9.80), signed in with `signInWithIdToken`.
   Passkeys are built and dark the same way (§9.85): `src/lib/passkeys.ts`, `PasskeyButton` on the sign-in page and `PasskeyCard` on
   Profile show once Supabase Auth has passkeys on (relying party `superpoolsai.com`), on the web only.
+  Inside the store app the bot check runs in a framed page of ours (`public/human.html`, `framedToken` in
+  `src/lib/turnstile.ts`, §9.86): Turnstile won't run at the app's own address, so a new door asks `humanField()` as before.
   Auth email (the 6-digit password reset code) goes through Resend's SMTP from no-reply@superpoolsai.com; the key lives
   only in Supabase's SMTP settings. superpoolsai.com's DNS is on Cloudflare.
 - Money and a league fund are per-league options (`league_rules.features`: `money`, `fund`), never requirements: SQL checks

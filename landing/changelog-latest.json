@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-20",
+   "title": "Choose what rings your phone",
+   "line": "Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions.",
+   "to": "https://app.superpoolsai.com/#/profile"
+  },
+  {
+   "date": "2026-12-20",
    "title": "Your pool's deadlines in your calendar",
    "line": "A pool's home has a new button under the next lock: Add the deadlines to my calendar.",
    "to": "https://app.superpoolsai.com/#/"
@@ -17,12 +23,6 @@
    "date": "2026-12-20",
    "title": "Say what your pool is about, and its questions are written",
    "line": "Starting a pool of your own questions?",
-   "to": "https://app.superpoolsai.com/#/new"
-  },
-  {
-   "date": "2026-12-15",
-   "title": "A pool that fills itself before the playoffs",
-   "line": "Start a pool with just your name: no email or password until you want to keep it on another phone.",
    "to": "https://app.superpoolsai.com/#/new"
   }
  ]
