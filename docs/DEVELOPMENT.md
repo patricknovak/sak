@@ -2633,3 +2633,25 @@ so the host says what the pool is about and the first questions are written for 
 - **Privacy:** `#/privacy` says the host's description goes to xAI and nothing else does.
 - **Tests:** `supabase/tests/pool-writer.test.mjs` (in `test:nhl`) holds the cleaning: bad JSON, fenced JSON, wagering
   words, duplicate answers, a past closing time.
+
+### 9.70 Alerts with buttons, and no dollars in the store apps, 20 December 2026
+
+Two more from the ranked list (rank 4, and the first App Store gate). No migration.
+
+- **Buttons under an alert:** `supabase/functions/_shared/alertActions.ts` is the one list: each kind of alert belongs
+  to a category (`lineup`, `night`, `trade`, `draft`, `calls`, `settled`) and a category has one or two buttons, each a
+  page in the league the alert came from (Set my lineup, Find a pickup, See the offer, Make my calls, The table...).
+  The push function sends a browser the buttons whole (`actions`, drawn by `public/sw.js`, which opens the button's
+  page on a tap) and sends the app the category and the league's part of the address (`category`, `base`); the iPhone
+  app names every category at launch (`AppDelegate.swift`, kept equal by `alert-actions.test.mjs`) and
+  `src/lib/native.ts` turns the button tapped into its page. A button only opens a page: nothing is changed for a
+  member from a lock screen. Kinds not on the list (a mention, the commissioner's health check) open their page as before.
+  Android's app gets the category in its data and draws no buttons yet (that needs its own native code).
+  On an iPhone the buttons arrive with the next build; alerts from the build in TestFlight today are unchanged.
+- **No dollars in the store apps:** Apple's rule 5.3 and Google's real-money rules. Inside the app (`isNativeApp()`)
+  `moneyShown()` is false and `showsFeature()` reads a league's `money` and `fund` as off: the Money page leaves the
+  menu, standings and the League page drop prize amounts and the punishment line, the rules card drops its money
+  line, the Commish page its money settings, the profile its prize column, and Side Bets shows coins and stakes with
+  no dollar amount, no cash tab and no "$ amount" field. The web is unchanged, and `hasFeature()` still says what the
+  league chose (the brand editor saves with it). New UI that draws a dollar asks `moneyShown()` or `showsFeature()`.
+  Still to do before review: a member can't yet block another in chat (Apple 1.2); it needs a migration.

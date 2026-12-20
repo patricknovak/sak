@@ -14,13 +14,17 @@ self.addEventListener('push', (e) => {
     renotify: !!d.tag,
     requireInteraction: !!d.urgent,
     vibrate: d.urgent ? [200, 100, 200, 100, 400] : [120],
-    data: { url: d.url || './' },
+    // up to two buttons under the alert (the push function names them): each opens its own page
+    actions: Array.isArray(d.actions) ? d.actions.slice(0, 2).map((a) => ({ action: String(a.action), title: String(a.title) })) : [],
+    data: { url: d.url || './', actions: Array.isArray(d.actions) ? d.actions : [] },
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || './';
+  const data = e.notification.data || {};
+  const picked = e.action && (data.actions || []).find((a) => String(a.action) === e.action);
+  const url = (picked && picked.url) || data.url || './';
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of wins) {

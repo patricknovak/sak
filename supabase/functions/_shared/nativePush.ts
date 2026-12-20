@@ -7,7 +7,8 @@
 // A phone the store says is gone (the app deleted, alerts switched off in Settings) is reported back so its row goes.
 
 // badge: how many alerts the member hasn't read, across every team this phone is signed up for (the number on the app's icon)
-export interface NativeAlert { title: string; body: string; route: string; tag: string; urgent?: boolean; badge?: number }
+// category: which buttons the alert carries (alertActions.ts); base: the league's part of a page's address, for the buttons
+export interface NativeAlert { title: string; body: string; route: string; tag: string; urgent?: boolean; badge?: number; category?: string; base?: string }
 export type NativeResult = 'sent' | 'gone' | 'failed' | 'off';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
@@ -52,8 +53,8 @@ async function apnsOnce(host: string, token: string, a: NativeAlert) {
       'apns-collapse-id': a.tag.slice(0, 64),
     },
     body: JSON.stringify({
-      aps: { alert: { title: a.title, body: a.body }, sound: 'default', ...(typeof a.badge === 'number' ? { badge: a.badge } : {}), 'thread-id': a.tag.replace(/\d+$/, '') || 'alerts', ...(a.urgent ? { 'interruption-level': 'time-sensitive' } : {}) },
-      route: a.route,
+      aps: { alert: { title: a.title, body: a.body }, sound: 'default', ...(typeof a.badge === 'number' ? { badge: a.badge } : {}), 'thread-id': a.tag.replace(/\d+$/, '') || 'alerts', ...(a.urgent ? { 'interruption-level': 'time-sensitive' } : {}), ...(a.category ? { category: a.category } : {}) },
+      route: a.route, ...(a.category ? { category: a.category, base: a.base ?? '' } : {}),
     }),
   });
 }
@@ -110,7 +111,7 @@ export async function sendFcm(token: string, a: NativeAlert): Promise<NativeResu
       body: JSON.stringify({ message: {
         token,
         notification: { title: a.title, body: a.body },
-        data: { route: a.route, tag: a.tag },
+        data: { route: a.route, tag: a.tag, ...(a.category ? { category: a.category, base: a.base ?? '' } : {}) },
         android: { priority: 'HIGH', ttl: '600s', collapse_key: a.tag.slice(0, 64), notification: { tag: a.tag, sound: 'default' } },
       } }),
     });

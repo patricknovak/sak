@@ -11,7 +11,7 @@ import { PLACES, potsOf, prizes, type PotKey } from '../lib/prizes';
 import { bare, useBrand } from '../lib/brand';
 import type { FundLine, FundStatus, LedgerLine, MoneyBalance, PickupStatus, Standing } from '../lib/types';
 import { MoneySettings } from '../components/MoneySettings';
-import { hasFeature } from '../lib/features';
+import { showsFeature } from '../lib/features';
 import { Sparkline } from '../components/charts';
 import { PageHeader, Section, Sheet, TeamBadge, useAction } from '../components/ui';
 import { useHistory } from '../lib/history';
@@ -85,7 +85,7 @@ export default function Money() {
     const lead = [...tables[k]].sort((a, b) => a.rank - b.rank);
     return { ids: lead.map((r) => r.team_id), scored: lead.some((r) => Number(r.points) !== 0) };
   };
-  const useMoney = hasFeature(league, 'money'), useFund = hasFeature(league, 'fund');
+  const useMoney = showsFeature(league, 'money'), useFund = showsFeature(league, 'fund');
 
   return (
     <div className="space-y-5">

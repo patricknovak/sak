@@ -15,6 +15,7 @@ import { InstallPrompt } from '../components/InstallPrompt';
 import { ConnectYahoo, useYahooStatus } from '../components/YahooConnect';
 import { useBrand } from '../lib/brand';
 import { DeleteAccount } from '../components/DeleteAccount';
+import { moneyShown } from '../lib/features';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
 const COLORS = ['#c8102e', '#e11d48', '#ea580c', '#f59e0b', '#16a34a', '#0f766e', '#0891b2', '#1d4ed8', '#7c3aed', '#db2777', '#111827', '#64748b'];
@@ -142,7 +143,7 @@ export default function Profile() {
                 <span className="flex-1 truncate">{c.team}</span>
                 <span className={c.place === 1 ? 'text-gold font-semibold' : c.peter ? 'text-red-300' : ''}>{c.place === 1 ? '🏆 ' : c.peter ? '🪣 ' : ''}{ordinal(c.place)}</span>
                 <span className="w-16 text-right">{fmtPts(c.points)}</span>
-                <span className="w-14 text-right text-xs text-gold">{c.prize ? fmtMoney(c.prize) : ''}</span>
+                <span className="w-14 text-right text-xs text-gold">{moneyShown() && c.prize ? fmtMoney(c.prize) : ''}</span>
               </div>
             ))}
           </div>

@@ -3,7 +3,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { useHistory } from '../lib/history';
 import { useBrand } from '../lib/brand';
-import { hasFeature } from '../lib/features';
+import { showsFeature } from '../lib/features';
 import { fmtDateTime, fmtMoney } from '../lib/format';
 import { prizes } from '../lib/prizes';
 import { Sheet, useAction } from './ui';
@@ -32,7 +32,7 @@ export function Constitution() {
   useEffect(() => { setMine(null); }, [league?.league_id]);
   if (!league) return null;
   const sections = mine ?? rules;
-  const money = hasFeature(league, 'money');
+  const money = showsFeature(league, 'money');
   const seasonLeague = league.format !== 'h2h' && !league.categories?.length;
   const pz = prizes(league, teams.length);
   const bare = (x: string) => x.replace(/^The /, '');

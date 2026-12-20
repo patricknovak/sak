@@ -9,7 +9,7 @@ import { fmtPts } from '../lib/format';
 import { Wrench } from 'lucide-react';
 import { MoneySettings } from '../components/MoneySettings';
 import { LeagueFeatures } from '../components/LeagueFeatures';
-import { hasFeature } from '../lib/features';
+import { showsFeature } from '../lib/features';
 import { ScoringEditor } from '../components/ScoringEditor';
 import { GarryShaper } from '../components/GarryShaper';
 import { useBrand } from '../lib/brand';
@@ -251,7 +251,7 @@ export default function Commish() {
       <Section title="💰 Money & the fund">
         <div className="space-y-3">
           <LeagueFeatures />
-          {hasFeature(league, 'money') && <MoneySettings />}
+          {showsFeature(league, 'money') && <MoneySettings />}
         </div>
       </Section>
 
@@ -273,7 +273,7 @@ export default function Commish() {
         </div>
       </Section>
 
-      {hasFeature(league, 'money') && (
+      {showsFeature(league, 'money') && (
       <Section title="💸 Fines & fees">
         <div className="card grid gap-2 p-3 sm:grid-cols-[1fr_120px_110px]">
           <select className="input" value={fine.team} onChange={(e) => setFine({ ...fine, team: e.target.value })}>

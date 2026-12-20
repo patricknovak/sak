@@ -9,6 +9,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
 import { sendNative, type NativeAlert } from '../_shared/nativePush.ts';
+import { alertCategory } from '../_shared/alertActions.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const db = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -37,7 +38,7 @@ async function leagueOf(teamId: number) {
     const path = link && link.startsWith('/') ? link : '/';
     return l?.slug ? `/p/${l.slug}${path === '/' ? '' : path}` : path;
   };
-  return { name, site, open, route };
+  return { name, site, open, route, base: l?.slug ? `/p/${l.slug}` : '' };
 }
 
 // the notifications trigger sends the platform's admin key; the public key alone can't replay a notification
@@ -63,12 +64,12 @@ async function unreadOn(token: string): Promise<number | undefined> {
   return error || count == null ? undefined : Math.min(count, 99);
 }
 
-async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/') {
+async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/', native: { category?: string; base?: string } = {}) {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint,p256dh,auth').eq('team_id', teamId);
   // the store app's phones (migration 397); before it is applied the read fails and only browsers are rung
   const { data: phones } = await db.from('push_devices').select('token,platform').eq('team_id', teamId);
   let sent = 0, gone = 0;
-  const alert: NativeAlert = { title: String(payload.title ?? ''), body: String(payload.body ?? ''), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent };
+  const alert: NativeAlert = { title: String(payload.title ?? ''), body: String(payload.body ?? ''), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent, ...native };
   await Promise.all((phones ?? []).map(async (d) => {
     const r = await sendNative(d.platform, d.token, d.platform === 'ios' ? { ...alert, badge: await unreadOn(d.token) } : alert);
     if (r === 'sent') { sent++; await db.from('push_devices').update({ last_ok: new Date().toISOString() }).eq('token', d.token).eq('team_id', teamId); }
@@ -115,6 +116,7 @@ Deno.serve(async (req) => {
     const { data: n } = await db.from('notifications').select('id,team_id,kind,body,link').eq('id', id).single();
     if (!n) return new Response('not found', { status: 404, headers: cors });
     const lg = await leagueOf(n.team_id);
+    const cat = alertCategory(n.kind);
     // a line that opens with its own emoji ("⚔️ Week 2 starts today…") lends it to the title instead of showing it twice
     const lead = String(n.body ?? '').match(/^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s+/u);
     const r = await sendToTeam(n.team_id, {
@@ -123,7 +125,9 @@ Deno.serve(async (req) => {
       url: lg.open(n.link),
       tag: n.kind === 'draft' ? 'draft-clock' : `n${n.id}`,
       urgent: n.kind === 'draft',
-    }, lg.route(n.link));
+      // the buttons under the alert (alertActions.ts): a browser is sent them whole, the app knows them by category
+      ...(cat ? { actions: cat.actions.map((x) => ({ action: x.id, title: x.title, url: lg.open(x.path) })) } : {}),
+    }, lg.route(n.link), cat ? { category: cat.id, base: lg.base } : {});
     return new Response(JSON.stringify(r), { headers: { ...cors, 'Content-Type': 'application/json' } });
   } catch (e) {
     console.error(e);
