@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- alerts through Apple (the store build switches this to production when it is archived) -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<!-- invites (/j/), pools (/p/) and fan zones open in the app; the site's file is worker/appLinks.ts -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>

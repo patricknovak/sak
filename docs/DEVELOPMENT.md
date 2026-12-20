@@ -2570,3 +2570,26 @@ Next: native push through APNs and FCM (a device-token table by account, migrati
 pull request), then the Lock Screen (phase 2). Open: Cloudflare Turnstile has to be proven inside the app's web view; if
 it fails there the join doors take App Attest and Play Integrity instead. Store review will look for a way to block a
 member in chat (Apple 1.2) and should not see SaK's dollar pages (5.3): both are phase 2.
+
+### 9.67 The store app's alerts through Apple and Google (migration 397), 20 December 2026
+
+The app can't run web push (no service worker in a web view), and on iPhone that was the reason to install it. Now:
+
+- **Migration 397.** `push_devices` (a phone's token per team, league-stamped, read and written only through
+  `push_device_register(platform, token, version)`, which signs the phone up for every seat the member has in every
+  league and pool, and `push_device_forget(token)`); `_push_on_notify` also rings for a team with only phones; a seat
+  that changes hands (`teams.user_id` moves, which `account_delete` does) drops its phones (`teams_forget_devices`).
+  Flow test: "store app phones".
+- **The push function** sends each bell to the team's phones beside its browsers (`_shared/nativePush.ts`): APNs with a
+  signed token (`APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY`, `APNS_TOPIC`; production first, then the sandbox for a build run
+  from Xcode) and FCM's v1 API (`FCM_SERVICE_ACCOUNT`). Without the secrets a phone is skipped. A tap opens the bell's
+  page through the league's web name (`route`, `/p/<web name>/<page>`). A store that says a phone is gone removes its row.
+- **The app** (`src/lib/native.ts`, `@capacitor/push-notifications`): the same alerts card (`PushCard`, `src/lib/push.ts`
+  answers for the web or the app) asks, registers and sends the test; every start with alerts allowed registers again so a
+  pool joined on the web is picked up. iOS has the Push capability (`aps-environment`) and the token hand-off in
+  `AppDelegate.swift`. Android needs the Firebase project's `google-services.json` in `android/app/` and
+  `VITE_ANDROID_PUSH=on` in the build; until then its card says alerts come with the next update.
+- `#/privacy` says what the app sends (the token, the app's version; Apple and Google carry the alert).
+
+Patrick's part once the accounts exist: an APNs key (.p8) in the Apple account and a Firebase project with the Android
+app, both put in as function secrets.

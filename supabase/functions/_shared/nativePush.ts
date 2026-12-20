@@ -1,0 +1,128 @@
+// Alerts to the store app (docs/DEVELOPMENT.md §9.67): the same bell the site sends as web push, delivered to an iPhone
+// through Apple (APNs) and to an Android phone through Google (Firebase Cloud Messaging). Both need the store accounts'
+// keys, kept only as function secrets; until they are set a phone is simply skipped and web push carries on as before.
+//   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY   the Apple key for push (the .p8 file's text), from the Apple Developer account
+//   APNS_TOPIC                            the app's id, com.superpoolsai.app unless set
+//   FCM_SERVICE_ACCOUNT                   the Firebase project's service account (its JSON, whole)
+// A phone the store says is gone (the app deleted, alerts switched off in Settings) is reported back so its row goes.
+
+export interface NativeAlert { title: string; body: string; route: string; tag: string; urgent?: boolean }
+export type NativeResult = 'sent' | 'gone' | 'failed' | 'off';
+
+const env = (k: string) => (Deno.env.get(k) ?? '').trim();
+const enc = new TextEncoder();
+const b64url = (b: ArrayBuffer | Uint8Array | string) => {
+  const bytes = typeof b === 'string' ? enc.encode(b) : b instanceof Uint8Array ? b : new Uint8Array(b);
+  let s = '';
+  for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const pemBytes = (pem: string) => {
+  const body = pem.replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+};
+async function signedJwt(header: object, claims: object, key: CryptoKey, alg: AlgorithmIdentifier | EcdsaParams) {
+  const head = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(claims))}`;
+  const sig = await crypto.subtle.sign(alg, key, enc.encode(head));
+  return `${head}.${b64url(sig)}`;
+}
+
+// ───────────── Apple ─────────────
+export const apnsReady = () => !!(env('APNS_KEY_ID') && env('APNS_TEAM_ID') && env('APNS_KEY'));
+let apnsToken: { jwt: string; at: number } | null = null;
+async function apnsJwt() {
+  // Apple wants a fresh token at least hourly and no more often than every twenty minutes
+  if (apnsToken && Date.now() - apnsToken.at < 40 * 60_000) return apnsToken.jwt;
+  const key = await crypto.subtle.importKey('pkcs8', pemBytes(env('APNS_KEY')), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const jwt = await signedJwt({ alg: 'ES256', kid: env('APNS_KEY_ID') }, { iss: env('APNS_TEAM_ID'), iat: Math.floor(Date.now() / 1000) }, key, { name: 'ECDSA', hash: 'SHA-256' });
+  apnsToken = { jwt, at: Date.now() };
+  return jwt;
+}
+
+async function apnsOnce(host: string, token: string, a: NativeAlert) {
+  return fetch(`https://${host}/3/device/${token}`, {
+    method: 'POST',
+    headers: {
+      authorization: `bearer ${await apnsJwt()}`,
+      'apns-topic': env('APNS_TOPIC') || 'com.superpoolsai.app',
+      'apns-push-type': 'alert',
+      'apns-priority': '10',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 600),
+      'apns-collapse-id': a.tag.slice(0, 64),
+    },
+    body: JSON.stringify({
+      aps: { alert: { title: a.title, body: a.body }, sound: 'default', 'thread-id': a.tag.replace(/\d+$/, '') || 'alerts', ...(a.urgent ? { 'interruption-level': 'time-sensitive' } : {}) },
+      route: a.route,
+    }),
+  });
+}
+
+export async function sendApns(token: string, a: NativeAlert): Promise<NativeResult> {
+  if (!apnsReady()) return 'off';
+  try {
+    // a store or TestFlight build talks to Apple's production service; a build run from Xcode to its sandbox
+    let r = await apnsOnce('api.push.apple.com', token, a);
+    if (r.status === 400 && /BadDeviceToken/.test(await r.clone().text())) r = await apnsOnce('api.sandbox.push.apple.com', token, a);
+    if (r.ok) return 'sent';
+    const why = await r.text();
+    if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
+    console.error('apns failed', r.status, why.slice(0, 200));
+    return 'failed';
+  } catch (e) {
+    console.error('apns failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
+// ───────────── Google ─────────────
+interface ServiceAccount { client_email: string; private_key: string; project_id: string }
+const account = (): ServiceAccount | null => {
+  try { const a = JSON.parse(env('FCM_SERVICE_ACCOUNT')); return a?.client_email && a?.private_key && a?.project_id ? a : null; } catch { return null; }
+};
+export const fcmReady = () => !!account();
+let fcmToken: { token: string; until: number } | null = null;
+async function fcmAccess(a: ServiceAccount) {
+  if (fcmToken && Date.now() < fcmToken.until) return fcmToken.token;
+  const key = await crypto.subtle.importKey('pkcs8', pemBytes(a.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const now = Math.floor(Date.now() / 1000);
+  const assertion = await signedJwt({ alg: 'RS256', typ: 'JWT' }, {
+    iss: a.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+  }, key, { name: 'RSASSA-PKCS1-v1_5' });
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+  });
+  const j = await r.json();
+  if (!r.ok || !j.access_token) throw new Error(`fcm sign-in: ${r.status}`);
+  fcmToken = { token: j.access_token, until: Date.now() + (Number(j.expires_in ?? 3600) - 300) * 1000 };
+  return fcmToken.token;
+}
+
+export async function sendFcm(token: string, a: NativeAlert): Promise<NativeResult> {
+  const acct = account();
+  if (!acct) return 'off';
+  try {
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${acct.project_id}/messages:send`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${await fcmAccess(acct)}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: {
+        token,
+        notification: { title: a.title, body: a.body },
+        data: { route: a.route, tag: a.tag },
+        android: { priority: 'HIGH', ttl: '600s', collapse_key: a.tag.slice(0, 64), notification: { tag: a.tag, sound: 'default' } },
+      } }),
+    });
+    if (r.ok) return 'sent';
+    const why = await r.text();
+    if (r.status === 404 || /UNREGISTERED|registration-token-not-registered/.test(why)) return 'gone';
+    console.error('fcm failed', r.status, why.slice(0, 200));
+    return 'failed';
+  } catch (e) {
+    console.error('fcm failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
+export const sendNative = (platform: string, token: string, a: NativeAlert) =>
+  platform === 'ios' ? sendApns(token, a) : platform === 'android' ? sendFcm(token, a) : Promise.resolve<NativeResult>('off');

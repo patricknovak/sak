@@ -1,4 +1,5 @@
-// Sends web push notifications.
+// Sends push notifications: web push to browsers, and to the store app through Apple and Google (_shared/nativePush.ts,
+// switched on by its secrets; migration 397's push_devices).
 //   POST {notification: id}  from the notifications trigger (with the platform's admin key): pushes that row to its
 //                            team's devices
 //   POST {test: true}        from a signed-in GM: sends a test push to their own devices
@@ -7,6 +8,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
+import { sendNative, type NativeAlert } from '../_shared/nativePush.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const db = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -30,7 +32,12 @@ async function leagueOf(teamId: number) {
     const path = link && link.startsWith('/') ? link : '/';
     return site === APP ? `${APP}#/p/${l!.slug}${path === '/' ? '' : path}` : `${site}#${path}`;
   };
-  return { name, site, open };
+  // inside the store app a tap opens the league's page through its web name, whichever league the app had open
+  const route = (link: string | null) => {
+    const path = link && link.startsWith('/') ? link : '/';
+    return l?.slug ? `/p/${l.slug}${path === '/' ? '' : path}` : path;
+  };
+  return { name, site, open, route };
 }
 
 // the notifications trigger sends the platform's admin key; the public key alone can't replay a notification
@@ -46,9 +53,17 @@ async function init() {
 
 const ICONS: Record<string, string> = { draft: '⏰', trade: '🔄', bet: '🎲', mention: '💬', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐' };
 
-async function sendToTeam(teamId: number, payload: Record<string, unknown>) {
+async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/') {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint,p256dh,auth').eq('team_id', teamId);
+  // the store app's phones (migration 397); before it is applied the read fails and only browsers are rung
+  const { data: phones } = await db.from('push_devices').select('token,platform').eq('team_id', teamId);
   let sent = 0, gone = 0;
+  const alert: NativeAlert = { title: String(payload.title ?? ''), body: String(payload.body ?? ''), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent };
+  await Promise.all((phones ?? []).map(async (d) => {
+    const r = await sendNative(d.platform, d.token, alert);
+    if (r === 'sent') { sent++; await db.from('push_devices').update({ last_ok: new Date().toISOString() }).eq('token', d.token).eq('team_id', teamId); }
+    if (r === 'gone') { gone++; await db.from('push_devices').delete().eq('token', d.token); }
+  }));
   await Promise.all((subs ?? []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 600, urgency: 'high' });
@@ -60,7 +75,7 @@ async function sendToTeam(teamId: number, payload: Record<string, unknown>) {
       else console.error('push failed', code, (e as Error).message);
     }
   }));
-  return { devices: subs?.length ?? 0, sent, gone };
+  return { devices: (subs?.length ?? 0) + (phones?.length ?? 0), sent, gone };
 }
 
 Deno.serve(async (req) => {
@@ -98,7 +113,7 @@ Deno.serve(async (req) => {
       url: lg.open(n.link),
       tag: n.kind === 'draft' ? 'draft-clock' : `n${n.id}`,
       urgent: n.kind === 'draft',
-    });
+    }, lg.route(n.link));
     return new Response(JSON.stringify(r), { headers: { ...cors, 'Content-Type': 'application/json' } });
   } catch (e) {
     console.error(e);

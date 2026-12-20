@@ -5,7 +5,7 @@
 //  - the status bar sits over the app's own dark top bar
 //  - a tap you can feel (haptic) where the app confirms something: a lineup saved, a goal for your starters
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
-import { isNativeApp, linkToRoute } from './platform';
+import { isNativeApp, linkToRoute, nativePlatform } from './platform';
 
 let started = false;
 
@@ -35,6 +35,8 @@ export async function startNative() {
   });
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+  // alerts already allowed: sign this phone up again (after the first screen, never in its way)
+  setTimeout(() => { void refreshNativePush(); }, 4000);
   SplashScreen.hide().catch(() => undefined);
 }
 
@@ -71,4 +73,75 @@ export async function shareInApp(job: { title: string; text: string; url?: strin
   } catch (e) {
     return /cancel/i.test(String((e as Error)?.message ?? e)) ? 'cancelled' : 'unsupported';
   }
+}
+
+// ───────────── alerts through Apple and Google (migration 397, docs/DEVELOPMENT.md §9.67) ─────────────
+// The app asks once, then hands the phone's token to push_device_register, which signs it up for every team the member
+// has. The token is kept on the phone so "Turn off" can let it go. Android needs the Firebase project's
+// google-services.json in android/app before it can ring; until that is in the build (VITE_ANDROID_PUSH=on) the card
+// says alerts come with the next update instead of crashing on a phone with no Firebase.
+const TOKEN = 'sp-native-push-token';
+export const nativePushAvailable = () => isNativeApp() && (nativePlatform() === 'ios' || import.meta.env.VITE_ANDROID_PUSH === 'on');
+export const nativePushToken = () => { try { return localStorage.getItem(TOKEN); } catch { return null; } };
+
+let listening: Promise<void> | null = null;
+let waiting: ((token: string) => void) | null = null;
+let failed: ((e: Error) => void) | null = null;
+
+async function listen() {
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  await PushNotifications.addListener('registration', async ({ value }) => {
+    try { localStorage.setItem(TOKEN, value); } catch { /* no storage */ }
+    const { rpc } = await import('./supabase');
+    const { appVersion } = await appInfo();
+    await rpc('push_device_register', { p_platform: nativePlatform(), p_token: value, p_version: appVersion }).catch(() => undefined);
+    waiting?.(value); waiting = null; failed = null;
+  });
+  await PushNotifications.addListener('registrationError', (e) => { failed?.(new Error(e.error || 'The phone wouldn’t sign up for alerts.')); waiting = null; failed = null; });
+  // a tap on an alert opens its page (the push function sends the page as `route`)
+  await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+    const route = (notification.data as { route?: string } | undefined)?.route;
+    if (route && route.startsWith('/')) go(route);
+  });
+}
+const ready = () => (listening ??= listen());
+
+async function appInfo() {
+  try { const { App } = await import('@capacitor/app'); const i = await App.getInfo(); return { appVersion: `${i.version} (${i.build})` }; } catch { return { appVersion: '' }; }
+}
+
+export async function nativePushGranted() {
+  if (!nativePushAvailable()) return false;
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  return (await PushNotifications.checkPermissions()).receive === 'granted';
+}
+
+// ask (the first time), sign the phone up, and wait for its token
+export async function enableNativePush() {
+  if (!nativePushAvailable()) throw new Error('Alerts on this phone come with the next app update.');
+  await ready();
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  let p = await PushNotifications.checkPermissions();
+  if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') p = await PushNotifications.requestPermissions();
+  if (p.receive !== 'granted') throw new Error('Alerts are off for Super Pools. Turn them on in the phone’s Settings, under Notifications.');
+  const token = new Promise<string>((ok, no) => { waiting = ok; failed = no; setTimeout(() => no(new Error('The phone didn’t answer. Try again in a moment.')), 15_000); });
+  await PushNotifications.register();
+  return token;
+}
+
+export async function disableNativePush() {
+  const token = nativePushToken();
+  if (token) {
+    const { rpc } = await import('./supabase');
+    await rpc('push_device_forget', { p_token: token });
+  }
+  try { localStorage.removeItem(TOKEN); } catch { /* no storage */ }
+}
+
+// every start with alerts allowed: register again, so a new seat (a pool joined on the web) or a changed token is picked up
+export async function refreshNativePush() {
+  if (!(await nativePushGranted().catch(() => false))) return;
+  await ready();
+  const { PushNotifications } = await import('@capacitor/push-notifications');
+  await PushNotifications.register().catch(() => undefined);
 }

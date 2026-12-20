@@ -8881,3 +8881,46 @@ reset role;
 select set_config('app.league_id', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 select 'trade decline reason', true;
+
+-- ───────────── the store app's phones (migration 397) ─────────────
+-- Patrick has a seat in SaK (team 1) and in the north (team 98): one phone in the app hears both
+reset role;
+select set_config('app.league_id', '', false);
+select count(*) as patrick_seats from teams where user_id = '00000000-0000-0000-0000-000000000001' \gset
+select pg_temp.expect('Patrick has a seat in two leagues', :patrick_seats = 2);
+select pg_temp.as_team(1);
+set role authenticated;
+select pg_temp.expect('the app registers the phone for every seat the member has',
+  push_device_register('ios', 'apns-token-phone-1-0123456789abcdef', '1.0') = :patrick_seats);
+select pg_temp.expect('a member sees their own phone, in the league they are looking at',
+  (select count(*) from push_devices) = 1 and (select team_id from push_devices) = 1);
+select pg_temp.raises('a token that isn''t one is refused', 'select push_device_register(''ios'', ''x'')', 'token');
+select pg_temp.raises('an unknown kind of phone is refused', 'select push_device_register(''blackberry'', ''apns-token-phone-1-0123456789abcdef'')', 'Unknown phone');
+reset role;
+select pg_temp.expect('one row per seat, each stamped with its own league',
+  (select array_agg(team_id || ':' || league_id order by team_id) from push_devices where token = 'apns-token-phone-1-0123456789abcdef')
+  = (select array_agg(id || ':' || league_id order by id) from teams where user_id = '00000000-0000-0000-0000-000000000001'));
+select pg_temp.expect('the web can''t read the table', not has_table_privilege('anon', 'public.push_devices', 'select'));
+-- the same phone signed in as the north's commissioner: the north's seat moves over, SaK's stays with Patrick
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+set role authenticated;
+select push_device_register('android', 'apns-token-phone-1-0123456789abcdef', '1.0');
+reset role;
+select pg_temp.expect('within a league a phone belongs to one team',
+  not exists (select 1 from push_devices where token = 'apns-token-phone-1-0123456789abcdef' and team_id = 98)
+  and exists (select 1 from push_devices where token = 'apns-token-phone-1-0123456789abcdef' and team_id = 99)
+  and exists (select 1 from push_devices where token = 'apns-token-phone-1-0123456789abcdef' and team_id = 1));
+-- a notification for a team with only a phone (no browser) still starts a push
+select pg_temp.expect('the push trigger looks for phones too', (select prosrc from pg_proc where proname = '_push_on_notify') like '%push_devices%');
+-- a seat that changes hands lets go of the last GM's phones
+update teams set user_id = null where id = 99;
+select pg_temp.expect('a seat that changes hands drops its phones', not exists (select 1 from push_devices where team_id = 99));
+update teams set user_id = '00000000-0000-0000-0000-000000000099' where id = 99;
+-- alerts off on the phone: every seat lets go of it
+select pg_temp.as_team(1);
+set role authenticated;
+select pg_temp.expect('turning alerts off forgets the phone for every seat', push_device_forget('apns-token-phone-1-0123456789abcdef') >= 1);
+reset role;
+select pg_temp.expect('nothing of Patrick''s phone is left', not exists (select 1 from push_devices where token = 'apns-token-phone-1-0123456789abcdef'));
+select set_config('request.jwt.claim.sub', '', false);
+select 'store app phones', true;
