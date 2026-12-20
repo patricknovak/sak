@@ -1,16 +1,19 @@
 // Client for the nhl-hub edge function (a caching proxy in front of the NHL's public API).
 import { supabase } from './supabase';
+import { APP_URL, isNativeApp, siteHostname } from './platform';
 
 // On the product's addresses the app's own Worker answers /api/hub from Cloudflare's edge cache (worker/hub.ts): one
 // call to the function per refresh window per location instead of one per person. Anywhere else (the GitHub Pages copy,
 // a dev server) it calls the function directly.
-const EDGE = /(^|\.)superpools?ai\.com$/.test(location.hostname);
+// The store app has no Worker of its own: it asks the one app's (platform.ts), which answers any origin.
+const EDGE = /(^|\.)superpools?ai\.com$/.test(siteHostname());
+const HUB = isNativeApp() ? `${APP_URL}api/hub` : '/api/hub';
 
 // `direct` skips the edge: a page asking again for the copy the function was rebuilding while it answered (src/lib/hubKeep.ts)
 export async function hub<T>(task: string, q: Record<string, string> = {}, o: { direct?: boolean } = {}): Promise<T> {
   const qs = new URLSearchParams({ task, ...q }).toString();
   if (EDGE && !o.direct) {
-    const r = await fetch(`/api/hub?${qs}`).catch(() => null);
+    const r = await fetch(`${HUB}?${qs}`).catch(() => null);
     const body = r ? await r.json().catch(() => null) : null;
     if (r?.ok && body && !body.error) return body as T;
     // the edge had nothing to give: ask the function itself

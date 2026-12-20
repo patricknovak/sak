@@ -52,6 +52,8 @@ async function refill(q: URLSearchParams, key: Request, task: string, env: Env):
 // the browser keeps a copy only briefly, so a page that polls still sees the edge's fresh one
 const out = (r: Response, how: string) => new Response(r.body, { headers: {
   'content-type': 'application/json', 'cache-control': 'public, max-age=10', 'x-cache': how,
+  // public sports data: the store app, whose page is not on this address, reads it from here too (src/lib/nhlhub.ts)
+  'access-control-allow-origin': '*',
 } });
 
 // /api/img?u=<picture>: a club's logo for the share cards the phone draws (src/lib/fanCards.ts). The NHL's logos come

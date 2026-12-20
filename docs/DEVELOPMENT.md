@@ -2902,6 +2902,12 @@ Found reading the project against Apple's submission checks, neither seen on a p
   is fed by the live room and could never have started on a phone. All three now ask `siteHostname()`
   (`src/lib/platform.ts`), as §9.66 says code that reads the address must. The first build to carry the fix is the
   next one; the build in TestFlight has no Lock Screen night.
+- **The same mistake in four smaller places**, fixed with it: a chat message shared from the app carried
+  `capacitor://localhost` as its link (`ChatPanel`, now `appLink`); the fan pulse's export used a download link, which
+  a web view ignores (now the share sheet); share cards drew a club's letters instead of its logo because `/api/img`
+  was asked of the page's own address (`fanCards.ts`, now the one app's); and the sports data skipped the edge cache
+  for the same reason (`nhlhub.ts` asks `app.superpoolsai.com/api/hub`, which now answers any origin, and still falls
+  back to the function).
 - **The Lock Screen card for a prediction pool.** A pool is the product, and its members had no card. On a day with
   games on the pool's events, opening the pool's home in the iPhone app starts the same card as a fantasy night:
   the member's score and place in the pool's main game, how many games are live and how many are still to start, the
