@@ -1,3 +1,5 @@
+import { OAuthButtons } from '../components/OAuthButtons';
+import { oauthFailure, providerName } from '../lib/oauth';
 import { useEffect, useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { rpc, setLeagueHeader, setRemember, supabase } from '../lib/supabase';
@@ -62,7 +64,7 @@ export default function Join({ code }: { code: string }) {
   const [withEmail, setWithEmail] = useState(false);
   // the server asked for the email (a busy day for name-only seats): no skipping it again
   const [forced, setForced] = useState(false);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(() => oauthFailure() ?? '');
   const [busy, setBusy] = useState(false);
   // the join function wants the email confirmed first: the code step, with the body to send again once it's in
   const [codeFor, setCodeFor] = useState<{ email: string; body: Record<string, unknown> } | null>(null);
@@ -77,6 +79,9 @@ export default function Join({ code }: { code: string }) {
     catch { /* the question closed or the pool changed while they typed: they're in, and the board is a tap away */ }
   };
 
+  // signed in with no seat anywhere, on an address of their own: the join function seats them under the name they give
+  const fresh = !!session && !me && !!session.user.email && !/@guest\.superpoolsai\.com$/i.test(session.user.email);
+  useEffect(() => { if (fresh && !name) setName(providerName(session?.user.user_metadata)); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   // a request that didn't get through isn't a bad link: it says so and offers another try
   const [tries, setTries] = useState(0);
   useEffect(() => { setPv(null); rpc<Preview>('invite_preview', { p_code: code }).then(setPv, () => setPv({ ok: false, reason: 'offline' })); }, [code, tries]);
@@ -269,7 +274,18 @@ export default function Join({ code }: { code: string }) {
           ) : session ? (
             <div className="card-hero p-5">
               <p className="relative text-sm text-white/80">You&apos;re signed in{me ? ` as ${me.gm_name}` : ''}. Joining adds this {noun} to your account, beside the others on My pools.</p>
-              <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy} onClick={() => { setBusy(true); setErr(''); accept(); }}>
+              {/* an account with no seat yet (a first sign-in with Google or Apple): the name friends will see, then the same door */}
+              {fresh && (
+                <>
+                  <label className="label relative mt-3 block text-white/70" htmlFor="jname3">Your name</label>
+                  <input id="jname3" className="input relative mt-1" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" />
+                </>
+              )}
+              <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || (fresh && name.trim().length < 2)} onClick={() => {
+                setBusy(true); setErr('');
+                if (fresh) void openDoor({ code, email: session.user.email!.toLowerCase(), password: `${crypto.randomUUID()}Aa1`, name: name.trim(), ...attributionFields() });
+                else accept();
+              }}>
                 {busy ? <Spinner /> : `${mark}Join ${pv.short ?? pv.league}`}
               </button>
               <button type="button" className="relative mt-3 w-full text-center text-sm text-white/60 underline" onClick={() => signOut()}>Not you? Sign out</button>
@@ -280,7 +296,8 @@ export default function Join({ code }: { code: string }) {
               <input id="jname" className="input relative mt-1" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" />
               {needsEmail ? (
                 <>
-                  <label className="label relative mt-3 block text-white/70" htmlFor="jemail">Email</label>
+                  <OAuthButtons className="mt-4" onError={setErr} />
+                  <label className="label relative block text-white/70" htmlFor="jemail">Email</label>
                   <input id="jemail" className="input relative mt-1" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
                   <label className="label relative mt-3 block text-white/70" htmlFor="jpw">Password</label>
                   <div className="relative mt-1">
@@ -302,6 +319,7 @@ export default function Join({ code }: { code: string }) {
             </form>
           ) : (
             <form onSubmit={signInAndAccept} className="card-hero p-5">
+              <OAuthButtons verb="Sign in" onError={setErr} />
               <label className="label relative text-white/70" htmlFor="jemail2">Email</label>
               <input id="jemail2" className="input relative mt-1" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
               <label className="label relative mt-3 block text-white/70" htmlFor="jpw2">Password</label>

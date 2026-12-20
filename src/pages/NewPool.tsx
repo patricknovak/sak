@@ -6,6 +6,11 @@ import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronRight, Lock, Plus, 
 import { COMING, comingLine } from '../lib/comingEvents';
 import { rpc, setRemember, supabase } from '../lib/supabase';
 import { markShareAfterCreate, openPool } from '../lib/host';
+import { keepPoolAbout } from '../components/WriteSheet';
+import { linkAbout } from '../lib/aboutParam';
+import { OAuthButtons } from '../components/OAuthButtons';
+
+const KEPT = 'sp-new-kept';
 import { isGuestEmail, signOut } from '../lib/guest';
 import { useLeague } from '../lib/store';
 import { Spinner, Toggle } from '../components/ui';
@@ -109,8 +114,20 @@ export default function NewPool() {
   const linkKey = newPoolLinkKey(params);
   const [packs, setPacks] = useState<Pack[] | null>(null);
   const [pack, setPack] = useState<string | null>(params.get('pack'));
+  // back from Google or Apple with a pool half named: its name and colour go back on once the page has settled
+  useEffect(() => {
+    let kept: { pool?: string; color?: string } | null = null;
+    try { kept = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null'); sessionStorage.removeItem(KEPT); } catch { kept = null; }
+    if (!kept) return;
+    const t = setTimeout(() => { if (kept?.pool) { setPoolTouched(true); setPool(kept.pool.slice(0, 40)); } if (kept?.color) setColor(kept.color); }, 400);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // what a pool of the host's own questions is about (the landing page's box sends it, src/lib/aboutParam.ts): kept
+  // for the pool's home, which has the first questions written from it the moment the pool opens (WriteSheet)
+  const [about, setAbout] = useState(() => linkAbout());
   const [events, setEvents] = useState<PoolEvent[] | null>(null);
   const [following, setFollowing] = useState<Following>(null);
+  useEffect(() => { keepPoolAbout(following?.type === 'blank' ? about : ''); }, [about, following]);
   const [kinds, setKinds] = useState<(GameKind | 'questions')[]>(['series', 'questions']);
   const [preset, setPreset] = useState<SeriesPreset>('classic');
   const [pkPreset, setPkPreset] = useState<PickemPreset>('classic');
@@ -249,10 +266,12 @@ export default function NewPool() {
     } else if (isMode(typeQ)) {
       setMode(typeQ);
       if (switched || !touched.current) {
-        setFollowing(null);
+        // a link that already says what the pool is about (the landing page's box) is a pool of the host's own questions
+        const told = typeQ === 'questions' && linkAbout().trim().length >= 8;
+        setFollowing(told ? { type: 'blank' } : null);
         setKinds(['series', 'questions']);
         setPack(null);
-        setOpen(typeQ === 'fantasy' ? 'details' : 'follow');
+        setOpen(typeQ === 'fantasy' || told ? 'details' : 'follow');
       }
       if (switched) setColor(SWATCHES[0]);
     } else if (switched) {
@@ -777,6 +796,11 @@ export default function NewPool() {
             <div className="space-y-4">
             <label className="block"><span className="mb-1 block text-xs font-semibold text-white/70">Name your pool</span>
               <input id="np-pool" className="input w-full" value={pool} onChange={(e) => { setPoolTouched(true); setPool(e.target.value); }} maxLength={40} placeholder={packPlaceholder(event ? event.pack : chosen?.slug)} /></label>
+            {following.type === 'blank' && (
+            <label className="block"><span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-white/70"><Sparkles size={13} style={{ color }} /> What’s it about? <span className="font-normal text-white/45">Optional</span></span>
+              <textarea id="np-about" className="input w-full resize-none" rows={3} maxLength={600} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Our family’s Oscars night, or the office’s 2027: who gets promoted, who quits, who brings the best potluck dish" />
+              <span className="mt-1 block text-xs text-white/55">Say it in a sentence and your first questions are written for you when the pool opens. You read and edit every one before anyone sees it.</span></label>
+            )}
             <div>
               <span className="text-xs font-semibold text-white/70">Its colour</span>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -822,6 +846,8 @@ export default function NewPool() {
                   <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this phone; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
                 )}
                 {(haveAccount || withEmail) && <>
+                {/* an account that signs in with Google or Apple: the pool's name and colour wait here for the way back */}
+                {haveAccount && <OAuthButtons verb="Sign in" onError={setErr} before={() => { try { sessionStorage.setItem(KEPT, JSON.stringify({ pool, color })); } catch { /* typed again */ } }} />}
                 <input id="np-email" className="input w-full" type="email" inputMode="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
                 <div className="relative">
                   <input id="np-pw" className="input w-full pr-16" type={showPw ? 'text' : 'password'} autoComplete={haveAccount ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} placeholder={haveAccount ? 'Your password' : 'A password, 8+ characters'} />

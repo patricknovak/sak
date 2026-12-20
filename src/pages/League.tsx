@@ -10,7 +10,7 @@ import { Section, Sheet, useAction, PageHeader } from '../components/ui';
 import { Landmark } from 'lucide-react';
 import { PromoVideo } from '../components/PromoVideo';
 import { commishAction } from '../lib/commishLog';
-import { hasFeature } from '../lib/features';
+import { showsFeature, moneyShown } from '../lib/features';
 import { Constitution } from '../components/Constitution';
 import { HistoryEditor } from '../components/HistoryEditor';
 
@@ -112,7 +112,7 @@ function History() {
         <Section title={league?.league_id === 1 ? '🪣 Peters' : `🥄 ${bare(brand.booby)}`}>
           <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span>{'🪣'.repeat(n)}</span></div>)}</div>
         </Section>
-        {hasFeature(league, 'money') && <Section title="💵 Career winnings">
+        {showsFeature(league, 'money') && <Section title="💵 Career winnings">
           <div className="card divide-y divide-white/[.06]">{champs.money.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span className="font-semibold">{fmtMoney(n)}</span></div>)}</div>
         </Section>}
       </div>
@@ -146,11 +146,11 @@ function History() {
                     <div key={r.team} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                       <span className="w-5 text-mute">{i + 1}</span>
                       <span className="flex-1 truncate">{r.team} <span className="text-mute">· {r.gm}</span> {r.peter && '🪣'}</span>
-                      {r.prize && <span className="text-xs text-gold">{fmtMoney(r.prize)}</span>}
+                      {moneyShown() && r.prize && <span className="text-xs text-gold">{fmtMoney(r.prize)}</span>}
                       <span className="w-16 text-right font-semibold">{fmtPts(r.points, 1)}</span>
                     </div>
                   ))}
-                  {s.peterPenalty && <p className="px-3 pb-2 text-xs text-mute">{bare(brand.booby)} Punishment paid to the {brand.fund}: {fmtMoney(s.peterPenalty)}</p>}
+                  {moneyShown() && s.peterPenalty && <p className="px-3 pb-2 text-xs text-mute">{bare(brand.booby)} Punishment paid to the {brand.fund}: {fmtMoney(s.peterPenalty)}</p>}
                 </div>
               )}
             </div>

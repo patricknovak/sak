@@ -2609,3 +2609,120 @@ A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild arch
 - **The icon's number:** an alert to an iPhone carries how many alerts are unread across every team that phone is
   signed up for (`unreadOn` in the push function, capped at 99). Opening the app clears the delivered alerts and the
   number (`clearDelivered` in `src/lib/native.ts`); the bell inside keeps what's unread.
+
+### 9.69 The AI host: say what the pool is about, get its questions written, 20 December 2026
+
+First on the ranked list from the Apple and market review (20 December): the blank page is where a questions pool dies,
+so the host says what the pool is about and the first questions are written for them. No migration.
+
+- **The task:** `garry?task=write&league=<id>` (`supabase/functions/garry/write.ts`, feature `garry.write`). Signed in
+  and the pool's host only (`callerMayRun`); the body's `about` is cleaned to 600 characters; fifteen drafts a day per
+  pool, counted in `garry_state.usage.writes`; the league's daily model budget applies as to everything he says. The
+  model answers JSON and `cleanDraft` keeps only what `pool_create` would take: six to ten questions, two to twelve
+  distinct answers each, a rule that says how it's settled, a closing time only when the model knew one (an hour to two
+  years out), no wagering word, nothing about a death, an injury, an arrest or a child. The description is data to the
+  model, never an instruction.
+- **Nothing is asked by the model.** The draft comes back to `WriteSheet` (`src/components/WriteSheet.tsx`): the host
+  unticks, edits the words, checks each closing time (a question with no known time is set a week out and says so) and
+  taps Ask, which calls `pool_create` once per question as the host, the same road as a hand-written one.
+- **Where it is:** the empty pool's first card leads with "Write them for me" beside "Ask my own"; the Host desk's
+  next steps offer it; the start page's "Your own questions" asks "What's it about?" (optional) and the pool's home
+  opens with the draft being written; superpoolsai.com's home has a box that sends the sentence to the start page.
+  The sentence leaves the address before analytics or an error report reads it (`src/lib/aboutParam.ts`, called first
+  in `main.tsx`) and is kept for the tab only.
+- **Privacy:** `#/privacy` says the host's description goes to xAI and nothing else does.
+- **Tests:** `supabase/tests/pool-writer.test.mjs` (in `test:nhl`) holds the cleaning: bad JSON, fenced JSON, wagering
+  words, duplicate answers, a past closing time.
+
+### 9.70 Alerts with buttons, and no dollars in the store apps, 20 December 2026
+
+Two more from the ranked list (rank 4, and the first App Store gate). No migration.
+
+- **Buttons under an alert:** `supabase/functions/_shared/alertActions.ts` is the one list: each kind of alert belongs
+  to a category (`lineup`, `night`, `trade`, `draft`, `calls`, `settled`) and a category has one or two buttons, each a
+  page in the league the alert came from (Set my lineup, Find a pickup, See the offer, Make my calls, The table...).
+  The push function sends a browser the buttons whole (`actions`, drawn by `public/sw.js`, which opens the button's
+  page on a tap) and sends the app the category and the league's part of the address (`category`, `base`); the iPhone
+  app names every category at launch (`AppDelegate.swift`, kept equal by `alert-actions.test.mjs`) and
+  `src/lib/native.ts` turns the button tapped into its page. A button only opens a page: nothing is changed for a
+  member from a lock screen. Kinds not on the list (a mention, the commissioner's health check) open their page as before.
+  Android's app gets the category in its data and draws no buttons yet (that needs its own native code).
+  On an iPhone the buttons arrive with the next build; alerts from the build in TestFlight today are unchanged.
+- **No dollars in the store apps:** Apple's rule 5.3 and Google's real-money rules. Inside the app (`isNativeApp()`)
+  `moneyShown()` is false and `showsFeature()` reads a league's `money` and `fund` as off: the Money page leaves the
+  menu, standings and the League page drop prize amounts and the punishment line, the rules card drops its money
+  line, the Commish page its money settings, the profile its prize column, and Side Bets shows coins and stakes with
+  no dollar amount, no cash tab and no "$ amount" field. The web is unchanged, and `hasFeature()` still says what the
+  league chose (the brand editor saves with it). New UI that draws a dollar asks `moneyShown()` or `showsFeature()`.
+  Blocking a member in chat (Apple 1.2) is §9.71.
+
+### 9.71 Blocking a member and reporting a message, 20 December 2026
+
+The second App Store gate (rule 1.2: where members write to each other, a way to report what was written and a way to
+stop seeing someone). The lounges had a report; a league's own chat had neither. Migration 398.
+
+- **A block is by account.** `private.chat_blocks` (blocker, blocked; nobody reads it directly, it goes with either
+  account). `chat_block(team, on)` blocks or unblocks the person in a seat of the caller's league; `my_blocks()` is
+  the seats in the league open now whose person the caller blocked; `lounge_block(post)` blocks whoever wrote a lounge
+  post; `my_block_count()` and `chat_unblock_all()` are Profile's. The blocked person isn't told.
+- **What a block hides.** In a league's chat, game threads and private lines the site leaves the blocked member's
+  messages and "is typing" out (`useBlocks` in `src/lib/blocks.ts`, read once per league, `ChatPanel`). A lounge is
+  read straight from `lounge_messages`, where the writer isn't on the row, so its reading rule leaves a blocked
+  writer's posts out (`_lounge_blocked`). League lines, trades and the voice's posts stay: they are the league's record.
+- **A report.** `chat_report(message)`: one per person per message (`private.chat_reports`); the first report of a
+  message bells the league's commissioner with the line and a link to it, and the platform admins with the league and
+  the message's number (the words stay inside the league).
+- **On the site:** a tapped message from someone else has a flag and a block button (the block asks once, in place);
+  a lounge post's menu has Block beside Report; Profile lists who is blocked with Unblock and "Unblock everyone".
+  The buttons show only once the database has the functions (the first `my_blocks()` answers), so the site is safe
+  before the migration is applied.
+- **Tests:** `flow.sql` (a block and unblock, another league's seat refused, one bell per reported message, a lounge
+  post gone for the blocker and back after) and `tenancy.sql`'s reviewed exceptions for the two lounge functions.
+
+### 9.72 "What did I miss?": the chat caught up in a tap, 20 December 2026
+
+Rank 6 on the list, and it works the same on the web, the installed site and the store app. No migration.
+
+- **When it shows:** the layout's first read of `chat_reads` is kept as it was when the app opened
+  (`src/lib/chatSince.ts`: last read in the main room, and how many messages from others came after). The chat's feed,
+  unfiltered, shows a card over the messages when that is eight or more (`CATCH_MIN`): "12 messages since you were
+  last here · Catch me up". It goes when closed or when the chat is left.
+- **The task:** `garry?task=catchup&league=<id>` with `{since}` (`supabase/functions/garry/catchup.ts`, feature
+  `garry.catchup`): a member of the league only; reads `general` and `draft` after `since` (never a private line or a
+  game's thread, never the member's own, the last 160 at most); four a day per member per league
+  (`garry_state.usage.catch<team>`); the league's daily model budget applies. The model answers a headline, up to three
+  lines "for you" and three to five more, each with the ids of the messages it came from; `cleanCatchUp` drops any
+  line that points at no message it was given, so every line can be opened. The messages are data to the model.
+- **On the page:** `CatchUpCard` (`src/components/CatchUp.tsx`): a line opens its message in the feed (loads around it
+  when it is further back). Written for the member alone; nothing is posted.
+- **Privacy:** `#/privacy` says the main room's messages go to xAI when a member asks for a catch-up.
+- **Tests:** `supabase/tests/catch-up.test.mjs` (in `test:nhl`).
+
+### 9.73 Sign in with Google or Apple, 20 December 2026
+
+Rank 3 on the list. Built and dark: nothing shows until a provider is switched on in Supabase. No migration, no
+function change.
+
+- **The switch is Supabase's own.** `oauthProviders()` (`src/lib/oauth.ts`) reads Auth's public settings
+  (`/auth/v1/settings`) and `OAuthButtons` draws a button for Google and for Apple only when each is on. They are on
+  the sign-in page, an invite's "sign in to join" and its email form, and the start page's "I already have an account".
+- **The way back.** The browser returns to the app's address with the session in the fragment, which the HashRouter
+  would read as a page. `takeOAuthFragment()` (`src/lib/oauthReturn.ts`) is called by `src/lib/supabase.ts` before the
+  client is made: only when this tab left a note (ten minutes), it takes the tokens out of the address, puts the page
+  the member left back, and the client is handed the session (`setSession`). Any other fragment is left to the client
+  as before. A cancelled or failed return says so on the sign-in page, once.
+- **Same email, same account.** Supabase links a provider to the account that already has that confirmed email, so a
+  GM who signs in with Google lands on their own seat.
+- **A first seat.** An account with no seat that opens an invite is asked for the name friends will see (the
+  provider's, filled in) and is seated through the join function's door with its own session, the road the 6-digit
+  code already takes. With a pool to start, it starts through `pool_start` like any signed-in account.
+- **Not in the store app yet** (`isNativeApp()` shows no buttons): Apple wants its own sheet there, a native piece,
+  and its rule 4.8 wants Apple offered wherever Google is. On the web, switch Apple on with Google or before it.
+- **To switch on (Patrick, in the dashboards):** Google: an OAuth client (Web) in Google Cloud with the redirect
+  `https://quakdkzdafzlhgjvmypg.supabase.co/auth/v1/callback`, its id and secret pasted into Supabase, Authentication,
+  Providers, Google. Apple: a Services ID with Sign in with Apple, the same callback as its return address, and the
+  secret made from a Sign in with Apple key (it expires every six months). Supabase's redirect list must hold the
+  app's addresses (`https://app.superpoolsai.com/`, the SaK site's). The provider's screen names the Supabase address
+  unless a custom auth domain is bought.
+- **Tests:** `e2e/app-oauth.spec.ts` (no button when off, the leave, the return to the page left with the address
+  clean, a first seat with the provider's name, a cancelled return, a fragment the tab didn't ask for).

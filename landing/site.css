@@ -317,6 +317,16 @@ div.kl .ki { color: var(--mute); background: rgba(255,255,255,.04); border-color
 .sportlinks { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 28px; margin-top: 4px; }
 @media (min-width: 560px) { .sportlinks { grid-template-columns: repeat(4, max-content); } }
 .kl-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1px dashed rgba(56,189,248,.3); font-size: 14.5px; color: var(--soft); }
+.kl-write { display: grid; gap: 10px; margin-top: 14px; padding: 16px; border-radius: 18px; border: 1px solid rgba(247,197,72,.28); background: linear-gradient(180deg, rgba(247,197,72,.07), rgba(255,255,255,.02)); }
+.kl-write label { display: grid; gap: 2px; }
+.kl-write label b { font-size: 16px; color: var(--ink); }
+.kl-write label span { font-size: 14px; color: var(--soft); }
+.kl-write .kw-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.kl-write input { flex: 1 1 220px; min-width: 0; padding: 13px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(4,10,20,.6); color: var(--ink); font: inherit; font-size: 16px; }
+.kl-write input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.kl-write .btn { flex: 0 0 auto; }
+.kl-write .textlink { font-size: 14px; justify-self: start; }
+@media (max-width: 480px) { .kl-write .btn { flex: 1 1 100%; } }
 
 /* 6.9 Demos (the market, the night's swings, the draft clock, the invite): .trio is a rail on a phone */
 .market { border-radius: 26px; padding: 18px; background: var(--panel); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 80px -40px rgba(0,0,0,.9), 0 0 80px -34px rgba(56,189,248,.4); }

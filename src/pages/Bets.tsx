@@ -17,6 +17,10 @@ import { useSeasonGames } from '../lib/projections';
 import { betWinDetail, type OddsCtx, type WinDetail } from '../lib/betodds';
 import { BetMath } from '../components/BetMath';
 import { betMoves } from '../lib/betresults';
+import { moneyShown } from '../lib/features';
+
+// cash side bets (a dollar amount, the cash tab) stay on the web: the store apps show coins and stakes only
+const CASH = moneyShown();
 
 interface Daily { team_id: number; date: string; points: number }
 type Form = { kind: BetKind; opponent: string; title: string; terms: string; stake: string; amount: string; coins: string; odds: number; start: string; end: string; entryClose: string;
@@ -298,7 +302,7 @@ export default function Bets() {
             <div className="text-right text-sm">
               {b.coins > 0 && <div className="flex items-center justify-end gap-1"><Coin size={16} /><span className="num text-gold-shine font-display text-lg font-extrabold">{Number(b.odds) !== 1 ? `${Math.round(b.coins * Number(b.odds))} v ${b.coins}` : b.coins}</span>{pool && <span className="text-[10px] text-mute">each</span>}</div>}
               {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{team(b.creator_team)?.gm_name} risks {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? team(b.opponent_team)?.gm_name : 'taker'} risks {b.coins}</div>}
-              {!!b.amount && <div className="font-display text-lg font-bold text-gold">{fmtMoney(b.amount)}</div>}
+              {CASH && !!b.amount && <div className="font-display text-lg font-bold text-gold">{fmtMoney(b.amount)}</div>}
               <div className="max-w-28 text-[11px] text-mute">{b.stake}</div>
             </div>
           )}
@@ -322,7 +326,7 @@ export default function Bets() {
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
             {b.push ? <span>🤝 Push, coins returned</span> : pool ? <span>🏆 {((b.result?.winners as number[] | undefined) ?? [b.winner_team!]).map((w) => team(w)?.gm_name).join(' & ')} took the {String(b.result?.pot ?? '')} ☘️ pot</span>
               : <>🏆 <TeamName link team={team(b.winner_team!)} /> won{b.result && (b.kind === 'h2h' || b.kind === 'player_vs') ? <span className="text-xs text-mute">{fmtPts(Number(b.result.a))} to {fmtPts(Number(b.result.b))}</span> : b.result && b.result.value != null ? <span className="text-xs text-mute">{fmtPts(Number(b.result.value))} vs line {String(b.result.line)}</span> : null}</>}
-            {!b.push && !pool && (b.paid ? <span className="chip text-emerald-300">paid</span> : b.amount ? <span className="chip text-amber-300">unpaid {fmtMoney(b.amount)}</span> : null)}
+            {!b.push && !pool && (b.paid ? <span className="chip text-emerald-300">paid</span> : CASH && b.amount ? <span className="chip text-amber-300">unpaid {fmtMoney(b.amount)}</span> : null)}
             {!b.paid && !b.push && (b.winner_team === me?.id || me?.is_commish) && (!!b.amount || !!b.stake) && <button className="btn-ghost btn-sm ml-auto" onClick={() => run(async () => { await rpc('mark_bet_paid', { p_bet: b.id }); load(); }, 'Marked paid')}>Mark paid</button>}
           </div>
         )}
@@ -394,7 +398,7 @@ export default function Bets() {
           <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
             {tie ? <span className="grid h-7 w-7 place-items-center text-mute">–</span> : <Rank n={i + 1} />}
             <TeamBadge team={t} size={30} />
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t?.gm_name}</div><div className="text-[11px] text-mute">bets {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t?.gm_name}</div><div className="text-[11px] text-mute">bets {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
             <div className="flex items-center gap-1.5"><Coin size={18} /><span className="num text-gold-shine font-display text-xl font-extrabold">{c.balance.toLocaleString()}</span></div>
           </div>
         );
@@ -405,7 +409,7 @@ export default function Bets() {
   return (
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0 flex-1"><PageHeader icon={<Dices size={22} className="text-clover" />} title="Side Bets" sub="Coins, cash, or your dignity. Tracked bets settle themselves." /></div>
+        <div className="min-w-0 flex-1"><PageHeader icon={<Dices size={22} className="text-clover" />} title="Side Bets" sub={CASH ? 'Coins, cash, or your dignity. Tracked bets settle themselves.' : 'Coins, or your dignity. Tracked bets settle themselves.'} /></div>
         {tab === 'side' && (can('bets') ? <button className="btn-primary" onClick={() => { setF(blank); setOpen(true); }}>🎲 New bet</button> : <span className="text-xs text-mute">🔇 Betting is off for your pass</span>)}
       </div>
       <div className="scroll-x flex gap-1">
@@ -455,7 +459,7 @@ export default function Bets() {
             <p className="mt-1 px-1 text-xs text-mute">Net coins won and lost in the window: side bets, pools, the Book and {brand.bot.name}’s bonuses. The weekly race restarts every Monday. Races are for bragging rights, and on Super Pools for prizes in coins, never money.</p>
           </Section>
           <Section icon={<BookOpen size={18} className="text-sky-300" />} title="At the Book"><BookLeaders /></Section>
-          {(cash.owed.length > 0 || [...cash.net.values()].some((n) => n)) && (
+          {CASH && (cash.owed.length > 0 || [...cash.net.values()].some((n) => n)) && (
             <Section title="💸 The cash tab">
               <div className="card divide-y divide-white/[.06]">
                 {cash.owed.length === 0 && <div className="px-3 py-2 text-sm text-mute">All square. Nobody owes anybody.</div>}
@@ -612,9 +616,9 @@ export default function Bets() {
           )}
           {!isPool(f.kind) && (
             <>
-              <div className="label -mb-1">Real money / stakes (optional, tracked on the cash tab)</div>
-              <div className="grid grid-cols-[110px_1fr] gap-2">
-                <input className="input" inputMode="decimal" placeholder="$ amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />
+              <div className="label -mb-1">{CASH ? 'Real money / stakes (optional, tracked on the cash tab)' : 'Stakes (optional)'}</div>
+              <div className={`grid gap-2 ${CASH ? 'grid-cols-[110px_1fr]' : ''}`}>
+                {CASH && <input className="input" inputMode="decimal" placeholder="$ amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />}
                 <input className="input" placeholder="…and/or stakes: a two-four, dinner, bragging rights" value={f.stake} onChange={(e) => setF({ ...f, stake: e.target.value })} />
               </div>
             </>
@@ -734,7 +738,7 @@ function BetResults({ bets, entries }: { bets: Bet[]; entries: BetEntry[] }) {
           <button key={t.id} className={`chip shrink-0 items-center gap-1 py-1 ${who === t.id ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho(t.id)}>
             <TeamBadge team={t} size={14} />{t.gm_name}
             <b className={coins > 0 ? 'text-emerald-300' : coins < 0 ? 'text-red-300' : ''}>{coins > 0 ? '+' : ''}{coins} ☘️</b>
-            {cash !== 0 && <b className={cash > 0 ? 'text-emerald-300' : 'text-red-300'}>{cash > 0 ? '+' : '−'}{fmtMoney(Math.abs(cash))}</b>}
+            {CASH && cash !== 0 && <b className={cash > 0 ? 'text-emerald-300' : 'text-red-300'}>{cash > 0 ? '+' : '−'}{fmtMoney(Math.abs(cash))}</b>}
             <span className="text-[10px] text-mute">{w}-{l}{p ? `-${p}` : ''}</span>
           </button>
         ))}
@@ -754,7 +758,7 @@ function BetResults({ bets, entries }: { bets: Bet[]; entries: BetEntry[] }) {
                 {[...m.entries()].filter(([, x]) => x.won !== null).sort((a, b2) => b2[1].coins - a[1].coins).map(([t, x]) => (
                   <span key={t} className="flex items-center gap-1">
                     <TeamBadge team={team(t)} size={14} />{team(t)?.gm_name}
-                    <b className={x.won ? 'text-emerald-300' : 'text-red-300'}>{x.won ? 'won' : 'lost'} {x.coins !== 0 ? `${x.coins > 0 ? '+' : ''}${x.coins} ☘️` : ''}{x.cash ? ` ${x.cash > 0 ? '+' : '−'}${fmtMoney(Math.abs(x.cash))}` : ''}</b>
+                    <b className={x.won ? 'text-emerald-300' : 'text-red-300'}>{x.won ? 'won' : 'lost'} {x.coins !== 0 ? `${x.coins > 0 ? '+' : ''}${x.coins} ☘️` : ''}{CASH && x.cash ? ` ${x.cash > 0 ? '+' : '−'}${fmtMoney(Math.abs(x.cash))}` : ''}</b>
                   </span>
                 ))}
                 {(b.result as { ruling?: unknown } | null)?.ruling ? <span className="text-amber-200">⚖️ commish ruling</span> : null}
@@ -764,7 +768,7 @@ function BetResults({ bets, entries }: { bets: Bet[]; entries: BetEntry[] }) {
         })}
       </div>
       {rows.length > 12 && <button className="mt-1 w-full text-center text-xs text-sky-300" onClick={() => setAll(!all)}>{all ? 'Fewer' : `All ${rows.length} bets`}</button>}
-      <p className="mt-1 px-1 text-[11px] text-mute">Coins and cash each GM won or lost on settled side bets. Pools show each entrant's share of the pot minus their buy-in. Pushes return every stake.</p>
+      <p className="mt-1 px-1 text-[11px] text-mute">{CASH ? 'Coins and cash' : 'Coins'} each GM won or lost on settled side bets. Pools show each entrant's share of the pot minus their buy-in. Pushes return every stake.</p>
     </Section>
   );
 }

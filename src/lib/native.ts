@@ -8,6 +8,7 @@
 //  - the icon carries how many alerts are unread, cleared when the app opens
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
 import { isNativeApp, linkToRoute, nativePlatform } from './platform';
+import { actionPath } from '../../supabase/functions/_shared/alertActions';
 
 let started = false;
 
@@ -106,8 +107,11 @@ async function listen() {
   });
   await PushNotifications.addListener('registrationError', (e) => { failed?.(new Error(e.error || 'The phone wouldn’t sign up for alerts.')); waiting = null; failed = null; });
   // a tap on an alert opens its page (the push function sends the page as `route`)
-  await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
-    const route = (notification.data as { route?: string } | undefined)?.route;
+  // and a button under it opens that button's page in the same league (supabase/functions/_shared/alertActions.ts)
+  await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification, actionId }) => {
+    const d = (notification.data ?? {}) as { route?: string; category?: string; base?: string };
+    const button = actionId && actionId !== 'tap' ? actionPath(d.category, actionId) : null;
+    const route = button ? `${typeof d.base === 'string' && d.base.startsWith('/p/') ? d.base : ''}${button}` : d.route;
     if (route && route.startsWith('/')) go(route);
   });
 }

@@ -114,6 +114,9 @@ where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtyp
     -- the lounges, shared across pools (migration 333): a post is the caller's own (lounge_remove) or in a room the
     -- caller's pools are in (lounge_report); neither belongs to one league
     'lounge_remove', 'lounge_report',
+    -- blocking a lounge post's writer (migration 398): the post is in a room the caller's pools are in (lounge_block),
+    -- and the reading rule's check only says whether the caller blocked its writer (_lounge_blocked)
+    'lounge_block', '_lounge_blocked',
     -- deletes a whole pool: checks the caller hosts it (or started the league, still in setup) or is the platform
     'pool_delete',
     -- where a pool came from (migration 373): writes only for a pool the caller owns, started within the hour

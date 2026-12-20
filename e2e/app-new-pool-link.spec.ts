@@ -50,6 +50,15 @@ async function mockNewPoolApis(page: Page) {
 }
 
 test.describe('NewPool hash query re-selects template', () => {
+  test('a link that says what the pool is about opens on your own questions, and the sentence leaves the address', async ({ page }) => {
+    await mockNewPoolApis(page);
+    await page.goto('./#/new?type=questions&src=home-write&about=' + encodeURIComponent('Oscars night with my family, eight of us'));
+    await expect(page.locator('#np-about')).toHaveValue('Oscars night with my family, eight of us', { timeout: 30_000 });
+    await expect(page.getByText(/Your own questions/i).first()).toBeVisible();
+    expect(page.url()).not.toContain('about=');
+    expect(page.url()).toContain('src=home-write');
+  });
+
   test('navigating #/new?comp=nhl… then a pack link shows the pack, not NHL', async ({ page }) => {
     await mockNewPoolApis(page);
     await page.goto('./#/new?comp=nhl-2026-27&kind=players&src=e2e_nhl');

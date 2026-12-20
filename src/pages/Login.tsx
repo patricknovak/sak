@@ -1,3 +1,5 @@
+import { OAuthButtons } from '../components/OAuthButtons';
+import { oauthFailure } from '../lib/oauth';
 import { useEffect, useState } from 'react';
 import { remembered, setRemember, supabase } from '../lib/supabase';
 import { Spinner } from '../components/ui';
@@ -28,7 +30,8 @@ export default function Login() {
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [code, setCode] = useState('');
-  const [err, setErr] = useState('');
+  // a return from Google or Apple that didn't finish says so here, once
+  const [err, setErr] = useState(() => oauthFailure() ?? '');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const login = email.trim().toLowerCase();
@@ -124,6 +127,7 @@ export default function Login() {
         )}
         {mode === 'in' ? (
           <form onSubmit={signIn} className="card-hero animate-pop p-5">
+            <OAuthButtons verb="Sign in" onError={setErr} />
             {emailField}
             <label className="label relative mt-3 block text-white/70" htmlFor="pw">Password</label>
             <input id="pw" className="input relative mt-1" type="password" autoComplete="current-password" autoFocus={!!email} value={pw}

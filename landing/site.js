@@ -255,6 +255,14 @@ var ADS_ID = 'AW-949617778';
     } catch (e) { return href; }
   }
   window.spDecorateAppHref = decorate;
+  // "Say what it's about" on the home page: the sentence rides to the start page, which opens a pool of the visitor's
+  // own questions with it filled in; the questions are written once the pool exists (nothing is sent anywhere from here)
+  var wf = document.getElementById('write-pool');
+  if (wf) wf.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = (document.getElementById('write-about').value || '').trim().slice(0, 300);
+    location.href = decorate('https://app.superpoolsai.com/#/new?type=questions&src=home-write' + (v ? '&about=' + encodeURIComponent(v) : ''));
+  });
   function apply() {
     document.querySelectorAll('a[href*="app.superpoolsai.com"]').forEach(function (a) {
       a.setAttribute('href', decorate(a.getAttribute('href')));

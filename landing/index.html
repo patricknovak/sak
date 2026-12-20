@@ -238,7 +238,14 @@
         <li><div class="kl"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-hat"/></svg></span><b>The sweepstake</b><span class="ln">Clubs dealt from the hat. Hold the champion, take the crown.</span><span class="when2">Opens with the playoffs</span></div></li>
         <li><div class="kl"><span class="ki"><svg class="ico" aria-hidden="true" focusable="false"><use href="./icons.svg#i-chart"/></svg></span><b>Win totals</b><span class="ln">Over or under on every club's season wins.</span><span class="when2">Opens before next season</span></div></li>
       </ul>
-      <p class="kl-more"><span>Anything else: ask your own questions, with the group's chance on every answer.</span><a class="textlink" href="https://app.superpoolsai.com/#/new?type=questions&amp;src=home">Start a questions pool</a></p>
+      <form class="kl-write" id="write-pool" action="https://app.superpoolsai.com/" novalidate>
+        <label for="write-about"><b>Anything else? Say what it's about.</b><span>Your first questions are written for you. You read and edit every one before your group sees it.</span></label>
+        <div class="kw-row">
+          <input id="write-about" name="about" type="text" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Oscars night with my family, eight of us">
+          <button class="btn btn-gold" type="submit">Write my pool</button>
+        </div>
+        <a class="textlink" href="https://app.superpoolsai.com/#/new?type=questions&amp;src=home">Or write your own questions</a>
+      </form>
     </section>
 
     <!-- 5. Call it: the real price maker, in pretend coins -->
@@ -313,10 +320,10 @@
         </div>
         <ol class="loglines rv" id="loglines" data-n="4">
           <!-- changelog:start -->
+          <li><time datetime="2026-12-20">Dec 20</time><div><b>What did I miss?</b></div></li>
+          <li><time datetime="2026-12-20">Dec 20</time><div><b>Say what your pool is about, and its questions are written</b></div></li>
           <li><time datetime="2026-12-15">Dec 15</time><div><b>A pool that fills itself before the playoffs</b></div></li>
           <li><time datetime="2026-11-24">Nov 24</time><div><b>Lineup moves without the scroll</b></div></li>
-          <li><time datetime="2026-11-04">Nov 4</time><div><b>Fans can start a pool</b></div></li>
-          <li><time datetime="2026-11-04">Nov 4</time><div><b>An easier way in for someone new</b></div></li>
           <!-- changelog:end -->
         </ol>
       </div>

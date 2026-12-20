@@ -12,7 +12,7 @@ import type { Team } from '../lib/types';
 import { Trophy } from 'lucide-react';
 import { useHistory } from '../lib/history';
 import { PLACES, prizes } from '../lib/prizes';
-import { hasFeature } from '../lib/features';
+import { showsFeature } from '../lib/features';
 import { PointsRace } from '../components/charts';
 import { StandingsTable } from '../components/StandingsTable';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
@@ -65,7 +65,7 @@ export default function Standings() {
   }, [standings, playoffs, isPo, isCup]);
   const table = useMemo(() => [...(isCup ? cup : isPo ? playoffs : standings)].sort((a, b) => a.rank - b.rank), [standings, playoffs, cup, isPo, isCup]);
   const money = prizes(league, teams.length);
-  const useMoney = hasFeature(league, 'money');
+  const useMoney = showsFeature(league, 'money');
   const pot = isCup ? money.cup : isPo ? money.playoffs : money.regular;
   const last = table[table.length - 1], second = table[table.length - 2];
   const scored = table.some((t) => Number(t.points) !== 0);
