@@ -2863,3 +2863,16 @@ The rest of the ranked list's item 3 for the app: a new member joins with Face I
 - **Not checked on a phone.** CI compiles it. The first thing to try on TestFlight: an invite link, Apple's sheet, the
   name card, a seat. Apple's rule 4.8 is met in the app because Apple is the only outside sign-in offered there.
 
+### 9.81 Two things the App Store checks that the first build lacked, 20 December 2026
+
+Found reading the project against Apple's submission checks, neither seen on a phone yet.
+
+- **A privacy manifest** (`PrivacyInfo.xcprivacy` in the app and in the widget extension): no tracking, no tracking
+  domains, and the reason each target reads the phone's key-value store (the app's own settings, and the group the
+  widget's numbers are kept in). Apple refuses an upload that uses that store without saying why. Capacitor's own
+  packages carry their own. The "what data is collected" answers are given in App Store Connect, not here.
+- **Why the camera and the photo library are asked for** (`Info.plist`): the chat's photo picker and a team's picture
+  come from the site's own file picker, and on an iPhone that picker offers "Take Photo"; without
+  `NSCameraUsageDescription` the phone closes the app the moment it is chosen. Saving a share card from the share
+  sheet needs `NSPhotoLibraryAddUsageDescription` the same way.
+
