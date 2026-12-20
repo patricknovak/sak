@@ -14,6 +14,8 @@ import { supabase } from './supabase';
 import { fmtPts, STAT_LABELS } from './format';
 import { TeamBadge } from '../components/ui';
 import type { Game, Team } from './types';
+import { isFinal, isLive } from './sport';
+import { lockNightHere, nightState, useLockNight } from './liveNight';
 
 export type RoomSnap = { team_id: number; player_id: number; slot: string; game_id: number };
 export type RoomLine = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at: string | null };
@@ -150,6 +152,18 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
       ws.current = null;
     };
   }, [want, leagueId, leagueDay]);
+
+  // the night on the iPhone's Lock Screen (the store app only, src/lib/liveNight.ts): worked out here because the
+  // room already holds every number it shows
+  const lock = lockNightHere() && room.night && me && room.day && leagueId != null;
+  const lockState = useMemo(() => {
+    if (!lock || !room.night || !me) return null;
+    const sport = store.sport, players = store.players;
+    return nightState(room.night, me.id, store.teams.map((t) => t.id),
+      { team: (id) => team(id)?.name ?? '', player: (id) => players.get(id)?.name ?? 'Your player', did: (w) => swingWords(w).head },
+      { live: (s) => isLive(sport, s), final: (s) => isFinal(sport, s) }, room.swings);
+  }, [lock, room.night, room.swings, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLockNight(lock && me ? { league: leagueId!, day: room.day!, name: store.brand.short, team: me.name, color: store.brand.colors.gold, route: '/scoreboard' } : null, lockState);
 
   const react = useCallback((key: number, e: string) => {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ t: 'react', key, e }));

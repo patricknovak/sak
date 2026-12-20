@@ -1,0 +1,112 @@
+import Foundation
+import Capacitor
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
+
+// The game night on the Lock Screen, from the site's side (src/lib/liveNight.ts): the site starts it when a game
+// night is on and the member has players in it, keeps it fresh while the app is open, and ends it when the night is
+// final. Each activity has a token the server needs to update it while the app is closed; it is handed to the site
+// as a "token" event and the site registers it. One night at a time: starting another ends the one before.
+@objc(LiveNightPlugin)
+public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "LiveNightPlugin"
+    public let jsName = "LiveNight"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise)
+    ]
+
+    private var watching: Task<Void, Never>?
+
+    @objc func available(_ call: CAPPluginCall) {
+        if #available(iOS 16.2, *) {
+            call.resolve(["ok": ActivityAuthorizationInfo().areActivitiesEnabled])
+        } else {
+            call.resolve(["ok": false])
+        }
+    }
+
+    @available(iOS 16.2, *)
+    private func state(_ call: CAPPluginCall) -> NightAttributes.ContentState {
+        let s = call.getObject("state") ?? [:]
+        return NightAttributes.ContentState(
+            points: (s["points"] as? NSNumber)?.doubleValue ?? 0,
+            rank: (s["rank"] as? NSNumber)?.intValue ?? 0,
+            of: (s["of"] as? NSNumber)?.intValue ?? 0,
+            live: (s["live"] as? NSNumber)?.intValue ?? 0,
+            left: (s["left"] as? NSNumber)?.intValue ?? 0,
+            line: s["line"] as? String ?? "",
+            lead: s["lead"] as? String ?? "",
+            final: s["final"] as? Bool ?? false
+        )
+    }
+
+    // an update older than this dims the card: the site refreshes every minute or so, the server on every change
+    @available(iOS 16.2, *)
+    private func content(_ s: NightAttributes.ContentState) -> ActivityContent<NightAttributes.ContentState> {
+        ActivityContent(state: s, staleDate: Date().addingTimeInterval(s.final ? 3600 : 15 * 60))
+    }
+
+    @objc func start(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else { call.resolve(["ok": false]); return }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["ok": false]); return }
+        let attributes = NightAttributes(
+            league: call.getString("league") ?? "Super Pools",
+            team: call.getString("team") ?? "",
+            color: call.getString("color") ?? "#f7c548",
+            route: call.getString("route") ?? "/scoreboard"
+        )
+        let first = state(call)
+        Task {
+            // one night at a time
+            for old in Activity<NightAttributes>.activities { await old.end(nil, dismissalPolicy: .immediate) }
+            do {
+                let activity = try Activity.request(attributes: attributes, content: self.content(first), pushType: .token)
+                self.watch(activity)
+                call.resolve(["ok": true, "id": activity.id])
+            } catch {
+                call.resolve(["ok": false, "error": error.localizedDescription])
+            }
+        }
+    }
+
+    @available(iOS 16.2, *)
+    private func watch(_ activity: Activity<NightAttributes>) {
+        watching?.cancel()
+        watching = Task { [weak self] in
+            for await data in activity.pushTokenUpdates {
+                let token = data.map { String(format: "%02x", $0) }.joined()
+                self?.notifyListeners("token", data: ["token": token, "id": activity.id], retainUntilConsumed: true)
+            }
+        }
+    }
+
+    @objc func update(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else { call.resolve(["ok": false]); return }
+        let next = state(call)
+        Task {
+            let running = Activity<NightAttributes>.activities
+            for a in running { await a.update(self.content(next)) }
+            // the app was closed and opened again: pick the token stream back up
+            if self.watching == nil, let a = running.first { self.watch(a) }
+            call.resolve(["ok": !running.isEmpty])
+        }
+    }
+
+    @objc func end(_ call: CAPPluginCall) {
+        guard #available(iOS 16.2, *) else { call.resolve(["ok": false]); return }
+        let last = call.getObject("state") != nil ? state(call) : nil
+        // a finished night stays on the Lock Screen for a while with its final number, then goes
+        let keep = call.getBool("keep") ?? true
+        Task {
+            for a in Activity<NightAttributes>.activities {
+                await a.end(last.map { self.content($0) }, dismissalPolicy: keep ? .after(Date().addingTimeInterval(30 * 60)) : .immediate)
+            }
+            self.watching?.cancel(); self.watching = nil
+            call.resolve(["ok": true])
+        }
+    }
+}
