@@ -44,6 +44,9 @@ test('a second visit opens on what the phone kept, even with no connection, and 
     if (u.includes('/auth/v1/logout')) return route.fulfill({ status: 204, body: '' });
     if (u.includes('/auth/v1/') || u.includes('/functions/v1/')) return route.fulfill(json({}));
     if (u.includes('/rest/v1/rpc/')) return route.fulfill(json(null));
+    if (u.includes('/rest/v1/pool_markets')) {
+      return route.fulfill(json([{ id: 1, league_id: 5, title: 'Which film wins Best Picture?', category: 'The big one', outcomes: [{ key: 'a', label: 'Hamnet' }, { key: 'b', label: 'Sinners' }], q: { a: 0, b: 0 }, b: 50, max_stake: 100, status: 'open', closes_at: new Date(Date.now() + 72 * 36e5).toISOString(), winner_key: null, note: null, sort: 1, created_at: new Date().toISOString() }]));
+    }
     if (u.includes('/rest/v1/teams')) {
       return route.fulfill(json([{ id: 1, name: 'Patrick', abbrev: 'PAT', gm_name: 'Patrick', login_email: USER.email, user_id: USER.id, color: '#fb7185', emoji: '🎬', is_commish: true, auto_lineup: false, autodraft: false, keepers_submitted: false, auto_mode: 'off', auto_basis: 'proj', role: 'gm', perms: {}, tv: {}, league_id: 5 }]));
     }
@@ -53,16 +56,22 @@ test('a second visit opens on what the phone kept, even with no connection, and 
     return route.fulfill(json([]));
   });
 
-  await page.goto('./#/profile');
-  await expect(page.getByRole('link', { name: 'My pools' }).first()).toBeVisible({ timeout: 30_000 });
-  // the first whole read is kept a moment after it lands
-  await expect.poll(() => kept(page), { timeout: 15_000 }).toBe(1);
+  await page.goto('./#/');
+  await expect(page.getByText('Which film wins Best Picture?').first()).toBeVisible({ timeout: 30_000 });
+  // the first whole read is kept a moment after it lands, and the home's own data beside it
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(1);
+  await page.waitForTimeout(1500);
 
   // no connection at all: the pool still opens, on the kept copy, and never on the "can't reach" door
   down = true;
+  await page.goto('./#/profile');
   await page.reload();
   await expect(page.getByRole('link', { name: 'My pools' }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Can’t reach Super Pools' })).toHaveCount(0);
+
+  // a page's own data too: the pool's home shows its question from the copy, with nothing coming down the line
+  await page.goto('./#/');
+  await expect(page.getByText('Which film wins Best Picture?').first()).toBeVisible({ timeout: 30_000 });
 
   // signing out takes the copy with it
   down = false;

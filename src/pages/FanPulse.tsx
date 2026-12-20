@@ -4,6 +4,7 @@
 // analysis's bigger questions, the ideas and questions they voted to the top, the fixes, the knowledge base and who
 // added the most. Everything from fan_pulse (migration 337); no account behind any of it. Every league's clubs have one
 // (migration 338): #/fans/nfl/KC/pulse, and a league's own at #/fans/nfl/pulse (the NHL's at #/fans/NHL/pulse).
+import { isNativeApp } from '../lib/platform';
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Printer, ShieldCheck, Users } from 'lucide-react';
@@ -83,7 +84,8 @@ function Pulse({ club }: { club: string }) {
         </div>
         <div className="no-print relative mt-3 flex flex-wrap gap-2">
           <ShareButton url={zoneLink(v.league, club, 'pulse')} title={`${name} fan pulse`} text={`What ${name} fans think: the calls, the ideas and the questions, open to everyone.`} className="btn-club btn-sm px-3!" />
-          <button type="button" onClick={() => window.print()} className="btn-ghost btn-sm px-3!"><Printer className="h-3.5 w-3.5" />Print</button>
+          {/* a web view has no print sheet */}
+          {!isNativeApp() && <button type="button" onClick={() => window.print()} className="btn-ghost btn-sm px-3!"><Printer className="h-3.5 w-3.5" />Print</button>}
           <button type="button" onClick={csv} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Spreadsheet</button>
           <button type="button" onClick={() => void json()} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Open data</button>
         </div>

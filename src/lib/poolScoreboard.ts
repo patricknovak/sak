@@ -1,7 +1,8 @@
 // The pool scoreboard (migration 169): every game a pool runs, read into one shape. Each game's own engine keeps its
 // rules; `pool_scoreboard()` ranks every game, leads with the pool's main game and carries each member's movement since
 // the day began, so the Table page, the home's rank and anything built later read one thing whatever the kind.
-import { useCallback, useState } from 'react';
+import { useKept } from './keepState';
+import { useCallback } from 'react';
 import { usePoll } from './poll';
 import { rpc } from './supabase';
 
@@ -37,7 +38,7 @@ export const kindOf = (k: string) => BOARD_KIND[k as BoardKind] ?? { icon: '🏆
 const num = (x: unknown) => (x == null ? null : Number(x));
 
 export function usePoolScoreboard() {
-  const [board, setBoard] = useState<Scoreboard | null | undefined>(undefined);
+  const [board, setBoard, noBoard] = useKept<Scoreboard | null | undefined>('pool.board', undefined);
   const load = useCallback(() => rpc<Scoreboard>('pool_scoreboard').then((b) => setBoard(b ? {
     crown: b.crown,
     games: (b.games ?? []).map((g) => ({
@@ -45,7 +46,7 @@ export function usePoolScoreboard() {
       mine: g.mine ? { ...g.mine, score: Number(g.mine.score), possible: num(g.mine.possible), behind: Number(g.mine.behind ?? 0) } : null,
       rows: g.rows.map((r) => ({ ...r, score: Number(r.score), possible: num(r.possible) })),
     })),
-  } : null), () => setBoard(null)), []);
+  } : null), () => noBoard(null)), [setBoard, noBoard]);
   // the tables move with results: look again every minute while the page is on screen
   usePoll(load, 60_000, true, [load]);
   return { board, reload: load };
@@ -60,8 +61,8 @@ export type AheadLock = { game: number; kind: string; title: string; round: stri
 export type AheadGame = { fixture: number; event: string; home: string; away: string; at: string; series: string | null; game_no: number | null };
 export type Ahead = { games: AheadGame[]; locks: AheadLock[]; members: number };
 export function usePoolAhead(hours = 30) {
-  const [ahead, setAhead] = useState<Ahead | null | undefined>(undefined);
-  const load = useCallback(() => rpc<Ahead>('pool_ahead', { p_hours: hours }).then((a) => setAhead(a ? { games: a.games ?? [], locks: a.locks ?? [], members: a.members ?? 0 } : null), () => setAhead(null)), [hours]);
+  const [ahead, setAhead, noAhead] = useKept<Ahead | null | undefined>(`pool.ahead.${hours}`, undefined);
+  const load = useCallback(() => rpc<Ahead>('pool_ahead', { p_hours: hours }).then((a) => setAhead(a ? { games: a.games ?? [], locks: a.locks ?? [], members: a.members ?? 0 } : null), () => noAhead(null)), [hours, setAhead, noAhead]);
   // a lock passes and a pick lands: look again every five minutes while the page is on screen
   usePoll(load, 300_000, true, [load]);
   return { ahead, reload: load };

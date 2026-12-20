@@ -3005,6 +3005,11 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
   chip tells the truth meanwhile: its age is the copy's until a clean read lands (`sync.at`).
 - **No connection:** a member with a copy opens on it with the chip saying Offline, instead of the door from §9.84;
   the door is now only for a phone that has nothing kept. The store still reads again the moment the phone is back.
+- **A page's own data too** (`useKept`, `src/lib/keepState.ts`): a pool's questions, positions, calls and drops
+  (`usePool`), its table (`usePoolScoreboard`) and what's ahead (`usePoolAhead`) open on what the visit last had (held
+  in memory, so going back to a page draws at once with no grey boxes) or on the phone's copy, and each fresh read
+  replaces and keeps it. A read that fails leaves the copy on screen. Coins are not kept: a balance is only shown
+  once it is read. New page data that is safe to show a moment old reads through `useKept`.
 - **Whose it is.** The copy is keyed by account; signing out, or deleting the account, clears every copy on the phone
   (`SIGNED_OUT` in the store). `#/privacy` says so. Nothing is sent anywhere.
 - A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.

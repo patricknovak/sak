@@ -55,6 +55,7 @@ export async function keepWrite<T>(key: string, data: T): Promise<void> {
 
 // signing out: the next person on this phone opens on nothing of the last one's
 export async function keepClear(): Promise<void> {
+  pages.clear();
   const db = await open();
   if (!db) return;
   await new Promise<void>((done) => {
@@ -65,4 +66,17 @@ export async function keepClear(): Promise<void> {
       tx.onerror = tx.onabort = () => { done(); db.close(); };
     } catch { done(); }
   });
+}
+
+// A page's own data (a pool's questions, its table, what's ahead), kept the same way and held in memory for the
+// visit: going back to a page draws what it last had at once, and a new visit opens on the phone's copy, while the
+// fresh read runs behind either. Used through useKept (keepState.ts).
+export const pages = new Map<string, unknown>();
+const waiting = new Map<string, number>();
+export function keepPage(key: string, data: unknown) {
+  pages.set(key, data);
+  if (typeof window === 'undefined') return;
+  clearTimeout(waiting.get(key));
+  // a board that moves every few seconds is written once it settles
+  waiting.set(key, window.setTimeout(() => { waiting.delete(key); if (pages.has(key)) void keepWrite(key, pages.get(key)); }, 1200));
 }
