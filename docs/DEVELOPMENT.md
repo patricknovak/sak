@@ -2560,7 +2560,8 @@ store accounts in Planetterrian Ventures' name. Phase 1, this change, with no mi
 - **What the app does that a browser can't** (`src/lib/native.ts`, loaded only in the app): invite, pool and fan zone
   links open the app at their page (`linkToRoute`; the Worker answers `/.well-known/apple-app-site-association` and
   `/.well-known/assetlinks.json` from `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` once the accounts exist,
-  `worker/appLinks.ts`, 404 until then); Android's back gesture walks back through pages; a tap you feel when a lineup
+  `worker/appLinks.ts`, 404 until then; Apple's is Planetterrian Ventures' team, `GZ9G6943WH`, in `wrangler.jsonc` and
+  the Xcode project since 20 December 2026); Android's back gesture walks back through pages; a tap you feel when a lineup
   saves and with the goal horn (`haptic`); the phone's own share sheet with the picture (`shareInApp`, through
   `share.ts`, so every `ShareSheet` gets it). The Home Screen steps and the web push card stay out of the app.
 - **Checked:** `supabase/tests/platform.test.mjs` (links to pages, the app's address, the two link files), and

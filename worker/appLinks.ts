@@ -2,7 +2,7 @@
 // apple-app-site-association (Universal Links, and the app's saved passwords) and Google's assetlinks.json (App Links).
 // They claim only the links that already lead somewhere real: invites (/j/), pools (/p/) and the fan zones (/fans);
 // everything else on the address stays in the browser. Each names the app by its signing identity, which exists only
-// once the store accounts do: APPLE_TEAM_ID (ten letters and digits, from the Apple Developer account) and
+// once the store accounts do: APPLE_TEAM_ID (ten letters and digits, from the Apple Developer account; Planetterrian Ventures' is in wrangler.jsonc) and
 // ANDROID_CERT_SHA256 (the Play app signing key's SHA-256, colon separated; several with commas). Until a value is set
 // its file answers 404 and links simply keep opening the site.
 export const APP_ID = 'com.superpoolsai.app';

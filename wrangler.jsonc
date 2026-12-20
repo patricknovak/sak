@@ -21,6 +21,7 @@
   "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
   // Postgres's public address and its public key (the same key the site ships): the Worker reads only what that key may
   "vars": {
+    "APPLE_TEAM_ID": "GZ9G6943WH",
     "SUPABASE_URL": "https://quakdkzdafzlhgjvmypg.supabase.co",
     "SUPABASE_ANON": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1YWtka3pkYWZ6bGhnanZteXBnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyMjEzOTQsImV4cCI6MjEwNTc5NzM5NH0.aAkN2kU_Sg4i1PGXpinOEKaNK2BNbcbLx1c4rc4ZroA"
   },
