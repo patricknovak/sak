@@ -18,6 +18,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
 
             <!-- invites (/j/), pools (/p/) and fan zones open in the app; the site's file is worker/appLinks.ts -->
             <intent-filter android:autoVerify="true">

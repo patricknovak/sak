@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Press and hold the icon: the same four places as the iPhone's quick actions (ios/App/App/Info.plist). Each is a
+     link the app already opens (src/lib/native.ts, linkToRoute). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="team" android:enabled="true" android:icon="@drawable/ic_shortcut_team" android:shortcutShortLabel="@string/shortcut_team">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.superpoolsai.app" android:targetClass="com.superpoolsai.app.MainActivity" android:data="https://app.superpoolsai.com/#/team" />
+    </shortcut>
+    <shortcut android:shortcutId="scores" android:enabled="true" android:icon="@drawable/ic_shortcut_scores" android:shortcutShortLabel="@string/shortcut_scores">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.superpoolsai.app" android:targetClass="com.superpoolsai.app.MainActivity" android:data="https://app.superpoolsai.com/#/scoreboard" />
+    </shortcut>
+    <shortcut android:shortcutId="chat" android:enabled="true" android:icon="@drawable/ic_shortcut_chat" android:shortcutShortLabel="@string/shortcut_chat">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.superpoolsai.app" android:targetClass="com.superpoolsai.app.MainActivity" android:data="https://app.superpoolsai.com/#/chat" />
+    </shortcut>
+    <shortcut android:shortcutId="pools" android:enabled="true" android:icon="@drawable/ic_shortcut_pools" android:shortcutShortLabel="@string/shortcut_pools">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.superpoolsai.app" android:targetClass="com.superpoolsai.app.MainActivity" android:data="https://app.superpoolsai.com/#/pools" />
+    </shortcut>
+</shortcuts>
