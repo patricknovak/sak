@@ -1,6 +1,7 @@
 // Prediction pools (migration 145, docs/POOLS.md): questions priced by the pool's market maker. The prices and the
 // quote for a stake are worked out here the same way the database does (LMSR), so the buy sheet answers "what do I get
 // for 100?" as the slider moves; the database does it again when the trade is made, and its numbers are the ones kept.
+import { useKept } from './keepState';
 import { useCallback, useEffect, useState } from 'react';
 import { realtimeChannel, supabase } from './supabase';
 
@@ -50,12 +51,14 @@ export const answerColor = (m: PoolMarket, key: string) => {
   return ANSWER_COLORS[i % ANSWER_COLORS.length];
 };
 
+const EMPTY: never[] = [];
 // a pool's questions, positions, trades and drops, live: any trade anywhere in the pool refreshes the board
 export function usePool() {
-  const [markets, setMarkets] = useState<PoolMarket[] | null>(null);
-  const [positions, setPositions] = useState<PoolPosition[]>([]);
-  const [trades, setTrades] = useState<PoolTrade[]>([]);
-  const [drops, setDrops] = useState<PoolDrop[]>([]);
+  // each opens on what this phone last had (keepState.ts) and the read below lands over it
+  const [markets, setMarkets] = useKept<PoolMarket[] | null>('pool.markets', null);
+  const [positions, setPositions] = useKept<PoolPosition[]>('pool.positions', EMPTY as PoolPosition[]);
+  const [trades, setTrades] = useKept<PoolTrade[]>('pool.trades', EMPTY as PoolTrade[]);
+  const [drops, setDrops] = useKept<PoolDrop[]>('pool.drops', EMPTY as PoolDrop[]);
   const load = useCallback(async () => {
     const [m, p, t, d] = await Promise.all([
       supabase.from('pool_markets').select('*').order('sort').order('closes_at'),
@@ -67,7 +70,7 @@ export function usePool() {
     if (!p.error) setPositions(((p.data ?? []) as PoolPosition[]).map((x) => ({ ...x, shares: Number(x.shares), cost: Number(x.cost) })));
     if (!t.error) setTrades(((t.data ?? []) as PoolTrade[]).map((x) => ({ ...x, shares: Number(x.shares) })));
     if (!d.error) setDrops((d.data ?? []) as PoolDrop[]);
-  }, []);
+  }, [setMarkets, setPositions, setTrades, setDrops]);
   useEffect(() => {
     load();
     const ch = realtimeChannel('pool')

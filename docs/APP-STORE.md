@@ -123,8 +123,13 @@ iPad). In this order, since only the first three show in search:
 5. The chat with a trade card and the catch-up ("One chat for the whole pool").
 6. The widget on a Home Screen ("Your place at a glance"). Needs a phone.
 
-Screens 1, 2, 4 and 5 can be drawn from the built site with the screenshot harness (a mocked pool, never a real
-league's names).
+**Drawn, 20 December 2026:** `scripts/store-screenshots.mjs` draws six screens at both sizes from the built site
+with a made-up pool (an Oscars night, six invented members; never a real league's names): the pool's home, a
+question with its prices, the table, the chat, the questions written for the host, and the start page. Run
+`npm run build`, `npx vite preview --port 4174 --strictPort`, then `node scripts/store-screenshots.mjs <folder>`.
+They are the site's own screens with no phone frame or caption; a caption band is added when the listing is made.
+Still to take on a phone: the Lock Screen card, the widget, and a fantasy lineup with tonight's points (the script's
+pool is a questions pool).
 
 ## 6. What could get it turned down, most likely first
 

@@ -3,6 +3,7 @@ import { useLeague, useNow } from '../lib/store';
 import { appLink } from '../lib/host';
 import { isNativeApp } from '../lib/platform';
 import { realtimeChannel, supabase } from '../lib/supabase';
+import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
 import { ago, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
@@ -63,7 +64,7 @@ function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void 
 export function ChatPanel({ channel, compact, className = '', filter, jump, onJumped }: {
   channel: string; compact?: boolean; className?: string; filter?: { what: ChatWhat; gm: number | null; mentions?: boolean }; jump?: number | null; onJumped?: () => void;
 }) {
-  const { me, team, teams, can, league, kind } = useLeague();
+  const { me, team, teams, can, league, kind, session } = useLeague();
   const brand = useBrand();
   const bot = brand.bot.name;
   // realtime checks a row's league without this tab's league (the x-league header rides on REST only), so with two
@@ -115,23 +116,32 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const q = supabase.from('messages').select('*');
     return feed ? q.not('channel', 'like', 'game:%') : all ? q.neq('channel', 'draft').not('channel', 'like', 'game:%') : q.eq('channel', channel);
   }, [channel, all, feed]);
-  const loadReactions = async (rows: Message[], add: boolean) => {
-    if (!rows.length) { if (!add) setReactions([]); return; }
+  const loadReactions = async (rows: Message[], add: boolean): Promise<Reaction[]> => {
+    if (!rows.length) { if (!add) setReactions([]); return []; }
     const { data: rx } = await supabase.from('reactions').select('message_id,team_id,emoji').in('message_id', rows.map((r) => r.id));
     setReactions((r) => [...(add ? r : []), ...((rx ?? []) as Reaction[])]);
+    return (rx ?? []) as Reaction[];
   };
+  // the newest page as this phone last read it (src/lib/keep.ts, docs/DEVELOPMENT.md §9.87): the chat opens on it and
+  // the read below lands over it
+  // (not a game's thread: there is one per game, and nobody opens last week's twice)
+  const keptKey = session && league && !channel.startsWith('game:') ? `page:${session.user.id}:${league.league_id}:chat.${channel}` : null;
+  const landed = useRef(false);
   const load = useCallback(async (before?: number) => {
     loading.current = true;
     let q = base().order('id', { ascending: false }).limit(page);
     if (before) q = q.lt('id', before);
-    const { data } = await q;
-    const rows = ((data ?? []) as Message[]).reverse();
+    const { data, error } = await q;
     loading.current = false;
+    // a read that didn't come back leaves what's on screen (the kept copy, most often) alone
+    if (error) return;
+    const rows = ((data ?? []) as Message[]).reverse();
     if (rows.length < page) setOlder(false);
-    if (!before) { setGap(false); setBelow(0); }
+    if (!before) { setGap(false); setBelow(0); landed.current = true; }
     setMsgs((m) => (before ? [...rows, ...m] : rows));
-    await loadReactions(rows, !!before);
-  }, [base, page]); // eslint-disable-line react-hooks/exhaustive-deps
+    const rx = await loadReactions(rows, !!before);
+    if (!before && keptKey) keepPage(keptKey, { msgs: rows, reactions: rx });
+  }, [base, page, keptKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // open the chat at one message: the 60 before it and what came after (up to 200; more than that leaves a gap)
   const loadAround = useCallback(async (id: number) => {
@@ -158,7 +168,17 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // whether a new message would show under the filter, for the "new" count (kept current below)
   const showRef = useRef<(m: Message) => boolean>(() => true);
   useEffect(() => {
-    setMsgs([]); setReactions([]); setOlder(true); stick.current = true;
+    let alive = true;
+    landed.current = false;
+    const opening = !target.current && !jump;
+    const had = opening && keptKey ? (pages.get(keptKey) as { msgs: Message[]; reactions: Reaction[] } | undefined) : undefined;
+    setMsgs(had?.msgs ?? []); setReactions(had?.reactions ?? []); setOlder(true); stick.current = true;
+    if (opening && keptKey && !had) {
+      void keepRead<{ msgs: Message[]; reactions: Reaction[] }>(keptKey).then((k) => {
+        if (!alive || !k || landed.current || target.current) return;
+        setMsgs(k.data.msgs ?? []); setReactions(k.data.reactions ?? []);
+      });
+    }
     if (target.current) loadAround(target.current);
     else if (!jump) load();
     const ch = realtimeChannel(`chat-${channel}`)
@@ -182,7 +202,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         }
       })
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => { alive = false; supabase.removeChannel(ch); };
   }, [channel, load, lid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a jump asked for (a search result, a shared link): load around it, then let the caller clear it
@@ -341,6 +361,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     }
     return best;
   }, [feed, what, gm, msgs, reactions, now]);
+  // the reactions land a moment after the messages, and the chirp of the week with them: both add height above the
+  // newest message, which used to leave it half under the composer (seen in the store screenshots, 20 December 2026)
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current && lit == null) el.scrollTop = el.scrollHeight;
+  }, [reactions.length, chirp?.m.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));

@@ -96,7 +96,8 @@ function framedToken(key: string): Promise<string | undefined> {
   box.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:300px;height:65px;pointer-events:none;opacity:0';
   const frame = document.createElement('iframe');
   frame.title = 'Checking you’re a person';
-  frame.src = `${APP_URL}human.html?k=${encodeURIComponent(key)}`;
+  // no .html: Cloudflare forwards that address to this one, and only this one carries the headers that let it be framed
+  frame.src = `${APP_URL}human?k=${encodeURIComponent(key)}`;
   frame.style.cssText = 'border:0;width:300px;height:65px;background:transparent;color-scheme:dark';
   box.appendChild(frame);
   document.body.appendChild(box);

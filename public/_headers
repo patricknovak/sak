@@ -13,6 +13,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 # the store app frames this one page for its bot check (src/lib/turnstile.ts): it may be framed, and is never kept
+# (Cloudflare serves a page without its .html, so /human is the address the rule has to name; checked on the live
+# site, 20 December 2026: under /human.html alone the page still went out with DENY)
+/human
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  Content-Security-Policy: base-uri 'self'; object-src 'none'
+  Cache-Control: no-cache
 /human.html
   ! X-Frame-Options
   ! Content-Security-Policy

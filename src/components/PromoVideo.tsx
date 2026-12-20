@@ -1,5 +1,6 @@
 // The league's videos, shown on the League and Features pages. The files live in public/ so they ship with the site;
 // the store app leaves them out of its bundle and plays them from app.superpoolsai.com (remoteAsset).
+import { isNativeApp } from '../lib/platform';
 import { remoteAsset } from '../lib/platform';
 const VIDEOS = [
   { src: 'draft-day.mp4', poster: 'draft-day-poster.jpg', title: '🎬 Draft Day 2026-27', blurb: 'The SAK Superleague’s 13th season, in 70 seconds: the new crest, the draft room, cheat sheets, keeper grades, Garry’s Book and everything else that landed this month. Sound on.', file: 'SAK-Superleague-draft-day-2026-27.mp4' },
@@ -15,7 +16,7 @@ export function PromoVideo({ only }: { only?: 'draft' | 'promo' } = {}) {
           <div className="min-w-0 self-center p-3 sm:p-4">
             <div className="h-display text-xl">{v.title}</div>
             <p className="mt-1 text-[13px] text-mute sm:text-sm">{v.blurb}</p>
-            <a className="btn-ghost btn-sm mt-3" href={remoteAsset(v.src)} download={v.file}>⬇️ Download</a>
+            {!isNativeApp() && <a className="btn-ghost btn-sm mt-3" href={remoteAsset(v.src)} download={v.file}>⬇️ Download</a>}
           </div>
         </div>
       ))}

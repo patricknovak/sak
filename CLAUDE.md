@@ -27,7 +27,7 @@ Two things in one repo:
   it loads league, teams, players, rosters, picks, draft, standings, season stats, windows, games,
   notifications and game-day status, subscribes to realtime, and exposes `leagueDay` and `brand` (in a prediction pool
   the hockey tables, `players`, `season`, `windows` and game-day status, load the first time a page reads them,
-  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). One live clock (11
+  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). The store opens on the copy this phone last kept (`src/lib/keep.ts`, §9.87) and the first read lands over it; a new store table that a first page needs joins `KeptLeague`, and a change to its shape bumps `KEEP_V`. A page's own server data that is safe to show a moment old reads through `useKept` (`src/lib/keepState.ts`) the same way. One live clock (11
   October 2026): every page's scores, clocks and tonight's points come from the store and nowhere else. `games` rows are
   applied as realtime sends them (nhl-sync's clock task writes them every 20 seconds while a game is on, the `nhl-clock`
   job, migrations 246 and 247), and `dayPoints` (tonight's points, player by player) is read once each time a box score
@@ -94,7 +94,7 @@ Two things in one repo:
   started from the pool's home and moved by `lockNights` from nhl-sync, soccer-sync and mlb-sync; the card's words are
   set by the app when it starts one. A room on the Worker is joined where `siteHostname()` is the product's, never by `location.hostname`. The same extension has the Home Screen widget (§9.77): the site hands the app a
   member's place and next deadline (`useGlance`, `src/lib/glance.ts`), kept in the app group for `GlanceWidget.swift`; and
-  `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76). What goes into App Store Connect and Google Play (the listing, the age-rating and privacy answers, the reviewer's notes) is `docs/APP-STORE.md`; a change to what the app collects or shows changes it in the same pull request (§9.82).
+  `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76). A member can have the app ask for Face ID before it opens (`AppLockPlugin.swift`, `src/lib/appLock.ts`, `AppLockGate` at the root, §9.88). What goes into App Store Connect and Google Play (the listing, the age-rating and privacy answers, the reviewer's notes) is `docs/APP-STORE.md`; a change to what the app collects or shows changes it in the same pull request (§9.82).
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone

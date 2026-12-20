@@ -2982,7 +2982,63 @@ app at all.
   messages from `https://app.superpoolsai.com`, and giving up after 60 seconds. On the web nothing changed.
 - **Headers.** `public/_headers` lets `/human.html` alone be framed (the site-wide `X-Frame-Options: DENY` and
   `frame-ancestors 'none'` are detached for it) and keeps it out of caches. The page holds no data and no sign-in.
+- **Found on the live site the hour it merged:** Cloudflare serves the page at `/human` (it forwards `/human.html`
+  there), and a `_headers` rule is matched against the address served, so the rule written for `/human.html` did
+  nothing and the page went out with `X-Frame-Options: DENY`. The rule now names `/human` as well and the app
+  frames `/human`. A `_headers` rule for a page names it without `.html`.
 - The server check is unchanged: the join function verifies the token with the secret as before.
 - Not checked: on a phone. It needs this pull request merged (the page has to be live on `app.superpoolsai.com`) and
   a TestFlight build made from it. If Turnstile refuses to run in a frame under the app's address, the fallback is
   App Attest on the iPhone and Play Integrity on Android, verified by the join function, which is its own piece.
+
+
+### 9.87 Instant open: the league as this phone last saw it, 20 December 2026
+
+The ranked list's "native feel" item, and the half of it that is the website's too. Every visit began on the crest
+until the whole first read came back: a second or two on a good line for a fantasy league (the players, the season
+and the windows are thousands of rows), longer on a bad one, and nothing at all with no connection.
+
+- **Kept on the phone.** `src/lib/keep.ts` keeps one copy per account and league in the browser's own database
+  (IndexedDB, which holds the store's maps as they are): the league row, brand, sport, teams, players, rosters, picks,
+  draft, the three tables, season, windows, games, notifications and tonight's points (opened on only while it is
+  still the same league day). Not the game-day statuses, which are only ever right now.
+- **Written** once a first read has come back whole, and again each time the app is put away (`visibilitychange`,
+  `pagehide`). **Read** before the first load starts, waited for at most 400 ms; a copy older than seven days, of
+  another shape (`KEEP_V`) or of another league is passed over and the visit begins as it always did.
+- **The fresh read still runs**, every table of it, and lands over the copy; realtime joins as before. The top bar's
+  chip tells the truth meanwhile: its age is the copy's until a clean read lands (`sync.at`).
+- **No connection:** a member with a copy opens on it with the chip saying Offline, instead of the door from §9.84;
+  the door is now only for a phone that has nothing kept. The store still reads again the moment the phone is back.
+- **A page's own data too** (`useKept`, `src/lib/keepState.ts`): a pool's questions, positions, calls and drops
+  (`usePool`), its table (`usePoolScoreboard`) and what's ahead (`usePoolAhead`) open on what the visit last had (held
+  in memory, so going back to a page draws at once with no grey boxes) or on the phone's copy, and each fresh read
+  replaces and keeps it. A read that fails leaves the copy on screen. Coins are not kept: a balance is only shown
+  once it is read. New page data that is safe to show a moment old reads through `useKept`.
+- **The chat** opens on its newest page as the phone last read it (`ChatPanel`, the same keys; a game's thread is
+  not kept), and a read that fails no longer empties it.
+- **Whose it is.** The copy is keyed by account; signing out, or deleting the account, clears every copy on the phone
+  (`SIGNED_OUT` in the store). `#/privacy` says so. Nothing is sent anywhere.
+- A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.
+- Checked: `e2e/app-instant-open.spec.ts` (a second visit with the connection cut opens on the copy; signing out
+  empties it). Not checked: on a phone, and with SaK's full tables, where the copy is a few megabytes.
+
+
+### 9.88 Face ID to open the app, 20 December 2026
+
+From the ranked list's "native feel" item: a member's own choice, for a phone that gets passed around.
+
+- **The switch** is on Profile under the password (`AppLockRow`, `src/components/AppLock.tsx`), only on an iPhone or
+  iPad that can ask: "Ask for Face ID to open the app" (or Touch ID, or the passcode, as the phone has). Switching it
+  on or off asks the phone first, so nobody else flips it. The choice is kept on that phone only (`sp-app-lock`).
+- **The cover** (`AppLockGate`, at the app's root over everything): up when the app opens and when it comes back
+  after more than a minute away, down when the phone recognises its owner. Unlock asks again; Sign out instead is
+  the way out for someone who can't. Signed out there is no cover. A phone with no passcode left takes the lock off
+  rather than shutting its owner out.
+- **The phone does the asking**: `ios/App/App/AppLockPlugin.swift` (LocalAuthentication, the owner's face or finger
+  with the passcode behind it), `NSFaceIDUsageDescription` in `Info.plist`. Nothing is kept or sent; the site hears
+  yes or no.
+- It is a cover over the page, not encryption: it keeps a borrowed phone out of the pool, nothing more, and the
+  listing must not claim more.
+- Checked: `e2e/app-lock.spec.ts` with the phone stood in for (no switch on the web; refused, nothing changes; the
+  cover stays for the wrong face and lifts for the right one), both screens at 360 and 390. Not checked: on a phone.
+  Android has no switch yet.
