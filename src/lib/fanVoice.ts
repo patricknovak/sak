@@ -5,6 +5,7 @@
 // Since migration 338 every league with a fan zone has its own (the NHL, the NFL, the NBA, the Premier League; fan_leagues
 // in the database): each function takes the league's key, the NHL's when none is given, and a league's own board is its
 // key in capitals (NHL, NFL, NBA, EPL).
+import { isNativeApp } from './platform';
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { setRemember, supabase } from './supabase';
@@ -221,6 +222,8 @@ export function pulseCsv(p: FanPulse, label: (topic: string, choice: string) => 
 }
 
 export function download(name: string, body: string, type: string) {
+  // a web view saves nothing from a download link: inside the store app the file goes to the phone's share sheet
+  if (isNativeApp()) { void import('./native').then((n) => n.shareInApp({ title: name, text: '', blob: new Blob([body], { type }), file: name })); return; }
   const url = URL.createObjectURL(new Blob([body], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
