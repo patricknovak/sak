@@ -45,4 +45,13 @@ assert.equal(lastName('Cher'), 'Cher');
 const quiet = nightState({ ...night, pgs: [], snaps: night.snaps.filter((x) => x.game_id === 2) }, 1, [1, 2], names, states);
 assert.equal(quiet.line, '', 'before anything has happened the counts say it all');
 assert.equal(quiet.left, 1);
+// what the server sends: nothing when the card is the same, whatever order the database hands the keys back in
+const { sameNight, loudChange } = await import('../functions/_shared/liveActivityRules.ts');
+const shuffled = Object.fromEntries(Object.entries(s).reverse());
+assert.equal(sameNight(shuffled, s), true);
+assert.equal(sameNight(null, s), false);
+assert.equal(sameNight({ ...s, live: 2 }, s), false);
+assert.equal(loudChange({ ...s, live: 2 }, s), false, 'a count that changed can wait its turn');
+assert.equal(loudChange({ ...s, points: 1 }, s), true);
+assert.equal(loudChange(null, s), true);
 console.log('lock night: ok');

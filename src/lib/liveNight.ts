@@ -40,6 +40,9 @@ export function plugin(): Promise<Plugin | null> {
   return loading;
 }
 
+// one listener for the life of the app, registering each new card's token for the night it was started for
+let listening = false, tokenDay = '';
+
 export type LockNight = { league: number; day: string; name: string; team: string; color: string; route: string };
 
 // Mounted once by the live room. `state` is null while there is nothing to show (no room, no starters); the card
@@ -66,11 +69,14 @@ export function useLockNight(about: LockNight | null, state: NightState | null) 
         if (state.final || !(state.live + state.left)) return;
         if (!(await p.available()).ok) return;
         run.current = { key, sent: json, ended: false };
-        // the token lets the server keep the card moving while the app is closed; it is kept only once the
-        // database has somewhere for it (the call answers an error until then, and the card still works in the app)
-        await p.addListener('token', (e) => {
-          void supabase.rpc('live_activity_register', { p_token: e.token, p_day: about.day }).then(() => {}, () => {});
-        });
+        // the token lets the server keep the card moving while the app is closed
+        tokenDay = about.day;
+        if (!listening) {
+          listening = true;
+          await p.addListener('token', (e) => {
+            void supabase.rpc('live_activity_register', { p_token: e.token, p_day: tokenDay }).then(() => {}, () => {});
+          });
+        }
         const r = await p.start({ league: about.name, team: about.team, color: about.color, route: about.route, state });
         if (!r.ok) run.current = null;
       } catch { /* the Lock Screen is a nicety: the app carries on without it */ }

@@ -6,16 +6,13 @@
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 import { apnsReady, sendApnsActivity } from './nativePush.ts';
 import { nightState, type NightState } from './nightState.ts';
+import { loudChange, sameNight } from './liveActivityRules.ts';
 
 const LIVE = new Set(['LIVE', 'CRIT']);
 const FINAL = new Set(['OFF', 'FINAL']);
 const states = { live: (s: string) => LIVE.has(s), final: (s: string) => FINAL.has(s) };
 
 interface Card { team_id: number; league_id: number; token: string; day: string; last: NightState | null }
-
-// what makes an update worth waking the phone for at once: the number, the place, or the night ending
-export const loudChange = (was: NightState | null, now: NightState) =>
-  !was || was.points !== now.points || was.rank !== now.rank || was.final !== now.final;
 
 export async function lockNights(db: SupabaseClient, dbFor: (league: number) => SupabaseClient, days: string[]) {
   if (!apnsReady()) return { cards: 0, sent: 0 };
@@ -49,7 +46,7 @@ export async function lockNights(db: SupabaseClient, dbFor: (league: number) => 
       const names = { team: (id: number) => tname.get(id) ?? '', player: (id: number) => pname.get(id) ?? 'Your player', did: () => '' };
       for (const c of list) {
         const now = nightState(night, c.team_id, teams.map((x) => x.id), names, states);
-        if (!now || JSON.stringify(now) === JSON.stringify(c.last)) continue;
+        if (!now || sameNight(c.last, now)) continue;
         const r = await sendApnsActivity(c.token, now, { end: now.final, loud: loudChange(c.last, now), staleIn: now.final ? 3600 : 15 * 60 });
         if (r === 'failed' || r === 'off') continue;
         if (r === 'sent') sent++;
