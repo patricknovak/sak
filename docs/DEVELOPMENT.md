@@ -3090,3 +3090,14 @@ Two things the iPhone app had and Android didn't, both on code the site already 
 - Checked: CI compiles the Android app with both. Not checked: on a phone; nothing Android has been, and there is no
   Google Play account yet. No Lock Screen card on Android (its "Live Updates" are a different thing, not built).
 
+### 9.91 Swipe back in the iPhone app, 20 December 2026
+
+A swipe in from the left edge goes back a page (`allowsBackForwardNavigationGestures` on the app's web view, one line
+in `CapacitorView.swift`). The site added to the Home Screen from Safari has always had it, so the store app without
+it felt less like an app than the thing it replaces. Every page is a hash route, so back is the router's own back.
+
+- Known and accepted, the same as the Home Screen site today: the gesture is the phone's, so a thumb dragged in from
+  the very edge during Rink Duel or Rod Hockey goes back a page. If a phone shows that happening in play, the fix is
+  to switch the gesture off on those two routes from the site (a small plugin call), not to drop it everywhere.
+- Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
+
