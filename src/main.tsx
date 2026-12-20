@@ -18,6 +18,7 @@ import { PRODUCT } from './lib/brand';
 import { isProductHost } from './lib/host';
 import { ProductMark } from './components/Brand';
 import { signOut } from './lib/guest';
+import { startNative } from './lib/native';
 
 initAnalytics();
 initErrorReports();
@@ -235,6 +236,9 @@ function App() {
     </Layout>
   );
 }
+
+// inside the store app: links that open it, Android's back, the status bar (src/lib/native.ts); nothing on the web
+void startNative();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

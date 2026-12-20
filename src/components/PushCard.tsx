@@ -4,13 +4,14 @@ import { useLeague } from '../lib/store';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
 import { currentSubscription, disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush } from '../lib/push';
 import { useAction } from './ui';
+import { isNativeApp } from '../lib/platform';
 
 // "Not now" on the offer: kept on this phone, with the day it was said
 const SNOOZE = 'sak-push-later', SNOOZE_DAYS = 30;
 const snoozed = () => { try { return Date.now() - Number(localStorage.getItem(SNOOZE) ?? 0) < SNOOZE_DAYS * 86400000; } catch { return false; } };
 
 // "Turn on alerts" card: on-the-clock, trade offers, bets and @mentions straight to your phone
-export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: boolean }) {
+function WebPushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenOn?: boolean }) {
   const brand = useBrand();
   const { league, draft, kind } = useLeague();
   const pool = kind === 'predict';
@@ -64,4 +65,11 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
       </div>
     </div>
   );
+}
+
+// inside the store app web push can't run (no service worker in a web view); its own alerts come through Apple and
+// Google (the native push pull request), so the web card stays out of the app until then
+export function PushCard(p: { compact?: boolean; hideWhenOn?: boolean }) {
+  if (isNativeApp()) return null;
+  return <WebPushCard {...p} />;
 }

@@ -16,6 +16,7 @@ import { Video } from './LiveWatch';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { PRODUCT_SHARE_URL } from '../lib/brand';
+import { haptic } from '../lib/native';
 
 export type NightLine = { player_id: number; slot: string; pts: number; pg?: { fpts: number; stats: Record<string, number> } };
 export type NightRow = { t: Team; lines: NightLine[]; pts: number; done: number; playing: number; left: number; doneIds: Set<number>; playingIds: Set<number> };
@@ -82,6 +83,7 @@ const audio = () => {
 };
 // a goal horn, made on the spot (no sound file to load): a low, wide chord that swells and fades
 export function goalHorn() {
+  haptic('heavy'); // in the store app the phone thumps with the horn
   try {
     const ctx = audio();
     if (!ctx) return;

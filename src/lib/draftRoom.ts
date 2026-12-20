@@ -5,6 +5,7 @@
 // made from this phone is told to the room straight away, so everyone else sees it in a blink.
 //
 // Only on the product's own addresses, where the Worker runs; anywhere else the store keeps its realtime and its poll.
+import { liveOrigin } from './platform';
 import { useEffect, useRef, useState } from 'react';
 import { onRpc, supabase } from './supabase';
 import type { DraftPick, DraftState } from './types';
@@ -42,7 +43,7 @@ export function useDraftRoom(on: boolean, league: number | null, onDraft: (state
     };
     const connect = () => {
       if (!alive) return;
-      const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/${league}/draft`);
+      const s = new WebSocket(`${liveOrigin()}/api/live/${league}/draft`);
       ws = s;
       s.onopen = () => say(s, 'hello');
       s.onmessage = (ev) => {

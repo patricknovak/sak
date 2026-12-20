@@ -7,16 +7,27 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "app:web": "node scripts/app-web.mjs",
+    "app:sync": "npm run build && node scripts/app-web.mjs && cap sync",
     "preview": "vite preview",
     "typecheck": "tsc -b && tsc -p worker/tsconfig.json",
     "players": "node scripts/build-players.mjs && node scripts/gen-seed-sql.mjs --rosters",
     "test:db": "bash supabase/tests/run.sh",
-    "test:nhl": "node --experimental-strip-types --no-warnings supabase/tests/nhl-stats.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nhl-stats.test.mjs 2024030157 && node --experimental-strip-types --no-warnings supabase/tests/history-paste.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/cat-pickup.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/sport.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/soccer.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/march-madness.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/forecast.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/injury.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nhl-playoffs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nba-playoffs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lineup.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/packs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/roster-match.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/analytics.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-review.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/range.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nfl-picture.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lib-landing-copy.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-copy-safe.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/invite-share.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/chat-filter.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/trade-count.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-salvage.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-beats.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-talk.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/projections.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-zone.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-voice.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-sport.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rink.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rod.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lifecycle-copy.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-guides.test.mjs",
+    "test:nhl": "node --experimental-strip-types --no-warnings supabase/tests/nhl-stats.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nhl-stats.test.mjs 2024030157 && node --experimental-strip-types --no-warnings supabase/tests/history-paste.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/cat-pickup.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/sport.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/soccer.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/march-madness.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/forecast.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/injury.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nhl-playoffs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nba-playoffs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lineup.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/packs.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/roster-match.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/analytics.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-review.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/range.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/nfl-picture.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lib-landing-copy.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-copy-safe.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/invite-share.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/chat-filter.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/trade-count.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-salvage.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-beats.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/garry-talk.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/projections.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-zone.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-voice.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/fan-sport.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rink.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/rod.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/lifecycle-copy.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/landing-guides.test.mjs && node --experimental-strip-types --no-warnings supabase/tests/platform.test.mjs",
     "test:live": "bash worker/test/run.sh",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@sentry/browser": "11.28.0",
     "@supabase/supabase-js": "2.118.0",
     "canvas-confetti": "^1.9.4",
@@ -28,6 +39,7 @@
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@cloudflare/workers-types": "5.20261016.1",
     "@playwright/test": "^1.56.0",
     "@resvg/resvg-wasm": "^2.6.2",

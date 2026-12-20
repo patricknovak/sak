@@ -2,6 +2,7 @@
 // Measurement ID from VITE_GA4_ID (.env.production); empty means nothing loads and no network calls.
 // Funnel events carry no PII (no email, name, or user id). Enhanced conversions send only a SHA-256 of the email.
 // Remote gtag.js / Ads hits only leave production hostnames (never localhost, CI, or webdriver).
+import { isNativeApp } from './platform.ts';
 
 const CONSENT_KEY = 'sp_analytics_consent';
 const ADS_CONSENT_KEY = 'sp_ads_consent';
@@ -40,6 +41,8 @@ export function __testSetGaId(id: string | undefined) {
 
 function measurementId(): string {
   if (testGaId !== undefined) return testGaId;
+  // the store app sends nothing to Google Analytics (no tracking to declare, no consent question in the app)
+  if (isNativeApp()) return '';
   return (import.meta.env.VITE_GA4_ID as string | undefined)?.trim() ?? '';
 }
 

@@ -6,11 +6,12 @@
 // The key comes from VITE_SENTRY_DSN (.env.production); empty means nothing loads and nothing is sent. Reports only
 // leave the product's own addresses, never localhost, a preview, CI or a browser driven by a test.
 import { isChunkError } from '../components/ErrorBoundary';
+import { siteHostname } from './platform';
 
 const DSN = (import.meta.env.VITE_SENTRY_DSN as string | undefined) ?? '';
 const PRODUCT_HOST = /(^|\.)superpoolsai\.com$/i;
 
-export function errorReportsOn(host = typeof location !== 'undefined' ? location.hostname : '', dsn = DSN) {
+export function errorReportsOn(host = siteHostname(), dsn = DSN) {
   if (!dsn) return false;
   if (typeof navigator !== 'undefined' && navigator.webdriver) return false;
   return PRODUCT_HOST.test(host);

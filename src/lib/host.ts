@@ -12,6 +12,7 @@
 import { rpc, setLeagueHeader } from './supabase';
 import type { Brand } from './brand';
 import { inviteLinkWithSrc } from './inviteShare';
+import { siteHostname } from './platform';
 export { markShareAfterCreate, consumeShareAfterCreate, markFreshArrival, freshArrival } from './inviteShare';
 
 export interface HostLeague { id: number; slug: string; name: string; short_name: string; brand: Partial<Brand> | null; status: string; kind?: 'fantasy' | 'predict' }
@@ -27,10 +28,10 @@ const appHost = (h: string) => !h || h === 'localhost' || /^[\d.]+$/.test(h) || 
 // the product's one app (app.superpoolsai.com, localhost, Pages): no league owns the address, so the chrome is Super Pools
 export const isProductHost = (h = typeof location !== 'undefined' ? location.hostname : '') => appHost(h.toLowerCase());
 
-// the one app's address: app.superpoolsai.com on the product's domain, this page's own address anywhere else (a dev
+// the one app's address: app.superpoolsai.com on the product's domain and inside the store app, this page's own address anywhere else (a dev
 // server, the GitHub Pages copy), so a link made there still works there
 const APP = 'https://app.superpoolsai.com/';
-export const appBase = () => (PRODUCT_DOMAIN.test(location.hostname) ? APP : `${location.origin}${location.pathname}`);
+export const appBase = () => (PRODUCT_DOMAIN.test(siteHostname()) ? APP : `${location.origin}${location.pathname}`);
 export const appLink = (path: string) => `${appBase()}#${path.startsWith('/') ? path : `/${path}`}`;
 // an invite to share: on the product's addresses the short link the app's Worker answers (app.superpoolsai.com/j/<code>),
 // which unfurls in a group chat with the pool's own name, host and picture (worker/preview.ts); elsewhere the app's own.

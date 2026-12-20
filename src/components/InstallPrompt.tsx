@@ -8,6 +8,7 @@ import { useLeague } from '../lib/store';
 import { getAnalyticsConsent, hasGaId } from '../lib/analytics';
 import { hideInstall, installHidden, useInstall } from '../lib/install';
 import { freshArrival } from '../lib/inviteShare';
+import { isNativeApp } from '../lib/platform';
 
 function Steps({ platform }: { platform: 'ios' | 'android' | 'other' }) {
   const steps = platform === 'ios'
@@ -29,7 +30,7 @@ function Steps({ platform }: { platform: 'ios' | 'android' | 'other' }) {
   );
 }
 
-export function InstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' }) {
+function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' }) {
   const { league } = useLeague();
   const { platform, standalone, canPrompt, prompt } = useInstall();
   const [show, setShow] = useState(variant === 'card');
@@ -64,4 +65,10 @@ export function InstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card
       <div className="animate-pop pointer-events-auto w-full max-w-md rounded-3xl border border-gold/30 bg-[#0e1527] p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,.9)]">{body}</div>
     </div>
   );
+}
+
+// the store app is already installed: no Home Screen steps there
+export function InstallPrompt(p: { variant?: 'sheet' | 'card' }) {
+  if (isNativeApp()) return null;
+  return <WebInstallPrompt {...p} />;
 }

@@ -1,5 +1,6 @@
 // Share-after-create and invite URLs with ?src= for growth attribution (join_group / invite_share).
 // Kept free of supabase so unit tests can load it under node.
+import { siteHostname } from './platform.ts';
 
 const SHARE_AFTER_CREATE = 'sp-share-after-create';
 const APP = 'https://app.superpoolsai.com/';
@@ -30,7 +31,7 @@ export function consumeShareAfterCreate(): boolean {
 // Short /j/<code> on product hosts (unfurls in chat); elsewhere the app's #/join/<code>.
 // Optional src (e.g. share) rides on the query for join_group attribution.
 export function inviteLinkWithSrc(code: string, opts?: { src?: string; hostname?: string; origin?: string; pathname?: string }) {
-  const host = (opts?.hostname ?? (typeof location !== 'undefined' ? location.hostname : '')).toLowerCase();
+  const host = (opts?.hostname ?? siteHostname()).toLowerCase();
   const src = (opts?.src || '').trim().slice(0, 40);
   const q = src ? `?src=${encodeURIComponent(src)}` : '';
   if (PRODUCT_DOMAIN.test(host) || host === 'app.superpoolsai.com') return `${APP}j/${code}${q}`;
