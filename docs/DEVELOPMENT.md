@@ -3099,5 +3099,7 @@ it felt less like an app than the thing it replaces. Every page is a hash route,
 - Known and accepted, the same as the Home Screen site today: the gesture is the phone's, so a thumb dragged in from
   the very edge during Rink Duel or Rod Hockey goes back a page. If a phone shows that happening in play, the fix is
   to switch the gesture off on those two routes from the site (a small plugin call), not to drop it everywhere.
+- With it, no link previews (`ios.allowsLinkPreview: false` in `capacitor.config.ts`): a long press on a link inside
+  the app floated a small copy of the page, which no app does.
 - Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
 

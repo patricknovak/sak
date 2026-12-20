@@ -9,7 +9,8 @@ const config: CapacitorConfig = {
   webDir: 'dist-app',
   // the app's own address stays capacitor://localhost on iPhone and https://localhost on Android; the site acts as
   // app.superpoolsai.com wherever it builds a link or opens a live room (siteHostname, liveOrigin)
-  ios: { contentInset: 'never', backgroundColor: '#05080f', limitsNavigationsToAppBoundDomains: false },
+  // no link previews: a long press on a link inside the app would float a small copy of the page, which no app does
+  ios: { contentInset: 'never', backgroundColor: '#05080f', limitsNavigationsToAppBoundDomains: false, allowsLinkPreview: false },
   android: { backgroundColor: '#05080f' },
   plugins: {
     SplashScreen: { launchShowDuration: 600, backgroundColor: '#05080f', showSpinner: false },
