@@ -3041,7 +3041,10 @@ From the ranked list's "native feel" item: a member's own choice, for a phone th
   listing must not claim more.
 - Checked: `e2e/app-lock.spec.ts` with the phone stood in for (no switch on the web; refused, nothing changes; the
   cover stays for the wrong face and lifts for the right one), both screens at 360 and 390. Not checked: on a phone.
-  Android has no switch yet.
+- **Android too** (later the same day): `AppLockPlugin.java` asks through the phone's own sheet (`androidx.biometric`,
+  a fingerprint or face with the screen lock behind it) and answers the same two calls, so the switch and the cover
+  are the same code. Android doesn't say which it has enrolled, so the words are "your fingerprint or face". Compiled
+  by CI; not seen on a phone.
 
 ### 9.89 A calendar that keeps itself up to date, 20 December 2026
 
