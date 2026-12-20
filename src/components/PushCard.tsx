@@ -21,6 +21,8 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
   const { busy, run } = useAction();
   const supported = pushSupported();
   const iosNeedsInstall = isIOS() && !isStandalone();
+  // inside the store app there is no site to close
+  const closed = isNativeApp() ? 'app' : 'site';
   const [later, setLater] = useState(snoozed);
 
   const notNow = () => { try { localStorage.setItem(SNOOZE, String(Date.now())); } catch { /* private window: gone until the page is opened again */ } setLater(true); };
@@ -48,9 +50,9 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
             {on ? (pool ? 'You’ll get a buzz when your calls are about to close, a question settles or someone @mentions you.' : drafting ? 'You’ll get a buzz when you’re on the clock, get a trade offer, a bet challenge or an @mention.' : 'You’ll get a buzz for a trade offer, a bet challenge, an injury on your roster or an @mention.')
               : iosNeedsInstall ? `On iPhone: tap Share → “Add to Home Screen”, open ${brand.short} from your Home Screen, then turn alerts on here.`
               : !supported ? (isNativeApp() ? 'Alerts on this phone come with the next app update.' : 'This browser can’t do push notifications. Try Chrome, Edge or Safari on your phone.')
-              : pool ? 'A buzz on your phone when your calls are about to close, a question settles or someone @mentions you, even with the site closed.'
-              : drafting ? 'Never miss your pick: a buzz on your phone when you’re on the clock, even with the site closed.'
-              : 'A buzz on your phone for a trade offer, a bet challenge, an injury on your roster or an @mention, even with the site closed.'}
+              : pool ? 'A buzz on your phone when your calls are about to close, a question settles or someone @mentions you, even with the ' + closed + ' closed.'
+              : drafting ? 'Never miss your pick: a buzz on your phone when you’re on the clock, even with the ' + closed + ' closed.'
+              : 'A buzz on your phone for a trade offer, a bet challenge, an injury on your roster or an @mention, even with the ' + closed + ' closed.'}
           </p>
           {!supported && hideWhenOn && <div className="mt-2.5"><button className="btn-ghost btn-sm" onClick={notNow}>Got it</button></div>}
           {supported && (
