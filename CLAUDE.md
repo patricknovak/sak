@@ -92,7 +92,7 @@ Two things in one repo:
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose
   field names are the Swift ContentState's. The same extension has the Home Screen widget (§9.77): the site hands the app a
   member's place and next deadline (`useGlance`, `src/lib/glance.ts`), kept in the app group for `GlanceWidget.swift`; and
-  `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76).
+  `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76). What goes into App Store Connect and Google Play (the listing, the age-rating and privacy answers, the reviewer's notes) is `docs/APP-STORE.md`; a change to what the app collects or shows changes it in the same pull request (§9.82).
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default
   (`league_rules.info.fan_club`, SaK's EDM, migration 336): nhl-hub's `fan` task brings the club's and every club's numbers,
   roster, prospects, schedule, playoff runs and news, plus the full table, the NHL's tracking (speed, shot locations, zone

@@ -2876,3 +2876,20 @@ Found reading the project against Apple's submission checks, neither seen on a p
   `NSCameraUsageDescription` the phone closes the app the moment it is chosen. Saving a share card from the share
   sheet needs `NSPhotoLibraryAddUsageDescription` the same way.
 
+
+### 9.82 The store listing written down, and Android's icon shortcuts, 20 December 2026
+
+- **`docs/APP-STORE.md`**: what goes into App Store Connect for the first submission, each answer drawn from the
+  code: the listing's copy inside Apple's limits, the age-rating questionnaire, the App Privacy table (email, name,
+  posted photos and content, the account id, the alert token, a nameless count of pages opened, crash data; no
+  tracking), the notes for the reviewer, the screenshots to make and what is most likely to get the app turned down.
+  The open decision in it is Patrick's: the app says "Side Bets", "Lines & bets" and "Bets" in three places, which
+  makes the honest answer to Apple's simulated-gambling question "yes" unless the store apps reword them. Still
+  needed from him before a submission: a demo account in a seeded pool and league, and a recording of the Lock Screen
+  card. The doc changes with the code, as `#/privacy` does.
+- **Android: press and hold the icon** (`android/app/src/main/res/xml/shortcuts.xml`): the same four places as the
+  iPhone's quick actions (My lineup, Live scores, Chat, My pools), each a link the app already opens through
+  `linkToRoute`. Built in CI; not seen on a phone.
+- **End-to-end** (`e2e/app-alerts-calendar.spec.ts`): the alert switches on Profile (a pool's own groups, a flip
+  saves the list, no card on a database without the table) and the pool's calendar file (one event per lock and per
+  closing question, each with its reminder).
