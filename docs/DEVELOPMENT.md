@@ -3010,6 +3010,8 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
   in memory, so going back to a page draws at once with no grey boxes) or on the phone's copy, and each fresh read
   replaces and keeps it. A read that fails leaves the copy on screen. Coins are not kept: a balance is only shown
   once it is read. New page data that is safe to show a moment old reads through `useKept`.
+- **The chat** opens on its newest page as the phone last read it (`ChatPanel`, the same keys; a game's thread is
+  not kept), and a read that fails no longer empties it.
 - **Whose it is.** The copy is keyed by account; signing out, or deleting the account, clears every copy on the phone
   (`SIGNED_OUT` in the store). `#/privacy` says so. Nothing is sent anywhere.
 - A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.
