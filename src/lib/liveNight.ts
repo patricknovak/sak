@@ -6,11 +6,14 @@
 import { useEffect, useRef } from 'react';
 import { isNativeApp, nativePlatform } from './platform';
 import { supabase } from './supabase';
+import type { GlanceIn } from './glanceCalc';
 
 import { nightState, type NightState } from './nightState';
 export { nightState, type NightState };
 
+
 type Plugin = {
+  glance: (g: GlanceIn | Record<string, never>) => Promise<{ ok: boolean }>;
   available: () => Promise<{ ok: boolean }>;
   start: (o: { league: string; team: string; color: string; route: string; state: NightState }) => Promise<{ ok: boolean; id?: string }>;
   update: (o: { state: NightState }) => Promise<{ ok: boolean }>;
@@ -31,7 +34,7 @@ export function setLockNight(on: boolean) {
 }
 
 let loading: Promise<Plugin | null> | null = null;
-function plugin(): Promise<Plugin | null> {
+export function plugin(): Promise<Plugin | null> {
   if (!lockNightHere()) return Promise.resolve(null);
   loading ??= import('@capacitor/core').then(({ registerPlugin }) => registerPlugin<Plugin>('LiveNight'), () => null);
   return loading;

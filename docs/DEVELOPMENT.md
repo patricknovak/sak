@@ -2751,8 +2751,8 @@ the scoreboard.
   scores run ends with `lockNights` (`_shared/liveActivity.ts`): for every open card it reads the night, runs the same
   rule, and sends only what changed through `sendApnsActivity` (`_shared/nativePush.ts`, topic
   `<app id>.push-type.liveactivity`, the same Apple key as alerts): urgent when the points, the place or the final
-  moved, quiet otherwise; a final ends the card. Before 399 is applied the table isn't there, the run finds nothing and
-  the app's register call is ignored, so the card still works whenever the app is open.
+  moved, quiet otherwise; a final ends the card. 399 was applied to live on 20 December 2026 (verified: fingerprints,
+  the ledger row, logs clean), as was 398 (§9.71) earlier the same day.
 - **The JSON keys are the Swift fields.** `NightState`'s names are `NightAttributes.ContentState`'s; change one and
   change the other, or Apple drops the update without a word.
 - **Not checked on a phone yet.** CI builds the app with the extension; the card itself, and a push to it, need the
@@ -2777,4 +2777,36 @@ under the next lock (`AddToCalendar`, members with a seat, shown when something 
   iPhone gets a `data:` link, which opens its add-to-calendar sheet; everything else downloads the `.ics`.
 - **Not built:** a calendar that keeps itself up to date (a subscribed `webcal` address needs a secret link per
   member, a migration), and a fantasy league's dates (the draft, the trade deadline).
+
+### 9.76 Siri, Spotlight and Shortcuts, 20 December 2026
+
+The ranked list's item 7, its first step. Five places in the app have a name the phone knows
+(`ios/App/App/AppShortcuts.swift`, App Intents): My lineup, Live scores, My picks, Chat, My pools. With nothing to set
+up they answer to Siri ("My lineup in Super Pools"), show in Spotlight under the app, and can be put in a shortcut or
+on the Action button. Each opens the app at its page the way a Home Screen quick action does (an address on the app's
+own host, read by `linkToRoute`). None reads or says anything by itself yet: an intent that answers "how is my team
+doing" in Siri's own voice needs the member's sign-in outside the web view, which is the same piece the widget needs
+for live numbers (§9.77). Not checked on a phone; a cold start through an intent is the case to try first.
+
+### 9.77 Home Screen and Lock Screen widgets, 20 December 2026
+
+The ranked list's item 5. One widget, "My pool", in four sizes (small and medium on the Home Screen, a rectangle and
+a line on the Lock Screen): the member's place in the league or pool they last had open, and a countdown to the next
+thing with a time on it (a pick that locks, a question that closes, tonight's first puck drop). A tap opens the page
+the deadline belongs to.
+
+- **What it can know.** The widget has no sign-in of its own. The site hands the app the numbers each time they are
+  on screen (`useGlance` in `src/lib/glance.ts`: a fantasy league's from the live room's provider, a pool's from its
+  home; `fantasyGlance` and `poolGlance` in `glanceCalc.ts`, tested by `supabase/tests/glance.test.mjs`), the plugin's
+  `glance` writes them into the group the app and the extension share (`Glance` in `ios/App/Shared/`,
+  `group.com.superpoolsai.app`), and the widget is drawn again only when something it shows changed. So the place is
+  as fresh as the last time the app was open (the medium size says "As of"), while the countdown is always right
+  because the phone counts it; when the deadline passes the widget drops it. Signing out clears it.
+- **A league with no one table** (head to head, categories) shows no place, only the countdown.
+- **The App Group is new signing.** Both targets now carry `com.apple.security.application-groups`. Xcode's automatic
+  signing registers the group and adds it to both App IDs on the first archive (`-allowProvisioningUpdates` from the
+  command line); if an archive fails on provisioning, that is where to look. The extension must carry the app's build
+  number: pass `CURRENT_PROJECT_VERSION` on the `xcodebuild` line so both get it.
+- **Next:** the member's sign-in kept where the extension can use it (the Keychain, shared), so the widget and Siri can
+  read tonight's numbers themselves; a widget per league (a configurable intent); Android's.
 

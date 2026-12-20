@@ -11,5 +11,10 @@
 		<string>applinks:app.superpoolsai.com</string>
 		<string>webcredentials:app.superpoolsai.com</string>
 	</array>
+	<!-- the group the widget extension reads its numbers from (Shared/Glance.swift) -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.superpoolsai.app</string>
+	</array>
 </dict>
 </plist>

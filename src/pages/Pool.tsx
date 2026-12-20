@@ -31,6 +31,7 @@ import type { ShareJob } from '../lib/share';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
 import { AddToCalendar } from '../components/AddToCalendar';
+import { poolGlance, useGlance } from '../lib/glance';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
 import { PushCard } from '../components/PushCard';
@@ -139,6 +140,13 @@ export function PoolHome() {
   const { ahead } = usePoolAhead();
   const lock = (ahead?.locks ?? []).filter((l) => new Date(l.at).getTime() > now).sort((a, b) => a.at.localeCompare(b.at))[0];
   const lockMissing = !!lock && !!me && lock.still_to_pick.includes(me.gm_name);
+  // the Home Screen widget in the store app: this pool's place and its soonest deadline (src/lib/glance.ts)
+  const soonest = open.slice().sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
+  useGlance(!league || !me || board === undefined || ahead === undefined || markets === null ? undefined : poolGlance({
+    league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score,
+    unit: main?.kind === 'questions' ? brand.coin.name.toLowerCase() : 'pts',
+    lock: lock ? { round: lock.round, at: lock.at, route: lockLink(lock) } : null,
+    closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null }));
   const gamesOnly = !!games?.length && markets !== null && !markets.length;
   // the host's questions pool with nothing asked yet and no games to pick: the first question comes first
   const blank = !!me?.is_commish && markets !== null && !markets.length && games !== null && !games.length;

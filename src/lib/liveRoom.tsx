@@ -16,6 +16,7 @@ import { TeamBadge } from '../components/ui';
 import type { Game, Team } from './types';
 import { isFinal, isLive } from './sport';
 import { lockNightHere, nightState, useLockNight } from './liveNight';
+import { fantasyGlance, useGlance } from './glance';
 
 export type RoomSnap = { team_id: number; player_id: number; slot: string; game_id: number };
 export type RoomLine = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at: string | null };
@@ -164,6 +165,18 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
       { live: (s) => isLive(sport, s), final: (s) => isFinal(sport, s) }, room.swings);
   }, [lock, room.night, room.swings, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useLockNight(lock && me ? { league: leagueId!, day: room.day!, name: store.brand.short, team: me.name, color: store.brand.colors.gold, route: '/scoreboard' } : null, lockState);
+
+  // the Home Screen widget (the store app only, src/lib/glance.ts): a fantasy league's place and next puck drop from
+  // here, where the store is always at hand; a pool's from its home (Pool.tsx); nothing once signed out
+  const glance = useMemo(() => {
+    if (!lockNightHere()) return undefined;
+    if (!session) return null;
+    if (kind !== 'fantasy' || !me || !league || !store.ready) return undefined;
+    const row = store.standings.find((x) => x.team_id === me.id);
+    return fantasyGlance({ league: store.brand.short, color: store.brand.colors.gold, table: (league.format ?? 'season') === 'season' && !league.categories?.length,
+      rank: row?.rank, points: row?.points, teams: store.teams.length, games: store.games, scheduled: store.sport.states.scheduled });
+  }, [session, kind, me?.id, league, store.ready, store.standings, store.games, store.teams.length, store.brand, store.sport]); // eslint-disable-line react-hooks/exhaustive-deps
+  useGlance(glance);
 
   const react = useCallback((key: number, e: string) => {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ t: 'react', key, e }));
