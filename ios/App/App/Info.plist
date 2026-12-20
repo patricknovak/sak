@@ -27,6 +27,69 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.superpoolsai.app.team</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>My lineup</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Set tonight's lineup</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>person.3.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/team</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.superpoolsai.app.scores</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Live scores</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Tonight's games and points</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>sportscourt.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/scoreboard</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.superpoolsai.app.chat</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Chat</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Your league's talk</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>bubble.left.and.bubble.right.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/chat</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>com.superpoolsai.app.pools</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>My pools</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Every pool and league you're in</string>
+			<key>UIApplicationShortcutItemSymbolName</key>
+			<string>list.bullet.rectangle.fill</string>
+			<key>UIApplicationShortcutItemUserInfo</key>
+			<dict>
+				<key>route</key>
+				<string>/pools</string>
+			</dict>
+		</dict>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
