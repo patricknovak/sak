@@ -6,7 +6,7 @@
 //
 // Only on the product's own addresses, where the Worker runs; anywhere else (the GitHub Pages copy, a local build) the
 // pages keep their own minute-by-minute reads, as before.
-import { liveOrigin } from './platform';
+import { liveOrigin, siteHostname } from './platform';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLeague } from './store';
@@ -42,7 +42,8 @@ const Ctx = createContext<Room>(OFF);
 export const useLiveRoom = () => useContext(Ctx);
 
 // the Worker answers on the product's addresses only
-const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(location.hostname);
+// the product's own addresses, and the store app, which acts as the one app's (platform.ts): where the Worker's rooms are
+const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(siteHostname());
 
 // a swing in words: the big moments first (a goal, an assist, a win), then the small ones that still score
 const BIG: [string, string, string][] = [['g', 'goal', 'goals'], ['a', 'assist', 'assists'], ['w', 'win', 'wins'], ['sho', 'shutout', 'shutouts'], ['gwg', 'game-winner', 'game-winners'], ['l', 'loss', 'losses'], ['otl', 'OT loss', 'OT losses']];

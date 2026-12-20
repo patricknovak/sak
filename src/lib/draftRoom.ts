@@ -5,12 +5,13 @@
 // made from this phone is told to the room straight away, so everyone else sees it in a blink.
 //
 // Only on the product's own addresses, where the Worker runs; anywhere else the store keeps its realtime and its poll.
-import { liveOrigin } from './platform';
+import { liveOrigin, siteHostname } from './platform';
 import { useEffect, useRef, useState } from 'react';
 import { onRpc, supabase } from './supabase';
 import type { DraftPick, DraftState } from './types';
 
-const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(location.hostname);
+// the product's own addresses, and the store app, which acts as the one app's (platform.ts): where the Worker's rooms are
+const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(siteHostname());
 // the calls that move the draft
 const MOVES = /^(draft_|commish_set_pick_owner$)/;
 

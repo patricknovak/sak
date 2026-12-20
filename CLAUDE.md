@@ -90,7 +90,9 @@ Two things in one repo:
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose
-  field names are the Swift ContentState's. The same extension has the Home Screen widget (§9.77): the site hands the app a
+  field names are the Swift ContentState's. A prediction pool's game day is the same card (§9.83): `_shared/poolNightState.ts`,
+  started from the pool's home and moved by `lockNights` from nhl-sync, soccer-sync and mlb-sync; the card's words are
+  set by the app when it starts one. A room on the Worker is joined where `siteHostname()` is the product's, never by `location.hostname`. The same extension has the Home Screen widget (§9.77): the site hands the app a
   member's place and next deadline (`useGlance`, `src/lib/glance.ts`), kept in the app group for `GlanceWidget.swift`; and
   `AppShortcuts.swift` names five pages for Siri, Spotlight and Shortcuts (§9.76). What goes into App Store Connect and Google Play (the listing, the age-rating and privacy answers, the reviewer's notes) is `docs/APP-STORE.md`; a change to what the app collects or shows changes it in the same pull request (§9.82).
 - Fan zone (24 October 2026): `#/fans/<club>` (`src/pages/FanZone.tsx`), the league's club by default

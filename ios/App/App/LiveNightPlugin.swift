@@ -59,7 +59,12 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
             league: call.getString("league") ?? "Super Pools",
             team: call.getString("team") ?? "",
             color: call.getString("color") ?? "#f7c548",
-            route: call.getString("route") ?? "/scoreboard"
+            route: call.getString("route") ?? "/scoreboard",
+            pointsWord: call.getString("pointsWord") ?? "points tonight",
+            rankWord: call.getString("rankWord") ?? "tonight",
+            dayWord: call.getString("dayWord") ?? "Tonight",
+            liveWord: call.getString("liveWord") ?? "on the ice",
+            leftWord: call.getString("leftWord") ?? "to play"
         )
         let first = state(call)
         Task {

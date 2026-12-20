@@ -2,7 +2,7 @@
 // pool's home open, the app joins the pool's room at the edge: the room reads the pool's table and today's games on its
 // events once for everyone and pushes what moves (a game starting, a score, a final, a member climbing the table), and
 // who's watching. Only on the product's own addresses, where the Worker runs; elsewhere the page keeps its own reads.
-import { liveOrigin } from './platform';
+import { liveOrigin, siteHostname } from './platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLeague } from './store';
 import { supabase } from './supabase';
@@ -20,7 +20,8 @@ export type PoolSwing = {
 export type Cheer = { id: number; fixture: number; side: 'H' | 'A' };
 export type PoolRoom = { live: boolean; watching: number[]; fixtures: PoolFixture[]; clubs: Map<number, PoolClub>; table: PoolTable; swings: PoolSwing[]; cheer?: Cheer | null; clearCheer?: () => void };
 const EMPTY: PoolRoom = { live: false, watching: [], fixtures: [], clubs: new Map(), table: null, swings: [] };
-const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(location.hostname);
+// the product's own addresses, and the store app, which acts as the one app's (platform.ts): where the Worker's rooms are
+const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(siteHostname());
 
 // onTable: the table moved (a member climbed or fell), so the page can read its own board again
 export function usePoolRoom(onTable?: () => void): PoolRoom {

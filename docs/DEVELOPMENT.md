@@ -2893,3 +2893,30 @@ Found reading the project against Apple's submission checks, neither seen on a p
 - **End-to-end** (`e2e/app-alerts-calendar.spec.ts`): the alert switches on Profile (a pool's own groups, a flip
   saves the list, no card on a database without the table) and the pool's calendar file (one event per lock and per
   closing question, each with its reminder).
+
+### 9.83 A pool's game day on the Lock Screen, and the rooms the app never joined, 20 December 2026
+
+- **Found reading the code: inside the store app no live room was ever joined.** The league's live room, the pool's
+  room and the draft room each decided whether the Worker was there by reading `location.hostname`, which inside the
+  app is `localhost`. The page fell back to its own reads, so nothing looked broken, but the Lock Screen night (§9.74)
+  is fed by the live room and could never have started on a phone. All three now ask `siteHostname()`
+  (`src/lib/platform.ts`), as §9.66 says code that reads the address must. The first build to carry the fix is the
+  next one; the build in TestFlight has no Lock Screen night.
+- **The Lock Screen card for a prediction pool.** A pool is the product, and its members had no card. On a day with
+  games on the pool's events, opening the pool's home in the iPhone app starts the same card as a fantasy night:
+  the member's score and place in the pool's main game, how many games are live and how many are still to start, the
+  scores that are moving (two fit, the rest are counted), who leads. One rule, `_shared/poolNightState.ts`
+  (`supabase/tests/lock-pool.test.mjs`), with no memory of what came before, so the app (from the pool's room,
+  `src/pages/Pool.tsx`) and the feeds say the same thing. The card's few words ("points tonight", "on the ice") are
+  now set by the app when it starts the card (`NightAttributes`, five strings, a fantasy night's the defaults), so one
+  card serves both.
+- **While the app is closed** the feeds move it: `lockNights` (`_shared/liveActivity.ts`) reads which open cards
+  belong to a pool and works those out from `pool_scoreboard()` and `pool_competitions()` with the service key for
+  that league, then today's fixtures (a box pool's are the NHL's games), as the pool's room does. nhl-sync's scores
+  run moves both kinds; soccer-sync's `live` task and mlb-sync call it for pools only (`only: 'predict'`). No
+  migration: the card's token goes in `live_activities` as a fantasy night's does. Before this a pool's card, had one
+  existed, would have been sent a fantasy night's zeros.
+- **One card, kept across pages.** What the phone holds is now remembered beside the hook instead of in it, so
+  leaving the pool's home and coming back carries on with the card instead of starting another.
+- Not seen on a phone. Checked here: the rule's test, the type check, the build, `deno check` on the three feeds,
+  the iPhone build in CI.

@@ -11,9 +11,14 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { nhlPeriods, nhlPlayoffPayload } from '../_shared/nhlPlayoffs.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
+import { etDays, lockNights } from '../_shared/liveActivity.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
+});
+// the same key for one league's own reads (the league rides in x-league, as nhl-sync's does)
+const dbFor = (league: number) => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false }, global: { headers: { 'x-league': String(league) } },
 });
 const API = 'https://statsapi.mlb.com/api/v1';
 
@@ -137,7 +142,9 @@ Deno.serve(async (req) => {
     for (const c of comps) out[c.id] = await season(c);
     const nhl = check(await db.from('competitions').select('id,ext_season').eq('active', true).eq('provider', 'nhl-api')) as { id: string; ext_season: string }[];
     for (const c of nhl) out[c.id] = await nhlPlayoffs(c);
-    return Response.json({ ok: true, competitions: out });
+    // the pools' game days on members' Lock Screens (the store app, _shared/liveActivity.ts)
+    const lock = await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0 }; });
+    return Response.json({ ok: true, competitions: out, ...(lock.cards ? { lock } : {}) });
   } catch (e) {
     console.error('mlb-sync', e);
     return Response.json({ ok: false, error: String((e as Error)?.message ?? e) }, { status: 500 });

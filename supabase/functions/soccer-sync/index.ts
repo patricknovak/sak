@@ -13,10 +13,15 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { nbaPlayoffPayload } from '../_shared/nbaPlayoffs.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
+import { etDays, lockNights } from '../_shared/liveActivity.ts';
 import { afClub, afFixture, API_FOOTBALL, assignRounds, espnClub, espnFixture, espnNinety, espnPath, espnPlayoffPayload, espnTournamentPayload, ESPN, nflSeeds, type NeutralFixture } from '../_shared/soccer.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
+});
+// the same key for one league's own reads (the league rides in x-league, as nhl-sync's does)
+const dbFor = (league: number) => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false }, global: { headers: { 'x-league': String(league) } },
 });
 const KEY = Deno.env.get('API_FOOTBALL_KEY') ?? '';
 
@@ -301,7 +306,9 @@ Deno.serve(async (req) => {
   if (admin !== 'yes') return adminRefusal(admin, { task });
   try {
     const result = task === 'fixtures' ? await fixtures(url.searchParams.get('competition'), url.searchParams.get('full') === '1') : await live();
-    return Response.json({ task, ok: true, calls, espn: espnCalls, ...result });
+    // the pools' game days on members' Lock Screens (the store app, _shared/liveActivity.ts): new numbers for every card that moved
+    const lock = task === 'fixtures' ? { cards: 0, sent: 0 } : await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0 }; });
+    return Response.json({ task, ok: true, calls, espn: espnCalls, ...result, ...(lock.cards ? { lock } : {}) });
   } catch (e) {
     console.error(task, e);
     return Response.json({ task, ok: false, calls, error: String((e as Error)?.message ?? e) }, { status: 500 });
