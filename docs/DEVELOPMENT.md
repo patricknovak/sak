@@ -2678,3 +2678,22 @@ stop seeing someone). The lounges had a report; a league's own chat had neither.
   before the migration is applied.
 - **Tests:** `flow.sql` (a block and unblock, another league's seat refused, one bell per reported message, a lounge
   post gone for the blocker and back after) and `tenancy.sql`'s reviewed exceptions for the two lounge functions.
+
+### 9.72 "What did I miss?": the chat caught up in a tap, 20 December 2026
+
+Rank 6 on the list, and it works the same on the web, the installed site and the store app. No migration.
+
+- **When it shows:** the layout's first read of `chat_reads` is kept as it was when the app opened
+  (`src/lib/chatSince.ts`: last read in the main room, and how many messages from others came after). The chat's feed,
+  unfiltered, shows a card over the messages when that is eight or more (`CATCH_MIN`): "12 messages since you were
+  last here · Catch me up". It goes when closed or when the chat is left.
+- **The task:** `garry?task=catchup&league=<id>` with `{since}` (`supabase/functions/garry/catchup.ts`, feature
+  `garry.catchup`): a member of the league only; reads `general` and `draft` after `since` (never a private line or a
+  game's thread, never the member's own, the last 160 at most); four a day per member per league
+  (`garry_state.usage.catch<team>`); the league's daily model budget applies. The model answers a headline, up to three
+  lines "for you" and three to five more, each with the ids of the messages it came from; `cleanCatchUp` drops any
+  line that points at no message it was given, so every line can be opened. The messages are data to the model.
+- **On the page:** `CatchUpCard` (`src/components/CatchUp.tsx`): a line opens its message in the feed (loads around it
+  when it is further back). Written for the member alone; nothing is posted.
+- **Privacy:** `#/privacy` says the main room's messages go to xAI when a member asks for a catch-up.
+- **Tests:** `supabase/tests/catch-up.test.mjs` (in `test:nhl`).

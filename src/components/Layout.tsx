@@ -8,6 +8,7 @@ import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
 import { signOut } from '../lib/guest';
 import { useLeague, useNow } from '../lib/store';
 import { showsFeature } from '../lib/features';
+import { noteSince } from '../lib/chatSince';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS } from '../lib/format';
 import { currentSubscription } from '../lib/push';
@@ -41,6 +42,8 @@ export function useUnread() {
       ]);
       setReads(Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])));
       setRecent((m ?? []) as { id: number; channel: string; team_id: number | null }[]);
+      // where the member had read to as the app opened, for the chat's "What did I miss?"
+      if (lid != null) noteSince(lid, me.id, Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])), (m ?? []) as { id: number; channel: string; team_id: number | null }[]);
       const l: Record<string, number> = {};
       for (const x of m ?? []) l[x.channel] = Math.max(l[x.channel] ?? 0, x.id);
       setLatest(l);

@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-20",
+   "title": "What did I miss?",
+   "line": "Open the chat a good few messages behind and a card offers to catch you up: the main room since you were last here in a few lines, what was said to you first, and each line opens the message it came from.",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-20",
    "title": "Say what your pool is about, and its questions are written",
    "line": "Starting a pool of your own questions?",
    "to": "https://app.superpoolsai.com/#/new"
@@ -18,12 +24,6 @@
    "title": "Lineup moves without the scroll",
    "line": "Tap a player on My Team and every place he can go now rides along at the bottom of the screen: tap one and the move is made, with the same undo.",
    "to": "https://app.superpoolsai.com/#/team"
-  },
-  {
-   "date": "2026-11-04",
-   "title": "Fans can start a pool",
-   "line": "Joined the fan zones with just a name?",
-   "to": "https://app.superpoolsai.com/#/new"
   }
  ]
 }

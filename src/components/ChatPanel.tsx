@@ -6,6 +6,8 @@ import { ago, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
 import { ArrowDown, Ban, BarChart3, Copy, Download, Flag, ImagePlus, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
+import { clearSince, useSince } from '../lib/chatSince';
+import { CatchUpCard, worthCatchingUp } from './CatchUp';
 import { PollCard, PollComposer } from './PollCard';
 import { Link } from 'react-router-dom';
 import { useBrand } from '../lib/brand';
@@ -308,6 +310,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   }, [viewer]);
   // what the filter lets through; a sparse filter reaches back on its own until it has a screenful or the start
   const blocks = useBlocks(lid);
+  // behind by a good few messages when the app opened: offer the catch-up over the feed, until it's closed or the chat is left
+  const behind = useSince(feed ? lid : null);
+  useEffect(() => () => { if (feed && lid != null) clearSince(lid); }, [feed, lid]);
   const seen = useMemo(() => (blocks.blocked.size ? msgs.filter((m) => m.kind !== 'user' || m.team_id == null || !blocks.blocked.has(m.team_id)) : msgs), [msgs, blocks.blocked]);
   const shown = useMemo(() => (feed && (what !== 'all' || gm) ? seen.filter((m) => chatMatch(m, what, gm, mentions, (id) => byId.get(id))) : seen), [seen, feed, what, gm, mentions, byId]);
   showRef.current = (m) => !(feed && (what !== 'all' || gm)) || chatMatch(m, what, gm, mentions, (id) => byId.get(id));
@@ -413,6 +418,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   return (
     <div className={`flex min-h-0 flex-col ${className}`}>
       <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* over the feed, not in it: the chat opens at its newest message, and the offer has to be seen from there */}
+      {behind && lid != null && what === 'all' && !gm && worthCatchingUp(behind.missed) && (
+        <div className="max-h-[85%] shrink-0 overflow-y-auto px-2 pt-2">
+          <CatchUpCard league={lid} since={behind.since} missed={behind.missed} onClose={() => clearSince(lid)}
+            onOpen={(id) => { stick.current = false; if (msgs.some((m) => m.id === id)) setLit(id); else loadAround(id); }} />
+        </div>
+      )}
       <div ref={scroller} className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3"
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (stick.current && !gap) setBelow(0); }}>
         {older && msgs.length > 0 && (
