@@ -10,8 +10,13 @@ import { calledOff, isFinal, NHL, type SportConfig } from './sport';
 import { hostLeague, tabLeague, type HostLeague } from './host';
 import { useDraftRoom } from './draftRoom';
 
+const NET_DOWN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
+
 interface Store {
   ready: boolean;
+  // the first load after sign-in didn't all come back; retryLoad reads it again behind the opening screen
+  loadFailed: boolean;
+  retryLoad: () => void;
   session: Session | null;
   me: Team | null;
   league: League | null;
@@ -139,6 +144,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const [freshNews, setFreshNews] = useState<Map<number, number>>(new Map());
   const [online, setOnline] = useState<Set<number>>(new Set());
   const [loaded, setLoaded] = useState(false);
+  // the first load didn't all come back (no connection, most often): the door says so instead of "you're not in a pool",
+  // and reads again when asked or when the phone is back online
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
+  const retryLoad = useCallback(() => { setLoaded(false); setLoadTry((n) => n + 1); }, []);
   const [serverOffset, setServerOffset] = useState(0);
   const [sync, setSync] = useState<Sync>(() => ({ rt: 'connecting', online: typeof navigator === 'undefined' || navigator.onLine !== false, at: 0, busy: false, failed: false }));
   const patchSync = useCallback((p: Partial<Sync>) => setSync((s) => {
@@ -264,13 +274,15 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   // the tables loaded at least once since sign-in, and whether the hockey tables wait to be asked for (a pool)
   const requested = useRef(new Set<Table>());
+  // a read that never reached the server (the browser's own words for it), as against one the server refused
+  const netDown = useRef(false);
   const onDemand = useRef(false);
   const refresh = useCallback(async (what?: Table[]): Promise<boolean> => {
     // in a pool, a hockey table nothing has read yet stays unloaded: the first read loads it fresh (need, below)
     const keys = (what ?? (Object.keys(loaders) as Table[])).filter((k) => !(onDemand.current && ON_DEMAND.includes(k) && !requested.current.has(k)));
     for (const k of keys) requested.current.add(k);
     let ok = true;
-    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; console.warn('load', k, e); })));
+    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; if (NET_DOWN.test(String((e as Error)?.message ?? e))) netDown.current = true; console.warn('load', k, e); })));
     // every read came back: what's on screen matches the server as of now
     if (ok && keys.length) patchSync({ at: Date.now() });
     return ok;
@@ -304,6 +316,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     let alive = true;
     onDemand.current = false;
     requested.current.clear();
+    netDown.current = false;
     // The first load. Everything but the hockey tables starts at once; they follow the league row, which says whether
     // this is a fantasy league (all of them, before the first page shows, as always) or a pool (none of them until a
     // page reads one). When the address or the last visit says it's a fantasy league, they start at once too.
@@ -314,15 +327,16 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       const rest = (Object.keys(loaders) as Table[]).filter((k) => k !== 'league' && !HOCKEY.includes(k));
       const base = refresh(rest);
       const early = guess === 'fantasy' ? refresh(HOCKEY) : null;
-      await refresh(['league']);
+      const first = await refresh(['league']);
       const k = kindRef.current;
       writeKind(key, k);
       if (k === 'predict') {
         // a pool: the page shows once its own tables are in (a wrong guess's hockey load finishes behind it)
         onDemand.current = true;
-        await Promise.all([base, refresh(['points'])]);
-      } else await Promise.all([base, early ?? refresh(HOCKEY)]);
-    })().then(() => alive && setLoaded(true));
+        return first && (await Promise.all([base, refresh(['points'])])).every(Boolean);
+      }
+      return first && (await Promise.all([base, early ?? refresh(HOCKEY)])).every(Boolean);
+    })().then((ok) => { if (alive) { setLoadFailed(!ok && (netDown.current || navigator.onLine === false)); setLoaded(true); } });
     // measure clock skew against the database so every phone shows the same pick clock
     const t0 = Date.now();
     fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/team_directory?select=id&limit=1`, { headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY } })
@@ -332,7 +346,12 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [uid, hostReady, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uid, hostReady, refresh, loadTry]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!loadFailed) return;
+    window.addEventListener('online', retryLoad);
+    return () => window.removeEventListener('online', retryLoad);
+  }, [loadFailed, retryLoad]);
 
   // realtime: refetch the affected table (debounced) whenever the database changes. A league's own tables are heard
   // for this league only (inserts and updates carry league_id, so the filter holds them back at the server); deletes
@@ -515,7 +534,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   const gameStatus = useCallback((id: number, date?: string) => statuses.get(`${id}|${date ?? etToday()}`), [statuses, leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const value: Store = {
-    ready: authReady && hostReady && (!session || loaded), host, hostElsewhere: !!host && !!league && league.league_id !== host.id && tabLeague() !== league.league_id, session, me, league, brand, sport, kind, teams, spectators, can, team, rosters, owner, picks, draft,
+    ready: authReady && hostReady && (!session || loaded), loadFailed, retryLoad, host, hostElsewhere: !!host && !!league && league.league_id !== host.id && tabLeague() !== league.league_id, session, me, league, brand, sport, kind, teams, spectators, can, team, rosters, owner, picks, draft,
     standings, playoffs, cup, games, gamesLive, gamesByTeam, notifications, online, draftRoom, refresh, serverOffset, leagueDay,
     dayPoints: dayPoints.pts, pointsDay: dayPoints.day, roomPoints, sync, refreshAll,
     // the hockey tables, loaded on first read in a pool (ON_DEMAND, above); in a fantasy league they're simply there

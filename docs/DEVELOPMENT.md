@@ -2920,3 +2920,16 @@ Found reading the project against Apple's submission checks, neither seen on a p
   leaving the pool's home and coming back carries on with the card instead of starting another.
 - Not seen on a phone. Checked here: the rule's test, the type check, the build, `deno check` on the three feeds,
   the iPhone build in CI.
+
+### 9.84 Opening the app with no connection, 20 December 2026
+
+Tried here by cutting every request to the database with a member signed in: the opening screen held for some
+seconds and then said "You're signed in, but you're not in a pool yet", with a button to start one. A member on a
+train reads that as their pools being gone. The store now remembers whether the first load came back
+(`loadFailed`: a read that never reached the server, in the browser's own words for it, or the phone saying it is
+offline; a read the server refused doesn't count, so an account that really has no pool still gets the old screen).
+When it didn't and there is no seat to show, the door (`src/main.tsx`) says "Can't reach Super Pools. Your pools are
+safe.", with Try again (`retryLoad`), and it tries by itself the moment the phone is back online. A member whose
+seat did load is untouched: the top bar's chip already says Offline (§9.56).
+`e2e/app-offline.spec.ts` holds both halves. Not built: opening on the numbers last seen, which is the larger
+piece of the ranked list's "instant open".
