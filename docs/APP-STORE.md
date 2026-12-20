@@ -103,7 +103,8 @@ Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account..
 
 Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a
 fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("My lineup in
-Super Pools"), Home Screen quick actions, Sign in with Apple.
+Super Pools"), Home Screen quick actions, Sign in with Apple, Face ID to open the app (Profile), and a pool's
+deadlines as a calendar subscription.
 ```
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
