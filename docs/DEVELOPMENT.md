@@ -3101,5 +3101,8 @@ it felt less like an app than the thing it replaces. Every page is a hash route,
   to switch the gesture off on those two routes from the site (a small plugin call), not to drop it everywhere.
 - With it, no link previews (`ios.allowsLinkPreview: false` in `capacitor.config.ts`): a long press on a link inside
   the app floated a small copy of the page, which no app does.
+- And a held finger on a button, a switch, a tab or a link to another page selects no text and raises no menu
+  (`html.native-app …` in `src/index.css`, the app only). Chat messages, questions, rules and links out to the web keep
+  the phone's own long press.
 - Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
 
