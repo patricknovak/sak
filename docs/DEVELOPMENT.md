@@ -2982,6 +2982,10 @@ app at all.
   messages from `https://app.superpoolsai.com`, and giving up after 60 seconds. On the web nothing changed.
 - **Headers.** `public/_headers` lets `/human.html` alone be framed (the site-wide `X-Frame-Options: DENY` and
   `frame-ancestors 'none'` are detached for it) and keeps it out of caches. The page holds no data and no sign-in.
+- **Found on the live site the hour it merged:** Cloudflare serves the page at `/human` (it forwards `/human.html`
+  there), and a `_headers` rule is matched against the address served, so the rule written for `/human.html` did
+  nothing and the page went out with `X-Frame-Options: DENY`. The rule now names `/human` as well and the app
+  frames `/human`. A `_headers` rule for a page names it without `.html`.
 - The server check is unchanged: the join function verifies the token with the secret as before.
 - Not checked: on a phone. It needs this pull request merged (the page has to be live on `app.superpoolsai.com`) and
   a TestFlight build made from it. If Turnstile refuses to run in a frame under the app's address, the fallback is
