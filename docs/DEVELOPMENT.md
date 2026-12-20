@@ -2933,3 +2933,29 @@ safe.", with Try again (`retryLoad`), and it tries by itself the moment the phon
 seat did load is untouched: the top bar's chip already says Offline (§9.56).
 `e2e/app-offline.spec.ts` holds both halves. Not built: opening on the numbers last seen, which is the larger
 piece of the ranked list's "instant open".
+
+### 9.85 Passkeys: sign in with Face ID or a fingerprint, 20 December 2026
+
+The last piece of the ranked list's one-tap sign-in. Supabase Auth has passkeys now (WebAuthn; its docs still call
+them experimental, and the client this repo pins, 2.118, has them on by default), so nothing of ours keeps a key.
+
+- **Built and dark**, as Google and Apple were (§9.73): `src/lib/passkeys.ts` asks Auth's public settings whether
+  passkeys are on (`passkey_enabled`; `VITE_PASSKEYS=on` in the build is the sure switch if the settings turn out
+  not to carry it, which could not be checked from here). Off, nothing shows anywhere.
+- **On the sign-in page** (`PasskeyButton`): "Sign in with a passkey" above the other buttons. The phone shows its
+  own sheet and the member is signed in where they stand, with no email typed. A passkey that isn't on an account
+  says to sign in with email and add it on the profile.
+- **On Profile** (`PasskeyCard`, under Password): set one up on this device, see each one's name (Auth reads it from
+  the authenticator: "iCloud Keychain", "Google Password Manager") with when it was added and last used, remove one.
+  A seat joined with just a name adds an email first (`KeepSeat`).
+- **Web only, on the product's own addresses.** A passkey belongs to its relying party, `superpoolsai.com`, so the
+  GitHub Pages copy can't use one; inside the store app the page's address is the app's own, and a native passkey
+  sheet (with `webcredentials` in the associated domains) is its own piece of work, not built.
+- **To switch on** (Patrick): Supabase, Authentication, Passkeys: enable, display name `Super Pools`, relying party
+  ID `superpoolsai.com`, origins `https://app.superpoolsai.com,https://sak.superpoolsai.com` (up to five; a league's
+  own subdomain that members sign in on needs to be listed). The relying party ID can't be changed later without
+  every passkey being set up again.
+- `#/privacy` says what is kept. Deleting an account removes its passkeys with the sign-in.
+- Checked: `e2e/app-passkeys.spec.ts` (off: no button; on: sign in; Profile: add, list, remove) with the phone's
+  sheet stood in for, and both screens at 360 and 390. Not checked: a real passkey against the live project, which
+  needs the switch.

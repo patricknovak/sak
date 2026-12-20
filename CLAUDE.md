@@ -429,6 +429,8 @@ wasn't applied); #75 was the hotfix.
   provider Supabase Auth has switched on, and the provider's return is taken out of the address by `src/lib/oauthReturn.ts`
   before the client exists; nothing else may read `location.hash` ahead of `src/lib/supabase.ts`. Inside the iPhone app Apple is the
   phone's own sheet (`AppleSignInPlugin.swift`, `src/lib/appleNative.ts`, §9.80), signed in with `signInWithIdToken`.
+  Passkeys are built and dark the same way (§9.85): `src/lib/passkeys.ts`, `PasskeyButton` on the sign-in page and `PasskeyCard` on
+  Profile show once Supabase Auth has passkeys on (relying party `superpoolsai.com`), on the web only.
   Auth email (the 6-digit password reset code) goes through Resend's SMTP from no-reply@superpoolsai.com; the key lives
   only in Supabase's SMTP settings. superpoolsai.com's DNS is on Cloudflare.
 - Money and a league fund are per-league options (`league_rules.features`: `money`, `fund`), never requirements: SQL checks
