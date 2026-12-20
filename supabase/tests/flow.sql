@@ -9016,3 +9016,57 @@ select pg_temp.expect('a seat that changes hands starts with everything on', not
 update teams set user_id = '00000000-0000-0000-0000-000000000002' where id = 2;
 select set_config('request.jwt.claim.sub', '', false);
 select 'alert groups', true;
+
+-- a calendar that keeps a pool's deadlines up to date (migration 401)
+reset role;
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pg_temp.expect('nobody has a calendar address until they ask', calendar_link(true) is null and not exists (select 1 from calendar_feeds));
+select calendar_link() as cal1 \gset
+select pg_temp.expect('asking makes one, 64 characters, and asking again answers the same',
+  :'cal1' ~ '^[0-9a-f]{64}$' and calendar_link() = :'cal1' and calendar_link(true) = :'cal1');
+select pg_temp.expect('the member reads only their own row', (select count(*) from calendar_feeds) = 1);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+set role anon;
+select calendar_feed(:'cal1') as cf \gset
+select pg_temp.expect('the address opens the pool''s name, its locks and its open questions, and nothing about its members',
+  (:'cf'::jsonb)->>'id' = :'lib' and jsonb_typeof((:'cf'::jsonb)->'locks') = 'array' and jsonb_typeof((:'cf'::jsonb)->'questions') = 'array'
+  and :'cf' !~ 'still_to_pick' and :'cf' !~ 'Hana');
+reset role;
+select pg_temp.expect('every question it lists is that pool''s, open and still to close',
+  not exists (select 1 from jsonb_array_elements((:'cf'::jsonb)->'questions') cq
+    where not exists (select 1 from pool_markets m where m.id = (cq->>'id')::bigint and m.league_id = :lib and m.status = 'open' and m.closes_at > now())));
+set role anon;
+select pg_temp.expect('a wrong address opens nothing', calendar_feed(repeat('0', 64)) is null and calendar_feed('x') is null and calendar_feed(null) is null);
+select pg_temp.expect('and the table itself is closed to the web', not has_table_privilege('anon', 'public.calendar_feeds', 'select') and not has_table_privilege('authenticated', 'public.calendar_feeds', 'insert'));
+reset role;
+select set_config('app.league_id', '', false);
+select pg_temp.expect('a read is noted', (select read_at is not null from calendar_feeds where token = :'cal1'));
+-- another league's member gets their own, in their league
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+set role authenticated;
+select calendar_link() as cal99 \gset
+select pg_temp.expect('another league''s seat gets its own address', :'cal99' <> :'cal1' and (select count(*) from calendar_feeds) = 1);
+reset role;
+select pg_temp.expect('each row in its seat''s league', (select count(distinct league_id) from calendar_feeds where token in (:'cal1', :'cal99')) = 2);
+select pg_temp.expect('a fantasy league''s address opens no pool calendar', calendar_feed(:'cal99') is null);
+-- a new address shuts the old one
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select calendar_link_reset() as cal2 \gset
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select pg_temp.expect('a new address shuts the old one', :'cal2' <> :'cal1' and calendar_feed(:'cal1') is null and (calendar_feed(:'cal2')->>'id') = :'lib');
+select set_config('app.league_id', '', false);
+select team_id as calteam from calendar_feeds where token = :'cal2' \gset
+select user_id as caluser from teams where id = :calteam \gset
+update teams set user_id = null where id = :calteam;
+select pg_temp.expect('a seat that changes hands loses its address', not exists (select 1 from calendar_feeds where team_id = :calteam));
+update teams set user_id = :'caluser' where id = :calteam;
+select set_config('request.jwt.claim.sub', '', false);
+select 'calendar feeds', true;

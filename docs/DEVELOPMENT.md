@@ -3042,3 +3042,29 @@ From the ranked list's "native feel" item: a member's own choice, for a phone th
 - Checked: `e2e/app-lock.spec.ts` with the phone stood in for (no switch on the web; refused, nothing changes; the
   cover stays for the wrong face and lifts for the right one), both screens at 360 and 390. Not checked: on a phone.
   Android has no switch yet.
+
+### 9.89 A calendar that keeps itself up to date, 20 December 2026
+
+"Add the deadlines to my calendar" (§9.75) hands over a file: right the day it's made, stale the week after. Beside it
+now, on a pool's home, **Keep my calendar up to date**: the member's own calendar app subscribes to an address and
+reads it again every few hours, so next week's lock turns up with its reminder and nobody taps anything.
+
+- **The address is the key** (migration 401, `calendar_feeds`): a calendar app can't sign in, so each seat gets a
+  64-character token when its member first asks (`calendar_link`; `calendar_link(true)` only peeks, which is how the
+  button knows the database can answer). `calendar_link_reset` makes a new one and shuts the old. A seat that changes
+  hands loses its address (`_teams_forget_devices`), which covers a deleted account too.
+- **What the address opens** (`calendar_feed(p_token)`, open to the public key on purpose): the pool's name and web
+  name, `pool_ahead`'s locks for two weeks with who has still to pick taken out, and the open questions closing in
+  eight weeks. No names, picks, coins or chat. It works for one pool by setting `app.league_id` for that call.
+  Fantasy leagues answer nothing yet; their three dates are still the file on the League page.
+- **The file** is written by the app's Worker at `/cal/<token>.ics` (`worker/calendar.ts`) with the same
+  `poolDeadlines` and `ics` as the button's file, plus a four-hour refresh hint; never cached, never indexed.
+- **The button** (`KeepCalendar` in `AddToCalendar.tsx`): an iPhone, iPad or Mac is handed `webcal://`, which Calendar
+  asks about before subscribing (the store app's web view passes it to the phone); anywhere else Google Calendar's
+  add-by-address page. Until 401 is live the peek fails and the button isn't drawn.
+- Checked: the flow test's section (two leagues, a wrong token, a reset, a seat changing hands, the table closed to the
+  web), `calendar.test.mjs`, two journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
+  checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
+  subscription on its own schedule (often hourly to daily), so a lock added an hour before it closes may not arrive.
+- Next: a reset button on Profile, the fantasy league's dates on the same address.
+

@@ -458,6 +458,9 @@ wasn't applied); #75 was the hotfix.
 - Deleting an account (migration 371, docs/DEVELOPMENT.md §9.52): `account_delete` removes the person and what they wrote
   and leaves their seats nameless (a fantasy team open for a new GM, a pool seat as "Former member"); what they host
   passes to a co-host or the first to join. A new table that holds a person's own data joins it in the same migration.
+- A pool's calendar address (migration 401, docs/DEVELOPMENT.md §9.89): `/cal/<token>.ics` on the app's Worker
+  (`worker/calendar.ts`) is read by a member's calendar app with no sign-in, so `calendar_feed` answers only dates and
+  titles; anything added to it must be safe for whoever holds the address, and changes `#/privacy` in the same pull request.
 - Reminder emails (lifecycle email, migrations 395 and 396, docs/LIFECYCLE-EMAIL.md; the studio's pattern is
   planetterrian.com docs/lifecycle-email.md): `lifecycle_plan()` claims a row in `private.lifecycle_sends` for everyone due
   a step (picks about to lock, a host's pool under three, no first call), the `lifecycle` edge function writes the email

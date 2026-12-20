@@ -5,6 +5,7 @@ import { useKept } from './keepState';
 import { useCallback } from 'react';
 import { usePoll } from './poll';
 import { rpc } from './supabase';
+import { lockPath } from './ics';
 
 export type BoardKind = 'questions' | 'series' | 'rank' | 'squares' | 'pickem' | 'survivor' | 'score' | 'bracket' | 'players' | 'props' | 'props_all' | 'streak' | 'sweep' | 'wins';
 export interface BoardRow { team_id: number; rank: number; score: number; possible: number | null; alive: boolean | null; line: string | null; move: number | null }
@@ -68,4 +69,4 @@ export function usePoolAhead(hours = 30) {
   return { ahead, reload: load };
 }
 // where a game's picks are made
-export const lockLink = (l: AheadLock) => (l.kind === 'survivor' ? '/survivor' : l.kind === 'score' ? '/predictor' : `/picks?g=${l.game}`);
+export const lockLink = (l: AheadLock) => lockPath(l);

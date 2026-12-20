@@ -1,6 +1,6 @@
 // "Add to calendar": the calendar file and a pool's deadlines (src/lib/ics.ts)
 import assert from 'node:assert/strict';
-import { ics, leagueDates, poolDeadlines } from '../../src/lib/ics.ts';
+import { ics, leagueDates, lockPath, poolDeadlines } from '../../src/lib/ics.ts';
 
 const now = Date.UTC(2026, 11, 20, 12);
 const link = (p) => `https://app.superpoolsai.com/#${p}`;
@@ -34,3 +34,11 @@ assert.equal(lg[1].minutes, 180);
 assert.equal(lg[1].note, '18 rounds, 90 seconds a pick. The draft room opens in the app.');
 assert.ok(ics('SaK', lg).includes('TRIGGER:-PT1440M'));
 console.log('calendar: ok');
+
+// a calendar a phone subscribes to says how often to read it again, and a lock opens where its picks are made
+const sub = ics('Pod Squad', ev, new Date(now), { refreshHours: 4 });
+assert.ok(sub.includes('REFRESH-INTERVAL;VALUE=DURATION:PT4H\r\n') && sub.includes('X-PUBLISHED-TTL:PT4H\r\n'));
+assert.ok(!file.includes('REFRESH-INTERVAL'), 'a file handed over once has no refresh');
+assert.equal(lockPath({ game: 9, kind: 'survivor' }), '/survivor');
+assert.equal(lockPath({ game: 9, kind: 'score' }), '/predictor');
+assert.equal(lockPath({ game: 9, kind: 'pickem' }), '/picks?g=9');
