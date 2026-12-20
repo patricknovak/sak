@@ -8,4 +8,6 @@
     <string name="shortcut_scores">Live scores</string>
     <string name="shortcut_chat">Chat</string>
     <string name="shortcut_pools">My pools</string>
+    <string name="widget_description">Your place and the next deadline</string>
+    <string name="widget_empty">Open Super Pools to see your place</string>
 </resources>

@@ -3073,3 +3073,18 @@ reads it again every few hours, so next week's lock turns up with its reminder a
   and the row says the subscribed calendar must be removed and added again.
 - Next: the fantasy league's dates on the same address.
 
+### 9.90 The Android app catches up: the widget and the lock, 20 December 2026
+
+Two things the iPhone app had and Android didn't, both on code the site already had.
+
+- **The Home Screen widget** (`GlanceWidget.java`, `res/layout/widget_glance.xml`, `res/xml/widget_glance_info.xml`):
+  the same card as the iPhone's (§9.77): the league or pool in its colour, your place, your score, and the next
+  deadline. Inside a day the phone counts it down by itself (a `Chronometer`); further out it shows the day and time.
+  The site hands the numbers over exactly as it does on the iPhone (`sendGlance` in `src/lib/glance.ts`, now to
+  `GlancePlugin.java`, kept in the app's own preferences, cleared on sign-out). It is drawn again whenever the numbers
+  change and every half hour. A tap opens the page the deadline belongs to.
+- **The lock** (§9.88's Android paragraph): `AppLockPlugin.java`.
+- A widget's layout may hold only the views Android lists for widgets (no plain `View`): the spacer is a `FrameLayout`.
+- Checked: CI compiles the Android app with both. Not checked: on a phone; nothing Android has been, and there is no
+  Google Play account yet. No Lock Screen card on Android (its "Live Updates" are a different thing, not built).
+
