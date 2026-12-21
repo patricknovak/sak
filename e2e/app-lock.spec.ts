@@ -127,3 +127,30 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   await expect.poll(async () => (await glance()).league, { timeout: 20_000 }).toBe('Oscars Night');
   expect((await glance()).feed).toBe('ab'.repeat(32));
 });
+
+// Android's widget reads the same address (docs/DEVELOPMENT.md §9.104): its own plugin is handed the numbers and the
+// seat's address with them, through the bridge as a phone presents it.
+test('on Android the widget is handed its numbers and the address it reads between visits', async ({ page }) => {
+  await mock(page, false);
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.CapacitorCustomPlatform = { name: 'android' };
+    w.Capacitor = {
+      isNativePlatform: () => true, getPlatform: () => 'android',
+      PluginHeaders: [{ name: 'Glance', methods: [{ name: 'glance', rtype: 'promise' }] }],
+      nativePromise: (plugin: string, method: string, options?: unknown) => {
+        if (plugin === 'Glance' && method === 'glance') w.__glance = options;
+        return Promise.resolve({ ok: true });
+      },
+      nativeCallback: () => undefined,
+    };
+  });
+  let asked = 0;
+  await page.route('**/rest/v1/rpc/glance_link', (route) => { asked += 1; return route.fulfill(json('cd'.repeat(32))); });
+  await page.goto('./#/');
+  const glance = () => page.evaluate(() => (window as unknown as { __glance?: { league?: string; feed?: string } }).__glance ?? {});
+  await expect.poll(async () => (await glance()).league, { timeout: 30_000 }).toBe('Oscars Night');
+  expect((await glance()).feed).toBe('cd'.repeat(32));
+  expect(asked).toBe(1);
+});
+

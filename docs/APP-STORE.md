@@ -178,5 +178,7 @@ pool is a questions pool).
 The same listing (title 30, short description 80: `Pools for your group chat: pick'em, brackets, squares, fantasy
 hockey. Free.`, full description 4,000). The Data safety form takes the table in section 3. The content rating is
 IARC's questionnaire, which asks the same simulated-gambling question and gets the same answer.
-An organization account skips the twelve-testers-for-fourteen-days rule that personal accounts have. Still to build
-for Android: alerts need Firebase (docs/DEVELOPMENT.md §9.67), and there is no Lock Screen card or widget yet.
+An organization account skips the twelve-testers-for-fourteen-days rule that personal accounts have. Android has the
+Home Screen widget (§9.90), which reads the seat's own address as the iPhone's does (§9.104; nothing new for the Data
+safety form, as in section 3). Still to build for Android: alerts need Firebase (docs/DEVELOPMENT.md §9.67), and there
+is no Lock Screen card yet.

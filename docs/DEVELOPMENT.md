@@ -3425,3 +3425,25 @@ can't be wrong about a fact.
   line, a line opening its page, Got it for the visit, and nobody here yesterday asked anything). Screenshots at 360
   and 390 in the project files (`store-app/week/away-*.png`).
 
+### 9.104 Android's widget keeps itself right too (21 December 2026)
+
+The iPhone's widget has read the seat's own address since §9.99; Android's still drew only what the app last handed
+it, so a member who hadn't opened the app since yesterday saw yesterday's place. Now it is the same widget on both.
+
+- **The app** hands Android the address with the numbers (`src/lib/glance.ts`: the ask is no longer the iPhone's
+  alone), and `GlancePlugin.java` keeps it with tonight's heads-up (`alert`, `alertRoute`, `alertUntil`).
+- **The widget** (`GlanceWidget.java`): on its half-hourly update it draws what is kept, then reads
+  `/api/glance/<token>` off the main thread with the broadcast held open (`goAsync`, five-second limits), keeps the
+  answer and draws again. The same rules as `Glance.refresh` in Swift: numbers the app wrote for another league in
+  the meantime are left alone, a 404 lets go of the address, anything else (offline, a 503) changes nothing. A null
+  field is an empty one (`optString` alone answers the word "null").
+- **The heads-up**: one line in amber under the score (a starter who is out tonight, a pick still to make), until
+  its moment has passed; while it shows, a tap opens the page that fixes it.
+- **Nothing new is collected**: the same address, the same few words. `#/privacy` now names Android beside the
+  iPhone; `docs/APP-STORE.md` section 7 says so for the Data safety form.
+- **Checked**: both Java files compile here against small stand-ins for the platform classes, and CI's Android job
+  builds the app; `e2e/app-lock.spec.ts` has Android's bridge handed the numbers and the address, asked for once.
+  **Not checked**: the widget on an Android phone (there is no Google Play account or test build yet), so the
+  half-hourly read and the amber line join the phone-check list for Android. The address answers nothing until
+  migration 403 is live; until then the widget draws what the app hands it, as before.
+

@@ -1,8 +1,8 @@
 // The Home Screen and Lock Screen widget's numbers (the store apps only, docs/DEVELOPMENT.md §9.77): where the member
 // stands in the league or pool on screen, and the next thing with a time on it. The site hands them to the app each
 // time they change (ios/App/Shared/Glance.swift keeps them where the widget can read), and the widget counts down by
-// itself. On Android the same numbers go to its Home Screen widget (GlancePlugin.java, GlanceWidget.java). The working
-// out is in glanceCalc.ts.
+// itself. On Android the same numbers, and the same address, go to its Home Screen widget (GlancePlugin.java,
+// GlanceWidget.java). The working out is in glanceCalc.ts.
 import { useEffect } from 'react';
 import { lockNightHere, plugin } from './liveNight';
 import { isNativeApp, nativePlatform } from './platform';
@@ -45,8 +45,8 @@ export function sendGlance(g: GlanceIn | null, leagueId?: number | null) {
   if (json === last) return;
   last = json;
   if (!g) feeds.clear();
-  // only the iPhone's widget reads an address for now; Android's draws what the app hands it
-  const feed = g && leagueId && lockNightHere() ? feedFor(leagueId) : Promise.resolve(null);
+  // both phones' widgets read the address between visits (Android's since §9.104)
+  const feed = g && leagueId ? feedFor(leagueId) : Promise.resolve(null);
   void Promise.all([sender(), feed]).then(([p, token]) => {
     // a later write may have overtaken this one while the address was being asked for
     if (json !== last) return;
