@@ -70,6 +70,9 @@ Every page is plain HTML on one design system. Each start button opens the app's
   sport and event pages link their guides through `GUIDE_LINKS` in `gen_sports.py`; every footer links the hub. What a
   guide says Super Pools does must be true of the app that day; `supabase/tests/landing-guides.test.mjs` holds the
   rest (sitemap, hub, length, links that resolve, the printables).
+  `super-bowl-pool-ideas` (21 December 2026, from the weekly SEO run) is the twelfth: seven games for a Super Bowl party
+  or office, which crowd each suits and what to set up when, linked from both Super Bowl pages, the playoff pools page,
+  the office guide and the hub. Its paper-only games (guess the score, first and last) say they are paper.
 - Every generated page carries a BreadcrumbList beside its FAQPage (`CRUMBS` in `gen_sports.py`: home, the sport page an
   event belongs to, the page); a new generated page adds itself there or the generator stops. The hand-written pages'
   footers carry the same "Coming up" column as the generated ones, and the home's JSON-LD adds the app as a
