@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "The week in your pool",
+   "line": "A pool's home now tells the week too: who leads, who climbed, the call of the week, the miss of the week, who made the most calls and the chirp of the week from the chat.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
    "title": "The week in your league",
    "line": "Home has a new card under last night: The week.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "A calendar that keeps your pool's deadlines",
    "line": "A pool's home has a second calendar button: Keep my calendar up to date.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "Choose what rings your phone",
-   "line": "Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions.",
-   "to": "https://app.superpoolsai.com/#/profile"
   }
  ]
 }

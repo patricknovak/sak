@@ -3199,7 +3199,7 @@ said what happened this week, and the one thing a member sends the group chat on
   lines there is no card. A climb is only said once the pool has a day on file before today, so the first week after 402
   goes live fills in a day at a time. A post by someone the reader has blocked is left out (`useBlocks`).
 - **Safe before the SQL**: `usePoolWeek` reads through `useKept`; while the function isn't there the read fails, the week
-  stays empty and the home shows no card. The changelog entry waits for 402 to be live.
+  stays empty and the home shows no card. Migration 402 went live on 21 December 2026 at 22:10 UTC on Patrick's word (fingerprints, the ledger row, the table's rule and trigger checked, logs clean), and the changelog entry followed.
 - **Checked**: `flow.sql`'s scoreboard section (the first look files a day per member per game, a new day files the place
   the last one ended on, sixty-day-old rows go, the week reads the main game with then and now, the best call, the miss,
   the busiest, the chirp and the counts; another league can't read the days and a fantasy league gets nothing),
