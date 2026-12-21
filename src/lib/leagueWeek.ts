@@ -109,8 +109,88 @@ export function leagueWeekStory(w: LeagueWeek | null | undefined, standings: Sta
   return out.length >= 2 ? out : [];
 }
 
+// ── a head-to-head league's week (docs/DEVELOPMENT.md §9.101) ──────────────────────────────────────────────────────
+// Its week is its matchups, so the story is the last week that finished: who leads the table, the biggest win, the
+// closest one, the week's top score, the loss that would have won elsewhere, the player of the week and the chirp.
+// Read from what the league already works out (h2h_scores, h2h_standings, the Performance page's players), no SQL.
+type H2HGame = { week: number; starts: string; ends: string; home_team: number; away_team: number | null; home_pts: number; away_pts: number | null; status: string };
+type H2HTable = { team_id: number; w: number; l: number; t: number; pf: number; rank: number; seed?: number };
+export interface H2HWeek {
+  week: number; from: string; to: string;
+  games: { a: number; b: number; a_pts: number; b_pts: number }[];
+  table: Pick<H2HTable, 'team_id' | 'w' | 'l' | 't' | 'pf'>[];   // best first
+  players: LeagueWeek['players'];
+  chirp: LeagueWeek['chirp'];
+}
+
+export function useH2HWeek(on: boolean, leagueDay: string | null | undefined) {
+  const [week, setWeek] = useKept<H2HWeek | null>('league.h2hweek', null);
+  useEffect(() => {
+    if (!on || !leagueDay) return;
+    let live = true;
+    Promise.all([rpc<H2HGame[]>('h2h_scores'), rpc<H2HTable[]>('h2h_standings')]).then(async ([all, table]) => {
+      const done = (all ?? []).filter((m) => m.status === 'final' && m.away_team != null);
+      const last = done.reduce((n, m) => Math.max(n, m.week), 0);
+      const games = done.filter((m) => m.week === last);
+      // nothing finished yet, or the last week is long over (the playoffs are on): no week to tell
+      if (!games.length || games[0].ends < addDays(leagueDay, -8)) { if (live) setWeek(null); return; }
+      const [players, chirp] = await Promise.all([
+        rpc<PP[]>('performance_players', { p_from: games[0].starts, p_to: games[0].ends }).catch(() => [] as PP[]),
+        chirpOf(new Date(Date.now() - 7 * 864e5).toISOString()).catch(() => null),
+      ]);
+      if (!live) return;
+      setWeek({ week: last, from: games[0].starts, to: games[0].ends,
+        games: games.map((m) => ({ a: m.home_team, b: m.away_team!, a_pts: Number(m.home_pts), b_pts: Number(m.away_pts ?? 0) })),
+        table: [...(table ?? [])].sort((x, y) => (x.seed ?? x.rank) - (y.seed ?? y.rank)).map((r) => ({ team_id: r.team_id, w: r.w, l: r.l, t: r.t, pf: Number(r.pf) })),
+        players: (players ?? []).map((p) => ({ team_id: p.team_id, player_id: p.player_id, started: Number(p.started), points: Number(p.points) })),
+        chirp });
+    }, () => undefined);
+    return () => { live = false; };
+  }, [on, leagueDay, setWeek]);
+  return on ? week : null;
+}
+
+export function h2hWeekStory(w: H2HWeek | null | undefined, teams: Seat[], playerName: (id: number) => string | null,
+  fallback: string, blocked: ReadonlySet<number> = new Set()): WeekLine[] {
+  if (!w || !w.games.length) return [];
+  const seat = (id: number | null) => { const t = id == null ? undefined : teams.find((x) => x.id === id); return { name: t?.name || t?.gm_name || 'Former member', color: t?.color ?? fallback }; };
+  const pts = (x: number) => `${fmtPts(x)} pts`;
+  const out: WeekLine[] = [];
+  const top = w.table[0];
+  if (top && top.w + top.l + top.t > 0) out.push({ key: 'lead', icon: '👑', label: 'Leads the league', team_id: top.team_id, ...seat(top.team_id), link: '/standings',
+    text: `Top of the table at ${top.w}-${top.l}-${top.t}, with ${pts(top.pf)} scored.` });
+  // each matchup from the winner's side; a tie has no winner
+  const sides = w.games.map((g) => (g.a_pts >= g.b_pts ? { win: g.a, lose: g.b, hi: g.a_pts, lo: g.b_pts } : { win: g.b, lose: g.a, hi: g.b_pts, lo: g.a_pts }));
+  const decided = sides.filter((x) => x.hi > x.lo).sort((x, y) => (y.hi - y.lo) - (x.hi - x.lo));
+  const big = decided[0];
+  if (big) out.push({ key: 'win', icon: '💪', label: 'Win of the week', team_id: big.win, ...seat(big.win), link: '/standings',
+    text: `Beat ${seat(big.lose).name} ${fmtPts(big.hi)} to ${fmtPts(big.lo)}${decided.length > 1 ? `, the biggest win of week ${w.week}` : ` in week ${w.week}`}.` });
+  const tight = decided.length > 1 ? decided[decided.length - 1] : null;
+  if (tight) out.push({ key: 'close', icon: '😅', label: 'Closest matchup', team_id: tight.win, ...seat(tight.win), link: '/standings',
+    text: `Edged ${seat(tight.lose).name} by ${pts(tight.hi - tight.lo)}, ${fmtPts(tight.hi)} to ${fmtPts(tight.lo)}.` });
+  // the week's top score, when it is one team's alone and isn't the win already told
+  const scores = sides.flatMap((x) => [{ id: x.win, v: x.hi }, { id: x.lose, v: x.lo }]).sort((x, y) => y.v - x.v);
+  if (scores.length > 1 && scores[0].v > scores[1].v && scores[0].id !== big?.win) out.push({ key: 'team', icon: '🔥', label: 'Team of the week', team_id: scores[0].id, ...seat(scores[0].id), link: `/team/${scores[0].id}`,
+    text: `${pts(scores[0].v)} in week ${w.week}, the most in the league.` });
+  // a loss that would have beaten somebody else's winner
+  const unlucky = [...decided].sort((x, y) => y.lo - x.lo)[0];
+  const beaten = unlucky ? decided.filter((x) => x.hi < unlucky.lo).length : 0;
+  if (unlucky && beaten > 0) out.push({ key: 'luck', icon: '🥲', label: 'Tough luck', team_id: unlucky.lose, ...seat(unlucky.lose), link: `/team/${unlucky.lose}`,
+    text: `Lost with ${pts(unlucky.lo)}, more than ${beaten === 1 ? 'one of the week’s winners' : `${beaten} of the week’s winners`} scored.` });
+  const star = [...w.players].filter((p) => p.started > 0).sort((a, b) => b.points - a.points)[0];
+  const starName = star ? playerName(star.player_id) : null;
+  if (star && starName && star.points > 0) out.push({ key: 'player', icon: '⭐', label: 'Player of the week', team_id: star.team_id, ...seat(star.team_id), link: '/performance',
+    text: `${starName}: ${pts(star.points)} in ${star.started} start${star.started === 1 ? '' : 's'}.` });
+  if (w.chirp && !(w.chirp.team_id != null && blocked.has(w.chirp.team_id))) {
+    const t = w.chirp.team_id == null ? undefined : teams.find((x) => x.id === w.chirp!.team_id);
+    out.push({ key: 'chirp', icon: '💬', label: 'Chirp of the week', team_id: w.chirp.team_id, name: t?.gm_name || t?.name || 'Former member', color: t?.color ?? fallback, link: `/chat?m=${w.chirp.id}`,
+      text: `“${quote(w.chirp.body.replace(/\s+/g, ' ').trim(), 110)}” Got ${w.chirp.reactions} reactions.` });
+  }
+  return out.length >= 2 ? out : [];
+}
+
 // the picture holds five lines: these, in this order of worth, drawn in the order they're told
-const CARD_ORDER = ['lead', 'climb', 'team', 'player', 'chirp', 'night', 'bench', 'best', 'miss', 'busy'];
+const CARD_ORDER = ['lead', 'climb', 'win', 'team', 'player', 'chirp', 'luck', 'close', 'night', 'bench', 'best', 'miss', 'busy'];
 export function forCard(story: WeekLine[]): WeekLine[] {
   if (story.length <= 5) return story;
   const keep = new Set([...story].sort((a, b) => CARD_ORDER.indexOf(a.key) - CARD_ORDER.indexOf(b.key)).slice(0, 5).map((l) => l.key));

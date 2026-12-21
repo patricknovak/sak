@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Two cells by two, stretched as the member likes. Drawn again each time the app has new numbers, and every half
-     hour so a countdown that has run out, or come inside a day, is put right. -->
+     hour, when it also reads the seat's own address so the place, the countdown and tonight's heads-up are right
+     even if the app hasn't been opened since yesterday. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_glance"

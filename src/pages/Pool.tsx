@@ -152,7 +152,7 @@ export function PoolHome() {
     league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score,
     unit: main?.kind === 'questions' ? brand.coin.name.toLowerCase() : 'pts',
     lock: lock ? { round: lock.round, at: lock.at, route: lockLink(lock) } : null,
-    closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null }));
+    closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null, lockMissing }), league?.league_id);
   // the pool's game day on the iPhone's Lock Screen (the store app only, src/lib/liveNight.ts, §9.83): the main game's
   // table and today's games, as the room holds them; the feeds keep it moving once the app is closed
   const lockOn = lockNightHere() && room.live && !!me && !!league;

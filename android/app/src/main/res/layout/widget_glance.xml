@@ -56,6 +56,18 @@
         android:textColor="#CBD5E1"
         android:textSize="13sp" />
 
+    <!-- tonight's heads-up (a starter who is out, a pick still to make), in amber; hidden when there is none -->
+    <TextView
+        android:id="@+id/glance_alert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:maxLines="2"
+        android:textColor="#FBBF24"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- pushes the deadline to the foot (a widget can't hold a plain View) -->
     <FrameLayout
         android:layout_width="match_parent"

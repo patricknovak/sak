@@ -2,7 +2,7 @@
 // Step back a day (or any number of days) to review a night that is already in the books.
 // The bench is tracked too: what each GM left on the bench and IR that night and over the season so far.
 // Bench points are shown and never counted; they come from the same puck-drop freeze-frames as the starters.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, extraTime, hasStarted, isFinal, isLive, periodShort, type SportConfig } from '../lib/sport';
@@ -23,6 +23,11 @@ import { threadOf, useThreadCounts } from '../components/GameThread';
 import { useUnread } from '../components/Layout';
 import { HornToggle, LiveRace, NightGoals, NightStars, NightTicker, YourNight, goalHorn, useHorn, useNightFeed, useNightGoals, type NightEvent } from '../components/LiveNight';
 import { useToast } from '../components/ui';
+import { ROOMY, useMedia } from '../lib/useMedia';
+
+// the chat beside the night, on a screen with room for it; a phone never loads it
+const SideChat = lazy(() => import('../components/SideChat'));
+const SIDE_KEY = 'sak-score-chat';
 
 type Snap = { team_id: number; player_id: number; slot: string; game_id: number };
 type PG = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at?: string | null };
@@ -89,6 +94,11 @@ export default function Scoreboard() {
   const [horn, setHorn] = useHorn();
   const sport = useSport();
   const now = useNow(30_000);
+  // tonight's talk beside tonight's scores where the screen has room (an iPad on its side, a laptop); a member can
+  // put it away, and that is remembered on this device
+  const roomy = useMedia(ROOMY);
+  const [sideOff, setSideOff] = useState(() => { try { return localStorage.getItem(SIDE_KEY) === 'off'; } catch { return false; } });
+  const setSide = (off: boolean) => { setSideOff(off); try { if (off) localStorage.setItem(SIDE_KEY, 'off'); else localStorage.removeItem(SIDE_KEY); } catch { /* private mode */ } };
   const seasonStart = league?.season_start ?? null;
   // last night stays up until two hours before tonight's first puck drop (13 November 2026, Patrick): the league day
   // turns over once the last game is final, which left a morning of empty boxes for a slate hours away. On a day with
@@ -109,6 +119,9 @@ export default function Scoreboard() {
   const today = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= leagueDay ? asked : home;
   const past = today !== leagueDay;
   const held = !!hold && today === lastNight;
+  // beside tonight (or last night's finals while they are held), not beside a night someone stepped back to
+  const sideRoom = roomy && !!me && (!past || held);
+  const chatBeside = sideRoom && !sideOff;
   const goTo = (d: string) => { const day = d > leagueDay ? leagueDay : d; if (day === home) params.delete('day'); else params.set('day', day); setParams(params, { replace: true }); };
   // the store holds games from yesterday on; an older night reads its own slate once
   const [oldGames, setOldGames] = useState<Game[]>([]);
@@ -353,7 +366,8 @@ export default function Scoreboard() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
+    <div className="min-w-0 flex-1 space-y-4">
       <PageHeader icon={<Radio size={22} className={anyLive ? 'animate-pulse text-goal' : past ? 'text-mute' : 'text-goal'} />} title={past ? 'Scoreboard' : 'Live scoreboard'}
         sub={past ? `${held ? 'Last night, ' : ''}${fmtDate(today)} · ${slate.length ? `${slate.length} NHL game${slate.length > 1 ? 's' : ''}, final` : 'no NHL games'}` : slate.length ? `${slate.length} NHL game${slate.length > 1 ? 's' : ''} tonight · live, as it happens` : 'No NHL games today.'}
         right={<div className="flex items-center gap-1">
@@ -361,6 +375,7 @@ export default function Scoreboard() {
           <button className="btn-ghost btn-sm px-2" aria-label="Previous day" disabled={!!seasonStart && addDays(today, -1) < seasonStart} onClick={() => goTo(addDays(today, -1))}><ChevronLeft size={16} /></button>
           <button className="btn-ghost btn-sm px-2" aria-label="Next day" disabled={today >= leagueDay} onClick={() => goTo(addDays(today, 1))}><ChevronRight size={16} /></button>
           {past && !held && <button className="btn-ghost btn-sm" onClick={() => goTo(leagueDay)}>Tonight</button>}
+          {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}>💬 Chat</button>}
         </div>} />
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
       {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="text-sky-300">Performance page</Link>.</div>}
@@ -527,6 +542,8 @@ export default function Scoreboard() {
       <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl">🏒</span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
       {past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
         : <p className="px-1 text-center text-[11px] text-mute">Scores and clocks follow the NHL within seconds; points follow its box scores, about once a minute, and every page here shows each change the moment it lands.</p>}
+    </div>
+      {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}
     </div>
   );
 }

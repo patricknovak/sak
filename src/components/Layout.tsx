@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/native';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useUsage } from '../lib/usage';
+import { useSeenStamp } from '../lib/away';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useAppUpdate } from '../lib/appUpdate';
 import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
@@ -102,6 +103,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const loc = useLocation();
   const nav = useNavigate();
   useUsage(!!me, league?.league_id);
+  useSeenStamp();   // when this member was last here, kept on the device for "While you were away" (§9.103)
   const updateReady = useAppUpdate();
   // a full update asked for by hand (the chip, a pull): the page is drawn again so its own reads run again too, unless
   // something is typed on it that would be lost

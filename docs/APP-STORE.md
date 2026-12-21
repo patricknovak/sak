@@ -88,6 +88,16 @@ saves a share card. Something shared to Super Pools from another app (a picture,
 extension, docs/DEVELOPMENT.md §9.96, in builds after 1.0 (202612210512)) stays on the phone until the member sends it to
 a chat, where it is a photo or a message like any other, or puts it aside.
 
+The catch-up written on the phone (docs/DEVELOPMENT.md §9.102, in builds after 1.0 (202612210512)) collects nothing:
+on an iPhone or iPad with Apple Intelligence the chat's "What did I miss?" is written by Apple's on-device model from
+messages the member can already read, and nothing leaves the phone. Without the model the server writes it, as the
+label already covers (other user content, app functionality).
+
+The widget's own address (docs/DEVELOPMENT.md §9.99, in builds after 1.0 (202612210512)) collects nothing new: the app
+keeps a private address for the member's seat on the phone, and the widget and Siri read from it the few words they
+show (the pool's name, the member's place and score, the next deadline, a heads-up for tonight). The label stays as it
+is.
+
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
 ```
@@ -111,6 +121,10 @@ deadlines as a calendar subscription.
 
 A build that carries the share extension adds to the native features line: "and Super Pools in the share sheet, to
 send a picture or a link to a pool's chat".
+A build that carries the on-phone catch-up (§9.102) adds: "and on a phone with Apple Intelligence the chat's catch-up
+is written on the device".
+A build that carries the widget's own address (§9.99) adds: "the widgets keep themselves up to date and say when
+tonight needs you, and Siri answers 'Where do I stand in Super Pools' without opening the app".
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
 seat; the password goes in App Store Connect, not here), a contact phone number, and a short screen recording of the
@@ -164,5 +178,7 @@ pool is a questions pool).
 The same listing (title 30, short description 80: `Pools for your group chat: pick'em, brackets, squares, fantasy
 hockey. Free.`, full description 4,000). The Data safety form takes the table in section 3. The content rating is
 IARC's questionnaire, which asks the same simulated-gambling question and gets the same answer.
-An organization account skips the twelve-testers-for-fourteen-days rule that personal accounts have. Still to build
-for Android: alerts need Firebase (docs/DEVELOPMENT.md §9.67), and there is no Lock Screen card or widget yet.
+An organization account skips the twelve-testers-for-fourteen-days rule that personal accounts have. Android has the
+Home Screen widget (§9.90), which reads the seat's own address as the iPhone's does (§9.104; nothing new for the Data
+safety form, as in section 3). Still to build for Android: alerts need Firebase (docs/DEVELOPMENT.md §9.67), and there
+is no Lock Screen card yet.

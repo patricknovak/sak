@@ -3,6 +3,20 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "While you were away",
+   "line": "Been gone a couple of days?",
+   "body": "Been gone a couple of days? Home now opens on what moved while you were away: the nights that went by and how they ranked, whether you climbed or slipped and the gap to the leader, any of your players who went on the injury report, the trades and roster moves around the league, and how much chat is waiting. Tap a line to open the page it is about, and Got it puts the card away. It is worked out from the league's own numbers on your phone, and shows only when you have been away a day and a half or more.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
+   "title": "Chat beside the scoreboard on a big screen",
+   "line": "Watching game night on a laptop, a desktop or an iPad on its side?",
+   "body": "Watching game night on a laptop, a desktop or an iPad on its side? The league's chat now sits beside the live scoreboard, so the scores and the chirps are one page. The arrows in its corner open the full chat page, the X puts it away, and a Chat button at the top brings it back. Phones are as they were.",
+   "to": "https://app.superpoolsai.com/#/scoreboard"
+  },
+  {
+   "date": "2026-12-21",
    "title": "The week in your pool",
    "line": "A pool's home now tells the week too: who leads, who climbed, the call of the week, the miss of the week, who made the most calls and the chirp of the week from the chat.",
    "body": "A pool's home now tells the week too: who leads, who climbed, the call of the week, the miss of the week, who made the most calls and the chirp of the week from the chat. Share the week sends it to the group chat as a picture with the pool's join link and a code to scan. Climbs show once the pool has a few days on file, and a quiet week shows no card.",
@@ -12,7 +26,7 @@
    "date": "2026-12-21",
    "title": "The week in your league",
    "line": "Home has a new card under last night: The week.",
-   "body": "Home has a new card under last night: The week. Who leads and whether they took the place this week, who climbed, the team of the week, the best single night, the player of the week, the most points anyone left on the bench and the chirp of the week from the chat. Tap a line to open what it is about, or Share the week to send the whole thing to the group chat as a picture. It shows in leagues played for the season's points, during the regular season.",
+   "body": "Home has a new card under last night: The week. Who leads and whether they took the place this week, who climbed, the team of the week, the best single night, the player of the week, the most points anyone left on the bench and the chirp of the week from the chat. Tap a line to open what it is about, or Share the week to send the whole thing to the group chat as a picture. It shows in leagues played for the season's points, during the regular season. A head-to-head league's card tells its last week of matchups instead: the biggest win, the closest one, and the loss that would have won anywhere else.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {

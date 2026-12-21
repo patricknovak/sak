@@ -6,7 +6,8 @@ import Capacitor
 // ask for by voice ("Hey Siri, my lineup in Super Pools"), find by typing in Spotlight, or put in a shortcut of their
 // own, with nothing to set up: the phone learns them when the app is installed. Each opens the app at its page the
 // way a Home Screen quick action does (SceneDelegate.swift), as an address on the app's own host, so the site's one
-// link reader (src/lib/native.ts, linkToRoute) takes it from there. No intent reads or sends anything by itself.
+// link reader (src/lib/native.ts, linkToRoute) takes it from there. None of them sends anything by itself, and only
+// "Where I stand" reads: the same few words the widget shows, from the seat's own address (§9.99).
 
 @MainActor
 private func go(_ route: String) {
@@ -68,6 +69,43 @@ struct AskVoiceIntent: AppIntent {
     }
 }
 
+// "Where do I stand in Super Pools" (docs/DEVELOPMENT.md §9.99): Siri says the member's place in the league or pool
+// they last had open, what's next and whether tonight needs them, without opening the app. It reads what the widget
+// reads (Shared/Glance.swift): the seat's own address when the app has handed one over, otherwise what the app last
+// wrote. Nothing is changed and nothing is sent.
+struct MyPlaceIntent: AppIntent {
+    static var title: LocalizedStringResource = "Where I stand"
+    static var description = IntentDescription("Says your place in the league or pool you last had open, what's next, and whether tonight needs you.")
+    static var openAppWhenRun = false
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let g = await Glance.fresh() else {
+            return .result(dialog: "Open Super Pools once, and then I can tell you where you stand.")
+        }
+        let words = MyPlaceIntent.words(g.at(Date()), now: Date())
+        return .result(dialog: "\(words)")
+    }
+
+    // "In SaK you're 3rd of 8 with 1,412.5 pts. Puck drops in 3 hours. 1 starter is out tonight."
+    static func words(_ g: Glance, now: Date) -> String {
+        var out: [String] = []
+        if !g.place.isEmpty {
+            out.append("In \(g.league) you're \(g.place)\(g.of.isEmpty ? "" : " " + g.of)\(g.score.isEmpty ? "" : " with " + g.score).")
+        } else if !g.score.isEmpty {
+            out.append("In \(g.league) you have \(g.score).")
+        } else {
+            out.append("\(g.league) has no table yet.")
+        }
+        if let at = g.nextAt, at > now, !g.next.isEmpty {
+            let f = RelativeDateTimeFormatter()
+            f.unitsStyle = .full
+            out.append("\(g.next) \(f.localizedString(for: at, relativeTo: now)).")
+        }
+        if let a = g.alert, !a.isEmpty { out.append(a + ".") }
+        return out.joined(separator: " ")
+    }
+}
+
 struct SuperPoolsShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: OpenLineupIntent(),
@@ -85,6 +123,9 @@ struct SuperPoolsShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenPoolsIntent(),
                     phrases: ["My pools in \(.applicationName)", "Show my pools in \(.applicationName)"],
                     shortTitle: "My pools", systemImageName: "square.grid.2x2.fill")
+        AppShortcut(intent: MyPlaceIntent(),
+                    phrases: ["Where do I stand in \(.applicationName)", "My place in \(.applicationName)", "How am I doing in \(.applicationName)"],
+                    shortTitle: "Where I stand", systemImageName: "list.number")
         AppShortcut(intent: AskVoiceIntent(),
                     phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) a question", "Ask the voice in \(.applicationName)"],
                     shortTitle: "Ask the voice", systemImageName: "mic.fill")

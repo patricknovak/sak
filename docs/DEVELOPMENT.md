@@ -3286,3 +3286,164 @@ days under Last night, and one button turns it into the same picture for the gro
   benched player's forty points left out of player of the week, the share sheet), the pool's week test again through
   the shared card, screenshots at 360 and 390 and the picture itself. **Not built**: the league's voice posting the
   week on Mondays, which needs Patrick's word since it posts in league chat.
+
+### 9.99 The widget keeps itself right, and Siri says where you stand, 21 December 2026
+
+From the ranked list's widgets (rank 5) and Siri (rank 7). Until now the widget drew what the app last wrote, so the
+place on a Home Screen was as old as the member's last visit, and Siri could only open pages. Now the iPhone's widget
+reads its own numbers about every half hour, says when tonight needs the member, and "Where do I stand in Super
+Pools" is answered aloud without the app opening.
+
+- **The seat's own address** (migration 403, the calendar address's pattern from §9.89): `glance_feeds` holds one
+  64-character token per seat, made the first time the app asks (`glance_link()`, signed in). `glance_feed(token)`
+  is callable with no sign-in and answers numbers about that seat alone: for a pool its place, members and score in
+  the main game, the soonest lock and whether the member's picks for it aren't in, and the questions closing next; for
+  a fantasy league its place, points and teams when the league has one table, the next puck drop, and how many of
+  tonight's starters are out, scratched or the backup in goal with their game still to start (and when the last of
+  those games starts). No names, no picks, no other member. A seat that changes hands, or an account deleted, deletes
+  the address (`_teams_forget_devices`).
+- **The Worker** (`worker/glance.ts`, `/api/glance/<token>`): puts those numbers into the app's own words with the
+  rule the app uses (`feedGlance` in `src/lib/glanceCalc.ts`), so the widget never says something the app wouldn't.
+  The answer is `no-store` and `noindex`; any other address is a 404.
+- **The site** (`src/lib/glance.ts`): in the iPhone app only, asks for the address once per league a visit and hands
+  it over with the widget's numbers as `feed`. Before 403 is live the ask fails quietly and the widget behaves as it
+  did. The warning is worked out on the site too (`alert`, `alertRoute`, `alertUntil` on `GlanceIn`): "1 starter is
+  out tonight" opens My Team, "Your week 16 picks aren't in" opens those picks, and each ends by itself at the puck
+  drop or the lock. Found on the way: a fantasy league never sent its numbers to Android's widget (the sender was
+  gated to the iPhone); `glanceHere()` now covers both, and the hockey tables are read only in a fantasy league in the
+  app, since reading them from the store is what loads them in a pool.
+- **The phone** (`Shared/Glance.swift`, `GlanceWidget.swift`, `LiveNightPlugin.swift`): `Glance.refresh` reads the
+  address and keeps the answer; the widget's timeline asks for it, draws an entry for now and one for each moment a
+  countdown or a warning stops being true, and asks the phone to come back in half an hour (`.never` without an
+  address, as before). An address that answers 404 is let go of. The warning is an amber line on every size, and a
+  tap opens the page that fixes it. `MyPlaceIntent` in `AppShortcuts.swift` (the seventh shortcut) reads the same and
+  speaks it: "In SaK you're 3rd of 8 with 1,412.5 pts. Puck drops in 3 hours. 1 starter is out tonight."
+- **What it costs**: one small read per widget every half hour, three short queries in the database. Android's widget
+  still draws what the app hands it; reading the address from there is the same call and can follow.
+- **Checked**: the flow test's "glance feeds" section (the token's shape, a pool's answer with no names, a wrong
+  address, the table closed to the API, a fantasy seat's place equal to the standings, a starter marked out counted
+  until his game starts, a seat change deleting the address), `supabase/tests/glance.test.mjs` (the words, the
+  warnings and their ends, the address answering the same as the app), `worker/test/glance.test.mjs` under wrangler
+  (both kinds of seat, the headers, every wrong address). CI compiles the Swift. **Not checked**: the widget and Siri
+  on a phone, which join the phone-check list; nothing shows until 403 is live and a build carries the Swift.
+
+### 9.100 The chat beside the scoreboard on a big screen, 21 December 2026
+
+From the ranked list's iPad and big screens (rank 11). Game night on an iPad on its side or a laptop was the scoreboard
+on one page and the talk about it on another. On a screen at least 1340 points wide the league's chat now sits beside
+the live scoreboard.
+
+- **The column** (`src/components/SideChat.tsx`): the same merged feed as the chat page (`ChatPanel channel="feed"
+  compact`), in a card that stays put while the page scrolls, 340 points wide (380 from 1536). Its corner has a link to
+  the full chat page and an X that puts it away; a Chat button in the page's header brings it back, and the choice is
+  kept on the device (`sak-score-chat`).
+- **Where**: beside tonight, and beside last night's finals while the page holds them, never beside a night someone
+  stepped back to. 1340 is the narrowest screen where the scoreboard keeps about 660 points beside it, which is an
+  iPad Pro 13 on its side (1366) and any laptop; an 11-inch iPad (about 1200) keeps the page as it was.
+- **Loaded only where shown**: `useMedia(ROOMY)` (`src/lib/useMedia.ts`) decides in code, and the column is its own
+  chunk, so a phone never downloads it or reads the feed for it. New pages that want a second column on a big screen
+  use the same hook and breakpoint rather than hiding one with CSS.
+- **Checked**: `e2e/app-fantasy-league.spec.ts` (beside the page at 1366, put away and remembered, brought back, gone
+  on a past night, never asked for at 390) and a screenshot at 1366 by 1024.
+
+### 9.101 A head-to-head league's week, 21 December 2026
+
+The week card (§9.95, §9.98) for the last kind of points league without one. A head-to-head league's week is its
+matchups, so its card tells the last week that finished.
+
+- **No SQL.** `useH2HWeek` (`src/lib/leagueWeek.ts`) reads what the league already works out: `h2h_scores()` for the
+  last week whose matchups are final, `h2h_standings()` for the table, the Performance page's players over that
+  week's own days for the player of the week, and the chat's chirp. A week that ended more than eight days ago (the
+  playoffs are on) has no card.
+- **One rule** (`h2hWeekStory`): the leader with its record, the win of the week (the biggest margin), the closest
+  matchup when there is more than one, the team of the week (the top score, when it is one team's alone and isn't the
+  win already told), tough luck (the best losing score, when it beat at least one of the week's winners), the player
+  of the week and the chirp. Under two lines there is no card. `WeekLineKey` gains `win`, `close` and `luck`, and
+  `forCard` ranks them for the picture.
+- **The card**: `LeagueWeekCard` picks the story by the league's format and heads it "Week 9, Dec 14 to 20"
+  (`spanRange`, the week's own dates). A categories league still has none.
+- **Checked**: `e2e/app-fantasy-league.spec.ts` (each line's words from two weeks of made-up matchups, the top score
+  not told twice, the player read over the week's days, the share sheet) and screenshots at 360 and 390.
+
+### 9.102 "What did I miss?" written on the phone, 21 December 2026
+
+From the ranked list's catch-up (rank 6): written on the phone at no cost. In the iPhone and iPad app, on a phone with
+Apple Intelligence, the chat's catch-up (§9.72) is written by the phone's own model. It costs nothing, has no daily
+limit (the server's is four a day each), and the messages it reads go nowhere. Everywhere else, and whenever the
+phone can't, the league's voice writes it on the server as before.
+
+- **What Apple's model is** (read in Apple's documentation on 21 December 2026): the on-device model in the Foundation
+  Models framework, iOS 26 and later on phones with Apple Intelligence, free and unlimited, reading about 4,096 tokens
+  at a time (4 to 8 thousand on iOS 27). Apple's larger cloud model (Private Cloud Compute, 32 thousand tokens, a
+  daily limit per person) needs an entitlement Apple grants on request; it isn't used here, and asking for it is
+  Patrick's call.
+- **The phone** (`OnDeviceModelPlugin.swift`, plugin `OnDeviceModel`): `available` says whether the model is ready and
+  how much it reads at once; `catchUp` takes the site's instructions and one part of the lines and answers in the
+  catch-up's shape, given to the model as a type (`@Generable`), so the answer can always be read. Compiled only where
+  the framework exists, and behind `#available(iOS 26.0, *)`.
+- **The site** (`src/lib/catchLocal.ts`): reads the same stretch the server would (the main room and the draft room
+  since the member last read, 160 lines at most, never their own), names each line as the server does, and hands it
+  over in parts the model can hold (`catchParts`, `localBudget`: two parts at most, about sixteen thousand characters;
+  longer than that and the server reads it in one go). The instructions are a short form of the server's
+  (`catchSystemLocal`). Every answer goes through the same `cleanCatchUp`: a line that points at no real message from
+  the part that was read is dropped. Two parts are put together by `mergeCatchUps` with no headline, since one part
+  can't speak for both. Anything short of a checked answer, and `CatchUpCard` asks the server; the card's foot says
+  which wrote it. `sp-catchup` set to `server` in the phone's storage keeps the server's, to compare the two.
+- **Privacy**: `#/privacy` and `docs/APP-STORE.md` say it. Nothing new is collected.
+- **Checked**: `supabase/tests/catch-up.test.mjs` (the parts, the budget, the merge), `e2e/app-fantasy-league.spec.ts`
+  through a stand-in for the phone's bridge (written on the phone with the server never asked, the lines handed over
+  as the server would read them, a made-up line dropped, the server asked when the phone can't). CI compiles the
+  Swift. **Not checked**: what the phone's model actually writes. That needs a phone with Apple Intelligence and a
+  busy chat, and joins the phone-check list; the checking keeps a poor answer honest, but can't make it good.
+
+### 9.103 While you were away (21 December 2026)
+
+A GM who comes back after a couple of days opens the home page on what moved while they were gone, before anything
+else asks for their attention. It is the catch-up's idea (§9.72) for the whole league rather than the chat, and no
+model writes it: every line is worked out on the phone from numbers the league already keeps, so it costs nothing and
+can't be wrong about a fact.
+
+- **When it shows**: the device remembers when this member last had this league open (`sp-seen:<account>:<league>` in
+  the browser's storage, written by the layout as the app opens and each time it leaves the front, `useSeenStamp`).
+  Thirty-six hours or more since then (`AWAY_HOURS`) and the card is on the home of a fantasy league, in or out of
+  season. It stays for the visit until Got it or the X (never longer than half a day), and an app or a tab left open
+  for days looks again when it comes back to the front. Signing out clears the stamp with the kept copy (§9.87).
+- **What it says** (`awayStory` in `src/lib/awayCalc.ts`, at least two of these or no card): the nights that went by,
+  their points, where that ranked in the league and the best of them; whether their place moved and the gap to the
+  leader or to second (a league played for the season's points, before its playoffs: where everyone stood then is
+  today's total less the nights since); their own players who went on the injury report since; the trades and roster
+  moves around the league (a trade counts once however many players, their own moves are left out); and how many
+  messages are waiting in the chat (the count the chat's catch-up already has, `useSince`). Each line opens the page
+  it is about.
+- **What it reads** (`useAway` in `src/lib/away.ts`), only when someone was away: `performance_days` from the day they
+  left to last night, a month back at most, and the league's `transactions` since. The rest is in the store. Someone
+  here yesterday costs no read at all.
+- **Not for pools yet**: a pool's home has the week (§9.95) and what locks next; the same card for a pool wants the
+  questions settled since and is the next step if this one earns its place.
+- **Checked**: `supabase/tests/away.test.mjs` (every line's words, a climb, a slip, a league with no one table, too
+  short an absence, one line alone), `e2e/app-fantasy-league.spec.ts` (back after three days at phone width, each
+  line, a line opening its page, Got it for the visit, and nobody here yesterday asked anything). Screenshots at 360
+  and 390 in the project files (`store-app/week/away-*.png`).
+
+### 9.104 Android's widget keeps itself right too (21 December 2026)
+
+The iPhone's widget has read the seat's own address since §9.99; Android's still drew only what the app last handed
+it, so a member who hadn't opened the app since yesterday saw yesterday's place. Now it is the same widget on both.
+
+- **The app** hands Android the address with the numbers (`src/lib/glance.ts`: the ask is no longer the iPhone's
+  alone), and `GlancePlugin.java` keeps it with tonight's heads-up (`alert`, `alertRoute`, `alertUntil`).
+- **The widget** (`GlanceWidget.java`): on its half-hourly update it draws what is kept, then reads
+  `/api/glance/<token>` off the main thread with the broadcast held open (`goAsync`, five-second limits), keeps the
+  answer and draws again. The same rules as `Glance.refresh` in Swift: numbers the app wrote for another league in
+  the meantime are left alone, a 404 lets go of the address, anything else (offline, a 503) changes nothing. A null
+  field is an empty one (`optString` alone answers the word "null").
+- **The heads-up**: one line in amber under the score (a starter who is out tonight, a pick still to make), until
+  its moment has passed; while it shows, a tap opens the page that fixes it.
+- **Nothing new is collected**: the same address, the same few words. `#/privacy` now names Android beside the
+  iPhone; `docs/APP-STORE.md` section 7 says so for the Data safety form.
+- **Checked**: both Java files compile here against small stand-ins for the platform classes, and CI's Android job
+  builds the app; `e2e/app-lock.spec.ts` has Android's bridge handed the numbers and the address, asked for once.
+  **Not checked**: the widget on an Android phone (there is no Google Play account or test build yet), so the
+  half-hourly read and the amber line join the phone-check list for Android. The address answers nothing until
+  migration 403 is live; until then the widget draws what the app hands it, as before.
+

@@ -147,6 +147,209 @@ test('a fantasy league’s home tells the week and shares it as a picture', asyn
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
 
+// Back after a couple of days (docs/DEVELOPMENT.md §9.103): the home says what moved, from when this device last had
+// the league open; someone here yesterday is told nothing, and Got it puts it away for the visit.
+test('a GM back after three days is told what moved while they were away', async ({ page }) => {
+  const league = await open(page);
+  await page.setViewportSize({ width: Number(process.env.W ?? 390), height: 844 });   // a phone: where a GM comes back
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e-away')) localStorage.setItem('sp-seen:e2e-fantasy-user:5', new Date(Date.now() - 74 * 3.6e6).toISOString());
+    sessionStorage.setItem('e2e-away', '1');
+  });
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+  const pd = (team_id: number, ago: number, points: number) => ({ team_id, date: day(ago), game_type: 2, points, bench: 0, goalie_points: 0, starters: 9, benched: 3, stats: {}, bench_stats: {} });
+  let asked = '';
+  await page.route('**/rest/v1/rpc/performance_days**', (route) => { asked = route.request().postData() ?? ''; return route.fulfill(json([pd(1, 2, 31.5), pd(1, 1, 20), pd(2, 2, 40), pd(2, 1, 35), pd(3, 1, 9)])); });
+  await page.route('**/rest/v1/transactions**', (route) => route.fulfill(json(route.request().url().includes('created_at=gt.')
+    ? [{ type: 'trade', team_id: 2, note: 'T9' }, { type: 'trade', team_id: 3, note: 'T9' }, { type: 'add', team_id: 3, note: null }] : [])));
+  await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json([{ channel: 'general', last_read_id: 3 }])));
+  await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json([{ ...PLAYERS[0], injury_status: 'out', injury_date: day(1), injury_part: 'Lower body' }, PLAYERS[1], PLAYERS[2]])));
+
+  await page.goto('./#/');
+  const card = page.getByRole('region', { name: 'While you were away' });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText('Last here 3 days ago')).toBeVisible();
+  await expect(card.getByText(/^2 nights went by: 51\.5 pts, the 2nd most in the league\. Your best was 31\.5 pts on \w+day\.$/)).toBeVisible();
+  // three days ago Test Pilots led, 446.5 to 437.5: the lead changed hands while they were gone
+  await expect(card.getByText('You slipped a place to 2nd, 14.5 pts back of Blue Liners.')).toBeVisible();
+  await expect(card.getByText('Casey Northwind went on the injury report (lower body).')).toBeVisible();
+  await expect(card.getByText('A trade and a roster move around the league.')).toBeVisible();
+  await expect(card.getByText('1 new message in the chat.')).toBeVisible();
+  // only the nights since they left were asked for
+  expect(Object.keys(JSON.parse(asked)).sort()).toEqual(['p_from', 'p_to']);
+  if (process.env.SHOT) { await page.waitForTimeout(800); await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/away-${page.viewportSize()?.width}.png`, fullPage: true }); }
+
+  // a line opens the page it is about, and the card is still there on the way back
+  await card.getByText('You slipped a place to 2nd').click();
+  await expect(page).toHaveURL(/#\/standings/);
+  await page.goBack();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: 'Got it' }).click();
+  await expect(card).toBeHidden();
+  // closed for the visit, and tomorrow they were here today
+  await page.reload();
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+  await expect(card).toBeHidden();
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
+test('a GM who was here yesterday gets no welcome back', async ({ page }) => {
+  await open(page);
+  await page.addInitScript(() => localStorage.setItem('sp-seen:e2e-fantasy-user:5', new Date(Date.now() - 20 * 3.6e6).toISOString()));
+  let asked = false;
+  await page.route('**/rest/v1/transactions?*created_at=gt.*', (route) => { asked = true; return route.fulfill(json([])); });
+  await page.goto('./#/');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('region', { name: 'While you were away' })).toBeHidden();
+  expect(asked).toBe(false);
+});
+
+// A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
+// the scores the league already works out.
+test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {
+  const league = await open(page);
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+  const four = [...TEAMS, { ...team(3, 'Deep Sixers', 'Lee'), id: 4, color: '#34d399', user_id: 'other-4' }];
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(four)));
+  await page.route('**/rest/v1/league?**', (route) => route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'h2h', h2h_playoffs: 0, features: {}, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } })));
+  const m = (id: number, week: number, from: number, to: number, a: number, b: number | null, ap: number, bp: number | null, status: string) =>
+    ({ id, week, starts: day(from), ends: day(to), home_team: a, away_team: b, home_pts: ap, away_pts: bp, status, cats: null });
+  await page.route('**/rest/v1/rpc/h2h_scores**', (route) => route.fulfill(json([
+    m(1, 8, 14, 8, 1, 2, 150, 160, 'final'), m(2, 8, 14, 8, 3, 4, 140, 120, 'final'),
+    // last week: Test Pilots win big over Net Minders, whose 150 would have beaten Blue Liners' winning 141
+    m(3, 9, 7, 1, 1, 3, 212.5, 150, 'final'), m(4, 9, 7, 1, 2, 4, 141, 139.5, 'final'),
+    m(5, 10, 0, -6, 1, 4, 20, 31, 'live'), m(6, 10, 0, -6, 2, 3, 12, 9, 'live')])));
+  const row = (team_id: number, w: number, l: number, pf: number, rank: number) => ({ team_id, w, l, t: 0, pf, pa: 0, rank, seed: rank });
+  await page.route('**/rest/v1/rpc/h2h_standings**', (route) => route.fulfill(json([row(2, 2, 0, 301, 1), row(1, 1, 1, 362.5, 2), row(3, 1, 1, 290, 3), row(4, 0, 2, 299.5, 4)])));
+  let asked = '';
+  await page.route('**/rest/v1/rpc/performance_players**', (route) => {
+    asked = route.request().postData() ?? '';
+    return route.fulfill(json([{ team_id: 1, player_id: 11, started: 4, benched: 0, points: 31, bench: 0, stats: {} }, { team_id: 2, player_id: 12, started: 0, benched: 3, points: 50, bench: 50, stats: {} }]));
+  });
+
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Week 9, \w+ \d+ to (\w+ )?\d+$/)).toBeVisible();
+  await expect(page.getByText('Top of the table at 2-0-0, with 301.0 pts scored.')).toBeVisible();
+  await expect(page.getByText('Beat Net Minders 212.5 to 150.0, the biggest win of week 9.')).toBeVisible();
+  await expect(page.getByText('Edged Deep Sixers by 1.5 pts, 141.0 to 139.5.')).toBeVisible();
+  // the week's top score is the big win's, already told, so there is no team of the week line
+  await expect(page.getByText('Team of the week')).toHaveCount(0);
+  await expect(page.getByText('Lost with 150.0 pts, more than one of the week’s winners scored.')).toBeVisible();
+  if (process.env.SHOT) for (const w of [360, 390]) { await page.setViewportSize({ width: w, height: 900 }); await page.getByRole('heading', { name: 'The week' }).scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/h2h-week-${w}.png` }); }
+  await expect(page.getByText('Casey Northwind: 31.0 pts in 4 starts.')).toBeVisible();
+  // the player of the week is read over the week's own days
+  expect(JSON.parse(asked)).toMatchObject({ p_from: day(7), p_to: day(1) });
+  await page.getByRole('button', { name: 'Share the week' }).click();
+  await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
+// "What did I miss?" written on the phone (docs/DEVELOPMENT.md §9.102): in the iPhone app, on a phone whose own model
+// is ready, the catch-up is written there and the server is never asked; a line that points at no real message is
+// dropped as the server's would be; and when the phone can't, the server writes it as before. The phone's bridge is
+// stood in for the way a phone presents it (see e2e/app-lock.spec.ts).
+for (const phoneAnswers of [true, false]) {
+  test(phoneAnswers ? 'the catch-up is written on the phone when its model is ready' : 'the catch-up falls back to the server when the phone can’t write it', async ({ page }) => {
+    const league = await open(page);
+    await page.addInitScript((answers) => {
+      const w = window as unknown as Record<string, unknown>;
+      const asked: unknown[] = [];
+      w.__modelAsked = asked;
+      w.CapacitorCustomPlatform = { name: 'ios' };
+      w.Capacitor = {
+        isNativePlatform: () => true, getPlatform: () => 'ios',
+        PluginHeaders: [{ name: 'OnDeviceModel', methods: [{ name: 'available', rtype: 'promise' }, { name: 'catchUp', rtype: 'promise' }] }],
+        nativePromise: (plugin: string, method: string, options?: unknown) => {
+          if (plugin !== 'OnDeviceModel') return Promise.reject(new Error('not implemented'));
+          if (method === 'available') return Promise.resolve({ ok: true, context: 4096 });
+          asked.push(options);
+          return answers ? Promise.resolve({ headline: 'Sam has thoughts on Northwind', forYou: [{ text: 'Sam asked Alex whether Northwind is for sale', ids: [109] }],
+            points: [{ text: 'Sam says Northwind is carrying that team', ids: [103, 104] }, { text: 'Jo traded for a goalie nobody has heard of', ids: [999] }] })
+            : Promise.reject(new Error('The phone’s model didn’t answer'));
+        },
+        nativeCallback: () => undefined,
+      };
+    }, phoneAnswers);
+    const posts = Array.from({ length: 10 }, (_, i) => ({ id: 101 + i, league_id: 5, channel: 'general', team_id: 2, body: i === 8 ? 'Alex, is Northwind for sale?' : `Northwind is carrying that team, take ${i + 1}`, kind: 'user', meta: null, reply_to: null, deleted: false,
+      created_at: new Date(Date.now() - (20 - i) * 60_000).toISOString() }));
+    await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([...posts].reverse())));
+    await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [{ channel: 'general', last_read_id: 100 }] : [])));
+    let server = 0;
+    await page.route('**/functions/v1/garry**', (route) => {
+      if (!/task=catchup/.test(route.request().url())) return route.fulfill(json({}));
+      server++;
+      return route.fulfill(json({ task: 'catchup', ok: true, league: 5, read: 10, result: { headline: 'The voice read it', forYou: [], points: [{ text: 'Sam went on about Northwind all night', ids: [105] }] } }));
+    });
+
+    await page.goto('./#/chat');
+    await expect(page.getByText('10 messages since you were last here')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Catch me up' }).click();
+    if (phoneAnswers) {
+      await expect(page.getByText('Sam has thoughts on Northwind')).toBeVisible();
+      await expect(page.getByText('Sam asked Alex whether Northwind is for sale')).toBeVisible();
+      await expect(page.getByText('Sam says Northwind is carrying that team')).toBeVisible();
+      // it pointed at a message that isn't there: made up, so never shown
+      await expect(page.getByText('Jo traded for a goalie nobody has heard of')).toHaveCount(0);
+      await expect(page.getByText('Written on your phone from the messages, which went nowhere.')).toBeVisible();
+      expect(server).toBe(0);
+      // the phone read the stretch as the server would have: every line with its id and its writer, in order
+      const asked = await page.evaluate(() => (window as unknown as { __modelAsked: { instructions: string; prompt: string }[] }).__modelAsked);
+      expect(asked).toHaveLength(1);
+      expect(asked[0].instructions).toContain('You catch Alex up');
+      expect(asked[0].prompt.split('\n')).toHaveLength(10);
+      expect(asked[0].prompt.split('\n')[8]).toBe('[109] Sam (post): Alex, is Northwind for sale?');
+    } else {
+      await expect(page.getByText('The voice read it')).toBeVisible();
+      await expect(page.getByText('Written from the messages by the league’s voice.')).toBeVisible();
+      expect(server).toBe(1);
+    }
+    expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+  });
+}
+
+// Game night on a screen with room (an iPad on its side, a laptop): the chat sits beside the scoreboard, can be put
+// away and brought back, and stays away on that device. On a phone it is never loaded (docs/DEVELOPMENT.md §9.100).
+test('on a wide screen the chat sits beside the scoreboard, and a phone never loads it', async ({ page }) => {
+  const league = await open(page);
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await page.goto('./#/scoreboard');
+  const chat = page.getByRole('complementary', { name: 'League chat' });
+  await expect(chat).toBeVisible({ timeout: 30_000 });
+  await expect(chat.getByText('Northwind is carrying that team')).toBeVisible();
+  // beside the page, not under it, and the page keeps room to read
+  const side = (await chat.boundingBox())!;
+  const head = (await page.getByRole('heading', { name: 'Live scoreboard' }).boundingBox())!;
+  expect(side.x).toBeGreaterThan(head.x + 500);
+  expect(side.x + side.width).toBeLessThanOrEqual(1366);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/side-chat-1366.png` });
+
+  await chat.getByRole('button', { name: 'Hide the chat' }).click();
+  await expect(chat).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
+  await expect(chat).toHaveCount(0);
+  await page.getByRole('button', { name: '💬 Chat' }).click();
+  await expect(chat).toBeVisible();
+
+  // a night someone stepped back to has no chat beside it
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(chat).toHaveCount(0);
+
+  // a phone: no column, and its code is never asked for
+  let asked = 0;
+  page.on('request', (r) => { if (/SideChat/.test(r.url())) asked++; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/standings');
+  await page.goto('./#/scoreboard');
+  await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
+  await expect(chat).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '💬 Chat' })).toHaveCount(0);
+  expect(asked).toBe(0);
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
 // Every page a GM can reach from the dock and More draws without an error the screen has to catch. The league here is
 // thin (three teams, three players, no games), so this proves each page stands up on little, not that its numbers are right.
 const PAGES = ['/', '/team', '/scoreboard', '/chat', '/nhl', '/players', '/trades', '/performance', '/standings', '/league', '/bets', '/draft', '/keepers', '/news', '/rink', '/rod', '/sports', '/pools', '/profile', '/features'];

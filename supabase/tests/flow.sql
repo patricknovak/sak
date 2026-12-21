@@ -9113,3 +9113,65 @@ select pg_temp.expect('a seat that changes hands loses its address', not exists 
 update teams set user_id = :'caluser' where id = :calteam;
 select set_config('request.jwt.claim.sub', '', false);
 select 'calendar feeds', true;
+
+-- the widget's own address (migration 403): a seat's place, its next deadline and whether tonight needs it, and no more
+reset role;
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select glance_link() as gl1 \gset
+select pg_temp.expect('a seat''s widget address is made on first ask and stays the same',
+  :'gl1' ~ '^[0-9a-f]{64}$' and glance_link() = :'gl1' and (select count(*) from glance_feeds) = 1);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+set role anon;
+select glance_feed(:'gl1') as gf \gset
+select pg_temp.expect('a pool''s address answers the seat''s place in the main game, and nothing about anyone else',
+  (:'gf'::jsonb)->>'kind' = 'predict' and (:'gf'::jsonb) ? 'rank' and (:'gf'::jsonb) ? 'members' and (:'gf'::jsonb) ? 'lock_missing'
+  and (:'gf'::jsonb)->>'color' ~ '^#' and :'gf' !~ 'still_to_pick' and :'gf' !~ 'Hana' and :'gf' !~ 'Fern');
+select pg_temp.expect('a wrong address opens nothing', glance_feed(repeat('0', 64)) is null and glance_feed('x') is null and glance_feed(null) is null);
+select pg_temp.expect('and the table itself is closed to the web', not has_table_privilege('anon', 'public.glance_feeds', 'select') and not has_table_privilege('authenticated', 'public.glance_feeds', 'insert'));
+reset role;
+select pg_temp.expect('its name is the pool''s and its place is the scoreboard''s',
+  (:'gf'::jsonb)->>'league' = (select name from leagues where id = :lib) and (select read_at is not null from glance_feeds where token = :'gl1'));
+-- a fantasy league's seat: the standings' place, the next puck drop, and a starter who is out tonight
+select set_config('app.league_id', '1', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+set role authenticated;
+select glance_link() as gl2 \gset
+select pg_temp.expect('another league''s seat gets its own address and sees only its own row', :'gl2' <> :'gl1' and (select count(*) from glance_feeds) = 1);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select glance_feed(:'gl2') as gf2 \gset
+select set_config('app.league_id', '1', false);
+select pg_temp.expect('a fantasy league''s address answers the seat''s place in the standings',
+  (:'gf2'::jsonb)->>'kind' = 'fantasy' and (:'gf2'::jsonb)->>'league' = (select short_name from leagues where id = 1)
+  and ((:'gf2'::jsonb)->>'rank')::int = (select rank from standings where team_id = 2)
+  and ((:'gf2'::jsonb)->>'points')::numeric = (select points from standings where team_id = 2)
+  and ((:'gf2'::jsonb)->>'teams')::int = (select count(*) from teams where league_id = 1 and role = 'gm')
+  and ((:'gf2'::jsonb)->>'table')::boolean);
+select set_config('app.league_id', '', false);
+select ro.player_id as gl_p, p.nhl_team as gl_nhl from rosters ro join players p on p.id = ro.player_id
+  where ro.team_id = 2 and ro.slot not in ('BN', 'IR', 'G') and p.nhl_team is not null
+    and not exists (select 1 from player_status ps where ps.player_id = ro.player_id and ps.date = today_et())
+  order by ro.player_id limit 1 \gset
+select today_et() as gl_day \gset
+insert into games (id, date, start_utc, home, away, state) values (990403, :'gl_day', now() + interval '2 hours', :'gl_nhl', 'ZZZ', 'FUT');
+select (glance_feed(:'gl2')->>'out')::int as gl_out0 \gset
+insert into player_status (player_id, date, status, note) values (:gl_p, :'gl_day', 'out', 'Out tonight');
+select pg_temp.expect('a starter who is out tonight, his game still to start, is counted',
+  (glance_feed(:'gl2')->>'out')::int = :gl_out0 + 1 and (glance_feed(:'gl2')->>'next_game')::timestamptz <= now() + interval '2 hours'
+  and (glance_feed(:'gl2')->>'out_until')::timestamptz >= (glance_feed(:'gl2')->>'next_game')::timestamptz);
+update games set state = 'LIVE' where id = 990403;
+select pg_temp.expect('and not once his game is on: nothing can be done about it', (glance_feed(:'gl2')->>'out')::int = :gl_out0);
+delete from player_status where player_id = :gl_p and date = :'gl_day';
+delete from games where id = 990403;
+-- a seat that changes hands
+update teams set user_id = null where id = 2;
+select pg_temp.expect('a seat that changes hands loses its widget address', not exists (select 1 from glance_feeds where team_id = 2) and glance_feed(:'gl2') is null);
+update teams set user_id = '00000000-0000-0000-0000-000000000002' where id = 2;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'glance feeds', true;
