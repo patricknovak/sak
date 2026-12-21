@@ -147,6 +147,64 @@ test('a fantasy league’s home tells the week and shares it as a picture', asyn
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
 
+// Back after a couple of days (docs/DEVELOPMENT.md §9.103): the home says what moved, from when this device last had
+// the league open; someone here yesterday is told nothing, and Got it puts it away for the visit.
+test('a GM back after three days is told what moved while they were away', async ({ page }) => {
+  const league = await open(page);
+  await page.setViewportSize({ width: Number(process.env.W ?? 390), height: 844 });   // a phone: where a GM comes back
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e-away')) localStorage.setItem('sp-seen:e2e-fantasy-user:5', new Date(Date.now() - 74 * 3.6e6).toISOString());
+    sessionStorage.setItem('e2e-away', '1');
+  });
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+  const pd = (team_id: number, ago: number, points: number) => ({ team_id, date: day(ago), game_type: 2, points, bench: 0, goalie_points: 0, starters: 9, benched: 3, stats: {}, bench_stats: {} });
+  let asked = '';
+  await page.route('**/rest/v1/rpc/performance_days**', (route) => { asked = route.request().postData() ?? ''; return route.fulfill(json([pd(1, 2, 31.5), pd(1, 1, 20), pd(2, 2, 40), pd(2, 1, 35), pd(3, 1, 9)])); });
+  await page.route('**/rest/v1/transactions**', (route) => route.fulfill(json(route.request().url().includes('created_at=gt.')
+    ? [{ type: 'trade', team_id: 2, note: 'T9' }, { type: 'trade', team_id: 3, note: 'T9' }, { type: 'add', team_id: 3, note: null }] : [])));
+  await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json([{ channel: 'general', last_read_id: 3 }])));
+  await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json([{ ...PLAYERS[0], injury_status: 'out', injury_date: day(1), injury_part: 'Lower body' }, PLAYERS[1], PLAYERS[2]])));
+
+  await page.goto('./#/');
+  const card = page.getByRole('region', { name: 'While you were away' });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText('Last here 3 days ago')).toBeVisible();
+  await expect(card.getByText(/^2 nights went by: 51\.5 pts, the 2nd most in the league\. Your best was 31\.5 pts on \w+day\.$/)).toBeVisible();
+  // three days ago Test Pilots led, 446.5 to 437.5: the lead changed hands while they were gone
+  await expect(card.getByText('You slipped a place to 2nd, 14.5 pts back of Blue Liners.')).toBeVisible();
+  await expect(card.getByText('Casey Northwind went on the injury report (lower body).')).toBeVisible();
+  await expect(card.getByText('A trade and a roster move around the league.')).toBeVisible();
+  await expect(card.getByText('1 new message in the chat.')).toBeVisible();
+  // only the nights since they left were asked for
+  expect(Object.keys(JSON.parse(asked)).sort()).toEqual(['p_from', 'p_to']);
+  if (process.env.SHOT) { await page.waitForTimeout(800); await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/away-${page.viewportSize()?.width}.png`, fullPage: true }); }
+
+  // a line opens the page it is about, and the card is still there on the way back
+  await card.getByText('You slipped a place to 2nd').click();
+  await expect(page).toHaveURL(/#\/standings/);
+  await page.goBack();
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: 'Got it' }).click();
+  await expect(card).toBeHidden();
+  // closed for the visit, and tomorrow they were here today
+  await page.reload();
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+  await expect(card).toBeHidden();
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
+test('a GM who was here yesterday gets no welcome back', async ({ page }) => {
+  await open(page);
+  await page.addInitScript(() => localStorage.setItem('sp-seen:e2e-fantasy-user:5', new Date(Date.now() - 20 * 3.6e6).toISOString()));
+  let asked = false;
+  await page.route('**/rest/v1/transactions?*created_at=gt.*', (route) => { asked = true; return route.fulfill(json([])); });
+  await page.goto('./#/');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('region', { name: 'While you were away' })).toBeHidden();
+  expect(asked).toBe(false);
+});
+
 // A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
 // the scores the league already works out.
 test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {

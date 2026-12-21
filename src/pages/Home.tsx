@@ -15,6 +15,7 @@ import { useHistory } from '../lib/history';
 import { PushCard } from '../components/PushCard';
 import { BankCard, BetResultsCard, LastNightCard, More, NhlNewsCard, NhlTopCard, TicketsCard } from '../components/HomeCards';
 import { LeagueWeekCard } from '../components/WeekCard';
+import { AwayCard } from '../components/AwayCard';
 import { bare, useBrand } from '../lib/brand';
 import { WatchCard } from '../components/WatchCard';
 import { LiveRoomCard } from '../components/LiveRoomCard';
@@ -204,6 +205,9 @@ export default function Home() {
       </div>
 
       <PushCard hideWhenOn compact />
+
+      {/* back after a couple of days: what moved while they were gone (§9.103) */}
+      <AwayCard />
 
       {/* game night: the league's live room, its latest swings and who's watching, the full scoreboard a tap away */}
       {phase === 'season' && liveRoomOn(league) && <LiveRoomCard slate={games.filter((g) => g.date === leagueDay)} onGame={(id) => gameSheet.open(id)} max={4} scoreboard />}

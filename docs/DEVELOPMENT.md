@@ -3396,3 +3396,32 @@ phone can't, the league's voice writes it on the server as before.
   Swift. **Not checked**: what the phone's model actually writes. That needs a phone with Apple Intelligence and a
   busy chat, and joins the phone-check list; the checking keeps a poor answer honest, but can't make it good.
 
+### 9.103 While you were away (21 December 2026)
+
+A GM who comes back after a couple of days opens the home page on what moved while they were gone, before anything
+else asks for their attention. It is the catch-up's idea (§9.72) for the whole league rather than the chat, and no
+model writes it: every line is worked out on the phone from numbers the league already keeps, so it costs nothing and
+can't be wrong about a fact.
+
+- **When it shows**: the device remembers when this member last had this league open (`sp-seen:<account>:<league>` in
+  the browser's storage, written by the layout as the app opens and each time it leaves the front, `useSeenStamp`).
+  Thirty-six hours or more since then (`AWAY_HOURS`) and the card is on the home of a fantasy league, in or out of
+  season. It stays for the visit until Got it or the X (never longer than half a day), and an app or a tab left open
+  for days looks again when it comes back to the front. Signing out clears the stamp with the kept copy (§9.87).
+- **What it says** (`awayStory` in `src/lib/awayCalc.ts`, at least two of these or no card): the nights that went by,
+  their points, where that ranked in the league and the best of them; whether their place moved and the gap to the
+  leader or to second (a league played for the season's points, before its playoffs: where everyone stood then is
+  today's total less the nights since); their own players who went on the injury report since; the trades and roster
+  moves around the league (a trade counts once however many players, their own moves are left out); and how many
+  messages are waiting in the chat (the count the chat's catch-up already has, `useSince`). Each line opens the page
+  it is about.
+- **What it reads** (`useAway` in `src/lib/away.ts`), only when someone was away: `performance_days` from the day they
+  left to last night, a month back at most, and the league's `transactions` since. The rest is in the store. Someone
+  here yesterday costs no read at all.
+- **Not for pools yet**: a pool's home has the week (§9.95) and what locks next; the same card for a pool wants the
+  questions settled since and is the next step if this one earns its place.
+- **Checked**: `supabase/tests/away.test.mjs` (every line's words, a climb, a slip, a league with no one table, too
+  short an absence, one line alone), `e2e/app-fantasy-league.spec.ts` (back after three days at phone width, each
+  line, a line opening its page, Got it for the visit, and nobody here yesterday asked anything). Screenshots at 360
+  and 390 in the project files (`store-app/week/away-*.png`).
+

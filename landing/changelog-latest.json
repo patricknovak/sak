@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "While you were away",
+   "line": "Been gone a couple of days?",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
    "title": "Chat beside the scoreboard on a big screen",
    "line": "Watching game night on a laptop, a desktop or an iPad on its side?",
    "to": "https://app.superpoolsai.com/#/scoreboard"
@@ -18,12 +24,6 @@
    "title": "The week in your league",
    "line": "Home has a new card under last night: The week.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Snap your sheet, get your pool",
-   "line": "Already run a pool on paper?",
-   "to": "https://app.superpoolsai.com/#/new"
   }
  ]
 }
