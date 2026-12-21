@@ -2,9 +2,11 @@ import WidgetKit
 import SwiftUI
 
 // The Home Screen and Lock Screen widget (see Shared/Glance.swift for what it carries): your place in the league or
-// pool you last had open, and a countdown to the next thing with a time on it. The place is as fresh as the last time
-// the app was open, so the widget leads with the countdown, which is always right, and says nothing it can't know.
-// A tap opens the page the deadline belongs to.
+// pool you last had open, and a countdown to the next thing with a time on it. Once the app has handed over the
+// seat's own address (§9.99) the widget reads its numbers by itself about every half hour, so the place is right
+// without the app being opened, and it says when tonight needs you: a starter who is out, picks that aren't in.
+// Until then the place is as fresh as the last time the app was open, and the countdown is always right.
+// A tap opens the page the deadline belongs to, or the page that fixes what tonight needs.
 
 struct GlanceEntry: TimelineEntry {
     let date: Date
@@ -22,15 +24,20 @@ struct GlanceProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
-        let g = Glance.read()
-        var entries = [GlanceEntry(date: Date(), glance: g)]
-        // once the deadline has passed the countdown has nothing to count: draw the widget again without it
-        if let g = g, let at = g.nextAt, at > Date() {
-            var after = g
-            after.next = ""; after.nextAt = nil
-            entries.append(GlanceEntry(date: at, glance: after))
+        Glance.refresh { g in completion(GlanceProvider.timeline(g, now: Date())) }
+    }
+
+    // One entry for now and one for each moment something on the widget stops being true (the countdown runs out, a
+    // warning's moment passes). With an address to read, the phone is asked to come back in half an hour; without
+    // one there is nothing new to learn until the app writes again.
+    static func timeline(_ g: Glance?, now: Date) -> Timeline<GlanceEntry> {
+        guard let g = g else { return Timeline(entries: [GlanceEntry(date: now, glance: nil)], policy: .never) }
+        let first = g.at(now)
+        var entries = [GlanceEntry(date: now, glance: first)]
+        for t in [first.nextAt, first.alert == nil ? nil : first.alertUntil].compactMap({ $0 }).sorted() where t > now {
+            if entries.last?.date != t { entries.append(GlanceEntry(date: t, glance: g.at(t))) }
         }
-        completion(Timeline(entries: entries, policy: .never))
+        return Timeline(entries: entries, policy: g.feed == nil ? .never : .after(now.addingTimeInterval(30 * 60)))
     }
 }
 
@@ -42,12 +49,14 @@ private func hexColor(_ hex: String) -> Color {
     return Color(red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
 }
 
+// a warning opens the page that fixes it
 private func link(_ g: Glance?) -> URL? {
-    let route = g?.route ?? "/"
+    let route = (g?.alert == nil ? nil : g?.alertRoute) ?? g?.route ?? "/"
     return URL(string: "https://app.superpoolsai.com/#" + (route.hasPrefix("/") ? route : "/"))
 }
 
 private let night = Color(red: 0.04, green: 0.07, blue: 0.13)
+private let amber = Color(red: 1.0, green: 0.76, blue: 0.28)
 
 private extension View {
     // iOS 17 wants the background named as the widget's container; before that it is just a background
@@ -85,6 +94,14 @@ struct GlanceView: View {
         .widgetBack(night)
     }
 
+    // what tonight needs from you, when it needs something
+    @ViewBuilder private func warning(_ g: Glance, lines: Int) -> some View {
+        if let a = g.alert, !a.isEmpty {
+            Label(a, systemImage: "exclamationmark.triangle.fill").font(.caption2).fontWeight(.bold).foregroundStyle(amber)
+                .lineLimit(lines).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     @ViewBuilder private func countdown(_ g: Glance, size: CGFloat) -> some View {
         if let at = g.nextAt, at > entry.date, !g.next.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
@@ -108,7 +125,16 @@ struct GlanceView: View {
                 Text(g.score).font(.system(size: 24, weight: .heavy, design: .rounded)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
             }
             Spacer(minLength: 0)
-            countdown(g, size: 20)
+            // a small widget has room for one or the other: the warning, with its countdown under it on one line
+            if g.alert != nil {
+                warning(g, lines: 2)
+                if let at = g.nextAt, at > entry.date {
+                    Text(at, style: .relative).font(.system(size: 15, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            } else {
+                countdown(g, size: 20)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .widgetBack(night)
@@ -129,6 +155,7 @@ struct GlanceView: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 4) {
                 countdown(g, size: 26)
+                warning(g, lines: 2)
                 Spacer(minLength: 0)
                 Text("As of \(g.asOf, style: .time)").font(.caption2).foregroundStyle(.white.opacity(0.5))
             }
@@ -141,17 +168,22 @@ struct GlanceView: View {
     private func rectangular(_ g: Glance) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(g.league).font(.headline).lineLimit(1)
+            if let a = g.alert, !a.isEmpty { Label(a, systemImage: "exclamationmark.triangle.fill").font(.caption).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8) }
             if let at = g.nextAt, at > entry.date, !g.next.isEmpty {
                 Text("\(g.next) in \(at, style: .relative)").font(.caption).lineLimit(1)
+            } else if g.alert != nil, !g.place.isEmpty {
+                Text("\(g.place) \(g.of)\(g.score.isEmpty ? "" : " · \(g.score)")").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            if !g.place.isEmpty { Text("\(g.place) \(g.of)\(g.score.isEmpty ? "" : " · \(g.score)")").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+            if g.alert == nil, !g.place.isEmpty { Text("\(g.place) \(g.of)\(g.score.isEmpty ? "" : " · \(g.score)")").font(.caption).foregroundStyle(.secondary).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .widgetBack(.clear)
     }
 
     @ViewBuilder private func inline(_ g: Glance) -> some View {
-        if let at = g.nextAt, at > entry.date, !g.next.isEmpty {
+        if let a = g.alert, !a.isEmpty {
+            Label(a, systemImage: "exclamationmark.triangle.fill")
+        } else if let at = g.nextAt, at > entry.date, !g.next.isEmpty {
             Text("\(g.next) in \(at, style: .relative)")
         } else if !g.place.isEmpty {
             Text("\(g.league): \(g.place) \(g.of)")
@@ -167,7 +199,7 @@ struct GlanceWidget: Widget {
             GlanceView(entry: entry)
         }
         .configurationDisplayName("My pool")
-        .description("Your place, and a countdown to the next deadline or puck drop.")
+        .description("Your place, a countdown to the next deadline or puck drop, and a heads-up when tonight needs you.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }

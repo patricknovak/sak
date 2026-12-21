@@ -17,6 +17,7 @@
 //   /.well-known/apple-app-site-association, /.well-known/assetlinks.json   the files that let invite, pool and fan
 //                     zone links open the store app (worker/appLinks.ts)
 //   /cal/<token>.ics  a pool's deadlines as a calendar a phone subscribes to (worker/calendar.ts)
+//   /api/glance/<token>  a seat's place and next deadline for the phone's widget and Siri (worker/glance.ts)
 //   /u?e=…&s=…       the unsubscribe link in a lifecycle email (worker/unsubscribe.ts): a page with one button, and
 //                     the mail app's own one-click unsubscribe (a POST)
 // Everything else is the app, unchanged. Postgres stays the source of truth: the Worker reads only what the public key
@@ -30,6 +31,7 @@ import { fansApi, fansImage, fansPage, robots, sitemap } from './fans';
 import { unsubscribe } from './unsubscribe';
 import { withSecurity } from './headers';
 import { calendar } from './calendar';
+import { glance } from './glance';
 import { androidAssetLinks, appleAssociation, type AppLinkEnv } from './appLinks';
 
 export interface Env extends AppLinkEnv {
@@ -56,6 +58,7 @@ export default {
       if (p === '/.well-known/assetlinks.json') return androidAssetLinks(env);
       if (p === '/u') return withSecurity(await unsubscribe(req, url, env));
       if (p.startsWith('/cal/')) return withSecurity(await calendar(req, p, env));
+      if (p.startsWith('/api/glance/')) return withSecurity(await glance(req, p, env));
       if (p === '/api/img') return withSecurity(await img(req, ctx));
       if (p === '/api/fans' || p.startsWith('/api/fans/')) return withSecurity(await fansApi(p.slice('/api/fans'.length), url, env, ctx));
       if (/^\/api\/live\/\d+\/draft$/.test(p)) return withSecurity(await draftRoom(req, env));

@@ -1,5 +1,9 @@
 // The widget's numbers, worked out (see glance.ts). Plain, so the test can run it (supabase/tests/glance.test.mjs).
-export type GlanceIn = { league: string; color: string; place: string; of: string; score: string; next: string; nextAt?: number; route: string };
+// `alert` is the one thing tonight needs from the member (a starter who is out, picks not in), `alertRoute` the page that
+// fixes it and `alertUntil` when it stops being true by itself; `feed` is the seat's own address the widget reads to
+// keep itself right between visits (migration 403).
+export type GlanceIn = { league: string; color: string; place: string; of: string; score: string; next: string; nextAt?: number; route: string;
+  alert?: string; alertRoute?: string; alertUntil?: number; feed?: string };
 
 export const ordinal = (n: number) => {
   const t = n % 100;
@@ -9,18 +13,23 @@ const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('en-US', { m
 
 // a fantasy league: the place in the table (a points league played for the season total; the other formats have no one
 // number to show), and the next puck drop
+// `out`: how many of tonight's starters are out, scratched or the backup in goal with their game still to start;
+// `outUntil`: when the last of those games starts, after which there is nothing left to fix
 export function fantasyGlance(a: { league: string; color: string; table: boolean; rank?: number; points?: number; teams: number;
-  games: { start_utc: string; state: string }[]; scheduled: string[] }, now = Date.now()): GlanceIn {
+  games: { start_utc: string; state: string }[]; scheduled: string[]; out?: number; outUntil?: string | null }, now = Date.now()): GlanceIn {
   const next = a.games.filter((g) => a.scheduled.includes(g.state) && new Date(g.start_utc).getTime() > now)
     .map((g) => new Date(g.start_utc).getTime()).sort((x, y) => x - y)[0];
   const placed = a.table && !!a.rank && a.rank > 0;
+  const until = a.outUntil ? new Date(a.outUntil).getTime() : NaN;
   return { league: a.league, color: a.color, place: placed ? ordinal(a.rank!) : '', of: placed ? `of ${a.teams}` : '',
-    score: a.table && a.points != null ? `${num(a.points)} pts` : '', next: next ? 'Puck drops' : '', ...(next ? { nextAt: next } : {}), route: '/team' };
+    score: a.table && a.points != null ? `${num(a.points)} pts` : '', next: next ? 'Puck drops' : '', ...(next ? { nextAt: next } : {}), route: '/team',
+    ...(a.out && a.out > 0 && !(until <= now) ? { alert: a.out === 1 ? '1 starter is out tonight' : `${a.out} starters are out tonight`, alertRoute: '/team',
+      ...(Number.isFinite(until) ? { alertUntil: until } : {}) } : {}) };
 }
 
 // a pool: the place in its main game, and the soonest lock or closing question
 export function poolGlance(a: { league: string; color: string; rank?: number; members?: number; score?: number; unit: string;
-  lock?: { round: string; at: string; route: string } | null; closing?: { at: string; n: number } | null }, now = Date.now()): GlanceIn {
+  lock?: { round: string; at: string; route: string } | null; closing?: { at: string; n: number } | null; lockMissing?: boolean }, now = Date.now()): GlanceIn {
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const lockAt = a.lock ? new Date(a.lock.at).getTime() : Infinity;
   const closeAt = a.closing ? new Date(a.closing.at).getTime() : Infinity;
@@ -30,5 +39,21 @@ export function poolGlance(a: { league: string; color: string; rank?: number; me
   return { league: a.league, color: a.color, place: placed ? ordinal(a.rank!) : '', of: placed ? `of ${a.members}` : '',
     score: a.score != null ? `${num(a.score)} ${a.unit}` : '',
     next: soon === Infinity ? '' : isLock ? `${cap(a.lock!.round)} locks` : a.closing!.n === 1 ? 'A question closes' : `${a.closing!.n} questions close`,
-    ...(soon === Infinity ? {} : { nextAt: soon }), route: soon !== Infinity && isLock ? a.lock!.route : '/picks' };
+    ...(soon === Infinity ? {} : { nextAt: soon }), route: soon !== Infinity && isLock ? a.lock!.route : '/picks',
+    // picks that aren't in, until the moment they lock
+    ...(a.lock && a.lockMissing && lockAt > now ? { alert: `Your ${a.lock.round} picks aren’t in`, alertRoute: a.lock.route, alertUntil: lockAt } : {}) };
+}
+
+// The widget's own address, answered (worker/glance.ts): what glance_feed sends, put into the same words the app uses.
+export type GlanceFeed = { kind: string; league: string; color: string } & Partial<{
+  table: boolean; rank: number | null; points: number | null; teams: number; next_game: string | null; out: number; out_until: string | null;
+  members: number | null; score: number | null; unit: string; lock_missing: boolean;
+  lock: { game: number; kind?: string; round: string; at: string } | null; closing: { at: string; n: number } | null }>;
+export function feedGlance(f: GlanceFeed, lockPath: (l: { game: number; kind?: string }) => string, now = Date.now()): GlanceIn {
+  if (f.kind === 'predict') {
+    return poolGlance({ league: f.league, color: f.color, rank: f.rank ?? undefined, members: f.members ?? undefined, score: f.score ?? undefined, unit: f.unit ?? 'pts',
+      lock: f.lock ? { round: f.lock.round, at: f.lock.at, route: lockPath(f.lock) } : null, closing: f.closing ?? null, lockMissing: !!f.lock_missing }, now);
+  }
+  return fantasyGlance({ league: f.league, color: f.color, table: !!f.table, rank: f.rank ?? undefined, points: f.points ?? undefined, teams: f.teams ?? 0,
+    games: f.next_game ? [{ start_utc: f.next_game, state: 'next' }] : [], scheduled: ['next'], out: f.out ?? 0, outUntil: f.out_until ?? null }, now);
 }

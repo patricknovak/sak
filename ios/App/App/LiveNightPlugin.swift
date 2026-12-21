@@ -125,9 +125,14 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["ok": true]); return
         }
         let at = call.getDouble("nextAt").map { Date(timeIntervalSince1970: $0 / 1000) }
+        let alert = call.getString("alert").flatMap { $0.isEmpty ? nil : $0 }
+        // `feed` is the seat's own address (§9.99): with it the widget reads these numbers by itself between visits
+        let feed = call.getString("feed").flatMap { $0.count == 64 ? $0 : nil }
         let next = Glance(league: league, color: call.getString("color") ?? "#f7c548", place: call.getString("place") ?? "",
                           of: call.getString("of") ?? "", score: call.getString("score") ?? "", next: call.getString("next") ?? "",
-                          nextAt: at, route: call.getString("route") ?? "/", asOf: Date())
+                          nextAt: at, route: call.getString("route") ?? "/", asOf: Date(), feed: feed,
+                          alert: alert, alertRoute: alert == nil ? nil : call.getString("alertRoute"),
+                          alertUntil: alert == nil ? nil : call.getDouble("alertUntil").map { Date(timeIntervalSince1970: $0 / 1000) })
         var was = Glance.read()
         was?.asOf = next.asOf
         next.write()

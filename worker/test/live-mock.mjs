@@ -48,6 +48,21 @@ http.createServer((req, res) => {
     });
     return;
   }
+  // the widget's own address (glance.test.mjs): one token is a fantasy seat's, one a pool seat's, every other nothing
+  if (u.pathname === '/rest/v1/rpc/glance_feed' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const tok = JSON.parse(body || '{}').p_token;
+      // the database out of reach for a moment: not the same as an address that no longer works
+      if (tok === 'dd'.repeat(32)) return j({ message: 'unavailable' }, 503);
+      j(tok === 'fa'.repeat(32) ? { kind: 'fantasy', league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 1412.46, teams: 8, next_game: new Date(Date.now() + 3 * 3600e3).toISOString(), out: 2, out_until: new Date(Date.now() + 5 * 3600e3).toISOString() }
+        : tok === 'b0'.repeat(32) ? { kind: 'predict', league: 'Pod Squad', slug: 'pod-squad', color: '#fb7185', rank: 2, members: 6, score: 41, unit: 'pts', lock_missing: true,
+          lock: { game: 3, kind: 'pickem', title: "NFL pick'em", round: 'week 16', at: new Date(Date.now() + 20 * 3600e3).toISOString() }, closing: { at: new Date(Date.now() + 72 * 3600e3).toISOString(), n: 2 } }
+        : null);
+    });
+    return;
+  }
   if (!who || who === 'forged') return j({ message: 'JWT invalid' }, 401);
   if (who === 'down') return j({ message: 'unavailable' }, 503);
   const t = u.pathname.replace('/rest/v1/', '');

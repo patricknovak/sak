@@ -3286,3 +3286,43 @@ days under Last night, and one button turns it into the same picture for the gro
   benched player's forty points left out of player of the week, the share sheet), the pool's week test again through
   the shared card, screenshots at 360 and 390 and the picture itself. **Not built**: the league's voice posting the
   week on Mondays, which needs Patrick's word since it posts in league chat.
+
+### 9.99 The widget keeps itself right, and Siri says where you stand, 21 December 2026
+
+From the ranked list's widgets (rank 5) and Siri (rank 7). Until now the widget drew what the app last wrote, so the
+place on a Home Screen was as old as the member's last visit, and Siri could only open pages. Now the iPhone's widget
+reads its own numbers about every half hour, says when tonight needs the member, and "Where do I stand in Super
+Pools" is answered aloud without the app opening.
+
+- **The seat's own address** (migration 403, the calendar address's pattern from §9.89): `glance_feeds` holds one
+  64-character token per seat, made the first time the app asks (`glance_link()`, signed in). `glance_feed(token)`
+  is callable with no sign-in and answers numbers about that seat alone: for a pool its place, members and score in
+  the main game, the soonest lock and whether the member's picks for it aren't in, and the questions closing next; for
+  a fantasy league its place, points and teams when the league has one table, the next puck drop, and how many of
+  tonight's starters are out, scratched or the backup in goal with their game still to start (and when the last of
+  those games starts). No names, no picks, no other member. A seat that changes hands, or an account deleted, deletes
+  the address (`_teams_forget_devices`).
+- **The Worker** (`worker/glance.ts`, `/api/glance/<token>`): puts those numbers into the app's own words with the
+  rule the app uses (`feedGlance` in `src/lib/glanceCalc.ts`), so the widget never says something the app wouldn't.
+  The answer is `no-store` and `noindex`; any other address is a 404.
+- **The site** (`src/lib/glance.ts`): in the iPhone app only, asks for the address once per league a visit and hands
+  it over with the widget's numbers as `feed`. Before 403 is live the ask fails quietly and the widget behaves as it
+  did. The warning is worked out on the site too (`alert`, `alertRoute`, `alertUntil` on `GlanceIn`): "1 starter is
+  out tonight" opens My Team, "Your week 16 picks aren't in" opens those picks, and each ends by itself at the puck
+  drop or the lock. Found on the way: a fantasy league never sent its numbers to Android's widget (the sender was
+  gated to the iPhone); `glanceHere()` now covers both, and the hockey tables are read only in a fantasy league in the
+  app, since reading them from the store is what loads them in a pool.
+- **The phone** (`Shared/Glance.swift`, `GlanceWidget.swift`, `LiveNightPlugin.swift`): `Glance.refresh` reads the
+  address and keeps the answer; the widget's timeline asks for it, draws an entry for now and one for each moment a
+  countdown or a warning stops being true, and asks the phone to come back in half an hour (`.never` without an
+  address, as before). An address that answers 404 is let go of. The warning is an amber line on every size, and a
+  tap opens the page that fixes it. `MyPlaceIntent` in `AppShortcuts.swift` (the seventh shortcut) reads the same and
+  speaks it: "In SaK you're 3rd of 8 with 1,412.5 pts. Puck drops in 3 hours. 1 starter is out tonight."
+- **What it costs**: one small read per widget every half hour, three short queries in the database. Android's widget
+  still draws what the app hands it; reading the address from there is the same call and can follow.
+- **Checked**: the flow test's "glance feeds" section (the token's shape, a pool's answer with no names, a wrong
+  address, the table closed to the API, a fantasy seat's place equal to the standings, a starter marked out counted
+  until his game starts, a seat change deleting the address), `supabase/tests/glance.test.mjs` (the words, the
+  warnings and their ends, the address answering the same as the app), `worker/test/glance.test.mjs` under wrangler
+  (both kinds of seat, the headers, every wrong address). CI compiles the Swift. **Not checked**: the widget and Siri
+  on a phone, which join the phone-check list; nothing shows until 403 is live and a build carries the Swift.

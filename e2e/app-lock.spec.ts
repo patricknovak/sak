@@ -101,13 +101,16 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
         { name: 'AppLock', methods: [{ name: 'available', rtype: 'promise' }, { name: 'verify', rtype: 'promise' }] },
         { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance'].map((name) => ({ name, rtype: 'promise' })) },
       ],
-      nativePromise: (plugin: string, method: string) => {
+      nativePromise: (plugin: string, method: string, options?: unknown) => {
         calls.push(`${plugin}.${method}`);
+        if (plugin === 'LiveNight' && method === 'glance') w.__glance = options;
         return Promise.resolve(plugin === 'AppLock' && method === 'available' ? { ok: true, kind: 'face' } : { ok: true });
       },
       nativeCallback: () => undefined,
     };
   });
+  // the seat's own address for the widget (migration 403): asked for once, handed over with the numbers
+  await page.route('**/rest/v1/rpc/glance_link', (route) => route.fulfill(json('ab'.repeat(32))));
   await page.goto('./#/profile');
   const lock = page.getByRole('switch', { name: 'Ask for Face ID to open the app' });
   await expect(lock).toBeVisible({ timeout: 30_000 });
@@ -119,4 +122,8 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   // the widget's numbers reach the phone too: the same handoff, from the home page
   await page.goto('./#/');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __bridgeCalls: string[] }).__bridgeCalls.includes('LiveNight.glance')), { timeout: 20_000 }).toBe(true);
+  // and with them the address the widget reads by itself between visits
+  const glance = () => page.evaluate(() => (window as unknown as { __glance: { league?: string; feed?: string } }).__glance);
+  await expect.poll(async () => (await glance()).league, { timeout: 20_000 }).toBe('Oscars Night');
+  expect((await glance()).feed).toBe('ab'.repeat(32));
 });

@@ -1,6 +1,6 @@
 // The widget's numbers (src/lib/glanceCalc.ts)
 import assert from 'node:assert/strict';
-import { fantasyGlance, poolGlance, ordinal } from '../../src/lib/glanceCalc.ts';
+import { fantasyGlance, poolGlance, feedGlance, ordinal } from '../../src/lib/glanceCalc.ts';
 
 assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '111th']);
 const now = Date.UTC(2026, 11, 20, 20);
@@ -20,4 +20,24 @@ assert.equal(q.route, '/picks');
 assert.equal(q.place, '', 'first of one tells nobody anything');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts', closing: { at: '2026-12-22T00:00:00Z', n: 1 } }, now).next, 'A question closes');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts' }, now).next, '');
+
+// what tonight needs: a starter who is out, picks that aren't in (until they lock)
+const o1 = fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 10, teams: 8, games, scheduled: ['FUT', 'PRE'], out: 1 }, now);
+assert.equal(o1.alert, '1 starter is out tonight');
+assert.equal(o1.alertRoute, '/team');
+assert.equal('alertUntil' in o1, false);
+const o2 = fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 10, teams: 8, games, scheduled: ['FUT', 'PRE'], out: 2, outUntil: '2026-12-21T00:00:00Z' }, now);
+assert.deepEqual([o2.alert, o2.alertUntil], ['2 starters are out tonight', Date.UTC(2026, 11, 21)]);
+assert.equal('alert' in fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, teams: 8, games, scheduled: ['FUT'], out: 2, outUntil: '2026-12-20T19:00:00Z' }, now), false, 'once their games have started there is nothing left to fix');
+assert.equal('alert' in f, false, 'no warning when nobody is out');
+const m1 = poolGlance({ league: 'Pod Squad', color: '#fb7185', rank: 2, members: 6, score: 41, unit: 'pts', lock, lockMissing: true }, now);
+assert.deepEqual([m1.alert, m1.alertRoute, m1.alertUntil], ['Your week 16 picks aren’t in', '/picks?g=3', Date.UTC(2026, 11, 21, 18)]);
+assert.equal('alert' in poolGlance({ league: 'x', color: '#fff', unit: 'pts', lock: { ...lock, at: '2026-12-19T00:00:00Z' }, lockMissing: true }, now), false, 'a lock that has passed asks for nothing');
+assert.equal('alert' in p, false);
+// the widget's own address answers the same words (worker/glance.ts)
+const path = (l) => (l.kind === 'survivor' ? '/survivor' : `/picks?g=${l.game}`);
+assert.deepEqual(feedGlance({ kind: 'fantasy', league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 1412.46, teams: 8, next_game: '2026-12-20T23:00:00Z', out: 0 }, path, now), f);
+assert.deepEqual(feedGlance({ kind: 'predict', league: 'Pod Squad', color: '#fb7185', rank: 2, members: 6, score: 41, unit: 'pts', lock_missing: false,
+  lock: { game: 3, kind: 'pickem', round: 'week 16', at: '2026-12-21T18:00:00Z' }, closing: { at: '2026-12-22T00:00:00Z', n: 2 } }, path, now), p);
+assert.equal(feedGlance({ kind: 'fantasy', league: 'H2H', color: '#fff', table: false, rank: null, points: null, teams: 8, next_game: null }, path, now).place, '');
 console.log('glance: ok');
