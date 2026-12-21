@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '🔎', tag: 'everyone', title: 'Find anything', to: '/',
+    body: 'One box now gets you anywhere. Type part of a player\'s name to open his card, a GM\'s name to open their team, a page like Trades or Standings, the name of another league or pool you are in, or an NHL club for its fan zone. On a computer or an iPad with a keyboard press ⌘K (Ctrl K on Windows) or use the box at the top of the sidebar; on a phone it is the first row of More. The last few things you picked are waiting when you open it.' },
   { date: '2026-12-21', icon: '🩹', tag: 'everyone', title: 'An injury alert opens on the fix', to: '/team',
     body: 'An alert that one of your starters is hurt or out has a Set my lineup button under it. It now opens My Team with the best lineup already worked out: the moves, who comes in for whom and what they gain. One press saves them, and nothing changes until you press it.' },
   { date: '2026-12-21', icon: '🔴', tag: 'everyone', title: 'A number on the icon when something is waiting', to: '/profile',

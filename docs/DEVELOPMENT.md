@@ -3564,3 +3564,35 @@ already open on tonight's changes.
 - **Checked**: `alert-actions.test.mjs`, `glance.test.mjs`, the Worker's `glance.test.mjs`, and a journey in
   `e2e/app-fantasy-league.spec.ts` (the sheet opens, no lineup write is made, the mark is gone, a reload opens the
   page plain).
+
+### 9.111 Find anything (21 December 2026)
+
+The app has forty-odd pages, a league's worth of players and, for most members, more than one pool. Getting to one of
+them meant knowing which menu it was under. Now there is one box: **Find anything**.
+
+- **Opening it**: ⌘K (Ctrl K) from anywhere, "/" when nothing is being typed and no sheet is open, the box at the top
+  of the desktop sidebar, and the first row of More on a phone. It opens at the top of the screen, not as a bottom
+  sheet, so on a phone the answers sit above the keyboard (the whole box stays in the top 62% of a 844-point screen;
+  a test holds that).
+- **What it finds**: the member's own pages (the layout's lists, so a new page is findable the day it joins a group),
+  the league's teams by name, short name or GM, every player by any part of his name or his club (a fantasy league
+  only), the member's other leagues and pools (`my_pools`, asked for once, the first time the box opens) and the 32
+  clubs' fan zones (a hockey league, or a pool with an NHL game). A pool never loads the hockey tables for it: the
+  finder asks the store for `players` only in a fantasy league (a test counts the requests).
+- **What a pick does**: a page or a team opens; a player's card opens over the page the GM is on; another pool opens
+  the way My pools opens it (`openPool`); a fan zone opens. The last five picks are kept on the device per league
+  (`sp-find:<league>`, cleared on sign-out with the other device notes) and offered before anything is typed.
+- **The matching** is `src/lib/quickFind.ts`, held by `supabase/tests/quick-find.test.mjs`: every word typed must be
+  found; the start of the name beats the start of a later word, which beats three letters or more in the middle,
+  which beats the item's other words (a player's club, a team's GM); accents and case never matter; inside a kind a
+  GM's own players come first, then rostered ones, then by rank; each kind shows its best few (five pages, four
+  teams, seven players, four pools, three fan zones) and the kinds come in the order of their best match.
+- **Loaded on first use** (`QuickFind` is its own 8 kB file; a test checks nothing asks for it before then).
+- **Fixed on the way**: the player card's provider sat inside the layout, so the layout's own code that opens a
+  player's card from a bell alert (written to open it in place) never found it and followed the alert's link to the
+  full page instead. `PlayerInfoProvider` now wraps the layout (`src/main.tsx`), so both the bell and the finder open
+  the card in place.
+- **Checked**: the unit test; three journeys (`e2e/app-fantasy-league.spec.ts`: the keyboard, the sidebar's box,
+  Enter, "/", the arrows, recents, another pool, a fan zone, nothing found; a phone from More at 360 and 390 with
+  the box measured and a player's card opening in place; `e2e/app-pool-pages.spec.ts`: a pool's pages and no players
+  asked for). Screenshots in `/mnt/project-files/store-app/week/find-*.png`.

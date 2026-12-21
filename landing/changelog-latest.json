@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "Find anything",
+   "line": "One box now gets you anywhere.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
    "title": "An injury alert opens on the fix",
    "line": "An alert that one of your starters is hurt or out has a Set my lineup button under it.",
    "to": "https://app.superpoolsai.com/#/team"
@@ -17,12 +23,6 @@
    "date": "2026-12-21",
    "title": "Remind the group",
    "line": "Picks about to lock and half the group still missing?",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "While you were away",
-   "line": "Been gone a couple of days?",
    "to": "https://app.superpoolsai.com/#/"
   }
  ]

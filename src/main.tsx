@@ -179,8 +179,9 @@ function App() {
     );
   }
   return (
+    // the player's card sits above the layout, so the bell's alerts and Find anything open it in place too
+    <PlayerInfoProvider>
     <Layout>
-      <PlayerInfoProvider>
       <GameSheetProvider>
       <YahooReturnHandler />
       <RinkInvites />
@@ -251,8 +252,8 @@ function App() {
       </Suspense>
       </ErrorBoundary>
       </GameSheetProvider>
-      </PlayerInfoProvider>
     </Layout>
+    </PlayerInfoProvider>
   );
 }
 

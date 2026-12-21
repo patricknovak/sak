@@ -159,7 +159,7 @@ Two things in one repo:
   percentages too). docs/DEVELOPMENT.md §9.36.
 - Navigation (`src/components/Layout.tsx`): the dock keeps four places (a fantasy league's are Home, Lineup, Chat and NHL centre since 24 October 2026; Players is in More under Your team), Live (the scoreboard, a fantasy league's middle tab with a red dot while a game is on) and More; More and the desktop sidebar list the
   rest under groups (`Tonight`, `Your team`, `The league`, `You`; a pool's `Play`, `Sport centres`, `You`), and nothing
-  in the dock repeats in More. A new page joins a group rather than the end of a list.
+  in the dock repeats in More. A new page joins a group rather than the end of a list. Find anything (⌘K, the sidebar's box, the top of More; `QuickFind`, the matching in `src/lib/quickFind.ts`, §9.111) searches those same lists with the league's teams, players, the member's pools and the fan zones; in a pool it never reads the store's `players`.
 - A player's card opens in place, app-wide (`src/lib/playerInfo.tsx`, `PlayerInfoProvider` in `main.tsx`): `PlayerRow`'s injury,
   status and news chips and `PlayerTag` (a player named in a sentence) open it over the page, news dot on the News tab.
   New UI that shows a player uses them rather than linking away. The injury report's timeline (expected return, body
