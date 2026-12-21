@@ -38,6 +38,7 @@ import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
 import { PoolWeekCard } from '../components/WeekCard';
+import { PoolAwayCard } from '../components/AwayCard';
 import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
 import { LeagueFeatures } from '../components/LeagueFeatures';
@@ -114,6 +115,9 @@ export function PoolHome() {
   // the main game's chance to win, when it can be played out (pick'em, series, a locked ranking)
   const chances = useChances(main);
   const myChance = me ? chances?.get(me.id) : undefined;
+  // where the member stands in the main game, for "While you were away" (undefined until the table is in)
+  const mainKey = main?.key, mainRank = main?.mine?.rank, mainOf = main?.members, tableIn = board !== undefined;
+  const place = useMemo(() => (!tableIn ? undefined : mainKey != null && mainRank != null && mainOf != null ? { game: mainKey, rank: mainRank, members: mainOf } : null), [tableIn, mainKey, mainRank, mainOf]);
   const mine = leaders?.find((l) => l.team_id === me?.id);
   const open = (markets ?? []).filter((m) => isOpen(m, now));
   // the day's last call: what closes within the day and which of it the member hasn't called (a drop night's questions
@@ -258,6 +262,9 @@ export function PoolHome() {
 
       {/* the host of a pool on a sport whose playoffs have just opened: one tap to add them (the event pages' promise) */}
       <PlayoffsOpen />
+
+      {/* back after a couple of days: what was settled, asked and said, and where they stand now (§9.105) */}
+      {!alone && !blank && <PoolAwayCard markets={markets} positions={positions} place={place} />}
 
       <PoolRoomCard room={room} />
 
