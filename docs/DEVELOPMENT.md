@@ -3165,3 +3165,17 @@ place of them, and drafts the pool that sheet describes.
   21 December 2026 and nothing here can call it. First use on live is the check; a refusal shows the host "The writer
   didn't answer" and costs nothing.
 
+### 9.94 The second TestFlight build, and the privacy manifest it left behind, 21 December 2026
+
+- **Build 1.0 (202612210502)** went up from Patrick's Mac at main `85f852f` (everything through §9.93). Signing took
+  Xcode 27.2 having an Apple account of its own: the sign-in is per copy of Xcode, and the first tries had it in another.
+  With the account there, `-allowProvisioningUpdates` registered the widget's App ID, the App Group, Sign in with Apple
+  and time-sensitive alerts without a hand on the developer site.
+- **What that build is missing**: the app's own `PrivacyInfo.xcprivacy` (§9.81). The Xcode project is edited by hand
+  here, and the Face ID lock's file (§9.88) was given the two ids the manifest already had. Xcode says nothing: it kept
+  the Swift file and dropped the manifest. The lock is in the build; the manifest is not, and Apple checks for it at
+  review.
+- **Fixed**: `AppLockPlugin.swift` has ids of its own, and `supabase/tests/xcode-project.test.mjs` (in `test:nhl`) fails
+  on any two objects in the project sharing an id, and when the manifest or a plugin isn't in a build phase. The next
+  build carries the manifest.
+
