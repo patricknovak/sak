@@ -8,6 +8,7 @@ class AppViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LiveNightPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(AppLockPlugin())
+        bridge?.registerPluginInstance(ShareInPlugin())
         // a swipe in from the left edge goes back a page, as in every iPhone app and as the site already does when it
         // is added to the Home Screen from Safari (docs/DEVELOPMENT.md §9.91)
         webView?.allowsBackForwardNavigationGestures = true

@@ -3207,3 +3207,39 @@ said what happened this week, and the one thing a member sends the group chat on
   and the card and the picture looked at on 360 and 390 px.
 - **Not built here**: the voice posting the week into the chat on Mondays with this card (it would be a scheduled post,
   which needs Patrick's word), and a fantasy league's week (its own numbers, its own read).
+
+### 9.96 Send it to the pool from any app, 21 December 2026
+
+From the ranked list (share-in, item 10). A screenshot of the final score, the trailer, the article about the trade: the
+thing a group chat runs on starts in another app, and until now getting it into the pool's chat meant saving it, opening
+Super Pools, finding the chat and attaching it. Super Pools is now a place other apps can share to.
+
+- **The site's half** (`src/lib/shareIn.ts`, `ShareInSheet` beside the pages in `main.tsx`): whenever the app is in
+  front and someone is signed in and in a pool or league, the site asks the phone whether something was shared
+  (`ShareIn.take()`, through `nativePlugin()`). A sheet shows it: the picture, the words to go with it (a shared link or
+  text starts them), and the chat it goes to, which is the main room of the pool open now. Send uploads the picture the
+  way the chat's own photo button does (`uploadChatImage`, shrunk on the phone) and posts the message as the member;
+  Not now drops it. Taking clears it on the phone, so a share is offered once, and nothing is posted without Send.
+- **Android** (`ShareInPlugin.java`, the manifest's `SEND` filter for `text/plain` and `image/*`): Android hands the app
+  the share, starting it or bringing it forward. The plugin keeps the words and copies the picture into the app's cache
+  (25 MB at most) while the share's permission to read it lasts, then neutralises the intent so a turned phone or the
+  recents list doesn't offer it twice.
+- **iPhone and iPad** (a third target, `SuperPoolsShare`, `ios/App/Share/`): a share extension offered for one picture,
+  a web link or text. It has no sign-in and sends nothing: it turns the picture into a JPEG no larger than 2048 px with
+  ImageIO (so a 48-megapixel photo never has to fit in an extension's memory), writes it and the words into the app
+  group (`Shared/ShareIn.swift`, compiled into both), says "Ready for your chat. Open Super Pools to send it", and
+  closes. `ShareInPlugin.swift` hands it to the site and clears it; a share nobody came back for lapses after a day.
+- **Why the extension doesn't open the app itself**: an extension has no sanctioned way to open its app. The usual
+  workaround (walking the responder chain to `UIApplication`) calls an API marked unavailable to extensions and broke
+  once already, in iOS 18. With the first App Store review pending, the member's one extra tap is the cheaper price.
+- **The Xcode project** is edited by hand again: the new target, its build phases and its two configurations use ids
+  `C0FFEE80` to `C0FFEE95`, and `xcode-project.test.mjs` now also wants the plugin, the extension's view controller and
+  the extension itself in their build phases. The next archive needs `-allowProvisioningUpdates` once more: the
+  extension is a new App ID, `com.superpoolsai.app.share`, with the app group.
+- **Checked**: `e2e/app-pool-pages.spec.ts` with the phone stood in for (`window.__spShareInTest`): a picture and a link
+  arrive, nothing is posted until Send, the upload's path is the one the message carries, the app lands on the chat, and
+  the share isn't offered again; Not now posts nothing. The sheet looked at on 360 and 390 px. CI builds both shells.
+- **Not checked**: either phone. Nothing here has run on a device: the share sheet entry, the extension's card, the
+  hand-over through the app group and Android's intent are all compiled only. They go on the phone-check list with the
+  next TestFlight build. One pool at a time, too: a member in several pools sends to the one open, and switches first
+  if it should go elsewhere.

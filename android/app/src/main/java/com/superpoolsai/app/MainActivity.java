@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // our own plugins, named before the bridge starts
         registerPlugin(AppLockPlugin.class);
         registerPlugin(GlancePlugin.class);
+        registerPlugin(ShareInPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

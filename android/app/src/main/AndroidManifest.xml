@@ -30,6 +30,14 @@
                 <data android:pathPrefix="/p/" />
                 <data android:pathPrefix="/fans" />
             </intent-filter>
+
+            <!-- Super Pools in other apps' share sheets: a picture, a link or some words, for the chat (ShareInPlugin.java) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- the Home Screen widget: your place and the next deadline (GlanceWidget.java) -->
