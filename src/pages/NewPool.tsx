@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronRight, Lock, Plus, 
 import { COMING, comingLine } from '../lib/comingEvents';
 import { rpc, setRemember, supabase } from '../lib/supabase';
 import { markShareAfterCreate, openPool } from '../lib/host';
-import { keepPoolAbout } from '../components/WriteSheet';
+import { SheetPhoto, keepPoolAbout, keepPoolPhoto } from '../components/WriteSheet';
 import { linkAbout } from '../lib/aboutParam';
 import { OAuthButtons } from '../components/OAuthButtons';
 
@@ -128,6 +128,10 @@ export default function NewPool() {
   const [events, setEvents] = useState<PoolEvent[] | null>(null);
   const [following, setFollowing] = useState<Following>(null);
   useEffect(() => { keepPoolAbout(following?.type === 'blank' ? about : ''); }, [about, following]);
+  // or a photo of the sheet their group already uses, read the same way (docs/DEVELOPMENT.md §9.93)
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [sheetErr, setSheetErr] = useState<string | null>(null);
+  useEffect(() => { keepPoolPhoto(following?.type === 'blank' ? sheet : null); }, [sheet, following]);
   const [kinds, setKinds] = useState<(GameKind | 'questions')[]>(['series', 'questions']);
   const [preset, setPreset] = useState<SeriesPreset>('classic');
   const [pkPreset, setPkPreset] = useState<PickemPreset>('classic');
@@ -800,6 +804,10 @@ export default function NewPool() {
             <label className="block"><span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-white/70"><Sparkles size={13} style={{ color }} /> What’s it about? <span className="font-normal text-white/45">Optional</span></span>
               <textarea id="np-about" className="input w-full resize-none" rows={3} maxLength={600} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="Our family’s Oscars night, or the office’s 2027: who gets promoted, who quits, who brings the best potluck dish" />
               <span className="mt-1 block text-xs text-white/55">Say it in a sentence and your first questions are written for you when the pool opens. You read and edit every one before anyone sees it.</span></label>
+            )}
+            {following.type === 'blank' && (
+              <div className="space-y-2"><SheetPhoto photo={sheet} onPhoto={setSheet} onError={setSheetErr} />
+                {sheetErr && <div className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{sheetErr}</div>}</div>
             )}
             <div>
               <span className="text-xs font-semibold text-white/70">Its colour</span>

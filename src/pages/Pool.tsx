@@ -20,7 +20,7 @@ import { shareCard } from '../lib/shareCard';
 import { hasTrackedFirstCall, newPoolPath, track } from '../lib/analytics';
 import { SurvivorCard } from './Survivor';
 import { AskSheet } from '../components/AskSheet';
-import { WriteSheet, keepPoolAbout, takePoolAbout } from '../components/WriteSheet';
+import { WriteSheet, keepPoolAbout, keepPoolPhoto, takePoolAbout, takePoolPhoto } from '../components/WriteSheet';
 import { dropLinkAbout } from '../lib/aboutParam';
 import { PoolHowTo } from '../components/PoolHowTo';
 import { PredictorCard } from './Predictor';
@@ -371,7 +371,8 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
   const { drops } = usePool();
   const [asking, setAsking] = useState(false);
   const [about] = useState(() => takePoolAbout());
-  const [writing, setWriting] = useState(about.length >= 8);
+  const [photo] = useState(() => takePoolPhoto());
+  const [writing, setWriting] = useState(about.length >= 8 || !!photo);
   return (
     <div className="card-hero relative overflow-hidden p-5">
       <div className="relative">
@@ -383,7 +384,7 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
           <button type="button" className="btn-ghost inline-flex items-center gap-2" onClick={() => setAsking(true)}><Plus className="h-4 w-4" /> Ask my own</button>
         </div>
       </div>
-      <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); dropLinkAbout(); }} onAsked={onAsked} start={about} />
+      <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); keepPoolPhoto(null); dropLinkAbout(); }} onAsked={onAsked} start={about} startPhoto={photo} />
       <AskSheet open={asking} onClose={() => setAsking(false)} drops={drops} onAsked={onAsked} show={false} />
     </div>
   );

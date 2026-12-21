@@ -3147,6 +3147,9 @@ place of them, and drafts the pool that sheet describes.
 - **On the phone** (`src/lib/sheetPhoto.ts`, `WriteSheet`): "Or snap the sheet you already use" opens the phone's own
   picker (camera or library). The picture is drawn onto white and shrunk to a JPEG, stepping down from 1,800 pixels a
   side until it is under about a megabyte, and held as a data URL in the sheet only. Nothing goes to storage.
+- **From the start page too**: a pool of your own questions offers the same button under "What's it about?"
+  (`SheetPhoto`, one piece for both places). The photo rides in this tab's session storage beside the description
+  (`keepPoolPhoto`, `takePoolPhoto`) and the pool's home opens with the draft being written from it.
 - **On the server** (`garry?task=write`, `write.ts`): `cleanImage` takes only a JPEG, PNG or WebP data URL under 1.5
   million characters; `writeUser` hands it to the model as a second part of the host's turn (xAI's chat format,
   `image_url` with `detail: 'high'`; grok-4.3 reads pictures). The prompt says to write the pool the sheet describes,

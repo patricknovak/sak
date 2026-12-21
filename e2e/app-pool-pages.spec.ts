@@ -122,3 +122,21 @@ test('the host snaps their sheet and the writer is sent the photo', async ({ pag
   await page.getByRole('button', { name: 'Remove the photo' }).click();
   await expect(go).toBeDisabled();
 });
+
+// A host who attached the photo on the start page lands on the pool's home with the draft already being written from it
+test('a photo attached on the start page is written from the moment the pool opens', async ({ page }) => {
+  const pool = await open(page);
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+  await page.addInitScript((p) => { sessionStorage.setItem('sp-pool-photo', p); }, photo);
+  let sent: { about?: string; image?: string } | null = null;
+  await page.route('**/functions/v1/garry**', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill(json({ ok: true, result: { name: null, note: null, questions: [
+      { title: 'Who wins the office grid?', outcomes: ['Sales', 'Ops', 'Anyone else'], rule: 'The host counts the grid.', category: null, closes_at: null }] } }));
+  });
+  await page.route('**/rest/v1/pool_markets**', (route) => route.fulfill(json([])));
+  await page.goto('/#/');
+  await expect(page.getByLabel('The question')).toHaveValue('Who wins the office grid?');
+  expect(sent!.image).toBe(photo);
+  expect(pool.errors).toEqual([]);
+});

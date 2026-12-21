@@ -22,6 +22,46 @@ const ABOUT = 'sp-pool-about';
 // what the pool is about, carried from the start page to the pool's first screen (this tab only)
 export function keepPoolAbout(text: string) { try { if (text.trim()) sessionStorage.setItem(ABOUT, text.trim().slice(0, 600)); else sessionStorage.removeItem(ABOUT); } catch { /* private window */ } }
 export function takePoolAbout(): string { try { return sessionStorage.getItem(ABOUT) ?? ''; } catch { return ''; } }
+// and the photo of their sheet, if they attached one there (this tab only; a tab that can't hold it starts without)
+const PHOTO = 'sp-pool-photo';
+export function keepPoolPhoto(url: string | null) { try { if (url) sessionStorage.setItem(PHOTO, url); else sessionStorage.removeItem(PHOTO); } catch { /* private window, or no room */ } }
+export function takePoolPhoto(): string | null { try { return sessionStorage.getItem(PHOTO); } catch { return null; } }
+
+// The photo of the sheet, attached or asked for: one piece for the start page and the writer's sheet
+export function SheetPhoto({ photo, onPhoto, onError }: { photo: string | null; onPhoto: (url: string | null) => void; onError: (m: string | null) => void }) {
+  const [reading, setReading] = useState(false);
+  const pick = useRef<HTMLInputElement>(null);
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setReading(true); onError(null);
+    try { onPhoto(await sheetPhoto(file)); haptic('light'); }
+    catch (e) { onError((e as Error).message); }
+    finally { setReading(false); }
+  };
+  return (
+    <>
+      <input ref={pick} type="file" accept="image/*" className="hidden" aria-label="A photo of your sheet"
+        onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
+      {photo ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/10 p-2.5">
+          <img src={photo} alt="Your sheet" className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-white/15" />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold text-white">Your sheet is attached</div>
+            <div className="text-xs text-slate-300">Its questions and names are read from the photo. It’s sent to the writer and not kept.</div>
+          </div>
+          <button type="button" aria-label="Remove the photo" onClick={() => onPhoto(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-slate-200 hover:bg-white/20"><X className="h-4 w-4" /></button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => pick.current?.click()} disabled={reading}
+          className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-white/20 bg-white/[.03] p-3 text-left transition hover:bg-white/[.06]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">{reading ? <Spinner /> : <Camera className="h-5 w-5" />}</span>
+          <span className="min-w-0"><span className="block text-sm font-semibold text-white">Or snap the sheet you already use</span>
+            <span className="block text-xs text-slate-300">The bracket on the fridge, the office grid, last year’s ballot: its questions are read from the photo.</span></span>
+        </button>
+      )}
+    </>
+  );
+}
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -37,7 +77,7 @@ async function draftFor(league: number | undefined, about: string, image: string
   return data.result as Draft;
 }
 
-export function WriteSheet({ open, onClose, onAsked, start = '' }: { open: boolean; onClose: () => void; onAsked: () => void; start?: string }) {
+export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = null }: { open: boolean; onClose: () => void; onAsked: () => void; start?: string; startPhoto?: string | null }) {
   const { league } = useLeague();
   const { busy, run } = useAction();
   const [about, setAbout] = useState(start);
@@ -48,16 +88,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '' }: { open: boole
   const [now] = useState(() => Date.now());
   const began = useRef(false);
   // a photo of the sheet the group already uses, read with the words or in place of them (src/lib/sheetPhoto.ts)
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [reading, setReading] = useState(false);
-  const pick = useRef<HTMLInputElement>(null);
-  const choose = async (file: File | undefined) => {
-    if (!file) return;
-    setReading(true); setError(null);
-    try { setPhoto(await sheetPhoto(file)); haptic('light'); }
-    catch (e) { setError((e as Error).message); }
-    finally { setReading(false); }
-  };
+  const [photo, setPhoto] = useState<string | null>(startPhoto);
 
   const write = async (text = about) => {
     const t = text.trim();
@@ -75,7 +106,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '' }: { open: boole
 
   // opened from the start page with the pool already described: write straight away, once
   useEffect(() => {
-    if (!open || began.current || start.trim().length < 8) return;
+    if (!open || began.current || (start.trim().length < 8 && !startPhoto)) return;
     began.current = true;
     setAbout(start);
     void write(start);
@@ -108,27 +139,9 @@ export function WriteSheet({ open, onClose, onAsked, start = '' }: { open: boole
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${about === i ? 'border-gold/60 bg-gold/15 text-white' : 'border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]'}`}>{i}</button>
               ))}
             </div>
-            <input ref={pick} type="file" accept="image/*" className="hidden" aria-label="A photo of your sheet"
-              onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
-            {photo ? (
-              <div className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/10 p-2.5">
-                <img src={photo} alt="Your sheet" className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-white/15" />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-white">Your sheet is attached</div>
-                  <div className="text-xs text-slate-300">Its questions and names are read from the photo. It’s sent to the writer and not kept.</div>
-                </div>
-                <button type="button" aria-label="Remove the photo" onClick={() => setPhoto(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-slate-200 hover:bg-white/20"><X className="h-4 w-4" /></button>
-              </div>
-            ) : (
-              <button type="button" onClick={() => pick.current?.click()} disabled={reading}
-                className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-white/20 bg-white/[.03] p-3 text-left transition hover:bg-white/[.06]">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">{reading ? <Spinner /> : <Camera className="h-5 w-5" />}</span>
-                <span className="min-w-0"><span className="block text-sm font-semibold text-white">Or snap the sheet you already use</span>
-                  <span className="block text-xs text-slate-300">The bracket on the fridge, the office grid, last year’s ballot: its questions are read from the photo.</span></span>
-              </button>
-            )}
+            <SheetPhoto photo={photo} onPhoto={setPhoto} onError={setError} />
             {error && <div className="rounded-2xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</div>}
-            <button type="button" className="btn-gold inline-flex w-full items-center justify-center gap-2 py-3" disabled={writing || reading || (about.trim().length < 8 && !photo)} onClick={() => write()}>
+            <button type="button" className="btn-gold inline-flex w-full items-center justify-center gap-2 py-3" disabled={writing || (about.trim().length < 8 && !photo)} onClick={() => write()}>
               {writing ? <><Spinner /> Writing your questions…</> : <><Sparkles className="h-4 w-4" /> Write my questions</>}
             </button>
             <p className="text-xs text-mute">You read every question before the pool sees it. Nothing is asked until you say so.</p>
