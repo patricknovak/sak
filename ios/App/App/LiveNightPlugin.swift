@@ -18,7 +18,8 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "glance", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "glance", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pools", returnType: CAPPluginReturnPromise)
     ]
 
     private var watching: Task<Void, Never>?
@@ -138,5 +139,17 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
         next.write()
         if was != next { WidgetCenter.shared.reloadAllTimelines() }
         call.resolve(["ok": true])
+    }
+
+    // The member's own leagues and pools, for "Open a pool" in Siri, Spotlight and Shortcuts (AppShortcuts.swift,
+    // §9.107): a name, the web name and the kind of each, kept on the phone. An empty list (signed out) clears it.
+    @objc func pools(_ call: CAPPluginCall) {
+        let rows = (call.getArray("pools") ?? []).compactMap { $0 as? [String: Any] }
+        let list: [(slug: String, name: String, kind: String)] = rows.compactMap { r in
+            guard let slug = r["slug"] as? String, let name = r["name"] as? String, !slug.isEmpty, !name.isEmpty else { return nil }
+            return (slug: slug, name: name, kind: (r["kind"] as? String) ?? "predict")
+        }
+        if PoolShelf.write(Array(list.prefix(40))) { SuperPoolsShortcuts.updateAppShortcutParameters() }
+        call.resolve(["ok": true, "count": list.count])
     }
 }

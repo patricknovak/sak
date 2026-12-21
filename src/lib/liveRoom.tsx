@@ -17,6 +17,7 @@ import type { Game, Team } from './types';
 import { isFinal, isLive } from './sport';
 import { lockNightHere, nightState, useLockNight } from './liveNight';
 import { fantasyGlance, glanceHere, useGlance } from './glance';
+import { usePoolShelf } from './poolShelf';
 
 export type RoomSnap = { team_id: number; player_id: number; slot: string; game_id: number };
 export type RoomLine = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at: string | null };
@@ -194,6 +195,8 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
       rank: row?.rank, points: row?.points, teams: store.teams.length, games: store.games, scheduled: sched, out: outs.length, outUntil: outs.sort().at(-1) ?? null });
   }, [session, kind, me?.id, league, store.ready, store.standings, store.games, store.teams.length, store.brand, store.sport, store.rosters, wPlayers, wStatus, store.leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
   useGlance(glance, leagueId);
+  // and the member's leagues and pools by name, for "Open a pool" in Siri and Spotlight (src/lib/poolShelf.ts)
+  usePoolShelf(!store.ready ? undefined : session?.user.id ?? null, leagueId);
 
   const react = useCallback((key: number, e: string) => {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ t: 'react', key, e }));

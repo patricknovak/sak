@@ -3492,3 +3492,56 @@ send themselves.
   no button once only the member is behind). Screenshots at 360 and 390 in the project files
   (`store-app/week/remind-*.png`).
 
+### 9.107 Open a pool by name, and a widget that knows when it matters (21 December 2026)
+
+Two pieces of the Apple side that cost a member nothing to set up.
+
+- **"Open Oscars Night in Super Pools"**: Siri, Spotlight and the Shortcuts app can open one of the member's own
+  leagues or pools by name (`OpenPoolIntent` with a `PoolEntity` in `AppShortcuts.swift`, the eighth shortcut). The
+  site reads the list it already has a function for (`my_pools`) once the app is open and when the member moves to
+  another pool (`usePoolShelf` in `src/lib/poolShelf.ts`, called from the app-wide room provider, iPhone and iPad
+  only) and hands the phone a name, the web name and the kind of each; `LiveNightPlugin.pools` keeps them
+  (`PoolShelf`, forty at most) and tells Siri when the list changed (`updateAppShortcutParameters`). The intent opens
+  `#/p/<web name>`, the address every pool link already uses. Signing out hands over an empty list. No new plugin,
+  file or target: the method joins `LiveNightPlugin`.
+- **The widget in a Smart Stack**: each entry of the widget's timeline now says how much it matters
+  (`GlanceEntry.relevance`): tonight needs the member (a starter out, picks not in) 100, a deadline inside three hours
+  80, inside a day 40, nothing coming 10. A stack of widgets turns to ours when it has something to say, and the
+  timeline gains an entry three hours before the deadline so the change is noticed without the app.
+- **Privacy**: the pools' names stay on the phone; `#/privacy` and `docs/APP-STORE.md` say so.
+- **Checked**: `e2e/app-lock.spec.ts` through the phone's bridge (the list handed over as name, web name and kind,
+  nothing else); CI compiles the Swift. **Not checked**: Siri's own matching of a pool's name, which needs a phone,
+  and joins the phone-check list ("Open <pool> in Super Pools", and the pool appearing under the app in Spotlight).
+
+### 9.108 The chat beside a pool's home on a big screen (21 December 2026)
+
+§9.100 put the league's chat beside the live scoreboard on a screen with room. A pool is a group chat with a game in
+it, and an office pool is opened on a laptop at work, so its home gets the same column: at 1340 points or wider
+(`useMedia(ROOMY)`) the chat (`SideChat`, loaded only where shown) sits beside the pool's home and stays put while
+the page scrolls. The X puts it away, remembered on the device (`sp-pool-chat`), and a Chat button above the hero
+brings it back. A host alone in the pool, or one with nothing asked yet, has no column: nobody to talk to. A phone
+never asks for the code.
+
+- **Checked**: `e2e/app-pool-pages.spec.ts` (beside the home at 1366, put away, remembered over a reload, brought
+  back, and never requested at 390). Screenshot at 1366 by 1024 in the project files
+  (`store-app/week/pool-side-chat-1366.png`).
+
+### 9.109 The unread count on the installed web app's icon (21 December 2026)
+
+The store app's icon has carried the unread alerts since §9.68. Most members today are on the web app saved to a Home
+Screen, and that icon can carry the number too (the Badging API: a Home Screen web app on an iPhone with alerts on, an
+installed app on a computer; Android shows a dot).
+
+- **As an alert arrives**: the `push` function counts the unread alerts for the seats that browser is signed up for
+  (`unreadOn(endpoint, true)`, the same count the phones get) and sends it in the message as `badge`; the service
+  worker (`public/sw.js`) sets it on the icon before showing the alert, or clears it at zero. No count in the message
+  and the icon keeps what it showed.
+- **While the app is open**: the layout keeps the icon at the bell's unread count (`setIconBadge` in
+  `src/lib/webBadge.ts`), so reading the alerts takes the number off; signing out clears it. Never from inside the
+  store app, which keeps its own.
+- **Checked**: `supabase/tests/sw-badge.test.mjs` (the worker against a stand-in: set, cleared at zero, left alone
+  with no count, a browser with no such API or one that refuses still shows the alert), `e2e/app-fantasy-league.spec.ts`
+  (the open app sets the bell's count on the web and nothing in the store app), `deno check` on the push function.
+  **Not checked**: the number on a real Home Screen icon, which needs a phone with the web app installed and alerts
+  on; it joins the phone-check list.
+

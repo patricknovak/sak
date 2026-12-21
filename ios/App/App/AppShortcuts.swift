@@ -7,7 +7,8 @@ import Capacitor
 // own, with nothing to set up: the phone learns them when the app is installed. Each opens the app at its page the
 // way a Home Screen quick action does (SceneDelegate.swift), as an address on the app's own host, so the site's one
 // link reader (src/lib/native.ts, linkToRoute) takes it from there. None of them sends anything by itself, and only
-// "Where I stand" reads: the same few words the widget shows, from the seat's own address (§9.99).
+// "Where I stand" reads: the same few words the widget shows, from the seat's own address (§9.99). "Open a pool"
+// takes one of the member's own leagues or pools by name (§9.107).
 
 @MainActor
 private func go(_ route: String) {
@@ -106,6 +107,56 @@ struct MyPlaceIntent: AppIntent {
     }
 }
 
+// "Open Oscars Night in Super Pools" (docs/DEVELOPMENT.md §9.107): a member in more than one league or pool can ask
+// for one by name, pick it in Spotlight or drop it into a shortcut. The list is the member's own (my_pools), handed
+// over by the site when the app opens (LiveNightPlugin.pools, src/lib/poolShelf.ts) and kept on the phone: a name,
+// the pool's web name and whether it is a fantasy league. Signing out empties it.
+enum PoolShelf {
+    private static let key = "pools.v1"
+    private struct Row: Codable { let slug: String; let name: String; let kind: String }
+
+    static func read() -> [PoolEntity] {
+        guard let data = UserDefaults.standard.data(forKey: key), let rows = try? JSONDecoder().decode([Row].self, from: data) else { return [] }
+        return rows.map { PoolEntity(id: $0.slug, name: $0.name, kind: $0.kind) }
+    }
+
+    // true when the list changed, so Siri is told only then
+    static func write(_ pools: [(slug: String, name: String, kind: String)]) -> Bool {
+        let rows = pools.map { Row(slug: $0.slug, name: $0.name, kind: $0.kind) }
+        let data = (try? JSONEncoder().encode(rows)) ?? Data()
+        if UserDefaults.standard.data(forKey: key) == data { return false }
+        UserDefaults.standard.set(data, forKey: key)
+        return true
+    }
+}
+
+struct PoolEntity: AppEntity {
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Pool")
+    static var defaultQuery = PoolQuery()
+    let id: String      // the pool's web name, which is also its address in the app
+    let name: String
+    let kind: String
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", subtitle: kind == "fantasy" ? "Fantasy league" : "Pool")
+    }
+}
+
+struct PoolQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [PoolEntity] { PoolShelf.read().filter { identifiers.contains($0.id) } }
+    func entities(matching string: String) async throws -> [PoolEntity] {
+        PoolShelf.read().filter { $0.name.localizedCaseInsensitiveContains(string) }
+    }
+    func suggestedEntities() async throws -> [PoolEntity] { PoolShelf.read() }
+}
+
+struct OpenPoolIntent: AppIntent {
+    static var title: LocalizedStringResource = "Open a pool"
+    static var description = IntentDescription("Opens one of your leagues or pools by name.")
+    static var openAppWhenRun = true
+    @Parameter(title: "Pool") var pool: PoolEntity
+    @MainActor func perform() async throws -> some IntentResult { go("/p/" + pool.id); return .result() }
+}
+
 struct SuperPoolsShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: OpenLineupIntent(),
@@ -123,6 +174,9 @@ struct SuperPoolsShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenPoolsIntent(),
                     phrases: ["My pools in \(.applicationName)", "Show my pools in \(.applicationName)"],
                     shortTitle: "My pools", systemImageName: "square.grid.2x2.fill")
+        AppShortcut(intent: OpenPoolIntent(),
+                    phrases: ["Open \(\.$pool) in \(.applicationName)", "Show \(\.$pool) in \(.applicationName)"],
+                    shortTitle: "Open a pool", systemImageName: "trophy.fill")
         AppShortcut(intent: MyPlaceIntent(),
                     phrases: ["Where do I stand in \(.applicationName)", "My place in \(.applicationName)", "How am I doing in \(.applicationName)"],
                     shortTitle: "Where I stand", systemImageName: "list.number")

@@ -191,6 +191,42 @@ test('with a question closing today and friends still to call it, the member can
   await expect(page.getByRole('button', { name: 'Remind the group' })).toHaveCount(0);
 });
 
+// On a big screen the pool's chat sits beside its home (docs/DEVELOPMENT.md §9.108), as it does beside a league's
+// scoreboard: put away and brought back, remembered on the device, and never loaded on a phone.
+test('on a wide screen the chat sits beside the pool home, and a phone never loads it', async ({ page }) => {
+  const pool = await open(page);
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await page.goto('./#/');
+  const chat = page.getByRole('complementary', { name: 'League chat' });
+  await expect(chat).toBeVisible({ timeout: 30_000 });
+  await expect(chat.getByText('Who is picking the favourite?')).toBeVisible();
+  const side = (await chat.boundingBox())!;
+  const hero = (await page.getByRole('heading', { name: /Hi Alex/ }).boundingBox())!;
+  expect(side.x).toBeGreaterThan(hero.x + 450);
+  expect(side.x + side.width).toBeLessThanOrEqual(1366);
+  if (process.env.SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT}/pool-side-chat-1366.png` }); }
+
+  await chat.getByRole('button', { name: 'Hide the chat' }).click();
+  await expect(chat).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  await expect(chat).toHaveCount(0);
+  await page.getByRole('button', { name: '💬 Chat' }).click();
+  await expect(chat).toBeVisible();
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+
+  // a phone: no column, and its code is never asked for
+  let asked = 0;
+  page.on('request', (r) => { if (/SideChat/.test(r.url())) asked++; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/questions');
+  await page.goto('./#/');
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  await expect(chat).toHaveCount(0);
+  expect(asked).toBe(0);
+});
+
 // Sent to Super Pools from another app (docs/DEVELOPMENT.md §9.96): the phone hands the site what was shared, a sheet
 // shows it with the chat it will go to, and nothing is posted until the member presses Send. The phone is stood in for
 // here (src/lib/shareIn.ts reads window.__spShareInTest), as the app lock's is.
