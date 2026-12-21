@@ -14,6 +14,7 @@ import { PlayerRow, usePlayerSheet } from '../components/PlayerCard';
 import { useHistory } from '../lib/history';
 import { PushCard } from '../components/PushCard';
 import { BankCard, BetResultsCard, LastNightCard, More, NhlNewsCard, NhlTopCard, TicketsCard } from '../components/HomeCards';
+import { LeagueWeekCard } from '../components/WeekCard';
 import { bare, useBrand } from '../lib/brand';
 import { WatchCard } from '../components/WatchCard';
 import { LiveRoomCard } from '../components/LiveRoomCard';
@@ -323,6 +324,8 @@ export default function Home() {
           <OtherCrews />
 
           <LastNightCard />
+          {/* the last seven days as a card to share (§9.98) */}
+          <LeagueWeekCard />
           {phase === 'season' && <NhlTopCard />}
           <BankCard />
           <TicketsCard />

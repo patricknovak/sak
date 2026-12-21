@@ -3194,7 +3194,7 @@ said what happened this week, and the one thing a member sends the group chat on
   questions settled and calls made. A fantasy league and a non-member get nothing.
 - **One story, told twice**: `weekStory` in `src/lib/poolWeek.ts` turns the read into lines (New leader or Leads the pool,
   Climber of the week, Call of the week, Miss of the week, Most calls, Chirp of the week), and both the home's card
-  (`PoolWeekCard`, after the questions) and the picture (`shareCard`'s new `week` kind, five lines, the pool's join link
+  (`PoolWeekCard`, now in `src/components/WeekCard.tsx`, after the questions) and the picture (`shareCard`'s new `week` kind, five lines, the pool's join link
   and code on it as every card) draw those lines, so they can't disagree. Nothing is made up for a quiet week: under two
   lines there is no card. A climb is only said once the pool has a day on file before today, so the first week after 402
   goes live fills in a day at a time. A post by someone the reader has blocked is left out (`useBlocks`).
@@ -3206,7 +3206,7 @@ said what happened this week, and the one thing a member sends the group chat on
   `e2e/app-pool-pages.spec.ts` (no card until the database tells one, the six lines, the share sheet with the picture),
   and the card and the picture looked at on 360 and 390 px.
 - **Not built here**: the voice posting the week into the chat on Mondays with this card (it would be a scheduled post,
-  which needs Patrick's word), and a fantasy league's week (its own numbers, its own read).
+  which needs Patrick's word). A fantasy league's week followed the same day, §9.98.
 
 ### 9.96 Send it to the pool from any app, 21 December 2026
 
@@ -3259,3 +3259,30 @@ box.
   voice's own, from the league's numbers, metered as every ask is.
 - **Checked**: `e2e/app-pool-pages.spec.ts` (the question lands in the box on the voice's line, the address is tidied,
   nothing is posted); CI compiles the intent. **Not checked**: Siri on a phone, which joins the phone-check list.
+
+### 9.98 A fantasy league's week, the same card, 21 December 2026
+
+The pool's week card (§9.95) for the leagues the site began with. A fantasy league's home now tells its last seven
+days under Last night, and one button turns it into the same picture for the group chat.
+
+- **No SQL.** Everything is read from what the league already keeps, so there is no migration and nothing to wait for:
+  the standings' `last7` (today's total less it is where each team stood a week ago, which gives the leader, a new
+  leader and the climber without a table of past places), the Performance page's two reads over the same seven league
+  days (`performance_days` for the night of the week and the points left on the bench, `performance_players` for the
+  player of the week, who must have started a game), and the main room's most-reacted post (two reactions at least,
+  never a photo or a pool's invite card, never a blocked member's). On SaK the two reads take about 35 ms each, and the
+  days' points add up to the standings' `last7` team by team (checked on live, read only).
+- **One rule** (`leagueWeekStory` in `src/lib/leagueWeek.ts`) writes the lines (the leader, the climber, the team of
+  the week unless two share it, the night, the player, the bench at ten points or more, the chirp), in the pool rule's
+  `WeekLine` shape, and under two lines the week has no card. `forCard` picks the five the picture holds.
+- **One card** (`src/components/WeekCard.tsx`, which takes `PoolWeekCard`'s place): `WeekView` draws either story;
+  `PoolWeekCard` and `LeagueWeekCard` each bring theirs. The league's share points at the product's address like its
+  other share cards (`PRODUCT_SHARE_URL('week')`); a pool's still carries its join link.
+- **Where it shows**: a league played for the season's points, in its regular season. A head-to-head league's week is
+  its matchup, a categories league has no points to add up, and once a playoff point is scored the playoffs are their
+  own race, so those have no card yet. It is read once a visit and drawn first from the phone's kept copy
+  (`league.week`).
+- **Checked**: `e2e/app-fantasy-league.spec.ts` (a new leader worked out from the week's points, each line's words, a
+  benched player's forty points left out of player of the week, the share sheet), the pool's week test again through
+  the shared card, screenshots at 360 and 390 and the picture itself. **Not built**: the league's voice posting the
+  week on Mondays, which needs Patrick's word since it posts in league chat.

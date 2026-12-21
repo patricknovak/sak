@@ -37,7 +37,7 @@ import { etToday } from '../lib/format';
 import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
-import { PoolWeekCard } from '../components/PoolWeekCard';
+import { PoolWeekCard } from '../components/WeekCard';
 import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
 import { LeagueFeatures } from '../components/LeagueFeatures';

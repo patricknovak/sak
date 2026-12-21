@@ -33,7 +33,8 @@ export function usePoolWeek() {
   return week;
 }
 
-export type WeekLineKey = 'lead' | 'climb' | 'best' | 'miss' | 'busy' | 'chirp';
+// a pool's lines, then a fantasy league's own (src/lib/leagueWeek.ts)
+export type WeekLineKey = 'lead' | 'climb' | 'best' | 'miss' | 'busy' | 'chirp' | 'team' | 'night' | 'player' | 'bench';
 // one line of the week: whose it is, what it's called and what happened, in plain words (the picture draws these as
 // they are, the home's card sets the name in bold)
 export interface WeekLine { key: WeekLineKey; icon: string; label: string; team_id: number | null; name: string; color: string; text: string; link?: string }
@@ -47,7 +48,7 @@ export function weekRange(to: string) {
   const m = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
   return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} to ${b.getDate()}` : `${m(a)} ${a.getDate()} to ${m(b)} ${b.getDate()}`;
 }
-const quote = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+export const quote = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
 // The lines worth telling, in the order they're told. Nothing is made up to fill a quiet week: a pool with one line or
 // none has no story (`weekStory` answers an empty list and the card stays away).
