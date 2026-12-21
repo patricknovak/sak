@@ -3179,3 +3179,31 @@ place of them, and drafts the pool that sheet describes.
   on any two objects in the project sharing an id, and when the manifest or a plugin isn't in a build phase. The next
   build carries the manifest.
 
+
+### 9.95 The pool's week, as a card to share, 21 December 2026
+
+From the ranked list (the pool recap card). A pool's table said where everyone stands and how far they moved today; nothing
+said what happened this week, and the one thing a member sends the group chat on a quiet Sunday is exactly that.
+
+- **Migration 402** (`pool_week`): `pool_standing_days` keeps each member's place in each game as each day begins (the
+  hourly look, `_pool_mark`, writes the row on the first look and when the day turns, and lets go of days older than
+  sixty; read only through the function, as `pool_standing`). `pool_week()` answers the caller's pool over the last seven
+  days in one read: the main game's table with where each member stood as the week began, the call that made the most on
+  a question settled in the week, the call that cost the most, who made the most calls (two at least), and the main
+  room's most-reacted post (two reactions at least, a member's own words, no photo or pool card), with the counts of
+  questions settled and calls made. A fantasy league and a non-member get nothing.
+- **One story, told twice**: `weekStory` in `src/lib/poolWeek.ts` turns the read into lines (New leader or Leads the pool,
+  Climber of the week, Call of the week, Miss of the week, Most calls, Chirp of the week), and both the home's card
+  (`PoolWeekCard`, after the questions) and the picture (`shareCard`'s new `week` kind, five lines, the pool's join link
+  and code on it as every card) draw those lines, so they can't disagree. Nothing is made up for a quiet week: under two
+  lines there is no card. A climb is only said once the pool has a day on file before today, so the first week after 402
+  goes live fills in a day at a time. A post by someone the reader has blocked is left out (`useBlocks`).
+- **Safe before the SQL**: `usePoolWeek` reads through `useKept`; while the function isn't there the read fails, the week
+  stays empty and the home shows no card. The changelog entry waits for 402 to be live.
+- **Checked**: `flow.sql`'s scoreboard section (the first look files a day per member per game, a new day files the place
+  the last one ended on, sixty-day-old rows go, the week reads the main game with then and now, the best call, the miss,
+  the busiest, the chirp and the counts; another league can't read the days and a fantasy league gets nothing),
+  `e2e/app-pool-pages.spec.ts` (no card until the database tells one, the six lines, the share sheet with the picture),
+  and the card and the picture looked at on 360 and 390 px.
+- **Not built here**: the voice posting the week into the chat on Mondays with this card (it would be a scheduled post,
+  which needs Patrick's word), and a fantasy league's week (its own numbers, its own read).

@@ -4756,9 +4756,13 @@ reset role;
 -- (sections 145 and 154), and the squares' coins have moved everyone's net worth since by a random draw, so start this
 -- pool's standings afresh to make this the first look
 delete from pool_standing where league_id = :lib;
+delete from pool_standing_days where league_id = :lib;
 select _pool_mark() as mark1 \gset
 select pg_temp.expect('the first look records every member in every game and alerts nobody', :mark1 = 0
   and (select count(*) from pool_standing where league_id = :lib) = 7 * (select count(*) from teams where league_id = :lib and role = 'gm'));
+select pg_temp.expect('and keeps where each stood as the day began (migration 402)',
+  not exists (select 1 from pool_standing s where s.league_id = :lib and not exists (select 1 from pool_standing_days x
+    where x.league_id = s.league_id and x.game = s.game and x.team_id = s.team_id and x.day = today_et() and x.rank = s.day_rank)));
 -- pretend the series game is still on, with Fern fifth and Hana second at the last look
 update pool_games set status = 'open' where id = :sg;
 update pool_standing set rank = 5, day_rank = 5 where league_id = :lib and game = 'game:' || :sg and team_id = :fern;
@@ -4774,9 +4778,46 @@ set role authenticated;
 select pg_temp.expect('the arrows count from where the day began: Fern is up 3', (select (g->'mine'->>'move')::int = 3 from jsonb_array_elements(pool_scoreboard()->'games') g where g->>'key' = 'game:' || :sg));
 reset role;
 -- a new day starts the arrows again from the last look
+-- the days on file (migration 402): Fern was fifth six days ago, there's a row from two months back, and today's is
+-- still to be written
+delete from pool_standing_days where league_id = :lib and game = 'game:' || :sg and team_id = :fern;
+insert into pool_standing_days (league_id, game, team_id, day, rank, score) values
+  (:lib, 'game:' || :sg, :fern, today_et() - 6, 5, 0), (:lib, 'game:' || :sg, :fern, today_et() - 61, 7, 0);
 update pool_standing set day = day - 1 where league_id = :lib and game = 'game:' || :sg and team_id = :fern;
 select _pool_mark();
 select pg_temp.expect('a new day: yesterday''s last place is today''s start', (select day_rank = 2 and rank = 2 and day = today_et() from pool_standing where league_id = :lib and game = 'game:' || :sg and team_id = :fern));
+select pg_temp.expect('and the new day is on file, with days older than sixty let go',
+  (select rank = 2 from pool_standing_days where league_id = :lib and game = 'game:' || :sg and team_id = :fern and day = today_et())
+  and (select count(*) from pool_standing_days where league_id = :lib and game = 'game:' || :sg and team_id = :fern) = 2);
+-- the pool's week (migration 402): the series game is the main one, Hana left coins on Chelsea, and Hana's post got
+-- two reactions
+update league_rules set crown = 'game:' || :sg where league_id = :lib;
+insert into pool_positions (league_id, market_id, team_id, outcome, shares, cost, paid)
+  select :lib, id, :hana, 'a3', 50, 40, 0 from pool_markets where league_id = :lib and title = 'Arsenal v Chelsea';
+insert into messages (league_id, team_id, channel, kind, body) values (:lib, :hana, 'general', 'user', 'Chelsea were robbed') returning id as chirp \gset
+insert into reactions (league_id, message_id, team_id, emoji) values (:lib, :chirp, :fern, '😂'), (:lib, :chirp, :hana, '🔥');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
+set role authenticated;
+select pool_week() as wk \gset
+select pg_temp.expect('the week reads the main game with where each member stood as it began',
+  :'wk'::jsonb->'game'->>'key' = 'game:' || :sg and (:'wk'::jsonb->'game'->>'from')::date = today_et() - 6
+  and (:'wk'::jsonb->>'to')::date = today_et()
+  and (select (r->>'rank')::int = 2 and (r->>'then_rank')::int = 5 from jsonb_array_elements(:'wk'::jsonb->'game'->'rows') r where (r->>'team_id')::int = :fern)
+  and (select (r->>'rank')::int = 1 and (r->>'then_rank') is not null from jsonb_array_elements(:'wk'::jsonb->'game'->'rows') r where (r->>'team_id')::int = :hana));
+select pg_temp.expect('the call of the week is the one that made the most, the miss the one that cost the most',
+  (:'wk'::jsonb->'best'->>'team_id')::int = :fern and :'wk'::jsonb->'best'->>'title' = 'Arsenal v Chelsea' and :'wk'::jsonb->'best'->>'answer' = 'Arsenal'
+  and (:'wk'::jsonb->'best'->>'won')::int > 100 and (:'wk'::jsonb->'best'->>'staked')::int = 100
+  and (:'wk'::jsonb->'miss'->>'team_id')::int = :hana and :'wk'::jsonb->'miss'->>'answer' = 'Chelsea' and (:'wk'::jsonb->'miss'->>'lost')::int = 40);
+select pg_temp.expect('with who called most, the chirp and the counts',
+  (:'wk'::jsonb->'busiest'->>'team_id')::int = :fern and (:'wk'::jsonb->'busiest'->>'calls')::int >= 2
+  and (:'wk'::jsonb->'chirp'->>'id')::bigint = :chirp and (:'wk'::jsonb->'chirp'->>'reactions')::int = 2 and :'wk'::jsonb->'chirp'->>'body' = 'Chelsea were robbed'
+  and (:'wk'::jsonb->>'settled')::int >= 1 and (:'wk'::jsonb->>'calls')::int >= 2);
+reset role;
+delete from reactions where message_id = :chirp;
+delete from messages where id = :chirp;
+delete from pool_positions where league_id = :lib and team_id = :hana and outcome = 'a3' and cost = 40
+  and market_id = (select id from pool_markets where league_id = :lib and title = 'Arsenal v Chelsea');
+update league_rules set crown = null where league_id = :lib;
 update pool_games set status = 'done' where id = :sg;
 -- another league sees none of it, and a fantasy league has no standings to keep
 select set_config('app.league_id', '', false);
@@ -4784,6 +4825,8 @@ select pg_temp.as_team(2);
 set role authenticated;
 select pg_temp.expect('another league''s scoreboard has none of Pod Squad''s games', not exists (select 1 from jsonb_array_elements(pool_scoreboard()->'games') g where g->>'key' like 'game:%' or g->>'key' like 'survivor:%'));
 select pg_temp.raises('nor reads the standings', 'select count(*) from pool_standing', 'permission denied');
+select pg_temp.raises('nor the days on file', 'select count(*) from pool_standing_days', 'permission denied');
+select pg_temp.expect('and a fantasy league has no week to read', pool_week() is null);
 reset role;
 select set_config('app.league_id', '1', false);
 select pg_temp.expect('a fantasy league keeps no standings', _pool_mark() = 0);

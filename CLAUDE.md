@@ -290,7 +290,7 @@ Two things in one repo:
   (`_pool_pack_refresh`, migration 251; a pack question's later closing time reaches every open copy too, migration 258), and an invite's preview carries the pool's next question (migration 252). A pool's pages keep to its own events, `pool_competitions()`
   (`src/lib/poolOwn.ts`): read it rather than every competition when a pool page lists events. Every pool's games share one scoreboard
   (`pool_scoreboard()`, migration 169): a new kind of game adds a branch to `_pool_rows()` and gets the table, movement,
-  climb alerts and the main-game crown (`league_rules.crown`) with it. Weekly pick'em (migration 170) is the first kind on
+  climb alerts and the main-game crown (`league_rules.crown`) with it. The pool's week (migration 402, docs/DEVELOPMENT.md §9.95): `pool_standing_days` keeps each member's place as each day begins and `pool_week()` reads the last seven days; `weekStory` (`src/lib/poolWeek.ts`) is the one rule the home's card (`PoolWeekCard`) and the shared picture both draw from. Weekly pick'em (migration 170) is the first kind on
   `fixtures`: any competition whose matches come in rounds (against the spread with each pick keeping its line, a
   tiebreaker on each round's last game and a forgotten pick taking the favourite are options, migrations 283 to 289); last one standing (one to three lives, migration 288) runs on the same competitions in the
   sport's words (migration 173, `pool_game_start('survivor', ...)`); it and Call the score are `pool_games` kinds ('survivor',

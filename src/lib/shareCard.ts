@@ -13,7 +13,9 @@ export type ShareCard =
   | { kind: 'won'; brand: CardBrand; who: string; question: string; answer: string; answerColor: string; won: number; staked: number }
   | { kind: 'leaders'; brand: CardBrand; title: string; rows: { name: string; worth: number; color: string; me?: boolean; rank?: number; label?: string }[] }
   // a prop sheet: the game, each call with the answer given and whether it came in (null while it's still to play)
-  | { kind: 'sheet'; brand: CardBrand; who: string; title: string; score: string; rows: { q: string; answer: string; right: boolean | null }[]; eyebrow?: string };
+  | { kind: 'sheet'; brand: CardBrand; who: string; title: string; score: string; rows: { q: string; answer: string; right: boolean | null }[]; eyebrow?: string }
+  // the pool's week (src/lib/poolWeek.ts): up to five lines, each a member and what they did
+  | { kind: 'week'; brand: CardBrand; range: string; rows: { icon: string; label: string; name: string; color: string; text: string }[] };
 
 const W = 1080, H = 1350;
 const DISPLAY = "'Barlow Condensed', 'Inter', system-ui, sans-serif", SANS = "'Inter', system-ui, sans-serif";
@@ -94,6 +96,28 @@ export async function drawCard(c: Joinable): Promise<Blob> {
       ctx.fillStyle = tone; ctx.textAlign = 'right'; ctx.fillText(a.lines[0], W - 92, y + (rh - 14) / 2 + a.px * 0.35); ctx.textAlign = 'left';
     });
     ctx.font = `900 96px ${DISPLAY}`; ctx.fillStyle = col; ctx.fillText(c.score, 80, H - 210);
+  } else if (c.kind === 'week') {
+    eyebrow('The week', 250);
+    ctx.font = `600 34px ${SANS}`; ctx.fillStyle = '#ffffff99'; ctx.textAlign = 'right'; ctx.fillText(c.range, W - 80, 250); ctx.textAlign = 'left';
+    // each line a panel: the member in their colour, what the line is called on the right, what happened under it
+    const rows = c.rows.slice(0, 5), top = 296, rh = Math.min(230, Math.floor((H - 190 - top) / Math.max(rows.length, 1)));
+    rows.forEach((r, i) => {
+      const y = top + i * rh, ph = rh - 14;
+      ctx.fillStyle = i === 0 ? `${col}24` : '#ffffff0d';
+      ctx.beginPath(); ctx.roundRect(60, y, W - 120, ph, 28); ctx.fill();
+      ctx.fillStyle = r.color; ctx.beginPath(); ctx.roundRect(60, y + 26, 10, ph - 52, 5); ctx.fill();
+      const body = fit(ctx, r.text, W - 300, 2, 32, 26, (px) => `600 ${px}px ${SANS}`);
+      // the name and the lines under it, set in the middle of the panel
+      const block = 46 + body.lines.length * body.px * 1.25, y0 = y + (ph - block) / 2;
+      ctx.font = `400 64px ${SANS}`; ctx.fillStyle = '#ffffff'; ctx.fillText(r.icon, 96, y + ph / 2 + 22);
+      ctx.font = `800 24px ${SANS}`; ctx.fillStyle = i === 0 ? col : '#ffffff80'; ctx.textAlign = 'right';
+      const label = r.label.toUpperCase().split('').join(String.fromCharCode(8202));
+      ctx.fillText(label, W - 96, y0 + 34); const lw = ctx.measureText(label).width; ctx.textAlign = 'left';
+      const name = fit(ctx, r.name, W - 300 - lw - 24, 1, 44, 30, (px) => `800 ${px}px ${SANS}`);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(name.lines[0], 196, y0 + 38);
+      ctx.font = `600 ${body.px}px ${SANS}`; ctx.fillStyle = '#ffffffb8';
+      body.lines.forEach((l, k) => ctx.fillText(l, 196, y0 + 46 + (k + 1) * body.px * 1.25 - 6));
+    });
   } else if (c.kind === 'leaders') {
     eyebrow(c.title, 270);
     const rows = c.rows.slice(0, 6);

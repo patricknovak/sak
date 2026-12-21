@@ -37,6 +37,7 @@ import { etToday } from '../lib/format';
 import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
+import { PoolWeekCard } from '../components/PoolWeekCard';
 import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
 import { LeagueFeatures } from '../components/LeagueFeatures';
@@ -297,6 +298,9 @@ export function PoolHome() {
           )}
         </>
       )}
+      {/* the week so far, as a picture for the group chat (migration 402); says nothing in a quiet week */}
+      <PoolWeekCard />
+
       {/* joined with just a name: the email that keeps the seat (migration 332), after what they came for: the
           questions come first (a friend who called one on the invite used to scroll past three cards to find the rest) */}
       {!(me?.is_commish && isGuestEmail(session?.user?.email)) && <KeepSeat />}

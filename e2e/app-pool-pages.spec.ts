@@ -85,6 +85,36 @@ for (const inApp of ['', 'ios', 'android'] as const) {
   });
 }
 
+// The pool's week (migration 402, docs/DEVELOPMENT.md §9.95): the home tells it from one read and one button turns it
+// into a picture; a pool whose database can't tell it yet (the default here: the function answers nothing) shows no card.
+test('the week is told on the pool home and shared as a picture', async ({ page }) => {
+  const pool = await open(page);
+  await page.goto('./#/');
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Share the week' })).toHaveCount(0);
+
+  const today = new Date().toISOString().slice(0, 10), before = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  await page.route('**/rest/v1/rpc/pool_week**', (route) => route.fulfill(json({ to: today, settled: 2, calls: 7,
+    game: { key: 'questions', kind: 'questions', title: 'The questions', members: 3, from: before, rows: [
+      { team_id: 2, rank: 1, score: 2400, then_rank: 3, then_score: 2000 }, { team_id: 1, rank: 2, score: 2100, then_rank: 1, then_score: 2050 }, { team_id: 3, rank: 3, score: 1900, then_rank: 2, then_score: 2010 }] },
+    best: { team_id: 2, market_id: 1, title: 'Does the favourite win?', answer: 'No', won: 310, staked: 100 },
+    miss: { team_id: 3, market_id: 1, title: 'Does the favourite win?', answer: 'Yes', lost: 150 },
+    busiest: { team_id: 1, calls: 4 }, chirp: { id: 7, team_id: 3, body: 'Never doubt the favourite, they said.', reactions: 3 } })));
+  await page.goto('./#/questions');
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('New leader')).toBeVisible();
+  await expect(page.getByText(/Took first place from 3rd/)).toBeVisible();
+  await expect(page.getByText(/Called No on “Does the favourite win\?” and won .*310 on 100\./)).toBeVisible();
+  await expect(page.getByText(/Had .*150 on Yes/)).toBeVisible();
+  await expect(page.getByText('Made 4 of the pool’s 7 calls this week.')).toBeVisible();
+  await expect(page.getByText(/Never doubt the favourite, they said\.” Got 3 reactions\./)).toBeVisible();
+  // the picture is drawn on the phone and the sheet offers it
+  await page.getByRole('button', { name: 'Share the week' }).click();
+  await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  expect(pool.errors).toEqual([]);
+});
+
 // A photo of the sheet the group already uses can stand in for the host's words (docs/DEVELOPMENT.md §9.93): the phone
 // shrinks it to a JPEG, it rides to the writer beside whatever was typed, and the draft comes back to read as usual.
 test('the host snaps their sheet and the writer is sent the photo', async ({ page }) => {
