@@ -161,6 +161,36 @@ test('a member back after three days is told what happened in the pool', async (
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
 
+// "Remind the group" (docs/DEVELOPMENT.md §9.106): with questions closing today and someone else still to call them,
+// one button writes the message for the group chat and opens the share sheet with the pool's link; with nobody but
+// the member themselves behind, there is no button.
+test('with a question closing today and friends still to call it, the member can remind the group', async ({ page }) => {
+  const pool = await open(page);
+  await page.setViewportSize({ width: Number(process.env.W ?? 390), height: 844 });
+  await page.route('**/rest/v1/pool_markets**', (route) => route.fulfill(json([{ ...MARKETS[0], closes_at: SOON(5) }, { ...MARKETS[1], closes_at: SOON(6) }])));
+  // Sam has called both; Jo has called one; Alex (the member) neither
+  let positions = [{ market_id: 1, team_id: 2, outcome: 'a', shares: 40, cost: 20, paid: 0 }, { market_id: 2, team_id: 2, outcome: 'b', shares: 40, cost: 20, paid: 0 }, { market_id: 1, team_id: 3, outcome: 'a', shares: 40, cost: 20, paid: 0 }];
+  await page.route('**/rest/v1/pool_positions**', (route) => route.fulfill(json(positions)));
+  await page.route('**/rest/v1/rpc/pool_share_link**', (route) => route.fulfill(json('REMIND1')));
+  await page.goto('./#/');
+  const remind = page.getByRole('button', { name: 'Remind the group' });
+  await expect(remind).toBeVisible({ timeout: 30_000 });
+  if (process.env.SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT}/remind-${page.viewportSize()?.width}.png` }); }
+  await remind.click();
+  await expect(page.getByText('2 questions close in about 5 hours in Test Pool, and Jo and me haven’t called them all yet.')).toBeVisible();
+  // the pool's own link goes with it, marked as a reminder
+  await expect(page.getByText(/join\/REMIND1\?src=remind/).first()).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT}/remind-sheet-${page.viewportSize()?.width}.png` }); }
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+
+  // everyone else is in: nobody to remind but yourself
+  positions = [...positions, { market_id: 2, team_id: 3, outcome: 'a', shares: 40, cost: 20, paid: 0 }];
+  await page.reload();
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('button', { name: 'Remind the group' })).toHaveCount(0);
+});
+
 // Sent to Super Pools from another app (docs/DEVELOPMENT.md §9.96): the phone hands the site what was shared, a sheet
 // shows it with the chat it will go to, and nothing is posted until the member presses Send. The phone is stood in for
 // here (src/lib/shareIn.ts reads window.__spShareInTest), as the app lock's is.

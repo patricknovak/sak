@@ -3469,3 +3469,26 @@ the pool's hero, and nothing new is read to tell it.
   lines, the place remembered for next time, the settled line opening the Settled tab, Got it). Screenshots at 360
   and 390 in the project files (`store-app/week/pool-away-*.png`).
 
+### 9.106 Remind the group (21 December 2026)
+
+A pool lives in a group chat outside the app, and the reminder that works there is a message from a friend. The
+product already rings members the day before a lock (`_pool_lock_eve`, for those with alerts on) and can email them
+(lifecycle email, still off); this is the third and cheapest way: one button that writes the message for the member to
+send themselves.
+
+- **When it shows**: in the pool's hero, beside the calendar buttons, when a pick is about to lock or questions close
+  within the day and someone other than the member is still missing. Any member sees it, not only the host.
+- **What it writes** (`remindText` in `src/lib/poolRemind.ts`): "Wild card weekend in Oscars Night locks in about 3
+  hours, and Sam, Jo and Riley still have to pick." or "2 questions close in about 5 hours in Oscars Night, and Sam
+  and Jo haven't called them all yet." Names come from what the home already knows (`pool_ahead`'s `still_to_pick`,
+  or the members with no call on one of today's questions); the sender, when they are behind too, is "me", last; four
+  names at most, then "and 2 more". Time is relative, never a clock time, since a group chat spans time zones. The
+  lock comes first when both are due. No word the brand doesn't use (the test holds it).
+- **How it goes**: the share sheet (`ShareSheet`, heading "Remind the group") with the pool's one open link marked
+  `src=remind`, which opens the pool for a member and the door for anyone new. Nothing is posted, pushed or emailed by
+  the product; the names go only where the member sends them. Counted as an `invite_share` with `via: remind`.
+- **Checked**: `supabase/tests/pool-remind.test.mjs` (the wording, the name list, the time words, who is left out,
+  which comes first), `e2e/app-pool-pages.spec.ts` at phone width (the button, the message and link in the sheet, and
+  no button once only the member is behind). Screenshots at 360 and 390 in the project files
+  (`store-app/week/remind-*.png`).
+
