@@ -82,3 +82,41 @@ test('switched on, the app opens behind a cover until the phone says yes', async
   await expect(cover).toHaveCount(0);
   await expect(page.getByText('Team identity')).toBeVisible();
 });
+
+// The same switch through Capacitor's own bridge, stood in for exactly as a phone presents it: the plugin is known by
+// its header (its two methods) and answered by nativePromise. Capacitor's stand-in object for a plugin answers any
+// property with a function, `then` included, so a promise handed one bare waits on it for ever; until
+// src/lib/nativePlugin.ts the switch never appeared on a real phone, and the Lock Screen card and the widget's numbers
+// waited the same way (docs/DEVELOPMENT.md §9.92). This fails if a plugin object travels through a promise again.
+test('through the phone’s real bridge the switch appears and asks the phone', async ({ page }) => {
+  await mock(page, false);
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    const calls: string[] = [];
+    w.__bridgeCalls = calls;
+    w.CapacitorCustomPlatform = { name: 'ios' };
+    w.Capacitor = {
+      isNativePlatform: () => true, getPlatform: () => 'ios',
+      PluginHeaders: [
+        { name: 'AppLock', methods: [{ name: 'available', rtype: 'promise' }, { name: 'verify', rtype: 'promise' }] },
+        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance'].map((name) => ({ name, rtype: 'promise' })) },
+      ],
+      nativePromise: (plugin: string, method: string) => {
+        calls.push(`${plugin}.${method}`);
+        return Promise.resolve(plugin === 'AppLock' && method === 'available' ? { ok: true, kind: 'face' } : { ok: true });
+      },
+      nativeCallback: () => undefined,
+    };
+  });
+  await page.goto('./#/profile');
+  const lock = page.getByRole('switch', { name: 'Ask for Face ID to open the app' });
+  await expect(lock).toBeVisible({ timeout: 30_000 });
+  await lock.click();
+  await expect(lock).toHaveAttribute('aria-checked', 'true');
+  const calls = await page.evaluate(() => (window as unknown as { __bridgeCalls: string[] }).__bridgeCalls);
+  expect(calls).toContain('AppLock.available');
+  expect(calls).toContain('AppLock.verify');
+  // the widget's numbers reach the phone too: the same handoff, from the home page
+  await page.goto('./#/');
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __bridgeCalls: string[] }).__bridgeCalls.includes('LiveNight.glance')), { timeout: 20_000 }).toBe(true);
+});

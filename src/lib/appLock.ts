@@ -3,6 +3,7 @@
 // yes. On Android the same switch asks for a fingerprint or face (android/.../AppLockPlugin.java), with the phone's
 // screen lock behind it. Only inside the store apps is the switch shown.
 import { isNativeApp, nativePlatform } from './platform';
+import { nativePlugin } from './nativePlugin';
 
 export type LockKind = 'face' | 'touch' | 'bio' | 'code';
 type Plugin = { available: () => Promise<{ ok: boolean; kind: LockKind }>; verify: (o: { reason: string }) => Promise<{ ok: boolean }> };
@@ -17,7 +18,7 @@ const phone = () => {
   const t = standIn();
   if (t) return Promise.resolve(t);
   if (!lockHere()) return Promise.resolve(null);
-  plugin ??= import('@capacitor/core').then(({ registerPlugin }) => registerPlugin<Plugin>('AppLock'), () => null);
+  plugin ??= nativePlugin<Plugin>('AppLock', ['available', 'verify']);
   return plugin;
 };
 

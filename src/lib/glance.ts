@@ -6,6 +6,7 @@
 import { useEffect } from 'react';
 import { lockNightHere, plugin } from './liveNight';
 import { isNativeApp, nativePlatform } from './platform';
+import { nativePlugin } from './nativePlugin';
 import type { GlanceIn } from './glanceCalc';
 
 export type { GlanceIn };
@@ -16,7 +17,7 @@ const android = () => isNativeApp() && nativePlatform() === 'android';
 let droid: Promise<Sender | null> | null = null;
 const sender = (): Promise<Sender | null> => {
   if (!android()) return plugin();
-  droid ??= import('@capacitor/core').then(({ registerPlugin }) => registerPlugin<Sender>('Glance'), () => null);
+  droid ??= nativePlugin<Sender>('Glance', ['glance']);
   return droid;
 };
 

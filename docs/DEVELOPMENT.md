@@ -3115,3 +3115,26 @@ it felt less like an app than the thing it replaces. Every page is a hash route,
   carries, so it never fires inside the app.
 - Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
 
+### 9.92 The app's own native pieces never ran: a plugin object waited on for ever, 21 December 2026
+
+Found by a test, not a phone. The every-page journeys (§9.87's last notes) were run a second and third time as if
+inside the iPhone and Android apps, and the home page threw.
+
+- **What was wrong.** Capacitor hands the site a stand-in object for each plugin that answers any property with a
+  function, `then` included. `liveNight.ts`, `appLock.ts` and `glance.ts` each made theirs inside a promise
+  (`import('@capacitor/core').then(({ registerPlugin }) => registerPlugin('LiveNight'))`). A promise handed such an
+  object takes it for another promise, calls its `then`, and waits for an answer the phone never gives. So on a real
+  phone that promise never settled, and everything queued behind it silently never happened: the Lock Screen game night
+  (§9.74, §9.83), the widget's numbers on both phones (§9.77, §9.90) and the lock's switch (§9.88). TestFlight build
+  1.0 (202612201053) has the first of these and it cannot have worked there. Capacitor's own plugins were never
+  affected (`native.ts` takes them out of their module and calls them in place), nor Sign in with Apple.
+- **The fix**: `src/lib/nativePlugin.ts` returns a plain object carrying just the methods named, each calling through.
+  The three files use it. A plugin's stand-in never travels through a promise or out of an async function bare.
+- **Held by a test**: `e2e/app-lock.spec.ts` stands in for the phone exactly as Capacitor presents one (the plugin's
+  header and `nativePromise`), and the switch must appear, ask the phone, and the home page must hand the widget its
+  numbers. Run against the old code it fails (the switch never appears); against the fix it passes.
+- **The wider check that found it**: `e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` open every page
+  on the web, inside the iPhone app and inside the Android app, with none of the phone's pieces behind them, and fail
+  on any error.
+- Still true: none of this has been seen on a phone. This removes one certain failure; the phone check is still owed.
+

@@ -28,7 +28,14 @@ const stand = (team_id: number, points: number, rank: number) => ({ team_id, poi
 
 const LISTS = ['performance_days', 'lineup_efficiency', 'performance_players', 'category_standings', 'my_blocks', 'my_invites', 'my_leagues', 'my_lounges', 'my_pools', 'league_readiness', 'book_suggestions'];
 
-async function open(page: Page) {
+// `inApp` stands the page inside the store app's shell (src/lib/platform.ts reads window.Capacitor), with none of the
+// phone's own pieces behind it: every native call then fails, which the site must take in its stride
+async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
+  if (inApp) await page.addInitScript((os) => {
+    const w = window as unknown as Record<string, unknown>;
+    w.CapacitorCustomPlatform = { name: os, plugins: {} };
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => os };
+  }, inApp);
   const session = { access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER };
   await page.addInitScript((s) => {
     localStorage.setItem('sak-remember', '1');
@@ -112,12 +119,14 @@ test('a GM’s league opens on its race, standings and roster, and again from th
 // Every page a GM can reach from the dock and More draws without an error the screen has to catch. The league here is
 // thin (three teams, three players, no games), so this proves each page stands up on little, not that its numbers are right.
 const PAGES = ['/', '/team', '/scoreboard', '/chat', '/nhl', '/players', '/trades', '/performance', '/standings', '/league', '/bets', '/draft', '/keepers', '/news', '/rink', '/rod', '/sports', '/pools', '/profile', '/features'];
-test('every page of a thin fantasy league draws without an error', async ({ page }) => {
-  const league = await open(page);
-  for (const path of PAGES) {
-    await page.goto(`./#${path}`);
-    await page.waitForTimeout(1200);
-    await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
-    expect(league.errors, `errors on ${path}: ${league.errors.join(' | ')}`).toEqual([]);
-  }
-});
+for (const inApp of ['', 'ios', 'android'] as const) {
+  test(`every page of a thin fantasy league draws without an error${inApp ? `, inside the ${inApp === 'ios' ? 'iPhone' : 'Android'} app` : ''}`, async ({ page }) => {
+    const league = await open(page, inApp);
+    for (const path of PAGES) {
+      await page.goto(`./#${path}`);
+      await page.waitForTimeout(1200);
+      await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
+      expect(league.errors, `errors on ${path}: ${league.errors.join(' | ')}`).toEqual([]);
+    }
+  });
+}
