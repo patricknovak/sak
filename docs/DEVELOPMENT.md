@@ -3513,3 +3513,16 @@ Two pieces of the Apple side that cost a member nothing to set up.
   nothing else); CI compiles the Swift. **Not checked**: Siri's own matching of a pool's name, which needs a phone,
   and joins the phone-check list ("Open <pool> in Super Pools", and the pool appearing under the app in Spotlight).
 
+### 9.108 The chat beside a pool's home on a big screen (21 December 2026)
+
+§9.100 put the league's chat beside the live scoreboard on a screen with room. A pool is a group chat with a game in
+it, and an office pool is opened on a laptop at work, so its home gets the same column: at 1340 points or wider
+(`useMedia(ROOMY)`) the chat (`SideChat`, loaded only where shown) sits beside the pool's home and stays put while
+the page scrolls. The X puts it away, remembered on the device (`sp-pool-chat`), and a Chat button above the hero
+brings it back. A host alone in the pool, or one with nothing asked yet, has no column: nobody to talk to. A phone
+never asks for the code.
+
+- **Checked**: `e2e/app-pool-pages.spec.ts` (beside the home at 1366, put away, remembered over a reload, brought
+  back, and never requested at 390). Screenshot at 1366 by 1024 in the project files
+  (`store-app/week/pool-side-chat-1366.png`).
+

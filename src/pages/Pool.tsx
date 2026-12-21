@@ -4,7 +4,7 @@
 import { usePoolRoom } from '../lib/poolRoom';
 import { PoolRoomCard } from '../components/PoolRoomCard';
 import { PlayoffsOpen } from '../components/PlayoffsOpen';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, Crown, Flame, Link2, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
@@ -51,6 +51,11 @@ import { useKept } from '../lib/keepState';
 import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../components/PoolTable';
 import { ChevronRight, Dices, Megaphone } from 'lucide-react';
 import { remindText } from '../lib/poolRemind';
+import { ROOMY, useMedia } from '../lib/useMedia';
+
+// the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
+const SideChat = lazy(() => import('../components/SideChat'));
+const SIDE_KEY = 'sp-pool-chat';
 
 function useLeaders() {
   // opens on what the phone last had (keepState.ts); a read that fails leaves it
@@ -175,13 +180,23 @@ export function PoolHome() {
   // a host still alone in the pool: the invite is the one thing to do, so it leads (a rank of one tells nobody anything)
   const people = teams.filter((t) => t.role === 'gm' && t.user_id).length;
   const alone = !!me?.is_commish && people < 2;
+  // the pool is a group chat with a game in it: on a screen with room (a laptop at work, an iPad on its side) the chat
+  // sits beside the home, as it does beside a league's scoreboard. A member can put it away, remembered on this device;
+  // a host alone in the pool has nobody to talk to yet.
+  const roomy = useMedia(ROOMY);
+  const [sideOff, setSideOff] = useState(() => { try { return localStorage.getItem(SIDE_KEY) === 'off'; } catch { return false; } });
+  const setSide = (off: boolean) => { setSideOff(off); try { if (off) localStorage.setItem(SIDE_KEY, 'off'); else localStorage.removeItem(SIDE_KEY); } catch { /* private mode */ } };
+  const sideRoom = roomy && !!me && !alone && !blank;
+  const chatBeside = sideRoom && !sideOff;
   const toInvite = () => document.getElementById('pool-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   // a bell that says "send the invite" (migration 394: someone joined, the pool is thin before a lock) opens on the card
   const [inviteParams] = useSearchParams();
   const wantInvite = inviteParams.get('invite') === '1' && !!me?.is_commish;
   useEffect(() => { if (wantInvite) { const t = setTimeout(toInvite, 400); return () => clearTimeout(t); } }, [wantInvite]);
   return (
-    <div className="space-y-6">
+    <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
+    <div className={`space-y-6${chatBeside ? ' min-w-0 flex-1' : ''}`}>
+      {sideRoom && sideOff && <div className="-mb-3 flex justify-end"><button type="button" className="btn-ghost btn-sm" onClick={() => setSide(false)}>💬 Chat</button></div>}
       <div className="relative overflow-hidden rounded-[28px] border border-gold/25 p-5" style={{ background: 'radial-gradient(120% 90% at 0% 0%, rgb(var(--gold-rgb)/.30), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(167,139,250,.20), transparent 60%), linear-gradient(160deg,#1a1430,#0b1222 70%)' }}>
         <div className="text-[11px] font-bold uppercase tracking-[.22em] text-gold">{poolTitle(brand, league?.name)}</div>
         <h1 className="mt-1 font-display text-[40px] font-extrabold italic leading-[.95] text-white">Hi {me?.gm_name?.split(' ')[0] ?? 'there'}.<br /><span className="text-gold">{gamesOnly ? 'Pick it.' : 'Call it.'}</span></h1>
@@ -322,6 +337,8 @@ export function PoolHome() {
       <SurvivorCard />
       {!gamesOnly && <Section title="Latest calls" icon={<Sparkles className="h-5 w-5 text-gold" />}><CallsFeed trades={trades} markets={markets ?? []} /></Section>}
       {!(me?.is_commish && teams.filter((t) => t.role === 'gm' && t.user_id).length < 4) && <InviteCard />}
+    </div>
+    {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}
     </div>
   );
 }

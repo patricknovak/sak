@@ -175,7 +175,7 @@ Two things in one repo:
   tried beside it from 5 October, was folded in and retired on 11 October 2026; `#/lineup-new` forwards to `#/team`.
   The live scoreboard (`#/scoreboard`) keeps last night's finals up until two hours before tonight's first puck drop, all
   day when there are no games (`hold` in `src/pages/Scoreboard.tsx`, 13 November 2026); only that page holds, everything
-  else follows the league day. On a screen 1340 points or wider the league's chat sits beside it (`SideChat`, `useMedia(ROOMY)` in `src/lib/useMedia.ts`, §9.100; a second column on a big screen is decided in code this way, never hidden with CSS). Its Tonight's points lists every starter team by team, under your night (points, rank, a projected
+  else follows the league day. On a screen 1340 points or wider the league's chat sits beside it (`SideChat`, `useMedia(ROOMY)` in `src/lib/useMedia.ts`, §9.100; a second column on a big screen is decided in code this way, never hidden with CSS; a pool's home has the same column, §9.108). Its Tonight's points lists every starter team by team, under your night (points, rank, a projected
   finish), the stars of the night, the night's goals by rostered players (scorer, assists, what each was worth, each goal's clip played in place, from the
   NHL's scores feed through nhl-hub, `useNightGoals`) or, without it, a ticker of what just happened, a goal horn for your
   starters, and the race as it
