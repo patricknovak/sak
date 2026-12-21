@@ -3026,7 +3026,9 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
   points, one copy per race, with a late read for another race dropped.
 - **A journey that opens a fantasy league** (`e2e/app-fantasy-league.spec.ts`): until now every journey opened a pool,
   so nothing in CI drew the home's race, the standings page or My Team's roster. This one does, then again with no
-  connection from the phone's copy, and fails on any error the screen catches.
+  connection from the phone's copy, and fails on any error the screen catches. A second journey there opens every page a
+  GM can reach (twenty of them) in a thin league and fails if any shows the error screen or throws. It found one on
+  its first run: the Sports centre's news threw when the feed answered without its stories; guarded now.
 
 ### 9.88 Face ID to open the app, 20 December 2026
 

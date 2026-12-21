@@ -195,7 +195,7 @@ function MyHeadlines({ leagues }: { leagues: SportsLeague[] }) {
   useEffect(() => {
     let on = true;
     setItems(null);
-    Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => d.items.map((s) => ({ ...s, league: l })), () => [])))
+    Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => (d?.items ?? []).map((s) => ({ ...s, league: l })), () => [])))
       .then((all) => {
         if (!on) return;
         // newest first, one story once even when two leagues carry it, and no league crowding the others out at the top
