@@ -1,10 +1,15 @@
 // "What did I miss?" (docs/DEVELOPMENT.md §9.72): a member who opens the chat a good few messages behind gets one
 // card over the feed. A tap has the main room since they last read it written up in a few lines (garry?task=catchup),
 // each line opening the message it came from. Nothing is sent anywhere until they tap, and the card goes with a tap.
+// In the iPhone app on a phone with Apple Intelligence the phone's own model writes it instead (src/lib/catchLocal.ts,
+// §9.102), and the server is asked only when the phone can't.
 import { useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { ChevronRight, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useLeague } from '../lib/store';
+import { useBrand } from '../lib/brand';
+import { catchUpOnPhone } from '../lib/catchLocal';
 import { haptic } from '../lib/native';
 import { CATCH_MIN, type CatchUp as Caught, type CatchPoint } from '../../supabase/functions/garry/catchup';
 import { Spinner } from './ui';
@@ -25,10 +30,19 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
   const [busy, setBusy] = useState(false);
   const [got, setGot] = useState<Caught | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // written on this phone, when its own model did the writing
+  const [onPhone, setOnPhone] = useState(false);
+  const { me, team, kind } = useLeague();
+  const brand = useBrand();
   const go = async () => {
     if (busy) return;
     setBusy(true); setError(null);
     try {
+      // the phone first where it can; anything short of a checked answer and the server is asked as before
+      const local = me ? await catchUpOnPhone({ since, me: me.id, reader: me.gm_name || me.name, room: kind === 'predict' ? 'pool’s chat' : 'league’s chat', bot: brand.bot.name,
+        name: (id) => { const t = team(id); return t ? t.gm_name || t.name : undefined; } }).catch(() => null) : null;
+      if (local === 'few') { onClose(); return; }
+      if (local) { setOnPhone(true); setGot(local.result); haptic('success'); return; }
       const r = await catchUp(league, since);
       if (!r.result) { onClose(); return; }
       setGot(r.result); haptic('success');
@@ -61,7 +75,7 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
           {got.forYou.map((p, i) => line(p, i, true))}
           {got.forYou.length > 0 && got.points.length > 0 && <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-[.14em] text-mute">The rest</div>}
           {got.points.map((p, i) => line(p, i, false))}
-          <p className="px-2 pt-1 text-[11px] text-mute">Written from the messages by the league’s voice. Tap a line to read it yourself.</p>
+          <p className="px-2 pt-1 text-[11px] text-mute">{onPhone ? 'Written on your phone from the messages, which went nowhere.' : 'Written from the messages by the league’s voice.'} Tap a line to read it yourself.</p>
         </div>
       )}
     </div>

@@ -3365,3 +3365,34 @@ matchups, so its card tells the last week that finished.
 - **Checked**: `e2e/app-fantasy-league.spec.ts` (each line's words from two weeks of made-up matchups, the top score
   not told twice, the player read over the week's days, the share sheet) and screenshots at 360 and 390.
 
+### 9.102 "What did I miss?" written on the phone, 21 December 2026
+
+From the ranked list's catch-up (rank 6): written on the phone at no cost. In the iPhone and iPad app, on a phone with
+Apple Intelligence, the chat's catch-up (§9.72) is written by the phone's own model. It costs nothing, has no daily
+limit (the server's is four a day each), and the messages it reads go nowhere. Everywhere else, and whenever the
+phone can't, the league's voice writes it on the server as before.
+
+- **What Apple's model is** (read in Apple's documentation on 21 December 2026): the on-device model in the Foundation
+  Models framework, iOS 26 and later on phones with Apple Intelligence, free and unlimited, reading about 4,096 tokens
+  at a time (4 to 8 thousand on iOS 27). Apple's larger cloud model (Private Cloud Compute, 32 thousand tokens, a
+  daily limit per person) needs an entitlement Apple grants on request; it isn't used here, and asking for it is
+  Patrick's call.
+- **The phone** (`OnDeviceModelPlugin.swift`, plugin `OnDeviceModel`): `available` says whether the model is ready and
+  how much it reads at once; `catchUp` takes the site's instructions and one part of the lines and answers in the
+  catch-up's shape, given to the model as a type (`@Generable`), so the answer can always be read. Compiled only where
+  the framework exists, and behind `#available(iOS 26.0, *)`.
+- **The site** (`src/lib/catchLocal.ts`): reads the same stretch the server would (the main room and the draft room
+  since the member last read, 160 lines at most, never their own), names each line as the server does, and hands it
+  over in parts the model can hold (`catchParts`, `localBudget`: two parts at most, about sixteen thousand characters;
+  longer than that and the server reads it in one go). The instructions are a short form of the server's
+  (`catchSystemLocal`). Every answer goes through the same `cleanCatchUp`: a line that points at no real message from
+  the part that was read is dropped. Two parts are put together by `mergeCatchUps` with no headline, since one part
+  can't speak for both. Anything short of a checked answer, and `CatchUpCard` asks the server; the card's foot says
+  which wrote it. `sp-catchup` set to `server` in the phone's storage keeps the server's, to compare the two.
+- **Privacy**: `#/privacy` and `docs/APP-STORE.md` say it. Nothing new is collected.
+- **Checked**: `supabase/tests/catch-up.test.mjs` (the parts, the budget, the merge), `e2e/app-fantasy-league.spec.ts`
+  through a stand-in for the phone's bridge (written on the phone with the server never asked, the lines handed over
+  as the server would read them, a made-up line dropped, the server asked when the phone can't). CI compiles the
+  Swift. **Not checked**: what the phone's model actually writes. That needs a phone with Apple Intelligence and a
+  busy chat, and joins the phone-check list; the checking keeps a poor answer honest, but can't make it good.
+

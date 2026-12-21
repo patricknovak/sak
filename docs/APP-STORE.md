@@ -88,6 +88,11 @@ saves a share card. Something shared to Super Pools from another app (a picture,
 extension, docs/DEVELOPMENT.md §9.96, in builds after 1.0 (202612210512)) stays on the phone until the member sends it to
 a chat, where it is a photo or a message like any other, or puts it aside.
 
+The catch-up written on the phone (docs/DEVELOPMENT.md §9.102, in builds after 1.0 (202612210512)) collects nothing:
+on an iPhone or iPad with Apple Intelligence the chat's "What did I miss?" is written by Apple's on-device model from
+messages the member can already read, and nothing leaves the phone. Without the model the server writes it, as the
+label already covers (other user content, app functionality).
+
 The widget's own address (docs/DEVELOPMENT.md §9.99, in builds after 1.0 (202612210512)) collects nothing new: the app
 keeps a private address for the member's seat on the phone, and the widget and Siri read from it the few words they
 show (the pool's name, the member's place and score, the next deadline, a heads-up for tonight). The label stays as it
@@ -116,6 +121,8 @@ deadlines as a calendar subscription.
 
 A build that carries the share extension adds to the native features line: "and Super Pools in the share sheet, to
 send a picture or a link to a pool's chat".
+A build that carries the on-phone catch-up (§9.102) adds: "and on a phone with Apple Intelligence the chat's catch-up
+is written on the device".
 A build that carries the widget's own address (§9.99) adds: "the widgets keep themselves up to date and say when
 tonight needs you, and Siri answers 'Where do I stand in Super Pools' without opening the app".
 

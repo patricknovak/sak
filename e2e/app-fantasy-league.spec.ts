@@ -188,6 +188,69 @@ test('a head-to-head league’s home tells its last week of matchups', async ({ 
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
 
+// "What did I miss?" written on the phone (docs/DEVELOPMENT.md §9.102): in the iPhone app, on a phone whose own model
+// is ready, the catch-up is written there and the server is never asked; a line that points at no real message is
+// dropped as the server's would be; and when the phone can't, the server writes it as before. The phone's bridge is
+// stood in for the way a phone presents it (see e2e/app-lock.spec.ts).
+for (const phoneAnswers of [true, false]) {
+  test(phoneAnswers ? 'the catch-up is written on the phone when its model is ready' : 'the catch-up falls back to the server when the phone can’t write it', async ({ page }) => {
+    const league = await open(page);
+    await page.addInitScript((answers) => {
+      const w = window as unknown as Record<string, unknown>;
+      const asked: unknown[] = [];
+      w.__modelAsked = asked;
+      w.CapacitorCustomPlatform = { name: 'ios' };
+      w.Capacitor = {
+        isNativePlatform: () => true, getPlatform: () => 'ios',
+        PluginHeaders: [{ name: 'OnDeviceModel', methods: [{ name: 'available', rtype: 'promise' }, { name: 'catchUp', rtype: 'promise' }] }],
+        nativePromise: (plugin: string, method: string, options?: unknown) => {
+          if (plugin !== 'OnDeviceModel') return Promise.reject(new Error('not implemented'));
+          if (method === 'available') return Promise.resolve({ ok: true, context: 4096 });
+          asked.push(options);
+          return answers ? Promise.resolve({ headline: 'Sam has thoughts on Northwind', forYou: [{ text: 'Sam asked Alex whether Northwind is for sale', ids: [109] }],
+            points: [{ text: 'Sam says Northwind is carrying that team', ids: [103, 104] }, { text: 'Jo traded for a goalie nobody has heard of', ids: [999] }] })
+            : Promise.reject(new Error('The phone’s model didn’t answer'));
+        },
+        nativeCallback: () => undefined,
+      };
+    }, phoneAnswers);
+    const posts = Array.from({ length: 10 }, (_, i) => ({ id: 101 + i, league_id: 5, channel: 'general', team_id: 2, body: i === 8 ? 'Alex, is Northwind for sale?' : `Northwind is carrying that team, take ${i + 1}`, kind: 'user', meta: null, reply_to: null, deleted: false,
+      created_at: new Date(Date.now() - (20 - i) * 60_000).toISOString() }));
+    await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([...posts].reverse())));
+    await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [{ channel: 'general', last_read_id: 100 }] : [])));
+    let server = 0;
+    await page.route('**/functions/v1/garry**', (route) => {
+      if (!/task=catchup/.test(route.request().url())) return route.fulfill(json({}));
+      server++;
+      return route.fulfill(json({ task: 'catchup', ok: true, league: 5, read: 10, result: { headline: 'The voice read it', forYou: [], points: [{ text: 'Sam went on about Northwind all night', ids: [105] }] } }));
+    });
+
+    await page.goto('./#/chat');
+    await expect(page.getByText('10 messages since you were last here')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Catch me up' }).click();
+    if (phoneAnswers) {
+      await expect(page.getByText('Sam has thoughts on Northwind')).toBeVisible();
+      await expect(page.getByText('Sam asked Alex whether Northwind is for sale')).toBeVisible();
+      await expect(page.getByText('Sam says Northwind is carrying that team')).toBeVisible();
+      // it pointed at a message that isn't there: made up, so never shown
+      await expect(page.getByText('Jo traded for a goalie nobody has heard of')).toHaveCount(0);
+      await expect(page.getByText('Written on your phone from the messages, which went nowhere.')).toBeVisible();
+      expect(server).toBe(0);
+      // the phone read the stretch as the server would have: every line with its id and its writer, in order
+      const asked = await page.evaluate(() => (window as unknown as { __modelAsked: { instructions: string; prompt: string }[] }).__modelAsked);
+      expect(asked).toHaveLength(1);
+      expect(asked[0].instructions).toContain('You catch Alex up');
+      expect(asked[0].prompt.split('\n')).toHaveLength(10);
+      expect(asked[0].prompt.split('\n')[8]).toBe('[109] Sam (post): Alex, is Northwind for sale?');
+    } else {
+      await expect(page.getByText('The voice read it')).toBeVisible();
+      await expect(page.getByText('Written from the messages by the league’s voice.')).toBeVisible();
+      expect(server).toBe(1);
+    }
+    expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+  });
+}
+
 // Game night on a screen with room (an iPad on its side, a laptop): the chat sits beside the scoreboard, can be put
 // away and brought back, and stays away on that device. On a phone it is never loaded (docs/DEVELOPMENT.md §9.100).
 test('on a wide screen the chat sits beside the scoreboard, and a phone never loads it', async ({ page }) => {
