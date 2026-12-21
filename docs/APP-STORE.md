@@ -113,8 +113,8 @@ Live Activity, since a reviewer won't wait for a game night.
 
 ## 5. Screenshots
 
-Apple takes one to ten per size, PNG or JPEG with no transparency. Sizes to make: iPhone 1320 x 2868 (the large
-Dynamic Island size; Apple scales it down for the others) and iPad 2064 x 2752 (required because the app runs on
+Apple takes one to ten per size, PNG or JPEG with no transparency. Sizes to make: iPhone 1206 x 2622 (the 6.3 inch
+size App Store Connect's iPhone slot takes since December 2026; 1320 x 2868 is refused there) and iPad 2064 x 2752 (required because the app runs on
 iPad). In this order, since only the first three show in search:
 
 1. A pool's home with the table and the next lock ("Pools for your group chat").
@@ -124,9 +124,11 @@ iPad). In this order, since only the first three show in search:
 5. The chat with a trade card and the catch-up ("One chat for the whole pool").
 6. The widget on a Home Screen ("Your place at a glance"). Needs a phone.
 
-**Drawn, 20 December 2026:** `scripts/store-screenshots.mjs` draws six screens at both sizes from the built site
-with a made-up pool (an Oscars night, six invented members; never a real league's names): the pool's home, a
-question with its prices, the table, the chat, the questions written for the host, and the start page. Run
+**Drawn, 20 December 2026:** `scripts/store-screenshots.mjs` draws five screens at both sizes from the built site
+with a made-up pool (an awards night with invented films and six invented members; never a real league's names or a
+real event's, since an event's name in a store screenshot invites a trademark question): the pool's home, a
+question with its prices, the table, the chat, and the questions written for the host. The start page was dropped
+on 21 December 2026 (it says "No app to download", wrong on a store listing). Run
 `npm run build`, `npx vite preview --port 4174 --strictPort`, then `node scripts/store-screenshots.mjs <folder>`.
 They are the site's own screens with no phone frame or caption; a caption band is added when the listing is made.
 Still to take on a phone: the Lock Screen card, the widget, and a fantasy lineup with tonight's points (the script's
