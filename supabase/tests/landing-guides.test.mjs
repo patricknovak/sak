@@ -65,5 +65,10 @@ assert.match(read('football-pools.html'), /href="\/survivor-pool"/);
 assert.match(read('super-bowl-squares.html'), /href="\/football-squares-generator"/);
 assert.match(read('nfl-playoff-bracket.html'), /href="\/printable-nfl-playoff-bracket"/);
 assert.match(read('index.html'), /href="\/guides"/);
+// the Super Bowl ideas guide (21 December 2026) is reached from the two Super Bowl pages and names every game it sells
+assert.match(read('super-bowl-squares.html'), /href="\/super-bowl-pool-ideas"/);
+assert.match(read('super-bowl-prop-sheet.html'), /href="\/super-bowl-pool-ideas"/);
+for (const href of ['/super-bowl-squares', '/super-bowl-prop-sheet', '/football-squares-generator', '/nfl-playoff-pools', '/printable-nfl-playoff-bracket'])
+  assert.match(read('super-bowl-pool-ideas.html'), new RegExp(`href="${href}"`), `the Super Bowl ideas guide links ${href}`);
 
 console.log('landing guides tests passed');

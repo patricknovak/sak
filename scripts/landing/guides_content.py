@@ -32,6 +32,7 @@ RELATED = {
     'nflpools': ('bracket', 'NFL playoff pools', 'The bracket, a pick on every game, the Eliminator and squares.', '/nfl-playoff-pools', 'See'),
     'sbsquares': ('grid', 'Super Bowl squares', 'The grid on Super Bowl LXI, scored every quarter by itself.', '/super-bowl-squares', 'See'),
     'props': ('sheet', 'Super Bowl prop sheet', 'Eight calls on the game, a point each, settled as it plays.', '/super-bowl-prop-sheet', 'See'),
+    'sbideas': ('trophy', 'Super Bowl pool ideas', 'Seven games for a party or an office, and which one suits your crowd.', '/super-bowl-pool-ideas', 'Read'),
     'madness': ('bracket', 'March Madness pools', 'The 63-game bracket for your group, from Selection Sunday.', '/march-madness-pools', 'See'),
     'cup': ('box', 'Stanley Cup playoff pools', 'The playoff box pool and the bracket, from the night the field is set.', '/stanley-cup-playoff-pools', 'See'),
     'soccer': ('target', 'Soccer pools', 'Every game you can run on the Premier League today.', '/soccer-pools', 'See'),
@@ -410,7 +411,7 @@ OFFICE = dict(
           <tr><th>When</th><th>The event</th><th>The pool</th></tr>
           <tr><td>January</td><td>NFL playoffs, wild card weekend from 16 January 2027</td><td>A 13-game <a href="/nfl-playoff-pools">playoff bracket</a>, filled in before the first kickoff. <a href="/printable-nfl-playoff-bracket">Print a blank one</a> for the wall.</td></tr>
           <tr><td>January to March</td><td>The Traitors, from 14 January 2027</td><td>A <a href="/traitors">show pool</a>: three calls before the premiere and one each week.</td></tr>
-          <tr><td>February</td><td>Super Bowl LXI, Sunday 14 February 2027</td><td><a href="/super-bowl-squares">Squares</a> for the whole office and a <a href="/super-bowl-prop-sheet">prop sheet</a> for the party. Or <a href="/football-squares-generator">print a grid</a>.</td></tr>
+          <tr><td>February</td><td>Super Bowl LXI, Sunday 14 February 2027</td><td><a href="/super-bowl-squares">Squares</a> for the whole office and a <a href="/super-bowl-prop-sheet">prop sheet</a> for the party. Or <a href="/football-squares-generator">print a grid</a>. <a href="/super-bowl-pool-ideas">Seven Super Bowl pool ideas.</a></td></tr>
           <tr><td>March and April</td><td>March Madness, Selection Sunday 14 March 2027</td><td>The <a href="/march-madness-pools">bracket</a>. The one pool non-fans ask to join.</td></tr>
           <tr><td>April to June</td><td>The Stanley Cup playoffs, from mid-April 2027, and the NBA playoffs</td><td>A <a href="/stanley-cup-playoff-pools">playoff box pool</a> or a round-by-round series pool.</td></tr>
           <tr><td>August to May</td><td>The Premier League season</td><td><a href="/last-man-standing">Last man standing</a> or a <a href="/score-predictor">score predictor</a> league.</td></tr>
@@ -428,7 +429,7 @@ OFFICE = dict(
         </ol>
         <p class="gnote"><b>On Super Pools:</b> a pool is one link, people join with just a name, picks lock themselves, results come in from the scores, and the table and the chat live in the same place. It is free, and pools are played for points and a crown, never money. <a href="/host">The hosts' page</a> has the winter laid out as a calendar.</p>'''),
     ],
-    related=rel('host', 'nflpools', 'squares', 'bracket', 'names'),
+    related=rel('host', 'nflpools', 'sbideas', 'squares', 'bracket', 'names'),
     faq=[
         ('What is the easiest office pool to run?', 'Squares on one big game, or a bracket. Both are filled in once, need no sports knowledge and are over in a day or a few weeks.'),
         ('What office pool works for people who do not follow sports?', 'Squares and sweepstakes are pure luck, so nobody is at a disadvantage. A pool on a TV series works well too.'),
@@ -671,7 +672,7 @@ SQUARES = dict(
         dict(id='online', eyebrow='The online version', h2='Or let the grid run itself.', cls='noprint', html='''        <p>A printed grid is right for a party where everyone is in one room. For a group chat or an office spread over three floors, an online grid is easier: nobody has to chase names, read a score at 1 am or settle an argument about the third quarter.</p>
         <p class="gnote"><b>On Super Pools:</b> a squares grid goes on any NFL game of the week, and on Super Bowl LXI from the night the playoff field is set, Sunday 10 January 2027. People claim squares from one link with just a name, the digits are drawn when the grid is full or at kickoff from a recorded seed anyone can check, and each quarter settles itself from the score. Squares are claimed with Supercoins, which are never bought, sold or turned into money. <a href="/super-bowl-squares">See Super Bowl squares.</a></p>'''),
     ],
-    related=rel('sbsquares', 'props', 'bracket', 'names', 'office'),
+    related=rel('sbsquares', 'props', 'sbideas', 'bracket', 'names'),
     faq=[
         ('How do football squares work?', "One team runs across the top of a 10 by 10 grid and the other down the side. People claim squares, then the digits 0 to 9 are drawn at random for each side. At the end of each quarter the last digit of each team's score picks the winning square."),
         ('How do I fill a squares grid at random?', 'Type the names into the generator, one on each line, and press Fill the grid at random. It shares the squares out as evenly as they divide and shuffles where they go.'),
@@ -682,6 +683,119 @@ SQUARES = dict(
     ],
     close_h2='Squares that score themselves.',
     close_p='Start a grid, send one link, and each quarter settles from the score. Free, and never money.',
+    close_link=('Super Bowl squares', '/super-bowl-squares'),
+    league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
+)
+
+# ------------------------------------------------------------------------------------------------ Super Bowl pool ideas
+# 21 December 2026, from the weekly SEO run: a host planning the party types "super bowl pool ideas" or "super bowl
+# party games" before choosing squares or a sheet, and no page answered it (the squares and prop sheet pages each sell
+# one game). Up eight weeks before Super Bowl LXI. Every "On Super Pools" line is a game events_content.py already
+# offers on nfl-post-2026; the paper-only ideas say they are paper.
+SBIDEAS = dict(
+    slug='super-bowl-pool-ideas', name='Super Bowl pool ideas', published='2026-12-21',
+    title='Super Bowl Pool Ideas: 7 Games for Any Party | Super Pools',
+    desc='Seven Super Bowl pool ideas for a party or an office: squares, a prop sheet, the playoff bracket, a sweepstake and more, with which one suits your crowd. Free, never money.',
+    og_title='Seven Super Bowl pool ideas, and which suits your crowd',
+    og_desc='Squares, a prop sheet, the bracket, a sweepstake and three more, for Super Bowl LXI on Sunday 14 February 2027.',
+    og_image='og-super-bowl-squares.png', og_alt='Super Pools: a grid of Super Bowl squares.',
+    eyebrow='Super Bowl LXI · Sunday 14 February 2027',
+    h1='Super Bowl pool ideas <span class="l2"><em>for any crowd.</em></span>',
+    sub='Half the room at a Super Bowl party does not follow football. The right pool gives every one of them something to shout about by the end of the first quarter. Here are seven games, which crowd each one suits, and what to set up when.',
+    cta='comp=nfl-post-2026&kind=squares&src=guide-sb-ideas', cta_label='Start a Super Bowl pool', jump=('Choose a game', '#pick'),
+    sections=[
+        dict(id='pick', eyebrow='Start here', h2='Which one for your crowd.', html="""        <p>Choose for the least interested person you want to include. A pool that needs football knowledge loses the room; one that takes a minute and no knowledge fills up.</p>
+        <table class="gtable">
+          <tr><th>Your crowd</th><th>Run this</th><th>When</th></tr>
+          <tr><td>A whole office, or a big family</td><td><a href="#squares">Squares</a></td><td>From 10 Jan</td></tr>
+          <tr><td>A party in one room</td><td><a href="#props">A prop sheet</a></td><td>From 7 Feb</td></tr>
+          <tr><td>A group that watches every week</td><td><a href="#bracket">The playoff bracket</a></td><td>By 16 Jan</td></tr>
+          <tr><td>People who want nothing to fill in</td><td><a href="#sweep">A sweepstake</a></td><td>By 16 Jan</td></tr>
+          <tr><td>Here for the half-time show</td><td><a href="#own">Your own questions</a></td><td>Any time</td></tr>
+          <tr><td>A handful of friends</td><td><a href="#score">Guess the final score</a></td><td>At kickoff</td></tr>
+        </table>
+        <p>Most good parties run two: squares for everybody, and a prop sheet for the people who want more to do.</p>"""),
+        dict(id='ideas', eyebrow='The seven', h2='Seven Super Bowl pools, with the rules.', html="""        <h3 id="squares">1. Squares</h3>
+        <p>The classic, and the easiest to fill. A 10 by 10 grid has one team across the top and the other down the side. People claim squares, then the digits 0 to 9 are drawn at random for each side. At the end of each quarter, the last digit of each team's score names the winning square: at 17 to 13, it is where 7 meets 3. Four quarters, four winners.</p>
+        <ul>
+          <li><b>Good for:</b> ten people or more, and anyone who has never watched a down. Nobody can be bad at it.</li>
+          <li><b>Small group?</b> Use a 5 by 5 grid, where each row and column carries two digits.</li>
+          <li><b>Agree first:</b> draw the numbers only when the grid is full, and decide what happens to an unclaimed square.</li>
+        </ul>
+        <p>On paper, the <a href="/football-squares-generator">free squares generator</a> fills a grid with your names, draws the numbers and prints it. Online, <a href="/super-bowl-squares">Super Bowl squares</a> on Super Pools fills from one link and scores each quarter by itself.</p>
+
+        <h3 id="props">2. A prop sheet</h3>
+        <p>Everyone answers the same short list of questions about the game before kickoff, and the most right answers wins. A good sheet mixes questions a fan can reason about with ones anybody can guess: who wins, whether the total points go over a line, the winning margin, who leads at the half, whether it goes to overtime.</p>
+        <ul>
+          <li><b>Good for:</b> a party in one room, five people to fifty. It gives people something to follow in every quarter.</li>
+          <li><b>Keep it short.</b> Eight to twelve questions. A forty-question sheet does not get finished.</li>
+          <li><b>Add a tiebreaker:</b> the closest guess at the total points in the game.</li>
+        </ul>
+        <p>The <a href="/super-bowl-prop-sheet">Super Bowl prop sheet</a> on Super Pools has eight calls, a point each, filled in on a phone and marked as each quarter ends. It opens a week before the game, on Sunday 7 February 2027.</p>
+
+        <h3 id="bracket">3. The playoff bracket</h3>
+        <p>Start a month early and the Super Bowl becomes the last game of your pool instead of the only one. Everyone picks all 13 playoff games before wild card weekend, and each round is worth double the last, so the Super Bowl pick is worth eight points and often decides it.</p>
+        <ul>
+          <li><b>Good for:</b> a group chat or an office that follows the NFL.</li>
+          <li><b>The deadline is early:</b> the first wild card game kicks off on Saturday 16 January 2027, six days after the field is set.</li>
+        </ul>
+        <p>There is a <a href="/printable-nfl-playoff-bracket">printable NFL playoff bracket</a> for the wall, and <a href="/nfl-playoff-pools">NFL playoff pools</a> on Super Pools if you would rather it marked itself.</p>
+
+        <h3 id="sweep">4. A sweepstake</h3>
+        <p>Put the 14 playoff teams in a hat and deal them out. Whoever holds the champion wins. There is nothing to pick and nothing to know, which makes it the pool people join when they have refused every other one.</p>
+        <ul>
+          <li><b>Good for:</b> seven or fourteen people, so the teams divide evenly, and for children at a family party.</li>
+          <li><b>Deal before the playoffs start.</b> By Super Bowl week there are only two teams left to draw.</li>
+        </ul>
+        <p>On Super Pools the sweepstake is one of the games on the NFL playoffs, dealt from the hat for you.</p>
+
+        <h3 id="own">5. Your own questions</h3>
+        <p>For the half of the room that came for the half-time show and the commercials. Write five or six questions that have nothing to do with football and one clear answer each:</p>
+        <ul>
+          <li>Is the anthem longer or shorter than two minutes?</li>
+          <li>Heads or tails on the coin toss?</li>
+          <li>What is the first song in the half-time show?</li>
+          <li>Which kind of commercial comes first after kickoff: a car, a snack or a phone?</li>
+          <li>What colour is the drink poured over the winning coach?</li>
+          <li>Who does the game's most valuable player thank first?</li>
+        </ul>
+        <p>Name one person as the judge before kickoff, and write down how each question will be settled. On Super Pools this is a questions pool: you write the questions, or describe the party in a sentence and let the pool's writer draft them for you to edit, and the host settles each one.</p>
+
+        <h3 id="score">6. Guess the final score</h3>
+        <p>Everyone writes down a final score before kickoff. Closest wins: first by picking the right winner, then by the smallest total miss across both teams' points. It takes thirty seconds, needs only a sheet of paper, and works as a tiebreaker for any other pool on this page.</p>
+
+        <h3 id="first">7. First and last</h3>
+        <p>A quick one for a small group. Each person draws a team and a quarter from a hat, and scores a point if that team scores first in that quarter. Or simpler still: everyone calls which team scores first and which scores last. It is settled twice, at the start and the very end, so it keeps people in the room.</p>"""),
+        dict(id='when', eyebrow='The dates', h2='What to set up, and when.', html="""        <table class="gtable">
+          <tr><th>Date</th><th>What happens</th><th>What a host does</th></tr>
+          <tr><td>Sunday 10 January 2027</td><td>The regular season ends and the 14-team field is set.</td><td>Open the bracket or deal the sweepstake. On Super Pools the Super Bowl squares grid opens this night too.</td></tr>
+          <tr><td>Saturday 16 January</td><td>Wild card weekend begins, 4:30 pm Eastern.</td><td>Brackets lock at the first kickoff.</td></tr>
+          <tr><td>Sunday 31 January</td><td>The conference championships.</td><td>The two Super Bowl teams are known. Send the squares link round again.</td></tr>
+          <tr><td>Sunday 7 February</td><td>One week to go.</td><td>The Super Bowl prop sheet opens. Write your own questions.</td></tr>
+          <tr><td>Sunday 14 February</td><td>Super Bowl LXI, 6:30 pm Eastern, SoFi Stadium.</td><td>Draw the squares numbers once the grid is full. Everything locks at kickoff.</td></tr>
+        </table>
+        <h3>Five things that make any of them work</h3>
+        <ol>
+          <li><b>One link, or one sheet.</b> Every extra step to join loses people.</li>
+          <li><b>Three lines of rules:</b> how it scores, when it locks, what breaks a tie.</li>
+          <li><b>Lock everything at kickoff,</b> and hide the answers until then so nobody copies the room.</li>
+          <li><b>Keep it free.</b> A trophy that comes back next year, or the loser hosting next time, includes everyone and worries nobody. Check your workplace's policy before anyone suggests anything else.</li>
+          <li><b>Put the table where people can see it,</b> on the TV or in the group chat, and update it at the end of each quarter.</li>
+        </ol>
+        <p class="gnote"><b>On Super Pools:</b> squares, the prop sheet, the bracket and the sweepstake can run in one pool, with one table and one chat. People join from a link with just a name, everything locks itself at kickoff, and the games on the score settle themselves. It is free, and pools are played for points and a crown, never money. <a href="/host">The hosts' page</a> lays out the whole winter.</p>"""),
+    ],
+    related=rel('sbsquares', 'props', 'squares', 'nflpools', 'names'),
+    faq=[
+        ('What is the easiest Super Bowl pool to run?', 'Squares. People claim squares on a grid, the numbers are drawn at random, and a square wins at the end of each quarter. It needs no football knowledge and takes each person under a minute.'),
+        ('What Super Bowl pool works for people who do not watch football?', 'Squares and a sweepstake are pure luck. A short list of your own questions about the anthem, the half-time show and the commercials works well too.'),
+        ('How many people do you need for Super Bowl squares?', 'Ten or more fill a 10 by 10 grid comfortably, with each person taking several squares. Five or six people can use a 5 by 5 grid, where each row and column carries two digits.'),
+        ('What questions go on a Super Bowl prop sheet?', 'Who wins, whether the total points go over or under a line, the winning margin, who leads after the first quarter and at the half, and whether the game goes to overtime. Eight to twelve questions and a total-points tiebreaker is enough.'),
+        ('When should I set up a Super Bowl pool?', 'A bracket or a sweepstake has to start before wild card weekend on Saturday 16 January 2027. Squares can open any time from Sunday 10 January, and a prop sheet in the week before the game on Sunday 14 February.'),
+        ('Can a Super Bowl pool be free?', 'Yes. Points, a trophy or the loser hosting next year work as well as anything, and a free pool includes everyone. Super Pools is free and is played for points and a crown only.'),
+        MONEY,
+    ],
+    close_h2='Pick one and send the link.',
+    close_p='A minute to set up. Friends join with just a name, it locks at kickoff and it scores itself.',
     close_link=('Super Bowl squares', '/super-bowl-squares'),
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
 )
@@ -705,7 +819,7 @@ HUB = dict(
     sections=[
         dict(id='tools', eyebrow='Free tools', h2='Print one.', html=hub_list(['squares', 'bracket'])),
         dict(id='rules', eyebrow='How it works', h2='The rules of every pool.', html=hub_list(['survivor', 'pickem', 'confidence', 'lms', 'predictor', 'hockey'])),
-        dict(id='hosts', eyebrow='For the one who runs it', h2='Running a pool.', html=hub_list(['office', 'names', 'host'])),
+        dict(id='hosts', eyebrow='For the one who runs it', h2='Running a pool.', html=hub_list(['office', 'sbideas', 'names', 'host'])),
         dict(id='events', eyebrow='Coming up', h2='The next big ones.', html=hub_list(['picture', 'nflpools', 'sbsquares', 'props', 'madness', 'cup'])),
     ],
     faq=[
@@ -717,4 +831,4 @@ HUB = dict(
     close_link=('Every kind of pool', '/#kinds'),
 )
 
-GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, SQUARES]
+GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, SQUARES, SBIDEAS]
