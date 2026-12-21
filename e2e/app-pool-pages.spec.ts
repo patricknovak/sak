@@ -240,14 +240,22 @@ test('the finder in a pool finds its pages and never loads the players', async (
   const box = page.getByRole('dialog', { name: 'Find anything' });
   const input = box.getByRole('searchbox');
   await expect(input).toBeFocused({ timeout: 15_000 });
-  await expect(input).toHaveAttribute('placeholder', 'Find a page or another pool…');
+  await expect(input).toHaveAttribute('placeholder', 'Find a question, a page, a pool…');
+  // a question by a word in it opens the question
+  await input.fill('run long');
+  await expect(box.getByText('Does it run long?')).toBeVisible();
+  await expect(box.getByText('Does the favourite win?')).toHaveCount(0);
   await input.fill('tab');
   await expect(box.getByText('Table')).toBeVisible();
   await expect(box.getByText('Players')).toHaveCount(0);
   await expect(box.getByText('Teams')).toHaveCount(0);
-  if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/find-pool-390.png` }); }
+  if (process.env.SHOT) { await input.fill('does'); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/find-pool-390.png` }); await page.setViewportSize({ width: 1280, height: 720 }); await input.fill('tab'); }
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/leaders$/);
+  await page.keyboard.press('Control+k');
+  await input.fill('favourite');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/q\/1$/);
   await page.waitForTimeout(500);
   expect(players, 'the finder asked for no players').toBe(before);
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);

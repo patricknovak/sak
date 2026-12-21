@@ -1,11 +1,11 @@
-// Find anything (docs/DEVELOPMENT.md §9.111): one box that jumps to a page, a GM's team, a player's card, another of the
-// member's pools or a club's fan zone, opened with ⌘K (Ctrl K) on a keyboard, from the sidebar, or from the top of More
+// Find anything (docs/DEVELOPMENT.md §9.111): one box that jumps to a page, a pool's question, a GM's team, a player's
+// card, another of the member's pools or a club's fan zone, opened with ⌘K (Ctrl K) on a keyboard, from the sidebar, or from the top of More
 // on a phone. This file is the matching alone, so the test can hold it: every word typed has to be found in an item, a
 // word that starts the name beats one that starts a later word, which beats one in the middle, which beats one found
 // only in the item's other words (a player's club, a team's GM). Accents and case never matter: "stutzle" finds
 // Stützle. Nothing here asks the server anything; the finder searches what the page already has.
 
-export type FindKind = 'page' | 'team' | 'player' | 'pool' | 'club';
+export type FindKind = 'page' | 'question' | 'team' | 'player' | 'pool' | 'club';
 export interface FindItem {
   kind: FindKind; key: string; label: string;
   sub?: string;      // the line under the name
@@ -42,8 +42,8 @@ export function scoreFind(x: Indexed, tokens: string[]): number {
 }
 
 // how many of each kind a search shows at most, and the order kinds come in when they tie
-export const FIND_MAX: Record<FindKind, number> = { page: 5, team: 4, player: 7, pool: 4, club: 3 };
-const ORDER: FindKind[] = ['page', 'team', 'player', 'pool', 'club'];
+export const FIND_MAX: Record<FindKind, number> = { page: 5, question: 6, team: 4, player: 7, pool: 4, club: 3 };
+const ORDER: FindKind[] = ['page', 'question', 'team', 'player', 'pool', 'club'];
 
 export interface FindGroup<T extends FindItem = FindItem> { kind: FindKind; items: T[] }
 

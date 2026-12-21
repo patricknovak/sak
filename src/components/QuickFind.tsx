@@ -1,14 +1,14 @@
-// Find anything (docs/DEVELOPMENT.md §9.111): one box that jumps to a page, a GM's team, a player's card, another of the
-// member's pools or a club's fan zone. It opens at the top of the screen, so on a phone the answers sit above the
+// Find anything (docs/DEVELOPMENT.md §9.111): one box that jumps to a page, a pool's question, a GM's team, a player's
+// card, another of the member's pools or a club's fan zone. It opens at the top of the screen, so on a phone the answers sit above the
 // keyboard, and it searches what the page already has: the layout's own list of pages, the store's teams and players
 // (a fantasy league only: a pool never loads the hockey tables for this), and the member's pools, read once when the
 // box first opens. The matching is src/lib/quickFind.ts. Loaded the first time it is opened.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Layers, Search, type LucideIcon } from 'lucide-react';
+import { Flame, Layers, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { rpc } from '../lib/supabase';
+import { rpc, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { NHL_TEAMS } from '../lib/format';
 import { indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
@@ -18,13 +18,16 @@ export type FindPage = { to: string; label: string; icon: LucideIcon; group?: st
 type Pool = { league_id: number; slug: string; name: string; kind: string; here: boolean };
 type Row = FindItem & { league_id?: number; here?: boolean };
 
-const HEAD: Record<FindKind, string> = { page: 'Pages', team: 'Teams', player: 'Players', pool: 'Your leagues and pools', club: 'Fan zones' };
+type Asked = { id: number; title: string; category: string | null; status: string; closes_at: string };
+
+const HEAD: Record<FindKind, string> = { page: 'Pages', question: 'Questions', team: 'Teams', player: 'Players', pool: 'Your leagues and pools', club: 'Fan zones' };
 const recentKey = (league: number | undefined) => `sp-find:${league ?? 0}`;
 const readRecent = (league: number | undefined): Recent[] => {
   try { const v = JSON.parse(localStorage.getItem(recentKey(league)) ?? '[]'); return Array.isArray(v) ? v.filter((r) => r && typeof r.key === 'string' && typeof r.label === 'string') : []; } catch { return []; }
 };
 
-export default function QuickFind({ open, onClose, pages, clubs }: { open: boolean; onClose: () => void; pages: FindPage[]; clubs: boolean }) {
+// `questions`: this league or pool asks questions (a pool always, a fantasy league once it has asked one)
+export default function QuickFind({ open, onClose, pages, clubs, questions }: { open: boolean; onClose: () => void; pages: FindPage[]; clubs: boolean; questions: boolean }) {
   const store = useLeague();
   const { me, league, kind, teams, rosters } = store;
   const fantasy = kind !== 'predict';
@@ -35,6 +38,7 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
   const [q, setQ] = useState('');
   const [at, setAt] = useState(0);
   const [pools, setPools] = useState<Pool[] | null>(null);
+  const [asked, setAsked] = useState<Asked[] | null>(null);
   const [recent, setRecent] = useState<Recent[]>([]);
   const box = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -60,6 +64,16 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
     return () => { live = false; };
   }, [open, pools, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the pool's questions, read each time the box opens (a host may have asked one since); row-level security keeps
+  // them to this league
+  useEffect(() => {
+    if (!open || !questions || !me) return;
+    let live = true;
+    supabase.from('pool_markets').select('id,title,category,status,closes_at').order('closes_at', { ascending: false }).limit(400)
+      .then(({ data }) => { if (live) setAsked((data ?? []) as Asked[]); }, () => { if (live) setAsked([]); });
+    return () => { live = false; };
+  }, [open, questions, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const index = useMemo(() => {
     if (!open) return [];
     const rows: Row[] = pages.map((p) => ({ kind: 'page', key: p.to, label: p.label, words: p.group }));
@@ -77,10 +91,17 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
           weight: (o === me?.id ? 6 : o != null ? 3 : 0) + (p.rank ? Math.max(0, 4 - p.rank / 100) : 0) });
       }
     }
+    const now = Date.now();
+    for (const m of questions ? asked ?? [] : []) {
+      const live = m.status === 'open' && new Date(m.closes_at).getTime() > now;
+      rows.push({ kind: 'question', key: String(m.id), label: m.title,
+        sub: [m.category, live ? 'Open' : m.status === 'open' ? 'Closed, waiting on the answer' : m.status === 'resolved' ? 'Settled' : 'Called off'].filter(Boolean).join(' · '),
+        weight: live ? 8 : m.status === 'open' ? 5 : 1 });
+    }
     for (const p of pools ?? []) rows.push({ kind: 'pool', key: p.slug, label: p.name, sub: p.here ? 'You are here' : p.kind === 'fantasy' ? 'Fantasy league' : 'Pool', league_id: p.league_id, here: p.here, weight: p.here ? 0 : 5 });
     if (clubs) for (const [abbr, city] of Object.entries(NHL_TEAMS)) rows.push({ kind: 'club', key: abbr, label: `${city} fan zone`, words: abbr });
     return indexFind(rows);
-  }, [open, pages, fantasy, teams, rosters, players, pools, clubs, me?.id]);
+  }, [open, pages, fantasy, teams, rosters, players, pools, clubs, questions, asked, me?.id]);
 
   const groups = useMemo(() => quickFind(index, q), [index, q]);
   const typed = q.trim().length > 0;
@@ -97,6 +118,7 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
     try { localStorage.setItem(recentKey(league?.league_id), JSON.stringify(next)); } catch { /* storage switched off: no recents */ }
     onClose();
     if (r.kind === 'page') nav(r.key);
+    else if (r.kind === 'question') nav(`/q/${r.key}`);
     else if (r.kind === 'team') nav(Number(r.key) === me?.id ? '/team' : `/team/${r.key}`);
     else if (r.kind === 'player') { if (playerInfo) playerInfo(Number(r.key)); else nav(`/player/${r.key}`); }
     else if (r.kind === 'club') nav(`/fans/${r.key}`);
@@ -114,7 +136,7 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
   const mark = (r: Row) => {
     if (r.kind === 'player') return <Headshot p={players?.get(Number(r.key))} size={36} />;
     if (r.kind === 'team') return <TeamBadge team={teams.find((t) => String(t.id) === r.key)} size={36} />;
-    const Icon = r.kind === 'page' ? pages.find((p) => p.to === r.key)?.icon ?? Search : r.kind === 'pool' ? Layers : Flame;
+    const Icon = r.kind === 'page' ? pages.find((p) => p.to === r.key)?.icon ?? Search : r.kind === 'question' ? Sparkles : r.kind === 'pool' ? Layers : Flame;
     return <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/15 to-white/[.03] ring-1 ring-white/10"><Icon size={18} className={r.kind === 'club' ? 'text-gold' : ''} /></span>;
   };
   let n = -1;
@@ -141,14 +163,14 @@ export default function QuickFind({ open, onClose, pages, clubs }: { open: boole
         <div className="flex items-center gap-2.5 border-b border-white/[.07] px-4 py-3">
           <Search size={18} className="shrink-0 text-gold" />
           <input ref={box} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKeys} type="search" enterKeyHint="go" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-            aria-label="Find anything" placeholder={fantasy ? 'Find a player, a GM, a page…' : 'Find a page or another pool…'}
+            aria-label="Find anything" placeholder={fantasy ? 'Find a player, a GM, a page…' : 'Find a question, a page, a pool…'}
             className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-white outline-none placeholder:font-normal placeholder:text-mute [&::-webkit-search-cancel-button]:hidden" />
           <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onClose} aria-label="Close"><span className="lg:hidden">✕</span><span className="hidden text-[11px] lg:inline">esc</span></button>
         </div>
         <div ref={list} className="max-h-[44dvh] overflow-y-auto p-2 sm:max-h-[56vh]">
           {typed ? (
             groups.length ? groups.map((g) => <div key={g.kind}>{head(HEAD[g.kind])}{g.items.map(row)}</div>)
-              : <div className="px-3 py-6 text-center text-sm text-mute">Nothing here is called <b className="break-words text-white">“{q.trim()}”</b>. {fantasy ? 'Try a player’s last name, a GM or a page.' : 'Try a page or the name of another pool.'}</div>
+              : <div className="px-3 py-6 text-center text-sm text-mute">Nothing here is called <b className="break-words text-white">“{q.trim()}”</b>. {fantasy ? 'Try a player’s last name, a GM or a page.' : 'Try a word from a question, a page or another pool.'}</div>
           ) : (
             <div>{head(recent.length ? 'Lately' : 'Jump to')}{idle.map(row)}</div>
           )}

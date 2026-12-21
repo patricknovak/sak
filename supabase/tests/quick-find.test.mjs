@@ -49,6 +49,19 @@ assert.deepEqual(flat('night'), ['awards']);
 // "league" is a page by name and two more by the group they're under: the named one first
 assert.equal(find('league')[0].items[0].key, '/league');
 
+// a pool's question by any word in it, the open one ahead of the settled one
+const qs = indexFind([
+  { kind: 'page', key: '/questions', label: 'Questions' },
+  { kind: 'question', key: '7', label: 'Who wins Best Actor?', sub: 'Film · Settled', weight: 1 },
+  { kind: 'question', key: '8', label: 'Who wins Best Actress?', sub: 'Film · Open', weight: 8 },
+  { kind: 'question', key: '9', label: 'Does the show run past three hours?', sub: 'The night · Open', weight: 8 },
+]);
+assert.deepEqual(quickFind(qs, 'best act').flatMap((g) => g.items.map((i) => i.key)), ['8', '7']);
+assert.deepEqual(quickFind(qs, 'three hours').flatMap((g) => g.items.map((i) => i.key)), ['9']);
+assert.deepEqual(quickFind(qs, 'quest').map((g) => g.kind), ['page']);
+// "open" is found in what a question is, not its name: every open one, none of the settled
+assert.deepEqual(quickFind(qs, 'open').flatMap((g) => g.items.map((i) => i.key)).sort(), ['8', '9']);
+
 // each kind keeps to its few
 const many = indexFind(Array.from({ length: 40 }, (_, i) => ({ kind: 'player', key: String(i), label: `Alex Player${i}`, weight: i % 10 })));
 assert.equal(quickFind(many, 'alex')[0].items.length, FIND_MAX.player);

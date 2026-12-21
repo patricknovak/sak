@@ -3575,6 +3575,8 @@ them meant knowing which menu it was under. Now there is one box: **Find anythin
   sheet, so on a phone the answers sit above the keyboard (the whole box stays in the top 62% of a 844-point screen;
   a test holds that).
 - **What it finds**: the member's own pages (the layout's lists, so a new page is findable the day it joins a group),
+  a pool's questions by any word in them (`pool_markets`, read as the box opens, open ones first; a pick opens the
+  question at `#/q/<id>`; a fantasy league has them once it has asked one),
   the league's teams by name, short name or GM, every player by any part of his name or his club (a fantasy league
   only), the member's other leagues and pools (`my_pools`, asked for once, the first time the box opens) and the 32
   clubs' fan zones (a hockey league, or a pool with an NHL game). A pool never loads the hockey tables for it: the
@@ -3585,7 +3587,7 @@ them meant knowing which menu it was under. Now there is one box: **Find anythin
 - **The matching** is `src/lib/quickFind.ts`, held by `supabase/tests/quick-find.test.mjs`: every word typed must be
   found; the start of the name beats the start of a later word, which beats three letters or more in the middle,
   which beats the item's other words (a player's club, a team's GM); accents and case never matter; inside a kind a
-  GM's own players come first, then rostered ones, then by rank; each kind shows its best few (five pages, four
+  GM's own players come first, then rostered ones, then by rank; each kind shows its best few (five pages, six questions, four
   teams, seven players, four pools, three fan zones) and the kinds come in the order of their best match.
 - **Loaded on first use** (`QuickFind` is its own 8 kB file; a test checks nothing asks for it before then).
 - **Fixed on the way**: the player card's provider sat inside the layout, so the layout's own code that opens a

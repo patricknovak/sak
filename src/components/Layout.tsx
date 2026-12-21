@@ -448,7 +448,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <Sheet open={more} onClose={() => setMore(false)} title="More">
         <div className="space-y-4">
           <button type="button" onClick={openFind} className="flex w-full items-center gap-2.5 rounded-2xl bg-white/[.05] px-3.5 py-3 text-left text-sm text-mute ring-1 ring-white/10 transition active:scale-[.99]">
-            <Search size={17} className="shrink-0 text-gold" /><span className="min-w-0 flex-1">{pool ? 'Find a page or another pool' : 'Find a player, a GM, a page'}</span>
+            <Search size={17} className="shrink-0 text-gold" /><span className="min-w-0 flex-1">{pool ? 'Find a question, a page, a pool' : 'Find a player, a GM, a page'}</span>
           </button>
           {grouped.map(({ g, items: list }) => (
             <div key={g}>
@@ -468,7 +468,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <button className="btn-ghost mt-4 w-full" onClick={() => { setMore(false); signOut(); }}><LogOut size={16} /> Sign out</button>
       </Sheet>
 
-      {findUsed && <Suspense fallback={null}><QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} /></Suspense>}
+      {findUsed && <Suspense fallback={null}><QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || runs.questions} /></Suspense>}
 
       <Sheet open={bell} onClose={() => setBell(false)} title="Notifications">
         {notifications.length === 0 ? <div className="py-8 text-center text-sm text-mute">Nothing yet. Go start something in the chat.</div> : (
