@@ -23,7 +23,7 @@ export function fantasyGlance(a: { league: string; color: string; table: boolean
   const until = a.outUntil ? new Date(a.outUntil).getTime() : NaN;
   return { league: a.league, color: a.color, place: placed ? ordinal(a.rank!) : '', of: placed ? `of ${a.teams}` : '',
     score: a.table && a.points != null ? `${num(a.points)} pts` : '', next: next ? 'Puck drops' : '', ...(next ? { nextAt: next } : {}), route: '/team',
-    ...(a.out && a.out > 0 && !(until <= now) ? { alert: a.out === 1 ? '1 starter is out tonight' : `${a.out} starters are out tonight`, alertRoute: '/team',
+    ...(a.out && a.out > 0 && !(until <= now) ? { alert: a.out === 1 ? '1 starter is out tonight' : `${a.out} starters are out tonight`, alertRoute: '/team?best=1',
       ...(Number.isFinite(until) ? { alertUntil: until } : {}) } : {}) };
 }
 

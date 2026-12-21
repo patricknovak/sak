@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '🩹', tag: 'everyone', title: 'An injury alert opens on the fix', to: '/team',
+    body: 'An alert that one of your starters is hurt or out has a Set my lineup button under it. It now opens My Team with the best lineup already worked out: the moves, who comes in for whom and what they gain. One press saves them, and nothing changes until you press it.' },
   { date: '2026-12-21', icon: '🔴', tag: 'everyone', title: 'A number on the icon when something is waiting', to: '/profile',
     body: 'Saved the site to your Home Screen and turned alerts on? Its icon now carries the number of alerts you haven\'t read: a trade offer, an injury on your roster, a pick about to lock. It goes up as an alert arrives and clears when you open the bell. On an iPhone this needs the Home Screen app with alerts switched on; an installed app on a computer shows it too.' },
   { date: '2026-12-21', icon: '📣', tag: 'everyone', title: 'Remind the group', to: '/',

@@ -6,7 +6,7 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, FlaskConical } from 'lucide-react';
 import { useSticky } from '../lib/sticky';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { bestBall } from '../lib/features';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
@@ -149,6 +149,16 @@ function TeamPage({ kit }: { kit: Kit }) {
 
   // the views a GM can open here: Week, League, Compare and Insights are about the season's games
   const inSeason = league?.phase === 'season';
+  // an alert's "Set my lineup" button and the widget's warning land on the fix itself (`#/team?best=1`): the Best lineup
+  // sheet opens with the changes listed, and nothing is saved until the GM presses its button. The mark comes off the
+  // address so going back, or a refresh, doesn't open it again.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    if (params.get('best') !== '1' || !league) return;
+    if (mine && inSeason) setOpt(true);
+    const next = new URLSearchParams(params); next.delete('best');
+    setParams(next, { replace: true });
+  }, [params, mine, inSeason, league?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const tabs: { k: View; label: string }[] = [
     ...(!mine ? [{ k: 'scout' as View, label: me?.role === 'spectator' ? '🔍 Scout' : '🔍 Scout & trade' }] : []),
     { k: 'lineup', label: '🏒 Lineup' },

@@ -227,6 +227,23 @@ for (const inApp of ['', 'ios'] as const) {
 
 // A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
 // the scores the league already works out.
+// An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
+test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
+  const { errors } = await open(page);
+  const writes: string[] = [];
+  page.on('request', (r) => { if (/rpc\/(set_lineup|set_lineup_plans|move_player)/.test(r.url())) writes.push(r.url()); });
+  await page.goto('/#/team?best=1');
+  await expect(page.getByText('Projected gain')).toBeVisible({ timeout: 15000 });
+  // the mark comes off the address, so a refresh or going back doesn't open the sheet again
+  await expect.poll(() => page.url()).not.toContain('best=1');
+  expect(writes).toEqual([]);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/best-from-alert-390.png` });
+  await page.reload();
+  await expect(page.getByText('Tonight', { exact: false }).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Projected gain')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {
   const league = await open(page);
   const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);

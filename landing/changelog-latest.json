@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "An injury alert opens on the fix",
+   "line": "An alert that one of your starters is hurt or out has a Set my lineup button under it.",
+   "to": "https://app.superpoolsai.com/#/team"
+  },
+  {
+   "date": "2026-12-21",
    "title": "A number on the icon when something is waiting",
    "line": "Saved the site to your Home Screen and turned alerts on?",
    "to": "https://app.superpoolsai.com/#/profile"
@@ -18,12 +24,6 @@
    "title": "While you were away",
    "line": "Been gone a couple of days?",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Chat beside the scoreboard on a big screen",
-   "line": "Watching game night on a laptop, a desktop or an iPad on its side?",
-   "to": "https://app.superpoolsai.com/#/scoreboard"
   }
  ]
 }

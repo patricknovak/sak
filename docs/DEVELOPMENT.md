@@ -3545,3 +3545,22 @@ installed app on a computer; Android shows a dot).
   **Not checked**: the number on a real Home Screen icon, which needs a phone with the web app installed and alerts
   on; it joins the phone-check list.
 
+
+### 9.110 An alert's button lands on the fix (21 December 2026)
+
+A lineup alert's "Set my lineup" button and the widget's amber line ("2 starters are out tonight") opened My Team,
+where the GM then had to find the Fix button. Both now open `#/team?best=1`: My Team with the Best lineup sheet
+already open on tonight's changes.
+
+- **Nothing is saved for the member.** The sheet lists the moves and what they gain, and saves only when the GM
+  presses its button, as it does when opened by hand (Patrick's rule of 11 December: no lineup changes unless auto
+  is on). On another team's page, or outside the season, the mark is ignored.
+- **The mark comes off the address** as it is read (`useSearchParams` in `src/pages/MyTeam.tsx`), so a refresh or
+  going back doesn't open the sheet again.
+- **Where it comes from**: the `lineup` category's first button in `_shared/alertActions.ts` (lineup and injury
+  alerts; the night category's "My lineup" still opens the page plain) and `alertRoute` in `src/lib/glanceCalc.ts`,
+  which the Worker's widget address answers with too. A store build made before this keeps its own copy of the
+  buttons and opens My Team as before.
+- **Checked**: `alert-actions.test.mjs`, `glance.test.mjs`, the Worker's `glance.test.mjs`, and a journey in
+  `e2e/app-fantasy-league.spec.ts` (the sheet opens, no lineup write is made, the mark is gone, a reload opens the
+  page plain).
