@@ -5,6 +5,7 @@ import './index.css';
 import { LeagueProvider, useLeague } from './lib/store';
 import { configured } from './lib/supabase';
 import { RinkInvites } from './components/rink/RinkInvites';
+import { ShareInSheet } from './components/ShareInSheet';
 import { Layout } from './components/Layout';
 import { PlayerInfoProvider } from './lib/playerInfo';
 import { LiveRoomProvider } from './lib/liveRoom';
@@ -183,6 +184,7 @@ function App() {
       <GameSheetProvider>
       <YahooReturnHandler />
       <RinkInvites />
+      <ShareInSheet />
       <ErrorBoundary key={pathname}>
       <Suspense fallback={<Loading />}>
         <Routes>

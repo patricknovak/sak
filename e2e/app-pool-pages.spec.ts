@@ -85,6 +85,96 @@ for (const inApp of ['', 'ios', 'android'] as const) {
   });
 }
 
+// The pool's week (migration 402, docs/DEVELOPMENT.md §9.95): the home tells it from one read and one button turns it
+// into a picture; a pool whose database can't tell it yet (the default here: the function answers nothing) shows no card.
+test('the week is told on the pool home and shared as a picture', async ({ page }) => {
+  const pool = await open(page);
+  await page.goto('./#/');
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Share the week' })).toHaveCount(0);
+
+  const today = new Date().toISOString().slice(0, 10), before = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  await page.route('**/rest/v1/rpc/pool_week**', (route) => route.fulfill(json({ to: today, settled: 2, calls: 7,
+    game: { key: 'questions', kind: 'questions', title: 'The questions', members: 3, from: before, rows: [
+      { team_id: 2, rank: 1, score: 2400, then_rank: 3, then_score: 2000 }, { team_id: 1, rank: 2, score: 2100, then_rank: 1, then_score: 2050 }, { team_id: 3, rank: 3, score: 1900, then_rank: 2, then_score: 2010 }] },
+    best: { team_id: 2, market_id: 1, title: 'Does the favourite win?', answer: 'No', won: 310, staked: 100 },
+    miss: { team_id: 3, market_id: 1, title: 'Does the favourite win?', answer: 'Yes', lost: 150 },
+    busiest: { team_id: 1, calls: 4 }, chirp: { id: 7, team_id: 3, body: 'Never doubt the favourite, they said.', reactions: 3 } })));
+  await page.goto('./#/questions');
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('New leader')).toBeVisible();
+  await expect(page.getByText(/Took first place from 3rd/)).toBeVisible();
+  await expect(page.getByText(/Called No on “Does the favourite win\?” and won .*310 on 100\./)).toBeVisible();
+  await expect(page.getByText(/Had .*150 on Yes/)).toBeVisible();
+  await expect(page.getByText('Made 4 of the pool’s 7 calls this week.')).toBeVisible();
+  await expect(page.getByText(/Never doubt the favourite, they said\.” Got 3 reactions\./)).toBeVisible();
+  // the picture is drawn on the phone and the sheet offers it
+  await page.getByRole('button', { name: 'Share the week' }).click();
+  await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  expect(pool.errors).toEqual([]);
+});
+
+// Sent to Super Pools from another app (docs/DEVELOPMENT.md §9.96): the phone hands the site what was shared, a sheet
+// shows it with the chat it will go to, and nothing is posted until the member presses Send. The phone is stood in for
+// here (src/lib/shareIn.ts reads window.__spShareInTest), as the app lock's is.
+test('a picture and a link shared from another app go to the pool chat when the member sends them', async ({ page }) => {
+  const pool = await open(page);
+  await page.addInitScript(() => {
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200;
+    const g = c.getContext('2d')!; g.fillStyle = '#1d4ed8'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#fff'; g.font = '24px sans-serif'; g.fillText('Final: 4-3 in OT', 30, 100);
+    const path = c.toDataURL('image/png');
+    let taken = false;
+    (window as unknown as Record<string, unknown>).__spShareInTest = { take: async () => { if (taken) return {}; taken = true; return { text: 'https://example.com/the-recap', path, type: 'image/png' }; } };
+  });
+  const posts: { channel?: string; team_id?: number; body?: string; meta?: { image?: { path?: string } } }[] = [];
+  let uploaded = '';
+  await page.route('**/storage/v1/object/chat/**', (route) => { uploaded = route.request().url().split('/object/chat/')[1] ?? ''; return route.fulfill(json({ Key: `chat/${uploaded}` })); });
+  await page.route('**/rest/v1/messages**', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    posts.push(route.request().postDataJSON());
+    return route.fulfill(json([], 201));
+  });
+  await page.goto('./#/');
+  await expect(page.getByText('Send to the chat')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Test Pool', { exact: true }).last()).toBeVisible();
+  await expect(page.getByAltText('What you shared')).toBeVisible();
+  await expect(page.getByLabel('Your message')).toHaveValue('https://example.com/the-recap');
+  expect(posts).toEqual([]);
+  await page.getByLabel('Your message').fill('What a finish. https://example.com/the-recap');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Sent to the chat')).toBeVisible();
+  expect(posts).toHaveLength(1);
+  expect(posts[0].channel).toBe('general');
+  expect(posts[0].team_id).toBe(1);
+  expect(posts[0].body).toBe('What a finish. https://example.com/the-recap');
+  expect(posts[0].meta?.image?.path).toMatch(/^5\/1\/[\w-]+\.(webp|jpg|png)$/);
+  expect(uploaded).toBe(posts[0].meta!.image!.path);
+  await expect(page).toHaveURL(/#\/chat$/);
+  // offered once: it doesn't come back on the next page
+  await page.goto('./#/questions');
+  await expect(page.getByText('Send to the chat')).toHaveCount(0);
+  expect(pool.errors).toEqual([]);
+});
+
+test('a share that is put aside is gone, and nothing is posted', async ({ page }) => {
+  await open(page);
+  await page.addInitScript(() => {
+    let taken = false;
+    (window as unknown as Record<string, unknown>).__spShareInTest = { take: async () => { if (taken) return {}; taken = true; return { text: 'Did you see this?' }; } };
+  });
+  let posted = false;
+  await page.route('**/rest/v1/messages**', (route) => { if (route.request().method() === 'POST') posted = true; return route.fallback(); });
+  await page.goto('./#/');
+  await expect(page.getByLabel('Your message')).toHaveValue('Did you see this?', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByText('Send to the chat')).toHaveCount(0);
+  await page.goto('./#/chat');
+  await page.waitForTimeout(500);
+  await expect(page.getByText('Send to the chat')).toHaveCount(0);
+  expect(posted).toBe(false);
+});
+
 // A photo of the sheet the group already uses can stand in for the host's words (docs/DEVELOPMENT.md §9.93): the phone
 // shrinks it to a JPEG, it rides to the writer beside whatever was typed, and the draft comes back to read as usual.
 test('the host snaps their sheet and the writer is sent the photo', async ({ page }) => {

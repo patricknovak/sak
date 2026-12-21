@@ -84,7 +84,9 @@ Analytics never loads inside the app (`src/lib/analytics.ts`).
 
 Not collected: location, contacts, health, financial or payment details, browsing or search history, purchases,
 advertising data, audio. The camera and the photo library are opened only when a member adds a photo to the chat or
-saves a share card.
+saves a share card. Something shared to Super Pools from another app (a picture, a link, some words; the share
+extension, docs/DEVELOPMENT.md §9.96, in builds after 1.0 (202612210512)) stays on the phone until the member sends it to
+a chat, where it is a photo or a message like any other, or puts it aside.
 
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
@@ -106,6 +108,9 @@ fantasy league's game is on; see the attached video), Home Screen and Lock Scree
 Super Pools"), Home Screen quick actions, Sign in with Apple, Face ID to open the app (Profile), and a pool's
 deadlines as a calendar subscription.
 ```
+
+A build that carries the share extension adds to the native features line: "and Super Pools in the share sheet, to
+send a picture or a link to a pool's chat".
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
 seat; the password goes in App Store Connect, not here), a contact phone number, and a short screen recording of the

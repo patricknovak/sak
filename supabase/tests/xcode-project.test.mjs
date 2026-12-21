@@ -12,7 +12,7 @@ for (const m of text.matchAll(/^\t\t([0-9A-F]{24}) (?:\/\* (.*?) \*\/ )?= \{/gm)
 }
 assert.ok(seen.size > 40, 'the project was read');
 // and what must ship in the app is in a build phase
-for (const f of ['PrivacyInfo.xcprivacy in Resources', 'AppLockPlugin.swift in Sources', 'LiveNightPlugin.swift in Sources']) {
+for (const f of ['PrivacyInfo.xcprivacy in Resources', 'AppLockPlugin.swift in Sources', 'LiveNightPlugin.swift in Sources', 'ShareInPlugin.swift in Sources', 'ShareViewController.swift in Sources', 'SuperPoolsShare.appex in Embed Foundation Extensions']) {
   assert.ok([...seen.values()].includes(f), `${f} is built`);
 }
 console.log('xcode project tests passed');

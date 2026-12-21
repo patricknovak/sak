@@ -33,6 +33,12 @@
 		C0FFEE262B1E4A7700D1CE01 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE252B1E4A7700D1CE01 /* WidgetKit.framework */; };
 		C0FFEE282B1E4A7700D1CE01 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE272B1E4A7700D1CE01 /* SwiftUI.framework */; };
 		C0FFEE122B1E4A7700D1CE01 /* SuperPoolsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0FFEE812B1E4A7700D1CE01 /* ShareIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE802B1E4A7700D1CE01 /* ShareIn.swift */; };
+		C0FFEE822B1E4A7700D1CE01 /* ShareIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE802B1E4A7700D1CE01 /* ShareIn.swift */; };
+		C0FFEE842B1E4A7700D1CE01 /* ShareInPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE832B1E4A7700D1CE01 /* ShareInPlugin.swift */; };
+		C0FFEE862B1E4A7700D1CE01 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE852B1E4A7700D1CE01 /* ShareViewController.swift */; };
+		C0FFEE892B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE882B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */; };
+		C0FFEE8B2B1E4A7700D1CE01 /* SuperPoolsShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0FFEE8A2B1E4A7700D1CE01 /* SuperPoolsShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,6 +48,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = C0FFEE132B1E4A7700D1CE01;
 			remoteInfo = SuperPoolsWidgets;
+		};
+		C0FFEE8C2B1E4A7700D1CE01 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0FFEE8F2B1E4A7700D1CE01;
+			remoteInfo = SuperPoolsShare;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -53,6 +66,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				C0FFEE122B1E4A7700D1CE01 /* SuperPoolsWidgets.appex in Embed Foundation Extensions */,
+				C0FFEE8B2B1E4A7700D1CE01 /* SuperPoolsShare.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -86,6 +100,12 @@
 		C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SuperPoolsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FFEE252B1E4A7700D1CE01 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		C0FFEE272B1E4A7700D1CE01 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		C0FFEE802B1E4A7700D1CE01 /* ShareIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIn.swift; sourceTree = "<group>"; };
+		C0FFEE832B1E4A7700D1CE01 /* ShareInPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareInPlugin.swift; sourceTree = "<group>"; };
+		C0FFEE852B1E4A7700D1CE01 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		C0FFEE872B1E4A7700D1CE01 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C0FFEE882B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C0FFEE8A2B1E4A7700D1CE01 /* SuperPoolsShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SuperPoolsShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -106,6 +126,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FFEE912B1E4A7700D1CE01 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -115,6 +142,7 @@
 				504EC3061FED79650016851F /* App */,
 				C0FFEE232B1E4A7700D1CE01 /* Shared */,
 				C0FFEE242B1E4A7700D1CE01 /* Widgets */,
+				C0FFEE8E2B1E4A7700D1CE01 /* Share */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -124,6 +152,7 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */,
+				C0FFEE8A2B1E4A7700D1CE01 /* SuperPoolsShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -140,6 +169,7 @@
 				C0FFEE402B1E4A7700D1CE01 /* AppShortcuts.swift */,
 				C0FFEE602B1E4A7700D1CE01 /* AppleSignInPlugin.swift */,
 				C0FFEE7A2B1E4A7700D1CE01 /* AppLockPlugin.swift */,
+				C0FFEE832B1E4A7700D1CE01 /* ShareInPlugin.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -155,6 +185,7 @@
 			children = (
 				C0FFEE012B1E4A7700D1CE01 /* NightActivity.swift */,
 				C0FFEE502B1E4A7700D1CE01 /* Glance.swift */,
+				C0FFEE802B1E4A7700D1CE01 /* ShareIn.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -173,6 +204,16 @@
 			path = Widgets;
 			sourceTree = "<group>";
 		};
+		C0FFEE8E2B1E4A7700D1CE01 /* Share */ = {
+			isa = PBXGroup;
+			children = (
+				C0FFEE852B1E4A7700D1CE01 /* ShareViewController.swift */,
+				C0FFEE872B1E4A7700D1CE01 /* Info.plist */,
+				C0FFEE882B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Share;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -189,6 +230,7 @@
 			);
 			dependencies = (
 				C0FFEE192B1E4A7700D1CE01 /* PBXTargetDependency */,
+				C0FFEE8D2B1E4A7700D1CE01 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -215,6 +257,23 @@
 			productReference = C0FFEE112B1E4A7700D1CE01 /* SuperPoolsWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C0FFEE8F2B1E4A7700D1CE01 /* SuperPoolsShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0FFEE932B1E4A7700D1CE01 /* Build configuration list for PBXNativeTarget "SuperPoolsShare" */;
+			buildPhases = (
+				C0FFEE902B1E4A7700D1CE01 /* Sources */,
+				C0FFEE912B1E4A7700D1CE01 /* Frameworks */,
+				C0FFEE922B1E4A7700D1CE01 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SuperPoolsShare;
+			productName = SuperPoolsShare;
+			productReference = C0FFEE8A2B1E4A7700D1CE01 /* SuperPoolsShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -230,6 +289,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					C0FFEE132B1E4A7700D1CE01 = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
+					C0FFEE8F2B1E4A7700D1CE01 = {
 						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
@@ -253,6 +316,7 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				C0FFEE132B1E4A7700D1CE01 /* SuperPoolsWidgets */,
+				C0FFEE8F2B1E4A7700D1CE01 /* SuperPoolsShare */,
 			);
 		};
 /* End PBXProject section */
@@ -279,6 +343,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FFEE922B1E4A7700D1CE01 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0FFEE892B1E4A7700D1CE01 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -296,6 +368,8 @@
 				C0FFEE7B2B1E4A7700D1CE01 /* AppLockPlugin.swift in Sources */,
 				C0FFEE022B1E4A7700D1CE01 /* NightActivity.swift in Sources */,
 				C0FFEE512B1E4A7700D1CE01 /* Glance.swift in Sources */,
+				C0FFEE842B1E4A7700D1CE01 /* ShareInPlugin.swift in Sources */,
+				C0FFEE812B1E4A7700D1CE01 /* ShareIn.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -311,6 +385,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FFEE902B1E4A7700D1CE01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0FFEE862B1E4A7700D1CE01 /* ShareViewController.swift in Sources */,
+				C0FFEE822B1E4A7700D1CE01 /* ShareIn.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -318,6 +401,11 @@
 			isa = PBXTargetDependency;
 			target = C0FFEE132B1E4A7700D1CE01 /* SuperPoolsWidgets */;
 			targetProxy = C0FFEE182B1E4A7700D1CE01 /* PBXContainerItemProxy */;
+		};
+		C0FFEE8D2B1E4A7700D1CE01 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0FFEE8F2B1E4A7700D1CE01 /* SuperPoolsShare */;
+			targetProxy = C0FFEE8C2B1E4A7700D1CE01 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -543,6 +631,61 @@
 			};
 			name = Release;
 		};
+		C0FFEE942B1E4A7700D1CE01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GZ9G6943WH;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Share/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Share/Share.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = "Super Pools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.superpoolsai.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		C0FFEE952B1E4A7700D1CE01 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = GZ9G6943WH;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Share/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = Share/Share.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = "Super Pools";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.superpoolsai.app.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -569,6 +712,15 @@
 			buildConfigurations = (
 				C0FFEE212B1E4A7700D1CE01 /* Debug */,
 				C0FFEE222B1E4A7700D1CE01 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0FFEE932B1E4A7700D1CE01 /* Build configuration list for PBXNativeTarget "SuperPoolsShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0FFEE942B1E4A7700D1CE01 /* Debug */,
+				C0FFEE952B1E4A7700D1CE01 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
