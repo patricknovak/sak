@@ -147,6 +147,47 @@ test('a fantasy league’s home tells the week and shares it as a picture', asyn
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
 
+// A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
+// the scores the league already works out.
+test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {
+  const league = await open(page);
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+  const four = [...TEAMS, { ...team(3, 'Deep Sixers', 'Lee'), id: 4, color: '#34d399', user_id: 'other-4' }];
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(four)));
+  await page.route('**/rest/v1/league?**', (route) => route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'h2h', h2h_playoffs: 0, features: {}, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } })));
+  const m = (id: number, week: number, from: number, to: number, a: number, b: number | null, ap: number, bp: number | null, status: string) =>
+    ({ id, week, starts: day(from), ends: day(to), home_team: a, away_team: b, home_pts: ap, away_pts: bp, status, cats: null });
+  await page.route('**/rest/v1/rpc/h2h_scores**', (route) => route.fulfill(json([
+    m(1, 8, 14, 8, 1, 2, 150, 160, 'final'), m(2, 8, 14, 8, 3, 4, 140, 120, 'final'),
+    // last week: Test Pilots win big over Net Minders, whose 150 would have beaten Blue Liners' winning 141
+    m(3, 9, 7, 1, 1, 3, 212.5, 150, 'final'), m(4, 9, 7, 1, 2, 4, 141, 139.5, 'final'),
+    m(5, 10, 0, -6, 1, 4, 20, 31, 'live'), m(6, 10, 0, -6, 2, 3, 12, 9, 'live')])));
+  const row = (team_id: number, w: number, l: number, pf: number, rank: number) => ({ team_id, w, l, t: 0, pf, pa: 0, rank, seed: rank });
+  await page.route('**/rest/v1/rpc/h2h_standings**', (route) => route.fulfill(json([row(2, 2, 0, 301, 1), row(1, 1, 1, 362.5, 2), row(3, 1, 1, 290, 3), row(4, 0, 2, 299.5, 4)])));
+  let asked = '';
+  await page.route('**/rest/v1/rpc/performance_players**', (route) => {
+    asked = route.request().postData() ?? '';
+    return route.fulfill(json([{ team_id: 1, player_id: 11, started: 4, benched: 0, points: 31, bench: 0, stats: {} }, { team_id: 2, player_id: 12, started: 0, benched: 3, points: 50, bench: 50, stats: {} }]));
+  });
+
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/^Week 9, \w+ \d+ to (\w+ )?\d+$/)).toBeVisible();
+  await expect(page.getByText('Top of the table at 2-0-0, with 301.0 pts scored.')).toBeVisible();
+  await expect(page.getByText('Beat Net Minders 212.5 to 150.0, the biggest win of week 9.')).toBeVisible();
+  await expect(page.getByText('Edged Deep Sixers by 1.5 pts, 141.0 to 139.5.')).toBeVisible();
+  // the week's top score is the big win's, already told, so there is no team of the week line
+  await expect(page.getByText('Team of the week')).toHaveCount(0);
+  await expect(page.getByText('Lost with 150.0 pts, more than one of the week’s winners scored.')).toBeVisible();
+  if (process.env.SHOT) for (const w of [360, 390]) { await page.setViewportSize({ width: w, height: 900 }); await page.getByRole('heading', { name: 'The week' }).scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/h2h-week-${w}.png` }); }
+  await expect(page.getByText('Casey Northwind: 31.0 pts in 4 starts.')).toBeVisible();
+  // the player of the week is read over the week's own days
+  expect(JSON.parse(asked)).toMatchObject({ p_from: day(7), p_to: day(1) });
+  await page.getByRole('button', { name: 'Share the week' }).click();
+  await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
 // Game night on a screen with room (an iPad on its side, a laptop): the chat sits beside the scoreboard, can be put
 // away and brought back, and stays away on that device. On a phone it is never loaded (docs/DEVELOPMENT.md §9.100).
 test('on a wide screen the chat sits beside the scoreboard, and a phone never loads it', async ({ page }) => {

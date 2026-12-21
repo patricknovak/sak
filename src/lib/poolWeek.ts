@@ -34,7 +34,7 @@ export function usePoolWeek() {
 }
 
 // a pool's lines, then a fantasy league's own (src/lib/leagueWeek.ts)
-export type WeekLineKey = 'lead' | 'climb' | 'best' | 'miss' | 'busy' | 'chirp' | 'team' | 'night' | 'player' | 'bench';
+export type WeekLineKey = 'lead' | 'climb' | 'best' | 'miss' | 'busy' | 'chirp' | 'team' | 'night' | 'player' | 'bench' | 'win' | 'close' | 'luck';
 // one line of the week: whose it is, what it's called and what happened, in plain words (the picture draws these as
 // they are, the home's card sets the name in bold)
 export interface WeekLine { key: WeekLineKey; icon: string; label: string; team_id: number | null; name: string; color: string; text: string; link?: string }
@@ -42,12 +42,17 @@ export interface WeekLine { key: WeekLineKey; icon: string; label: string; team_
 type Seat = { id: number; name: string; gm_name?: string | null; color?: string | null };
 const n = (x: number) => Math.round(x).toLocaleString();
 const day = (iso: string) => new Date(`${iso}T12:00:00`);
-// "Dec 15 to 21", "Dec 28 to Jan 3": the seven days the week covers
-export function weekRange(to: string) {
-  const b = day(to), a = new Date(b.getTime() - 6 * 864e5);
+const span = (a: Date, b: Date) => {
   const m = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
   return a.getMonth() === b.getMonth() ? `${m(a)} ${a.getDate()} to ${b.getDate()}` : `${m(a)} ${a.getDate()} to ${m(b)} ${b.getDate()}`;
+};
+// "Dec 15 to 21", "Dec 28 to Jan 3": the seven days the week covers
+export function weekRange(to: string) {
+  const b = day(to);
+  return span(new Date(b.getTime() - 6 * 864e5), b);
 }
+// the same for a week with its own first day (a head-to-head league's)
+export const spanRange = (from: string, to: string) => span(day(from), day(to));
 export const quote = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
 // The lines worth telling, in the order they're told. Nothing is made up to fill a quiet week: a pool with one line or

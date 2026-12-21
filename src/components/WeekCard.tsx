@@ -9,17 +9,18 @@ import { useLeague } from '../lib/store';
 import { PRODUCT_SHARE_URL, useBrand } from '../lib/brand';
 import { useBlocks } from '../lib/blocks';
 import { shareCard } from '../lib/shareCard';
-import { usePoolWeek, weekRange, weekStory, type WeekLine } from '../lib/poolWeek';
-import { forCard, leagueWeekStory, useLeagueWeek } from '../lib/leagueWeek';
+import { spanRange, usePoolWeek, weekRange, weekStory, type WeekLine } from '../lib/poolWeek';
+import { forCard, h2hWeekStory, leagueWeekStory, useH2HWeek, useLeagueWeek } from '../lib/leagueWeek';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { Section } from './ui';
 
 // `url` is where the picture's words point: a pool's own join link when none is given, the product for a league
-function WeekView({ story, to, note, url }: { story: WeekLine[]; to: string; note: string; url?: string }) {
+// `span` is the week's own dates when it isn't the seven days to `to` (a head-to-head league's week)
+function WeekView({ story, to, note, url, span }: { story: WeekLine[]; to: string; note: string; url?: string; span?: string }) {
   const { me } = useLeague();
   const cardBrand = useCardBrand();
   if (story.length < 2) return null;
-  const range = weekRange(to);
+  const range = span ?? weekRange(to);
   return (
     <Section title="The week" icon={<CalendarRange className="h-5 w-5 text-gold" />} right={<span className="text-sm text-mute">{range}</span>}>
       <div className="card overflow-hidden p-0">
@@ -69,16 +70,26 @@ export function PoolWeekCard() {
     note={`${week.settled > 0 ? `${week.settled} question${week.settled === 1 ? '' : 's'} settled` : 'Nothing settled'} and ${week.calls} call${week.calls === 1 ? '' : 's'} made in the last seven days.`} />;
 }
 
-// a fantasy league's week: a league played for the season's points, in its regular season (a head-to-head league's
-// week is its matchup, a categories league has no points to add up, and the playoffs are their own race)
+// a fantasy league's week: a league played for the season's points tells its last seven days (§9.98), a head-to-head
+// league its last finished week of matchups (§9.101); a categories league has no points to add up, and the playoffs
+// are their own race
 export function LeagueWeekCard() {
   const { teams, league, kind, standings, playoffs, players, leagueDay } = useLeague();
   const cardBrand = useCardBrand();
-  const on = kind !== 'predict' && league?.phase === 'season' && league?.format !== 'h2h' && !league?.categories?.length && !playoffs.some((t) => Number(t.points) !== 0);
+  const points = kind !== 'predict' && league?.phase === 'season' && !league?.categories?.length;
+  const on = points && league?.format !== 'h2h' && !playoffs.some((t) => Number(t.points) !== 0);
+  const h2hOn = points && league?.format === 'h2h';
   const week = useLeagueWeek(on, leagueDay);
+  const h2h = useH2HWeek(h2hOn, leagueDay);
   const { blocked } = useBlocks(league?.league_id);
-  const story = useMemo(() => leagueWeekStory(week, standings, teams, (id) => players.get(id)?.name ?? null, cardBrand.color, blocked),
-    [week, standings, teams, players, cardBrand.color, blocked]);
+  const story = useMemo(() => {
+    const name = (id: number) => players.get(id)?.name ?? null;
+    return h2hOn ? h2hWeekStory(h2h, teams, name, cardBrand.color, blocked) : leagueWeekStory(week, standings, teams, name, cardBrand.color, blocked);
+  }, [h2hOn, h2h, week, standings, teams, players, cardBrand.color, blocked]);
+  if (h2hOn) {
+    return h2h ? <WeekView story={story} to={h2h.to} span={`Week ${h2h.week}, ${spanRange(h2h.from, h2h.to)}`}
+      note={`From week ${h2h.week}’s matchups, the lineups and the chat.`} url={PRODUCT_SHARE_URL('week')} /> : null;
+  }
   if (!on || !week) return null;
   return <WeekView story={story} to={week.to} note="From the last seven days of the standings, the lineups and the chat." url={PRODUCT_SHARE_URL('week')} />;
 }

@@ -3346,3 +3346,22 @@ the live scoreboard.
 - **Checked**: `e2e/app-fantasy-league.spec.ts` (beside the page at 1366, put away and remembered, brought back, gone
   on a past night, never asked for at 390) and a screenshot at 1366 by 1024.
 
+### 9.101 A head-to-head league's week, 21 December 2026
+
+The week card (§9.95, §9.98) for the last kind of points league without one. A head-to-head league's week is its
+matchups, so its card tells the last week that finished.
+
+- **No SQL.** `useH2HWeek` (`src/lib/leagueWeek.ts`) reads what the league already works out: `h2h_scores()` for the
+  last week whose matchups are final, `h2h_standings()` for the table, the Performance page's players over that
+  week's own days for the player of the week, and the chat's chirp. A week that ended more than eight days ago (the
+  playoffs are on) has no card.
+- **One rule** (`h2hWeekStory`): the leader with its record, the win of the week (the biggest margin), the closest
+  matchup when there is more than one, the team of the week (the top score, when it is one team's alone and isn't the
+  win already told), tough luck (the best losing score, when it beat at least one of the week's winners), the player
+  of the week and the chirp. Under two lines there is no card. `WeekLineKey` gains `win`, `close` and `luck`, and
+  `forCard` ranks them for the picture.
+- **The card**: `LeagueWeekCard` picks the story by the league's format and heads it "Week 9, Dec 14 to 20"
+  (`spanRange`, the week's own dates). A categories league still has none.
+- **Checked**: `e2e/app-fantasy-league.spec.ts` (each line's words from two weeks of made-up matchups, the top score
+  not told twice, the player read over the week's days, the share sheet) and screenshots at 360 and 390.
+
