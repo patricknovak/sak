@@ -47,6 +47,9 @@ export default function Chat() {
   const mentions = params.get('about') === '1';
   // ?m=<id> opens the chat at that message (a search result, a link shared out of the league)
   const jump = Number(params.get('m')) || null;
+  // ?ask=<words> starts the composer with a question (asked through Siri, ios AppShortcuts.swift, docs/DEVELOPMENT.md
+  // §9.97). It is written in for the member to read and send; a link never posts for them
+  const ask = params.get('ask');
   const set = (f: ChatWhat, g: number | null, about = false) => {
     const next = new URLSearchParams();
     if (f !== 'all') next.set('f', f);
@@ -146,7 +149,8 @@ export default function Chat() {
         )}
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col lg:card lg:overflow-hidden">
-        <ChatPanel channel="feed" filter={filter} className="flex-1" jump={jump} onJumped={() => { const next = new URLSearchParams(params); next.delete('m'); setParams(next, { replace: true }); }} />
+        <ChatPanel channel="feed" filter={filter} className="flex-1" jump={jump} onJumped={() => { const next = new URLSearchParams(params); next.delete('m'); setParams(next, { replace: true }); }}
+          draft={ask} onDrafted={() => { const next = new URLSearchParams(params); next.delete('ask'); setParams(next, { replace: true }); }} />
         {searching && (
           <div className="absolute inset-0 z-10 overflow-y-auto bg-[#070b16]/[.97] backdrop-blur">
             {q.trim().length < 2 ? (
