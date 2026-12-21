@@ -3024,6 +3024,9 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
 - **A fantasy league's home too** (later the same day): the wire, the open bets, the trades in play and the NHL news
   card read through `useKept`, and a read that fails leaves what is on screen; so do the standings page's day-by-day
   points, one copy per race, with a late read for another race dropped.
+- **A journey that opens a fantasy league** (`e2e/app-fantasy-league.spec.ts`): until now every journey opened a pool,
+  so nothing in CI drew the home's race, the standings page or My Team's roster. This one does, then again with no
+  connection from the phone's copy, and fails on any error the screen catches.
 
 ### 9.88 Face ID to open the app, 20 December 2026
 
