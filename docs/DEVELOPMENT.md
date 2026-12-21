@@ -3492,3 +3492,24 @@ send themselves.
   no button once only the member is behind). Screenshots at 360 and 390 in the project files
   (`store-app/week/remind-*.png`).
 
+### 9.107 Open a pool by name, and a widget that knows when it matters (21 December 2026)
+
+Two pieces of the Apple side that cost a member nothing to set up.
+
+- **"Open Oscars Night in Super Pools"**: Siri, Spotlight and the Shortcuts app can open one of the member's own
+  leagues or pools by name (`OpenPoolIntent` with a `PoolEntity` in `AppShortcuts.swift`, the eighth shortcut). The
+  site reads the list it already has a function for (`my_pools`) once the app is open and when the member moves to
+  another pool (`usePoolShelf` in `src/lib/poolShelf.ts`, called from the app-wide room provider, iPhone and iPad
+  only) and hands the phone a name, the web name and the kind of each; `LiveNightPlugin.pools` keeps them
+  (`PoolShelf`, forty at most) and tells Siri when the list changed (`updateAppShortcutParameters`). The intent opens
+  `#/p/<web name>`, the address every pool link already uses. Signing out hands over an empty list. No new plugin,
+  file or target: the method joins `LiveNightPlugin`.
+- **The widget in a Smart Stack**: each entry of the widget's timeline now says how much it matters
+  (`GlanceEntry.relevance`): tonight needs the member (a starter out, picks not in) 100, a deadline inside three hours
+  80, inside a day 40, nothing coming 10. A stack of widgets turns to ours when it has something to say, and the
+  timeline gains an entry three hours before the deadline so the change is noticed without the app.
+- **Privacy**: the pools' names stay on the phone; `#/privacy` and `docs/APP-STORE.md` say so.
+- **Checked**: `e2e/app-lock.spec.ts` through the phone's bridge (the list handed over as name, web name and kind,
+  nothing else); CI compiles the Swift. **Not checked**: Siri's own matching of a pool's name, which needs a phone,
+  and joins the phone-check list ("Open <pool> in Super Pools", and the pool appearing under the app in Spotlight).
+

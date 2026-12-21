@@ -98,6 +98,9 @@ keeps a private address for the member's seat on the phone, and the widget and S
 show (the pool's name, the member's place and score, the next deadline, a heads-up for tonight). The label stays as it
 is.
 
+"Open a pool" in Siri, Spotlight and Shortcuts (§9.107, in builds after 1.0 (202612210512)) keeps the names of the
+member's own leagues and pools on the phone and sends them nowhere. The label stays as it is.
+
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
 ```
@@ -124,7 +127,8 @@ send a picture or a link to a pool's chat".
 A build that carries the on-phone catch-up (§9.102) adds: "and on a phone with Apple Intelligence the chat's catch-up
 is written on the device".
 A build that carries the widget's own address (§9.99) adds: "the widgets keep themselves up to date and say when
-tonight needs you, and Siri answers 'Where do I stand in Super Pools' without opening the app".
+tonight needs you, and Siri answers 'Where do I stand in Super Pools' without opening the app". A build that carries §9.107 adds: "say
+'Open Oscars Night in Super Pools' to open one of your pools by name".
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
 seat; the password goes in App Store Connect, not here), a contact phone number, and a short screen recording of the

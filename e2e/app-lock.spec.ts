@@ -99,11 +99,12 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
       isNativePlatform: () => true, getPlatform: () => 'ios',
       PluginHeaders: [
         { name: 'AppLock', methods: [{ name: 'available', rtype: 'promise' }, { name: 'verify', rtype: 'promise' }] },
-        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance'].map((name) => ({ name, rtype: 'promise' })) },
+        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance', 'pools'].map((name) => ({ name, rtype: 'promise' })) },
       ],
       nativePromise: (plugin: string, method: string, options?: unknown) => {
         calls.push(`${plugin}.${method}`);
         if (plugin === 'LiveNight' && method === 'glance') w.__glance = options;
+        if (plugin === 'LiveNight' && method === 'pools') w.__pools = options;
         return Promise.resolve(plugin === 'AppLock' && method === 'available' ? { ok: true, kind: 'face' } : { ok: true });
       },
       nativeCallback: () => undefined,
@@ -111,6 +112,10 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   });
   // the seat's own address for the widget (migration 403): asked for once, handed over with the numbers
   await page.route('**/rest/v1/rpc/glance_link', (route) => route.fulfill(json('ab'.repeat(32))));
+  // the member's leagues and pools, for "Open a pool" in Siri and Spotlight (§9.107)
+  await page.route('**/rest/v1/rpc/my_pools', (route) => route.fulfill(json([
+    { league_id: 5, slug: 'oscars-night', name: 'Oscars Night', short: 'Oscars', kind: 'predict', status: 'active', sport: 'none', role: 'commish', team_id: 1, team: 'Alex', here: true, brand: {} },
+    { league_id: 9, slug: 'beer-league', name: 'Beer League', short: null, kind: 'fantasy', status: 'active', sport: 'nhl', role: 'gm', team_id: 4, team: 'Pucks', here: false, brand: {} }])));
   await page.goto('./#/profile');
   const lock = page.getByRole('switch', { name: 'Ask for Face ID to open the app' });
   await expect(lock).toBeVisible({ timeout: 30_000 });
@@ -126,6 +131,9 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   const glance = () => page.evaluate(() => (window as unknown as { __glance: { league?: string; feed?: string } }).__glance);
   await expect.poll(async () => (await glance()).league, { timeout: 20_000 }).toBe('Oscars Night');
   expect((await glance()).feed).toBe('ab'.repeat(32));
+  // and the phone is handed the member's pools by name and web name, and nothing else about them
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __pools?: unknown }).__pools), { timeout: 20_000 })
+    .toEqual({ pools: [{ slug: 'oscars-night', name: 'Oscars Night', kind: 'predict' }, { slug: 'beer-league', name: 'Beer League', kind: 'fantasy' }] });
 });
 
 // Android's widget reads the same address (docs/DEVELOPMENT.md §9.104): its own plugin is handed the numbers and the

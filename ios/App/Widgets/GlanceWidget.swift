@@ -11,6 +11,20 @@ import SwiftUI
 struct GlanceEntry: TimelineEntry {
     let date: Date
     let glance: Glance?
+
+    // How much this moment matters, for a Smart Stack choosing which widget to turn to the front (§9.107): tonight
+    // needs the member (a starter out, picks not in) above everything, then a deadline inside three hours, then one
+    // inside a day. With nothing coming the widget asks for no attention.
+    var relevance: TimelineEntryRelevance? {
+        guard let g = glance else { return TimelineEntryRelevance(score: 0) }
+        if g.alert != nil { return TimelineEntryRelevance(score: 100) }
+        if let t = g.nextAt {
+            let left = t.timeIntervalSince(date)
+            if left > 0 && left <= 3 * 3600 { return TimelineEntryRelevance(score: 80, duration: left) }
+            if left > 0 && left <= 24 * 3600 { return TimelineEntryRelevance(score: 40) }
+        }
+        return TimelineEntryRelevance(score: 10)
+    }
 }
 
 struct GlanceProvider: TimelineProvider {
@@ -28,13 +42,15 @@ struct GlanceProvider: TimelineProvider {
     }
 
     // One entry for now and one for each moment something on the widget stops being true (the countdown runs out, a
-    // warning's moment passes). With an address to read, the phone is asked to come back in half an hour; without
+    // warning's moment passes) or starts to matter more (a deadline three hours off). With an address to read, the phone is asked to come back in half an hour; without
     // one there is nothing new to learn until the app writes again.
     static func timeline(_ g: Glance?, now: Date) -> Timeline<GlanceEntry> {
         guard let g = g else { return Timeline(entries: [GlanceEntry(date: now, glance: nil)], policy: .never) }
         let first = g.at(now)
         var entries = [GlanceEntry(date: now, glance: first)]
-        for t in [first.nextAt, first.alert == nil ? nil : first.alertUntil].compactMap({ $0 }).sorted() where t > now {
+        // three hours before the deadline the card says nothing new, but it starts to matter more (relevance, above)
+        let soon = first.nextAt.map { $0.addingTimeInterval(-3 * 3600) }
+        for t in [soon, first.nextAt, first.alert == nil ? nil : first.alertUntil].compactMap({ $0 }).sorted() where t > now {
             if entries.last?.date != t { entries.append(GlanceEntry(date: t, glance: g.at(t))) }
         }
         return Timeline(entries: entries, policy: g.feed == nil ? .never : .after(now.addingTimeInterval(30 * 60)))
