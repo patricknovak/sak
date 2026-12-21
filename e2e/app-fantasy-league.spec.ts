@@ -147,6 +147,47 @@ test('a fantasy league’s home tells the week and shares it as a picture', asyn
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
 
+// Game night on a screen with room (an iPad on its side, a laptop): the chat sits beside the scoreboard, can be put
+// away and brought back, and stays away on that device. On a phone it is never loaded (docs/DEVELOPMENT.md §9.100).
+test('on a wide screen the chat sits beside the scoreboard, and a phone never loads it', async ({ page }) => {
+  const league = await open(page);
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await page.goto('./#/scoreboard');
+  const chat = page.getByRole('complementary', { name: 'League chat' });
+  await expect(chat).toBeVisible({ timeout: 30_000 });
+  await expect(chat.getByText('Northwind is carrying that team')).toBeVisible();
+  // beside the page, not under it, and the page keeps room to read
+  const side = (await chat.boundingBox())!;
+  const head = (await page.getByRole('heading', { name: 'Live scoreboard' }).boundingBox())!;
+  expect(side.x).toBeGreaterThan(head.x + 500);
+  expect(side.x + side.width).toBeLessThanOrEqual(1366);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/side-chat-1366.png` });
+
+  await chat.getByRole('button', { name: 'Hide the chat' }).click();
+  await expect(chat).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
+  await expect(chat).toHaveCount(0);
+  await page.getByRole('button', { name: '💬 Chat' }).click();
+  await expect(chat).toBeVisible();
+
+  // a night someone stepped back to has no chat beside it
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await expect(chat).toHaveCount(0);
+
+  // a phone: no column, and its code is never asked for
+  let asked = 0;
+  page.on('request', (r) => { if (/SideChat/.test(r.url())) asked++; });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/standings');
+  await page.goto('./#/scoreboard');
+  await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
+  await expect(chat).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '💬 Chat' })).toHaveCount(0);
+  expect(asked).toBe(0);
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
 // Every page a GM can reach from the dock and More draws without an error the screen has to catch. The league here is
 // thin (three teams, three players, no games), so this proves each page stands up on little, not that its numbers are right.
 const PAGES = ['/', '/team', '/scoreboard', '/chat', '/nhl', '/players', '/trades', '/performance', '/standings', '/league', '/bets', '/draft', '/keepers', '/news', '/rink', '/rod', '/sports', '/pools', '/profile', '/features'];

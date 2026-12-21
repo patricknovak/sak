@@ -3326,3 +3326,23 @@ Pools" is answered aloud without the app opening.
   warnings and their ends, the address answering the same as the app), `worker/test/glance.test.mjs` under wrangler
   (both kinds of seat, the headers, every wrong address). CI compiles the Swift. **Not checked**: the widget and Siri
   on a phone, which join the phone-check list; nothing shows until 403 is live and a build carries the Swift.
+
+### 9.100 The chat beside the scoreboard on a big screen, 21 December 2026
+
+From the ranked list's iPad and big screens (rank 11). Game night on an iPad on its side or a laptop was the scoreboard
+on one page and the talk about it on another. On a screen at least 1340 points wide the league's chat now sits beside
+the live scoreboard.
+
+- **The column** (`src/components/SideChat.tsx`): the same merged feed as the chat page (`ChatPanel channel="feed"
+  compact`), in a card that stays put while the page scrolls, 340 points wide (380 from 1536). Its corner has a link to
+  the full chat page and an X that puts it away; a Chat button in the page's header brings it back, and the choice is
+  kept on the device (`sak-score-chat`).
+- **Where**: beside tonight, and beside last night's finals while the page holds them, never beside a night someone
+  stepped back to. 1340 is the narrowest screen where the scoreboard keeps about 660 points beside it, which is an
+  iPad Pro 13 on its side (1366) and any laptop; an 11-inch iPad (about 1200) keeps the page as it was.
+- **Loaded only where shown**: `useMedia(ROOMY)` (`src/lib/useMedia.ts`) decides in code, and the column is its own
+  chunk, so a phone never downloads it or reads the feed for it. New pages that want a second column on a big screen
+  use the same hook and breakpoint rather than hiding one with CSS.
+- **Checked**: `e2e/app-fantasy-league.spec.ts` (beside the page at 1366, put away and remembered, brought back, gone
+  on a past night, never asked for at 390) and a screenshot at 1366 by 1024.
+

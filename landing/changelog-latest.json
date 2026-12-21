@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "Chat beside the scoreboard on a big screen",
+   "line": "Watching game night on a laptop, a desktop or an iPad on its side?",
+   "to": "https://app.superpoolsai.com/#/scoreboard"
+  },
+  {
+   "date": "2026-12-21",
    "title": "The week in your pool",
    "line": "A pool's home now tells the week too: who leads, who climbed, the call of the week, the miss of the week, who made the most calls and the chirp of the week from the chat.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "Snap your sheet, get your pool",
    "line": "Already run a pool on paper?",
    "to": "https://app.superpoolsai.com/#/new"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "A calendar that keeps your pool's deadlines",
-   "line": "A pool's home has a second calendar button: Keep my calendar up to date.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

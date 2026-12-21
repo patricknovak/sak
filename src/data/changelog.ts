@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '💬', tag: 'everyone', title: 'Chat beside the scoreboard on a big screen', to: '/scoreboard',
+    body: 'Watching game night on a laptop, a desktop or an iPad on its side? The league\'s chat now sits beside the live scoreboard, so the scores and the chirps are one page. The arrows in its corner open the full chat page, the X puts it away, and a Chat button at the top brings it back. Phones are as they were.' },
   { date: '2026-12-21', icon: '📣', tag: 'everyone', title: 'The week in your pool', to: '/',
     body: 'A pool\'s home now tells the week too: who leads, who climbed, the call of the week, the miss of the week, who made the most calls and the chirp of the week from the chat. Share the week sends it to the group chat as a picture with the pool\'s join link and a code to scan. Climbs show once the pool has a few days on file, and a quiet week shows no card.' },
   { date: '2026-12-21', icon: '🗞️', tag: 'everyone', title: 'The week in your league', to: '/',
