@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-20",
+   "title": "A calendar that keeps your pool's deadlines",
+   "line": "A pool's home has a second calendar button: Keep my calendar up to date.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-20",
    "title": "Choose what rings your phone",
    "line": "Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions.",
    "to": "https://app.superpoolsai.com/#/profile"
@@ -18,12 +24,6 @@
    "title": "What did I miss?",
    "line": "Open the chat a good few messages behind and a card offers to catch you up: the main room since you were last here in a few lines, what was said to you first, and each line opens the message it came from.",
    "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "Say what your pool is about, and its questions are written",
-   "line": "Starting a pool of your own questions?",
-   "to": "https://app.superpoolsai.com/#/new"
   }
  ]
 }

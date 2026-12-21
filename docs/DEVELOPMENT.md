@@ -3072,7 +3072,7 @@ reads it again every few hours, so next week's lock turns up with its reminder a
   `poolDeadlines` and `ics` as the button's file, plus a four-hour refresh hint; never cached, never indexed.
 - **The button** (`KeepCalendar` in `AddToCalendar.tsx`): an iPhone, iPad or Mac is handed `webcal://`, which Calendar
   asks about before subscribing (the store app's web view passes it to the phone); anywhere else Google Calendar's
-  add-by-address page. Until 401 is live the peek fails and the button isn't drawn.
+  add-by-address page. Until 401 was live (applied and verified 21 December 2026) the peek failed and the button was not drawn.
 - Checked: the flow test's section (two leagues, a wrong token, a reset, a seat changing hands, the table closed to the
   web), `calendar.test.mjs`, the address itself under the Worker (`worker/test/calendar.test.mjs`, in `npm run test:live`), three journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
   checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
