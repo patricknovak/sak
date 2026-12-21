@@ -3,9 +3,16 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "Remind the group",
+   "line": "Picks about to lock and half the group still missing?",
+   "body": "Picks about to lock and half the group still missing? A pool's home now has a Remind the group button whenever a pick locks soon or questions close today and someone else hasn't made theirs. It writes the message for you, with who is still missing, how long is left and the pool's link, and opens your phone's share sheet so it goes to the group chat from you. Nothing is sent until you send it.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
    "title": "While you were away",
    "line": "Been gone a couple of days?",
-   "body": "Been gone a couple of days? Home now opens on what moved while you were away: the nights that went by and how they ranked, whether you climbed or slipped and the gap to the leader, any of your players who went on the injury report, the trades and roster moves around the league, and how much chat is waiting. Tap a line to open the page it is about, and Got it puts the card away. It is worked out from the league's own numbers on your phone, and shows only when you have been away a day and a half or more.",
+   "body": "Been gone a couple of days? Home now opens on what moved while you were away: the nights that went by and how they ranked, whether you climbed or slipped and the gap to the leader, any of your players who went on the injury report, the trades and roster moves around the league, and how much chat is waiting. Tap a line to open the page it is about, and Got it puts the card away. A pool does the same: the questions settled and how yours went, whether you climbed or slipped, what has been asked since and how much chat is waiting. It is worked out from the league's or pool's own numbers on your phone, and shows only when you have been away a day and a half or more.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {

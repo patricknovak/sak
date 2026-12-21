@@ -13,7 +13,7 @@ import { rpc } from '../lib/supabase';
 import { ago, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
-import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
+import { Empty, PageHeader, Section, TeamBadge, useAction, useToast } from '../components/ui';
 import { useEffect } from 'react';
 import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
@@ -38,17 +38,19 @@ import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
 import { PoolWeekCard } from '../components/WeekCard';
+import { PoolAwayCard } from '../components/AwayCard';
 import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
 import { LeagueFeatures } from '../components/LeagueFeatures';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import type { PoolEvent } from '../lib/poolGames';
 import { HostGames, PoolGameCards, usePoolGames } from './Picks';
-import { kindOf, lockLink, usePoolAhead, usePoolScoreboard } from '../lib/poolScoreboard';
+import { kindOf, lockLink, usePoolAhead, usePoolScoreboard, type AheadLock } from '../lib/poolScoreboard';
 import { Lock } from 'lucide-react';
 import { useKept } from '../lib/keepState';
 import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../components/PoolTable';
-import { ChevronRight, Dices } from 'lucide-react';
+import { ChevronRight, Dices, Megaphone } from 'lucide-react';
+import { remindText } from '../lib/poolRemind';
 
 function useLeaders() {
   // opens on what the phone last had (keepState.ts); a read that fails leaves it
@@ -114,6 +116,9 @@ export function PoolHome() {
   // the main game's chance to win, when it can be played out (pick'em, series, a locked ranking)
   const chances = useChances(main);
   const myChance = me ? chances?.get(me.id) : undefined;
+  // where the member stands in the main game, for "While you were away" (undefined until the table is in)
+  const mainKey = main?.key, mainRank = main?.mine?.rank, mainOf = main?.members, tableIn = board !== undefined;
+  const place = useMemo(() => (!tableIn ? undefined : mainKey != null && mainRank != null && mainOf != null ? { game: mainKey, rank: mainRank, members: mainOf } : null), [tableIn, mainKey, mainRank, mainOf]);
   const mine = leaders?.find((l) => l.team_id === me?.id);
   const open = (markets ?? []).filter((m) => isOpen(m, now));
   // the day's last call: what closes within the day and which of it the member hasn't called (a drop night's questions
@@ -239,7 +244,7 @@ export function PoolHome() {
             <span className="shrink-0 text-sm font-bold text-gold">{lockMissing ? 'Pick →' : 'See →'}</span>
           </Link>
         )}
-        {me?.role === 'gm' && (lock || open.length > 0) && <div className="mt-3 flex flex-wrap gap-2"><AddToCalendar markets={open} /><KeepCalendar /></div>}
+        {me?.role === 'gm' && (lock || open.length > 0) && <div className="mt-3 flex flex-wrap gap-2"><RemindGroup lock={lock} today={today} positions={positions} now={now} /><AddToCalendar markets={open} /><KeepCalendar /></div>}
         {nextDrop && (
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[.06] px-3 py-2.5 ring-1 ring-white/10">
             <CalendarClock className="h-5 w-5 shrink-0 text-gold" />
@@ -258,6 +263,9 @@ export function PoolHome() {
 
       {/* the host of a pool on a sport whose playoffs have just opened: one tap to add them (the event pages' promise) */}
       <PlayoffsOpen />
+
+      {/* back after a couple of days: what was settled, asked and said, and where they stand now (§9.105) */}
+      {!alone && !blank && <PoolAwayCard markets={markets} positions={positions} place={place} />}
 
       <PoolRoomCard room={room} />
 
@@ -510,6 +518,44 @@ function InviteCard() {
         ) : <p className="mt-3 text-sm text-slate-300">Ask the host for the link and send it to your friends.</p>}
       </div>
     </div>
+  );
+}
+
+// "Remind the group" (docs/DEVELOPMENT.md §9.106): with a pick about to lock or questions closing today and someone
+// else still missing, one button writes the message for the group chat (who is missing, how long is left, the pool's
+// link) and opens the share sheet. The member sends it; nothing is posted or pushed for them.
+function RemindGroup({ lock, today, positions, now }: { lock: AheadLock | undefined; today: PoolMarket[]; positions: PoolPosition[]; now: number }) {
+  const { me, league, teams } = useLeague();
+  const brand = useBrand();
+  const toast = useToast();
+  const [job, setJob] = useState<ShareJob | null>(null);
+  const [busy, setBusy] = useState(false);
+  const minute = Math.floor(now / 60000);
+  const text = useMemo(() => {
+    const has = new Set(positions.filter((p) => p.shares > 0.0001 || p.paid > 0).map((p) => `${p.team_id}:${p.market_id}`));
+    const behind = today.length ? teams.filter((t) => t.role === 'gm' && today.some((m) => !has.has(`${t.id}:${m.id}`))).map((t) => t.gm_name) : [];
+    return remindText({ pool: poolTitle(brand, league?.name), me: me?.gm_name, now: minute * 60000,
+      lock: lock ? { round: lock.round, at: lock.at, missing: lock.still_to_pick } : null,
+      closing: today.length ? { n: today.length, at: today[0].closes_at, missing: behind } : null });
+  }, [positions, today, teams, lock, brand, league?.name, me?.gm_name, minute]);
+  if (!text) return null;
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      // the pool's one open link: it opens the pool for a member and the door for anyone new
+      const code = await rpc<string>('pool_share_link');
+      setJob({ title: league?.name ?? 'Super Pools', text, url: inviteLink(code, { src: 'remind' }) });
+      track('invite_share', { via: 'remind', src: 'remind' });
+    } catch { toast('Couldn’t get the pool’s link. Try again in a moment.', 'err'); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <button type="button" onClick={() => void go()} disabled={busy} className="inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-gold/40 hover:bg-gold/20 disabled:opacity-60">
+        <Megaphone className="h-3.5 w-3.5 text-gold" />Remind the group
+      </button>
+      <ShareSheet open={!!job} onClose={() => setJob(null)} job={job} heading="Remind the group" />
+    </>
   );
 }
 

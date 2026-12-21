@@ -1,6 +1,6 @@
 // "While you were away" (src/lib/awayCalc.ts): the lines a returning GM is told, from numbers the league keeps
 import assert from 'node:assert/strict';
-import { awaySpan, awayStory } from '../../src/lib/awayCalc.ts';
+import { awaySpan, awayStory, poolAwayStory } from '../../src/lib/awayCalc.ts';
 
 const now = Date.UTC(2026, 11, 21, 20);
 const ago = (h) => new Date(now - h * 3.6e6).toISOString();
@@ -43,4 +43,40 @@ assert.equal(climbed.lines[0].text, 'One night went by: 40.0 pts, the most in th
 assert.equal(climbed.lines[1].text, 'You climbed a place to 1st, 10.0 pts clear of Blue Liners.');
 // a league with no one table says nothing about a place
 assert.deepEqual(awayStory({ ...base, since: ago(100), days, unread: 3 }).lines.map((l) => l.key), ['nights', 'chat']);
+
+// a prediction pool: the questions settled and asked, the place against where the phone last saw it, who joined
+const pool = { now, since: ago(80), then: null, place: null, settled: [], asked: [], unread: 0 };
+const S = (called, right = false) => ({ called, right });
+assert.equal(poolAwayStory({ ...pool, since: ago(30), unread: 4, asked: [{ called: false }] }), null);
+assert.equal(poolAwayStory({ ...pool, unread: 4 }), null, 'one line is not a card');
+const p1 = poolAwayStory({ ...pool, settled: [S(true, true), S(true, false), S(false)], then: { game: 'q', rank: 5, members: 9 }, place: { game: 'q', rank: 3, members: 12 },
+  asked: [{ called: false }, { called: true }, { called: false }, { called: false }], unread: 12 });
+assert.deepEqual(p1.lines.map((l) => l.key), ['settled', 'place', 'joined', 'asked', 'chat']);
+assert.equal(p1.lines[0].text, '3 questions were settled: you called 2 of them and got 1 right.');
+assert.equal(p1.lines[0].link, '/questions?tab=settled');
+assert.equal(p1.lines[1].text, 'You climbed 2 places to 3rd of 12.');
+assert.equal(p1.lines[2].text, '3 more people joined: 12 in the pool now.');
+assert.equal(p1.lines[3].text, '4 new questions were asked; 3 still wait for your call.');
+const settledText = (rows) => poolAwayStory({ ...pool, settled: rows, unread: 1 }).lines[0].text;
+assert.equal(settledText([S(true, true)]), 'One question was settled, and you called it right.');
+assert.equal(settledText([S(true, false)]), 'One question was settled, and you called it wrong.');
+assert.equal(settledText([S(false)]), 'One question was settled. You hadn’t called it.');
+assert.equal(settledText([S(false), S(false)]), '2 questions were settled. You hadn’t called any of them.');
+assert.equal(settledText([S(true, true), S(true, true)]), '2 questions were settled: you called every one right.');
+assert.equal(settledText([S(true, true), S(true, true), S(true, false)]), '3 questions were settled: you called 2 of 3 right.');
+assert.equal(settledText([S(true), S(true)]), '2 questions were settled: you called none of them right.');
+assert.equal(settledText([S(true, true), S(false), S(false)]), '3 questions were settled: you called 1 of them and got it right.');
+assert.equal(settledText([S(true, true), S(true, true), S(false)]), '3 questions were settled: you called 2 of them and got both right.');
+assert.equal(settledText([S(true), S(true), S(false)]), '3 questions were settled: you called 2 of them and got none right.');
+const askedText = (rows) => poolAwayStory({ ...pool, asked: rows, unread: 1 }).lines[0].text;
+assert.equal(askedText([{ called: false }]), 'One new question was asked, and it’s waiting for your call.');
+assert.equal(askedText([{ called: true }]), 'One new question was asked, and you have called it.');
+assert.equal(askedText([{ called: true }, { called: true }]), '2 new questions were asked, and you have called them all.');
+assert.equal(askedText([{ called: false }, { called: false }]), '2 new questions were asked, and they’re all waiting for your call.');
+assert.equal(askedText([{ called: false }, { called: true }]), '2 new questions were asked; 1 still waits for your call.');
+// a slip; the same place; another main game or a first visit on this phone says nothing about a place
+assert.equal(poolAwayStory({ ...pool, then: { game: 'q', rank: 2, members: 8 }, place: { game: 'q', rank: 3, members: 8 }, unread: 2 }).lines[0].text, 'You slipped a place to 3rd of 8.');
+assert.equal(poolAwayStory({ ...pool, then: { game: 'q', rank: 3, members: 8 }, place: { game: 'q', rank: 3, members: 8 }, unread: 2 }).lines[0].text, 'You’re still 3rd of 8.');
+assert.deepEqual(poolAwayStory({ ...pool, then: { game: 'pickem:1', rank: 2, members: 8 }, place: { game: 'q', rank: 3, members: 9 }, unread: 2, asked: [{ called: false }] }).lines.map((l) => l.key), ['asked', 'chat']);
+assert.deepEqual(poolAwayStory({ ...pool, place: { game: 'q', rank: 3, members: 9 }, unread: 2, asked: [{ called: false }] }).lines.map((l) => l.key), ['asked', 'chat']);
 console.log('away: ok');

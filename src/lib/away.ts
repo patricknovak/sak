@@ -6,10 +6,15 @@ import { addDays } from './perf';
 import type { Day } from './perf';
 import { useLeague } from './store';
 import { rpc, supabase } from './supabase';
-import { AWAY_HOURS, awayStory } from './awayCalc';
+import { AWAY_HOURS, awayStory, poolAwayStory } from './awayCalc';
+import type { PoolMarket, PoolPosition } from './pool';
 
 const seenKey = (user: string, league: number) => `sp-seen:${user}:${league}`;
 const heldKey = (user: string, league: number) => `sp-away:${user}:${league}`;
+const snapKey = (user: string, league: number) => `${seenKey(user, league)}:at`;
+// where the member stood in a pool's main game when this device last had the pool open
+export type Standing = { game: string; rank: number; members: number };
+const good = (x: unknown): x is Standing => !!x && typeof (x as Standing).game === 'string' && Number.isFinite((x as Standing).rank) && Number.isFinite((x as Standing).members);
 const HOLD = 12 * 3.6e6;   // a card not closed stays for the visit, and no longer than half a day
 // once per page load and league: the moment they were last here when that was long enough ago to tell, else null
 const checked = new Map<string, string | null>();
@@ -20,17 +25,29 @@ export function awayCheck(user: string, league: number, now = Date.now()): strin
   if (checked.has(k)) return checked.get(k) ?? null;
   let since: string | null = null;
   try {
-    const held = JSON.parse(sessionStorage.getItem(heldKey(user, league)) ?? 'null') as { since: string | null; at: number } | null;
+    const held = JSON.parse(sessionStorage.getItem(heldKey(user, league)) ?? 'null') as { since: string | null; at: number; then?: Standing | null } | null;
     const last = localStorage.getItem(k);
     if (held && now - held.at < HOLD) since = held.since;
     else if (last && now - new Date(last).getTime() >= AWAY_HOURS * 3.6e6) {
       since = last;
-      sessionStorage.setItem(heldKey(user, league), JSON.stringify({ since, at: now }));
+      // with it, where they stood then: the pool's home writes today's place over it a moment from now
+      let then: Standing | null = null;
+      try { const x = JSON.parse(localStorage.getItem(snapKey(user, league)) ?? 'null') as unknown; then = good(x) ? x : null; } catch { /* nothing kept */ }
+      sessionStorage.setItem(heldKey(user, league), JSON.stringify({ since, at: now, then }));
     }
     localStorage.setItem(k, new Date(now).toISOString());
   } catch { /* storage switched off: no card, nothing kept */ }
   checked.set(k, since);
   return since;
+}
+// A pool's home says where the member stands, for the next time they come back (after this visit's check has read the
+// last one); and reads where they stood when they left.
+export function awayNote(user: string, league: number, place: Standing) {
+  awayCheck(user, league);
+  try { localStorage.setItem(snapKey(user, league), JSON.stringify(place)); } catch { /* storage switched off */ }
+}
+export function awayThen(user: string, league: number): Standing | null {
+  try { const h = JSON.parse(sessionStorage.getItem(heldKey(user, league)) ?? 'null') as { then?: unknown } | null; return good(h?.then) ? h!.then as Standing : null; } catch { return null; }
 }
 // the card closed: gone for this visit
 export function awayClose(user: string, league: number) {
@@ -110,3 +127,32 @@ export function useAway(on: boolean) {
   const close = useCallback(() => { if (user && lid != null) awayClose(user, lid); }, [user, lid]);
   return { story, close };
 }
+
+// The same for a prediction pool's member, from what the pool's home already has on screen: nothing more is read.
+// `place`: where they stand in the pool's main game now (undefined until the table is in).
+export function usePoolAway(markets: PoolMarket[] | null, positions: PoolPosition[], place: Standing | null | undefined) {
+  const { session, league, me } = useLeague();
+  const user = session?.user.id, lid = league?.league_id, seat = me?.id;
+  const [n, setN] = useState(0);
+  useEffect(() => { const f = () => setN((x) => x + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const since = useMemo(() => (user && lid != null && seat != null && me?.role === 'gm' ? awayCheck(user, lid) : null), [user, lid, seat, me?.role, n]);
+  const chat = useSince(lid);
+  const game = place?.game, rank = place?.rank, members = place?.members;
+  useEffect(() => {
+    if (user && lid != null && seat != null && game != null && rank != null && members != null) awayNote(user, lid, { game, rank, members });
+  }, [user, lid, seat, game, rank, members]);
+  const story = useMemo(() => {
+    if (!since || !markets || place === undefined || !user || lid == null || seat == null) return null;
+    const at = new Date(since).getTime();
+    const mine = new Map(positions.filter((p) => p.team_id === seat && (p.shares > 0.0001 || p.paid > 0)).map((p) => [`${p.market_id}:${p.outcome}`, p]));
+    const called = (m: PoolMarket) => m.outcomes.some((o) => mine.has(`${m.id}:${o.key}`));
+    return poolAwayStory({ since, now: Date.now(), then: awayThen(user, lid), place: place ?? null, unread: chat?.missed ?? 0,
+      settled: markets.filter((m) => m.status === 'resolved' && !!m.resolved_at && new Date(m.resolved_at).getTime() > at)
+        .map((m) => ({ called: called(m), right: !!m.winner_key && mine.has(`${m.id}:${m.winner_key}`) })),
+      asked: markets.filter((m) => m.status === 'open' && new Date(m.created_at).getTime() > at && new Date(m.closes_at).getTime() > Date.now()).map((m) => ({ called: called(m) })) });
+  }, [since, markets, positions, place, user, lid, seat, chat?.missed]);
+  const close = useCallback(() => { if (user && lid != null) awayClose(user, lid); }, [user, lid]);
+  return { story, close };
+}
+

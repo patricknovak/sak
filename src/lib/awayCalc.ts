@@ -19,7 +19,7 @@ export interface AwayIn {
   hurt: { name: string; part?: string | null }[];
   unread: number;      // messages in the main room since they last read it
 }
-export interface AwayLine { key: 'nights' | 'place' | 'hurt' | 'moves' | 'chat'; icon: string; text: string; link?: string }
+export interface AwayLine { key: 'nights' | 'place' | 'hurt' | 'moves' | 'chat' | 'settled' | 'asked' | 'joined'; icon: string; text: string; link?: string }
 
 export const AWAY_HOURS = 36;
 const pts = (x: number) => `${x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} pts`;
@@ -77,3 +77,48 @@ export function awayStory(a: AwayIn): { span: string; lines: AwayLine[] } | null
   if (a.unread > 0) lines.push({ key: 'chat', icon: '💬', link: '/chat', text: `${a.unread >= 150 ? '150 or more' : a.unread} new message${a.unread === 1 ? '' : 's'} in the chat.` });
   return lines.length >= 2 ? { span: awaySpan(hours), lines } : null;
 }
+
+// A prediction pool's member back after a couple of days: the questions settled and how theirs went, where they stand
+// against where this device last saw them stand, what has been asked since, who has joined and the chat waiting.
+export interface PoolAwayIn {
+  since: string; now: number;
+  // where the member stood in the pool's main game when this device last had the pool open, and where they stand now
+  then: { game: string; rank: number; members: number } | null;
+  place: { game: string; rank: number; members: number } | null;
+  // questions settled since (`called`: the member held an answer; `right`: it was the winning one), void ones left out
+  settled: { called: boolean; right: boolean }[];
+  // questions asked since that are still open, and whether the member has called each
+  asked: { called: boolean }[];
+  unread: number;
+}
+export function poolAwayStory(a: PoolAwayIn): { span: string; lines: AwayLine[] } | null {
+  const hours = (a.now - new Date(a.since).getTime()) / 3.6e6;
+  if (!Number.isFinite(hours) || hours < AWAY_HOURS) return null;
+  const lines: AwayLine[] = [];
+  if (a.settled.length) {
+    const n = a.settled.length, called = a.settled.filter((x) => x.called).length, right = a.settled.filter((x) => x.called && x.right).length;
+    const were = n === 1 ? 'One question was settled' : `${n} questions were settled`;
+    lines.push({ key: 'settled', icon: right > 0 ? '🎯' : '🔮', link: '/questions?tab=settled',
+      text: called === 0 ? `${were}. You hadn’t called ${n === 1 ? 'it' : 'any of them'}.`
+        : n === 1 ? `${were}, and you called it ${right ? 'right' : 'wrong'}.`
+        : `${were}: you called ${called === n ? '' : `${called} of them and got `}${right === called ? (called === 1 ? 'it right' : called === n ? 'every one right' : `${called === 2 ? 'both' : 'all'} right`) : right === 0 ? (called === n ? 'none of them right' : 'none right') : `${right} ${called === n ? `of ${n} ` : ''}right`}.` });
+  }
+  const p = a.place, t = a.then && p && a.then.game === p.game ? a.then : null;
+  if (p && p.members > 1) {
+    const of = `${nth(p.rank)} of ${p.members}`;
+    const moved = t ? t.rank - p.rank : 0;
+    // with nothing to compare against (a first visit on this phone) the place alone isn't news
+    if (t) lines.push({ key: 'place', icon: moved > 0 ? '📈' : moved < 0 ? '📉' : '📍', link: '/leaders',
+      text: moved > 0 ? `You climbed ${moved === 1 ? 'a place' : `${moved} places`} to ${of}.` : moved < 0 ? `You slipped ${moved === -1 ? 'a place' : `${-moved} places`} to ${of}.` : `You’re still ${of}.` });
+    const more = t ? p.members - t.members : 0;
+    if (more > 0) lines.push({ key: 'joined', icon: '👋', link: '/leaders', text: `${more === 1 ? 'One more person' : `${more} more people`} joined: ${p.members} in the pool now.` });
+  }
+  if (a.asked.length) {
+    const n = a.asked.length, wait = a.asked.filter((x) => !x.called).length;
+    lines.push({ key: 'asked', icon: '🆕', link: '/questions',
+      text: `${n === 1 ? 'One new question was asked' : `${n} new questions were asked`}${wait === 0 ? (n === 1 ? ', and you have called it' : ', and you have called them all') : wait === n ? (n === 1 ? ', and it’s waiting for your call' : ', and they’re all waiting for your call') : `; ${wait} still ${wait === 1 ? 'waits' : 'wait'} for your call`}.` });
+  }
+  if (a.unread > 0) lines.push({ key: 'chat', icon: '💬', link: '/chat', text: `${a.unread >= 150 ? '150 or more' : a.unread} new message${a.unread === 1 ? '' : 's'} in the chat.` });
+  return lines.length >= 2 ? { span: awaySpan(hours), lines } : null;
+}
+

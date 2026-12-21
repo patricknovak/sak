@@ -3447,3 +3447,48 @@ it, so a member who hadn't opened the app since yesterday saw yesterday's place.
   half-hourly read and the amber line join the phone-check list for Android. The address answers nothing until
   migration 403 is live; until then the widget draws what the app hands it, as before.
 
+### 9.105 While you were away, in a pool (21 December 2026)
+
+§9.103's card for the product that has to grow: a pool's member back after thirty-six hours finds the same card under
+the pool's hero, and nothing new is read to tell it.
+
+- **What it says** (`poolAwayStory` in `src/lib/awayCalc.ts`, two lines or no card): the questions settled since and
+  how the member's calls on them went ("3 questions were settled: you called 2 of them and got 1 right", opening the
+  Settled tab); whether they climbed or slipped in the pool's main game and how many are in it; how many more people
+  joined; the questions asked since that are still open and how many wait for their call; the chat waiting.
+- **Where they stood**: the database keeps each member's place by day (`pool_standing_days`) but only `pool_week()`
+  reads it, seven days back. So the device keeps the member's own last place beside the last-visit stamp
+  (`sp-seen:<account>:<league>:at`: the main game, the rank, how many members), written by the pool's home each time
+  the table is in (`awayNote`) and handed to the card by the visit's check before it is written over (`awayThen`).
+  A first visit on a phone, or a pool whose main game has changed since, says nothing about a place.
+- **What it reads**: nothing of its own. The questions, the member's positions and the table are the pool home's
+  (`usePool`, `usePoolScoreboard`), the chat count is `useSince`. A host alone in a pool, or one with nothing asked
+  yet, sees the cards that matter more (the invite, the first question) and not this one.
+- **Checked**: `supabase/tests/away.test.mjs` (every wording of the settled and asked lines, a climb, a slip, no
+  move, people joining, another main game, a first visit), `e2e/app-pool-pages.spec.ts` at phone width (the four
+  lines, the place remembered for next time, the settled line opening the Settled tab, Got it). Screenshots at 360
+  and 390 in the project files (`store-app/week/pool-away-*.png`).
+
+### 9.106 Remind the group (21 December 2026)
+
+A pool lives in a group chat outside the app, and the reminder that works there is a message from a friend. The
+product already rings members the day before a lock (`_pool_lock_eve`, for those with alerts on) and can email them
+(lifecycle email, still off); this is the third and cheapest way: one button that writes the message for the member to
+send themselves.
+
+- **When it shows**: in the pool's hero, beside the calendar buttons, when a pick is about to lock or questions close
+  within the day and someone other than the member is still missing. Any member sees it, not only the host.
+- **What it writes** (`remindText` in `src/lib/poolRemind.ts`): "Wild card weekend in Oscars Night locks in about 3
+  hours, and Sam, Jo and Riley still have to pick." or "2 questions close in about 5 hours in Oscars Night, and Sam
+  and Jo haven't called them all yet." Names come from what the home already knows (`pool_ahead`'s `still_to_pick`,
+  or the members with no call on one of today's questions); the sender, when they are behind too, is "me", last; four
+  names at most, then "and 2 more". Time is relative, never a clock time, since a group chat spans time zones. The
+  lock comes first when both are due. No word the brand doesn't use (the test holds it).
+- **How it goes**: the share sheet (`ShareSheet`, heading "Remind the group") with the pool's one open link marked
+  `src=remind`, which opens the pool for a member and the door for anyone new. Nothing is posted, pushed or emailed by
+  the product; the names go only where the member sends them. Counted as an `invite_share` with `via: remind`.
+- **Checked**: `supabase/tests/pool-remind.test.mjs` (the wording, the name list, the time words, who is left out,
+  which comes first), `e2e/app-pool-pages.spec.ts` at phone width (the button, the message and link in the sheet, and
+  no button once only the member is behind). Screenshots at 360 and 390 in the project files
+  (`store-app/week/remind-*.png`).
+
