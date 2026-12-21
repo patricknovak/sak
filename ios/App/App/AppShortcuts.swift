@@ -49,6 +49,25 @@ struct OpenPoolsIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult { go("/pools"); return .result() }
 }
 
+// "Ask Super Pools" (docs/DEVELOPMENT.md §9.97): Siri takes the question, and the app opens on the member's private
+// line with the league's voice with the question written in the box. The member reads it and sends it; nothing is
+// asked, posted or paid for until they do, so a shortcut or a stray phrase can't speak for them.
+struct AskVoiceIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ask the league's voice"
+    static var description = IntentDescription("Opens your private line with your league's or pool's voice, with your question written and ready to send.")
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Question", requestValueDialog: "What do you want to ask?")
+    var question: String
+
+    @MainActor func perform() async throws -> some IntentResult {
+        let asked = String(question.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+        let words = asked.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        go("/chat?f=garry" + (words.isEmpty ? "" : "&ask=" + words))
+        return .result()
+    }
+}
+
 struct SuperPoolsShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: OpenLineupIntent(),
@@ -66,5 +85,8 @@ struct SuperPoolsShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenPoolsIntent(),
                     phrases: ["My pools in \(.applicationName)", "Show my pools in \(.applicationName)"],
                     shortTitle: "My pools", systemImageName: "square.grid.2x2.fill")
+        AppShortcut(intent: AskVoiceIntent(),
+                    phrases: ["Ask \(.applicationName)", "Ask \(.applicationName) a question", "Ask the voice in \(.applicationName)"],
+                    shortTitle: "Ask the voice", systemImageName: "mic.fill")
     }
 }

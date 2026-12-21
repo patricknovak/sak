@@ -3243,3 +3243,19 @@ Super Pools, finding the chat and attaching it. Super Pools is now a place other
   hand-over through the app group and Android's intent are all compiled only. They go on the phone-check list with the
   next TestFlight build. One pool at a time, too: a member in several pools sends to the one open, and switches first
   if it should go elsewhere.
+
+### 9.97 Ask the league's voice from Siri, 21 December 2026
+
+From the ranked list's AI table (ask the voice anywhere). "Ask Super Pools" in Siri, Spotlight or a shortcut takes a
+question and opens the app on the member's private line with the league's or pool's voice, the question written in the
+box.
+
+- **The phone** (`AskVoiceIntent` in `AppShortcuts.swift`, the sixth shortcut): Siri asks "What do you want to ask?",
+  and the intent opens `/chat?f=garry&ask=<the words>` the way every other shortcut opens its page. It reads and sends
+  nothing itself.
+- **The site** (`?ask=` on the chat page, `ChatPanel`'s `draft`): the words are written into the composer, the address
+  loses the `ask`, and the member presses Send. Deliberately not sent for them: an address that posted on arrival would
+  let any link, shortcut or misheard phrase put words in a member's mouth and spend a paid answer. The answer is the
+  voice's own, from the league's numbers, metered as every ask is.
+- **Checked**: `e2e/app-pool-pages.spec.ts` (the question lands in the box on the voice's line, the address is tidied,
+  nothing is posted); CI compiles the intent. **Not checked**: Siri on a phone, which joins the phone-check list.

@@ -61,8 +61,10 @@ function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void 
 // Channel 'feed' is the league chat as one feed (14 October 2026): the draft room and private lines too, shown through a
 // filter (a kind, a GM, or both, src/lib/chatFilter.ts), and the composer says where a message goes.
 // jump: a message to open the chat at (a search result, a shared link), with the ones around it.
-export function ChatPanel({ channel, compact, className = '', filter, jump, onJumped }: {
+export function ChatPanel({ channel, compact, className = '', filter, jump, onJumped, draft, onDrafted }: {
   channel: string; compact?: boolean; className?: string; filter?: { what: ChatWhat; gm: number | null; mentions?: boolean }; jump?: number | null; onJumped?: () => void;
+  // words to start the composer with (a question asked through Siri, `?ask=`): written in, never sent for the member
+  draft?: string | null; onDrafted?: () => void;
 }) {
   const { me, team, teams, can, league, kind, session } = useLeague();
   const brand = useBrand();
@@ -93,6 +95,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // a member the reader blocked is left out of everything this chat draws; `asking` is the block waiting for its yes
   const [asking, setAsking] = useState<number | null>(null);
   const [text, setText] = useState('');
+  useEffect(() => { if (draft) { setText(draft.slice(0, 2000)); onDrafted?.(); } }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picker, setPicker] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [tray, setTray] = useState<'chirps' | 'poll' | null>(null);

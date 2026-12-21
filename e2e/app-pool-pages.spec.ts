@@ -175,6 +175,21 @@ test('a share that is put aside is gone, and nothing is posted', async ({ page }
   expect(posted).toBe(false);
 });
 
+// A question asked through Siri (docs/DEVELOPMENT.md §9.97) arrives as `?ask=` on the chat: it is written into the box
+// on the member's private line with the voice and left for them to send. A link never posts for anyone.
+test('a question handed to the chat is written in the box on the voice\'s line and not sent', async ({ page }) => {
+  const pool = await open(page);
+  let posted = false;
+  await page.route('**/rest/v1/messages**', (route) => { if (route.request().method() === 'POST') posted = true; return route.fallback(); });
+  await page.goto('./#/chat?f=garry&ask=Who%20wins%20the%20pool%3F');
+  const box = page.getByPlaceholder(/^Ask .+ anything/);
+  await expect(box).toHaveValue('Who wins the pool?', { timeout: 30_000 });
+  await expect(page).toHaveURL(/#\/chat\?f=garry$/);
+  await page.waitForTimeout(600);
+  expect(posted).toBe(false);
+  expect(pool.errors).toEqual([]);
+});
+
 // A photo of the sheet the group already uses can stand in for the host's words (docs/DEVELOPMENT.md §9.93): the phone
 // shrinks it to a JPEG, it rides to the writer beside whatever was typed, and the draft comes back to read as usual.
 test('the host snaps their sheet and the writer is sent the photo', async ({ page }) => {
