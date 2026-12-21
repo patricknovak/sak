@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '🔴', tag: 'everyone', title: 'A number on the icon when something is waiting', to: '/profile',
+    body: 'Saved the site to your Home Screen and turned alerts on? Its icon now carries the number of alerts you haven\'t read: a trade offer, an injury on your roster, a pick about to lock. It goes up as an alert arrives and clears when you open the bell. On an iPhone this needs the Home Screen app with alerts switched on; an installed app on a computer shows it too.' },
   { date: '2026-12-21', icon: '📣', tag: 'everyone', title: 'Remind the group', to: '/',
     body: 'Picks about to lock and half the group still missing? A pool\'s home now has a Remind the group button whenever a pick locks soon or questions close today and someone else hasn\'t made theirs. It writes the message for you, with who is still missing, how long is left and the pool\'s link, and opens your phone\'s share sheet so it goes to the group chat from you. Nothing is sent until you send it.' },
   { date: '2026-12-21', icon: '👋', tag: 'everyone', title: 'While you were away', to: '/',

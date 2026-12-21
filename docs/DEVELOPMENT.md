@@ -3526,3 +3526,22 @@ never asks for the code.
   back, and never requested at 390). Screenshot at 1366 by 1024 in the project files
   (`store-app/week/pool-side-chat-1366.png`).
 
+### 9.109 The unread count on the installed web app's icon (21 December 2026)
+
+The store app's icon has carried the unread alerts since §9.68. Most members today are on the web app saved to a Home
+Screen, and that icon can carry the number too (the Badging API: a Home Screen web app on an iPhone with alerts on, an
+installed app on a computer; Android shows a dot).
+
+- **As an alert arrives**: the `push` function counts the unread alerts for the seats that browser is signed up for
+  (`unreadOn(endpoint, true)`, the same count the phones get) and sends it in the message as `badge`; the service
+  worker (`public/sw.js`) sets it on the icon before showing the alert, or clears it at zero. No count in the message
+  and the icon keeps what it showed.
+- **While the app is open**: the layout keeps the icon at the bell's unread count (`setIconBadge` in
+  `src/lib/webBadge.ts`), so reading the alerts takes the number off; signing out clears it. Never from inside the
+  store app, which keeps its own.
+- **Checked**: `supabase/tests/sw-badge.test.mjs` (the worker against a stand-in: set, cleared at zero, left alone
+  with no count, a browser with no such API or one that refuses still shows the alert), `e2e/app-fantasy-league.spec.ts`
+  (the open app sets the bell's count on the web and nothing in the store app), `deno check` on the push function.
+  **Not checked**: the number on a real Home Screen icon, which needs a phone with the web app installed and alerts
+  on; it joins the phone-check list.
+

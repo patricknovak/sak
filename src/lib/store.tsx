@@ -9,6 +9,7 @@ import { applyBrandColors, brandOf, SAK_BRAND, type Brand } from './brand';
 import { calledOff, isFinal, NHL, type SportConfig } from './sport';
 import { hostLeague, tabLeague, type HostLeague } from './host';
 import { keepClear, keepRead, keepWrite } from './keep';
+import { setIconBadge } from './webBadge';
 import { useDraftRoom } from './draftRoom';
 
 const NET_DOWN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
@@ -169,7 +170,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     if (!configured) return;
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
     // signing out (or a deleted account) takes the copy kept on this phone with it
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') { keepKey.current = null; void keepClear(); } setSession(s); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') { keepKey.current = null; void keepClear(); setIconBadge(0); } setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 

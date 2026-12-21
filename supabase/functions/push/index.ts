@@ -57,8 +57,9 @@ const ICONS: Record<string, string> = { draft: '⏰', trade: '🔄', bet: '🎲'
 
 // the number on the app's icon: unread alerts across every team this phone is signed up for (one phone, every league
 // and pool); left off when the count can't be read, so the icon keeps what it showed
-async function unreadOn(token: string): Promise<number | undefined> {
-  const { data: seats } = await db.from('push_devices').select('team_id').eq('token', token);
+// (`web`: a browser's subscription, for the installed web app's icon, docs/DEVELOPMENT.md §9.109)
+async function unreadOn(token: string, web = false): Promise<number | undefined> {
+  const { data: seats } = web ? await db.from('push_subscriptions').select('team_id').eq('endpoint', token) : await db.from('push_devices').select('team_id').eq('token', token);
   const teams = (seats ?? []).map((s) => s.team_id);
   if (!teams.length) return undefined;
   const { count, error } = await db.from('notifications').select('id', { count: 'exact', head: true }).in('team_id', teams).eq('read', false);
@@ -78,7 +79,9 @@ async function sendToTeam(teamId: number, payload: Record<string, unknown>, rout
   }));
   await Promise.all((subs ?? []).map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 600, urgency: 'high' });
+      // the count for the icon rides along; undefined is left out of the message and the icon keeps what it showed
+      const badge = await unreadOn(s.endpoint, true).catch(() => undefined);
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ ...payload, badge }), { TTL: 600, urgency: 'high' });
       sent++;
       await db.from('push_subscriptions').update({ last_ok: new Date().toISOString() }).eq('endpoint', s.endpoint);
     } catch (e) {

@@ -205,6 +205,26 @@ test('a GM who was here yesterday gets no welcome back', async ({ page }) => {
   expect(asked).toBe(false);
 });
 
+// The installed web app's icon carries the unread alerts (docs/DEVELOPMENT.md §9.109): set while the app is open
+// where the browser has the Badging API, and never inside the store app, which keeps its own.
+for (const inApp of ['', 'ios'] as const) {
+  test(`the unread alerts go on the installed web app's icon${inApp ? ', but not from inside the store app' : ''}`, async ({ page }) => {
+    await open(page, inApp);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __badge: (number | null)[] };
+      w.__badge = [];
+      Object.assign(navigator, { setAppBadge: (n: number) => { w.__badge.push(n); return Promise.resolve(); }, clearAppBadge: () => { w.__badge.push(null); return Promise.resolve(); } });
+    });
+    const note = (id: number, read: boolean) => ({ id, team_id: 1, league_id: 5, kind: 'trade', body: `Offer ${id}`, link: '/trades', read, created_at: new Date(Date.now() - id * 60_000).toISOString() });
+    await page.route('**/rest/v1/notifications**', (route) => route.fulfill(json([note(1, false), note(2, false), note(3, true)])));
+    await page.goto('./#/');
+    await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+    const badge = () => page.evaluate(() => (window as unknown as { __badge: (number | null)[] }).__badge);
+    if (inApp) { await page.waitForTimeout(1500); expect(await badge()).toEqual([]); }
+    else await expect.poll(async () => (await badge()).at(-1), { timeout: 15_000 }).toBe(2);
+  });
+}
+
 // A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
 // the scores the league already works out.
 test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {

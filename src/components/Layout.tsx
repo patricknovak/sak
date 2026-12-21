@@ -4,6 +4,7 @@ import { haptic } from '../lib/native';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useUsage } from '../lib/usage';
 import { useSeenStamp } from '../lib/away';
+import { setIconBadge } from '../lib/webBadge';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useAppUpdate } from '../lib/appUpdate';
 import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
@@ -124,6 +125,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const playerInfo = usePlayerInfo();
   const { any: chatUnread, count: chatCount } = useUnread();
   const unreadN = notifications.filter((n) => !n.read).length;
+  // the same number on the installed web app's icon, while the app is open (src/lib/webBadge.ts)
+  useEffect(() => { if (me) setIconBadge(unreadN); }, [me?.id, unreadN]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rink Duel, thumb air hockey (7 November 2026), and Rod Hockey, table hockey (8 November 2026): every hockey league
   // and every pool with a game on the NHL
   const rinkOn = useRinkOn();
