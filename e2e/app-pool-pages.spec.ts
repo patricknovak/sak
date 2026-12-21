@@ -1,0 +1,77 @@
+import { expect, type Page, test } from './fixtures';
+
+// Every page a pool member can reach draws without an error the screen has to catch, with Supabase mocked: a thin
+// questions pool (three members, two questions, no games). The fantasy league's twin is app-fantasy-league.spec.ts.
+// It proves each page stands up on little, not that its numbers are right.
+
+const USER = { id: 'e2e-poolpages-user', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00.000Z' };
+
+function json(data: unknown, status = 200) {
+  const n = Array.isArray(data) ? data.length : 1;
+  return { status, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data) };
+}
+const team = (id: number, name: string, mine = false) => ({ id, name, abbrev: name.slice(0, 3).toUpperCase(), gm_name: name, login_email: mine ? USER.email : null, user_id: mine ? USER.id : `other-${id}`, color: ['#fb7185', '#4cc3ff', '#f7c548'][id - 1], emoji: '🎬', is_commish: mine, auto_lineup: false, autodraft: false, keepers_submitted: false, auto_mode: 'off', auto_basis: 'proj', role: 'gm', perms: {}, tv: {}, league_id: 5 });
+const TEAMS = [team(1, 'Alex', true), team(2, 'Sam'), team(3, 'Jo')];
+const SOON = (h: number) => new Date(Date.now() + h * 36e5).toISOString();
+const market = (id: number, title: string) => ({ id, league_id: 5, title, category: 'The big one', rule: 'Settled by the host.', outcomes: [{ key: 'a', label: 'Yes' }, { key: 'b', label: 'No' }], q: { a: 0, b: 0 }, b: 50, max_stake: 100, status: 'open', closes_at: SOON(72), winner_key: null, note: null, sort: id, created_at: new Date().toISOString() });
+const MARKETS = [market(1, 'Does the favourite win?'), market(2, 'Does it run long?')];
+const PLAYERS: unknown[] = [];
+
+const LISTS = ['pool_competitions', 'pool_event_list', 'pool_games_list', 'pool_leaders', 'pool_invite_candidates', 'pool_pack_list', 'pool_game_chances', 'soccer_rounds', 'performance_days', 'lineup_efficiency', 'performance_players', 'category_standings', 'my_blocks', 'my_invites', 'my_leagues', 'my_lounges', 'my_pools', 'league_readiness', 'book_suggestions'];
+
+async function open(page: Page) {
+  const session = { access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER };
+  await page.addInitScript((s) => {
+    localStorage.setItem('sak-remember', '1');
+    localStorage.setItem('sak-auth', JSON.stringify(s));
+    localStorage.setItem('sp_analytics_consent', 'denied');
+    localStorage.setItem('sp_ads_consent', 'denied');
+  }, session);
+  await page.routeWebSocket(/realtime/, (ws) => {
+    ws.onMessage((m) => {
+      try {
+        const j = JSON.parse(String(m));
+        if (Array.isArray(j)) ws.send(JSON.stringify([j[0], j[1], j[2], 'phx_reply', { status: 'ok', response: {} }]));
+        else ws.send(JSON.stringify({ ...j, event: 'phx_reply', payload: { status: 'ok', response: {} } }));
+      } catch { /* not ours */ }
+    });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // an error the screen caught ("Something hit the post") is logged, not thrown: count those too
+  page.on('console', (m) => { if (m.type() === 'error' && /TypeError|ReferenceError/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  let down = false;
+  await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
+    const u = route.request().url();
+    if (down) return route.abort('internetdisconnected');
+    const table = (u.split('/rest/v1/')[1] ?? '').split('?')[0];
+    if (u.includes('/auth/v1/user')) return route.fulfill(json(USER));
+    if (u.includes('/auth/v1/') || u.includes('/functions/v1/')) return route.fulfill(json({}));
+    // a function that answers a list answers an empty one, the rest nothing, as a league with no history would
+    if (table.startsWith('rpc/')) return route.fulfill(json(LISTS.includes(table.slice(4)) ? [] : null));
+    if (table === 'teams') return route.fulfill(json(TEAMS));
+    if (table === 'leagues') return route.fulfill(json({ brand: { name: 'Test Pool', short: 'Test', colors: { gold: '#f7c548' } }, short_name: 'Test', sport: 'nhl', kind: 'predict', slug: 'test-pool' }));
+    if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test Pool', season: '2026', phase: 'season', format: 'season', features: {}, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } }));
+    if (table === 'draft_state') return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
+    if (table === 'pool_markets') return route.fulfill(json(MARKETS));
+    if (table === 'league_players') return route.fulfill(json(PLAYERS));
+    if (table === 'messages') return route.fulfill(json([{ id: 7, league_id: 5, channel: 'general', team_id: 2, body: 'Who is picking the favourite?', kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date(Date.now() - 60_000).toISOString() }]));
+    return route.fulfill(json([]));
+  });
+
+  return { errors, cut: (off: boolean) => { down = off; } };
+}
+
+const PAGES = ['/', '/questions', '/q/1', '/chat', '/leaders', '/host', '/picks', '/survivor', '/predictor', '/sports', '/pools', '/profile', '/features', '/rink', '/rod'];
+test('every page of a thin pool draws without an error', async ({ page }) => {
+  const pool = await open(page);
+  for (const path of PAGES) {
+    await page.goto(`./#${path}`);
+    await page.waitForTimeout(1200);
+    await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
+    expect(pool.errors, `errors on ${path}: ${pool.errors.join(' | ')}`).toEqual([]);
+  }
+  // and it really was the pool on screen
+  await page.goto('./#/');
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+});
