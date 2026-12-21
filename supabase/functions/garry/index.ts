@@ -33,7 +33,7 @@ import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, sea
 import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
-import { cleanDescription, cleanDraft, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
+import { cleanDescription, cleanDraft, cleanImage, type UserTurn, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
 import { CATCH_DAILY, CATCH_MAX, CATCH_MIN, catchSystem, catchUser, cleanCatchUp, type CatchLine } from './catchup.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -264,7 +264,7 @@ async function budgetLeft(): Promise<boolean> {
   return false;
 }
 
-async function grok(system: string, user: string, maxTokens = 1200, temperature = 0.9, json = false, effort: Effort = 'none'): Promise<string | null> {
+async function grok(system: string, user: string | UserTurn, maxTokens = 1200, temperature = 0.9, json = false, effort: Effort = 'none'): Promise<string | null> {
   if (!apiKey) return null;
   if (!(await budgetLeft())) return null;
   const send = async (extra: boolean, direct: boolean) => {
@@ -2429,13 +2429,16 @@ async function handle(req: Request) {
       if (!(await callerMayRun(req))) return json({ task, ok: false, error: 'The host writes the questions in this pool' }, 403);
       const body = await req.json().catch(() => ({}));
       const desc = cleanDescription(body?.about);
-      if (desc.length < 8) return json({ task, ok: false, error: 'Say a little more about the pool' }, 400);
+      // a photo of the pool's sheet can stand in for the words, or ride beside them; it goes to the model and nowhere else
+      const image = cleanImage(body?.image);
+      if (body?.image && !image) return json({ task, ok: false, error: 'That photo couldn’t be read. Try a screenshot of it, or a smaller picture.' }, 400);
+      if (desc.length < 8 && !image) return json({ task, ok: false, error: 'Say a little more about the pool' }, 400);
       if (!apiKey) return json({ task, ok: false, error: 'The writer is off right now. Ask your own questions for the moment.' }, 503);
       const st = await state();
       const day = etDate(new Date());
       const writes = st?.usage?.day === day ? Number((st.usage as Record<string, unknown>).writes ?? 0) : 0;
       if (writes >= WRITE_DAILY) return json({ task, ok: false, error: 'That’s the writer’s limit for today. It’s back tomorrow, and you can always ask your own.' }, 429);
-      const out = await grok(writeSystem(new Date().toISOString()), writeUser(desc), 2200, 0.8, true, 'low');
+      const out = await grok(writeSystem(new Date().toISOString()), writeUser(desc, image), 2200, 0.8, true, 'low');
       const fresh = await state();
       const usage = fresh?.usage?.day === day ? fresh.usage : { day };
       if (fresh) await from('garry_state').update({ usage: { ...usage, writes: writes + 1 } });

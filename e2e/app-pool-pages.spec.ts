@@ -84,3 +84,41 @@ for (const inApp of ['', 'ios', 'android'] as const) {
     await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
   });
 }
+
+// A photo of the sheet the group already uses can stand in for the host's words (docs/DEVELOPMENT.md §9.93): the phone
+// shrinks it to a JPEG, it rides to the writer beside whatever was typed, and the draft comes back to read as usual.
+test('the host snaps their sheet and the writer is sent the photo', async ({ page }) => {
+  const pool = await open(page);
+  let sent: { about?: string; image?: string } | null = null;
+  await page.route('**/functions/v1/garry**', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill(json({ ok: true, result: { name: 'Oscars pool', note: null, questions: [
+      { title: 'Which film wins Best Picture?', outcomes: ['Hamnet', 'Sinners', 'Another film'], rule: 'The winner announced on the night.', category: null, closes_at: null }] } }));
+  });
+  // a pool with no questions yet: its home offers the writer first
+  await page.route('**/rest/v1/pool_markets**', (route) => route.fulfill(json([])));
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /Write them for me/ }).first().click();
+  const go = page.getByRole('button', { name: /Write my questions/ });
+  await expect(go).toBeDisabled();
+  // a small picture drawn here, so the test carries no file
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 800;
+    const g = c.getContext('2d')!; g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText('1. Best Picture ______', 40, 80);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel('A photo of your sheet').setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.getByText('Your sheet is attached')).toBeVisible();
+  await expect(go).toBeEnabled();
+  await go.click();
+  await expect(page.getByLabel('The question')).toHaveValue('Which film wins Best Picture?');
+  expect(sent!.about).toBe('');
+  expect(sent!.image).toMatch(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
+  expect(sent!.image!.length).toBeLessThan(1_400_000);
+  expect(pool.errors).toEqual([]);
+
+  // taking the photo away with nothing typed leaves nothing to write from
+  await page.getByRole('button', { name: /Describe it again/ }).click();
+  await page.getByRole('button', { name: 'Remove the photo' }).click();
+  await expect(go).toBeDisabled();
+});

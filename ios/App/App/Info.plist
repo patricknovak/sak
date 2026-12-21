@@ -30,7 +30,7 @@
 	<!-- the game night on the Lock Screen and in the Dynamic Island (Widgets/NightLiveActivity.swift), updated often on a game night -->
 	<!-- a photo for the chat or a team picture, taken from the site's own picker; without these lines the phone closes the app -->
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo to post in your pool's chat or to use as your team's picture.</string>
+	<string>Take a photo to post in your pool's chat, to use as your team's picture, or to have your pool's questions written from your sheet.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save a share card or a chat photo to your photos.</string>
 	<key>NSSupportsLiveActivities</key>
