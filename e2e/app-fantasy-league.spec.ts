@@ -116,6 +116,37 @@ test('a GM’s league opens on its race, standings and roster, and again from th
   await expect(page.getByText('Northwind').first()).toBeVisible({ timeout: 30_000 });
 });
 
+// The league's week on the home (docs/DEVELOPMENT.md §9.98): written from the standings' last seven days, the Performance
+// page's two reads and the chat, each line naming its team, and one button that makes the picture of it.
+test('a fantasy league’s home tells the week and shares it as a picture', async ({ page }) => {
+  const league = await open(page);
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+  const pd = (team_id: number, ago: number, points: number, bench: number) => ({ team_id, date: day(ago), game_type: 2, points, bench, goalie_points: 0, starters: 9, benched: 3, stats: {}, bench_stats: {} });
+  await page.route('**/rest/v1/standings**', (route) => route.fulfill(json([
+    { ...stand(1, 512.5, 1), last7: 96.5 }, { ...stand(2, 498, 2), last7: 61 }, { ...stand(3, 401.25, 3), last7: 70.25 }])));
+  await page.route('**/rest/v1/rpc/performance_days**', (route) => route.fulfill(json([pd(1, 2, 31.5, 4), pd(2, 2, 12, 14.5), pd(3, 3, 22, 2), pd(1, 4, 18, 0)])));
+  await page.route('**/rest/v1/rpc/performance_players**', (route) => route.fulfill(json([
+    { team_id: 1, player_id: 11, started: 3, benched: 0, points: 24.5, bench: 0, stats: {} }, { team_id: 3, player_id: 13, started: 2, benched: 1, points: 15, bench: 0, stats: {} },
+    { team_id: 2, player_id: 12, started: 0, benched: 3, points: 40, bench: 40, stats: {} }])));
+  await page.route('**/rest/v1/reactions**', (route) => route.fulfill(json([{ message_id: 7 }, { message_id: 7 }, { message_id: 7 }])));
+
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'The week' })).toBeVisible({ timeout: 30_000 });
+  // a week ago Blue Liners led (437 to 416): the leader took the place this week
+  await expect(page.getByText('New leader')).toBeVisible();
+  await expect(page.getByText('Took first place from 2nd, on 512.5 pts.')).toBeVisible();
+  await expect(page.getByText('96.5 pts in the last seven days, the most in the league.')).toBeVisible();
+  await expect(page.getByText(/^31\.5 pts on \w+day, the best night anyone had\.$/)).toBeVisible();
+  // the player of the week started his games: forty points on a bench are nobody's week
+  await expect(page.getByText('Casey Northwind: 24.5 pts in 3 starts.')).toBeVisible();
+  await expect(page.getByText('14.5 pts sat on the bench this week, the most in the league.')).toBeVisible();
+  await expect(page.getByText('“Northwind is carrying that team” Got 3 reactions.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Share the week' }).click();
+  await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();
+  expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+});
+
 // Every page a GM can reach from the dock and More draws without an error the screen has to catch. The league here is
 // thin (three teams, three players, no games), so this proves each page stands up on little, not that its numbers are right.
 const PAGES = ['/', '/team', '/scoreboard', '/chat', '/nhl', '/players', '/trades', '/performance', '/standings', '/league', '/bets', '/draft', '/keepers', '/news', '/rink', '/rod', '/sports', '/pools', '/profile', '/features'];

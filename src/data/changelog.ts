@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '🗞️', tag: 'everyone', title: 'The week in your league', to: '/',
+    body: 'Home has a new card under last night: The week. Who leads and whether they took the place this week, who climbed, the team of the week, the best single night, the player of the week, the most points anyone left on the bench and the chirp of the week from the chat. Tap a line to open what it is about, or Share the week to send the whole thing to the group chat as a picture. It shows in leagues played for the season\'s points, during the regular season.' },
   { date: '2026-12-21', icon: '📸', tag: 'everyone', title: 'Snap your sheet, get your pool', to: '/new',
     body: 'Already run a pool on paper? Starting a pool of your own questions, tap Write them for me and take a photo of the sheet: the bracket on the fridge, the office grid, last year\'s ballot. Its questions and names are read from the photo and written up for you to check, fix and send. Add a sentence if you like, or let the photo speak for itself. The photo is used to write the questions and isn\'t kept.' },
   { date: '2026-12-20', icon: '🗓️', tag: 'everyone', title: 'A calendar that keeps your pool\'s deadlines', to: '/',

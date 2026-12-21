@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "The week in your league",
+   "line": "Home has a new card under last night: The week.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-21",
    "title": "Snap your sheet, get your pool",
    "line": "Already run a pool on paper?",
    "to": "https://app.superpoolsai.com/#/new"
@@ -18,12 +24,6 @@
    "title": "Choose what rings your phone",
    "line": "Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions.",
    "to": "https://app.superpoolsai.com/#/profile"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "Your pool's deadlines in your calendar",
-   "line": "A pool's home has a new button under the next lock: Add the deadlines to my calendar.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }
