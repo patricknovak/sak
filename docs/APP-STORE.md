@@ -75,7 +75,7 @@ Analytics never loads inside the app (`src/lib/analytics.ts`).
 | --- | --- | --- | --- | --- |
 | Email address | Yes (not for a guest who joins with a name) | Yes | App functionality | Supabase Auth |
 | Name | Yes (the name on a seat) | Yes | App functionality | `teams` |
-| Photos | Yes, only ones a member posts | Yes | App functionality | the `chat` bucket |
+| Photos | Yes, only ones a member posts. A host's photo of their sheet for the question writer is read by the model and not kept | Yes | App functionality | the `chat` bucket; `garry?task=write` |
 | Other user content | Yes: messages, picks, lineups, posts | Yes | App functionality | `messages`, the pool tables |
 | User ID | Yes | Yes | App functionality | the account id |
 | Device ID | Yes: the token Apple gives the phone for alerts and for the Lock Screen card | Yes | App functionality | `push_devices`, `live_activities` |
@@ -103,7 +103,8 @@ Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account..
 
 Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a
 fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("My lineup in
-Super Pools"), Home Screen quick actions, Sign in with Apple.
+Super Pools"), Home Screen quick actions, Sign in with Apple, Face ID to open the app (Profile), and a pool's
+deadlines as a calendar subscription.
 ```
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's

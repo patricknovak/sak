@@ -22,6 +22,7 @@ import { GuillotineCard } from '../components/GuillotineCard';
 import { OtherCrews } from '../components/OtherCrews';
 import { liveRoomOn } from '../lib/features';
 import { chatKinds } from '../lib/chatFilter';
+import { useKept } from '../lib/keepState';
 import { useGameSheet } from '../components/GameSheet';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
@@ -36,24 +37,25 @@ export default function Home() {
   const now = useNow(league?.phase === 'season' && draft?.status !== 'live' ? 30000 : 1000);
   const nav = useNavigate();
   const { open, sheet } = usePlayerSheet();
-  const [feed, setFeed] = useState<Message[]>([]);
-  const [bets, setBets] = useState<Bet[]>([]);
-  const [trades, setTrades] = useState<Trade[]>([]);
+  // the wire, the open bets and the trades in play open on what this phone last saw (§9.87), the fresh read behind them
+  const [feed, setFeed] = useKept<Message[]>('home.feed', []);
+  const [bets, setBets] = useKept<Bet[]>('home.bets', []);
+  const [trades, setTrades] = useKept<Trade[]>('home.trades', []);
 
   useEffect(() => {
     const load = () => {
       // the wire is the league talking; its moves have their own card now (League transactions), so they're left out here
       supabase.from('messages').select('*').eq('channel', 'general').order('id', { ascending: false }).limit(16)
-        .then(({ data }) => setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves')).slice(0, 4)));
-      supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data }) => setBets((data ?? []) as Bet[]));
-      supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data }) => setTrades((data ?? []) as Trade[]));
+        .then(({ data, error }) => { if (!error) setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves')).slice(0, 4)); });
+      supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data, error }) => { if (!error) setBets((data ?? []) as Bet[]); });
+      supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data, error }) => { if (!error) setTrades((data ?? []) as Trade[]); });
     };
     load();
     const ch = realtimeChannel('home-feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'channel=eq.general' }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, []);
+  }, [setFeed, setBets, setTrades]);
 
 
   // once NHL playoff games are being scored, Home follows the playoff race

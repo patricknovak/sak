@@ -12,7 +12,9 @@ import { BlockedCard } from '../components/BlockedCard';
 import { LockNightRow } from '../components/LockNightRow';
 import { AlertKinds } from '../components/AlertKinds';
 import { PasskeyCard } from '../components/Passkeys';
+import { isNativeApp } from '../lib/platform';
 import { AppLockRow } from '../components/AppLock';
+import { CalendarAddressRow } from '../components/AddToCalendar';
 import type { GarryMemory, Team } from '../lib/types';
 import { PushCard } from '../components/PushCard';
 import { KeepSeat } from '../components/KeepSeat';
@@ -179,11 +181,15 @@ export default function Profile() {
         </div>
         <PasskeyCard />
         <AppLockRow />
+        <CalendarAddressRow />
       </Section>
 
-      <div className="card p-3 text-sm text-mute">
-        📱 <span className="text-slate-200">Install the app:</span> on iPhone tap Share → “Add to Home Screen”; on Android tap ⋮ → “Install app”. It opens full-screen like a native app.
-      </div>
+      {/* how to put the site on a Home Screen: nothing to say to someone already inside the store app */}
+      {!isNativeApp() && (
+        <div className="card p-3 text-sm text-mute">
+          📱 <span className="text-slate-200">Install the app:</span> on iPhone tap Share → “Add to Home Screen”; on Android tap ⋮ → “Install app”. It opens full-screen like a native app.
+        </div>
+      )}
       <button className="btn-ghost w-full" onClick={() => signOut()}>Sign out</button>
       <DeleteAccount />
       <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a></p>

@@ -1,6 +1,7 @@
 // The home screen's windows into the rest of the site: tonight around the NHL, the league's coin bank, the latest
 // Book tickets and the latest side-bet results. Each shows a handful of rows and leads to its own page; one with nothing
 // to show yet (no coins, no tickets, no settled bets) stays off the page instead of filling Home with empty cards.
+import { useKept } from '../lib/keepState';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -213,8 +214,9 @@ export function BetResultsCard() {
 // (the feed down, or no stories) keeps it off the page.
 export function NhlNewsCard() {
   const { players, owner, me } = useLeague();
-  const [items, setItems] = useState<NewsStory[] | null>(null);
-  useEffect(() => { hub<{ items?: NewsStory[] }>('news').then((r) => setItems(r?.items ?? []), () => setItems([])); }, []);
+  // the stories this phone last saw, while the fresh ones are fetched (§9.87)
+  const [items, setItems, noItems] = useKept<NewsStory[] | null>('home.news', null);
+  useEffect(() => { hub<{ items?: NewsStory[] }>('news').then((r) => setItems(r?.items ?? []), () => noItems([])); }, [setItems, noItems]);
   // full names only, so "Miller" alone doesn't tag six players
   const mine = useMemo(() => [...players.values()].filter((p) => p.name.length > 6 && owner.get(p.id)?.team_id === me?.id).map((p) => p.name.toLowerCase()), [players, owner, me?.id]);
   const top = useMemo(() => [...(items ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5), [items]);

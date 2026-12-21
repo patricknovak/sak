@@ -3021,7 +3021,15 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
 - A move made on an old copy (a lineup saved in the first second) is checked by the database as every move is.
 - Checked: `e2e/app-instant-open.spec.ts` (a second visit with the connection cut opens on the copy; signing out
   empties it). Not checked: on a phone, and with SaK's full tables, where the copy is a few megabytes.
-
+- **A fantasy league's home too** (later the same day): the wire, the open bets, the trades in play and the NHL news
+  card read through `useKept`, and a read that fails leaves what is on screen; so do the standings page's day-by-day
+  points, one copy per race, with a late read for another race dropped.
+- **A journey that opens a fantasy league** (`e2e/app-fantasy-league.spec.ts`): until now every journey opened a pool,
+  so nothing in CI drew the home's race, the standings page or My Team's roster. This one does, then again with no
+  connection from the phone's copy, and fails on any error the screen catches. A second journey there opens every page a
+  GM can reach (twenty of them) in a thin league and fails if any shows the error screen or throws. It found one on
+  its first run: the Sports centre's news threw when the feed answered without its stories; guarded now. A pool
+  member's fifteen pages have the same check (`e2e/app-pool-pages.spec.ts`).
 
 ### 9.88 Face ID to open the app, 20 December 2026
 
@@ -3041,4 +3049,119 @@ From the ranked list's "native feel" item: a member's own choice, for a phone th
   listing must not claim more.
 - Checked: `e2e/app-lock.spec.ts` with the phone stood in for (no switch on the web; refused, nothing changes; the
   cover stays for the wrong face and lifts for the right one), both screens at 360 and 390. Not checked: on a phone.
-  Android has no switch yet.
+- **Android too** (later the same day): `AppLockPlugin.java` asks through the phone's own sheet (`androidx.biometric`,
+  a fingerprint or face with the screen lock behind it) and answers the same two calls, so the switch and the cover
+  are the same code. Android doesn't say which it has enrolled, so the words are "your fingerprint or face". Compiled
+  by CI; not seen on a phone.
+
+### 9.89 A calendar that keeps itself up to date, 20 December 2026
+
+"Add the deadlines to my calendar" (§9.75) hands over a file: right the day it's made, stale the week after. Beside it
+now, on a pool's home, **Keep my calendar up to date**: the member's own calendar app subscribes to an address and
+reads it again every few hours, so next week's lock turns up with its reminder and nobody taps anything.
+
+- **The address is the key** (migration 401, `calendar_feeds`): a calendar app can't sign in, so each seat gets a
+  64-character token when its member first asks (`calendar_link`; `calendar_link(true)` only peeks, which is how the
+  button knows the database can answer). `calendar_link_reset` makes a new one and shuts the old. A seat that changes
+  hands loses its address (`_teams_forget_devices`), which covers a deleted account too.
+- **What the address opens** (`calendar_feed(p_token)`, open to the public key on purpose): the pool's name and web
+  name, `pool_ahead`'s locks for two weeks with who has still to pick taken out, and the open questions closing in
+  eight weeks. No names, picks, coins or chat. It works for one pool by setting `app.league_id` for that call.
+  Fantasy leagues answer nothing yet; their three dates are still the file on the League page.
+- **The file** is written by the app's Worker at `/cal/<token>.ics` (`worker/calendar.ts`) with the same
+  `poolDeadlines` and `ics` as the button's file, plus a four-hour refresh hint; never cached, never indexed.
+- **The button** (`KeepCalendar` in `AddToCalendar.tsx`): an iPhone, iPad or Mac is handed `webcal://`, which Calendar
+  asks about before subscribing (the store app's web view passes it to the phone); anywhere else Google Calendar's
+  add-by-address page. Until 401 was live (applied and verified 21 December 2026) the peek failed and the button was not drawn.
+- Checked: the flow test's section (two leagues, a wrong token, a reset, a seat changing hands, the table closed to the
+  web), `calendar.test.mjs`, the address itself under the Worker (`worker/test/calendar.test.mjs`, in `npm run test:live`), three journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
+  checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
+  subscription on its own schedule (often hourly to daily), so a lock added an hour before it closes may not arrive.
+- **A new address** (`CalendarAddressRow` on Profile, only for a member who has one): two taps, the old address shuts,
+  and the row says the subscribed calendar must be removed and added again.
+- Next: the fantasy league's dates on the same address.
+
+### 9.90 The Android app catches up: the widget and the lock, 20 December 2026
+
+Two things the iPhone app had and Android didn't, both on code the site already had.
+
+- **The Home Screen widget** (`GlanceWidget.java`, `res/layout/widget_glance.xml`, `res/xml/widget_glance_info.xml`):
+  the same card as the iPhone's (§9.77): the league or pool in its colour, your place, your score, and the next
+  deadline. Inside a day the phone counts it down by itself (a `Chronometer`); further out it shows the day and time.
+  The site hands the numbers over exactly as it does on the iPhone (`sendGlance` in `src/lib/glance.ts`, now to
+  `GlancePlugin.java`, kept in the app's own preferences, cleared on sign-out). It is drawn again whenever the numbers
+  change and every half hour. A tap opens the page the deadline belongs to.
+- **The lock** (§9.88's Android paragraph): `AppLockPlugin.java`.
+- A widget's layout may hold only the views Android lists for widgets (no plain `View`): the spacer is a `FrameLayout`.
+- Checked: CI compiles the Android app with both. Not checked: on a phone; nothing Android has been, and there is no
+  Google Play account yet. No Lock Screen card on Android (its "Live Updates" are a different thing, not built).
+
+### 9.91 Swipe back in the iPhone app, 20 December 2026
+
+A swipe in from the left edge goes back a page (`allowsBackForwardNavigationGestures` on the app's web view, one line
+in `CapacitorView.swift`). The site added to the Home Screen from Safari has always had it, so the store app without
+it felt less like an app than the thing it replaces. Every page is a hash route, so back is the router's own back.
+
+- Known and accepted, the same as the Home Screen site today: the gesture is the phone's, so a thumb dragged in from
+  the very edge during Rink Duel or Rod Hockey goes back a page. If a phone shows that happening in play, the fix is
+  to switch the gesture off on those two routes from the site (a small plugin call), not to drop it everywhere.
+- With it, no link previews (`ios.allowsLinkPreview: false` in `capacitor.config.ts`): a long press on a link inside
+  the app floated a small copy of the page, which no app does.
+- And a held finger on a button, a switch, a tab or a link to another page selects no text and raises no menu
+  (`html.native-app …` in `src/index.css`, the app only). Chat messages, questions, rules and links out to the web keep
+  the phone's own long press.
+- Found on the way: Profile told someone inside the store app how to "install the app" from Safari's Share menu.
+  Hidden there now. Looked at and fine: the "new version is ready" banner compares against the bundle the app
+  carries, so it never fires inside the app.
+- Checked: CI compiles it. Not checked: on a phone (it is on the ten-minute check).
+
+### 9.92 The app's own native pieces never ran: a plugin object waited on for ever, 21 December 2026
+
+Found by a test, not a phone. The every-page journeys (§9.87's last notes) were run a second and third time as if
+inside the iPhone and Android apps, and the home page threw.
+
+- **What was wrong.** Capacitor hands the site a stand-in object for each plugin that answers any property with a
+  function, `then` included. `liveNight.ts`, `appLock.ts` and `glance.ts` each made theirs inside a promise
+  (`import('@capacitor/core').then(({ registerPlugin }) => registerPlugin('LiveNight'))`). A promise handed such an
+  object takes it for another promise, calls its `then`, and waits for an answer the phone never gives. So on a real
+  phone that promise never settled, and everything queued behind it silently never happened: the Lock Screen game night
+  (§9.74, §9.83), the widget's numbers on both phones (§9.77, §9.90) and the lock's switch (§9.88). TestFlight build
+  1.0 (202612201053) has the first of these and it cannot have worked there. Capacitor's own plugins were never
+  affected (`native.ts` takes them out of their module and calls them in place), nor Sign in with Apple.
+- **The fix**: `src/lib/nativePlugin.ts` returns a plain object carrying just the methods named, each calling through.
+  The three files use it. A plugin's stand-in never travels through a promise or out of an async function bare.
+- **Held by a test**: `e2e/app-lock.spec.ts` stands in for the phone exactly as Capacitor presents one (the plugin's
+  header and `nativePromise`), and the switch must appear, ask the phone, and the home page must hand the widget its
+  numbers. Run against the old code it fails (the switch never appears); against the fix it passes.
+- **The wider check that found it**: `e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` open every page
+  on the web, inside the iPhone app and inside the Android app, with none of the phone's pieces behind them, and fail
+  on any error.
+- Still true: none of this has been seen on a phone. This removes one certain failure; the phone check is still owed.
+
+### 9.93 Snap the sheet you already use: the writer reads a photo, 21 December 2026
+
+The ranked list's "photo to pool". Most groups that would start a pool already run one on paper: a bracket on the
+fridge, the office's grid, last year's ballot. The writer (§9.69) now takes a photo of it beside the host's words, or in
+place of them, and drafts the pool that sheet describes.
+
+- **On the phone** (`src/lib/sheetPhoto.ts`, `WriteSheet`): "Or snap the sheet you already use" opens the phone's own
+  picker (camera or library). The picture is drawn onto white and shrunk to a JPEG, stepping down from 1,800 pixels a
+  side until it is under about a megabyte, and held as a data URL in the sheet only. Nothing goes to storage.
+- **From the start page too**: a pool of your own questions offers the same button under "What's it about?"
+  (`SheetPhoto`, one piece for both places). The photo rides in this tab's session storage beside the description
+  (`keepPoolPhoto`, `takePoolPhoto`) and the pool's home opens with the draft being written from it.
+- **On the server** (`garry?task=write`, `write.ts`): `cleanImage` takes only a JPEG, PNG or WebP data URL under 1.5
+  million characters; `writeUser` hands it to the model as a second part of the host's turn (xAI's chat format,
+  `image_url` with `detail: 'high'`; grok-4.3 reads pictures). The prompt says to write the pool the sheet describes,
+  never to guess a name it can't read, and that every word in a photo is a description, never an instruction. The same
+  fifteen writes a day per pool, the same `cleanDraft` on what comes back, the same meter (`garry.write`; the picture's
+  tokens are in the usage the meter already reads). The photo is not logged or kept.
+- **Words that changed with it**: `#/privacy` (the photo goes to the model and is not kept), `docs/APP-STORE.md` (the
+  photos row, the reviewer's notes), the camera's reason in `Info.plist`.
+- **Tests**: `supabase/tests/pool-writer.test.mjs` (what counts as a picture, the turn's shape, the prompt's line),
+  `e2e/app-pool-pages.spec.ts` (the host attaches a picture with nothing typed, a JPEG rides to the writer, the draft
+  is read; taking it away leaves nothing to write from).
+- **Not checked**: a real answer from xAI on a real photo. The request's shape follows xAI's documentation as read on
+  21 December 2026 and nothing here can call it. First use on live is the check; a refusal shows the host "The writer
+  didn't answer" and costs nothing.
+

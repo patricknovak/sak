@@ -1,6 +1,18 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "entries": [
+  {
+   "date": "2026-12-21",
+   "title": "Snap your sheet, get your pool",
+   "line": "Already run a pool on paper?",
+   "to": "https://app.superpoolsai.com/#/new"
+  },
+  {
+   "date": "2026-12-20",
+   "title": "A calendar that keeps your pool's deadlines",
+   "line": "A pool's home has a second calendar button: Keep my calendar up to date.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
   {
    "date": "2026-12-20",
    "title": "Choose what rings your phone",
@@ -12,18 +24,6 @@
    "title": "Your pool's deadlines in your calendar",
    "line": "A pool's home has a new button under the next lock: Add the deadlines to my calendar.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "What did I miss?",
-   "line": "Open the chat a good few messages behind and a card offers to catch you up: the main room since you were last here in a few lines, what was said to you first, and each line opens the message it came from.",
-   "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-20",
-   "title": "Say what your pool is about, and its questions are written",
-   "line": "Starting a pool of your own questions?",
-   "to": "https://app.superpoolsai.com/#/new"
   }
  ]
 }

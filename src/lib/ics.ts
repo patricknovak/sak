@@ -27,8 +27,10 @@ function fold(line: string) {
   return out.join('\r\n ');
 }
 
-export function ics(name: string, events: CalEvent[], now = new Date()): string {
+// refreshHours is for a calendar a phone subscribes to (worker/calendar.ts): how often its app should read it again
+export function ics(name: string, events: CalEvent[], now = new Date(), opts: { refreshHours?: number } = {}): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Super Pools//superpoolsai.com//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(name)}`];
+  if (opts.refreshHours) lines.push(`REFRESH-INTERVAL;VALUE=DURATION:PT${opts.refreshHours}H`, `X-PUBLISHED-TTL:PT${opts.refreshHours}H`);
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${esc(e.uid)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(e.start)}`,
       `DTEND:${stamp(new Date(e.start.getTime() + (e.minutes ?? 15) * 60_000))}`, `SUMMARY:${esc(e.title)}`);
@@ -41,10 +43,13 @@ export function ics(name: string, events: CalEvent[], now = new Date()): string 
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 
+// where a lock's picks are made, inside the pool
+export const lockPath = (l: { game: number; kind?: string }) => (l.kind === 'survivor' ? '/survivor' : l.kind === 'score' ? '/predictor' : `/picks?g=${l.game}`);
+
 // A pool's deadlines for the calendar: every pick that locks (pool_ahead's locks) and every question that closes.
 // Questions closing at the same minute are one entry, so a ballot of twenty isn't twenty reminders.
 export function poolDeadlines(pool: { id: number; name: string }, locks: { game: number; title: string; round: string; at: string; matches?: number }[],
-  questions: { id: number; title: string; closes_at: string }[], link: (path: string) => string, lockPath: (l: { game: number }) => string, now = Date.now()): CalEvent[] {
+  questions: { id: number; title: string; closes_at: string }[], link: (path: string) => string, lockPath: (l: { game: number; kind?: string }) => string, now = Date.now()): CalEvent[] {
   const out: CalEvent[] = [];
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   for (const l of locks) {

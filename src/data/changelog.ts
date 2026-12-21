@@ -6,6 +6,10 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '📸', tag: 'everyone', title: 'Snap your sheet, get your pool', to: '/new',
+    body: 'Already run a pool on paper? Starting a pool of your own questions, tap Write them for me and take a photo of the sheet: the bracket on the fridge, the office grid, last year\'s ballot. Its questions and names are read from the photo and written up for you to check, fix and send. Add a sentence if you like, or let the photo speak for itself. The photo is used to write the questions and isn\'t kept.' },
+  { date: '2026-12-20', icon: '🗓️', tag: 'everyone', title: 'A calendar that keeps your pool\'s deadlines', to: '/',
+    body: 'A pool\'s home has a second calendar button: Keep my calendar up to date. Your calendar follows the pool from then on, so next week\'s lock and every new question turn up on their own, each with a reminder an hour before. Profile shows the address, and Make a new address stops the old one working if it ever gets out. It carries only dates and titles, never names, picks or chat.' },
   { date: '2026-12-20', icon: '🔔', tag: 'everyone', title: 'Choose what rings your phone', to: '/profile',
     body: 'Profile, Alerts has a switch for each kind of alert: your lineup, injury news, game night, trades and the draft in a fantasy league; picks and deadlines and results in a pool; and mentions. Switch one off and it stops buzzing your phone, while the bell in the app still lists it. If you can\'t reach the internet when you open the app, it now opens on the numbers your phone last saw, with the chip at the top saying how old they are, and reads the fresh ones the moment you\'re back.' },
   { date: '2026-12-20', icon: '📅', tag: 'everyone', title: 'Your pool\'s deadlines in your calendar', to: '/',

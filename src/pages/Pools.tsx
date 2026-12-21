@@ -3,6 +3,7 @@
 // all from the start page (#/new, every kind of pool and the league's choices, migration 242), or a league brought over
 // from Yahoo. A pool its host started can be deleted from its card (pool_delete), for testing and for good. One account, one sign-in, every
 // pool a tap away; a tap opens it on the one app with the pool in the link (openPool).
+import { useKept } from '../lib/keepState';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Layers, Plus, Sparkles, Trash2, Trophy, Upload } from 'lucide-react';
@@ -153,7 +154,8 @@ function Invitations({ list, reload }: { list: Invite[]; reload: () => void }) {
 
 export default function Pools() {
   const now = useNow(30000);
-  const [rows, setRows] = useState<MyPool[] | null>(null);
+  // opens on the list this phone last had (keepState.ts)
+  const [rows, setRows] = useKept<MyPool[] | null>('my.pools', null);
   const [deleting, setDeleting] = useState<MyPool | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const loadInvites = () => rpc<Invite[]>('my_invites').then((d) => setInvites(d ?? []), () => setInvites([]));

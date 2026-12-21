@@ -20,7 +20,7 @@ import { shareCard } from '../lib/shareCard';
 import { hasTrackedFirstCall, newPoolPath, track } from '../lib/analytics';
 import { SurvivorCard } from './Survivor';
 import { AskSheet } from '../components/AskSheet';
-import { WriteSheet, keepPoolAbout, takePoolAbout } from '../components/WriteSheet';
+import { WriteSheet, keepPoolAbout, keepPoolPhoto, takePoolAbout, takePoolPhoto } from '../components/WriteSheet';
 import { dropLinkAbout } from '../lib/aboutParam';
 import { PoolHowTo } from '../components/PoolHowTo';
 import { PredictorCard } from './Predictor';
@@ -30,7 +30,7 @@ import { ShareSheet } from '../components/ShareSheet';
 import type { ShareJob } from '../lib/share';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
-import { AddToCalendar } from '../components/AddToCalendar';
+import { AddToCalendar, KeepCalendar } from '../components/AddToCalendar';
 import { poolGlance, useGlance } from '../lib/glance';
 import { lockNightHere, useLockNight } from '../lib/liveNight';
 import { etToday } from '../lib/format';
@@ -45,12 +45,14 @@ import type { PoolEvent } from '../lib/poolGames';
 import { HostGames, PoolGameCards, usePoolGames } from './Picks';
 import { kindOf, lockLink, usePoolAhead, usePoolScoreboard } from '../lib/poolScoreboard';
 import { Lock } from 'lucide-react';
+import { useKept } from '../lib/keepState';
 import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../components/PoolTable';
 import { ChevronRight, Dices } from 'lucide-react';
 
 function useLeaders() {
-  const [rows, setRows] = useState<PoolLeader[] | null>(null);
-  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => setRows([]));
+  // opens on what the phone last had (keepState.ts); a read that fails leaves it
+  const [rows, setRows, noRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
+  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => noRows([]));
   useEffect(() => { load(); }, []);
   return { leaders: rows, reloadLeaders: load };
 }
@@ -236,7 +238,7 @@ export function PoolHome() {
             <span className="shrink-0 text-sm font-bold text-gold">{lockMissing ? 'Pick →' : 'See →'}</span>
           </Link>
         )}
-        {me?.role === 'gm' && (lock || open.length > 0) && <div className="mt-3"><AddToCalendar markets={open} /></div>}
+        {me?.role === 'gm' && (lock || open.length > 0) && <div className="mt-3 flex flex-wrap gap-2"><AddToCalendar markets={open} /><KeepCalendar /></div>}
         {nextDrop && (
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[.06] px-3 py-2.5 ring-1 ring-white/10">
             <CalendarClock className="h-5 w-5 shrink-0 text-gold" />
@@ -369,7 +371,8 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
   const { drops } = usePool();
   const [asking, setAsking] = useState(false);
   const [about] = useState(() => takePoolAbout());
-  const [writing, setWriting] = useState(about.length >= 8);
+  const [photo] = useState(() => takePoolPhoto());
+  const [writing, setWriting] = useState(about.length >= 8 || !!photo);
   return (
     <div className="card-hero relative overflow-hidden p-5">
       <div className="relative">
@@ -381,7 +384,7 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
           <button type="button" className="btn-ghost inline-flex items-center gap-2" onClick={() => setAsking(true)}><Plus className="h-4 w-4" /> Ask my own</button>
         </div>
       </div>
-      <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); dropLinkAbout(); }} onAsked={onAsked} start={about} />
+      <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); keepPoolPhoto(null); dropLinkAbout(); }} onAsked={onAsked} start={about} startPhoto={photo} />
       <AskSheet open={asking} onClose={() => setAsking(false)} drops={drops} onAsked={onAsked} show={false} />
     </div>
   );

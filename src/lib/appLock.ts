@@ -1,22 +1,24 @@
 // Face ID to open the app (docs/DEVELOPMENT.md §9.88): a member's own choice, kept on that phone only. The phone does
 // the asking (ios/App/App/AppLockPlugin.swift) and falls back to its passcode; the site draws a cover until it says
-// yes. iPhone and iPad only for now; nowhere else is the switch shown.
+// yes. On Android the same switch asks for a fingerprint or face (android/.../AppLockPlugin.java), with the phone's
+// screen lock behind it. Only inside the store apps is the switch shown.
 import { isNativeApp, nativePlatform } from './platform';
+import { nativePlugin } from './nativePlugin';
 
-export type LockKind = 'face' | 'touch' | 'code';
+export type LockKind = 'face' | 'touch' | 'bio' | 'code';
 type Plugin = { available: () => Promise<{ ok: boolean; kind: LockKind }>; verify: (o: { reason: string }) => Promise<{ ok: boolean }> };
 
 const KEY = 'sp-app-lock';
 // the end-to-end tests stand in for the phone here; on a phone nothing can set it
 const standIn = () => (globalThis as { __spAppLockTest?: Plugin }).__spAppLockTest ?? null;
-export const lockHere = () => !!standIn() || (isNativeApp() && nativePlatform() === 'ios');
+export const lockHere = () => !!standIn() || (isNativeApp() && (nativePlatform() === 'ios' || nativePlatform() === 'android'));
 
 let plugin: Promise<Plugin | null> | null = null;
 const phone = () => {
   const t = standIn();
   if (t) return Promise.resolve(t);
   if (!lockHere()) return Promise.resolve(null);
-  plugin ??= import('@capacitor/core').then(({ registerPlugin }) => registerPlugin<Plugin>('AppLock'), () => null);
+  plugin ??= nativePlugin<Plugin>('AppLock', ['available', 'verify']);
   return plugin;
 };
 
@@ -30,4 +32,5 @@ export async function lockAvailable(): Promise<{ ok: boolean; kind: LockKind }> 
 export async function lockVerify(reason: string): Promise<boolean> {
   try { return !!(await (await phone())?.verify({ reason }))?.ok; } catch { return false; }
 }
-export const lockWord = (k: LockKind) => (k === 'face' ? 'Face ID' : k === 'touch' ? 'Touch ID' : 'your passcode');
+// Android doesn't say which it has enrolled, and calls its passcode a screen lock
+export const lockWord = (k: LockKind) => (k === 'face' ? 'Face ID' : k === 'touch' ? 'Touch ID' : k === 'bio' ? 'your fingerprint or face' : nativePlatform() === 'android' ? 'your screen lock' : 'your passcode');

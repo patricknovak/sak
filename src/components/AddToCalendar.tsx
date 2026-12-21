@@ -1,13 +1,13 @@
 // "Add to calendar" on a pool's home (docs/DEVELOPMENT.md §9.75): every pick that locks and every question that
 // closes in the next two weeks, as one calendar file the phone or the computer takes into its own calendar, each with
 // a reminder an hour before. Built on the member's device from what they can already see; nothing new is kept.
-import { useState } from 'react';
-import { CalendarPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CalendarPlus, CalendarSync } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { appLink } from '../lib/host';
 import { ics, leagueDates, poolDeadlines } from '../lib/ics';
-import { isNativeApp } from '../lib/platform';
+import { APP_URL, isNativeApp } from '../lib/platform';
 import { haptic, shareInApp } from '../lib/native';
 import { lockLink, type Ahead, type AheadLock } from '../lib/poolScoreboard';
 import type { PoolMarket } from '../lib/pool';
@@ -55,6 +55,90 @@ export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket
     <button type="button" onClick={go} disabled={busy} className={`inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white/85 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-60 ${className}`}>
       <CalendarPlus className="h-3.5 w-3.5 text-gold" />{busy ? 'Getting the dates…' : 'Add the deadlines to my calendar'}
     </button>
+  );
+}
+
+// "Keep my calendar up to date" beside it (migration 401, §9.89): the same deadlines as a calendar the phone subscribes
+// to, read again by its calendar app every few hours, so next week's lock arrives without another tap. The address
+// carries the seat's own key (calendar_link), so the button is here only once the database can answer it.
+const apple = () => /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent);
+export const calendarAddress = (token: string) => `${APP_URL}cal/${token}.ics`;
+
+export function KeepCalendar({ className = '' }: { className?: string }) {
+  const { league } = useLeague();
+  const toast = useToast();
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lid = league?.league_id;
+  useEffect(() => {
+    let on = true;
+    setReady(false);
+    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then(() => { if (on) setReady(true); }).catch(() => { /* not live yet, or no seat here */ });
+    return () => { on = false; };
+  }, [lid]);
+  if (!league || !ready) return null;
+  const go = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const token = await rpc<string>('calendar_link', {});
+      if (!token) { toast('Couldn’t set up the calendar. Try again in a moment.', 'err'); return; }
+      const https = calendarAddress(token);
+      const webcal = https.replace(/^https?:/, 'webcal:');
+      haptic('success');
+      // an iPhone, iPad or Mac hands webcal: to Calendar, which asks before subscribing; anywhere else Google Calendar's
+      // own "add by address" page does the same
+      if (apple()) window.location.href = webcal;
+      else window.open(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`, '_blank', 'noopener');
+      toast('Your calendar will ask to subscribe. New deadlines then arrive on their own.');
+    } catch { toast('Couldn’t set up the calendar. Try again in a moment.', 'err'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <button type="button" onClick={go} disabled={busy} className={`inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white/85 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-60 ${className}`}>
+      <CalendarSync className="h-3.5 w-3.5 text-gold" />{busy ? 'Setting it up…' : 'Keep my calendar up to date'}
+    </button>
+  );
+}
+
+// On Profile, only for a member who has a calendar address: a new one shuts the old, for when the address has been
+// somewhere it shouldn't. Their calendar app keeps the old subscription until they remove it, so the row says so.
+export function CalendarAddressRow() {
+  const { league } = useLeague();
+  const toast = useToast();
+  const [has, setHas] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lid = league?.league_id;
+  useEffect(() => {
+    let on = true;
+    setHas(false); setSure(false);
+    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* not live yet, or no seat here */ });
+    return () => { on = false; };
+  }, [lid]);
+  if (!league || !has) return null;
+  const reset = async () => {
+    if (busy) return;
+    if (!sure) { setSure(true); return; }
+    setBusy(true);
+    try {
+      await rpc<string>('calendar_link_reset', {});
+      haptic('success'); setSure(false);
+      toast('Done. The old address is shut. Subscribe again from the pool’s home.');
+    } catch { toast('That didn’t go through. Nothing changed.', 'err'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/[.04] px-3 py-2.5 ring-1 ring-white/[.06]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06]"><CalendarSync className="h-4 w-4 text-gold" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">Your calendar follows {league.name}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-mute">{sure ? 'The calendar you subscribed stops updating. Remove it in your calendar app, then subscribe again.' : 'Through a private address. If it has been shared by mistake, make a new one.'}</span>
+      </span>
+      <button type="button" onClick={() => void reset()} disabled={busy} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 disabled:opacity-60 ${sure ? 'bg-gold text-ink ring-transparent' : 'bg-white/[.06] text-white/85 ring-white/10 hover:bg-white/10'}`}>
+        {busy ? 'Working…' : sure ? 'Yes, new address' : 'New address'}
+      </button>
+    </div>
   );
 }
 

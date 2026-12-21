@@ -35,6 +35,19 @@ http.createServer((req, res) => {
   }
   if (!who && u.pathname === '/rest/v1/series' && u.searchParams.get('competition') === 'eq.nfl-post-2026') return j(st.nflSeries ?? []);
   if (!who && u.pathname === '/rest/v1/clubs') return j([{ id: 1, name: 'AFC Team 2', short: 'AFC2' }, { id: 2, name: 'AFC Team 7', short: 'AFC7' }]);
+  // a pool's calendar address (calendar.test.mjs): one token is a seat's, every other opens nothing; read
+  // with the anon key, which names no one
+  if (u.pathname === '/rest/v1/rpc/calendar_feed' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const tokenOk = JSON.parse(body || '{}').p_token === 'ab'.repeat(32);
+      j(tokenOk ? { id: 7, name: 'Pod Squad', slug: 'pod-squad',
+        locks: [{ game: 3, kind: 'pickem', title: "NFL pick'em", round: 'week 16', at: new Date(Date.now() + 20 * 3600e3).toISOString(), matches: 16 }, { game: 4, kind: 'survivor', title: 'Last one standing', round: 'week 16', at: new Date(Date.now() + 30 * 3600e3).toISOString() }],
+        questions: [{ id: 1, title: 'Who wins, Chiefs; or Bills?', closes_at: new Date(Date.now() + 72 * 3600e3).toISOString() }] } : null);
+    });
+    return;
+  }
   if (!who || who === 'forged') return j({ message: 'JWT invalid' }, 401);
   if (who === 'down') return j({ message: 'unavailable' }, 503);
   const t = u.pathname.replace('/rest/v1/', '');

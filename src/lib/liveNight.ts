@@ -3,6 +3,7 @@
 // while the app is open, and ends with the final number. This file works the card's numbers out of the room's night
 // (`nightState`, plain and tested) and talks to the app's own plugin (ios/App/App/LiveNightPlugin.swift). Nothing
 // here runs on the website or on Android.
+import { nativePlugin } from './nativePlugin';
 import { useEffect } from 'react';
 import { isNativeApp, nativePlatform } from './platform';
 import { supabase } from './supabase';
@@ -37,7 +38,7 @@ export function setLockNight(on: boolean) {
 let loading: Promise<Plugin | null> | null = null;
 export function plugin(): Promise<Plugin | null> {
   if (!lockNightHere()) return Promise.resolve(null);
-  loading ??= import('@capacitor/core').then(({ registerPlugin }) => registerPlugin<Plugin>('LiveNight'), () => null);
+  loading ??= nativePlugin<Plugin>('LiveNight', ['available', 'start', 'update', 'end', 'glance', 'addListener']);
   return loading;
 }
 

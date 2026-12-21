@@ -27,6 +27,15 @@
   --gold-btn-lo: #eab308;
 }
 html, body { background: var(--color-ice); color: #e9eefb; -webkit-tap-highlight-color: transparent; }
+/* Inside the store app (docs/DEVELOPMENT.md §9.91) a held finger on a button, a tab or a link to another page does what
+   it does in any app, nothing: no text selected, no magnifier, no menu. What people read and copy (chat, questions,
+   rules, anything typed) and links out to the web keep the phone's own long press. */
+html.native-app button, html.native-app [role='switch'], html.native-app [role='tab'],
+html.native-app nav, html.native-app a[href^='#'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 body {
   overscroll-behavior-y: none;
   font-feature-settings: 'cv11', 'ss01';

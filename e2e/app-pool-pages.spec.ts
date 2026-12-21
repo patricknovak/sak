@@ -1,0 +1,142 @@
+import { expect, type Page, test } from './fixtures';
+
+// Every page a pool member can reach draws without an error the screen has to catch, with Supabase mocked: a thin
+// questions pool (three members, two questions, no games). The fantasy league's twin is app-fantasy-league.spec.ts.
+// It proves each page stands up on little, not that its numbers are right.
+
+const USER = { id: 'e2e-poolpages-user', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00.000Z' };
+
+function json(data: unknown, status = 200) {
+  const n = Array.isArray(data) ? data.length : 1;
+  return { status, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data) };
+}
+const team = (id: number, name: string, mine = false) => ({ id, name, abbrev: name.slice(0, 3).toUpperCase(), gm_name: name, login_email: mine ? USER.email : null, user_id: mine ? USER.id : `other-${id}`, color: ['#fb7185', '#4cc3ff', '#f7c548'][id - 1], emoji: '🎬', is_commish: mine, auto_lineup: false, autodraft: false, keepers_submitted: false, auto_mode: 'off', auto_basis: 'proj', role: 'gm', perms: {}, tv: {}, league_id: 5 });
+const TEAMS = [team(1, 'Alex', true), team(2, 'Sam'), team(3, 'Jo')];
+const SOON = (h: number) => new Date(Date.now() + h * 36e5).toISOString();
+const market = (id: number, title: string) => ({ id, league_id: 5, title, category: 'The big one', rule: 'Settled by the host.', outcomes: [{ key: 'a', label: 'Yes' }, { key: 'b', label: 'No' }], q: { a: 0, b: 0 }, b: 50, max_stake: 100, status: 'open', closes_at: SOON(72), winner_key: null, note: null, sort: id, created_at: new Date().toISOString() });
+const MARKETS = [market(1, 'Does the favourite win?'), market(2, 'Does it run long?')];
+const PLAYERS: unknown[] = [];
+
+const LISTS = ['pool_competitions', 'pool_event_list', 'pool_games_list', 'pool_leaders', 'pool_invite_candidates', 'pool_pack_list', 'pool_game_chances', 'soccer_rounds', 'performance_days', 'lineup_efficiency', 'performance_players', 'category_standings', 'my_blocks', 'my_invites', 'my_leagues', 'my_lounges', 'my_pools', 'league_readiness', 'book_suggestions'];
+
+// `inApp` stands the page inside the store app's shell (src/lib/platform.ts reads window.Capacitor), with none of the
+// phone's own pieces behind it: every native call then fails, which the site must take in its stride
+async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
+  if (inApp) await page.addInitScript((os) => {
+    const w = window as unknown as Record<string, unknown>;
+    w.CapacitorCustomPlatform = { name: os, plugins: {} };
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => os };
+  }, inApp);
+  const session = { access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER };
+  await page.addInitScript((s) => {
+    localStorage.setItem('sak-remember', '1');
+    localStorage.setItem('sak-auth', JSON.stringify(s));
+    localStorage.setItem('sp_analytics_consent', 'denied');
+    localStorage.setItem('sp_ads_consent', 'denied');
+  }, session);
+  await page.routeWebSocket(/realtime/, (ws) => {
+    ws.onMessage((m) => {
+      try {
+        const j = JSON.parse(String(m));
+        if (Array.isArray(j)) ws.send(JSON.stringify([j[0], j[1], j[2], 'phx_reply', { status: 'ok', response: {} }]));
+        else ws.send(JSON.stringify({ ...j, event: 'phx_reply', payload: { status: 'ok', response: {} } }));
+      } catch { /* not ours */ }
+    });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // an error the screen caught ("Something hit the post") is logged, not thrown: count those too
+  page.on('console', (m) => { if (m.type() === 'error' && /TypeError|ReferenceError/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  let down = false;
+  await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
+    const u = route.request().url();
+    if (down) return route.abort('internetdisconnected');
+    const table = (u.split('/rest/v1/')[1] ?? '').split('?')[0];
+    if (u.includes('/auth/v1/user')) return route.fulfill(json(USER));
+    if (u.includes('/auth/v1/') || u.includes('/functions/v1/')) return route.fulfill(json({}));
+    // a function that answers a list answers an empty one, the rest nothing, as a league with no history would
+    if (table.startsWith('rpc/')) return route.fulfill(json(LISTS.includes(table.slice(4)) ? [] : null));
+    if (table === 'teams') return route.fulfill(json(TEAMS));
+    if (table === 'leagues') return route.fulfill(json({ brand: { name: 'Test Pool', short: 'Test', colors: { gold: '#f7c548' } }, short_name: 'Test', sport: 'nhl', kind: 'predict', slug: 'test-pool' }));
+    if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test Pool', season: '2026', phase: 'season', format: 'season', features: {}, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } }));
+    if (table === 'draft_state') return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
+    if (table === 'pool_markets') return route.fulfill(json(MARKETS));
+    if (table === 'league_players') return route.fulfill(json(PLAYERS));
+    if (table === 'messages') return route.fulfill(json([{ id: 7, league_id: 5, channel: 'general', team_id: 2, body: 'Who is picking the favourite?', kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date(Date.now() - 60_000).toISOString() }]));
+    return route.fulfill(json([]));
+  });
+
+  return { errors, cut: (off: boolean) => { down = off; } };
+}
+
+const PAGES = ['/', '/questions', '/q/1', '/chat', '/leaders', '/host', '/picks', '/survivor', '/predictor', '/sports', '/pools', '/profile', '/features', '/rink', '/rod'];
+for (const inApp of ['', 'ios', 'android'] as const) {
+  test(`every page of a thin pool draws without an error${inApp ? `, inside the ${inApp === 'ios' ? 'iPhone' : 'Android'} app` : ''}`, async ({ page }) => {
+    const pool = await open(page, inApp);
+    for (const path of PAGES) {
+      await page.goto(`./#${path}`);
+      await page.waitForTimeout(1200);
+      await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
+      expect(pool.errors, `errors on ${path}: ${pool.errors.join(' | ')}`).toEqual([]);
+    }
+    // and it really was the pool on screen
+    await page.goto('./#/');
+    await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  });
+}
+
+// A photo of the sheet the group already uses can stand in for the host's words (docs/DEVELOPMENT.md §9.93): the phone
+// shrinks it to a JPEG, it rides to the writer beside whatever was typed, and the draft comes back to read as usual.
+test('the host snaps their sheet and the writer is sent the photo', async ({ page }) => {
+  const pool = await open(page);
+  let sent: { about?: string; image?: string } | null = null;
+  await page.route('**/functions/v1/garry**', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill(json({ ok: true, result: { name: 'Oscars pool', note: null, questions: [
+      { title: 'Which film wins Best Picture?', outcomes: ['Hamnet', 'Sinners', 'Another film'], rule: 'The winner announced on the night.', category: null, closes_at: null }] } }));
+  });
+  // a pool with no questions yet: its home offers the writer first
+  await page.route('**/rest/v1/pool_markets**', (route) => route.fulfill(json([])));
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /Write them for me/ }).first().click();
+  const go = page.getByRole('button', { name: /Write my questions/ });
+  await expect(go).toBeDisabled();
+  // a small picture drawn here, so the test carries no file
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 800;
+    const g = c.getContext('2d')!; g.fillStyle = '#f4efe4'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText('1. Best Picture ______', 40, 80);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel('A photo of your sheet').setInputFiles({ name: 'sheet.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.getByText('Your sheet is attached')).toBeVisible();
+  await expect(go).toBeEnabled();
+  await go.click();
+  await expect(page.getByLabel('The question')).toHaveValue('Which film wins Best Picture?');
+  expect(sent!.about).toBe('');
+  expect(sent!.image).toMatch(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
+  expect(sent!.image!.length).toBeLessThan(1_400_000);
+  expect(pool.errors).toEqual([]);
+
+  // taking the photo away with nothing typed leaves nothing to write from
+  await page.getByRole('button', { name: /Describe it again/ }).click();
+  await page.getByRole('button', { name: 'Remove the photo' }).click();
+  await expect(go).toBeDisabled();
+});
+
+// A host who attached the photo on the start page lands on the pool's home with the draft already being written from it
+test('a photo attached on the start page is written from the moment the pool opens', async ({ page }) => {
+  const pool = await open(page);
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+  await page.addInitScript((p) => { sessionStorage.setItem('sp-pool-photo', p); }, photo);
+  let sent: { about?: string; image?: string } | null = null;
+  await page.route('**/functions/v1/garry**', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill(json({ ok: true, result: { name: null, note: null, questions: [
+      { title: 'Who wins the office grid?', outcomes: ['Sales', 'Ops', 'Anyone else'], rule: 'The host counts the grid.', category: null, closes_at: null }] } }));
+  });
+  await page.route('**/rest/v1/pool_markets**', (route) => route.fulfill(json([])));
+  await page.goto('/#/');
+  await expect(page.getByLabel('The question')).toHaveValue('Who wins the office grid?');
+  expect(sent!.image).toBe(photo);
+  expect(pool.errors).toEqual([]);
+});
