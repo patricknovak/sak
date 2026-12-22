@@ -189,8 +189,8 @@ Two things in one repo:
 - Sport: `src/lib/sport.ts` (`useSport()` from the store): the league's sport as the engine reads it (positions, slots,
   stats, game states, periods), the database's `sports` row with the NHL compiled in. New code that needs a position
   list, a slot rule or a stat label reads it instead of writing hockey in; the rest moves over one place at a time.
-- Brand: `src/lib/brand.ts` (`useBrand()`, SaK defaults, `PRODUCT` constants). Names come from
-  `leagues.brand`; never hard-code a new league-specific name. The league's colour (`brand.colors.gold`) themes the
+- Brand: `src/lib/brand.ts` (`useBrand()`, `PRODUCT` constants). Names come from
+  `leagues.brand`; never hard-code a new league-specific name. A league that hasn't named a prize or its coins gets the product's plain words (`PLAIN`, Supercoins), never SaK's own, and SaK's built tour on League features shows only in the founding league (§9.121). The league's colour (`brand.colors.gold`) themes the
   site through CSS variables (`--color-gold`, `--gold-rgb`, `--gold-hi`...; `applyBrandColors`): draw accents with
   `gold` classes or `rgb(var(--gold-rgb)/…)`, never a literal `#f7c548`. The commissioner edits the brand on the
   Commish page (`commish_set_brand`); the platform opens leagues on `#/platform`, from requests made on the public

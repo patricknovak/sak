@@ -460,6 +460,28 @@ for (const released of [false, true]) {
   });
 }
 
+// A league that hasn't named its regular-season prize or its coins reads in the product's plain words, never SaK's own
+// (docs/DEVELOPMENT.md §9.121): the stand-in league's brand names neither
+test('a league that named no prizes never borrows SaK\u2019s own names', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { errors } = await open(page);
+  await page.goto('./#/league');
+  await expect(page.getByText('The Regular Season Title').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Supercoins').first()).toBeVisible();
+  const words = await page.locator('body').innerText();
+  expect(words).not.toMatch(/Johnson|St\. Patrick|SAK Cup|The Peter|SUPERLEAGUE/);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/league-plain-names-390.png`, fullPage: true });
+  // the built tour is the founding league's own story: here the page is what's new and the league's ideas board
+  await page.goto('./#/features');
+  await expect(page.getByRole('button', { name: /What’s new/ })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: /Ideas/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /What’s built/ })).toHaveCount(0);
+  await expect(page.getByText('What’s new in the app, and your league’s ideas board')).toBeVisible();
+  expect(await page.locator('main, body').first().innerText()).not.toMatch(/Johnson|St\. Patrick|SAK Cup|The Peter|the Peter/);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/features-other-league-390.png` });
+  expect(errors).toEqual([]);
+});
+
 // A seat joined with just a name lives in the browser it joined in. An iPhone's Home Screen copy has its own storage
 // and opens signed out, so the steps and the alerts card send such a member to add an email first (§9.119)
 test('a name-only member on an iPhone is told to add an email before the Home Screen', async ({ browser }) => {

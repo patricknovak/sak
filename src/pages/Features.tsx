@@ -28,7 +28,11 @@ export default function Features() {
   const now = useNow(60_000);
   const { busy, run } = useAction();
   const [params, setParams] = useSearchParams();
-  const tab = pool || params.get('t') === 'ideas' || params.get('idea') ? 'ideas' : params.get('t') === 'new' ? 'new' : 'built';
+  // What's built is the founding league's own tour: its prizes, its voice, its money and its eight teams by name. In
+  // any other league those are someone else's words, so its page is what's new in the product and its own ideas board
+  // (22 December 2026, docs/DEVELOPMENT.md §9.121). Before the league has loaded the page is drawn as it always was
+  const tour = !league || league.league_id === 1;
+  const tab = pool || params.get('t') === 'ideas' || params.get('idea') ? 'ideas' : params.get('t') === 'new' || !tour ? 'new' : 'built';
   // the newest change this phone has seen, so the tab can say there's something new
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem('whatsnew-seen') ?? ''; } catch { return ''; } });
   // the newest date and how many changes it has, so one more on the same day lights the dot again (zero-padded so
@@ -168,14 +172,15 @@ export default function Features() {
     <div className="space-y-4">
       {pool
         ? <PageHeader icon="💡" title="Ideas" sub="Tell us what would make the pool better, and vote on what others ask for. We read every one." />
-        : <PageHeader icon="💡" title="League features" sub={`${ALL_FEATURES.length} features built so far. Tell us what you think and what to build next.`} />}
+        : <PageHeader icon="💡" title="League features" sub={tour ? `${ALL_FEATURES.length} features built so far. Tell us what you think and what to build next.` : 'What’s new in the app, and your league’s ideas board: tell us what to build next.'} />}
 
       {!pool && <div className="flex flex-wrap gap-1">
-        <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}>🧰 What’s built</button>
+        {tour && <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}>🧰 What’s built</button>}
+        {!tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}>🆕 What’s new</button>}
         <button className={`tab ${tab === 'ideas' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'ideas' })}>🗳️ Ideas{ideas.length ? ` (${ideas.length})` : ''}</button>
-        <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'new' })}>
+        {tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'new' })}>
           🆕 What’s new{seen < newest && tab !== 'new' && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_8px_rgb(var(--gold-rgb)/.9)]" />}
-        </button>
+        </button>}
       </div>}
 
       {tab === 'new' && (

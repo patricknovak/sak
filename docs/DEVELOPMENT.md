@@ -3828,3 +3828,29 @@ also on every page, 25 ms over 8,217.
   copy and is worth a look only if ordinary members get there. The heaviest jobs by total time are
   `refresh_stats_cache` (1.8 s a run from the scores job) and `health_check` (2.1 s, twice an hour); neither is
   something a member waits on, and neither was touched.
+
+### 9.121 A new league never borrows SaK's own names (22 December 2026)
+
+Found on the way through a newcomer's first minutes, in the league the App Store's reviewer is given. A fantasy
+league started from `#/new` names its cup and its wooden spoon (`fantasy_start`) and nothing else. Everything it
+hadn't named fell back to SaK's own row in `src/lib/brand.ts`, so the Sample Hockey League's history page listed
+"The Johnson" as its regular-season prize, and its League features page opened on SaK's tour: the race for the
+Johnson and away from the Peter, St. Patrick coins, keeper grades for all eight teams, picks traded on Yahoo last
+season, the money split.
+
+- **Names**: `brandOf` gives a league with its own brand row the product's plain words for what it hasn't named
+  (`PLAIN`: The Cup, The Regular Season Title, The Playoff Cup, The Wooden Spoon; Supercoins for its coins; the
+  product's wordmark). SaK's row names every one of them, so SaK reads as it always has. The voice keeps SaK's name
+  where a league hasn't named its own, because that is the name the database's mention rule and the voice itself
+  answer to; changing it is a change on both sides.
+- **The voice says the same**: `brandOf` in `supabase/functions/garry/index.ts` had the same fallback (St. Patrick
+  coins, The SAK Cup, The Peter); it gives the same plain words now. No live league's row lacks any of them today, so
+  nothing the voice posts changes. The Daily lineups stats caption said "The SAK projection"; it says "The
+  projection".
+- **The tour**: What's built (`src/data/features.ts`) is the founding league's own story, so only the founding league
+  sees it. Any other fantasy league's page is What's new (the product's changelog, written for everyone) and its own
+  ideas board. A tour written from a league's own rules is the real answer and isn't built.
+- **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` in the stand-in league, whose brand names neither: the
+  history page and the features page carry none of SaK's names. Every app journey passes (the two that need the live
+  backend aside). Live, read only: every league's brand row has a wordmark, a cup, a spoon and its coins; only the
+  one league started through `fantasy_start` lacked a regular-season prize.

@@ -1,6 +1,7 @@
 // How the site looks and talks for the league it is showing. Every name the SaK site hard-codes today
 // (the wordmark, the trophy, the Peter, Garry, the coins) comes through here, so a second league on
-// Super Pools is a row in `leagues`, not a fork of the code. Missing fields fall back to the SaK defaults.
+// Super Pools is a row in `leagues`, not a fork of the code. A league that hasn't named a prize or its coins gets the
+// product's plain words (`PLAIN`), never SaK's own; SaK's row names every one of them.
 import { useLeague } from './store';
 
 export interface Brand {
@@ -40,15 +41,23 @@ export const SAK_BRAND: Brand = {
   bank: 'St. Patrick’s Bank', colors: { gold: '#f7c548' },
 };
 
-// the league's brand over the SaK defaults; the short name comes from the league row, and the fund is named after it
-// unless the brand names it (the database does the same in _fund_name)
+// What a league that hasn't named them is given (22 December 2026, docs/DEVELOPMENT.md §9.121). Until then a new
+// fantasy league, whose start names only its cup and its wooden spoon, read "The Johnson" for its regular-season
+// prize: SaK's own trophy, in a stranger's league. The cup and the spoon are the words `fantasy_start` seeds, the coin
+// is the product's.
+const PLAIN = { trophy: 'The Cup', regular: 'The Regular Season Title', playoff: 'The Playoff Cup', booby: 'The Wooden Spoon' };
+
+// the league's brand; the short name comes from the league row, and the fund is named after it unless the brand names
+// it (the database does the same in _fund_name). With no brand row at all (the page before a league has loaded, and
+// SaK's own address) it is SaK's; the voice keeps SaK's name where a league hasn't named its own, because that is the
+// name the database and the voice itself answer to
 export function brandOf(raw: Partial<Brand> | null | undefined, short?: string | null): Brand {
   const s = short || raw?.short || SAK_BRAND.short;
   if (!raw) return { ...SAK_BRAND, short: s, fund: `${s} Fund` };
-  const coin = { ...SAK_BRAND.coin, ...raw.coin };
+  const coin = { ...PRODUCT.coin, ...raw.coin };
   return {
-    ...SAK_BRAND, ...raw, short: s, fund: raw.fund || `${s} Fund`, coin, tagline: raw.tagline ?? '', bank: raw.bank || (/ coins$/i.test(coin.name) ? `${coin.name.replace(/ coins$/i, '')}’s Bank` : 'The Bank'),
-    wordmark: { ...SAK_BRAND.wordmark, ...raw.wordmark }, bot: { ...SAK_BRAND.bot, ...raw.bot }, colors: { ...SAK_BRAND.colors, ...raw.colors },
+    ...SAK_BRAND, ...PLAIN, ...raw, short: s, fund: raw.fund || `${s} Fund`, coin, tagline: raw.tagline ?? '', bank: raw.bank || (/ coins$/i.test(coin.name) ? `${coin.name.replace(/ coins$/i, '')}’s Bank` : 'The Bank'),
+    wordmark: { ...PRODUCT.wordmark, ...raw.wordmark }, bot: { ...SAK_BRAND.bot, ...raw.bot }, colors: { ...SAK_BRAND.colors, ...raw.colors },
   };
 }
 
