@@ -10,7 +10,7 @@ function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
 }
 
-async function asAdmin(page: Page, switches: Record<string, unknown>) {
+async function asAdmin(page: Page, switches: Record<string, unknown>, stores?: Record<string, unknown>) {
   await page.addInitScript((id) => {
     localStorage.setItem('sak-remember', '1');
     localStorage.setItem('sp_analytics_consent', 'denied');
@@ -24,6 +24,9 @@ async function asAdmin(page: Page, switches: Record<string, unknown>) {
       const body = route.request().postDataJSON() as { config?: boolean } | null;
       return route.fulfill(body?.config === true ? json({ ok: true, ...switches }) : { status: 400, contentType: 'application/json', body: '{"error":"no"}' });
     }
+    // the push function's answer about Apple's and Google's keys; with none given it is the function as it was
+    // before it could be asked (a 400), and the card shows the two doors only
+    if (url.includes('/functions/v1/push')) return route.fulfill(stores ? json(stores) : { status: 400, contentType: 'text/plain', body: 'bad request' });
     if (url.includes('/auth/v1/user')) return route.fulfill(json({ id: USER_ID, email: 'e2e-admin@example.com', role: 'authenticated', aud: 'authenticated' }));
     if (url.includes('/auth/v1/')) return route.fulfill(json({}));
     if (url.includes('/rest/v1/rpc/')) {
@@ -59,6 +62,26 @@ test.describe('Launch switches on the Platform page', () => {
     await expect(page.getByText(/Add the secret, TURNSTILE_SECRET, to finish/)).toBeVisible();
     await expect(page.getByText('On', { exact: true })).toHaveCount(1);
     if (process.env.SHOT) { await page.getByRole('heading', { name: 'Launch switches' }).evaluate((el) => el.scrollIntoView({ block: 'start' })); await page.screenshot({ path: process.env.SHOT }); }
+  });
+
+  test('a push key Apple refuses is called out, with what to check', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await asAdmin(page, { turnstile: '0x4AAAAAAAe2e', human: true, codes: true }, { apple: { state: 'refused', reason: 'InvalidProviderToken' }, google: { state: 'off' } });
+    await page.goto('./#/platform');
+    await expect(page.getByText('Refused', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Apple refuses the key \(InvalidProviderToken\), so nothing reaches an iPhone/)).toBeVisible();
+    await expect(page.getByText(/the ten characters listed under Keys/)).toBeVisible();
+    await expect(page.getByText(/Android phones aren’t rung yet/)).toBeVisible();
+    if (process.env.SHOT) { await page.getByRole('heading', { name: 'Launch switches' }).evaluate((el) => el.scrollIntoView({ block: 'start' })); await page.screenshot({ path: `${process.env.SHOT}/launch-switches-apple-390.png` }); }
+  });
+
+  test('a key Apple takes reads On', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await asAdmin(page, { turnstile: '0x4AAAAAAAe2e', human: true, codes: true }, { apple: { state: 'ok' }, google: { state: 'off' } });
+    await page.goto('./#/platform');
+    await expect(page.getByText(/Apple takes the push key/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('On', { exact: true })).toHaveCount(3);
+    await expect(page.getByText('Off', { exact: true })).toHaveCount(1);
   });
 
   test('a secret with no public key is flagged as refusing people', async ({ page }) => {

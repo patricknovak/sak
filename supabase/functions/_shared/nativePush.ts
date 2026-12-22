@@ -31,15 +31,24 @@ async function signedJwt(header: object, claims: object, key: CryptoKey, alg: Al
 
 // ───────────── Apple ─────────────
 export const apnsReady = () => !!(env('APNS_KEY_ID') && env('APNS_TEAM_ID') && env('APNS_KEY'));
+// Apple names the downloaded key file AuthKey_<id>.p8, and the id is easily pasted with the file's name around it. Apple
+// then refuses every push (403 InvalidProviderToken) and nothing else says why: the first Lock Screen card on a real
+// phone, 21 December 2026, stood still for this. The id is the ten characters in the middle.
+export const apnsKeyId = (raw: string) => raw.trim().replace(/^["']|["']$/g, '').replace(/^AuthKey_/i, '').replace(/\.p8$/i, '').trim();
 let apnsToken: { jwt: string; at: number } | null = null;
 async function apnsJwt() {
   // Apple wants a fresh token at least hourly and no more often than every twenty minutes
   if (apnsToken && Date.now() - apnsToken.at < 40 * 60_000) return apnsToken.jwt;
   const key = await crypto.subtle.importKey('pkcs8', pemBytes(env('APNS_KEY')), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const jwt = await signedJwt({ alg: 'ES256', kid: env('APNS_KEY_ID') }, { iss: env('APNS_TEAM_ID'), iat: Math.floor(Date.now() / 1000) }, key, { name: 'ECDSA', hash: 'SHA-256' });
+  const jwt = await signedJwt({ alg: 'ES256', kid: apnsKeyId(env('APNS_KEY_ID')) }, { iss: env('APNS_TEAM_ID'), iat: Math.floor(Date.now() / 1000) }, key, { name: 'ECDSA', hash: 'SHA-256' });
   apnsToken = { jwt, at: Date.now() };
   return jwt;
 }
+
+// Apple's answer to a token it won't take doesn't say which part is wrong; the log does
+const tokenHint = (status: number, why: string) => status === 403 && /InvalidProviderToken|ExpiredProviderToken/.test(why)
+  ? 'check APNS_KEY_ID (the ten characters of the key, as listed under Keys in the Apple Developer account), APNS_TEAM_ID and that APNS_KEY is that key'
+  : '';
 
 async function apnsOnce(host: string, token: string, a: NativeAlert) {
   return fetch(`https://${host}/3/device/${token}`, {
@@ -68,7 +77,7 @@ export async function sendApns(token: string, a: NativeAlert): Promise<NativeRes
     if (r.ok) return 'sent';
     const why = await r.text();
     if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
-    console.error('apns failed', r.status, why.slice(0, 200));
+    console.error('apns failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
     return 'failed';
   } catch (e) {
     console.error('apns failed', (e as Error).message);
@@ -105,11 +114,32 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
     if (r.ok) return 'sent';
     const why = await r.text();
     if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
-    console.error('apns activity failed', r.status, why.slice(0, 200));
+    console.error('apns activity failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
     return 'failed';
   } catch (e) {
     console.error('apns activity failed', (e as Error).message);
     return 'failed';
+  }
+}
+
+// Does Apple take the key? Asked without a phone: a push to a phone that can't exist. Apple checks the signed token
+// first, so "no such phone" (400 BadDeviceToken) means the key, its id and the team are right, and a 403 names what
+// isn't. The Platform page shows the answer, so a mistyped secret is seen the day it is entered, not the first night a
+// Lock Screen card stands still.
+export type KeyCheck = { state: 'off' | 'ok' | 'refused' | 'unsure'; reason?: string };
+export async function apnsCheck(): Promise<KeyCheck> {
+  if (!apnsReady()) return { state: 'off' };
+  try {
+    const r = await apnsOnce('api.push.apple.com', '0'.repeat(64), { title: 'check', body: 'check', route: '/', tag: 'check' });
+    const why = await r.text();
+    const reason = (() => { try { return String(JSON.parse(why).reason ?? ''); } catch { return ''; } })();
+    if (r.status === 400 && reason === 'BadDeviceToken') return { state: 'ok' };
+    if (r.status === 403) return { state: 'refused', reason: reason || 'refused' };
+    return { state: 'unsure', reason: reason || `Apple answered ${r.status}` };
+  } catch (e) {
+    // the key itself wouldn't load (not the .p8 file's text), or Apple couldn't be reached
+    const m = (e as Error).message ?? '';
+    return /fetch|network|connect|dns|timed? ?out/i.test(m) ? { state: 'unsure', reason: 'Apple couldn’t be reached' } : { state: 'refused', reason: 'APNS_KEY isn’t the key file’s text' };
   }
 }
 
@@ -160,6 +190,16 @@ export async function sendFcm(token: string, a: NativeAlert): Promise<NativeResu
   } catch (e) {
     console.error('fcm failed', (e as Error).message);
     return 'failed';
+  }
+}
+
+// Google's side of the same question: the service account signs in, or it doesn't
+export async function fcmCheck(): Promise<KeyCheck> {
+  const acct = account();
+  if (!acct) return { state: 'off' };
+  try { await fcmAccess(acct); return { state: 'ok' }; } catch (e) {
+    const m = (e as Error).message ?? '';
+    return /fcm sign-in/.test(m) ? { state: 'refused', reason: m } : { state: 'unsure', reason: 'Google couldn’t be reached' };
   }
 }
 

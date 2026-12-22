@@ -31,6 +31,15 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
 
   const notNow = () => { try { localStorage.setItem(SNOOZE, String(Date.now())); } catch { /* private window: gone until the page is opened again */ } setLater(true); };
 
+  // The first test is the proof, so it says when it didn't arrive: on 21 December 2026 the first iPhone to turn alerts
+  // on was told a test was sent while Apple was refusing every one (docs/DEVELOPMENT.md §9.122).
+  const turnOn = async () => {
+    await enablePush();
+    setOn(true);
+    const r = await sendTestPush().catch(() => null);
+    if (!r?.sent) throw new Error('Alerts are on for this device, but the test didn’t get through. Try “Send a test” in a minute.');
+  };
+
   useEffect(() => {
     if (!supported) { setOn(false); return; }
     pushOn().then(setOn).catch(() => setOn(false));
@@ -62,7 +71,7 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
           {!supported && hideWhenOn && <div className="mt-2.5"><button className="btn-ghost btn-sm" onClick={notNow}>Got it</button></div>}
           {supported && (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {!on && <button className="btn-blue btn-sm" disabled={busy} onClick={() => run(async () => { await enablePush(); setOn(true); await sendTestPush(); }, 'Alerts on. We just sent you a test 🔔')}>🔔 Turn on alerts</button>}
+              {!on && <button className="btn-blue btn-sm" disabled={busy} onClick={() => run(turnOn, 'Alerts on. We just sent you a test 🔔')}>🔔 Turn on alerts</button>}
               {!on && hideWhenOn && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => notNow(), 'No problem. Alerts are on your Profile whenever you want them')}>Not now</button>}
               {on && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { const r = await sendTestPush(); if (!r.sent) throw new Error('Couldn’t reach this device. Turn alerts off and on again.'); }, 'Test sent 🔔')}>Send a test</button>}
               {on && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await disablePush(); setOn(false); }, 'Alerts off for this device')}>Turn off</button>}
