@@ -145,6 +145,7 @@ export function BankCard() {
 
 // the latest tickets at the Book and what they did
 export function TicketsCard() {
+  const brand = useBrand();
   const { team, me } = useLeague();
   const { markets, tickets } = useBook();
   const byId = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
@@ -161,7 +162,7 @@ export function TicketsCard() {
               <TeamBadge team={team(t.team_id)} size={20} />
               <div className="min-w-0 flex-1">
                 <div className="truncate"><b>{team(t.team_id)?.gm_name}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
-                <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} ☘️</div>
+                <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} {brand.coin.emoji}</div>
               </div>
               <span className={`num shrink-0 font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>{r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}</span>
             </Link>
@@ -175,6 +176,7 @@ export function TicketsCard() {
 
 // the latest settled side bets and who collected
 export function BetResultsCard() {
+  const brand = useBrand();
   const { team } = useLeague();
   const [bets, setBets] = useState<Bet[] | null>(null);
   const [entries, setEntries] = useState<BetEntry[]>([]);
@@ -198,7 +200,7 @@ export function BetResultsCard() {
               <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-semibold">{b.title}</span><span className="shrink-0 text-[11px] text-mute">{b.settled_at ? fmtDate(b.settled_at.slice(0, 10)) : ''}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
                 {b.push ? <span className="text-mute">🤝 Push</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
-                  <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{team(t)?.gm_name} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ☘️` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
+                  <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{team(t)?.gm_name} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ${brand.coin.emoji}` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
                 ))}
               </div>
             </Link>
