@@ -87,6 +87,9 @@ Two things in one repo:
   and an alert carries the unread count for the icon (§9.68). A member switches off the groups of alert they don't want pushed (`_shared/alertGroups.ts`, migration 400's `push_prefs`, §9.78; a new notification kind joins a group there or always rings). An alert carries buttons by its kind (one list,
   `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test); a lineup alert's first button and the widget's warning open `#/team?best=1`, My Team on the Best lineup sheet, which saves nothing by itself (§9.110), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
+  What the App Store asks (§9.130): new UI that sends a member's words or picture to an AI model waits on `askAi()`
+  (`src/lib/aiAllowed.ts`), a new place to post for others to read asks `mayPost()` (`src/lib/postGuard.ts`), and UI that plays a
+  league's own film or sound asks `leagueMediaShown()`. What is left before the submission is `docs/SUBMIT.md`.
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose

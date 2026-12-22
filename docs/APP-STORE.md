@@ -5,6 +5,9 @@ the first submission, each answer drawn from what the code does today. When the 
 shows, the answer here changes in the same pull request (as `#/privacy` does). Apple's pages move, so the sizes and
 the questionnaire were read from Apple's help on the day and are worth one more look on the day of submission.
 
+**To submit, follow `docs/SUBMIT.md`**: the steps left, in order, with the text to paste. This file is why each answer is
+what it is.
+
 ## 1. The listing (Apple's limits in brackets)
 
 - **Name** (30): `Super Pools`
@@ -12,11 +15,11 @@ the questionnaire were read from Apple's help on the day and are worth one more 
 - **Promotional text** (170, changeable without review): `Start a pool in a minute: pick'em, brackets, squares,
   survivor, or your own questions about anything. Free, played in Supercoins, never money.`
 - **Keywords** (100, exactly 100 used): `fantasy,hockey,football,pickem,bracket,squares,survivor,office
-  pool,predictions,keeper,league,trivia` (typed on one line, no line break). No league's trademark is in it: Apple
+  pool,predictions,playoff,league,draft` (typed on one line, no line break). No league's trademark is in it: Apple
   turns keywords down for that.
 - **Category**: Sports. Second: Entertainment.
 - **Support URL**: `https://superpoolsai.com` (the Help button is on every page). **Marketing URL**: the same.
-  **Privacy policy URL**: `https://app.superpoolsai.com/#/privacy`.
+  **Privacy policy URL**: `https://superpoolsai.com/privacy`.
 - **Copyright**: `2026 Planetterrian Ventures`
 - **Price**: free. No in-app purchases: nothing is sold in the app.
 
@@ -31,8 +34,8 @@ Pick a sport or a show, choose the games you want, and send one link to the grou
 name. Or tell the pool's host what your pool is about and it writes the questions for you.
 
 EVERY KIND OF POOL
-Weekly pick'em, straight up or against the spread. Brackets. Squares. Last one standing. Call the score. Prop
-sheets. Daily streaks. Win totals. Sweepstakes. And question pools about anything, settled by the host.
+Weekly pick'em. Brackets. Squares. Last one standing. Call the score. Question sheets for the big game. Daily
+streaks. Win totals. Sweepstakes. And question pools about anything, settled by the host.
 
 A FULL FANTASY HOCKEY LEAGUE
 Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to
@@ -46,8 +49,11 @@ ONE CHAT FOR THE WHOLE POOL
 Talk, trades and results in one feed, a thread for every game, and a catch-up that tells you what you missed.
 
 FREE, AND NEVER MONEY
-Pools are played in Supercoins. They are a score: they can't be bought, sold or cashed out, and Super Pools pays no
-prizes.
+Pools are played in Supercoins. They are a score: they can't be bought or sold, and Super Pools gives no prizes.
+
+The voice in your chat and the question writer are AI. The app asks before anything you write goes to it.
+
+Super Pools is not affiliated with the NFL, the NHL or any other league, team or event.
 ```
 
 ## 2. Age rating: the questionnaire
@@ -61,9 +67,10 @@ Apple works the rating out from the answers; these are the honest ones.
 | Advertising | No | None in the app. |
 | Unrestricted Web Access | No | The app has no browser of its own. |
 | Parental Controls, Age Assurance | No | Neither is built. The terms ask for 13 and over (14 in Quebec). |
-| Contests | Yes | A pool is a ranking among friends. |
+| Contests | Frequent | A pool is a ranking among friends, and pools are what the app is for. |
+| Shared Location, Dating and Relationships (new in November 2026) | No | The app never asks where anyone is, and it isn't for meeting people. |
 | Gambling | No | Nothing is staked, bought or paid out in money. |
-| Simulated Gambling | **Yes** (see section 6) | A pool's questions are called by staking Supercoins at moving prices, and a fantasy league has Side Bets in coins. Apple's definition is "betting or wagering without using real money", and that is what it is whatever the app calls it. |
+| Simulated Gambling | **Frequent** (see section 6) | A pool's questions are called by staking Supercoins at moving prices, and a fantasy league has Side Bets in coins. Apple's definition is "betting or wagering without using real money", and that is what it is whatever the app calls it. It is a main part of the app, not an aside, so the truthful level is Frequent, and Apple's rating for that is 18+ (checked 22 December 2026). |
 | Everything else (violence, mature themes, medical, alcohol...) | None | |
 
 ## 3. App Privacy (the "nutrition label")
@@ -76,11 +83,16 @@ Analytics never loads inside the app (`src/lib/analytics.ts`).
 | Email address | Yes (not for a guest who joins with a name) | Yes | App functionality | Supabase Auth |
 | Name | Yes (the name on a seat) | Yes | App functionality | `teams` |
 | Photos | Yes, only ones a member posts. A host's photo of their sheet for the question writer is read by the model and not kept | Yes | App functionality | the `chat` bucket; `garry?task=write` |
+| Emails or text messages | Yes: private messages between two members | Yes | App functionality | `messages`, `dm:` channels |
 | Other user content | Yes: messages, picks, lineups, posts | Yes | App functionality | `messages`, the pool tables |
 | User ID | Yes | Yes | App functionality | the account id |
 | Device ID | Yes: the token Apple gives the phone for alerts and for the Lock Screen card | Yes | App functionality | `push_devices`, `live_activities` |
 | Product interaction | Yes: a count of pages opened per day, with no name on it | No | Analytics | `usage_daily` |
 | Crash data | Yes | No | App functionality | Sentry, `src/lib/errors.ts` |
+
+The same nine answers are in the app's own privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`); change both together.
+What a member writes in a pool's chat is also sent to xAI, which writes the voice's replies: it is still "other user
+content, app functionality" on the label, and the app asks first (§9.130).
 
 Not collected: location, contacts, health, financial or payment details, browsing or search history, purchases,
 advertising data, audio. The camera and the photo library are opened only when a member adds a photo to the chat or
@@ -120,15 +132,19 @@ members, so every screen has something on it. You can also start a pool with jus
 Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app
 purchases, and Super Pools awards no prizes. The app shows no dollar amounts.
 
-Chat safety (guideline 1.2): tap any message to report it or to block its writer; a blocked member's
-messages disappear from every list. Reports reach the pool's host and our moderators, and a post in a shared room
-is taken down after three reports. Contact: support@superpoolsai.com.
+Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message to
+report it or to block its writer; a blocked member's messages disappear from every list. Reports reach the pool's host
+and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no
+tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
+
+AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI,
+says what is sent and asks for permission before the first message goes there. Permission can be taken back on Profile.
 
 Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
 
 Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a
 fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("My lineup in
-Super Pools"), Home Screen quick actions, Sign in with Apple, Face ID to open the app (Profile), and a pool's
+Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), and a pool's
 deadlines as a calendar subscription.
 ```
 
@@ -179,13 +195,19 @@ pool is a questions pool).
    `isNativeApp()` and is Patrick's call; it softens the read, it does not change the answer.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
-3. **Guideline 1.2 (user content).** Built: report, block, moderators, a contact address. Not built: a filter that
-   stops a post before it appears. Apple asks for "a method for filtering objectionable material"; reports that take a
-   post down have passed for other apps, and a word list on posting is the fallback if asked.
+3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent
+   (`src/lib/postGuard.ts`, §9.130), report, block, moderators, a contact address, and terms that say there is no
+   tolerance for either. The filter runs on the phone; the server doesn't check again.
 4. **Guideline 4.8 (sign-in).** Only email and Sign in with Apple are offered inside the iPhone app, so nothing more
-   is required. Sign in with Apple has to be switched on in Supabase before the review or its button never shows.
+   is required. On 22 December 2026 Sign in with Apple is switched off in Supabase, so its button never shows and the
+   reviewer's notes don't mention it. Email alone is fine by this rule.
 5. **Guideline 5.1.1 (data).** Account deletion is in the app; the privacy manifest and the camera and photo
    reasons are in the build (docs/DEVELOPMENT.md §9.81).
+6. **Guideline 5.1.2(i) (sharing with another company's AI).** The app names xAI and asks before the first message goes
+   to it (`src/lib/aiAllowed.ts`, §9.130).
+7. **Guideline 5.2 (other people's work).** The NHL's clips, recaps and team radio are left out of the store app
+   (`leagueMediaShown`, §9.130). Team names, crests and headshots still show beside scores; a reviewer can ask what
+   allows them, and there is no licence to show. No league's mark is in the listing or the pictures.
 
 ## 7. Google Play, when the account exists
 

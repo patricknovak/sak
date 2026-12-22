@@ -8,6 +8,7 @@ import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { supabase } from '../lib/supabase';
 import type { BookPreview, BookRequest, Market, MarketOption } from '../lib/types';
+import { askAi } from '../lib/aiAllowed';
 import { fmtDate } from '../lib/format';
 import { Spinner } from './ui';
 
@@ -33,7 +34,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
 
   const ask = async (q: string) => {
     const content = q.trim();
-    if (!content || busy) return;
+    if (!content || busy || !(await askAi())) return;
     setOpen(true); setText('');
     const next: Turn[] = [...turns, { role: 'user', content }];
     setTurns(next); setBusy(true);

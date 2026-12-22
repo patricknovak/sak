@@ -19,6 +19,7 @@ import { initErrorReports } from './lib/errors';
 import { PRODUCT } from './lib/brand';
 import { isProductHost } from './lib/host';
 import { ProductMark } from './components/Brand';
+import { AiAsk } from './components/AiAsk';
 import { signOut } from './lib/guest';
 import { startNative } from './lib/native';
 import { takeAboutFromLink } from './lib/aboutParam';
@@ -273,6 +274,7 @@ createRoot(document.getElementById('root')!).render(
             <App />
           </LiveRoomProvider>
           <AppLockGate />
+          <AiAsk />
           <ConsentBanner />
         </LeagueProvider>
       </ToastHost>

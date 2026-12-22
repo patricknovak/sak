@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Headphones, Play, Tv } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
+import { leagueMediaShown } from '../lib/features';
 import { hub } from '../lib/nhlhub';
 import { supabase } from '../lib/supabase';
 import { fmtPts, fmtTime, STAT_LABELS, teamLogo } from '../lib/format';
@@ -30,6 +31,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   const { me, games, dayPoints, pointsDay, owner, team, players } = useLeague();
   const brand = useBrandShort();
   const { radio, setRadio } = useGameSheet();
+  const media = leagueMediaShown();
   const db = games.find((g) => g.id === id);
   const [d, setD] = useState<Detail | null>(null);
   const [video, setVideo] = useState<{ id: string; title: string } | null>(null);
@@ -119,12 +121,12 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   );
   const chips = (
             <div className="flex flex-wrap gap-1.5 empty:hidden">
-              {[x.away, x.home].filter((t) => t.radio && !done).map((t) => (
+              {[x.away, x.home].filter((t) => t.radio && !done && media).map((t) => (
                 <button key={t.abbrev} type="button" className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${radio?.url === t.radio ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}
                   onClick={() => setRadio(radio?.url === t.radio ? null : { url: t.radio!, label: t.abbrev })}><Headphones size={14} /> {radio?.url === t.radio ? 'Listening:' : ''} {t.abbrev} radio</button>
               ))}
-              {x.recap && <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15" onClick={() => setVideo({ id: x.recap!, title: 'Game recap' })}><Play size={14} /> Recap</button>}
-              {x.condensed && <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15" onClick={() => setVideo({ id: x.condensed!, title: 'Condensed game' })}><Play size={14} /> Condensed game</button>}
+              {media && x.recap && <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15" onClick={() => setVideo({ id: x.recap!, title: 'Game recap' })}><Play size={14} /> Recap</button>}
+              {media && x.condensed && <button type="button" className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15" onClick={() => setVideo({ id: x.condensed!, title: 'Condensed game' })}><Play size={14} /> Condensed game</button>}
               {x.link && <a href={x.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-white/[.04] px-3 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-white/10"><Tv size={14} /> NHL.com <ExternalLink size={11} /></a>}
             </div>
   );
@@ -178,7 +180,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
                       </div>
                       <span className="num text-xs text-mute">{gl.team}</span>
                       <span className="num w-10 text-right text-sm font-bold">{gl.away}-{gl.home}</span>
-                      {gl.clip && <button type="button" className="btn-ghost btn-sm px-2" title="Watch the goal" onClick={() => setVideo({ id: gl.clip!, title: `${gl.name} goal` })}><Play size={14} /></button>}
+                      {media && gl.clip && <button type="button" className="btn-ghost btn-sm px-2" title="Watch the goal" onClick={() => setVideo({ id: gl.clip!, title: `${gl.name} goal` })}><Play size={14} /></button>}
                     </div>
                   )))}
                 </div>

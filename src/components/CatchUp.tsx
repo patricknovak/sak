@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { catchUpOnPhone } from '../lib/catchLocal';
+import { askAi } from '../lib/aiAllowed';
 import { haptic } from '../lib/native';
 import { CATCH_MIN, type CatchUp as Caught, type CatchPoint } from '../../supabase/functions/garry/catchup';
 import { Spinner } from './ui';
@@ -43,6 +44,7 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
         name: (id) => { const t = team(id); return t ? t.gm_name || t.name : undefined; } }).catch(() => null) : null;
       if (local === 'few') { onClose(); return; }
       if (local) { setOnPhone(true); setGot(local.result); haptic('success'); return; }
+      if (!(await askAi())) return;
       const r = await catchUp(league, since);
       if (!r.result) { onClose(); return; }
       setGot(r.result); haptic('success');

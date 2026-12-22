@@ -1,0 +1,119 @@
+import { expect, type Page, test } from './fixtures';
+
+// What the App Store asks of the app and the site doesn't (docs/DEVELOPMENT.md §9.130): the AI is named and allowed
+// before the first word reaches it, a slur never leaves the box, and the NHL's own film and radio stay on the site.
+const USER = { id: 'e2e-review-user', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00.000Z' };
+const json = (data: unknown, status = 200) => { const n = Array.isArray(data) ? data.length : 1; return { status, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data) }; };
+const team = (id: number, name: string) => ({ id, name, abbrev: name.slice(0, 3).toUpperCase(), gm_name: name, login_email: id === 1 ? USER.email : null, user_id: id === 1 ? USER.id : `other-${id}`, color: '#fb7185', emoji: '⭐', role: 'gm', is_commish: id === 1, tv: null, joined_season: 2026 });
+const slur = 'snttbg'.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
+
+const club = (abbrev: string, score: number | null) => ({ id: 1, abbrev, name: abbrev, place: '', score, sog: null, logo: null, radio: 'https://radio.example/feed.m3u8', record: null });
+const game = (id: number, state: string) => ({ id, type: 2, state, scheduleState: 'OK', start: new Date().toISOString(), venue: 'The Rink', period: null, clock: null, home: club('EDM', 3), away: club('VAN', 2), outcome: 'REG', tv: [], goals: [], recap: '111', condensed: '222', link: 'https://www.nhl.com/gamecenter/1' });
+const SCORES = { date: '2026-12-22', prev: null, next: null, games: [game(1, 'OFF'), game(2, 'FUT')] };
+
+async function open(page: Page, inApp: boolean) {
+  if (inApp) await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.CapacitorCustomPlatform = { name: 'ios', plugins: {} };
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const session = { access_token: 'a', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER };
+  await page.addInitScript((s) => {
+    localStorage.setItem('sak-remember', '1');
+    localStorage.setItem('sak-auth', JSON.stringify(s));
+    localStorage.setItem('sp_analytics_consent', 'denied');
+    localStorage.setItem('sp_ads_consent', 'denied');
+  }, session);
+  await page.routeWebSocket(/realtime/, () => {});
+  await page.route('https://app.superpoolsai.com/api/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not found"}' }));
+  const sent: string[] = [];
+  await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
+    const u = route.request().url();
+    const table = (u.split('/rest/v1/')[1] ?? '').split('?')[0];
+    if (u.includes('/auth/v1/user')) return route.fulfill(json(USER));
+    if (u.includes('/functions/v1/nhl-hub') && u.includes('task=scores')) return route.fulfill(json(SCORES));
+    if (u.includes('/functions/v1/nhl-hub') && u.includes('task=game')) return route.fulfill(json(SCORES.games[0]));
+    if (u.includes('/auth/v1/') || u.includes('/functions/v1/')) return route.fulfill(json({}));
+    if (table.startsWith('rpc/')) return route.fulfill(json(/rows|list|leaders|competitions|rounds|feed/.test(table) ? [] : null));
+    if (table === 'teams') return route.fulfill(json([team(1, 'Alex'), team(2, 'Sam')]));
+    if (table === 'leagues') return route.fulfill(json({ brand: { name: 'Test Pool', short: 'Test', colors: { gold: '#f7c548' }, bot: { name: 'Super Pools', emoji: '✨' } }, short_name: 'Test', sport: 'nhl', kind: 'predict', slug: 'test-pool' }));
+    if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test Pool', season: '2026', phase: 'season', format: 'season', features: {} }));
+    if (table === 'draft_state') return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
+    if (table === 'messages' && route.request().method() === 'POST') {
+      const b = route.request().postDataJSON() as { body: string };
+      sent.push(b.body);
+      return route.fulfill(json({ id: 100 + sent.length, league_id: 5, channel: 'general', team_id: 1, body: b.body, kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }, 201));
+    }
+    return route.fulfill(json([]));
+  });
+  return sent;
+}
+
+const box = (page: Page) => page.locator('textarea').last();
+const say = async (page: Page, text: string) => { await box(page).fill(text); await page.getByRole('button', { name: 'Send', exact: true }).click(); };
+const sheet = (page: Page) => page.getByText('Can the AI read this?');
+
+test('inside the app the AI is named and allowed before the first message reaches it', async ({ page }) => {
+  const sent = await open(page, true);
+  await page.goto('./#/chat');
+  await expect(box(page)).toBeVisible({ timeout: 30_000 });
+  await say(page, 'Who is winning this?');
+  await expect(sheet(page)).toBeVisible();
+  await expect(page.getByText('Grok, run by xAI')).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/ai-ask.png` }); }
+  // a no sends nothing and leaves the words in the box
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(box(page)).toHaveValue('Who is winning this?');
+  expect(sent).toEqual([]);
+  // a yes sends it, and is asked for once
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByRole('button', { name: 'Allow' }).click();
+  await expect.poll(() => sent).toEqual(['Who is winning this?']);
+  await say(page, 'And who is last?');
+  await expect.poll(() => sent.length).toBe(2);
+  await expect(sheet(page)).toHaveCount(0);
+  // taken back on the profile, the next message asks again
+  await page.goto('./#/profile');
+  await page.getByRole('button', { name: /Let the AI read what I write/ }).click();
+  await page.goto('./#/chat');
+  await say(page, 'Hello again');
+  await expect(sheet(page)).toBeVisible();
+  expect(sent.length).toBe(2);
+});
+
+for (const inApp of [true, false]) {
+  test(`a slur never leaves the box${inApp ? ', inside the app' : ''}`, async ({ page }) => {
+    const sent = await open(page, inApp);
+    await page.goto('./#/chat');
+    await expect(box(page)).toBeVisible({ timeout: 30_000 });
+    await say(page, `you ${slur}`);
+    await expect(page.getByText('nobody may post in Super Pools')).toBeVisible();
+    await expect(box(page)).toHaveValue(`you ${slur}`);
+    expect(sent).toEqual([]);
+  });
+}
+
+test('on the site a message goes as it always has', async ({ page }) => {
+  const sent = await open(page, false);
+  await page.goto('./#/chat');
+  await expect(box(page)).toBeVisible({ timeout: 30_000 });
+  await say(page, 'Holy shit, five goals');
+  await expect.poll(() => sent).toEqual(['Holy shit, five goals']);
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+for (const inApp of [true, false]) {
+  test(`the NHL’s film and radio ${inApp ? 'stay out of the app' : 'play on the site'}`, async ({ page }) => {
+    await open(page, inApp);
+    await page.goto('./#/nhl?t=scores');
+    await expect(page.getByText('EDM').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Recap' })).toHaveCount(inApp ? 0 : 1);
+    await expect(page.getByRole('button', { name: 'VAN', exact: true })).toHaveCount(inApp ? 0 : 1);
+    // the game itself: the way to NHL.com is there either way
+    await page.getByRole('button', { name: /Final/ }).first().click();
+    await expect(page.getByRole('link', { name: /NHL\.com/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Condensed game' })).toHaveCount(inApp ? 0 : 1);
+  });
+}

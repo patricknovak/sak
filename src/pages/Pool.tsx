@@ -41,6 +41,7 @@ import { PoolWeekCard } from '../components/WeekCard';
 import { PoolAwayCard } from '../components/AwayCard';
 import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
+import { isNativeApp } from '../lib/platform';
 import { LeagueFeatures } from '../components/LeagueFeatures';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import type { PoolEvent } from '../lib/poolGames';
@@ -470,7 +471,7 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
           />
         )}
         <p className="rounded-xl bg-black/25 px-3 py-2.5 text-sm leading-snug text-slate-200 ring-1 ring-white/10">{ask}</p>
-        <p className="text-xs text-mute">{picksOnly ? 'Free, picks against the table, never real money. No app to download.' : `Free, played in ${coin}, never real money. No app to download.`}</p>
+        <p className="text-xs text-mute">{picksOnly ? 'Free, picks against the table, never real money.' : `Free, played in ${coin}, never real money.`}{!isNativeApp() && ' No app to download.'}</p>
         <button
           type="button"
           className="btn-gold inline-flex items-center gap-2"

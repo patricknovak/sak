@@ -19,6 +19,12 @@ export const bestBall = (league: League | null | undefined) => league?.features?
 export const moneyShown = () => !isNativeApp();
 export const showsFeature = (league: League | null | undefined, f: Feature) => moneyShown() && hasFeature(league, f);
 
+// The NHL's clips, recaps and team radio play from the NHL's own players, whose terms are the reader's to keep and
+// don't cover an app in a store (docs/WATCH-LIVE.md §6; Apple's rule 5.2.2 asks for the permission in writing). The
+// store app leaves them out and keeps the way to them: "NHL.com" on a game and the broadcasters' own links. The site is
+// as it was. New UI that plays a league's film or sound asks this.
+export const leagueMediaShown = () => !isNativeApp();
+
 export function hasFeature(league: League | null | undefined, f: Feature): boolean {
   if (!league) return false;
   if (league.features == null) return true;

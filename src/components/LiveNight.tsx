@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import type { Player, Standing, Team } from '../lib/types';
 import { fmtPts, ordinal, readable, gmOf } from '../lib/format';
+import { leagueMediaShown } from '../lib/features';
 import { gamesOf } from '../lib/lineup';
 import { onRefresh } from '../lib/store';
 import { Headshot, TeamBadge } from './ui';
@@ -408,9 +409,9 @@ export function NightGoals({ goals, players, team, me, live, past }: { goals: Ni
                   <div className="mt-0.5 text-[11px] text-mute">
                     {g.away.abbrev} {x.goal.away}–{x.goal.home} {g.home.abbrev} · {per(x.goal.period)} {x.goal.time}{x.goal.strength === 'pp' ? ' · power play' : x.goal.strength === 'sh' ? ' · shorthanded' : ''}
                   </div>
-                  {watching === x.key && x.goal.clip && <div className="mt-2"><Video id={String(x.goal.clip)} title={`${x.goal.name} goal`} onClose={() => setWatching(null)} /></div>}
+                  {watching === x.key && x.goal.clip && leagueMediaShown() && <div className="mt-2"><Video id={String(x.goal.clip)} title={`${x.goal.name} goal`} onClose={() => setWatching(null)} /></div>}
                 </div>
-                {x.goal.clip && (
+                {x.goal.clip && leagueMediaShown() && (
                   <button type="button" aria-label={`Watch ${x.goal.name}'s goal`} onClick={() => setWatching(watching === x.key ? null : x.key)}
                     className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1 transition active:scale-95 ${watching === x.key ? 'bg-white/15 text-white ring-white/30' : 'bg-white/[.06] text-slate-200 ring-white/10'}`}>
                     <Play size={14} className="ml-0.5" />
