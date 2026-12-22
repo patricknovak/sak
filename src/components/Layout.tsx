@@ -130,7 +130,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const closeFind = useCallback(() => setFind(false), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase();
+      // a browser filling in a saved sign-in sends a key press with no key at all
+      const k = (e.key ?? '').toLowerCase();
       if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && k === 'k') { e.preventDefault(); openFind(); return; }
       if (k !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
