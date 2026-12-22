@@ -299,7 +299,7 @@ export default function Commish() {
           <input className="input" inputMode="numeric" placeholder="± coins" value={coin.amount} onChange={(e) => setCoin({ ...coin, amount: e.target.value.replace(/[^\d-]/g, '') })} />
           <input className="input sm:col-span-2" placeholder="Reason (e.g. Best trash talk of the week)" value={coin.reason} onChange={(e) => setCoin({ ...coin, reason: e.target.value })} />
           <button className="btn-primary sm:col-span-2" disabled={!coin.team || !Number(coin.amount) || !coin.reason || busy}
-            onClick={() => run(async () => { await rpc('commish_coins', { p_team: Number(coin.team), p_amount: Number(coin.amount), p_reason: coin.reason }); setCoin({ team: '', amount: '', reason: '' }); }, 'Coins sent ☘️')}>Award / dock coins</button>
+            onClick={() => run(async () => { await rpc('commish_coins', { p_team: Number(coin.team), p_amount: Number(coin.amount), p_reason: coin.reason }); setCoin({ team: '', amount: '', reason: '' }); }, `Coins sent ${brand.coin.emoji}`)}>Award / dock coins</button>
         </div>
       </Section>
 

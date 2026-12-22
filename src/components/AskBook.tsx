@@ -4,6 +4,7 @@
 // for, so the board only carries bets somebody wants; the suggestions show what's worth asking about right now.
 import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
+import { useBrand } from '../lib/brand';
 import { rpc, supabase } from '../lib/supabase';
 import type { BookPreview, BookRequest, BookSuggestion, BookTemplate, ClubRace, Game, MarketOption, Player } from '../lib/types';
 import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS } from '../lib/format';
@@ -37,6 +38,7 @@ const ready = (r: BookRequest) => {
 };
 
 export function AskBook({ onDone, start }: { onDone: () => void; start?: BookRequest }) {
+  const brand = useBrand();
   const { league, players, me } = useLeague();
   const { busy, run } = useAction();
   const today = etToday();
@@ -81,7 +83,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
     if (!pick) return;
     await rpc('request_market', { p: req, p_pick: pick.key, p_coins: stake });
     onDone();
-  }, `Market open: ${stake} ☘️ on ${pick?.label} @ ${pick?.odds}`);
+  }, `Market open: ${stake} ${brand.coin.emoji} on ${pick?.label} @ ${pick?.odds}`);
 
   return (
     <div className="space-y-3">
@@ -162,15 +164,15 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       {preview && (
         <>
           <div>
-            <div className="label mb-1">Your first ticket{balance != null ? ` (you have ${balance} ☘️ available)` : ''}</div>
+            <div className="label mb-1">Your first ticket{balance != null ? ` (you have ${balance} ${brand.coin.emoji} available)` : ''}</div>
             <div className="flex flex-wrap gap-1.5">
               {STAKES.map((s) => <button key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
               <input className="input w-24 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
             </div>
           </div>
           {pick && <div className="flex items-center justify-between rounded-xl bg-white/[.04] px-3 py-2 text-sm"><span className="text-mute">Pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={14} /> {pay} <span className="text-xs text-mute">(+{pay - stake})</span></span></div>}
-          <button className="btn-primary w-full" disabled={busy || pricing || !pick || stake < 5 || stake > 500} onClick={ask}>{pick ? `Open it: ${stake} ☘️ on ${pick.label}` : 'Pick a side to open the market'}</button>
-          <p className="text-center text-xs text-mute">Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500 ☘️.</p>
+          <button className="btn-primary w-full" disabled={busy || pricing || !pick || stake < 5 || stake > 500} onClick={ask}>{pick ? `Open it: ${stake} ${brand.coin.emoji} on ${pick.label}` : 'Pick a side to open the market'}</button>
+          <p className="text-center text-xs text-mute">Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500 {brand.coin.emoji}.</p>
         </>
       )}
     </div>

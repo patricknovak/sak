@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, readable, teamLogo } from '../lib/format';
 import { haptic } from '../lib/native';
+import { useBrand } from '../lib/brand';
 
 export function TeamBadge({ team, size = 32, ring }: { team?: Team; size?: number; ring?: boolean }) {
   if (!team) return <div className="rounded-full bg-boards" style={{ width: size, height: size }} />;
@@ -280,12 +281,14 @@ export function TeamStack({ teams, size = 24 }: { teams: Team[]; size?: number }
   );
 }
 
-// a gold St. Patrick coin
+// a gold coin with the league's own mark on it: SaK's shamrock, another league's emoji. The product's plain coin is
+// the disc alone, since its emoji is already a coin (docs/DEVELOPMENT.md §9.124)
 export function Coin({ size = 18 }: { size?: number }) {
+  const mark = useBrand().coin.emoji;
   return (
     <span className="inline-grid shrink-0 place-items-center rounded-full align-middle"
       style={{ width: size, height: size, fontSize: size * 0.55, background: 'radial-gradient(circle at 35% 30%, #fff5c2, #f7c548 45%, #b8860b)', boxShadow: `inset 0 -${size / 10}px ${size / 6}px rgba(120,80,0,.5), 0 0 ${size / 2}px -${size / 6}px #f7c548` }}>
-      <span className="leading-none">☘️</span>
+      {mark !== '🪙' && <span className="leading-none">{mark}</span>}
     </span>
   );
 }

@@ -3898,3 +3898,19 @@ it hadn't loaded yet did this after every deploy, and there are several deploys 
   A second failure inside the guard's thirty seconds is unchanged: the card that says a new version is out.
 - **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` takes the standings page's file away from an open tab.
   One reload, the error screen never shows, nothing is logged as a fault. It fails on the code before the fix.
+
+### 9.124 The coin beside every stake is the league's own (22 December 2026)
+
+Seen on the reviewer's Sample Hockey League on its first live night, after §9.121 gave it plain names: its bank
+still paid in shamrocks. SaK's coin emoji was written into the Book, Side Bets, Ask the Book, two home cards and the
+commissioner's coin form (28 places), and drawn on the gold coin itself (`Coin` in `src/components/ui.tsx`).
+
+- **The fix**: each of them reads `brand.coin.emoji`. The drawn coin carries the league's mark (SaK's shamrock,
+  another league's own emoji); the product's plain coin is the gold disc alone, since its emoji is already a coin.
+  SaK's brand row names its coin, so SaK reads as before.
+- **Held by**: the every-page journeys in the stand-in league (web, iPhone app, Android app) fail on a shamrock
+  anywhere, beside SaK's names (§9.121).
+- **Seen and left**: on the same page a seat nobody holds is listed by its GM's name, "Open seat", where the row has
+  no team name beside it (the bank, the live room's swings, the voice's draft grades), so three open seats read the
+  same; and the lineup check graded the night before the league was started. Both are small and neither is a
+  borrowed name.
