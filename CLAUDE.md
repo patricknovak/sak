@@ -448,7 +448,9 @@ wasn't applied); #75 was the hotfix.
   `supabase/tests/security.sql` checks every function.
 - Ask for the league day once: `(select today_et())` in a view or a query that reads many rows, never a bare
   `today_et()` in a filter or an aggregate (it reads the night's games each time it is called; `player_season_live` spent
-  3.4 seconds on it until migration 364). And a trigger on shared sports data (`fixtures`, `series`, `player_games`,
+  3.4 seconds on it until migration 364). A reading rule (a `select` policy) asks who is reading the same way,
+  `(select my_team())` beside `(select current_league_id())`, never a bare `my_team()` (migration 404: the chat badge's
+  read, on every page, went from 62 ms to 6). And a trigger on shared sports data (`fixtures`, `series`, `player_games`,
   `pool_games`) that only logs or alerts turns its own errors into warnings, so one pool can't stop a feed.
 - Realtime channels are going private (migration 368, docs/DEVELOPMENT.md §9.48, three steps): who may join a topic is
   `_rt_topic_ok`; a new broadcast or presence channel for a league is named `<kind>:<league id>[:<id>]` and its kind is

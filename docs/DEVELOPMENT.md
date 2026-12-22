@@ -3798,3 +3798,33 @@ not find again. Exactly the people a pool grows by.
 - **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` on an iPhone's user agent with a name-only sign-in (both
   cards, the steps behind their tap), beside the two that hold the prompt as it was for a member with an email. Not
   seen on a real iPhone: the claim about the Home Screen copy's storage rests on WebKit's own statement.
+
+### 9.120 The chat's reading rule asks who is reading once (22 December 2026, migration 404)
+
+Found reading what the database spends its time on. Every page a member opens reads the league's last 200 messages
+for the chat badge (`useUnread` in the layout), and the chat reads its feed the same way. Through the API the badge's
+read averaged 136 ms over 9,335 calls, the feed's 118 ms, against 5 ms for a read of one channel; the bell's read,
+also on every page, 25 ms over 8,217.
+
+- **Why**: the rule that decides what a member may read (`read_all` on `messages`) called `my_team()` bare. Postgres
+  works a bare stable function out again for each row it tests, and the rule tests it on every private line and DM;
+  the voice's private lines are a large part of a league's history. And with no index in the order asked for, the
+  read walked the league's whole chat to sort out its newest 200. Both grow with every message posted.
+- **Measured on live, read only, with a SaK GM's sign-in** (22 December 2026): the badge's read as it is, 62 ms and
+  943 buffer hits over 1,285 rows; the same rows through the rule written with `(select my_team())`, 5.7 ms. The same
+  1,197 rows pass and the same 88 are refused.
+- **Migration 404** rewrites the three reading rules that are read on every page (`messages`, `notifications`,
+  `chat_reads`) with `(select my_team())`, and adds `messages_league_recent_idx (league_id, id desc)` so a league's
+  newest messages are read in order and the read stops at the rows it asked for. `my_team()` is stable: it answers
+  the same for every row of a statement, so nothing a member can or can't see changes. The rules for writing are left
+  alone (they run once per row written).
+- **Checked**: `supabase/tests/security.sql` holds the three rules to the one-ask form; `flow.sql` now also checks
+  that the two members a DM is between can read it and that a GM reads their own private line (it already checked
+  that nobody else can). The whole `test:db` passes; the migration runs twice.
+- **The other reads, timed the same way the same night** (the database's own averages run from 24 September and
+  still carry the weeks before migration 387): `standings` 70 ms, `sak_cup_standings` 55, `pickup_status` 54,
+  `playoff_standings` 7, `player_windows` 7, `player_season` 5, the bell 2. After 404 the chat badge's read is no
+  longer the odd one out. `my_pools()` took 165 ms for an account that is in every pool; it is read behind a kept
+  copy and is worth a look only if ordinary members get there. The heaviest jobs by total time are
+  `refresh_stats_cache` (1.8 s a run from the scores job) and `health_check` (2.1 s, twice an hour); neither is
+  something a member waits on, and neither was touched.
