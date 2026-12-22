@@ -108,7 +108,8 @@ collected, and the reviewer's note about starting a pool from the first screen h
 
 On the day the app is released (§9.118): set `VITE_IOS_APP_ID=6849899137` in `.env.production` and merge. Safari then
 shows its own banner for the app on every page of the site, and the install prompt offers the App Store on an iPhone.
-Add the App Store link to the marketing site the same day.
+Add the App Store link to the marketing site the same day. A member who joined with just a name has to add an email in
+the browser before the app can sign them in; the prompt and the welcome say so (§9.118).
 
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
