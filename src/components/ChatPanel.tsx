@@ -7,7 +7,7 @@ import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
 import { ago, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
-import { ArrowDown, Ban, BarChart3, Copy, Download, Flag, ImagePlus, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
+import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
 import { clearSince, useSince } from '../lib/chatSince';
 import { CatchUpCard, worthCatchingUp } from './CatchUp';
@@ -44,6 +44,10 @@ const dayWords = (key: string, now: number) => {
   return new Date(key + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
 };
 const URL_RE = /^https?:\/\//;
+// A writer can fix their own message for fifteen minutes (docs/DEVELOPMENT.md §9.114): long enough for a typo, short
+// enough that nobody answers one thing and finds another. The database has always let a writer change the words of
+// their own post (`edit_own`, and only `body`, `edited_at` and `deleted` are theirs to change); this is the site's rule.
+export const EDIT_MINUTES = 15;
 
 // a photo in a message: the right shape before it loads, a tap opens it full size
 function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void }) {
@@ -132,6 +136,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const unsentAt = useRef<string | null>(null);
   const textNow = useRef('');
   textNow.current = text;
+  const editingNow = useRef(false);   // a message being fixed is not an unsent one: its words are never kept as a note
   useEffect(() => {
     const was = unsentAt.current;
     unsentAt.current = unsentKey;
@@ -144,12 +149,15 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     } catch { /* storage switched off: nothing is kept */ }
   }, [unsentKey]);
   useEffect(() => {
-    if (!unsentKey || unsentAt.current !== unsentKey) return;
+    if (!unsentKey || unsentAt.current !== unsentKey || editingNow.current) return;
     try { if (text.trim()) sessionStorage.setItem(unsentKey, text.slice(0, 2000)); else sessionStorage.removeItem(unsentKey); } catch { /* as above */ }
   }, [text, unsentKey]);
   useEffect(() => { if (draft) { setText(draft.slice(0, 2000)); onDrafted?.(); } }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picker, setPicker] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
+  // the message being fixed: its words are in the box, and what was being typed before waits in `aside`
+  const [editing, setEditing] = useState<Message | null>(null);
+  const aside = useRef('');
   const [tray, setTray] = useState<'chirps' | 'poll' | null>(null);
   const [older, setOlder] = useState(true);
   // jumped back in time: newer messages exist that aren't loaded (realtime waits until you come back to the latest)
@@ -310,7 +318,33 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   };
   const dropPhoto = () => setPhoto((p) => { if (p) URL.revokeObjectURL(p.preview); return null; });
 
+  // which messages their writer can still fix: their own words, in the last fifteen minutes, not on the voice's line
+  // (it has already answered what was asked), and never a photo with no caption or anything that is more than words
+  // (a card, a poll, a trade's line)
+  const canEdit = (m: Message) => !!me && m.kind === 'user' && m.team_id === me.id && !m.deleted && !muted && m.body !== IMAGE_BODY
+    && !m.channel.startsWith('garry:') && !(m.meta && Object.keys(m.meta).some((k) => k !== 'image')) && Date.now() - new Date(m.created_at).getTime() < EDIT_MINUTES * 60_000;
+  const startEdit = (m: Message) => {
+    if (!editing) aside.current = text;
+    editingNow.current = true;
+    setEditing(m); setReplyTo(null); setTray(null); setPicker(null); setText(m.body);
+  };
+  const stopEdit = () => { setEditing(null); setText(aside.current); aside.current = ''; setTimeout(() => { editingNow.current = false; }, 0); };
+  const saveEdit = async (raw: string) => {
+    const m = editing, body = raw.trim();
+    if (!m || sending) return;
+    if (!body || body === m.body) { stopEdit(); return; }
+    if (!canEdit(m)) { toast(`A message can be changed for ${EDIT_MINUTES} minutes`, 'err'); stopEdit(); return; }
+    setSending(true);
+    const edited_at = new Date().toISOString();
+    const { error } = await supabase.from('messages').update({ body, edited_at }).eq('id', m.id);
+    setSending(false);
+    if (error) { toast(error.message, 'err'); return; }
+    setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, body, edited_at } : x)));
+    stopEdit();
+  };
+
   const send = async (raw: string) => {
+    if (editing) return saveEdit(raw);
     let body = raw.trim();
     if ((!body && !photo) || !me || sending) return;
     const dest = all && replyTo ? replyTo.channel : postTo;   // replying from the merged feed answers in the message's own channel
@@ -481,6 +515,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       {m.kind === 'user' && !muted && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(m); setPicker(null); }}><Reply size={15} /></button>}
       {!image && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Copy" aria-label="Copy" onClick={() => copy(m)}><Copy size={14} /></button>}
       <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Share to another app" aria-label="Share" onClick={async () => share(m, image ? await signedUrl(image.path) : null)}><Share2 size={14} /></button>
+      {mine && canEdit(m) && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title={`Fix this message (for ${EDIT_MINUTES} minutes after it's sent)`} aria-label="Edit" onClick={() => startEdit(m)}><Pencil size={14} /></button>}
       {mine && !m.deleted && <button className="grid h-7 w-7 place-items-center rounded-full text-red-300 hover:bg-white/10" title="Delete" aria-label="Delete" onClick={() => remove(m)}><Trash2 size={14} /></button>}
       {/* someone else's message: report it to the commissioner, or stop seeing that member (migration 398) */}
       {blocks.ready && !mine && m.kind === 'user' && m.team_id != null && !m.deleted && (asking === m.id ? (
@@ -611,7 +646,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                     style={mine ? { background: `linear-gradient(160deg, color-mix(in oklab, ${me?.color} 85%, white 15%), color-mix(in oklab, ${me?.color} 80%, black))`, boxShadow: `0 8px 20px -12px ${me?.color}` } : undefined}>
                     {parent && <div className={`mb-1 border-l-2 pl-2 text-xs opacity-75 ${tradeOf(parent) ? 'line-clamp-2 border-gold' : 'border-white/40'}`}>{quoteOf(parent)}</div>}
                     {img && <Photo img={img} onOpen={(url) => setViewer({ url, m })} />}
-                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1' : ''}`}>{highlight(words)}</span>}
+                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1' : ''}`}>{highlight(words)}{m.edited_at && !m.deleted && <span className="ml-1.5 whitespace-nowrap align-baseline text-[10px] font-normal opacity-60" title={`Changed ${ago(m.edited_at, now)}`}>edited</span>}</span>}
                   </div>}
                   {counts.length > 0 && (
                     <div className="-mt-1 flex flex-wrap gap-1 px-1">
@@ -654,6 +689,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             {[...ASK_GARRY.slice(0, 1), ...(roastTarget ? [`Roast ${roastTarget}`] : []), ...(kind === 'predict' ? ASK_POOL : ASK_GARRY).slice(1)].map((q) => <button key={q} className="chip shrink-0 py-1 text-xs" onClick={() => send(q)}>{q}</button>)}
           </div>
         )}
+        {editing && (
+          <div className="mb-1 flex items-center gap-2 rounded-lg bg-amber-400/10 px-2 py-1 text-xs text-amber-100 ring-1 ring-amber-300/20">
+            <Pencil size={12} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate"><b>Fixing your message</b> · {editing.body}</span>
+            <button type="button" aria-label="Leave it as it was" onClick={stopEdit}>✕</button>
+          </div>
+        )}
         {replyTo && (
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-boards px-2 py-1 text-xs">
             <span className="flex-1 truncate">{tradeOf(replyTo) ? quoteOf(replyTo) : `↩︎ ${quoteOf(replyTo)}`}</span>
@@ -665,7 +707,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             {suggestions.map((s) => <button key={s} className="chip" onClick={() => setText(text.replace(/@\w*$/, '@' + s + ' '))}>@{s}</button>)}
           </div>
         )}
-        {feed && me && !replyTo && (
+        {feed && me && !replyTo && !editing && (
           <div className="scroll-x mb-1.5 flex items-center gap-1.5 text-xs">
             <span className="shrink-0 font-semibold text-mute">To</span>
             {[{ c: 'general', label: '🔥 Everyone', tip: 'The whole league' }, { c: `garry:${me.id}`, label: `🔒 ${bot}`, tip: `Your private line to ${bot}` },
@@ -701,9 +743,14 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             placeholder={photo ? 'Add a caption…' : replyTo && all ? `Reply in ${tagOf(replyTo.channel).label}…` : isGarry ? `Ask ${bot} anything…` : postTo === 'draft' ? 'Chirp the picks…' : postTo.startsWith('dm:') ? `Message ${gm?.gm_name ?? 'them'} privately…` : all ? `Post, or ask ${bot}…` : channel.startsWith('game:') ? 'Talk about the game…' : `Talk trash, or ask ${bot}…`}
             onChange={(e) => { setText(e.target.value); if (me && e.target.value) pingTyping(me.id, postTo); }}
             onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && !isGarry) { e.preventDefault(); pickPhoto(f); } }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); }
+              else if (e.key === 'Escape' && editing) { e.preventDefault(); stopEdit(); }
+              // on a keyboard, the up arrow in an empty box takes back the last thing you said
+              else if (e.key === 'ArrowUp' && !text && !editing && !photo) { const last = [...shown].reverse().find(canEdit); if (last) { e.preventDefault(); startEdit(last); } }
+            }}
           />
-          <button className="btn-primary h-10 w-10 shrink-0 p-0" disabled={(!text.trim() && !photo) || sending} aria-label="Send"><SendHorizontal size={18} /></button>
+          <button className="btn-primary h-10 w-10 shrink-0 p-0" disabled={(!text.trim() && !photo) || sending} aria-label={editing ? 'Save the change' : 'Send'}>{editing ? <Check size={18} /> : <SendHorizontal size={18} />}</button>
         </form>)}
       </div>
 

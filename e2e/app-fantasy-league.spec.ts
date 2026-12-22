@@ -369,6 +369,68 @@ test('a player named in a chat message opens his card over the chat', async ({ p
   expect(errors).toEqual([]);
 });
 
+// Fixing a message (docs/DEVELOPMENT.md §9.114): the writer's own words, for fifteen minutes
+test('a GM fixes a typo in a message just sent, and an old message stays as it is', async ({ page }) => {
+  const { errors } = await open(page);
+  const msg = (id: number, team_id: number, body: string, minsAgo: number) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - minsAgo * 60_000).toISOString() });
+  const patches: { url: string; body: Record<string, unknown> }[] = [];
+  await page.route('**/rest/v1/messages**', (route) => {
+    const r = route.request();
+    if (r.method() === 'PATCH') { patches.push({ url: r.url(), body: r.postDataJSON() }); return route.fulfill(json([])); }
+    if (r.method() !== 'GET') return route.fulfill(json([]));
+    return route.fulfill(json([msg(5, 1, 'An old take that aged badly', 180), msg(7, 2, 'One line is carrying that team', 5), msg(8, 1, 'See you at the drft tonight?', 2)]));
+  });
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  await page.goto('/#/chat');
+  const box = page.locator('textarea');
+  await expect(page.getByText('See you at the drft tonight?')).toBeVisible({ timeout: 15000 });
+  // something half typed first: it has to be back in the box when the fix is done
+  await box.fill('and another thing');
+
+  // an old message of mine can be taken down but not changed; someone else's can be neither
+  await page.getByText('An old take that aged badly').click();
+  await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await page.getByText('One line is carrying that team').click();
+  await expect(page.getByRole('button', { name: 'Reply' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+
+  // the one just sent: Edit puts its words in the box, with a bar that says so
+  await page.getByText('See you at the drft tonight?').click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByText('Fixing your message')).toBeVisible();
+  await expect(box).toHaveValue('See you at the drft tonight?');
+  await expect(page.getByRole('button', { name: '🔥 Everyone' })).toHaveCount(0);   // where it goes isn't in question
+  if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/chat-edit-${w}.png` }); }
+  await box.fill('See you at the draft tonight?');
+  await page.getByRole('button', { name: 'Save the change' }).click();
+  await expect(page.getByText('See you at the draft tonight?')).toBeVisible();
+  await expect(page.getByText('edited', { exact: true })).toBeVisible();
+  await expect(page.getByText('Fixing your message')).toHaveCount(0);
+  expect(patches).toHaveLength(1);
+  expect(patches[0].url).toContain('id=eq.8');
+  expect(Object.keys(patches[0].body).sort()).toEqual(['body', 'edited_at']);
+  expect(patches[0].body.body).toBe('See you at the draft tonight?');
+  // what was being typed is back, and it was never kept as the message's words
+  await expect(box).toHaveValue('and another thing');
+  expect(await page.evaluate(() => Object.entries(sessionStorage).filter(([k]) => k.startsWith('sp-chat-draft:')).map(([, v]) => v))).toEqual(['and another thing']);
+  if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/chat-edited-${w}.png` }); }
+
+  // on a keyboard: the up arrow in an empty box takes the last message back, and Escape leaves it as it was
+  await box.fill('');
+  await box.press('ArrowUp');
+  await expect(page.getByText('Fixing your message')).toBeVisible();
+  await expect(box).toHaveValue('See you at the draft tonight?');
+  await box.fill('never mind');
+  await box.press('Escape');
+  await expect(page.getByText('Fixing your message')).toHaveCount(0);
+  await expect(box).toHaveValue('');
+  await expect(page.getByText('See you at the draft tonight?')).toBeVisible();
+  expect(patches).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);
