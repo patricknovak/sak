@@ -3821,6 +3821,10 @@ also on every page, 25 ms over 8,217.
 - **Checked**: `supabase/tests/security.sql` holds the three rules to the one-ask form; `flow.sql` now also checks
   that the two members a DM is between can read it and that a GM reads their own private line (it already checked
   that nobody else can). The whole `test:db` passes; the migration runs twice.
-- **Not done**: the same reading of the database's time shows `standings` (179 ms), `sak_cup_standings` (269 ms) and
-  `pickup_status` (393 ms) as the next three a GM waits on, and `refresh_stats_cache` and `health_check` as the
-  heaviest jobs. Each needs its own look.
+- **The other reads, timed the same way the same night** (the database's own averages run from 24 September and
+  still carry the weeks before migration 387): `standings` 70 ms, `sak_cup_standings` 55, `pickup_status` 54,
+  `playoff_standings` 7, `player_windows` 7, `player_season` 5, the bell 2. After 404 the chat badge's read is no
+  longer the odd one out. `my_pools()` took 165 ms for an account that is in every pool; it is read behind a kept
+  copy and is worth a look only if ordinary members get there. The heaviest jobs by total time are
+  `refresh_stats_cache` (1.8 s a run from the scores job) and `health_check` (2.1 s, twice an hour); neither is
+  something a member waits on, and neither was touched.
