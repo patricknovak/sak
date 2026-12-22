@@ -35,7 +35,7 @@ function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
 }
 
-async function asMember(page: Page) {
+async function asMember(page: Page, board: () => unknown = () => BOARD, picked: (body: { p_thing: string; p_pick: unknown }) => void = () => {}) {
   await page.addInitScript((id) => {
     localStorage.setItem('sak-remember', '1');
     localStorage.setItem('sp_analytics_consent', 'denied');
@@ -50,7 +50,8 @@ async function asMember(page: Page) {
     if (url.includes('/rest/v1/rpc/')) {
       const name = url.split('/rest/v1/rpc/')[1]?.split('?')[0] ?? '';
       if (name === 'pool_games_list') return route.fulfill(json(LIST));
-      if (name === 'pool_game_board') return route.fulfill(json(BOARD));
+      if (name === 'pool_game_board') return route.fulfill(json(board()));
+      if (name === 'pool_game_pick') { picked(route.request().postDataJSON()); return route.fulfill(json({})); }
       return route.fulfill(json(null));
     }
     if (url.includes('/rest/v1/teams')) return route.fulfill(json([{ id: 1, name: 'Sam', abbrev: 'SAM', gm_name: 'Sam', login_email: 'e2e-reseed@example.com', user_id: USER_ID, color: '#4ade80', emoji: '🏈', motto: null, fav_nhl: null, is_commish: true, joined_season: null, auto_lineup: false, autodraft: false, keepers_submitted: false, last_seen: null, auto_mode: 'off', auto_basis: 'proj', lineup_touched: null, role: 'gm', perms: {}, tv: {} }]));
@@ -91,3 +92,73 @@ test('a reseeded bracket pairs the divisional round from the member\'s own wild 
   await expect(card(page, 'AFC DIV', 1).locator('svg.lucide-check')).toHaveCount(1);
   await expect(card(page, 'AFC CC').getByText(/Pick the game before/)).toHaveCount(1);
 });
+
+// ───────────── the playoff rehearsal (22 December 2026) ─────────────
+const withBracket = (over: Record<string, unknown>) => ({ ...BOARD, bracket: { ...BOARD.bracket, ...over } });
+const pickAll = async (page: Page) => {
+  for (const [short, n] of [['AFC WC', 3], ['NFC WC', 3], ['AFC DIV', 2], ['NFC DIV', 2], ['AFC CC', 1], ['NFC CC', 1], ['SB', 1]] as const)
+    for (let i = 0; i < n; i++) await card(page, short, i).getByRole('button').first().click();
+};
+
+test('a half-filled bracket is still there after leaving, and goes in whole with its tiebreak', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sent: { p_thing: string; p_pick: any }[] = [];
+  await asMember(page, () => BOARD, (b) => sent.push(b));
+  await page.goto('./#/picks?g=61');
+  await expect(page.getByText(/0 of 13 picked/)).toBeVisible({ timeout: 30_000 });
+  await card(page, 'AFC WC', 0).getByRole('button', { name: /AFC Seed 2/ }).click();
+  await card(page, 'NFC WC', 1).getByRole('button', { name: /NFC Seed 6/ }).click();
+  await expect(page.getByText(/Kept on this phone while you finish/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/2 of 13 picked/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: '11 still to pick' })).toBeDisabled();
+  await pickAll(page);
+  await page.getByRole('button', { name: 'Lock in my bracket' }).click();
+  // the 45 on screen is the member's tiebreak, whether they touched it or not
+  await expect.poll(() => sent.map((x) => x.p_thing)).toEqual(['bracket', 'tiebreak']);
+  expect(Object.keys(sent[0].p_pick.winners)).toHaveLength(13);
+  expect(sent[1].p_pick).toEqual({ runs: 45 });
+  // in, so nothing is left behind on the phone
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sak-bracket-61-1'))).toBeNull();
+});
+
+test('a seed corrected before the lock asks again for the picks it broke', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const w = (c: Conf, k: number) => ({ [10 + k * 3]: club(c, 2).id, [11 + k * 3]: club(c, 6).id, [12 + k * 3]: club(c, 4).id, [20 + k * 2]: club(c, 1).id, [21 + k * 2]: club(c, 2).id, [30 + k]: club(c, 1).id });
+  const mine = { ...w('AFC', 0), ...w('NFC', 1), 40: club('AFC', 1).id };
+  const eight = { ...club('AFC', 6), id: 108, name: 'AFC Late Correction' };
+  await asMember(page, () => ({ ...withBracket({ mine, series: series.map((s) => (s.id === 11 ? { ...s, low: eight } : s)), reseed: { ...BOARD.bracket.reseed, seeds: { ...seeds, 108: 6 } } }) }));
+  await page.goto('./#/picks?g=61');
+  await expect(page.getByText(/A matchup changed since you picked/)).toBeVisible({ timeout: 30_000 });
+  // the 6 is gone, and with it the 2's divisional game, which needs all three wild card winners
+  await expect(page.getByRole('button', { name: '2 still to pick' })).toBeDisabled();
+  await card(page, 'AFC WC', 1).getByRole('button', { name: /AFC Late Correction/ }).click();
+  await card(page, 'AFC DIV', 1).getByRole('button', { name: /AFC Seed 2/ }).click();
+  await expect(page.getByRole('button', { name: 'Save my changes' })).toBeEnabled();
+});
+
+test('someone who comes in after the lock is told so, and sees the real games', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gone = new Date(Date.now() - 36e5).toISOString();
+  await asMember(page, () => withBracket({ locks_at: gone, locked: true, champions: [], tiebreak: { ...BOARD.bracket.tiebreak, locks_at: gone, locked: true } }));
+  await page.goto('./#/picks?g=61');
+  await expect(page.getByText(/The bracket locked at the first game/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('No bracket this time')).toBeVisible();
+  await expect(page.getByText(/Pick the game before/)).toHaveCount(0);
+  await expect(card(page, 'AFC WC', 0).getByRole('button').first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: /still to pick|Lock in/ })).toHaveCount(0);
+});
+
+// the first wild card kickoff, Saturday 16 January 2027 at 21:30 UTC, on a phone in each place. British Columbia stays
+// at UTC-7 from this winter, so Vancouver is two hours behind Eastern; Seattle and Los Angeles are still three.
+for (const [timezoneId, time] of [['America/New_York', '4:30 PM'], ['America/Vancouver', '2:30 PM'], ['America/Los_Angeles', '1:30 PM']] as const) {
+  test.describe(timezoneId, () => {
+    test.use({ timezoneId, locale: 'en-US' });
+    test(`the lock reads ${time} in ${timezoneId}`, async ({ page }) => {
+      const kick = '2027-01-16T21:30:00Z';
+      await asMember(page, () => withBracket({ locks_at: kick, series: series.map((s) => (s.id === 13 ? { ...s, starts_at: kick } : s)) }));
+      await page.goto('./#/picks?g=61');
+      await expect(page.getByText(new RegExp(`locks Sat, Jan 16, ${time.replace(' ', '\\s')}`))).toBeVisible({ timeout: 30_000 });
+    });
+  });
+}

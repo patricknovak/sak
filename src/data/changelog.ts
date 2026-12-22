@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-22', icon: '🏆', tag: 'everyone', title: 'Leave a bracket half done and come back to it', to: '/picks',
+    body: 'Start filling in a bracket, get called away, and it is still there on that phone when you come back. It counts once every game is picked, and your tiebreaker now goes in with it in the same tap. If a matchup is corrected before the lock, the bracket shows you which picks to make again. Come in after the lock and it says so, and you can still follow every game.' },
   { date: '2026-12-21', icon: '🎙️', tag: 'everyone', title: 'Ask a question from anywhere', to: '/chat',
     body: 'Find anything now takes questions too. Open it from any page (the first row of More on a phone, ⌘K or Ctrl K on a keyboard) and type a whole question, like "who should I start tonight?". The last row hands it to the league\'s voice: it is written on your private line, ready for you to read and send. Nothing is sent until you press send.' },
   { date: '2026-12-21', icon: '📍', tag: 'everyone', title: 'The chat shows where you left off', to: '/chat',

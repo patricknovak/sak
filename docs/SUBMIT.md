@@ -18,8 +18,8 @@ Eastern.
 ## Before App Store Connect
 
 **1. Merge, then build from `main`.** The pages are packed inside the app, so a page fixed after the build is not in it.
-Merge the pull request that added this file. Merge the playoff bracket work too if it is ready. Anything merged later
-reaches the website at once and the app only with its next build.
+Merge the pull request that added this file. The playoff bracket work is already on `main`. Anything merged later reaches
+the website at once and the app only with its next build.
 
 **2. Upload a new build.** The last one, 1.0 (202612220126), is out of date: it has none of the fixes from this review. On the
 Mac, in the repo, on an up to date `main`, with Node 24:

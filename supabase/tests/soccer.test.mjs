@@ -119,7 +119,7 @@ for (const r of [2]) tree(r).forEach((x, pos) => {
 });
 assert.ok(set.series.filter((x) => x.round > 1).every((x) => x.high === null && x.low === null && x.tbd === true), 'later slots: no clubs yet, time to be set');
 assert.ok(set.series.filter((x) => x.round === 1).every((x) => x.tbd === false && x.high && x.low), 'wild card games are set');
-assert.equal(set.series.find((x) => x.ext_id === 'P41').starts_at, '2027-02-14T23:30:00.000Z', 'an empty slot keeps its date, so the lock and the start page read it');
+assert.equal(set.series.find((x) => x.ext_id === 'P-SB').starts_at, '2027-02-14T23:30:00.000Z', 'an empty slot keeps its date, so the lock and the start page read it');
 assert.ok(set.fixtures.every((f) => f.state === 'scheduled' && f.home_score === null && f.periods.length === 0));
 
 // the top seeds named after their bye: the slot keeps the side it knows
@@ -129,11 +129,11 @@ assert.equal(half.fixtures.length, 6, 'no game until both sides are named');
 
 // the Super Bowl to overtime: five periods, the final the score after overtime
 const sb2 = espnPlayoffPayload(ROUNDS, [wcPage, divPage(false), ccPage, { events: [sbSlot(nflTeam('home', 2, 30, [7, 3, 7, 7, 6]), nflTeam('away', 22, 24, [0, 10, 7, 7, 0]), fin), proBowl] }]);
-const sbx = sb2.fixtures.find((f) => f.ext_id === 'P41');
+const sbx = sb2.fixtures.find((f) => f.ext_id === 'P-SB');
 assert.equal(sb2.series.filter((x) => x.round === 4).length, 1);
 assert.deepEqual([sbx.state, sbx.home_score, sbx.away_score, sbx.periods.length], ['final', 30, 24, 5]);
 assert.deepEqual(sbx.periods.map((p) => [p.home, p.away]), [[7, 0], [3, 10], [7, 7], [7, 7], [6, 0]]);
-assert.equal(sb2.series.find((x) => x.ext_id === 'P41').high, '2', "the home side is the series high, the grid's top");
+assert.equal(sb2.series.find((x) => x.ext_id === 'P-SB').high, '2', "the home side is the series high, the grid's top");
 console.log('ok: a whole NFL postseason files all 13 slots in bracket order, the empty ones too');
 
 // March Madness (migration 201): 63 slots from the start, each game in the slot its seeds lead to, the regions in Final

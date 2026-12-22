@@ -14,30 +14,34 @@ export type ComingEvent = {
   // the event to start on until then, and the kind to tick when the link's own kind isn't offered there
   now: string;
   lead: GameKind;
+  // its first game: from then on it is either in the list or over, and the line has nothing left to say
+  until: string;
   // the kind the link asked for, in words, by the link's kind
   what: Partial<Record<GameKind, string>>;
 };
 
 export const COMING: Record<string, ComingEvent> = {
   'nfl-post-2026': {
-    name: 'the NFL playoffs', opens: 'the night the field is set, Sunday January 10', now: 'nfl', lead: 'pickem',
+    name: 'the NFL playoffs', opens: 'the night the field is set, Sunday January 10', now: 'nfl', lead: 'pickem', until: '2027-01-16T21:30:00Z',
     what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: 'Playoff prop sheets', sweep: 'The playoff sweepstake' },
   },
   // March Madness 2027 (ncaa.com, read 1 December 2026): Selection Sunday 14 March, the First Round from 18 March. Until
   // the field is set a link opens on the NBA's weeks, the nearest basketball on the list, and PlayoffsOpen tells the
   // host the night the bracket opens (college basketball counts as basketball there, src/lib/poolOwn.ts).
   'ncaam-2027': {
-    name: 'March Madness', opens: 'the night the field is set, Selection Sunday, March 14', now: 'nba-2026-27', lead: 'pickem',
+    name: 'March Madness', opens: 'the night the field is set, Selection Sunday, March 14', now: 'nba-2026-27', lead: 'pickem', until: '2027-03-18T16:00:00Z',
     what: { bracket: 'The March Madness bracket', series: 'Picks on every tournament game', sweep: 'The March Madness sweepstake' },
   },
   'nhl-post-2027': {
-    name: 'the Stanley Cup playoffs', opens: 'the night the field is set, Saturday April 10', now: 'nhl-2026', lead: 'players',
+    name: 'the Stanley Cup playoffs', opens: 'the night the field is set, Saturday April 10', now: 'nhl-2026', lead: 'players', until: '2027-04-14T16:00:00Z',
     what: { players: 'The playoff box pool', bracket: 'The playoff bracket', series: 'Playoff series picks', props: 'Playoff prop sheets', squares: 'Playoff squares', sweep: 'The playoff sweepstake' },
   },
 };
 
-// the line the start page shows above its steps
-export function comingLine(c: ComingEvent, kind: string | null) {
+// the line the start page shows above its steps. The evening the field is set there may be nothing on now to start on
+// (the NFL's last week is under way and the playoffs aren't in the list yet), and the line says that instead of nothing.
+export function comingLine(c: ComingEvent, kind: string | null, startNow = true) {
   const what = (kind && c.what[kind as GameKind]) || `A pool on ${c.name}`;
+  if (!startNow) return { head: `${what} opens ${c.opens}.`, body: 'The last teams are being decided. Come back a little later and this link opens right on it.' };
   return { head: `${what} opens ${c.opens}.`, body: 'Start your pool today on what’s on now and get your crew in. The night it opens, add it from the Host page, under Add a game: same pool, same people, one tap.' };
 }

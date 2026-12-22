@@ -235,9 +235,10 @@ export default function NewPool() {
     const direct = events.find((x) => (x.pack && x.pack === packQ) || x.competition === compQ);
     // an event that hasn't opened yet (the playoffs, weeks ahead, from their landing pages): the league as it stands
     // today, with a line saying when the playoff pool opens (src/lib/comingEvents.ts)
-    const early = !direct && compQ ? COMING[compQ] ?? null : null;
+    const soon = !direct && compQ ? COMING[compQ] : undefined;
+    const early = soon && Date.now() < Date.parse(soon.until) ? soon : null;
     const ev = direct ?? (early ? events.find((x) => x.competition === early.now) : undefined);
-    setComing(early && ev ? comingLine(early, kindQ) : null);
+    setComing(early && !listsFailed ? comingLine(early, kindQ, !!ev) : null);
     // and a kind it offers, #/new?comp=nba-2026-27&kind=wins, is ticked in place of its first (squares too, on an
     // event with a grid to draw, #/new?comp=mlb-post-2026&kind=squares from the World Series page)
     const want = ev?.kinds.find((k) => k === kindQ)
