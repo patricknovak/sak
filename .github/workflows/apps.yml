@@ -40,7 +40,8 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
   ios:
-    runs-on: macos-26
+    # Capacitor 9 builds with Xcode 27 or newer, which only GitHub's xcode-27 Macs carry; macos-26 stops at 26.6
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -50,10 +51,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run app:sync
-      # Capacitor 9 builds with Xcode 27 or newer: pick the newest the runner has
+      # the newest release; a name like Xcode_27.2.app can lead to a beta, so read where each one really goes
       - name: Pick Xcode
         run: |
-          x=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          x=$(for a in /Applications/Xcode_*.app; do (cd "$a" && pwd -P); done | sort -u | grep -viE 'beta|rc|candidate' | sort -V | tail -1)
           [ -n "$x" ] && sudo xcode-select -s "$x"
           xcodebuild -version
       - name: Build for the simulator (unsigned)
