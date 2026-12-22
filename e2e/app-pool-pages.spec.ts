@@ -87,6 +87,13 @@ for (const inApp of ['', 'ios', 'android'] as const) {
 
 // The pool's week (migration 402, docs/DEVELOPMENT.md §9.95): the home tells it from one read and one button turns it
 // into a picture; a pool whose database can't tell it yet (the default here: the function answers nothing) shows no card.
+// The finder's shortcut is listened for a moment after the dock paints, and a press in between is lost (seen once on a
+// busy machine): press until the finder is up. The shortcut only ever opens it, so a second press is harmless.
+async function openFinder(page: Page) {
+  const input = page.getByRole('dialog', { name: 'Find anything' }).getByRole('searchbox');
+  await expect(async () => { await page.keyboard.press('Control+k'); await expect(input).toBeFocused({ timeout: 1500 }); }).toPass({ timeout: 15000 });
+}
+
 test('the week is told on the pool home and shared as a picture', async ({ page }) => {
   const pool = await open(page);
   await page.goto('./#/');
@@ -236,7 +243,7 @@ test('the finder in a pool finds its pages and never loads the players', async (
   await page.goto('./#/');
   await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
   const before = players;
-  await page.keyboard.press('Control+k');
+  await openFinder(page);
   const box = page.getByRole('dialog', { name: 'Find anything' });
   const input = box.getByRole('searchbox');
   await expect(input).toBeFocused({ timeout: 15_000 });

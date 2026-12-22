@@ -80,6 +80,13 @@ async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
   return { errors, cut: (off: boolean) => { down = off; } };
 }
 
+// The finder's shortcut is listened for a moment after the dock paints, and a press in between is lost (seen once on a
+// busy machine): press until the finder is up. The shortcut only ever opens it, so a second press is harmless.
+async function openFinder(page: Page) {
+  const input = page.getByRole('dialog', { name: 'Find anything' }).getByRole('searchbox');
+  await expect(async () => { await page.keyboard.press('Control+k'); await expect(input).toBeFocused({ timeout: 1500 }); }).toPass({ timeout: 15000 });
+}
+
 test('a GM’s league opens on its race, standings and roster, and again from the phone’s copy with no connection', async ({ page }) => {
   const league = await open(page);
   // the home: the race with every team in it, and the league's wire
@@ -243,7 +250,7 @@ test('the finder opens on a keyboard and jumps to a GM, a page, a player, anothe
   await page.getByRole('button', { name: /Find anything/ }).click();
   await expect(page.getByRole('dialog', { name: 'Find anything' })).toBeVisible({ timeout: 15000 });
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+k');
+  await openFinder(page);
   const box = page.getByRole('dialog', { name: 'Find anything' });
   const input = box.getByRole('searchbox');
   await expect(input).toBeFocused({ timeout: 15000 });
@@ -538,7 +545,7 @@ test('a question typed into the finder is written on the voice’s private line 
   page.on('request', (r) => { if (r.method() === 'POST' && /rest\/v1\/messages|functions\/v1\/garry/.test(r.url())) posts.push(r.url()); });
   await page.goto('./#/');
   await expect(page.locator('[data-dock]')).toBeVisible({ timeout: 15000 });
-  await page.keyboard.press('Control+k');
+  await openFinder(page);
   const box = page.getByRole('dialog', { name: 'Find anything' });
   const input = box.getByRole('searchbox');
   await expect(input).toBeFocused({ timeout: 15000 });
