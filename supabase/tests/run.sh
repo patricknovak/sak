@@ -12,6 +12,8 @@ done
 $PSQL -d sak_test -f supabase/tests/flow.sql > /tmp/sak-flow.out
 # the winter's pools on a fake NFL postseason: the bracket from the divisional round and Super Bowl squares
 $PSQL -d sak_test -f supabase/tests/winter_pools.sql >> /tmp/sak-flow.out
+# the night the NFL's field is set: when the bracket opens and locks, on ESPN's own slots (migration 406)
+$PSQL -d sak_test -f supabase/tests/playoff_night.sql >> /tmp/sak-flow.out
 # the tenancy guardrails: every table, view and callable function keeps to its league
 $PSQL -d sak_test -f supabase/tests/tenancy.sql >> /tmp/sak-flow.out
 # anon grants, team_directory and the public key's surface (migration 240)

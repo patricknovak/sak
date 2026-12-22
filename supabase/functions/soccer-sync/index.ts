@@ -14,7 +14,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { nbaPlayoffPayload } from '../_shared/nbaPlayoffs.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
 import { etDays, lockNights } from '../_shared/liveActivity.ts';
-import { afClub, afFixture, API_FOOTBALL, assignRounds, espnClub, espnFixture, espnNinety, espnPath, espnPlayoffPayload, espnTournamentPayload, ESPN, nflSeeds, type NeutralFixture } from '../_shared/soccer.ts';
+import { afClub, afFixture, API_FOOTBALL, assignRounds, espnClub, espnFixture, espnNinety, espnPath, espnPlayoffPayload, espnTournamentPayload, ESPN, nflConfs, nflSeeds, type NeutralFixture } from '../_shared/soccer.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -148,12 +148,16 @@ async function espnPlayoffSeries(c: Competition) {
   const rounds: any[] = (cal.find((x) => String(x.value) === '3')?.entries ?? []).filter((w: any) => !/pro bowl/i.test(String(w.label ?? '')));
   const pages = [];
   for (const w of rounds) pages.push(await espn(`${base}/scoreboard?${season}seasontype=3&week=${w.value}`));
-  const payload = espnPlayoffPayload(rounds, pages);
-  // the NFL's seeds, once the field is set, for the bracket from wild card weekend (migration 375): the seeded teams go
-  // in with the clubs (the 1 seeds play no wild card game), the seeds after the ingest. A failed read is no seeds.
-  const seeded = c.sport === 'nfl' && payload.series.length
-    ? nflSeeds(await espn(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings${c.ext_season ? `?season=${c.ext_season}` : ''}`).catch(() => null))
-    : { clubs: [], seeds: [] };
+  // the standings say each team's conference (a game's headline may not) and, once the field is set, its seed
+  const standings = c.sport === 'nfl'
+    ? await espn(`https://site.api.espn.com/apis/v2/sports/football/nfl/standings${c.ext_season ? `?season=${c.ext_season}` : ''}`).catch(() => null)
+    : null;
+  // the NFL's seeds, for the bracket from wild card weekend (migration 375): the seeded teams go in with the clubs (the
+  // 1 seeds play no wild card game), the seeds after the ingest. A failed read is no seeds.
+  const field = nflSeeds(standings);
+  const tops = Object.fromEntries(field.seeds.filter((x) => x.seed === 1).map((x) => [x.conf, field.clubs.find((k) => k.ext_id === x.club)!]));
+  const payload = espnPlayoffPayload(rounds, pages, { season: c.season, confs: nflConfs(standings), tops });
+  const seeded = payload.series.length ? field : { clubs: [], seeds: [] };
   const known = new Set(payload.clubs.map((x) => x.ext_id));
   payload.clubs.push(...seeded.clubs.filter((x) => !known.has(x.ext_id)));
   const out = check(await db.rpc('sport_ingest', { p_competition: c.id, p: payload }));
@@ -259,10 +263,13 @@ const espnDays = (kickoff: string) => {
 
 async function live() {
   const now = Date.now();
-  const due = check(await db.from('fixtures').select('ext_id,competition,provider,kickoff')
+  // a game still under way is followed to its end (_soccer_due, migration 406): a Super Bowl with overtime runs past the
+  // four hours a game that never went live is given
+  const due = (check(await db.from('fixtures').select('ext_id,competition,provider,kickoff,state')
     .in('provider', ['api-football', 'espn']).in('state', ['scheduled', 'live'])
-    .gte('kickoff', new Date(now - 4 * 3600e3).toISOString()).lte('kickoff', new Date(now + 5 * 60e3).toISOString())) as
-    { ext_id: string; competition: string; provider: string; kickoff: string }[];
+    .gte('kickoff', new Date(now - 12 * 3600e3).toISOString()).lte('kickoff', new Date(now + 5 * 60e3).toISOString())) as
+    { ext_id: string; competition: string; provider: string; kickoff: string; state: string }[])
+    .filter((f) => f.state === 'live' || Date.parse(f.kickoff) >= now - 4 * 3600e3);
   const comps = new Map((check(await db.from('competitions').select('id,sport,ext_id,ext_season,season,provider,format,detail').eq('provider', 'espn')) as Competition[]).map((c) => [c.id, c]));
   const byComp = new Map<string, typeof due>();
   for (const f of due) byComp.set(f.competition, [...(byComp.get(f.competition) ?? []), f]);

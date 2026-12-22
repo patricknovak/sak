@@ -4003,3 +4003,31 @@ same Mac already go up with an App Store Connect API key; Patrick, 22 December: 
 - **Held by**: `supabase/tests/asc-key.test.mjs` (in `test:nhl`): the token is the shape Apple asks for and signed by
   the key it names, a Mac without the key hears only the names that are missing, and the build script still carries
   the key's flags, never a build number, and asks Apple before an upload.
+
+### 9.129 The playoff rehearsal: the night the NFL's field is set (22 December 2026)
+
+The whole postseason was played on a local database and the built site with the clock and ESPN's pages moved: a pool
+opened from the landing page's link, the last Sunday, brackets on a phone, the lock, four rounds, a corrected result,
+and Super Bowl squares. What it found, and what holds now:
+
+- **The bracket would not have opened.** ESPN's empty divisional slots say "Divisional Playoffs" with no conference
+  until their teams are named, and `_bracket_reseeds` (migration 375) wants two AFC and two NFC ones. So
+  `espnPlayoffPayload` files the thirteen places itself once all six wild card games are named: `P<season>-AFC-DIV-1`,
+  `-AFC-DIV-2`, `-AFC-CC`, the NFC's three and `P<season>-SB`; wild card games stay `P<ESPN id>`. A game takes its
+  place by its conference (headline, else its teams in the standings), the 1 seed's divisional game first, so ESPN
+  giving a later game a new id changes nothing. A partly named field files nothing.
+- **When it opens**: `_playoff_field_due()` (migration 406) names the postseason from two hours after the last regular
+  season kickoff until the bracket can open and every wild card game has its time; the `playoff-field` job (407) asks it
+  every ten minutes and fetches only that competition. Before, the field came in at 05:17 or 16:17 UTC.
+- **A long game**: a game under way is followed for twelve hours, not four (`_soccer_due`, and the same rule in
+  `soccer-sync`), so a Super Bowl with overtime ends on time.
+- **The bracket page**: a half-filled bracket is kept on the phone (`sak-bracket-<game>-<seat>`, dropped when the saved
+  bracket has changed since), the tiebreak on screen is saved with it, picks a corrected matchup broke are asked again,
+  and someone in after the lock is told so.
+- **The start link** on the last Sunday night, when nothing is on to start from, says to come back a little later
+  (`COMING` in `src/lib/comingEvents.ts`; `until` is when an event's line stops).
+- **Times**: every time in the app is the phone's own. British Columbia stays at UTC-7, so Vancouver reads the 4:30 pm
+  Eastern lock as 2:30 pm and Los Angeles as 1:30 pm. Never write "Pacific" for a Vancouver reader.
+- **Held by**: `supabase/tests/playoff-night.test.mjs` (ESPN's own slots through the reader, in `test:nhl`), which keeps
+  `fixtures/playoff-night.json` that `playoff_night.sql` feeds to a database in `run.sh`; `winter_pools.sql` for the
+  scoring; `e2e/app-bracket-reseed.spec.ts` and `e2e/app-new-pool-link.spec.ts`.

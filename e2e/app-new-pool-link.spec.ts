@@ -124,6 +124,8 @@ test.describe('NewPool hash query re-selects template', () => {
   // list, so the start page opens on the league as it stands and says when the playoff pool opens.
   test('a link to a postseason that has not opened starts on the season, with a line saying when', async ({ page }) => {
     const NFL = { ...NHL, competition: 'nfl', name: 'NFL', sport: 'nfl', kinds: ['pickem', 'survivor'], word: 'Week', open_label: 'Week 12', final_label: 'Week 18' };
+    // the line is only for the weeks before the event's first game, so the page's date is fixed
+    await page.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'));
     await mockNewPoolApis(page);
     await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json([NHL, NFL])));
     await page.goto('./#/new?comp=nfl-post-2026&kind=bracket&src=nfl-playoffs');
@@ -142,10 +144,27 @@ test.describe('NewPool hash query re-selects template', () => {
     await expect(page.getByText(/opens the night the field is set/i)).toHaveCount(0);
   });
 
+  // The last Sunday night of the season (the playoff rehearsal, 22 December 2026): the season has no week left to start
+  // on and the playoffs aren't in the list yet. The link says so, and stops saying it once the playoffs have begun.
+  test('a playoff link while the last games finish says to come back, and says nothing once the playoffs are on', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-11T04:00:00Z'));
+    await mockNewPoolApis(page);
+    await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json([NHL])));
+    await page.goto('./#/new?comp=nfl-post-2026&kind=bracket&src=nfl-playoffs');
+    await expect(page.getByText(/The playoff bracket opens the night the field is set, Sunday January 10/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Come back a little later and this link opens right on it/i)).toBeVisible();
+    await expect(page.getByText(/What are you starting/i)).toBeVisible();
+    await page.clock.setFixedTime(new Date('2027-02-20T04:00:00Z'));
+    await page.reload();
+    await expect(page.getByText(/What are you starting/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/opens the night the field is set/i)).toHaveCount(0);
+  });
+
   // The hosts' page links March Madness from December (landing/host.html): until Selection Sunday the start page opens
   // on the NBA's weeks and says when the bracket opens.
   test('a March Madness link before Selection Sunday starts on the NBA, with a line saying when', async ({ page }) => {
     const NBA = { ...NHL, competition: 'nba-2026-27', name: 'NBA 2026-27', sport: 'nba', kinds: ['pickem', 'survivor', 'streak'], word: 'Week', open_label: 'Week 7', final_label: 'Week 25' };
+    await page.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'));
     await mockNewPoolApis(page);
     await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json([NHL, NBA])));
     await page.goto('./#/new?comp=ncaam-2027&kind=bracket&src=hosts');
