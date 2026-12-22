@@ -3737,3 +3737,31 @@ whole question and its last row offers it to the voice.
 - **Checked**: the unit test, and a journey in `e2e/app-fantasy-league.spec.ts` at 390 (a name gets no offer, a
   question gets one, Enter on a question that finds nothing opens the chat with the words in the box on the private
   line, and nothing was posted or sent to the voice).
+
+### 9.118 One line switches the site over to the store app on release day (21 December 2026)
+
+The app is filled in and waiting for review; the site doesn't know it exists. On the day it is released, the people
+most likely to want it are already here: GMs and pool members on an iPhone, in Safari. Built now and dark, so release
+day is one line.
+
+- **The switch** is `VITE_IOS_APP_ID` in `.env.production`: empty today, the app's Apple ID (6849899137, a public
+  number) once the app is on sale. It stays empty until then on purpose: Apple's banner needs the app to be on sale
+  ([Promoting Apps with Smart App Banners](https://developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners)
+  says the banner doesn't appear where the app is unavailable, and Apple's engineers on the developer forums say it
+  has to be available for sale; what an iPhone draws in the meantime hasn't been seen on a device), and the prompt's
+  App Store link would have nothing to open.
+- **Safari's own banner**: with the switch set, `vite.config.ts` (`storeBanner`) writes
+  `<meta name="apple-itunes-app" content="app-id=…">` into the built page: "Open" when the app is on the phone,
+  "View" in the App Store when it isn't, closed with one tap and not shown again. It is written at build time because
+  Safari reads the tag as the page arrives. Checked by building both ways: no tag with the switch empty, the tag
+  with it set.
+- **The install prompt** (`InstallPrompt`, `src/lib/storeApp.ts`): on an iPhone it offers the App Store first ("Get
+  the iPhone app": the Lock Screen on a game night, the widget and alerts are only there), with "Or add this site to
+  your Home Screen instead" opening the same three steps as before. The site stays a real choice: a league that plays
+  for money keeps its dollar pages on the site only (§9.70). Android and every other browser are unchanged.
+- **Not done here**: the marketing site's own App Store link (a static page; add it on release day), Google Play
+  (no listing yet), and `app-argument` (opening the app on the same page; links already do that through the app's
+  universal links).
+- **Checked**: two journeys in `e2e/app-fantasy-league.spec.ts` with an iPhone's user agent: the prompt as it has
+  always been with the switch empty, and with a stand-in for the switch (`window.__spIosAppIdTest`) the App Store
+  link, its address, and the Home Screen steps behind their tap.

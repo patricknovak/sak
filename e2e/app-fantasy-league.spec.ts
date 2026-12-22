@@ -431,6 +431,35 @@ test('a GM fixes a typo in a message just sent, and an old message stays as it i
   expect(errors).toEqual([]);
 });
 
+// The store app, once it is released (docs/DEVELOPMENT.md §9.118): an iPhone in Safari is offered the App Store first,
+// with the Home Screen steps a tap away. Until the switch is set the prompt is the one it has always been.
+for (const released of [false, true]) {
+  test(`an iPhone browser is offered ${released ? 'the App Store once the app is released' : 'the Home Screen steps until the app is released'}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const page = await context.newPage();
+    if (released) await page.addInitScript(() => { (window as unknown as { __spIosAppIdTest?: string }).__spIosAppIdTest = '6849899137'; });
+    const { errors } = await open(page);
+    await page.goto('./#/profile');
+    if (released) {
+      await expect(page.getByText('Get the iPhone app')).toBeVisible({ timeout: 15000 });
+      const go = page.getByRole('link', { name: 'Open the App Store' });
+      await expect(go).toHaveAttribute('href', 'https://apps.apple.com/app/id6849899137');
+      await expect(go).toHaveAttribute('target', '_blank');
+      // the web app is still there for a member who would rather keep the site
+      await expect(page.getByText('leave Open as Web App on')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Or add this site to your Home Screen instead' }).click();
+      await expect(page.getByText('leave Open as Web App on')).toBeVisible();
+      if (process.env.SHOT) { await page.getByText('Get the iPhone app').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/get-the-app-390.png` }); }
+    } else {
+      await expect(page.getByText('Get the full-screen app')).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('leave Open as Web App on')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open the App Store' })).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
 // A question typed into the finder is offered to the voice (docs/DEVELOPMENT.md §9.117): written on the private line, never sent
 test('a question typed into the finder is written on the voice’s private line for the GM to send', async ({ page }) => {
   const { errors } = await open(page);

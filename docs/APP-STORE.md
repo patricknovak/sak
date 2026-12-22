@@ -106,6 +106,10 @@ the app is, Start a pool (a name is enough), a box to paste an invite, and the f
 the sign-in form is under them. A member who has signed in on the phone before gets the form first. Nothing new is
 collected, and the reviewer's note about starting a pool from the first screen holds for both.
 
+On the day the app is released (§9.118): set `VITE_IOS_APP_ID=6849899137` in `.env.production` and merge. Safari then
+shows its own banner for the app on every page of the site, and the install prompt offers the App Store on an iPhone.
+Add the App Store link to the marketing site the same day.
+
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
 ```
