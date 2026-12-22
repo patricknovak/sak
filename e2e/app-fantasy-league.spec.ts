@@ -460,6 +460,28 @@ for (const released of [false, true]) {
   });
 }
 
+// A seat joined with just a name lives in the browser: the app would ask for a sign-in it doesn't have (§9.118)
+test('a member who joined with just a name is pointed at adding an email before the app', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const page = await context.newPage();
+  await page.addInitScript(() => { (window as unknown as { __spIosAppIdTest?: string }).__spIosAppIdTest = '6849899137'; });
+  const { errors } = await open(page);
+  // the same sign-in, on the placeholder address a name-only seat is given
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('sak-auth') ?? '{}');
+    s.user = { ...s.user, email: 'g-1234@guest.superpoolsai.com' };
+    localStorage.setItem('sak-auth', JSON.stringify(s));
+  });
+  await page.goto('./#/profile');
+  await expect(page.getByText('Get the iPhone app')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('You joined with just a name, and the app asks you to sign in.')).toBeVisible();
+  await expect(page.getByText('Keep your place, just above, is where the email goes.')).toBeVisible();
+  // the App Store is still there, as the second thing
+  await expect(page.getByRole('link', { name: 'Open the App Store' })).toHaveClass(/btn-ghost/);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 // A question typed into the finder is offered to the voice (docs/DEVELOPMENT.md §9.117): written on the private line, never sent
 test('a question typed into the finder is written on the voice’s private line for the GM to send', async ({ page }) => {
   const { errors } = await open(page);

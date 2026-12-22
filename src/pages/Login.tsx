@@ -197,6 +197,8 @@ export default function Login() {
             </div>
           </form>
         )}
+        {/* a seat taken with just a name has no email to sign in with: it lives in the browser it joined in */}
+        {welcome && <p className="mt-3 text-center text-xs leading-relaxed text-white/60">Joined a pool with just your name? Your place is kept in the browser you joined in. Open the pool there and add an email on its home page, then sign in here.</p>}
         {err && <div className="mt-4 rounded-xl border border-red-400/30 bg-red-900/50 px-4 py-3 text-center text-sm text-red-200">{err}</div>}
         {/* the consent line, under the form: floating, it sat over Set password and sign in */}
         <ConsentSlot className="mt-4" />

@@ -44,6 +44,8 @@ for (const w of [390, 360]) {
     await expect(page.getByLabel('Email')).toBeVisible();
     expect(await page.evaluate(() => document.activeElement?.id ?? '')).not.toBe('email');
     await expect(page.getByRole('link', { name: 'Just looking? Open the fan zones' })).toHaveAttribute('href', '#/fans');
+    // someone who joined with just a name has no email to sign in with: the page says where their place is
+    await expect(page.getByText('Joined a pool with just your name?')).toBeVisible();
     // nothing runs off the side of a small phone
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/welcome-${w}.png` }); await page.screenshot({ path: `${process.env.SHOT}/welcome-${w}-full.png`, fullPage: true }); }

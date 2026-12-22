@@ -3762,6 +3762,12 @@ day is one line.
   the iPhone app": the Lock Screen on a game night, the widget and alerts are only there), with "Or add this site to
   your Home Screen instead" opening the same three steps as before. The site stays a real choice: a league that plays
   for money keeps its dollar pages on the site only (§9.70). Android and every other browser are unchanged.
+- **A seat joined with just a name** (§9.65, migration 332) lives in the browser it joined in; the app would ask
+  that member to sign in with an email they never gave. So for them the prompt leads with adding an email (Keep your
+  place) and puts the App Store second, and the welcome (§9.116) says under its form where a name-only place is kept
+  and how to bring it along. Safari's own banner can't tell who is a guest: it shows to them too. Carrying a seat
+  straight into the app (a one-time hand-off from the browser's sign-in) is the real answer and is not built; decide
+  on it before the switch is set if name-only joins are most of the pools by then.
 - **Not done here**: the marketing site's own App Store link (a static page; add it on release day), Google Play
   (no listing yet), and `app-argument` (opening the app on the same page; links already do that through the app's
   universal links).
