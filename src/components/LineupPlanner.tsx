@@ -534,7 +534,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
           </table>
         </div>
         <div className="border-t border-white/[.06] px-3 py-2 text-[11px] text-mute">
-          {view === 'points' ? 'Fantasy points each category produced under the league’s scoring. Tap a column to sort.' : view === 'proj' ? 'The SAK projection for the full season (goalies: GP = starts, G = wins, A = saves, P = shutouts). Range = the gap between a bad year and a great year.' : view === 'fantasy' ? 'FP = total fantasy points over the timeframe above. Proj/G = projected fantasy points per game. ROS = rest of season. Games = NHL games from the selected day.' : 'FP = total fantasy points over the timeframe above. Tap a column to sort. Per game divides by games played.'}
+          {view === 'points' ? 'Fantasy points each category produced under the league’s scoring. Tap a column to sort.' : view === 'proj' ? 'The projection for the full season (goalies: GP = starts, G = wins, A = saves, P = shutouts). Range = the gap between a bad year and a great year.' : view === 'fantasy' ? 'FP = total fantasy points over the timeframe above. Proj/G = projected fantasy points per game. ROS = rest of season. Games = NHL games from the selected day.' : 'FP = total fantasy points over the timeframe above. Tap a column to sort. Per game divides by games played.'}
         </div>
       </div>
       </>}

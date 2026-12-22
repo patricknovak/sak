@@ -3843,6 +3843,10 @@ season, the money split.
   product's wordmark). SaK's row names every one of them, so SaK reads as it always has. The voice keeps SaK's name
   where a league hasn't named its own, because that is the name the database's mention rule and the voice itself
   answer to; changing it is a change on both sides.
+- **The voice says the same**: `brandOf` in `supabase/functions/garry/index.ts` had the same fallback (St. Patrick
+  coins, The SAK Cup, The Peter); it gives the same plain words now. No live league's row lacks any of them today, so
+  nothing the voice posts changes. The Daily lineups stats caption said "The SAK projection"; it says "The
+  projection".
 - **The tour**: What's built (`src/data/features.ts`) is the founding league's own story, so only the founding league
   sees it. Any other fantasy league's page is What's new (the product's changelog, written for everyone) and its own
   ideas board. A tour written from a league's own rules is the real answer and isn't built.

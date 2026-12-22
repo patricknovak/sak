@@ -74,7 +74,13 @@ type Team = { id: number; name: string; gm_name: string; auto_lineup: boolean; k
 // leagues one at a time, so the module-level context is never shared between leagues inside a run.
 type Brand = { bot: { name: string; emoji: string }; coin: { name: string; emoji: string }; trophy: string; booby: string; tagline: string };
 const SAK_BRAND: Brand = { bot: { name: 'Garry', emoji: '🎙️' }, coin: { name: 'St. Patrick coins', emoji: '☘️' }, trophy: 'The SAK Cup', booby: 'The Peter', tagline: "She's A Keeper" };
-const brandOf = (raw: Partial<Brand> | null | undefined): Brand => ({ ...SAK_BRAND, ...(raw ?? {}), bot: { ...SAK_BRAND.bot, ...raw?.bot }, coin: { ...SAK_BRAND.coin, ...raw?.coin } });
+// a league with its own brand row never borrows SaK's own names for what it hasn't named: the product's plain words,
+// the same ones the site gives it (src/lib/brand.ts, docs/DEVELOPMENT.md §9.121). The voice's own name stays SaK's
+// there, since that is the name the database's mention rule answers to
+const PLAIN = { coin: { name: 'Supercoins', emoji: '🪙' }, trophy: 'The Cup', booby: 'The Wooden Spoon', tagline: '' };
+const brandOf = (raw: Partial<Brand> | null | undefined): Brand => raw
+  ? { ...SAK_BRAND, ...PLAIN, ...raw, bot: { ...SAK_BRAND.bot, ...raw.bot }, coin: { ...PLAIN.coin, ...raw.coin } }
+  : SAK_BRAND;
 // the service key working for one league: x-league makes the views that score players use that league's scoring
 const dbFor = (lid: number) => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false }, global: { headers: { 'x-league': String(lid) } },
