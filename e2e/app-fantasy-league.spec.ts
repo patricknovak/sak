@@ -431,6 +431,132 @@ test('a GM fixes a typo in a message just sent, and an old message stays as it i
   expect(errors).toEqual([]);
 });
 
+// The store app, once it is released (docs/DEVELOPMENT.md §9.118): an iPhone in Safari is offered the App Store first,
+// with the Home Screen steps a tap away. Until the switch is set the prompt is the one it has always been.
+for (const released of [false, true]) {
+  test(`an iPhone browser is offered ${released ? 'the App Store once the app is released' : 'the Home Screen steps until the app is released'}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const page = await context.newPage();
+    if (released) await page.addInitScript(() => { (window as unknown as { __spIosAppIdTest?: string }).__spIosAppIdTest = '6849899137'; });
+    const { errors } = await open(page);
+    await page.goto('./#/profile');
+    if (released) {
+      await expect(page.getByText('Get the iPhone app')).toBeVisible({ timeout: 15000 });
+      const go = page.getByRole('link', { name: 'Open the App Store' });
+      await expect(go).toHaveAttribute('href', 'https://apps.apple.com/app/id6849899137');
+      await expect(go).toHaveAttribute('target', '_blank');
+      // the web app is still there for a member who would rather keep the site
+      await expect(page.getByText('leave Open as Web App on')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Or add this site to your Home Screen instead' }).click();
+      await expect(page.getByText('leave Open as Web App on')).toBeVisible();
+      if (process.env.SHOT) { await page.getByText('Get the iPhone app').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/get-the-app-390.png` }); }
+    } else {
+      await expect(page.getByText('Get the full-screen app')).toBeVisible({ timeout: 15000 });
+      await expect(page.getByText('leave Open as Web App on')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open the App Store' })).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
+// A question typed into the finder is offered to the voice (docs/DEVELOPMENT.md §9.117): written on the private line, never sent
+test('a question typed into the finder is written on the voice’s private line for the GM to send', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  const posts: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && /rest\/v1\/messages|functions\/v1\/garry/.test(r.url())) posts.push(r.url()); });
+  await page.goto('./#/');
+  await expect(page.locator('[data-dock]')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('dialog', { name: 'Find anything' });
+  const input = box.getByRole('searchbox');
+  await expect(input).toBeFocused({ timeout: 15000 });
+  // a name is a search, with no offer under it
+  await input.fill('casey northwind');
+  await expect(box.getByText('Casey Northwind')).toBeVisible();
+  await expect(box.getByText('Ask Garry')).toHaveCount(0);
+  // a question: the offer to ask, with the words as they were typed
+  await input.fill('should I start Northwind tonight?');
+  await expect(box.getByText('Ask Garry')).toBeVisible();
+  await expect(box.getByText('“should I start Northwind tonight?”')).toBeVisible();
+  await expect(box.getByText('Written on your private line to Garry. You send it.')).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/find-ask-${w}.png` }); }
+  // a question that finds nothing: the offer is the only row, and Enter takes it
+  await input.fill('who wins the league this year');
+  await expect(box.getByText('Nothing here is called')).toHaveCount(0);
+  await expect(box.getByText('“who wins the league this year”')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/chat\?f=garry/);
+  await expect(page.locator('textarea')).toHaveValue('who wins the league this year', { timeout: 15000 });
+  // on the private line, and nothing was asked, paid for or posted
+  await expect(page.getByRole('button', { name: '🔒 Garry' })).toBeVisible();
+  expect(posts).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// The chat draws a line where a member left off, and opens on it when the new ones don't fit (docs/DEVELOPMENT.md §9.115)
+test('the chat opens on the line where the GM left off, and the line is gone the next time', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
+  // four read, then eighteen from the others with one of my own in the middle
+  const posts = [msg(1, 2, 'Morning all'), msg(2, 1, 'Morning'), msg(3, 3, 'Who has the early game?'), msg(4, 2, 'Not me'),
+    ...Array.from({ length: 19 }, (_, i) => msg(5 + i, i === 6 ? 1 : 2 + (i % 2), i === 6 ? 'I was at the rink for that one' : `Take number ${i + 1} on last night`))];
+  let mark = 4;
+  await page.route('**/rest/v1/messages**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [...posts].reverse() : [])));
+  await page.route('**/rest/v1/chat_reads**', (route) => {
+    const r = route.request();
+    if (r.method() === 'GET') return route.fulfill(json([{ channel: 'general', last_read_id: mark }]));
+    const rows = r.postDataJSON() as { channel: string; last_read_id: number }[];
+    for (const x of Array.isArray(rows) ? rows : [rows]) if (x.channel === 'general') mark = Math.max(mark, x.last_read_id);
+    return route.fulfill(json([]));
+  });
+  await page.goto('./#/chat');
+  const line = page.getByRole('separator', { name: '18 new since you were here' });
+  await expect(line).toBeVisible({ timeout: 15000 });
+  await expect(line).toHaveText('18 new since you were here');
+  // opened on the line, near the top of the messages, with the last one read still in sight above it
+  const scroller = page.locator('div.overflow-y-auto', { has: line }).last();
+  const top = async () => (await line.boundingBox())!.y - (await scroller.boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(60);
+  expect(await top()).toBeGreaterThanOrEqual(0);
+  await expect(page.getByText('Take number 1 on last night')).toBeInViewport();
+  await expect(page.getByText('Take number 19 on last night')).not.toBeInViewport();
+  // the way down says how many there are
+  const down = page.getByRole('button', { name: '18 new' });
+  await expect(down).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-new-line-${w}.png` }); }
+  await down.click();
+  await expect(page.getByText('Take number 19 on last night')).toBeInViewport();
+  await expect(down).toHaveCount(0);
+  // the line stays where it was while they read, and the page was marked read
+  await expect(line).toHaveCount(1);
+  await expect.poll(() => mark).toBe(23);
+
+  // away and back with nothing new: no line
+  await page.locator('[data-dock]').getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await page.locator('[data-dock]').getByRole('link', { name: 'Chat' }).click();
+  await expect(page.getByText('Take number 19 on last night')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('separator')).toHaveCount(0);
+
+  // two new that fit on the screen: the line is there and the chat stays on the newest
+  posts.push(msg(24, 3, 'One more thing'), msg(25, 2, 'And another'));
+  await page.locator('[data-dock]').getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await page.locator('[data-dock]').getByRole('link', { name: 'Chat' }).click();
+  await expect(page.getByRole('separator', { name: '2 new since you were here' })).toBeVisible();
+  await expect(page.getByText('And another')).toBeInViewport();
+  await expect(page.getByRole('button', { name: /^\d+ new$/ })).toHaveCount(0);
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-new-few-${w}.png` }); }
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);

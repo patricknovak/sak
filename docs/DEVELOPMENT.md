@@ -3663,3 +3663,108 @@ then on. On a keyboard the up arrow in an empty box takes the last message back 
 - **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390: a three-hour-old message offers Delete
   and no Edit, someone else's offers neither, the one just sent is fixed with one write that carries `body` and
   `edited_at` only, the half-typed words return, and the up arrow and Escape do what they say.
+
+### 9.115 The chat shows where you left off (21 December 2026)
+
+Opening the chat after a few hours meant scrolling up and guessing which message was the last one read. The chat now
+draws a line, "7 new since you were here", above the first message that came after the member's last visit. When the
+new ones fit on the screen the chat opens on the newest as before; when they don't, it opens on the line, so they are
+read in the order they were written, and the button to the latest says how many there are.
+
+- **Where the mark comes from**: `chat_reads`, which the layout already reads for the badge. The layout hands the
+  marks to `src/lib/chatSince.ts` (`noteMarks`, only once they have really been read: the empty record it starts on
+  would call everything new), and the chat looks at them (`useMarks`) in the same pass its newest page lands, before
+  the effect that marks that page read. No new request and no SQL.
+- **The rule** is `leftOff`, held by `supabase/tests/left-off.test.mjs`: the first message someone else wrote after
+  the mark of the room it is in (the one feed mixes rooms, each with its own mark). The member's own messages are never
+  new. A room with no mark draws no line (someone new is new, not behind). If the first message on the page is already
+  new, the place is further back than the page and a line would be a guess, so there is none; that is the case the
+  "What did I miss?" card (§9.72) is for.
+- **It stays put**: worked out once each time the chat opens and kept until the member leaves, so it doesn't walk
+  down the page as they read or jump when a message arrives. The next visit works it out again.
+- **Everywhere the chat is**: the chat page, the chat beside the scoreboard and a pool's home, the game threads.
+- **Checked**: the unit test; a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390 (eighteen new with one
+  of the member's own among them: opens on the line with the first new message in sight, the button says 18 and goes
+  to the newest, the page is marked read; back with nothing new, no line; back with two new, the line is drawn and
+  the chat stays on the newest).
+
+### 9.116 A welcome before the sign-in form (21 December 2026)
+
+Someone who downloads the app, or opens app.superpoolsai.com cold, met a sign-in form: the one thing on the page a
+new person can't use. The way in they could use, starting a pool with just a name (§9.65), was a grey button below
+the fold on a phone. With the app about to go to review and into the store, that first screen is most new people's
+first minute.
+
+- **Who sees it**: the product's own address (no league's host) on a phone where nobody has signed in before (no
+  `sak-last-email`). A member who has signed in here gets the form first, as before, and a league's or pool's own
+  address is untouched (SaK's sign-in page is the same as yesterday).
+- **What it says**: "Run a pool for your group", the kinds in a row of chips, **Start a pool, free** as the page's
+  one gold button with "Just your name to begin" under it; a box for an invite; what is open right now (`OpenNow`);
+  the fan zones, which need no account; then the sign-in form under "Already playing? Sign in". A Sign in button at
+  the top right takes a member on a new phone straight to the form and puts the cursor in it. The email box no
+  longer takes the keyboard on opening when the welcome leads.
+- **The invite box** reads whatever was pasted (`inviteCode` in `src/lib/inviteCode.ts`, held by
+  `supabase/tests/invite-code.test.mjs`): the shared link with or without what a share added to it, the older
+  `#/join/` link, a link in the middle of a pasted message, or the code alone, and opens `#/join/<code>`. Words that
+  aren't an invite are told so and open nothing. It is there for the person who was sent a link, opened it in a
+  browser, then installed the app. The same box (`InviteBox`) is on the screen an account with no pool lands on (a
+  fan's account, or a first sign-in with Google or Apple once those are on). An invite that doesn't open (`Join`'s
+  refused state) now has "Back to the start" under Start a pool of your own: inside the app there is no Back button to
+  lean on.
+- **A fix found on the way**: the page's top padding was `pt-safe py-10`, and `pt-safe` (plain CSS) replaced the
+  top half of `py-10`, so in a phone browser, where there is no notch to clear, the mark sat cut off against the top
+  edge whenever the page was taller than the screen. The padding is now the notch plus the page's own.
+- **Store notes**: `docs/APP-STORE.md` says which builds carry it. The build in review (202612210512) has the old
+  first screen; the reviewer's note holds for both.
+- **Checked**: `e2e/app-welcome.spec.ts` at 360 and 390 (the gold button and the invite box on the first screen,
+  nothing focused, nothing wider than the phone, Sign in reaching the form, the invite box's yes and no), a member
+  with a remembered email getting the form first, and the same welcome inside the app's shell with Forgot your
+  password there and back. `app-public` and `app-auth` press the form's own Sign in now that the page has two.
+
+### 9.117 A question typed into the finder goes to the voice (21 December 2026)
+
+"Ask the voice anywhere" was on the ranked list; Siri got it in §9.97, and the app itself still made a member go to
+the chat, pick the private line and type. In SaK's last thirty days nobody asked the voice anything on that line
+(a count, 21 December), so the line isn't being found. The finder (§9.111) is now the way in from every page: type a
+whole question and its last row offers it to the voice.
+
+- **What counts as a question** is `asksVoice` in `src/lib/quickFind.ts`, held by `quick-find.test.mjs`: it ends in
+  a question mark, or starts the way a question does (who, what, should, is, how...) and runs to three words, or runs
+  to four words. A name ("connor mcdavid", "the hip czechs") is none of those, so a search stays a search. The offer
+  is always the last row, under whatever the words did find.
+- **What a tap does**: the same hand-off Siri uses, `#/chat?f=garry&ask=<words>`. The question is written in the
+  box on the member's private line for them to read and send. The finder itself asks nothing, costs nothing and
+  posts nothing (the journey counts the requests).
+- **So it gets found**: a line under the finder's first list, and the words shown when nothing matches, both say
+  that a whole question goes to the voice. The voice's name and mark come from the league's brand.
+- **Checked**: the unit test, and a journey in `e2e/app-fantasy-league.spec.ts` at 390 (a name gets no offer, a
+  question gets one, Enter on a question that finds nothing opens the chat with the words in the box on the private
+  line, and nothing was posted or sent to the voice).
+
+### 9.118 One line switches the site over to the store app on release day (21 December 2026)
+
+The app is filled in and waiting for review; the site doesn't know it exists. On the day it is released, the people
+most likely to want it are already here: GMs and pool members on an iPhone, in Safari. Built now and dark, so release
+day is one line.
+
+- **The switch** is `VITE_IOS_APP_ID` in `.env.production`: empty today, the app's Apple ID (6849899137, a public
+  number) once the app is on sale. It stays empty until then on purpose: Apple's banner needs the app to be on sale
+  ([Promoting Apps with Smart App Banners](https://developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners)
+  says the banner doesn't appear where the app is unavailable, and Apple's engineers on the developer forums say it
+  has to be available for sale; what an iPhone draws in the meantime hasn't been seen on a device), and the prompt's
+  App Store link would have nothing to open.
+- **Safari's own banner**: with the switch set, `vite.config.ts` (`storeBanner`) writes
+  `<meta name="apple-itunes-app" content="app-id=…">` into the built page: "Open" when the app is on the phone,
+  "View" in the App Store when it isn't, closed with one tap and not shown again. It is written at build time because
+  Safari reads the tag as the page arrives. Checked by building both ways: no tag with the switch empty, the tag
+  with it set.
+- **The install prompt** (`InstallPrompt`, `src/lib/storeApp.ts`): on an iPhone it offers the App Store first ("Get
+  the iPhone app": the Lock Screen on a game night, the widget and alerts are only there), with "Or add this site to
+  your Home Screen instead" opening the same three steps as before. The site stays a real choice: a league that plays
+  for money keeps its dollar pages on the site only (§9.70). Android and every other browser are unchanged.
+- **Not done here**: the marketing site's own App Store link (a static page; add it on release day), Google Play
+  (no listing yet), and `app-argument` (opening the app on the same page; links already do that through the app's
+  universal links).
+- **Checked**: two journeys in `e2e/app-fantasy-league.spec.ts` with an iPhone's user agent: the prompt as it has
+  always been with the switch empty, and with a stand-in for the switch (`window.__spIosAppIdTest`) the App Store
+  link, its address, and the Home Screen steps behind their tap.

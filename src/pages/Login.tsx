@@ -1,7 +1,7 @@
 import { OAuthButtons } from '../components/OAuthButtons';
 import { PasskeyButton } from '../components/Passkeys';
 import { oauthFailure } from '../lib/oauth';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { remembered, setRemember, supabase } from '../lib/supabase';
 import { Spinner } from '../components/ui';
 import { LeagueCrest, ProductMark, Wordmark } from '../components/Brand';
@@ -9,6 +9,7 @@ import { useLeague } from '../lib/store';
 import { PRODUCT } from '../lib/brand';
 import { OpenNow } from '../components/OpenNow';
 import { ConsentSlot } from '../components/ConsentBanner';
+import { InviteBox } from '../components/InviteBox';
 
 // Sign in with your email and password (Patrick's call, October 2026; every SaK account has its own email since step 2).
 // Forgot your password: the league emails you a code, you type it with a new password, and you're in. The code works
@@ -27,7 +28,13 @@ export default function Login() {
   }, [product, other, host?.name]);
   const [email, setEmail] = useState(() => { try { return localStorage.getItem('sak-last-email') ?? ''; } catch { return ''; } });
   const [remember, setRem] = useState(remembered);
+  // Nobody has signed in on this phone before: on the product's own address that is someone new far more often than a
+  // member, and a sign-in form is the one thing they can't use. They get the welcome first (start a pool with just a
+  // name, open an invite, look around) and the form under it (docs/DEVELOPMENT.md §9.116).
+  const [firstTime] = useState(() => !email);
+  const formAt = useRef<HTMLDivElement | null>(null);
   const [mode, setMode] = useState<'in' | 'forgot' | 'code'>('in');
+  const welcome = product && firstTime && mode === 'in';
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [code, setCode] = useState('');
@@ -86,14 +93,17 @@ export default function Login() {
   const emailField = (
     <>
       <label className="label relative text-white/70" htmlFor="email">Email</label>
-      <input id="email" className="input relative mt-1" type="email" inputMode="email" autoComplete="username" autoFocus={!email}
+      <input id="email" className="input relative mt-1" type="email" inputMode="email" autoComplete="username" autoFocus={!email && !welcome}
         value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
     </>
   );
   const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login);
+  const toForm = () => { formAt.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => document.getElementById('email')?.focus({ preventScroll: true }), 350); };
 
   return (
-    <div className="pt-safe relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-10">
+    // the top padding is the notch plus the page's own: `pt-safe` alone replaced it, and on a phone browser (no notch
+    // to clear) the mark sat cut off against the top edge whenever the page was taller than the screen
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 pb-10" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)' }}>
       {/* arena lights */}
       <div className="pointer-events-none absolute inset-0">
         <div className="animate-glow absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(closest-side, rgb(var(--gold-rgb)/.22), transparent)' }} />
@@ -101,6 +111,8 @@ export default function Login() {
         <div className="absolute -right-32 top-10 h-[640px] w-40 -rotate-[24deg] bg-gradient-to-b from-white/[.10] to-transparent blur-2xl" />
         <div className="absolute bottom-0 left-1/2 h-64 w-[900px] -translate-x-1/2 rounded-[100%] border-t-[6px] border-goal/20" />
       </div>
+      {/* a member on a new phone shouldn't have to scroll past the welcome to find the form */}
+      {welcome && <button type="button" onClick={toForm} className="absolute right-4 z-10 rounded-full border border-white/15 bg-white/[.06] px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>Sign in</button>}
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="relative mx-auto mb-4 h-24 w-24">
@@ -121,10 +133,33 @@ export default function Login() {
             <b className="text-white">{host.name}</b> is a {pool ? 'pool' : 'league'} on {PRODUCT.name}. Already in it? Sign in below. Not yet? Ask {pool ? 'the host' : 'the commissioner'} for their invite link: it starts with app.superpoolsai.com/j/.
           </div>
         )}
-        {product && mode === 'in' && (
+        {product && mode === 'in' && !welcome && (
           <div className="card mb-4 p-4 text-sm text-slate-200">
             New to {PRODUCT.name}? Accounts are made when you <a href="#/new" className="font-semibold text-white underline">start a pool</a> or open the invite link a friend sent you. Already in one? Sign in below.
           </div>
+        )}
+        {welcome && (
+          <>
+            <div className="card-hero animate-pop p-5" style={{ ['--tc' as string]: 'rgb(var(--gold-rgb))' }}>
+              <h2 className="h-display relative text-2xl leading-tight text-white">Run a pool for your group</h2>
+              <p className="relative mt-2 text-sm leading-relaxed text-white/80">Pick the winners, fill a bracket, deal the squares, or ask your own questions about anything you all watch. Free, and it takes about a minute.</p>
+              <div className="relative mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold text-white/85">
+                {['🏈 Pick’em', '🏆 Brackets', '🔲 Squares', '❓ Your own questions', '🏒 Fantasy hockey'].map((k) => <span key={k} className="rounded-full border border-white/10 bg-white/[.07] px-2.5 py-1">{k}</span>)}
+              </div>
+              <a href="#/new" className="btn-gold relative mt-4 w-full py-3 text-base">Start a pool, free</a>
+              <p className="relative mt-2 text-center text-xs text-white/65">Just your name to begin. Add an email later if you want to keep it.</p>
+            </div>
+            <InviteBox className="mt-3" />
+            <OpenNow />
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
+              <a href="#/fans" className="font-semibold text-white underline decoration-white/30 underline-offset-2">Just looking? Open the fan zones</a>
+            </div>
+            <div ref={formAt} className="mb-3 mt-7 flex scroll-mt-6 items-center gap-3">
+              <span className="h-px flex-1 bg-white/10" />
+              <button type="button" onClick={toForm} className="text-[11px] font-black uppercase tracking-[.2em] text-white/60">Already playing? Sign in</button>
+              <span className="h-px flex-1 bg-white/10" />
+            </div>
+          </>
         )}
         {mode === 'in' ? (
           <form onSubmit={signIn} className="card-hero animate-pop p-5">
@@ -165,10 +200,10 @@ export default function Login() {
         {err && <div className="mt-4 rounded-xl border border-red-400/30 bg-red-900/50 px-4 py-3 text-center text-sm text-red-200">{err}</div>}
         {/* the consent line, under the form: floating, it sat over Set password and sign in */}
         <ConsentSlot className="mt-4" />
-        {product && mode === 'in' && <OpenNow />}
+        {product && mode === 'in' && !welcome && <OpenNow />}
         {/* a prediction pool starts right away (#/new); a fantasy league is asked for (#/start) */}
-        <a href="#/new" className="btn-ghost mt-6 block w-full text-center">Start a pool of your own, free</a>
-        <a href="#/start" className="mt-2 block text-center text-[11px] text-white/60 underline decoration-white/20 underline-offset-2">Or ask us to set up a fantasy league</a>
+        {!welcome && <a href="#/new" className="btn-ghost mt-6 block w-full text-center">Start a pool of your own, free</a>}
+        <a href="#/start" className={`${welcome ? 'mt-6' : 'mt-2'} block text-center text-[11px] text-white/60 underline decoration-white/20 underline-offset-2`}>Or ask us to set up a fantasy league</a>
         <p className="mt-3 text-center text-xs italic text-mute">{product || pool ? `Pools for everything you watch, on ${PRODUCT.name}` : other ? `Fantasy hockey on ${PRODUCT.name}` : 'Play fair, play hard and play to win.'}</p>
         <p className="mt-2 text-center text-[11px] text-white/60"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a></p>
       </div>

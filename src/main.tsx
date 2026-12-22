@@ -33,6 +33,7 @@ initErrorReports();
 // (one listener since 4 November 2026; reloadForNewVersion shares its guard with the ErrorBoundary)
 window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
 import Login from './pages/Login';
+import { InviteBox } from './components/InviteBox';
 
 // a league's home loads like every other page (24 November 2026): a stranger opening an invite or the start page was
 // downloading the hockey league's home, its charts and its cards to see neither
@@ -168,11 +169,13 @@ function App() {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="card max-w-md p-6">
-          <p className="text-sm text-slate-200">You’re signed in, but you’re not in a pool yet. Open the invite link your host sent you, or start a pool of your own.</p>
+          <p className="text-sm text-slate-200">You’re signed in, but you’re not in a pool yet. Start one of your own, or paste the invite your host sent you.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <a className="btn-gold inline-flex" href="#/new">Start a pool</a>
             <a className="btn-ghost inline-flex" href="#/fans">The fan zones</a>
           </div>
+          {/* the invite may be in another app's messages: a box to paste it, as on the welcome (docs/DEVELOPMENT.md §9.116) */}
+          <InviteBox className="mt-4" />
           <p className="mt-4 text-xs text-mute">Running a fantasy league somewhere else? <a className="text-sky-300 underline" href="#/start">Ask us to set it up</a>. · <button type="button" className="underline" onClick={() => signOut()}>Sign out</button></p>
         </div>
       </div>

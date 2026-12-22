@@ -29,5 +29,7 @@ test('no connection on opening: the door says so, and Try again gets through onc
   down = false;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText(/not in a pool yet/)).toBeVisible({ timeout: 45_000 });
+  // and a place to paste the invite they were sent (docs/DEVELOPMENT.md §9.116)
+  await expect(page.getByLabel('Got an invite?')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Can’t reach Super Pools' })).toHaveCount(0);
 });

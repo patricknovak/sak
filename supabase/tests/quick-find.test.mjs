@@ -1,6 +1,6 @@
 // Find anything (src/lib/quickFind.ts, docs/DEVELOPMENT.md §9.111): the matching, held here.
 import assert from 'node:assert/strict';
-import { fold, indexFind, quickFind, withRecent, FIND_MAX } from '../../src/lib/quickFind.ts';
+import { asksVoice, fold, indexFind, quickFind, withRecent, ASK_MAX, FIND_MAX } from '../../src/lib/quickFind.ts';
 
 assert.equal(fold('Tim Stützle'), 'tim stutzle');
 assert.equal(fold("  K'Andre  Miller-Smith "), 'k andre miller smith');
@@ -73,5 +73,14 @@ assert.ok(quickFind(many, 'alex')[0].items.every((i) => i.weight >= 8));
 let r = [];
 for (const k of ['a', 'b', 'c', 'a', 'd', 'e', 'f']) r = withRecent(r, { kind: 'page', key: k, label: k });
 assert.deepEqual(r.map((x) => x.key), ['f', 'e', 'd', 'a', 'c']);
+
+// a question for the voice, or the name of something
+assert.equal(asksVoice('who should I start tonight?'), 'who should I start tonight?');
+assert.equal(asksVoice('  should   I trade McDavid  '), 'should I trade McDavid');
+assert.equal(asksVoice('trade McDavid?'), 'trade McDavid?');
+assert.equal(asksVoice('best pickup this week'), 'best pickup this week');
+assert.equal(asksVoice('is McDavid hurt'), 'is McDavid hurt');
+for (const name of ['connor mcdavid', 'mcdavid', 'trade finder', 'the hip czechs', 'james van riemsdyk', 'a b c', 'standings', 'who', 'is mcdavid', '?', 'why?', '', '   ']) assert.equal(asksVoice(name), null, name);
+assert.equal(asksVoice(`is ${'x'.repeat(400)} any good?`).length, ASK_MAX);
 
 console.log('quick find: ok');

@@ -6,15 +6,16 @@ test.describe('App public journeys', () => {
     await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByLabel(/email/i)).toBeVisible();
     await expect(page.getByLabel(/password/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /sign in|drop the puck/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: /start a pool of your own/i })).toBeVisible();
+    await expect(page.locator('form', { has: page.getByLabel(/password/i) }).getByRole('button', { name: /^sign in$|drop the puck/i })).toBeVisible();
+    // someone new on this browser is offered a pool first, with the form under it (docs/DEVELOPMENT.md §9.116)
+    await expect(page.getByRole('link', { name: /start a pool/i }).first()).toBeVisible();
   });
 
   test('bad credentials show a friendly error (no crash)', async ({ page }) => {
     await page.goto('./');
     await page.getByLabel(/email/i).fill('e2e-nobody@example.com');
     await page.getByLabel(/password/i).fill('definitely-wrong-password-123');
-    await page.getByRole('button', { name: /sign in|drop the puck/i }).click();
+    await page.locator('form', { has: page.getByLabel(/password/i) }).getByRole('button', { name: /^sign in$|drop the puck/i }).click();
     await expect(page.getByText(/don’t match|Invalid|rate limit|Too many/i)).toBeVisible({ timeout: 20_000 });
   });
 

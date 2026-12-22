@@ -12,7 +12,7 @@ test.describe('App signed-in smoke', () => {
     await page.goto('./');
     await page.getByLabel(/email/i).fill(email!);
     await page.getByLabel(/password/i).fill(password!);
-    await page.getByRole('button', { name: /sign in|drop the puck/i }).click();
+    await page.locator('form', { has: page.getByLabel(/password/i) }).getByRole('button', { name: /^sign in$|drop the puck/i }).click();
     // either the dock / home, or the "not linked to a team" card — both mean auth worked
     await expect(
       page.getByText(/Tonight|My team|Standings|This login isn’t linked|Start a pool|Your pools/i).first(),

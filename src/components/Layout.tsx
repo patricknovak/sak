@@ -11,7 +11,7 @@ import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
 import { signOut } from '../lib/guest';
 import { useLeague, useNow } from '../lib/store';
 import { showsFeature } from '../lib/features';
-import { noteSince } from '../lib/chatSince';
+import { noteMarks, noteSince } from '../lib/chatSince';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS } from '../lib/format';
 import { currentSubscription } from '../lib/push';
@@ -39,6 +39,9 @@ export function useUnread() {
   const [latest, setLatest] = useState<Record<string, number>>({});
   const [reads, setReads] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<{ id: number; channel: string; team_id: number | null }[]>([]);   // the last 200 messages, for the count
+  // the marks are handed to the chat (its "New" line) only once they have been read: the empty start isn't "nothing read"
+  const marked = useRef<number | null>(null);
+  useEffect(() => { if (lid != null && marked.current === lid) noteMarks(lid, reads); }, [lid, reads]);
   useEffect(() => {
     if (!me) return;
     const load = async () => {
@@ -46,6 +49,7 @@ export function useUnread() {
         supabase.from('chat_reads').select('channel,last_read_id'),
         supabase.from('messages').select('id,channel,team_id').order('id', { ascending: false }).limit(200),
       ]);
+      if (r) marked.current = lid;
       setReads(Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])));
       setRecent((m ?? []) as { id: number; channel: string; team_id: number | null }[]);
       // where the member had read to as the app opened, for the chat's "What did I miss?"
