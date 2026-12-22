@@ -424,7 +424,7 @@ wasn't applied); #75 was the hotfix.
 - Error reports (18 December 2026): `src/lib/errors.ts` loads Sentry (`VITE_SENTRY_DSN` in `.env.production`, a public key; empty means nothing loads) only on the product's own addresses and never in a scripted browser. It sends unhandled errors and what the error screen catches, with no user, cookie, header, typed text or breadcrumb, and only the first part of the page address (`safePage`). New code that reports an error calls `reportError`; anything more sent to Sentry changes `#/privacy` in the same pull request.
 - Never commit credentials. Secrets live in Supabase function secrets and GitHub Actions secrets. The test
   team's login is kept out of the repo.
-- Sign-in is email and password (GMs' own emails, set by the commissioner on the Commish page; open sign-up is off).
+- Sign-in is email and password (GMs' own emails, set by the commissioner on the Commish page; open sign-up is off). On the product's own address, a phone nobody has signed in on opens on a welcome first (start a pool with a name, paste an invite, the fan zones; `src/pages/Login.tsx`, `inviteCode`, §9.116) with the form under it; a league's own address and a returning member get the form.
   Google and Apple sign-in is built and dark (20 December 2026, docs/DEVELOPMENT.md §9.73): `OAuthButtons` shows whichever
   provider Supabase Auth has switched on, and the provider's return is taken out of the address by `src/lib/oauthReturn.ts`
   before the client exists; nothing else may read `location.hash` ahead of `src/lib/supabase.ts`. Inside the iPhone app Apple is the

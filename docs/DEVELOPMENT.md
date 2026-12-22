@@ -3687,3 +3687,33 @@ read in the order they were written, and the button to the latest says how many 
   of the member's own among them: opens on the line with the first new message in sight, the button says 18 and goes
   to the newest, the page is marked read; back with nothing new, no line; back with two new, the line is drawn and
   the chat stays on the newest).
+
+### 9.116 A welcome before the sign-in form (21 December 2026)
+
+Someone who downloads the app, or opens app.superpoolsai.com cold, met a sign-in form: the one thing on the page a
+new person can't use. The way in they could use, starting a pool with just a name (§9.65), was a grey button below
+the fold on a phone. With the app about to go to review and into the store, that first screen is most new people's
+first minute.
+
+- **Who sees it**: the product's own address (no league's host) on a phone where nobody has signed in before (no
+  `sak-last-email`). A member who has signed in here gets the form first, as before, and a league's or pool's own
+  address is untouched (SaK's sign-in page is the same as yesterday).
+- **What it says**: "Run a pool for your group", the kinds in a row of chips, **Start a pool, free** as the page's
+  one gold button with "Just your name to begin" under it; a box for an invite; what is open right now (`OpenNow`);
+  the fan zones, which need no account; then the sign-in form under "Already playing? Sign in". A Sign in button at
+  the top right takes a member on a new phone straight to the form and puts the cursor in it. The email box no
+  longer takes the keyboard on opening when the welcome leads.
+- **The invite box** reads whatever was pasted (`inviteCode` in `src/lib/inviteCode.ts`, held by
+  `supabase/tests/invite-code.test.mjs`): the shared link with or without what a share added to it, the older
+  `#/join/` link, a link in the middle of a pasted message, or the code alone, and opens `#/join/<code>`. Words
+  that aren't an invite are told so and open nothing. It is there for the person who was sent a link, opened it in a
+  browser, then installed the app.
+- **A fix found on the way**: the page's top padding was `pt-safe py-10`, and `pt-safe` (plain CSS) replaced the
+  top half of `py-10`, so in a phone browser, where there is no notch to clear, the mark sat cut off against the top
+  edge whenever the page was taller than the screen. The padding is now the notch plus the page's own.
+- **Store notes**: `docs/APP-STORE.md` says which builds carry it. The build in review (202612210512) has the old
+  first screen; the reviewer's note holds for both.
+- **Checked**: `e2e/app-welcome.spec.ts` at 360 and 390 (the gold button and the invite box on the first screen,
+  nothing focused, nothing wider than the phone, Sign in reaching the form, the invite box's yes and no), a member
+  with a remembered email getting the form first, and the same welcome inside the app's shell with Forgot your
+  password there and back. `app-public` and `app-auth` press the form's own Sign in now that the page has two.
