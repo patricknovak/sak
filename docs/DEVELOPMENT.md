@@ -3612,3 +3612,29 @@ was being typed.
   with words in the box takes them along, as before, and the old place lets go of its note.
 - **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` (kept across a page and a reload; a private line's words
   not offered to Everyone and still there back on the line; cleared means no note left).
+
+### 9.113 A player named in the chat opens his card (21 December 2026)
+
+The chat is where players get talked about: the voice's morning column, a trade pitch, a chirp after a hat trick.
+Reading "Granlund" and wanting his line meant leaving the chat to look him up. In a fantasy league a player's name in
+any message is now a tap that opens his card over the chat (the injury report, the season, the news), the same card
+every other page opens.
+
+- **What counts as a name** is `src/lib/nameTags.ts`, held by `supabase/tests/name-tags.test.mjs`, and it would rather
+  miss a name than tag a word. Known players are everyone on a roster in the league and the top 400 of its ranking.
+  A first and last name together match in any case. A last name alone has to be written with its capital, be three
+  letters or more, belong to one known player (or to one rostered player when the others by that name are not), and
+  not be a word people say anyway (Point, Power, Hill, Stone, Wolf), a first name (Thomas, Paul, Connor) or a word from
+  a GM's or team's name in this league. Accents never matter; a possessive or a full stop stays outside the name; a
+  message tags twelve names at most.
+- **Tuned on the live chat, in aggregate**: a count of which last names appear with a capital in SaK's last ninety
+  days of messages (no message read) showed "Terry" 263 times, in a league with a GM called Terry and Troy Terry on
+  nobody's roster, which is why the league's own people are handed in as words to skip; "Connor" 21 times, a first
+  name for three stars and a last name for one; and "Hughes", "Thompson" and "Tkachuk" each shared by two or three
+  rostered players, which only a full name settles.
+- **Where**: `ChatPanel`'s `highlight`, on the plain words only (never inside a link, an @mention or a 👉 page link),
+  so it covers GMs' messages, the voice's posts and replies, in the chat page, the chat beside the scoreboard and
+  the game threads. Each message's words are cut once and remembered, not on every key pressed in the box. A pool
+  has no players and never asks the store for them (the pool journey counts the requests).
+- **Checked**: the unit test, a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390 (the name is a
+  button inside the sentence, the card opens over the chat and the address stays `#/chat`), and the pool journey.

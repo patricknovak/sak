@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '👆', tag: 'everyone', title: 'Tap a player\'s name in the chat', to: '/chat',
+    body: 'When a message names a player, in a trade pitch, a chirp or the morning column, his name is now a tap. It opens his card right over the chat: his season, his injury report, the news on him. Close it and you are back where you were reading. Works on full names and on last names written with their capital.' },
   { date: '2026-12-21', icon: '✍️', tag: 'everyone', title: 'Chat keeps what you were typing', to: '/chat',
     body: 'Halfway through a message and need to check a stat first? Go look. What you were typing is still in the box when you come back, on the chat page and in the chat beside the scoreboard. Words typed on a private line wait on that line only, never in the main room.' },
   { date: '2026-12-21', icon: '🔎', tag: 'everyone', title: 'Find anything', to: '/',

@@ -256,6 +256,9 @@ test('the finder in a pool finds its pages and never loads the players', async (
   await input.fill('favourite');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/q\/1$/);
+  // and the pool's chat names nobody: a message's words are left as they came, with no players read for them
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who is picking the favourite?').first()).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(500);
   expect(players, 'the finder asked for no players').toBe(before);
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);

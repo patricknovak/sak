@@ -352,6 +352,23 @@ test('a half-typed chat message is still there after a look at another page, and
   expect(errors).toEqual([]);
 });
 
+// A player named in the chat (docs/DEVELOPMENT.md §9.113) is a tap that opens his card where the GM is
+test('a player named in a chat message opens his card over the chat', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  await page.goto('/#/chat');
+  const name = page.getByRole('button', { name: 'Northwind', exact: true });
+  await expect(name).toBeVisible({ timeout: 15000 });
+  // the rest of the sentence is still there, as it was written
+  await expect(page.getByText('Northwind is carrying that team')).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-name-${w}.png` }); }
+  await name.click();
+  await expect(page.locator('[data-sheet]').getByText('Casey Northwind').first()).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(/#\/chat$/);
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);
