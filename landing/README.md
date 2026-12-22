@@ -73,6 +73,14 @@ Every page is plain HTML on one design system. Each start button opens the app's
   `super-bowl-pool-ideas` (21 December 2026, from the weekly SEO run) is the twelfth: seven games for a Super Bowl party
   or office, which crowd each suits and what to set up when, linked from both Super Bowl pages, the playoff pools page,
   the office guide and the hub. Its paper-only games (guess the score, first and last) say they are paper.
+  `how-to-run-an-nfl-playoff-pool` and `nfl-playoff-survivor-pool` (22 December 2026) are the thirteenth and fourteenth:
+  the host's week from the field being set to the lock (with the two scorings worked through and messages to paste), and
+  the Eliminator's rules, plan and printable pick sheet. The guides' and the football page's start buttons follow the
+  calendar (`until()` in `guides_content.py`): the NFL's regular season leaves the app's list on the night of 10 January,
+  and a `comp=nfl` link after that opens a bare start page. Two claims to keep true: the Eliminator needs a pick in every
+  round, so it never takes a late joiner; and a playoff game's wrong result is corrected by the platform for every pool
+  (migration 206), not by the host, whose own result by hand covers pick'em, last one standing, the streak, call the
+  score and win totals only.
 - Every generated page carries a BreadcrumbList beside its FAQPage (`CRUMBS` in `gen_sports.py`: home, the sport page an
   event belongs to, the page); a new generated page adds itself there or the generator stops. The hand-written pages'
   footers carry the same "Coming up" column as the generated ones, and the home's JSON-LD adds the app as a

@@ -25,10 +25,15 @@ MM_END = '2027-04-06T04:00:00Z'      # the national final is over (5 April, Detr
 CUP_FIELD = '2027-04-11T04:00:00Z'   # the NHL's last regular-season night is over
 CUP_END = '2027-06-25T04:00:00Z'     # by when a Cup final is over
 
+# A playoff game is shared by every pool on it (its bracket, grids and sheets), so a wrong score is corrected once, by us,
+# on the Platform page (migration 206). The host's own result by hand is for games played in rounds: pick'em, last one
+# standing, the streak and call the score (`pool_result_set`, `pool_fixture_result_set`).
+RESULT_FIX = '<b>A result the feed gets wrong,</b> we can correct by hand once, for every pool on that game. Write to hello@superpoolsai.com.'
+
 NFL_PROOF = [
     ('target', '<b>Scored from public score feeds.</b> Every pick locks at its own kickoff and settles as the game goes final, overtime included.'),
     ('users', "<b>The pool's split shows after each lock, never before,</b> so nobody copies the room."),
-    ('shield', '<b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.'),
+    ('shield', RESULT_FIX),
 ]
 
 # ---------------------------------------------------------------- the NFL playoffs
@@ -67,7 +72,8 @@ NFL_PLAYOFFS = dict(
     h1='The playoff pool <span class="l2"><em>that scores itself.</em></span>',
     sub='The bracket, a pick on every playoff game, prop sheets and Super Bowl squares, in one pool with its own chat.',
     ctas=[
-        dict(q=NFL_Q % 'bracket', label='Start a playoff pool', attrs={'data-until': SB}),
+        dict(q=NFL_Q % 'bracket', label='Start a playoff pool', attrs={'data-until': WILD}),
+        dict(q=NFL_Q % 'series', label='Start a playoff pool', attrs={'data-from': WILD, 'data-until': SB}),
         dict(q='src=nfl-playoffs', label='Start a pool', attrs={'data-from': SB}),
     ],
     demo_link='See a bracket',
@@ -89,7 +95,7 @@ NFL_PLAYOFFS = dict(
         dict(href=a(NFL_Q % 'series'), icon='check', name='Pick every game', line='The winner of each playoff game, round by round. Later rounds open as their matchups are set, so a late joiner still plays.', tag='Each round'),
         dict(href=a(NFL_Q % 'survivor'), icon='shield', name='The Eliminator', line='One team to win each round, never the same one twice. A loss and you are out.', tag='Each round'),
         dict(href=a(NFL_Q % 'props'), icon='sheet', name='The prop sheet', line='Eight calls on one game: the winner, the total, the margin, who leads at the half. A point each, settled from the score.', tag='Any game'),
-        dict(href=a('comp=nfl-post-2026&kind=squares&src=nfl-playoffs'), icon='grid', name='Super Bowl squares', line='The 10 by 10 grid, or 5 by 5 for a small group, paid every quarter in Supercoins.', tag='14 Feb'),
+        dict(href=a('comp=nfl-post-2026&kind=squares&src=nfl-playoffs'), icon='grid', name='Super Bowl squares', line='The 10 by 10 grid, or 5 by 5 for a small group, scored every quarter in Supercoins.', tag='14 Feb'),
         dict(href=a(NFL_Q % 'sweep'), icon='hat', name='The sweepstake', line='Everyone is dealt playoff teams from the hat. Nothing to pick: hold the champion and you win it.', tag='Pure luck',
              attrs={'data-until': WILD}),
         dict(href=a('pack=nfl-2026&src=nfl-playoffs'), icon='q', name='Who wins Super Bowl LXI?', line="Open today: the Super Bowl, both conferences and the awards, with the group's chance on every answer.", tag='Open now',
@@ -115,7 +121,7 @@ NFL_PLAYOFFS = dict(
         ('When can I start an NFL playoff pool?', 'Today. The 14-team field is set on Sunday 10 January 2027 and the bracket opens that night. A pool started earlier plays the NFL as it stands, and its host adds the bracket in one tap when it opens, so the crew is already in when it matters.'),
         ('When does the bracket lock?', 'At the first wild card kickoff, Saturday 16 January 2027 at 4:30 pm Eastern. Every other playoff pick locks at its own kickoff.'),
         ('How is the bracket scored?', 'A point for each wild card winner, two in the divisional round, four for a conference champion and eight for the Super Bowl. Flat scoring, a point a game, is the other choice. Ties go to the closest call on the Super Bowl\'s total points.'),
-        ('What if someone joins after wild card weekend?', "They can't fill in a bracket, but a pool can run more than one game: pick every game, the Eliminator and the prop sheets all take a late joiner from the next round."),
+        ('What if someone joins after wild card weekend?', "They can't fill in a bracket, but a pool can run more than one game: pick every game takes a late joiner from the next kickoff, and a prop sheet or a grid can go on any game still to come. The Eliminator needs a pick in every round, so it is for people who are in from the start."),
         (APP_Q, APP_A),
         ('Can we run Super Bowl squares in the same pool?', 'Yes. Add the grid from the pool\'s Host page, under Add a game, once the field is set. It shares the pool\'s members and chat. <a href="/super-bowl-squares">How the squares work.</a>'),
     ],
@@ -205,7 +211,7 @@ SUPER_BOWL = dict(
     proof=[
         ('grid', '<b>The draw is on the record.</b> The digits are shuffled from a seed kept with the grid, so anyone in the pool can check the order.'),
         ('target', '<b>Paid from the score by quarter,</b> from public score feeds, the moment each checkpoint lands.'),
-        ('shield', '<b>A square can be handed back</b> for a refund until the digits are drawn, and a score the feed gets wrong is your host\'s to set, with the reason on the record.'),
+        ('shield', '<b>A square can be handed back</b> for a refund until the digits are drawn, and a score the feed gets wrong we can correct by hand, for every grid on that game.'),
     ],
     faq=[
         ('How do Super Bowl squares work?', 'A grid has one team across the top and the other down the side. Everyone claims squares, then the digits 0 to 9 are drawn for each side. At the end of each quarter, the last digit of each team\'s score names the winning square: at 17-13, the square where 7 meets 3.'),
@@ -300,7 +306,7 @@ CUP = dict(
     proof=[
         ('stick', "<b>Scored from the NHL's own box scores,</b> the feed that has scored the founding league every night this season."),
         ('clock', '<b>Every finished game is re-checked</b> for three days, so a changed assist changes the table.'),
-        ('shield', "<b>The bracket and the series picks</b> settle from the NHL's bracket, and your host can set a result for the pool alone, with the reason on the record."),
+        ('shield', "<b>The bracket and the series picks</b> settle from the NHL's bracket. A result it gets wrong we can correct by hand, for every pool on that series."),
     ],
     faq=[
         ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Entries play for points and a crown, and Supercoins are never bought, never sold and never turned into money. If your pool collects dues, that stays between friends.'),
@@ -397,7 +403,7 @@ MARCH_MADNESS = dict(
     proof=[
         ('target', '<b>Scored from public score feeds.</b> Every game settles as it goes final, overtime included.'),
         ('users', "<b>The pool's split shows after each lock, never before,</b> so nobody copies the room."),
-        ('shield', '<b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.'),
+        ('shield', RESULT_FIX),
     ],
     faq=[
         ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a bracket, that stays between you.'),
@@ -493,7 +499,7 @@ SUPER_BOWL_PROPS = dict(
     proof=[
         ('target', '<b>Settled from public score feeds,</b> quarter by quarter, overtime included. A call the feed cannot settle counts for nobody.'),
         ('users', "<b>The pool's split shows after the lock, never before,</b> so nobody copies the room."),
-        ('shield', '<b>A result the feed gets wrong,</b> your host can set for the pool alone, with the reason on the record.'),
+        ('shield', RESULT_FIX),
     ],
     faq=[
         ('What is on the Super Bowl prop sheet?', 'Eight calls: who wins; total points, over or under a line; the winning margin (1 to 7, 8 to 14, or 15 or more); who leads after the 1st quarter; who leads at the half; 1st-quarter points, over or under 9.5; overtime, yes or no; and whether either side is held to 10 points or fewer. Each right call is a point.'),
