@@ -11,19 +11,20 @@ const SECTIONS: { title: string; body: string[] }[] = [
     'Keep your password to yourself. If you joined with just a name, your account lives on that phone until you add an email; add one to keep your seat if the phone or its browser is cleared.',
   ] },
   { title: 'Coins are a score, never money', body: [
-    'Supercoins, a pool\'s coins and a league\'s coins keep score. They can\'t be bought, sold, traded for anything of value, cashed out or carried out of Super Pools, and they are worth nothing outside the pool they were given in. Nothing in Super Pools asks you to pay to play or to win.',
+    'Supercoins, a pool\'s coins and a league\'s coins keep score. They can\'t be bought, sold, traded for anything of value, cashed out or carried out of Super Pools, and they are worth nothing outside the pool they were given in. Nothing in Super Pools asks you to pay to play or to win, and Super Pools awards no prizes.',
     'Super Pools never holds, moves or pays out money. If your group plays for something among yourselves (a league\'s dues, a trophy, a dinner), that is between the people in it: Super Pools can keep a record your group writes down, but takes no part in collecting or paying it, and you are responsible for following the law where you live.',
   ] },
   { title: 'Pools, hosts and calls', body: [
+    'The rules of each game (how picks count, when they lock, what a right one is worth) are shown in the pool, beside the game. Apple is not a sponsor of any pool, league or contest in Super Pools and is not involved in them in any way.',
     'Whoever starts a pool hosts it. A host invites people, asks and settles questions, can correct a result the feed got wrong, and can delete the pool, which deletes everything in it. A question is settled by the rule written on it when it was asked; the host\'s reason goes on the record. Disagreements about a call are for your group to sort out.',
     'Scores, schedules, injuries and results come from the leagues\' and ESPN\'s public feeds and can be late or wrong. We fix what we can when we know, and a host can settle by hand, but we can\'t promise any number is right at every moment.',
   ] },
   { title: 'What you post', body: [
     'What you write and the photos you share stay yours. You let us store them and show them to the people they\'re meant for: your pool, a lounge you post in, or, on the fan zones, everyone. Posts on a fan zone\'s board and knowledge base are public under your first name and initial and are part of the fans\' open data, which anyone may read and reuse.',
-    'Don\'t post anything illegal, hateful, harassing, sexual, violent or threatening, anything that isn\'t yours to share, other people\'s private details, spam or ads. Don\'t pretend to be someone else. In a pool\'s chat you can report a message to its host and block a member so you no longer see them. A post other fans report three times comes down, and we can remove anything that breaks these rules and close an account that keeps breaking them.',
+    'There is no tolerance here for objectionable content or for people who abuse others. Don\'t post anything illegal, hateful, harassing, sexual, violent or threatening, anything that isn\'t yours to share, other people\'s private details, spam or ads. Don\'t pretend to be someone else. A post with a slur or a threat in it is refused before it is sent. In a pool\'s chat you can report a message to its host and block a member so you no longer see them. A post other fans report three times comes down, and we can remove anything that breaks these rules and close an account that keeps breaking them.',
   ] },
   { title: 'The voice', body: [
-    'The pool\'s voice (the commentary and answers in the chat) is written by a language model from the pool\'s own numbers. It can be wrong. The analysis, the chances and the voice are for fun and conversation, not advice of any kind.',
+    'The pool\'s voice (the commentary and answers in the chat) is written by a language model (Grok, from xAI) from the pool\'s own numbers and what is said in its chat. It can be wrong. The analysis, the chances and the voice are for fun and conversation, not advice of any kind.',
   ] },
   { title: 'The leagues and the shows', body: [
     'Super Pools is not affiliated with or endorsed by the NHL, the NFL, the NBA, MLB, the Premier League, ESPN, any club or any show or network. Their names, logos and marks belong to them and are used here only to say which game or show a pool is about.',
@@ -59,7 +60,7 @@ export default function Terms() {
             </section>
           ))}
         </div>
-        <p className="mt-8 text-center text-xs text-mute">Last changed 25 November 2026. Questions: <a className="text-sky-300" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
+        <p className="mt-8 text-center text-xs text-mute">Last changed 22 December 2026. Questions: <a className="text-sky-300" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
       </div>
     </div>
   );

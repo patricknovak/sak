@@ -20,6 +20,8 @@ import { IMAGE_BODY, imageOf, shareOut, signedUrl, uploadChatImage, useSignedUrl
 import { pingTyping, useTyping } from '../lib/typing';
 import { PoolInviteCard, poolCardOf } from './PoolInviteCard';
 import { usePlayerInfo } from '../lib/playerInfo';
+import { askAi } from '../lib/aiAllowed';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
@@ -340,6 +342,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const m = editing, body = raw.trim();
     if (!m || sending) return;
     if (!body || body === m.body) { stopEdit(); return; }
+    if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
     if (!canEdit(m)) { toast(`A message can be changed for ${EDIT_MINUTES} minutes`, 'err'); stopEdit(); return; }
     setSending(true);
     const edited_at = new Date().toISOString();
@@ -355,6 +358,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     let body = raw.trim();
     if ((!body && !photo) || !me || sending) return;
     const dest = all && replyTo ? replyTo.channel : postTo;   // replying from the merged feed answers in the message's own channel
+    if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
+    // in the store app the AI that reads this room is named, and allowed, before the first message reaches it
+    if (!dest.startsWith('dm:') && !(await askAi())) return;
     let meta: Record<string, unknown> | null = null;
     if (photo) {
       if (lid == null) return;

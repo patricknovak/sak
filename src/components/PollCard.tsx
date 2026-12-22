@@ -2,6 +2,7 @@
 // commissioner can close it. Also the little form that starts one.
 import { useEffect, useState } from 'react';
 import { useLeague, useNow } from '../lib/store';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ui';
 import { BarChart3 } from 'lucide-react';
@@ -87,6 +88,7 @@ export function PollComposer({ channel, onDone }: { channel: string; onDone: () 
   const ok = q.trim().length >= 3 && clean.length >= 2;
   const start = async () => {
     if (!ok || !me) return;
+    if (!mayPost(q, ...clean)) { toast(POST_REFUSED, 'err'); return; }
     setBusy(true);
     const { error } = await supabase.from('polls').insert({ channel, team_id: me.id, question: q.trim(), options: clean, closes_at: hours ? new Date(Date.now() + hours * 3600_000).toISOString() : null });
     setBusy(false);

@@ -8,6 +8,8 @@ import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import { IMAGE_BODY, uploadChatImage } from '../lib/chatMedia';
 import { checkShareIn, dropShared, shareInHere, useSharedIn } from '../lib/shareIn';
+import { askAi } from '../lib/aiAllowed';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { Sheet, useToast } from './ui';
 
 export function ShareInSheet() {
@@ -37,6 +39,8 @@ export function ShareInSheet() {
   const send = async () => {
     const body = text.trim();
     if ((!body && !item.image) || sending) return;
+    if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
+    if (!(await askAi())) return;
     setSending(true);
     try {
       const meta = item.image ? { image: await uploadChatImage(league.league_id, me.id, item.image) } : null;

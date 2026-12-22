@@ -4,6 +4,7 @@ import { Camera, Check, Clock, RefreshCw, Sparkles, X } from 'lucide-react';
 import { sheetPhoto } from '../lib/sheetPhoto';
 import { rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
+import { askAi } from '../lib/aiAllowed';
 import { haptic } from '../lib/native';
 import { Sheet, Spinner, useAction } from './ui';
 
@@ -92,7 +93,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
 
   const write = async (text = about) => {
     const t = text.trim();
-    if ((t.length < 8 && !photo) || writing) return;
+    if ((t.length < 8 && !photo) || writing || !(await askAi())) return;
     setWriting(true); setError(null);
     try {
       const d = await draftFor(league?.id, t, photo);
@@ -144,7 +145,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
             <button type="button" className="btn-gold inline-flex w-full items-center justify-center gap-2 py-3" disabled={writing || (about.trim().length < 8 && !photo)} onClick={() => write()}>
               {writing ? <><Spinner /> Writing your questions…</> : <><Sparkles className="h-4 w-4" /> Write my questions</>}
             </button>
-            <p className="text-xs text-mute">You read every question before the pool sees it. Nothing is asked until you say so.</p>
+            <p className="text-xs text-mute">An AI model drafts them. You read every question before the pool sees it. Nothing is asked until you say so.</p>
           </>
         )}
 

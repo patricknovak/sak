@@ -749,6 +749,10 @@ for (const phoneAnswers of [true, false]) {
       expect(asked[0].prompt.split('\n')).toHaveLength(10);
       expect(asked[0].prompt.split('\n')[8]).toBe('[109] Sam (post): Alex, is Northwind for sale?');
     } else {
+      // the server's writer is another company's AI: named and allowed once before the first read (§9.130)
+      await expect(page.getByText('Can the AI read this?')).toBeVisible();
+      expect(server).toBe(0);
+      await page.getByRole('button', { name: 'Allow' }).click();
       await expect(page.getByText('The voice read it')).toBeVisible();
       await expect(page.getByText('Written from the messages by the league’s voice.')).toBeVisible();
       expect(server).toBe(1);

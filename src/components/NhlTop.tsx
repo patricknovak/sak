@@ -7,6 +7,7 @@ import { Play, Radio } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { hub, type Leaders, type NewsStory } from '../lib/nhlhub';
 import { ago, fmtTime, injuryBack, injuryBadge } from '../lib/format';
+import { leagueMediaShown } from '../lib/features';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useOverlay } from '../lib/nhlGame';
 import { Section, TeamBadge } from './ui';
@@ -58,7 +59,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   const liveGames = today?.games?.filter((g) => LIVE.has(g.state)) ?? [];
   const finals = [...(today?.games ?? []), ...(last?.games ?? [])].filter((g) => DONE.has(g.state));
   const upcoming = today?.games?.filter((g) => !LIVE.has(g.state) && !DONE.has(g.state)) ?? [];
-  const highlights = finals.filter((g) => g.recap || g.condensed).slice(0, 6);
+  const highlights = finals.filter((g) => leagueMediaShown() && (g.recap || g.condensed)).slice(0, 6);
   // top headlines: newest, one per source first so it isn't all one outlet
   const headlines = useMemo(() => {
     const items = news ?? []; const out: NewsStory[] = []; const seen = new Set<string>();
@@ -82,7 +83,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
         {(done || live) && <span className="text-mute">–</span>}
         {(done || live) && <span className="num font-bold">{g.home.score}</span>}
         {g.home.logo && <img src={g.home.logo} alt="" className="h-6 w-6" />}<span className="font-semibold">{g.home.abbrev}</span>
-        <span className="ml-auto flex items-center gap-1">{gmsIn(g).slice(0, 4).map((t) => <TeamBadge key={t} team={team(t)} size={13} />)}{(g.recap || g.condensed) && <Play size={12} className="ml-1 text-sky-300" />}</span>
+        <span className="ml-auto flex items-center gap-1">{gmsIn(g).slice(0, 4).map((t) => <TeamBadge key={t} team={team(t)} size={13} />)}{leagueMediaShown() && (g.recap || g.condensed) && <Play size={12} className="ml-1 text-sky-300" />}</span>
       </button>
     );
   };

@@ -14,6 +14,7 @@ import { useLeague } from './store';
 import { NHL_TEAMS } from './format';
 import { CLUB_NAMES } from '../data/clubColors';
 import { CLUB_CALLS_BY_SPORT, LEAGUE_CALLS_BY_SPORT, QUESTION_CALLS, TOPICS_BY_SPORT, VERDICTS, type CallDef, type FanKind, type FanSport } from './fanLists';
+import { mayPost, POST_REFUSED } from './postGuard';
 import { humanField } from './turnstile';
 
 export * from './fanLists';
@@ -58,8 +59,10 @@ export const fanIndex = (league = 'nhl') => rpc<FanIndex>('fan_index', { p_leagu
 export const fanLeaguesIndex = () => rpc<Record<string, { people: number; posts: number; week: number; clubs: number }>>('fan_leagues_index');
 export const fanExport = (club: string, league = 'nhl') => rpc<{ club: string; pulse: FanPulse; posts: FanPost[] }>('fan_export', { p_club: club, p_league: league });
 export const fanSetMe = (name: string, club?: string | null, league = 'nhl') => rpc<FanMe>('fan_set_me', { p_name: name, p_club: club ?? null, p_league: league });
-export const fanPost = (p: { club: string; kind: FanKind; topic: string; title: string; body: string; source: string | null; league?: string }) =>
-  rpc<number>('fan_post', { p_club: p.club, p_kind: p.kind, p_topic: p.topic, p_title: p.title, p_body: p.body, p_source: p.source, p_league: p.league ?? 'nhl' });
+export const fanPost = async (p: { club: string; kind: FanKind; topic: string; title: string; body: string; source: string | null; league?: string }) => {
+  if (!mayPost(p.title, p.body)) throw new Error(POST_REFUSED);
+  return rpc<number>('fan_post', { p_club: p.club, p_kind: p.kind, p_topic: p.topic, p_title: p.title, p_body: p.body, p_source: p.source, p_league: p.league ?? 'nhl' });
+};
 export const fanVote = (id: number, value: -1 | 0 | 1) => rpc<{ id: number; ups: number; downs: number; mine: 1 | -1 | null }>('fan_vote', { p_post: id, p_value: value });
 export const fanCall = (club: string, topic: string, choice: string | null, league = 'nhl') =>
   rpc<CallSplit & { topic: string; mine: string | null }>('fan_call', { p_club: club, p_topic: topic, p_choice: choice, p_league: league });

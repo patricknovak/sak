@@ -13,6 +13,7 @@ import { TeamBadge } from './ui';
 import { openPool } from '../lib/host';
 import { KINDS, finalName, finalSoon, inFinal, type GameKind, type PoolEvent } from '../lib/poolGames';
 import { useLeague } from '../lib/store';
+import { isNativeApp } from '../lib/platform';
 
 type Mine = { league_id: number; slug: string; name: string; short: string | null; kind: 'fantasy' | 'predict'; here: boolean; role: string; brand: { colors?: { gold?: string } }; summary?: { rank?: number; of?: number; open?: number; closing?: number } };
 
@@ -79,7 +80,7 @@ export function OtherCrews() {
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">Your other crews</div>
           <h3 className="mt-0.5 font-display text-lg font-extrabold leading-tight">Run a pool for family, work or the group chat</h3>
-          <p className="mt-0.5 text-xs text-mute">Free, a minute to set up, on this same app. You run it; they join from a link, no app to download.</p>
+          <p className="mt-0.5 text-xs text-mute">Free, a minute to set up, on this same app. You run it; they join from a link{isNativeApp() ? ', in a browser or in the app' : ', no app to download'}.</p>
         </div>
         <button type="button" onClick={hide} aria-label="Not now" title="Not now" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-mute hover:bg-white/10"><X size={16} /></button>
       </div>

@@ -17,6 +17,9 @@ export const nativePlatform = (): 'ios' | 'android' | 'web' => {
   return p === 'ios' || p === 'android' ? p : 'web';
 };
 
+// said beside an invite: on the web there is no app to get first; inside the app that would read as a slight on itself
+export const joinNote = () => (isNativeApp() ? 'They can join in a browser too.' : 'No app to download.');
+
 // the address the site acts as: the one app's inside the store app, this page's own everywhere else
 export const siteHostname = () => (isNativeApp() ? APP_HOST : typeof location !== 'undefined' ? location.hostname : '');
 

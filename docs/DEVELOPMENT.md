@@ -4003,3 +4003,26 @@ same Mac already go up with an App Store Connect API key; Patrick, 22 December: 
 - **Held by**: `supabase/tests/asc-key.test.mjs` (in `test:nhl`): the token is the shape Apple asks for and signed by
   the key it names, a Mac without the key hears only the names that are missing, and the build script still carries
   the key's flags, never a build number, and asks Apple before an upload.
+
+### 9.130 What the App Store asks of the app (22 December 2026)
+
+A read of the app against Apple's review guidelines before the first submission. `docs/SUBMIT.md` is what is left to do;
+`docs/APP-STORE.md` is why each answer is what it is.
+
+- **The AI is named and allowed first** (5.1.2(i)): `askAi()` in `src/lib/aiAllowed.ts`, the sheet and Profile's switch in
+  `src/components/AiAsk.tsx`. Inside the store app the first message to a room the voice reads, the first "Catch me
+  up" the phone can't write itself, the question writer and the Book's chat wait on it. It says the voice is Grok, run
+  by xAI, and what goes there. "Not now" sends nothing and leaves the words in the box. The yes is kept on the phone for the
+  account that gave it. On the web `askAi()` is always true. **New UI that sends a member's words or picture to a model
+  asks it first.**
+- **A slur or a threat never leaves the box** (1.2): `mayPost()` in `src/lib/postGuard.ts`, on the site and in the app, for
+  a chat message, an edit, a poll, a shared picture's caption, a lounge post and a fan post. A short list, kept turned thirteen
+  letters along; swearing goes through. It runs on the phone, so it stops a member and not a script: reports, blocks
+  and moderators (§9.71) are still what cleans up. **New places to post for others to read ask it.**
+- **The NHL's film and radio stay on the site** (5.2.2): `leagueMediaShown()` in `src/lib/features.ts` hides the goal clips,
+  recaps, condensed games and team radio in the store app. The links to NHL.com and the broadcasters stay.
+- **Words**: "No app to download" isn't said inside the app. The terms say Apple is no part of any contest, that Super
+  Pools awards no prizes, and that there is no tolerance for abuse. `#/privacy` now says the voice reads the latest messages in a
+  pool's chat to remember what the group talks about (`learn()` in `garry` has always done it; the page didn't say so).
+- **The privacy manifest** lists the nine kinds of data the App Privacy page declares; the two change together.
+- **Held by**: `supabase/tests/post-guard.test.mjs` (in `test:nhl`) and `e2e/app-store-review.spec.ts`.

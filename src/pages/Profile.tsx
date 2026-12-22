@@ -13,6 +13,7 @@ import { LockNightRow } from '../components/LockNightRow';
 import { AlertKinds } from '../components/AlertKinds';
 import { PasskeyCard } from '../components/Passkeys';
 import { isNativeApp } from '../lib/platform';
+import { AiRow } from '../components/AiAsk';
 import { AppLockRow } from '../components/AppLock';
 import { CalendarAddressRow } from '../components/AddToCalendar';
 import type { GarryMemory, Team } from '../lib/types';
@@ -123,6 +124,7 @@ export default function Profile() {
       </Section>
 
       <Section title={`${brand.bot.emoji} ${brand.bot.name}’s file on you`}>
+        <AiRow account={me?.user_id} />
         <div className="card space-y-2 p-3">
           <p className="text-xs text-mute">{brand.bot.name} remembers what gets said in the chat (never DMs) and uses it in his chirps. This is everything he has on you. Delete anything you’d rather he forgot.</p>
           {file.length === 0 && <div className="text-sm text-mute">Nothing yet. Say something memorable.</div>}

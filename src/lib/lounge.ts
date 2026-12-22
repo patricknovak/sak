@@ -3,6 +3,7 @@
 // sees only a first name and an initial. Read straight from lounge_messages (row-level security keeps each member to
 // the rooms of their pools) and kept live through realtime: a new post arrives as an insert, a removed one as a delete.
 import { useCallback, useEffect, useState } from 'react';
+import { mayPost, POST_REFUSED } from './postGuard';
 import { RT_PRIVATE, rpc, supabase } from './supabase';
 
 export interface Lounge {
@@ -74,6 +75,7 @@ export function useLoungeFeed(key: string | null) {
     setMore(rows.length === PAGE);
   }, [key, msgs]);
   const post = useCallback(async (body: string) => {
+    if (!mayPost(body)) throw new Error(POST_REFUSED);
     const id = await rpc<number>('lounge_post', { p_lounge: key, p_body: body });
     rememberMine(id);
     return id;

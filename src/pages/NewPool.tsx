@@ -22,6 +22,7 @@ import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../component
 import { attributionFields, noteCtaArrival, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { FantasyStart } from '../components/FantasyStart';
 import { PRODUCT } from '../lib/brand';
+import { joinNote } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 
@@ -44,13 +45,13 @@ const SWATCHES = ['#fb7185', '#38bdf8', '#f7c548', '#34d399', '#c4b5fd', '#f9731
 const rgb = (c: string) => `${parseInt(c.slice(1, 3), 16)} ${parseInt(c.slice(3, 5), 16)} ${parseInt(c.slice(5, 7), 16)}`;
 
 const STEPS = [
-  ['🔗', 'Send one link', 'Friends tap it in the group chat, pick a name and they’re in. No app to download.'],
+  ['🔗', 'Send one link', `Friends tap it in the group chat, pick a name and they’re in. ${joinNote()}`],
   ['🎯', 'Pick it, rank it, call it', 'Series picks, rankings, or questions priced like a market in Supercoins. Every result lands on its own.'],
   ['👑', 'Wear the crown', 'The table runs all season. Never money, just bragging rights.'],
 ] as const;
 // a questions pool's host isn't here for the sports: the same three cards in the pool's own words
 const QUESTION_STEPS = [
-  ['🔗', 'Send one link', 'Friends tap it in the group chat, pick a name and they’re in. No app to download.'],
+  ['🔗', 'Send one link', `Friends tap it in the group chat, pick a name and they’re in. ${joinNote()}`],
   ['✍️', 'Ask anything', 'A yes or no, a who, a how many: you write it, the pool prices it, friends call it before it closes.'],
   ['👑', 'Wear the crown', 'The table runs as long as you like. Never money, just bragging rights.'],
 ] as const;

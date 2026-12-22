@@ -4,6 +4,7 @@
 // to listen or to see the recap. The card opens the game sheet (GameSheet) for everything else.
 import { ExternalLink, Headphones, MessageCircle, Play, Tv } from 'lucide-react';
 import { useLeague } from '../lib/store';
+import { leagueMediaShown } from '../lib/features';
 import { fmtPts } from '../lib/format';
 import { countryOf, type Verdict } from '../lib/watch';
 import { DONE, LIVE, status, type HubGame } from '../lib/nhlGame';
@@ -38,6 +39,9 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
   const shown = nets.length ? nets : [...new Set(g.tv.map((t) => NET[t.network] ?? t.network))].slice(0, 2);
   const sn = goesStraight(g.sn, me?.tv, v.best?.name);
   const open = () => sheet.open(g.id, { hint: g });
+  const media = leagueMediaShown();
+  const radios = media && !done ? [g.away, g.home].filter((t) => t.radio) : [];
+  const film = media && done && !!(g.recap || g.condensed);
   return (
     <div className={`${hero ? 'card-hero' : 'card'} overflow-hidden transition ${live ? 'border-goal/40 shadow-[0_0_0_1px_rgba(239,42,79,.25)]' : ''}`}>
       <div className="relative">
@@ -68,15 +72,15 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
         </button>
 
         {/* the quick ways in, without opening the game */}
-        {(!done && (sn || v.best || g.home.radio || g.away.radio)) || (done && (g.recap || g.condensed)) ? (
+        {(!done && (sn || v.best || radios.length > 0)) || film ? (
           <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[.06] px-3 py-2">
             {!done && sn && <GameFeeds feeds={g.sn!} title={live ? 'Watch live' : 'Watch the game'} />}
             {!done && v.best && !sn && <button type="button" onClick={() => openTab(v.best!.url)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${v.state === 'yes' || v.state === 'free' ? 'btn-gold' : 'bg-white/[.06] text-white ring-1 ring-white/15'}`}><Tv className="h-3.5 w-3.5" /> {v.best.name === 'Out-of-market' ? (v.state === 'no' ? 'Get out-of-market' : 'Watch out-of-market') : v.state === 'no' ? `Get ${v.best.name}` : `Watch on ${v.best.name}`} <ExternalLink className="h-3 w-3 opacity-70" /></button>}
-            {!done && [g.away, g.home].filter((t) => t.radio).map((t) => {
+            {radios.map((t) => {
               const on = sheet.radio?.url === t.radio;
               return <button key={t.abbrev} type="button" onClick={() => sheet.setRadio(on ? null : { url: t.radio!, label: t.abbrev })} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${on ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}><Headphones className="h-3.5 w-3.5" /> {t.abbrev}</button>;
             })}
-            {done && (g.recap || g.condensed) && <button type="button" onClick={open} className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15"><Play className="h-3.5 w-3.5" /> {g.recap ? 'Recap' : 'Condensed game'}</button>}
+            {film && <button type="button" onClick={open} className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15"><Play className="h-3.5 w-3.5" /> {g.recap ? 'Recap' : 'Condensed game'}</button>}
             <button type="button" onClick={open} className="ml-auto text-[11px] font-semibold text-sky-300">Game ›</button>
           </div>
         ) : null}
