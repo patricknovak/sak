@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "Chat keeps what you were typing",
+   "line": "Halfway through a message and need to check a stat first?",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-21",
    "title": "Find anything",
    "line": "One box now gets you anywhere.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "A number on the icon when something is waiting",
    "line": "Saved the site to your Home Screen and turned alerts on?",
    "to": "https://app.superpoolsai.com/#/profile"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Remind the group",
-   "line": "Picks about to lock and half the group still missing?",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

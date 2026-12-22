@@ -315,6 +315,43 @@ test('on a phone the finder opens from More and its answers sit above the keyboa
   expect(errors).toEqual([]);
 });
 
+// A half-typed message (docs/DEVELOPMENT.md §9.112): kept in the tab by the place it was going
+test('a half-typed chat message is still there after a look at another page, and only where it was going', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.goto('/#/chat');
+  const box = page.locator('textarea');
+  await expect(box).toBeVisible({ timeout: 15000 });
+  await box.fill('Northwind for a first and');
+  // off to check something, and back
+  await page.goto('/#/standings');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 15000 });
+  await page.goto('/#/chat');
+  await expect(box).toHaveValue('Northwind for a first and', { timeout: 15000 });
+  // a reload keeps it too (the tab holds it)
+  await page.reload();
+  await expect(box).toHaveValue('Northwind for a first and', { timeout: 15000 });
+
+  // words on the voice's private line stay on that line: the league's room never gets them back
+  await box.fill('');
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await box.fill('be honest, is my team any good');
+  await page.goto('/#/standings');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 15000 });
+  await page.goto('/#/chat');
+  await expect(page.getByRole('button', { name: '🔥 Everyone' })).toBeVisible({ timeout: 15000 });
+  await expect(box).toHaveValue('');
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await expect(box).toHaveValue('be honest, is my team any good');
+  // cleared, it is gone for good
+  await box.fill('');
+  await page.reload();
+  await expect(box).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await expect(box).toHaveValue('');
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('sp-chat-draft:')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);

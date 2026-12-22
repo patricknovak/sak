@@ -95,6 +95,28 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // a member the reader blocked is left out of everything this chat draws; `asking` is the block waiting for its yes
   const [asking, setAsking] = useState<number | null>(null);
   const [text, setText] = useState('');
+  // What was being typed survives a look at another page (docs/DEVELOPMENT.md §9.112): kept in this tab, by the place
+  // it was going, so words written on a private line are only ever handed back on that line, never into the league's
+  // room. Sent or cleared, it is gone; signing out clears every one (src/lib/keep.ts).
+  const unsentKey = me && lid != null ? `sp-chat-draft:${lid}:${me.id}:${postTo}` : null;
+  const unsentAt = useRef<string | null>(null);
+  const textNow = useRef('');
+  textNow.current = text;
+  useEffect(() => {
+    const was = unsentAt.current;
+    unsentAt.current = unsentKey;
+    if (!unsentKey || was === unsentKey) return;
+    try {
+      // words carried to a new place by changing "To" mid-sentence go with the member: the old place lets go of them
+      if (textNow.current) { if (was) sessionStorage.removeItem(was); return; }
+      const kept = sessionStorage.getItem(unsentKey);
+      if (kept) setText(kept.slice(0, 2000));
+    } catch { /* storage switched off: nothing is kept */ }
+  }, [unsentKey]);
+  useEffect(() => {
+    if (!unsentKey || unsentAt.current !== unsentKey) return;
+    try { if (text.trim()) sessionStorage.setItem(unsentKey, text.slice(0, 2000)); else sessionStorage.removeItem(unsentKey); } catch { /* as above */ }
+  }, [text, unsentKey]);
   useEffect(() => { if (draft) { setText(draft.slice(0, 2000)); onDrafted?.(); } }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picker, setPicker] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);

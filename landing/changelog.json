@@ -3,6 +3,13 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "Chat keeps what you were typing",
+   "line": "Halfway through a message and need to check a stat first?",
+   "body": "Halfway through a message and need to check a stat first? Go look. What you were typing is still in the box when you come back, on the chat page and in the chat beside the scoreboard. Words typed on a private line wait on that line only, never in the main room.",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-21",
    "title": "Find anything",
    "line": "One box now gets you anywhere.",
    "body": "One box now gets you anywhere. Type part of a player's name to open his card, a GM's name to open their team, a page like Trades or Standings, a word from one of your pool's questions, the name of another league or pool you are in, or an NHL club for its fan zone. On a computer or an iPad with a keyboard press ⌘K (Ctrl K on Windows) or use the box at the top of the sidebar; on a phone it is the first row of More. The last few things you picked are waiting when you open it.",

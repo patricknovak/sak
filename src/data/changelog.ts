@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '✍️', tag: 'everyone', title: 'Chat keeps what you were typing', to: '/chat',
+    body: 'Halfway through a message and need to check a stat first? Go look. What you were typing is still in the box when you come back, on the chat page and in the chat beside the scoreboard. Words typed on a private line wait on that line only, never in the main room.' },
   { date: '2026-12-21', icon: '🔎', tag: 'everyone', title: 'Find anything', to: '/',
     body: 'One box now gets you anywhere. Type part of a player\'s name to open his card, a GM\'s name to open their team, a page like Trades or Standings, a word from one of your pool\'s questions, the name of another league or pool you are in, or an NHL club for its fan zone. On a computer or an iPad with a keyboard press ⌘K (Ctrl K on Windows) or use the box at the top of the sidebar; on a phone it is the first row of More. The last few things you picked are waiting when you open it.' },
   { date: '2026-12-21', icon: '🩹', tag: 'everyone', title: 'An injury alert opens on the fix', to: '/team',

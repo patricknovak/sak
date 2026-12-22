@@ -3598,3 +3598,17 @@ them meant knowing which menu it was under. Now there is one box: **Find anythin
   Enter, "/", the arrows, recents, another pool, a fan zone, nothing found; a phone from More at 360 and 390 with
   the box measured and a player's card opening in place; `e2e/app-pool-pages.spec.ts`: a pool's pages and no players
   asked for). Screenshots in `/mnt/project-files/store-app/week/find-*.png`.
+
+### 9.112 A half-typed message waits for you (21 December 2026)
+
+A GM halfway through a message who went to check a stat came back to an empty box. The chat's composer now keeps what
+was being typed.
+
+- **Where**: in the tab (`sessionStorage`, `sp-chat-draft:<league>:<seat>:<where it was going>`), so it survives
+  another page, a reload and the chat beside the scoreboard or a pool's home, and is gone when the tab closes. Sent
+  or cleared, the note is removed; signing out removes every one (`keepClear`).
+- **Never into the wrong room**: the note is kept by the place the words were going. Words typed on a private line
+  (the voice's, a DM) are handed back only on that line; the league's room opens empty. A member who changes "To"
+  with words in the box takes them along, as before, and the old place lets go of its note.
+- **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` (kept across a page and a reload; a private line's words
+  not offered to Everyone and still there back on the line; cleared means no note left).
