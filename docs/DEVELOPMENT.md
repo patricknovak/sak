@@ -3913,7 +3913,7 @@ commissioner's coin form (28 places), and drawn on the gold coin itself (`Coin` 
   anywhere, beside SaK's names (§9.121).
 - **Seen and left**: on the same page a seat nobody holds is listed by its GM's name, "Open seat", where the row has
   no team name beside it (the bank, the live room's swings, the voice's draft grades), so three open seats read the
-  same. Small, and not a borrowed name.
+  same. Small, and not a borrowed name; the site's rows are §9.127.
 
 ### 9.125 A league started in mid-season isn't graded on the night before it existed (22 December 2026)
 
@@ -3932,6 +3932,9 @@ league was made on the 21st.
   none is newly called late, so SaK's numbers don't move; the sample league's 49 are.
 - **Held by**: the flow test's shadow section (no catch-up row for a player the team got after the puck dropped; a
   drafted-late row is late; the catch-up still writes a missed puck drop).
+- **Live**: applied 22 December 2026, 02:05 UTC, on Patrick's "Apply 405". Fingerprints equal the repo's; SaK's 644
+  lineup rows through 20 December have the same checksum before and after; the sample league's night before it existed
+  now has no best lineup, so its lineup check is quiet.
 
 ### 9.126 Build numbers count up (22 December 2026)
 
@@ -3955,3 +3958,15 @@ small number that goes up by one.
   so `main` always names the next build.
 - **Held by**: `supabase/tests/app-version.test.mjs` (in `test:nhl`): the file, the six Xcode settings and Android
   agree, the build is a count and never a date, and the version is past 1.0.
+
+### 9.127 A seat nobody has taken is called by its team (22 December 2026)
+
+A new league's untaken seats all carry the GM name "Open seat" (`fantasy_start`, `account_delete`). SaK's rows name the
+GM alone, since eight friends know each other, so in a new league the bank, the book, a bet and the night's race listed
+"Open seat" three times.
+
+- **The rule**: `gmOf(team)` in `src/lib/format.ts` answers the GM's name, or the team's where the seat is open. It is
+  for a row that names only the GM (the home cards, `LiveNight`, `LiveRoomCard`, the Book, Side Bets); where the team's
+  name is already beside it, print `gm_name` as before, or the row says the team twice.
+- **Not done**: the voice's draft recap still grades an open seat by its GM name; that is the function's text.
+- **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` (two open seats; Call someone out names both teams).

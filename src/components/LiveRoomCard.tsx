@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { SmilePlus } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { REACTIONS, swingWords, useLiveRoom, type Swing } from '../lib/liveRoom';
-import { fmtPts, fmtTime, ordinal } from '../lib/format';
+import { fmtPts, fmtTime, ordinal, gmOf } from '../lib/format';
 import { Move, NhlLogo, TeamBadge } from './ui';
 import { PlayerTag } from './PlayerCard';
 import type { Game } from '../lib/types';
@@ -41,7 +41,7 @@ export function LiveRoomCard({ slate, onGame, max = SHOW, scoreboard }: { slate:
           <div className="mt-1 text-[11px] leading-tight text-mute">{room.status === 'live' ? 'Every swing, as it lands' : 'Joining the room…'}</div>
         </div>
         {watching.length > 0 && (
-          <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => t!.gm_name).join(', ')}>
+          <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => gmOf(t!)).join(', ')}>
             <div className="flex -space-x-2">
               {watching.slice(0, 5).map((t) => <span key={t!.id} className="rounded-full ring-2 ring-[#0d1628]"><TeamBadge team={t} size={24} /></span>)}
             </div>
@@ -105,7 +105,7 @@ function PlayerSwing({ s, mine, game, picking, onPick, onReact, myTeam }: { s: S
             {p ? <PlayerTag p={p} /> : <span className="font-semibold">Player {s.player}</span>}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight text-mute">
-            <span className="font-semibold text-slate-300">{t?.gm_name ?? 'A team'}</span>
+            <span className="font-semibold text-slate-300">{gmOf(t) ?? 'A team'}</span>
             {opp && <><span className="text-white/20">·</span><span className="inline-flex items-center gap-1">{club && <NhlLogo abbr={club} size={12} />}{opp}</span></>}
             {w.rest && <><span className="text-white/20">·</span><span>{w.rest}</span></>}
             <span className="text-white/20">·</span><span>{fmtTime(s.at)}</span>
@@ -113,7 +113,7 @@ function PlayerSwing({ s, mine, game, picking, onPick, onReact, myTeam }: { s: S
           {(counts.length > 0 || picking) && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1">
               {counts.map(({ e, teams }) => (
-                <button key={e} type="button" onClick={() => onReact(e)} title={teams.map((id) => team(id)?.gm_name).join(', ')}
+                <button key={e} type="button" onClick={() => onReact(e)} title={teams.map((id) => gmOf(team(id))).join(', ')}
                   className={`num inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs transition ${myTeam && teams.includes(myTeam) ? 'border-sky-400/50 bg-sky-400/15' : 'border-white/10 bg-white/[.04] hover:bg-white/[.08]'}`}>
                   <span>{e}</span><span className="text-[10px] font-semibold text-slate-200">{teams.length}</span>
                 </button>
@@ -185,7 +185,7 @@ function ClimbSwing({ s, mine }: { s: Climb; mine: boolean }) {
   return (
     <div className={`flex items-center gap-2.5 px-3 py-2 text-sm ${mine ? 'bg-sky-400/[.06]' : ''}`}>
       <TeamBadge team={t} size={26} />
-      <span className="min-w-0 flex-1 leading-tight"><b className="text-slate-100">{t?.gm_name ?? 'A team'}</b> <span className="text-slate-300">climbs to {ordinal(s.to)} in the standings</span><span className="block text-[11px] text-mute">{fmtTime(s.at)}</span></span>
+      <span className="min-w-0 flex-1 leading-tight"><b className="text-slate-100">{gmOf(t) ?? 'A team'}</b> <span className="text-slate-300">climbs to {ordinal(s.to)} in the standings</span><span className="block text-[11px] text-mute">{fmtTime(s.at)}</span></span>
       <span className="num shrink-0 rounded-lg bg-emerald-400/15 px-1.5 py-0.5 text-xs font-extrabold"><Move n={s.from - s.to} /></span>
     </div>
   );

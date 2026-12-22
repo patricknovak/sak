@@ -831,3 +831,17 @@ test('a page the new version replaced reloads without flashing the error screen'
   expect(await page.evaluate(() => sessionStorage.getItem('e2e-saw-error')), 'the error screen never showed').toBeNull();
   expect(league.errors.filter((e) => /reading 'default'/.test(e)), 'nothing logged as a fault').toEqual([]);
 });
+
+// A new league has seats nobody has taken, each with the GM name "Open seat". Where a row names only the GM, three of
+// them read the same, so the seat is called by its team there (docs/DEVELOPMENT.md §9.127).
+test('a seat nobody has taken is called by its team where only the GM is named', async ({ page }) => {
+  await open(page);
+  const open3 = [TEAMS[0], { ...TEAMS[1], gm_name: 'Open seat', user_id: null }, { ...TEAMS[2], gm_name: 'Open seat', user_id: null }];
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(open3)));
+  await page.goto('./#/bets');
+  const call = page.locator('.card', { hasText: 'Call someone out' }).first();
+  await expect(call.getByText('Blue Liners')).toBeVisible();
+  await expect(call.getByText('Net Minders')).toBeVisible();
+  await expect(call.getByText('Open seat')).toHaveCount(0);
+  if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: `${process.env.SHOT}/open-seat-bets-390.png` }); }
+});

@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, Volume2, VolumeX } from 'lucide-react';
 import type { Player, Standing, Team } from '../lib/types';
-import { fmtPts, ordinal, readable } from '../lib/format';
+import { fmtPts, ordinal, readable, gmOf } from '../lib/format';
 import { gamesOf } from '../lib/lineup';
 import { onRefresh } from '../lib/store';
 import { Headshot, TeamBadge } from './ui';
@@ -157,8 +157,8 @@ export function YourNight({ rows, me, players, past }: { rows: NightRow[]; me: T
           </div>
           <div className="mt-1.5 text-sm font-semibold text-white/90">
             {ordinal(i + 1)} of {rows.length} {past ? 'that night' : 'tonight'}
-            {ahead ? <span className="font-normal text-white/70"> · {fmtPts(ahead.pts - r.pts)} behind {ahead.t.gm_name}</span>
-              : behind ? <span className="font-normal text-white/70"> · {fmtPts(r.pts - behind.pts)} clear of {behind.t.gm_name}</span> : null}
+            {ahead ? <span className="font-normal text-white/70"> · {fmtPts(ahead.pts - r.pts)} behind {gmOf(ahead.t)}</span>
+              : behind ? <span className="font-normal text-white/70"> · {fmtPts(r.pts - behind.pts)} clear of {gmOf(behind.t)}</span> : null}
           </div>
         </div>
         <div className="shrink-0 text-right">
@@ -237,8 +237,8 @@ export function LiveRace({ rows, standings, me, onTeam, playoffs = false }: { ro
             <span className={`relative w-7 shrink-0 text-center text-[11px] font-black ${x.moved > 0 ? 'text-emerald-300' : x.moved < 0 ? 'text-red-300' : 'text-white/20'}`}>{x.moved > 0 ? `▲${x.moved}` : x.moved < 0 ? `▼${-x.moved}` : '–'}</span>
             <TeamBadge team={x.t} size={26} />
             <span className="relative min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold">{x.t.gm_name}{x.t.id === me?.id ? ' (you)' : ''}</span>
-              {i > 0 && <span className="block text-[10px] text-mute">{fmtPts(race[i - 1].now - x.now)} back of {race[i - 1].t.gm_name}</span>}
+              <span className="block truncate text-sm font-bold">{gmOf(x.t)}{x.t.id === me?.id ? ' (you)' : ''}</span>
+              {i > 0 && <span className="block text-[10px] text-mute">{fmtPts(race[i - 1].now - x.now)} back of {gmOf(race[i - 1].t)}</span>}
             </span>
             <span className="relative shrink-0 text-right">
               <span className="num block text-sm font-extrabold">{fmtPts(x.now)}</span>
@@ -268,7 +268,7 @@ export function NightStars({ rows, players, past }: { rows: NightRow[]; players:
               <Headshot p={p} size={44} />
               <div className="mt-1.5 w-full text-xs font-bold leading-tight">{p ? <PlayerTag p={p} className="break-words" /> : `#${l.player_id}`}</div>
               <div className="num mt-0.5 font-display text-lg font-extrabold leading-none" style={{ color: readable(t.color) }}>{fmtPts(l.pts)}</div>
-              <div className="mt-1 flex max-w-full items-center gap-1 text-[10px] text-mute"><TeamBadge team={t} size={14} /><span className="truncate">{t.gm_name}</span></div>
+              <div className="mt-1 flex max-w-full items-center gap-1 text-[10px] text-mute"><TeamBadge team={t} size={14} /><span className="truncate">{gmOf(t)}</span></div>
             </div>
           );
         })}
@@ -305,7 +305,7 @@ export function NightTicker({ events, players, team, me, live }: { events: Night
                     {p ? <PlayerTag p={p} className="font-semibold" /> : <span>#{e.player_id}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1 text-[11px] text-mute">
-                    {t && <TeamBadge team={t} size={14} />}<span className="truncate">{t?.gm_name}{e.bench ? ', on the bench' : ''} · {since(e.at)}</span>
+                    {t && <TeamBadge team={t} size={14} />}<span className="truncate">{gmOf(t)}{e.bench ? ', on the bench' : ''} · {since(e.at)}</span>
                   </div>
                 </div>
                 <span className={`num shrink-0 rounded-lg px-2 py-0.5 text-sm font-extrabold ${e.bench ? 'bg-amber-500/10 text-amber-200' : e.delta >= 0 ? 'bg-emerald-400/15 text-emerald-200' : 'bg-red-400/15 text-red-200'}`}>{e.delta > 0 ? '+' : ''}{fmtPts(e.delta)}</span>

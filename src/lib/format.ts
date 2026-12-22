@@ -134,3 +134,13 @@ export function injuryBadge(status: string | null | undefined) {
   if (s.includes('reserve') || s === 'ir') return { label: 'IR', cls: 'border-red-800 bg-red-900/50 text-red-300' };
   return { label: 'OUT', cls: 'border-red-800 bg-red-900/50 text-red-300' };
 }
+
+// Who to call a seat where only the GM is named (the bank, the book, a bet, the night's race). A seat nobody has taken
+// yet carries the GM name "Open seat" (fantasy_start, account_delete), and a new league has several: there the team's
+// own name tells them apart (docs/DEVELOPMENT.md §9.127). Where the team's name is already beside it, print gm_name.
+type Seat = { name: string; gm_name: string };
+export function gmOf(t: Seat): string;
+export function gmOf(t: Seat | null | undefined): string | undefined;
+export function gmOf(t: Seat | null | undefined) {
+  return !t ? undefined : t.gm_name === 'Open seat' ? t.name : t.gm_name;
+}

@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { hub, type NewsStory } from '../lib/nhlhub';
-import { ago, fmtDate, fmtMoney, fmtPts, fmtTime } from '../lib/format';
+import { ago, fmtDate, fmtMoney, fmtPts, fmtTime, gmOf } from '../lib/format';
 import { betMoves, ticketOutcome } from '../lib/betresults';
 import { useBook } from '../lib/book';
 import { Coin, Rank, Section, TeamBadge } from './ui';
@@ -134,7 +134,7 @@ export function BankCard() {
           <Link to="/bets?t=leaders" key={c.team_id} className={`flex items-center gap-2.5 px-3 py-1.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
             {tie ? <span className="grid h-7 w-7 place-items-center text-mute">–</span> : <Rank n={i + 1} />}
             <TeamBadge team={team(c.team_id)} size={24} />
-            <div className="min-w-0 flex-1 truncate text-sm font-semibold">{team(c.team_id)?.gm_name}{c.escrow ? <span className="ml-1 text-[11px] font-normal text-mute">· {c.escrow} in play</span> : null}</div>
+            <div className="min-w-0 flex-1 truncate text-sm font-semibold">{gmOf(team(c.team_id))}{c.escrow ? <span className="ml-1 text-[11px] font-normal text-mute">· {c.escrow} in play</span> : null}</div>
             <div className="flex items-center gap-1"><Coin size={14} /><span className="num text-gold-shine font-display font-extrabold">{c.balance.toLocaleString()}</span></div>
           </Link>
         ))}
@@ -161,7 +161,7 @@ export function TicketsCard() {
             <Link to="/bets?t=book" key={t.id} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${t.team_id === me?.id ? 'bg-white/[.03]' : ''}`}>
               <TeamBadge team={team(t.team_id)} size={20} />
               <div className="min-w-0 flex-1">
-                <div className="truncate"><b>{team(t.team_id)?.gm_name}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
+                <div className="truncate"><b>{gmOf(team(t.team_id))}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
                 <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} {brand.coin.emoji}</div>
               </div>
               <span className={`num shrink-0 font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>{r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}</span>
@@ -200,7 +200,7 @@ export function BetResultsCard() {
               <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-semibold">{b.title}</span><span className="shrink-0 text-[11px] text-mute">{b.settled_at ? fmtDate(b.settled_at.slice(0, 10)) : ''}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
                 {b.push ? <span className="text-mute">🤝 Push</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
-                  <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{team(t)?.gm_name} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ${brand.coin.emoji}` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
+                  <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{gmOf(team(t))} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ${brand.coin.emoji}` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
                 ))}
               </div>
             </Link>
