@@ -74,3 +74,17 @@ export const RECENT_MAX = 5;
 export function withRecent(list: Recent[], r: Recent): Recent[] {
   return [r, ...list.filter((x) => !(x.kind === r.kind && x.key === r.key))].slice(0, RECENT_MAX);
 }
+
+// Words that read as a question for the league's voice rather than the name of something: they end in a question mark,
+// start the way a question does and run to three words, or run to four. A name ("connor mcdavid", "the hip czechs") is
+// none of those, so the offer to ask stays out of the way of a search (docs/DEVELOPMENT.md §9.117). The question is cut
+// at what the chat box takes.
+export const ASK_MAX = 300;
+const ASKS = new Set(['who', 'whom', 'whose', 'what', 'when', 'where', 'why', 'how', 'which', 'should', 'can', 'could', 'is', 'are', 'was', 'do', 'does', 'did', 'will', 'would', 'tell', 'explain', 'compare']);
+export function asksVoice(q: string): string | null {
+  const t = q.replace(/\s+/g, ' ').trim();
+  const words = t.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w));
+  if (words.length < 2) return null;
+  const asks = t.endsWith('?') || (words.length >= 3 && ASKS.has(words[0].toLowerCase())) || words.length >= 4;
+  return asks ? t.slice(0, ASK_MAX) : null;
+}

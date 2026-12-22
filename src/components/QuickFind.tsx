@@ -11,7 +11,7 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { rpc, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { NHL_TEAMS } from '../lib/format';
-import { indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
+import { asksVoice, indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
 import { Headshot, TeamBadge } from './ui';
 
 export type FindPage = { to: string; label: string; icon: LucideIcon; group?: string };
@@ -29,7 +29,7 @@ const readRecent = (league: number | undefined): Recent[] => {
 // `questions`: this league or pool asks questions (a pool always, a fantasy league once it has asked one)
 export default function QuickFind({ open, onClose, pages, clubs, questions }: { open: boolean; onClose: () => void; pages: FindPage[]; clubs: boolean; questions: boolean }) {
   const store = useLeague();
-  const { me, league, kind, teams, rosters } = store;
+  const { me, league, kind, teams, rosters, brand } = store;
   const fantasy = kind !== 'predict';
   // a pool has no players: asking the store for them would load the hockey tables
   const players = fantasy ? store.players : null;
@@ -108,6 +108,10 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
   // before anything is typed: the last few things picked here, or a few pages to start from
   const idle: Row[] = useMemo(() => (recent.length ? recent.map((r) => ({ ...r })) : pages.slice(0, 5).map((p) => ({ kind: 'page' as const, key: p.to, label: p.label, words: p.group }))), [recent, pages]);
   const flat: Row[] = typed ? groups.flatMap((g) => g.items) : idle;
+  // a question rather than a name: the last row hands it to the voice's private line, written in the box for the
+  // member to send (the same hand-off Siri uses, §9.97); nothing is asked, paid for or posted from here
+  const ask = typed && me ? asksVoice(q) : null;
+  const rows = flat.length + (ask ? 1 : 0);
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector('[data-on="1"]')?.scrollIntoView({ block: 'nearest' }); }, [at]);
 
@@ -127,10 +131,12 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
       if (!p || p.here) nav('/'); else void openPool({ league_id: p.league_id, slug: p.slug });
     }
   };
+  const askVoice = () => { if (!ask) return; onClose(); nav(`/chat?f=garry&ask=${encodeURIComponent(ask)}`); };
   const onKeys = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(flat.length - 1, i + 1)); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setAt((i) => Math.min(rows - 1, i + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setAt((i) => Math.max(0, i - 1)); }
     else if (e.key === 'Enter' && flat[at]) { e.preventDefault(); pick(flat[at]); }
+    else if (e.key === 'Enter' && ask && at === flat.length) { e.preventDefault(); askVoice(); }
   };
 
   const mark = (r: Row) => {
@@ -169,10 +175,27 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
         </div>
         <div ref={list} className="max-h-[44dvh] overflow-y-auto p-2 sm:max-h-[56vh]">
           {typed ? (
-            groups.length ? groups.map((g) => <div key={g.kind}>{head(HEAD[g.kind])}{g.items.map(row)}</div>)
-              : <div className="px-3 py-6 text-center text-sm text-mute">Nothing here is called <b className="break-words text-white">“{q.trim()}”</b>. {fantasy ? 'Try a player’s last name, a GM or a page.' : 'Try a word from a question, a page or another pool.'}</div>
+            <>
+              {groups.length ? groups.map((g) => <div key={g.kind}>{head(HEAD[g.kind])}{g.items.map(row)}</div>)
+                : !ask && <div className="px-3 py-6 text-center text-sm text-mute">Nothing here is called <b className="break-words text-white">“{q.trim()}”</b>. {fantasy ? 'Try a player’s last name, a GM or a page' : 'Try a word from a question, a page or another pool'}{me ? `, or type a whole question for ${brand.bot.name}.` : '.'}</div>}
+              {ask && (
+                <div>{head(`Ask ${brand.bot.name}`)}
+                  <button type="button" data-on={at === flat.length ? '1' : '0'} onClick={askVoice} onMouseMove={() => { if (at !== flat.length) setAt(flat.length); }}
+                    className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition ${at === flat.length ? 'bg-white/[.09] ring-1 ring-white/10' : ''}`}>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-lg ring-1 ring-emerald-400/30">{brand.bot.emoji}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-sm font-semibold leading-tight text-white">“{ask}”</span>
+                      <span className="block break-words text-xs text-mute">Written on your private line to {brand.bot.name}. You send it.</span>
+                    </span>
+                    {at === flat.length && <span className="hidden shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-white/70 lg:block">↵</span>}
+                  </button>
+                </div>
+              )}
+            </>
           ) : (
-            <div>{head(recent.length ? 'Lately' : 'Jump to')}{idle.map(row)}</div>
+            <div>{head(recent.length ? 'Lately' : 'Jump to')}{idle.map(row)}
+              {me && <div className="px-2.5 pb-1 pt-2 text-[11px] text-mute">{brand.bot.emoji} Type a whole question and it goes to {brand.bot.name}, on your private line.</div>}
+            </div>
           )}
         </div>
       </div>

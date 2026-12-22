@@ -431,6 +431,43 @@ test('a GM fixes a typo in a message just sent, and an old message stays as it i
   expect(errors).toEqual([]);
 });
 
+// A question typed into the finder is offered to the voice (docs/DEVELOPMENT.md §9.117): written on the private line, never sent
+test('a question typed into the finder is written on the voice’s private line for the GM to send', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  const posts: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && /rest\/v1\/messages|functions\/v1\/garry/.test(r.url())) posts.push(r.url()); });
+  await page.goto('./#/');
+  await expect(page.locator('[data-dock]')).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('dialog', { name: 'Find anything' });
+  const input = box.getByRole('searchbox');
+  await expect(input).toBeFocused({ timeout: 15000 });
+  // a name is a search, with no offer under it
+  await input.fill('casey northwind');
+  await expect(box.getByText('Casey Northwind')).toBeVisible();
+  await expect(box.getByText('Ask Garry')).toHaveCount(0);
+  // a question: the offer to ask, with the words as they were typed
+  await input.fill('should I start Northwind tonight?');
+  await expect(box.getByText('Ask Garry')).toBeVisible();
+  await expect(box.getByText('“should I start Northwind tonight?”')).toBeVisible();
+  await expect(box.getByText('Written on your private line to Garry. You send it.')).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/find-ask-${w}.png` }); }
+  // a question that finds nothing: the offer is the only row, and Enter takes it
+  await input.fill('who wins the league this year');
+  await expect(box.getByText('Nothing here is called')).toHaveCount(0);
+  await expect(box.getByText('“who wins the league this year”')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/chat\?f=garry/);
+  await expect(page.locator('textarea')).toHaveValue('who wins the league this year', { timeout: 15000 });
+  // on the private line, and nothing was asked, paid for or posted
+  await expect(page.getByRole('button', { name: '🔒 Garry' })).toBeVisible();
+  expect(posts).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // The chat draws a line where a member left off, and opens on it when the new ones don't fit (docs/DEVELOPMENT.md §9.115)
 test('the chat opens on the line where the GM left off, and the line is gone the next time', async ({ page }) => {
   const { errors } = await open(page);

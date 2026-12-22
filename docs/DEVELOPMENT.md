@@ -3717,3 +3717,23 @@ first minute.
   nothing focused, nothing wider than the phone, Sign in reaching the form, the invite box's yes and no), a member
   with a remembered email getting the form first, and the same welcome inside the app's shell with Forgot your
   password there and back. `app-public` and `app-auth` press the form's own Sign in now that the page has two.
+
+### 9.117 A question typed into the finder goes to the voice (21 December 2026)
+
+"Ask the voice anywhere" was on the ranked list; Siri got it in §9.97, and the app itself still made a member go to
+the chat, pick the private line and type. In SaK's last thirty days nobody asked the voice anything on that line
+(a count, 21 December), so the line isn't being found. The finder (§9.111) is now the way in from every page: type a
+whole question and its last row offers it to the voice.
+
+- **What counts as a question** is `asksVoice` in `src/lib/quickFind.ts`, held by `quick-find.test.mjs`: it ends in
+  a question mark, or starts the way a question does (who, what, should, is, how...) and runs to three words, or runs
+  to four words. A name ("connor mcdavid", "the hip czechs") is none of those, so a search stays a search. The offer
+  is always the last row, under whatever the words did find.
+- **What a tap does**: the same hand-off Siri uses, `#/chat?f=garry&ask=<words>`. The question is written in the
+  box on the member's private line for them to read and send. The finder itself asks nothing, costs nothing and
+  posts nothing (the journey counts the requests).
+- **So it gets found**: a line under the finder's first list, and the words shown when nothing matches, both say
+  that a whole question goes to the voice. The voice's name and mark come from the league's brand.
+- **Checked**: the unit test, and a journey in `e2e/app-fantasy-league.spec.ts` at 390 (a name gets no offer, a
+  question gets one, Enter on a question that finds nothing opens the chat with the words in the box on the private
+  line, and nothing was posted or sent to the voice).

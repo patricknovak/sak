@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '🎙️', tag: 'everyone', title: 'Ask a question from anywhere', to: '/chat',
+    body: 'Find anything now takes questions too. Open it from any page (the first row of More on a phone, ⌘K or Ctrl K on a keyboard) and type a whole question, like "who should I start tonight?". The last row hands it to the league\'s voice: it is written on your private line, ready for you to read and send. Nothing is sent until you press send.' },
   { date: '2026-12-21', icon: '📍', tag: 'everyone', title: 'The chat shows where you left off', to: '/chat',
     body: 'Open the chat after a while away and a line now marks the spot: everything under it is new since you were last here, with the count on the line. If only a few messages came in, the chat opens on the newest as always. If there are more than fit on your screen, it opens at the line so you can read them in order, and one tap takes you to the latest.' },
   { date: '2026-12-21', icon: '✏️', tag: 'everyone', title: 'Fix a typo after you send', to: '/chat',
