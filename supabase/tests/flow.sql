@@ -2203,6 +2203,19 @@ create temp table shadow_before as select * from shadow_report(:shadow);
 select p.nhl_team as sh_club from rosters r join players p on p.id = r.player_id where r.league_id = 1 and r.slot not in ('BN', 'IR') and p.pos <> 'G'
   and p.nhl_team is not null order by r.player_id limit 1 \gset
 insert into games (id, date, start_utc, home, away, state) values (996, today_et() - 1, now() - interval '2 hours', :'sh_club', 'SSS', 'LIVE');
+-- the catch-up on yesterday's games never writes a player his team didn't have at puck drop (migration 405): these
+-- rosters were made moments ago, so a league started this afternoon isn't graded on last night
+select take_snapshots();
+select pg_temp.expect('no catch-up row for a player the team got after the puck dropped', not exists (select 1 from lineup_snapshots where game_id = 996));
+-- and a late row for a player drafted after the puck dropped was never a lineup choice, whoever wrote it
+select r.team_id as late_t, r.player_id as late_p, r.acquired as late_how from rosters r join players p on p.id = r.player_id
+  where r.league_id = 1 and p.nhl_team = :'sh_club' order by r.player_id limit 1 \gset
+update rosters set acquired = 'draft', acquired_at = now() - interval '1 hour' where league_id = 1 and player_id = :late_p;
+select pg_temp.expect('drafted after puck drop: a late row', _snapshot_late(:late_t, :late_p, now(), now() - interval '2 hours'));
+select pg_temp.expect('drafted before puck drop: a lineup choice', not _snapshot_late(:late_t, :late_p, now(), now() - interval '30 minutes'));
+update rosters set acquired = :'late_how' where league_id = 1 and player_id = :late_p;
+-- the teams had these players before the game: now it is a puck drop the sync missed, and the catch-up writes it
+update rosters set acquired_at = now() - interval '3 hours' where player_id in (select id from players where nhl_team = :'sh_club');
 select take_snapshots();
 insert into player_games (game_id, player_id, date, stats)
   select 996, p.id, today_et() - 1, '{"g":1,"a":1,"sog":3,"hit":2}' from players p where p.nhl_team = :'sh_club' and p.pos <> 'G';
@@ -7628,7 +7641,9 @@ insert into player_games (game_id, player_id, date, stats) values
   (7901, :bb_a, today_et() - 2, '{"g":1,"a":0,"sog":2}'), (7901, :bb_b, today_et() - 2, '{"g":0,"a":0,"sog":0,"pim":4}'),
   (7901, :bb_c, today_et() - 2, '{"g":2,"a":1,"sog":6}'), (7901, :bb_d, today_et() - 2, '{"g":3,"a":0,"sog":5}'),
   (7902, :bb_a, today_et() - 6, '{"g":0,"a":0,"sog":1}'), (7902, :bb_c, today_et() - 6, '{"g":2,"a":0,"sog":4}');
--- a started, b (in the penalty box, below zero) started too, c, the night's best, sat; d on IR
+-- a started, b (in the penalty box, below zero) started too, c, the night's best, sat; d on IR. The team has had them
+-- for weeks: a row written late for a player drafted after the puck dropped is no lineup choice (migration 405)
+update rosters set acquired_at = now() - interval '30 days' where league_id = 1 and player_id in (:bb_a, :bb_b, :bb_c, :bb_d);
 insert into lineup_snapshots (game_id, date, team_id, player_id, slot) values
   (7901, today_et() - 2, 3, :bb_a, 'Util'), (7901, today_et() - 2, 3, :bb_b, 'D'), (7901, today_et() - 2, 3, :bb_c, 'BN'), (7901, today_et() - 2, 3, :bb_d, 'IR'),
   (7902, today_et() - 6, 3, :bb_a, 'Util'), (7902, today_et() - 6, 3, :bb_c, 'BN');

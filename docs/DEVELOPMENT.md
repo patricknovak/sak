@@ -2601,7 +2601,8 @@ Where Apple stands: the account is Planetterrian Ventures' organization account 
 `com.superpoolsai.app` has Push Notifications and Associated Domains, the App Store Connect record is "Super Pools",
 the four `APNS_*` function secrets are set, and build 1.0 (202612201053) is in TestFlight with an internal group.
 A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild archive` and `-exportArchive` with
-`DEVELOPMENT_TEAM=GZ9G6943WH`, automatic signing and a dated `CURRENT_PROJECT_VERSION`, using the release Xcode.
+`DEVELOPMENT_TEAM=GZ9G6943WH` and automatic signing, using the release Xcode (the build number: §9.126; the first
+four builds carried a dated `CURRENT_PROJECT_VERSION`).
 
 - **Quick actions:** press and hold the app's icon for My lineup, Live scores, Chat and My pools. `Info.plist` names
   them and the page each opens; `SceneDelegate.swift` hands the page to the site as an address on the one app's host,
@@ -2809,7 +2810,7 @@ the deadline belongs to.
 - **The App Group is new signing.** Both targets now carry `com.apple.security.application-groups`. Xcode's automatic
   signing registers the group and adds it to both App IDs on the first archive (`-allowProvisioningUpdates` from the
   command line); if an archive fails on provisioning, that is where to look. The extension must carry the app's build
-  number: pass `CURRENT_PROJECT_VERSION` on the `xcodebuild` line so both get it.
+  number: since §9.126 every target reads it from the project, written there by `npm run app:version`.
 - **Next:** the member's sign-in kept where the extension can use it (the Keychain, shared), so the widget and Siri can
   read tonight's numbers themselves; a widget per league (a configurable intent); Android's.
 
@@ -3912,5 +3913,45 @@ commissioner's coin form (28 places), and drawn on the gold coin itself (`Coin` 
   anywhere, beside SaK's names (§9.121).
 - **Seen and left**: on the same page a seat nobody holds is listed by its GM's name, "Open seat", where the row has
   no team name beside it (the bank, the live room's swings, the voice's draft grades), so three open seats read the
-  same; and the lineup check graded the night before the league was started. Both are small and neither is a
-  borrowed name.
+  same. Small, and not a borrowed name.
+
+### 9.125 A league started in mid-season isn't graded on the night before it existed (22 December 2026)
+
+The same first visit: the sample league's home opened on "Lineup check, Sun, Dec 20: 0.0 of a possible 13.9", and the
+league was made on the 21st.
+
+- **Why**: `take_snapshots` catches up on the day before the league day, for a puck drop the sync missed. A league
+  drafted that afternoon had nobody snapshotted for the night before, so the catch-up wrote all 46 drafted players who
+  had played onto that night's bench (taken five minutes after the league was made), and `lineup_efficiency` graded it.
+  No points were given, since every row was a bench row. SaK never met it: its draft is before the season.
+- **The fix** (migration 405): the catch-up writes only a player his team already had when that game began
+  (`rosters.acquired_at`); today's games are as before, so a mid-game pickup still gets his bench row. And
+  `_snapshot_late` counts a player who came by the draft, an import or the commissioner after the puck dropped, as it
+  did one added or traded for (migration 282), which quiets the rows already written without deleting anything.
+- **Checked on live before applying** (read only): both functions' fingerprints equal the repo's; of SaK's 28 late rows
+  none is newly called late, so SaK's numbers don't move; the sample league's 49 are.
+- **Held by**: the flow test's shadow section (no catch-up row for a player the team got after the puck dropped; a
+  drafted-late row is late; the catch-up still writes a missed puck drop).
+
+### 9.126 Build numbers count up (22 December 2026)
+
+Patrick, on the fourth TestFlight build: the app's version reads 1.0 (202612220126), a date where every other app has a
+small number that goes up by one.
+
+- **Why it was a date**: each build was archived with `CURRENT_PROJECT_VERSION=<date and time>` on the `xcodebuild`
+  line, since the project said 1 and nothing counted.
+- **Now**: `app-version.json` at the root holds the version the store shows and the build, a plain count.
+  `scripts/app-version.mjs` writes both into the Xcode project (the app, the widget and the share extension) and
+  Android's `build.gradle` (`versionName`, `versionCode`): `npm run app:version` writes what the file says,
+  `npm run app:bump` adds one to the build first, `node scripts/app-version.mjs version 1.1` names a new version.
+  One count for both stores, never started again: Apple wants it rising inside a version, Google wants `versionCode`
+  rising for ever and under 2,100,000,000, which the dated number was already past.
+- **Why it starts at 1.0.1 (5)**: Apple holds every later build of a version above the ones already sent, so 1.0 can
+  only ever take a number above 202612220126 (TN2420: build numbers rise within a version and may be used again in
+  another). Four builds have gone up, so the next is the fifth, on 1.0.1. The App Store version page still says 1.0
+  with a dated build attached; a member never sees a build number, only the version.
+- **A build from a Mac, from now on**: build from a `main` whose number has not been sent yet, with no
+  `CURRENT_PROJECT_VERSION` on the command line. The pull request after a build goes up carries `npm run app:bump`,
+  so `main` always names the next build.
+- **Held by**: `supabase/tests/app-version.test.mjs` (in `test:nhl`): the file, the six Xcode settings and Android
+  agree, the build is a count and never a date, and the version is past 1.0.
