@@ -3883,3 +3883,18 @@ word, and the first Live Activity from a real iPhone landed in `live_activities`
   rows stay away until the deployed function can answer.
 - **Still to see on a phone**: the card moving after this deploy, an alert arriving with the app closed (no phone
   has signed up for alerts yet), and everything in the phone check that needs the build of 22 December.
+
+### 9.123 The error log's first entry: a deploy, seen from an old tab (22 December 2026)
+
+Sentry's first issue arrived at 01:25 UTC, a minute after a deploy: `TypeError: Cannot read properties of undefined
+(reading 'default')`, from a page still running the version before. A page's file was gone, Vite said so
+(`vite:preloadError`), the site asked for its one reload and told Vite not to throw. With nothing thrown the import
+answers with nothing, React reads `.default` of it and throws its own error, and in the second before the reload
+lands the error screen drew "This screen hit an error" and reported a fault. Every open tab that walked to a page
+it hadn't loaded yet did this after every deploy, and there are several deploys a day.
+
+- **The fix**: `reloadForNewVersion` (`src/components/ErrorBoundary.tsx`) marks the reload as under way, and while it
+  is, the error screen reports nothing and draws one quiet line ("Getting the new version…") in place of the card.
+  A second failure inside the guard's thirty seconds is unchanged: the card that says a new version is out.
+- **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` takes the standings page's file away from an open tab.
+  One reload, the error screen never shows, nothing is logged as a fault. It fails on the code before the fix.

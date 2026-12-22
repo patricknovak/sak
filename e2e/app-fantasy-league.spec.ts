@@ -806,3 +806,26 @@ for (const inApp of ['', 'ios', 'android'] as const) {
     }
   });
 }
+
+// After a deploy, a phone with the old page open asks for a page's file that no longer exists (ErrorBoundary.tsx).
+// The site reloads once onto the new version; until 22 December 2026 the old page drew the error screen for a blink
+// first and logged a fault, because the missing file hands React nothing. Here the file stays missing, so after the
+// one reload the screen that says a new version is out is the honest end.
+test('a page the new version replaced reloads without flashing the error screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const look = () => { if (/This screen hit an error/.test(document.body?.textContent ?? '')) sessionStorage.setItem('e2e-saw-error', '1'); };
+    new MutationObserver(look).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  const league = await open(page);
+  await page.goto('./#/');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
+  let loads = 0;
+  page.on('load', () => { loads++; });
+  await page.route('**/assets/Standings-*.js', (route) => route.abort());
+  await page.evaluate(() => { window.location.hash = '#/standings'; });
+  await expect(page.getByText('A new version of the site is out. Reload to get it.')).toBeVisible({ timeout: 30_000 });
+  expect(loads, 'one reload, not a loop').toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('e2e-saw-error')), 'the error screen never showed').toBeNull();
+  expect(league.errors.filter((e) => /reading 'default'/.test(e)), 'nothing logged as a fault').toEqual([]);
+});
