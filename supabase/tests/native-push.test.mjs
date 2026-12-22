@@ -11,7 +11,7 @@ const pem = `-----BEGIN PRIVATE KEY-----\n${pkcs8.match(/.{1,64}/g).join('\n')}\
 const secrets = { APNS_KEY_ID: 'AuthKey_ABCDE12345', APNS_TEAM_ID: 'TEAM123456', APNS_KEY: pem };
 globalThis.Deno = { env: { get: (k) => secrets[k] } };
 
-const { apnsKeyId, sendApns, sendApnsActivity } = await import('../functions/_shared/nativePush.ts');
+const { apnsCheck, apnsKeyId, fcmCheck, sendApns, sendApnsActivity } = await import('../functions/_shared/nativePush.ts');
 
 assert.equal(apnsKeyId('ABCDE12345'), 'ABCDE12345');
 assert.equal(apnsKeyId('AuthKey_ABCDE12345'), 'ABCDE12345');
@@ -51,5 +51,25 @@ assert.equal(Buffer.from(sig, 'base64url').length, 64, 'r and s side by side, th
 assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, Buffer.from(sig, 'base64url'), Buffer.from(`${h}.${c}`)), 'signed by the key');
 // one token serves both pushes (Apple refuses a new one more often than every twenty minutes)
 assert.equal(alert.init.headers.authorization, auth);
+
+// asking Apple whether it takes the key, with no phone: "no such phone" is a yes, a 403 names what's wrong
+const answer = (status, reason) => async (url) => { asked.push(String(url)); return new Response(JSON.stringify({ reason }), { status }); };
+const asked = [];
+try {
+  globalThis.fetch = answer(400, 'BadDeviceToken');
+  assert.deepEqual(await apnsCheck(), { state: 'ok' });
+  assert.equal(asked[0], `https://api.push.apple.com/3/device/${'0'.repeat(64)}`);
+  globalThis.fetch = answer(403, 'InvalidProviderToken');
+  assert.deepEqual(await apnsCheck(), { state: 'refused', reason: 'InvalidProviderToken' });
+  globalThis.fetch = answer(503, 'ServiceUnavailable');
+  assert.deepEqual(await apnsCheck(), { state: 'unsure', reason: 'ServiceUnavailable' });
+  globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+  assert.equal((await apnsCheck()).state, 'unsure');
+  // no Firebase account in the secrets yet: off, and nobody is asked
+  globalThis.fetch = async () => { throw new Error('not asked'); };
+  assert.deepEqual(await fcmCheck(), { state: 'off' });
+  delete secrets.APNS_KEY;
+  assert.deepEqual(await apnsCheck(), { state: 'off' });
+} finally { globalThis.fetch = realFetch; }
 
 console.log('native push tests passed');

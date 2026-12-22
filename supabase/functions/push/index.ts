@@ -3,12 +3,14 @@
 //   POST {notification: id}  from the notifications trigger (with the platform's admin key): pushes that row to its
 //                            team's devices
 //   POST {test: true}        from a signed-in GM: sends a test push to their own devices
+//   POST {status: true}      from a signed-in platform admin: whether Apple and Google take the keys in the function
+//                            secrets (the Platform page's launch switches); nothing is sent to anyone
 // Each push is titled with its league's name and opens that league's site.
 // The VAPID private key comes from Supabase Vault through _vapid_private() (service role only).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
-import { sendNative, type NativeAlert } from '../_shared/nativePush.ts';
+import { apnsCheck, fcmCheck, sendNative, type NativeAlert } from '../_shared/nativePush.ts';
 import { alertCategory } from '../_shared/alertActions.ts';
 import { alertGroup, alertRings, TIME_SENSITIVE } from '../_shared/alertGroups.ts';
 
@@ -98,6 +100,17 @@ Deno.serve(async (req) => {
   try {
     await init();
     const body = await req.json().catch(() => ({}));
+
+    if (body.status) {
+      const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
+      const { data: u } = jwt ? await db.auth.getUser(jwt) : { data: null };
+      if (!u?.user) return new Response(JSON.stringify({ error: 'Sign in first' }), { status: 401, headers: cors });
+      const asUser = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } } });
+      const { data: admin } = await asUser.rpc('is_platform_admin');
+      if (admin !== true) return new Response(JSON.stringify({ error: 'Platform admins only' }), { status: 403, headers: cors });
+      const [apple, google] = await Promise.all([apnsCheck(), fcmCheck()]);
+      return new Response(JSON.stringify({ apple, google }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
 
     if (body.test) {
       // who is asking? their sign-in names their team in the league they're in (a GM can be in more than one)

@@ -122,6 +122,27 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
   }
 }
 
+// Does Apple take the key? Asked without a phone: a push to a phone that can't exist. Apple checks the signed token
+// first, so "no such phone" (400 BadDeviceToken) means the key, its id and the team are right, and a 403 names what
+// isn't. The Platform page shows the answer, so a mistyped secret is seen the day it is entered, not the first night a
+// Lock Screen card stands still.
+export type KeyCheck = { state: 'off' | 'ok' | 'refused' | 'unsure'; reason?: string };
+export async function apnsCheck(): Promise<KeyCheck> {
+  if (!apnsReady()) return { state: 'off' };
+  try {
+    const r = await apnsOnce('api.push.apple.com', '0'.repeat(64), { title: 'check', body: 'check', route: '/', tag: 'check' });
+    const why = await r.text();
+    const reason = (() => { try { return String(JSON.parse(why).reason ?? ''); } catch { return ''; } })();
+    if (r.status === 400 && reason === 'BadDeviceToken') return { state: 'ok' };
+    if (r.status === 403) return { state: 'refused', reason: reason || 'refused' };
+    return { state: 'unsure', reason: reason || `Apple answered ${r.status}` };
+  } catch (e) {
+    // the key itself wouldn't load (not the .p8 file's text), or Apple couldn't be reached
+    const m = (e as Error).message ?? '';
+    return /fetch|network|connect|dns|timed? ?out/i.test(m) ? { state: 'unsure', reason: 'Apple couldn’t be reached' } : { state: 'refused', reason: 'APNS_KEY isn’t the key file’s text' };
+  }
+}
+
 // ───────────── Google ─────────────
 interface ServiceAccount { client_email: string; private_key: string; project_id: string }
 const account = (): ServiceAccount | null => {
@@ -169,6 +190,16 @@ export async function sendFcm(token: string, a: NativeAlert): Promise<NativeResu
   } catch (e) {
     console.error('fcm failed', (e as Error).message);
     return 'failed';
+  }
+}
+
+// Google's side of the same question: the service account signs in, or it doesn't
+export async function fcmCheck(): Promise<KeyCheck> {
+  const acct = account();
+  if (!acct) return { state: 'off' };
+  try { await fcmAccess(acct); return { state: 'ok' }; } catch (e) {
+    const m = (e as Error).message ?? '';
+    return /fcm sign-in/.test(m) ? { state: 'refused', reason: m } : { state: 'unsure', reason: 'Google couldn’t be reached' };
   }
 }
 

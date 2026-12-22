@@ -453,12 +453,40 @@ type Funnel = { counts: { day: string; step: 'view' | 'start_open' | 'start_go';
 // The launch switches (docs/LAUNCH-READINESS-2026-10-28.md): the two the join function can answer for, so whoever sets a
 // key sees here that it took, without making a test account to find out. Each is off until its keys are in Supabase's
 // function secrets; the line under an unfinished one says what is missing.
+type KeyCheck = { state: 'off' | 'ok' | 'refused' | 'unsure'; reason?: string };
 function Switches() {
   const [s, setS] = useState<DoorSwitches | null>(null);
+  // the store app's alerts (docs/DEVELOPMENT.md §9.122): the push function asks Apple and Google whether they take the
+  // keys in its secrets, so a mistyped one shows here the day it is entered. Nothing until the function answers.
+  const [app, setApp] = useState<{ apple?: KeyCheck; google?: KeyCheck } | null>(null);
   useEffect(() => { doorSwitches().then(setS); }, []);
+  useEffect(() => {
+    supabase.functions.invoke('push', { body: { status: true } }).then(({ data }) => setApp((data as { apple?: KeyCheck } | null)?.apple ? (data as { apple?: KeyCheck; google?: KeyCheck }) : null), () => setApp(null));
+  }, []);
   if (!s) return null;
   const key = !!(builtSiteKey() || s.turnstile);
-  const rows = [
+  const apple = app?.apple, google = app?.google;
+  const stores = !apple ? [] : [
+    {
+      k: 'Alerts and Lock Screen cards on iPhone',
+      on: apple.state === 'ok', half: apple.state === 'refused' || apple.state === 'unsure',
+      label: apple.state === 'refused' ? 'Refused' : apple.state === 'unsure' ? 'Unsure' : undefined,
+      note: apple.state === 'ok' ? 'Apple takes the push key. Alerts and Lock Screen cards go through to the app.'
+        : apple.state === 'refused' ? `Apple refuses the key (${apple.reason ?? 'no reason given'}), so nothing reaches an iPhone. Check APNS_KEY_ID (the ten characters listed under Keys in the Apple Developer account), APNS_TEAM_ID and that APNS_KEY is that key’s file.`
+        : apple.state === 'unsure' ? `Couldn’t tell just now (${apple.reason ?? 'no answer'}). Reload to ask Apple again.`
+        : 'Off. Add APNS_KEY_ID, APNS_TEAM_ID and APNS_KEY to the function secrets.',
+    },
+    ...(google ? [{
+      k: 'Alerts on Android',
+      on: google.state === 'ok', half: google.state === 'refused' || google.state === 'unsure',
+      label: google.state === 'refused' ? 'Refused' : google.state === 'unsure' ? 'Unsure' : undefined,
+      note: google.state === 'ok' ? 'Google takes the Firebase service account. Alerts go through to the Android app.'
+        : google.state === 'refused' ? `Google refuses the service account (${google.reason ?? 'no reason given'}). Paste the Firebase project’s service account JSON, whole, into FCM_SERVICE_ACCOUNT.`
+        : google.state === 'unsure' ? `Couldn’t tell just now (${google.reason ?? 'no answer'}). Reload to ask Google again.`
+        : 'Off until the Firebase project’s service account is in FCM_SERVICE_ACCOUNT. Android phones aren’t rung yet.',
+    }] : []),
+  ];
+  const rows: { k: string; on: boolean; half: boolean; note: string; label?: string }[] = [
     {
       k: 'Bot check on the open doors',
       on: key && s.human, half: key !== s.human,
@@ -473,6 +501,7 @@ function Switches() {
       note: s.codes ? 'A new address gets a 6-digit code before its pool, league or seat opens.'
         : 'Off. Set the two Auth email templates to show the code, then the EMAIL_CODES secret to on.',
     },
+    ...stores,
   ];
   return (
     <Section title="Launch switches">
@@ -480,7 +509,7 @@ function Switches() {
         {!s.known && <p className="p-3 text-xs text-mute">Couldn’t ask the sign-up function just now. Reload to try again.</p>}
         {s.known && rows.map((r) => (
           <div key={r.k} className="flex items-start gap-3 p-3">
-            <span className={`mt-0.5 w-[4.25rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-bold ${r.on ? 'bg-emerald-400/15 text-emerald-300' : r.half ? 'bg-amber-400/15 text-amber-300' : 'bg-white/[.07] text-slate-300'}`}>{r.on ? 'On' : r.half ? 'Half set' : 'Off'}</span>
+            <span className={`mt-0.5 w-[4.25rem] shrink-0 rounded-full px-2 py-0.5 text-center text-[11px] font-bold ${r.on ? 'bg-emerald-400/15 text-emerald-300' : r.half ? 'bg-amber-400/15 text-amber-300' : 'bg-white/[.07] text-slate-300'}`}>{r.on ? 'On' : r.half ? (r.label ?? 'Half set') : 'Off'}</span>
             <span className="min-w-0 flex-1">
               <b className="block text-sm text-slate-100">{r.k}</b>
               <span className="block text-xs leading-snug text-mute">{r.note}</span>
