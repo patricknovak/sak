@@ -460,6 +460,31 @@ for (const released of [false, true]) {
   });
 }
 
+// A seat joined with just a name lives in the browser it joined in. An iPhone's Home Screen copy has its own storage
+// and opens signed out, so the steps and the alerts card send such a member to add an email first (§9.119)
+test('a name-only member on an iPhone is told to add an email before the Home Screen', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const page = await context.newPage();
+  const { errors } = await open(page);
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('sak-auth') ?? '{}');
+    s.user = { ...s.user, email: 'g-1234@guest.superpoolsai.com' };
+    localStorage.setItem('sak-auth', JSON.stringify(s));
+  });
+  await page.goto('./#/profile');
+  await expect(page.getByText('You joined with just a name, and the Home Screen copy opens signed out.')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Keep your place, just above, is where the email goes.')).toBeVisible();
+  // the steps wait behind a tap, for once the email is in
+  await expect(page.getByText('leave Open as Web App on')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Email added? Show the Home Screen steps' }).click();
+  await expect(page.getByText('leave Open as Web App on')).toBeVisible();
+  // the alerts card says the same before its own steps
+  await expect(page.getByText(/alerts come from the Home Screen copy of .*, and it opens signed out\. Add an email first/)).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/guest-home-screen-390.png`, fullPage: true });
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
 // A seat joined with just a name lives in the browser: the app would ask for a sign-in it doesn't have (§9.118)
 test('a member who joined with just a name is pointed at adding an email before the app', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });

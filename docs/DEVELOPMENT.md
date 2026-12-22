@@ -3764,8 +3764,9 @@ day is one line.
   for money keeps its dollar pages on the site only (§9.70). Android and every other browser are unchanged.
 - **A seat joined with just a name** (§9.65, migration 332) lives in the browser it joined in; the app would ask
   that member to sign in with an email they never gave. So for them the prompt leads with adding an email (Keep your
-  place) and puts the App Store second, and the welcome (§9.116) says under its form where a name-only place is kept
-  and how to bring it along. Safari's own banner can't tell who is a guest: it shows to them too. Carrying a seat
+  place) and puts the App Store second (§9.119 is the same guard for the Home Screen copy, live today), and the
+  welcome (§9.116) says under its form where a name-only place is kept and how to bring it along. Safari's own banner
+  can't tell who is a guest: it shows to them too. Carrying a seat
   straight into the app (a one-time hand-off from the browser's sign-in) is the real answer and is not built; decide
   on it before the switch is set if name-only joins are most of the pools by then.
 - **Not done here**: the marketing site's own App Store link (a static page; add it on release day), Google Play
@@ -3774,3 +3775,26 @@ day is one line.
 - **Checked**: two journeys in `e2e/app-fantasy-league.spec.ts` with an iPhone's user agent: the prompt as it has
   always been with the switch empty, and with a stand-in for the switch (`window.__spIosAppIdTest`) the App Store
   link, its address, and the Home Screen steps behind their tap.
+
+### 9.119 A name-only seat and the iPhone's Home Screen (21 December 2026)
+
+Found walking a newcomer's first minutes after an invite. Someone joins with just a name (§9.65); the pool's home
+then offers two things in good faith: "Get alerts on your phone" (on an iPhone: add the site to the Home Screen and
+open it from there) and "Get the full-screen app" (the same steps). An iPhone's Home Screen copy of a site keeps its
+own storage, apart from Safari's, by Apple's design
+([WebKit bug 181849](https://bugs.webkit.org/show_bug.cgi?id=181849): "Home Screen apps are created as isolated
+entities without shared state with the browser"). The sign-in lives in that storage. So the member who did as asked
+opened the new icon signed out, with no email to sign in with, and their place still sitting in a Safari tab they may
+not find again. Exactly the people a pool grows by.
+
+- **The rule**: on an iPhone, a member on a name-only seat is told to add an email first, wherever the site asks them
+  to move to the Home Screen. `InstallPrompt` (the sheet on Home, the card on Profile) says the Home Screen copy opens
+  signed out and leads with Add my email (Keep your place); the three steps wait behind "Email added? Show the Home
+  Screen steps". `PushCard` says the same before its own steps. Once the email is in, `KeepSeat` signs the phone in
+  again under it and both cards read as they always have.
+- **Android is left alone**: Chrome's installed copy runs in Chrome's own profile and keeps the sign-in.
+- **Not changed**: a member with an email also opens the Home Screen copy signed out and signs in once; that is one
+  form, not a lost place. The one-line hint at the foot of Profile is as it was.
+- **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` on an iPhone's user agent with a name-only sign-in (both
+  cards, the steps behind their tap), beside the two that hold the prompt as it was for a member with an email. Not
+  seen on a real iPhone: the claim about the Home Screen copy's storage rests on WebKit's own statement.

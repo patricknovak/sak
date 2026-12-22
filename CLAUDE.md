@@ -76,7 +76,7 @@ Two things in one repo:
   Considerations line (`trades.future_considerations`, a note never settled by the site, migration 390).
 - Installing on a phone (24 October 2026): the app runs full screen from the Home Screen (`manifest.webmanifest`, Apple's
   web-app tags); `InstallPrompt` (`src/lib/install.ts`) shows the steps once on Home to a member in a phone browser (Chrome's
-  own install prompt on Android) and stays on Profile until it's installed.
+  own install prompt on Android) and stays on Profile until it's installed. An iPhone's Home Screen copy keeps its own storage and opens signed out, so a member on a name-only seat is told to add an email first, there and on `PushCard` (§9.119); new UI that sends an iPhone member to the Home Screen or the app does the same.
 - The store app (20 December 2026, docs/DEVELOPMENT.md §9.66): the same site in a Capacitor 9 shell for iPhone, iPad and
   Android (`capacitor.config.ts`, `ios/`, `android/`; `npm run app:sync`, Node 24). Inside it the page runs at
   `capacitor://localhost`, so code that reads the address to build a link, open a live room or decide whether this is the
