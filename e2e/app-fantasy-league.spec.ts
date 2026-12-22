@@ -67,7 +67,7 @@ async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
     if (table.startsWith('rpc/')) return route.fulfill(json(LISTS.includes(table.slice(4)) ? [] : null));
     if (table === 'teams') return route.fulfill(json(TEAMS));
     if (table === 'leagues') return route.fulfill(json({ brand: { name: 'Test League', short: 'Test', colors: { gold: '#f7c548' } }, short_name: 'Test', sport: 'nhl', kind: 'fantasy', slug: 'test-league' }));
-    if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'season', features: {}, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } }));
+    if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'season', features: {}, scoring: { skater: { g: 3, a: 2 }, goalie: { w: 4, sv: 0.2 } }, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } }));
     if (table === 'draft_state') return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
     if (table === 'league_players') return route.fulfill(json(PLAYERS));
     if (table === 'rosters') return route.fulfill(json([roster(11, 1, 'C'), roster(12, 1, 'D'), roster(13, 1, 'G')]));
@@ -227,6 +227,165 @@ for (const inApp of ['', 'ios'] as const) {
 
 // A head-to-head league's week is its matchups (docs/DEVELOPMENT.md §9.101): the last week that finished, told from
 // the scores the league already works out.
+// Find anything (docs/DEVELOPMENT.md §9.111): one box for a page, a GM's team, a player's card, another pool, a fan zone
+test('the finder opens on a keyboard and jumps to a GM, a page, a player, another pool and a fan zone', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.route('**/rest/v1/rpc/my_pools*', (r) => r.fulfill(json([{ league_id: 5, slug: 'test-league', name: 'Test League', kind: 'fantasy', here: true, brand: {} }, { league_id: 9, slug: 'awards-night', name: 'Awards Night Crew', kind: 'predict', here: false, brand: {} }])));
+  let asked = 0;
+  page.on('request', (r) => { if (/QuickFind/.test(r.url())) asked++; });
+  await page.goto('/#/');
+  await expect(page.getByText('Test Pilots').first()).toBeVisible({ timeout: 15000 });
+  await page.waitForTimeout(500);
+  expect(asked, 'the finder is not loaded until it is asked for').toBe(0);
+
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/find-sidebar-1280.png` });
+  // the sidebar's box opens it, and so does the keyboard
+  await page.getByRole('button', { name: /Find anything/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Find anything' })).toBeVisible({ timeout: 15000 });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('dialog', { name: 'Find anything' });
+  const input = box.getByRole('searchbox');
+  await expect(input).toBeFocused({ timeout: 15000 });
+  // a player by part of his name, with where he plays and whose he is
+  await input.fill('north');
+  await expect(box.getByText('Casey Northwind')).toBeVisible();
+  await expect(box.getByText('C · EDM · Test Pilots')).toBeVisible();
+  if (process.env.SHOT) { await input.fill('ca'); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/find-1280.png` }); }
+  // a GM by name: Enter opens the first answer
+  await input.fill('sam');
+  await expect(box.getByText('Blue Liners')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/team\/2$/);
+  await expect(box).toHaveCount(0);
+
+  // "/" opens it too when nothing is being typed, and what was picked last is offered first
+  await page.keyboard.press('/');
+  await expect(box.getByText('Lately')).toBeVisible();
+  await expect(box.getByText('Blue Liners')).toBeVisible();
+  await expect(input).toHaveValue('');
+  await input.fill('stand');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/standings$/);
+
+  // the member's other pool by name, a club's fan zone by its short name, and the arrows move down the list
+  await page.keyboard.press('Control+k');
+  await input.fill('awards');
+  await expect(box.getByText('Awards Night Crew')).toBeVisible();
+  await input.fill('edm');
+  await expect(box.getByText('Edmonton fan zone')).toBeVisible();
+  await expect(box.locator('[data-on="1"]')).toContainText('Edmonton fan zone');
+  await page.keyboard.press('ArrowDown');
+  await expect(box.locator('[data-on="1"]')).toContainText('Casey Northwind');
+  await input.fill('zzzz');
+  await expect(box.getByText('Nothing here is called')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('on a phone the finder opens from More and its answers sit above the keyboard', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  await page.goto('/#/');
+  await expect(page.locator('[data-dock]')).toBeVisible({ timeout: 15000 });
+  await page.locator('[data-dock]').getByText('More').click();
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/find-more-${w}.png` }); }
+  await page.getByRole('button', { name: 'Find a player, a GM, a page' }).click();
+  const box = page.getByRole('dialog', { name: 'Find anything' });
+  await expect(box).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Sign out')).toHaveCount(0);   // More has stepped aside
+  const input = box.getByRole('searchbox');
+  await input.fill('j');
+  await expect(box.getByText('Jamie Quillfeather')).toBeVisible();
+  await expect(box.getByText('Net Minders')).toBeVisible();
+  await page.waitForTimeout(450);   // let it settle before measuring
+  const at = (await box.boundingBox())!;
+  expect(at.y + at.height, 'the whole box is in the top of the screen, clear of the keyboard').toBeLessThan(844 * 0.62);
+  expect(at.x).toBeGreaterThanOrEqual(0);
+  expect(at.x + at.width).toBeLessThanOrEqual(w);
+  if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/find-${w}.png` }); }
+  // a player opens his card over the page, where the GM was
+  await input.fill('quill');
+  await box.getByText('Jamie Quillfeather').click();
+  await expect(box).toHaveCount(0);
+  await expect(page.locator('[data-sheet]').getByText('Jamie Quillfeather').first()).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(/#\/$/);
+  expect(errors).toEqual([]);
+});
+
+// A half-typed message (docs/DEVELOPMENT.md §9.112): kept in the tab by the place it was going
+test('a half-typed chat message is still there after a look at another page, and only where it was going', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.goto('/#/chat');
+  const box = page.locator('textarea');
+  await expect(box).toBeVisible({ timeout: 15000 });
+  await box.fill('Northwind for a first and');
+  // off to check something, and back
+  await page.goto('/#/standings');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 15000 });
+  await page.goto('/#/chat');
+  await expect(box).toHaveValue('Northwind for a first and', { timeout: 15000 });
+  // a reload keeps it too (the tab holds it)
+  await page.reload();
+  await expect(box).toHaveValue('Northwind for a first and', { timeout: 15000 });
+
+  // words on the voice's private line stay on that line: the league's room never gets them back
+  await box.fill('');
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await box.fill('be honest, is my team any good');
+  await page.goto('/#/standings');
+  await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 15000 });
+  await page.goto('/#/chat');
+  await expect(page.getByRole('button', { name: '🔥 Everyone' })).toBeVisible({ timeout: 15000 });
+  await expect(box).toHaveValue('');
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await expect(box).toHaveValue('be honest, is my team any good');
+  // cleared, it is gone for good
+  await box.fill('');
+  await page.reload();
+  await expect(box).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await expect(box).toHaveValue('');
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('sp-chat-draft:')))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// A player named in the chat (docs/DEVELOPMENT.md §9.113) is a tap that opens his card where the GM is
+test('a player named in a chat message opens his card over the chat', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  await page.goto('/#/chat');
+  const name = page.getByRole('button', { name: 'Northwind', exact: true });
+  await expect(name).toBeVisible({ timeout: 15000 });
+  // the rest of the sentence is still there, as it was written
+  await expect(page.getByText('Northwind is carrying that team')).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-name-${w}.png` }); }
+  await name.click();
+  await expect(page.locator('[data-sheet]').getByText('Casey Northwind').first()).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(/#\/chat$/);
+  expect(errors).toEqual([]);
+});
+
+// An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
+test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
+  const { errors } = await open(page);
+  const writes: string[] = [];
+  page.on('request', (r) => { if (/rpc\/(set_lineup|set_lineup_plans|move_player)/.test(r.url())) writes.push(r.url()); });
+  await page.goto('/#/team?best=1');
+  await expect(page.getByText('Projected gain')).toBeVisible({ timeout: 15000 });
+  // the mark comes off the address, so a refresh or going back doesn't open the sheet again
+  await expect.poll(() => page.url()).not.toContain('best=1');
+  expect(writes).toEqual([]);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/best-from-alert-390.png` });
+  await page.reload();
+  await expect(page.getByText('Tonight', { exact: false }).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('Projected gain')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('a head-to-head league’s home tells its last week of matchups', async ({ page }) => {
   const league = await open(page);
   const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);

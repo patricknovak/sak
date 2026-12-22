@@ -24,7 +24,7 @@ assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts' }, now).next, 
 // what tonight needs: a starter who is out, picks that aren't in (until they lock)
 const o1 = fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 10, teams: 8, games, scheduled: ['FUT', 'PRE'], out: 1 }, now);
 assert.equal(o1.alert, '1 starter is out tonight');
-assert.equal(o1.alertRoute, '/team');
+assert.equal(o1.alertRoute, '/team?best=1');
 assert.equal('alertUntil' in o1, false);
 const o2 = fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 10, teams: 8, games, scheduled: ['FUT', 'PRE'], out: 2, outUntil: '2026-12-21T00:00:00Z' }, now);
 assert.deepEqual([o2.alert, o2.alertUntil], ['2 starters are out tonight', Date.UTC(2026, 11, 21)]);

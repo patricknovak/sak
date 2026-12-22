@@ -4,13 +4,14 @@
 // One list for the three places that need it: the push function (which category an alert is in), the site's service
 // worker (it is sent the buttons with each push) and the app's AppDelegate.swift, which has to name every category and
 // button before an alert arrives; alert-actions.test.mjs keeps the Swift list equal to this one.
-// A button only opens a page. Nothing is changed for the member from a lock screen.
+// A button only opens a page. Nothing is changed for the member from a lock screen: "Set my lineup" opens My Team on
+// the Best lineup sheet (`?best=1`), which lists the changes and saves none until the GM presses its button.
 
 export interface AlertAction { id: string; title: string; path: string }
 export interface AlertCategory { id: string; actions: AlertAction[] }
 
 export const ALERT_CATEGORIES: AlertCategory[] = [
-  { id: 'lineup', actions: [{ id: 'team', title: 'Set my lineup', path: '/team' }, { id: 'players', title: 'Find a pickup', path: '/players' }] },
+  { id: 'lineup', actions: [{ id: 'team', title: 'Set my lineup', path: '/team?best=1' }, { id: 'players', title: 'Find a pickup', path: '/players' }] },
   { id: 'night', actions: [{ id: 'scoreboard', title: 'Live scores', path: '/scoreboard' }, { id: 'team', title: 'My lineup', path: '/team' }] },
   { id: 'trade', actions: [{ id: 'trades', title: 'See the offer', path: '/trades' }, { id: 'chat', title: 'Talk it over', path: '/chat' }] },
   { id: 'draft', actions: [{ id: 'draft', title: 'Make my pick', path: '/draft' }] },

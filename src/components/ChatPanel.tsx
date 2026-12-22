@@ -19,6 +19,8 @@ import { TradeChatCard } from './TradeChatCard';
 import { IMAGE_BODY, imageOf, shareOut, signedUrl, uploadChatImage, useSignedUrl, type ChatImage } from '../lib/chatMedia';
 import { pingTyping, useTyping } from '../lib/typing';
 import { PoolInviteCard, poolCardOf } from './PoolInviteCard';
+import { usePlayerInfo } from '../lib/playerInfo';
+import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
@@ -66,7 +68,35 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // words to start the composer with (a question asked through Siri, `?ask=`): written in, never sent for the member
   draft?: string | null; onDrafted?: () => void;
 }) {
-  const { me, team, teams, can, league, kind, session } = useLeague();
+  const store = useLeague();
+  const { me, team, teams, can, league, kind, session, rosters } = store;
+  // Players named in the chat open their card where the GM is (src/lib/nameTags.ts, docs/DEVELOPMENT.md §9.113): everyone
+  // on a roster and the top 400 of the ranking are known, and the league's own people are never taken for a player.
+  // A fantasy league only: a pool has no players, and asking the store for them would load the hockey tables.
+  const known = kind === 'predict' ? null : store.players;
+  const openPlayer = usePlayerInfo();
+  const names = useMemo(() => {
+    if (!known || !known.size || !openPlayer) return null;
+    const held = new Set(rosters.map((r) => r.player_id));
+    const list = [];
+    for (const p of known.values()) {
+      const on = held.has(p.id);
+      if (on || (p.rank != null && p.rank <= 400 && p.status !== 'unrostered')) list.push({ id: p.id, name: p.name, last: p.last_name, rostered: on, rank: p.rank });
+    }
+    return nameIndex(list, teams.flatMap((t) => [...t.gm_name.split(/\s+/), ...t.name.split(/\s+/)]));
+  }, [known, rosters, teams, openPlayer]);
+  // a message's words are cut up once, not on every key pressed in the box
+  const cut = useRef<{ ix: typeof names; by: Map<string, NamePart[]> }>({ ix: null, by: new Map() });
+  const named = (part: string, key: number) => {
+    if (!names || !openPlayer) return <Fragment key={key}>{part}</Fragment>;
+    if (cut.current.ix !== names) cut.current = { ix: names, by: new Map() };
+    let parts = cut.current.by.get(part);
+    if (!parts) { parts = tagNames(part, names); if (cut.current.by.size < 2000) cut.current.by.set(part, parts); }
+    if (parts.length === 1 && parts[0].id == null) return <Fragment key={key}>{part}</Fragment>;
+    return <Fragment key={key}>{parts.map((x, j) => (x.id == null ? <Fragment key={j}>{x.text}</Fragment>
+      : <button key={j} type="button" title="Open his card" onClick={(e) => { e.stopPropagation(); openPlayer(x.id!); }}
+          className="inline cursor-pointer font-semibold underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:decoration-solid">{x.text}</button>))}</Fragment>;
+  };
   const brand = useBrand();
   const bot = brand.bot.name;
   // realtime checks a row's league without this tab's league (the x-league header rides on REST only), so with two
@@ -95,6 +125,28 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // a member the reader blocked is left out of everything this chat draws; `asking` is the block waiting for its yes
   const [asking, setAsking] = useState<number | null>(null);
   const [text, setText] = useState('');
+  // What was being typed survives a look at another page (docs/DEVELOPMENT.md §9.112): kept in this tab, by the place
+  // it was going, so words written on a private line are only ever handed back on that line, never into the league's
+  // room. Sent or cleared, it is gone; signing out clears every one (src/lib/keep.ts).
+  const unsentKey = me && lid != null ? `sp-chat-draft:${lid}:${me.id}:${postTo}` : null;
+  const unsentAt = useRef<string | null>(null);
+  const textNow = useRef('');
+  textNow.current = text;
+  useEffect(() => {
+    const was = unsentAt.current;
+    unsentAt.current = unsentKey;
+    if (!unsentKey || was === unsentKey) return;
+    try {
+      // words carried to a new place by changing "To" mid-sentence go with the member: the old place lets go of them
+      if (textNow.current) { if (was) sessionStorage.removeItem(was); return; }
+      const kept = sessionStorage.getItem(unsentKey);
+      if (kept) setText(kept.slice(0, 2000));
+    } catch { /* storage switched off: nothing is kept */ }
+  }, [unsentKey]);
+  useEffect(() => {
+    if (!unsentKey || unsentAt.current !== unsentKey) return;
+    try { if (text.trim()) sessionStorage.setItem(unsentKey, text.slice(0, 2000)); else sessionStorage.removeItem(unsentKey); } catch { /* as above */ }
+  }, [text, unsentKey]);
   useEffect(() => { if (draft) { setText(draft.slice(0, 2000)); onDrafted?.(); } }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
   const [picker, setPicker] = useState<number | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -381,7 +433,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       ? <a key={i} href={part.replace(/[.,!?)]+$/, '')} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="break-all font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2">{part.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}{part.replace(/^https?:\/\/(www\.)?/, '').length > 48 ? '…' : ''}</a>
       : part.startsWith('@')
       ? <span key={i} className={`font-semibold ${me && part.slice(1).toLowerCase() === me.gm_name.toLowerCase() ? 'rounded bg-amber-400/30 px-0.5 text-amber-200' : 'text-sky-300'}`}>{part}</span>
-      : <Fragment key={i}>{part}</Fragment>);
+      : named(part, i));
 
   // where a message came from, shown on the merged feed
   const tagOf = (c: string) => {

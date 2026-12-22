@@ -6,6 +6,14 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '👆', tag: 'everyone', title: 'Tap a player\'s name in the chat', to: '/chat',
+    body: 'When a message names a player, in a trade pitch, a chirp or the morning column, his name is now a tap. It opens his card right over the chat: his season, his injury report, the news on him. Close it and you are back where you were reading. Works on full names and on last names written with their capital.' },
+  { date: '2026-12-21', icon: '✍️', tag: 'everyone', title: 'Chat keeps what you were typing', to: '/chat',
+    body: 'Halfway through a message and need to check a stat first? Go look. What you were typing is still in the box when you come back, on the chat page and in the chat beside the scoreboard. Words typed on a private line wait on that line only, never in the main room.' },
+  { date: '2026-12-21', icon: '🔎', tag: 'everyone', title: 'Find anything', to: '/',
+    body: 'One box now gets you anywhere. Type part of a player\'s name to open his card, a GM\'s name to open their team, a page like Trades or Standings, a word from one of your pool\'s questions, the name of another league or pool you are in, or an NHL club for its fan zone. On a computer or an iPad with a keyboard press ⌘K (Ctrl K on Windows) or use the box at the top of the sidebar; on a phone it is the first row of More. The last few things you picked are waiting when you open it.' },
+  { date: '2026-12-21', icon: '🩹', tag: 'everyone', title: 'An injury alert opens on the fix', to: '/team',
+    body: 'An alert that one of your starters is hurt or out has a Set my lineup button under it. It now opens My Team with the best lineup already worked out: the moves, who comes in for whom and what they gain. One press saves them, and nothing changes until you press it.' },
   { date: '2026-12-21', icon: '🔴', tag: 'everyone', title: 'A number on the icon when something is waiting', to: '/profile',
     body: 'Saved the site to your Home Screen and turned alerts on? Its icon now carries the number of alerts you haven\'t read: a trade offer, an injury on your roster, a pick about to lock. It goes up as an alert arrives and clears when you open the bell. On an iPhone this needs the Home Screen app with alerts switched on; an installed app on a computer shows it too.' },
   { date: '2026-12-21', icon: '📣', tag: 'everyone', title: 'Remind the group', to: '/',

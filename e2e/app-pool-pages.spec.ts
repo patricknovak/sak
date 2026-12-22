@@ -227,6 +227,43 @@ test('on a wide screen the chat sits beside the pool home, and a phone never loa
   expect(asked).toBe(0);
 });
 
+// Find anything in a pool (docs/DEVELOPMENT.md §9.111): its pages and the member's other pools, and never the hockey
+// tables, which a pool only loads when one of its pages reads them
+test('the finder in a pool finds its pages and never loads the players', async ({ page }) => {
+  const pool = await open(page);
+  let players = 0;
+  page.on('request', (r) => { if (/rest\/v1\/(league_players|players|player_season)/.test(r.url())) players++; });
+  await page.goto('./#/');
+  await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
+  const before = players;
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('dialog', { name: 'Find anything' });
+  const input = box.getByRole('searchbox');
+  await expect(input).toBeFocused({ timeout: 15_000 });
+  await expect(input).toHaveAttribute('placeholder', 'Find a question, a page, a pool…');
+  // a question by a word in it opens the question
+  await input.fill('run long');
+  await expect(box.getByText('Does it run long?')).toBeVisible();
+  await expect(box.getByText('Does the favourite win?')).toHaveCount(0);
+  await input.fill('tab');
+  await expect(box.getByText('Table')).toBeVisible();
+  await expect(box.getByText('Players')).toHaveCount(0);
+  await expect(box.getByText('Teams')).toHaveCount(0);
+  if (process.env.SHOT) { await input.fill('does'); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/find-pool-390.png` }); await page.setViewportSize({ width: 1280, height: 720 }); await input.fill('tab'); }
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/leaders$/);
+  await page.keyboard.press('Control+k');
+  await input.fill('favourite');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/q\/1$/);
+  // and the pool's chat names nobody: a message's words are left as they came, with no players read for them
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who is picking the favourite?').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  expect(players, 'the finder asked for no players').toBe(before);
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});
+
 // Sent to Super Pools from another app (docs/DEVELOPMENT.md §9.96): the phone hands the site what was shared, a sheet
 // shows it with the chat it will go to, and nothing is posted until the member presses Send. The phone is stood in for
 // here (src/lib/shareIn.ts reads window.__spShareInTest), as the app lock's is.

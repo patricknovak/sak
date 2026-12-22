@@ -1,5 +1,5 @@
 import { ConsentSlot } from './ConsentBanner';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { haptic } from '../lib/native';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useUsage } from '../lib/usage';
@@ -26,6 +26,9 @@ import {
   Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick, Globe2 } from 'lucide-react';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
+// Find anything (⌘K, docs/DEVELOPMENT.md §9.111), loaded the first time it is opened
+const QuickFind = lazy(() => import('./QuickFind'));
+
 type Item = { to: string; label: string; icon: LucideIcon; commish?: boolean; short?: string; group?: Group };
 type Group = 'Tonight' | 'Your team' | 'The league' | 'Play' | 'Sport centres' | 'You';
 const GROUPS: Group[] = ['Tonight', 'Play', 'Your team', 'Sport centres', 'The league', 'You'];
@@ -120,6 +123,25 @@ export function Layout({ children }: { children: ReactNode }) {
   }, []);
   const [more, setMore] = useState(false);
   const [bell, setBell] = useState(false);
+  // Find anything: ⌘K or Ctrl K from anywhere, "/" when nothing is being typed, the sidebar's box, the top of More
+  const [find, setFind] = useState(false);
+  const [findUsed, setFindUsed] = useState(false);
+  const openFind = useCallback(() => { setMore(false); setFindUsed(true); setFind(true); }, []);
+  const closeFind = useCallback(() => setFind(false), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // a browser filling in a saved sign-in sends a key press with no key at all
+      const k = (e.key ?? '').toLowerCase();
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && k === 'k') { e.preventDefault(); openFind(); return; }
+      if (k !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('[data-sheet]')) return;
+      e.preventDefault(); openFind();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openFind]);
   // the ones that were new when the bell was opened: opening it marks them read, so the sheet keeps which they were
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const playerInfo = usePlayerInfo();
@@ -264,6 +286,9 @@ export function Layout({ children }: { children: ReactNode }) {
   ] as Item[]).filter((i) => (!i.commish || me?.is_commish) && !(spectator && i.to === '/team') && !items.some((x) => x.to === i.to));
   // More and the sidebar, in their groups
   const grouped = GROUPS.map((g) => ({ g, items: moreItems.filter((i) => (i.group ?? 'You') === g) })).filter((x) => x.items.length);
+  // every page this member has, for Find anything: the dock's first, then More's with the group each is under
+  const findPages = useMemo(() => [...items.map((i) => ({ to: i.to, label: i.label, icon: i.icon })), ...moreItems.map((i) => ({ to: i.to, label: i.label, icon: i.icon, group: i.group ?? 'You' }))],
+    [items.map((i) => i.to + i.label).join('|'), moreItems.map((i) => i.to + i.label).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // who's on the clock?
   const current = useMemo(() => picks.find((p) => p.overall === draft?.current_overall && draft?.season === p.season), [picks, draft]);
@@ -316,6 +341,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <button onClick={() => nav('/')} className="mb-7 flex items-center gap-3 px-1">
           <LeagueMark size={44} className="drop-shadow-[0_6px_16px_rgb(var(--gold-rgb)/.45)]" />
           <Wordmark size="sm" tagline={[brand.tagline, league?.season].filter(Boolean).join(" · ")} className="text-left" />
+        </button>
+        <button type="button" onClick={openFind} className="mb-3 flex w-full items-center gap-2.5 rounded-xl bg-white/[.05] px-3 py-2 text-left text-sm text-mute ring-1 ring-white/10 transition hover:bg-white/[.08] hover:text-white">
+          <Search size={16} className="shrink-0" /><span className="min-w-0 flex-1 truncate">Find anything</span>
+          <kbd className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] font-bold text-white/70">{/Mac|iP(hone|ad|od)/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {[{ g: null as Group | null, items }, ...grouped].map(({ g, items: list }) => (
@@ -419,6 +448,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <Sheet open={more} onClose={() => setMore(false)} title="More">
         <div className="space-y-4">
+          <button type="button" onClick={openFind} className="flex w-full items-center gap-2.5 rounded-2xl bg-white/[.05] px-3.5 py-3 text-left text-sm text-mute ring-1 ring-white/10 transition active:scale-[.99]">
+            <Search size={17} className="shrink-0 text-gold" /><span className="min-w-0 flex-1">{pool ? 'Find a question, a page, a pool' : 'Find a player, a GM, a page'}</span>
+          </button>
           {grouped.map(({ g, items: list }) => (
             <div key={g}>
               <div className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-[.18em] text-mute">{g}</div>
@@ -436,6 +468,8 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <button className="btn-ghost mt-4 w-full" onClick={() => { setMore(false); signOut(); }}><LogOut size={16} /> Sign out</button>
       </Sheet>
+
+      {findUsed && <Suspense fallback={null}><QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || runs.questions} /></Suspense>}
 
       <Sheet open={bell} onClose={() => setBell(false)} title="Notifications">
         {notifications.length === 0 ? <div className="py-8 text-center text-sm text-mute">Nothing yet. Go start something in the chat.</div> : (

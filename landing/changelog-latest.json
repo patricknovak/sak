@@ -3,27 +3,27 @@
  "entries": [
   {
    "date": "2026-12-21",
-   "title": "A number on the icon when something is waiting",
-   "line": "Saved the site to your Home Screen and turned alerts on?",
-   "to": "https://app.superpoolsai.com/#/profile"
+   "title": "Tap a player's name in the chat",
+   "line": "When a message names a player, in a trade pitch, a chirp or the morning column, his name is now a tap.",
+   "to": "https://app.superpoolsai.com/#/chat"
   },
   {
    "date": "2026-12-21",
-   "title": "Remind the group",
-   "line": "Picks about to lock and half the group still missing?",
+   "title": "Chat keeps what you were typing",
+   "line": "Halfway through a message and need to check a stat first?",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-21",
+   "title": "Find anything",
+   "line": "One box now gets you anywhere.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {
    "date": "2026-12-21",
-   "title": "While you were away",
-   "line": "Been gone a couple of days?",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Chat beside the scoreboard on a big screen",
-   "line": "Watching game night on a laptop, a desktop or an iPad on its side?",
-   "to": "https://app.superpoolsai.com/#/scoreboard"
+   "title": "An injury alert opens on the fix",
+   "line": "An alert that one of your starters is hurt or out has a Set my lineup button under it.",
+   "to": "https://app.superpoolsai.com/#/team"
   }
  ]
 }

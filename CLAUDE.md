@@ -46,7 +46,7 @@ Two things in one repo:
   and private lines too, game threads stay with their game), with a filter in place of the old channel bar: a GM
   (`GmPicker`) and a kind (talk, transactions, bets, the voice, draft, private, league news; `src/lib/chatFilter.ts` sorts
   each message by its kind, meta and leading mark, and finds a GM in a league line by their team's name). The composer
-  says where a post goes (everyone, the voice's private line, the draft room, a DM); old `?c=` links open the matching filter.
+  says where a post goes (everyone, the voice's private line, the draft room, a DM); old `?c=` links open the matching filter. What is being typed is kept in the tab by the place it was going (`sp-chat-draft:`, §9.112), so a private line's words are never handed back into the main room. In a fantasy league a player named in any message is a tap that opens his card (`src/lib/nameTags.ts`, §9.113): the rule would rather miss a name than tag a word, and the league's own people are never taken for a player.
   Picking a GM shows their own side (their posts, private lines with them, the voice's answers to them, `byGm`); "and
   mentions" (`?about=1`) adds the league lines and the voice's posts that name them (`aboutGm`). Photos (migration 310): a
   private storage bucket `chat`, one folder per league (`<league>/<team>/<file>`; added through `_chat_member`, read by the sender
@@ -85,7 +85,7 @@ Two things in one repo:
   Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
   in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,
   and an alert carries the unread count for the icon (§9.68). A member switches off the groups of alert they don't want pushed (`_shared/alertGroups.ts`, migration 400's `push_prefs`, §9.78; a new notification kind joins a group there or always rings). An alert carries buttons by its kind (one list,
-  `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test), and the app shows no
+  `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test); a lineup alert's first button and the widget's warning open `#/team?best=1`, My Team on the Best lineup sheet, which saves nothing by itself (§9.110), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
@@ -159,7 +159,7 @@ Two things in one repo:
   percentages too). docs/DEVELOPMENT.md §9.36.
 - Navigation (`src/components/Layout.tsx`): the dock keeps four places (a fantasy league's are Home, Lineup, Chat and NHL centre since 24 October 2026; Players is in More under Your team), Live (the scoreboard, a fantasy league's middle tab with a red dot while a game is on) and More; More and the desktop sidebar list the
   rest under groups (`Tonight`, `Your team`, `The league`, `You`; a pool's `Play`, `Sport centres`, `You`), and nothing
-  in the dock repeats in More. A new page joins a group rather than the end of a list.
+  in the dock repeats in More. A new page joins a group rather than the end of a list. Find anything (⌘K, the sidebar's box, the top of More; `QuickFind`, the matching in `src/lib/quickFind.ts`, §9.111) searches those same lists with a pool's questions, the league's teams, players, the member's pools and the fan zones; in a pool it never reads the store's `players`.
 - A player's card opens in place, app-wide (`src/lib/playerInfo.tsx`, `PlayerInfoProvider` in `main.tsx`): `PlayerRow`'s injury,
   status and news chips and `PlayerTag` (a player named in a sentence) open it over the page, news dot on the News tab.
   New UI that shows a player uses them rather than linking away. The injury report's timeline (expected return, body

@@ -3545,3 +3545,96 @@ installed app on a computer; Android shows a dot).
   **Not checked**: the number on a real Home Screen icon, which needs a phone with the web app installed and alerts
   on; it joins the phone-check list.
 
+
+### 9.110 An alert's button lands on the fix (21 December 2026)
+
+A lineup alert's "Set my lineup" button and the widget's amber line ("2 starters are out tonight") opened My Team,
+where the GM then had to find the Fix button. Both now open `#/team?best=1`: My Team with the Best lineup sheet
+already open on tonight's changes.
+
+- **Nothing is saved for the member.** The sheet lists the moves and what they gain, and saves only when the GM
+  presses its button, as it does when opened by hand (Patrick's rule of 11 December: no lineup changes unless auto
+  is on). On another team's page, or outside the season, the mark is ignored.
+- **The mark comes off the address** as it is read (`useSearchParams` in `src/pages/MyTeam.tsx`), so a refresh or
+  going back doesn't open the sheet again.
+- **Where it comes from**: the `lineup` category's first button in `_shared/alertActions.ts` (lineup and injury
+  alerts; the night category's "My lineup" still opens the page plain) and `alertRoute` in `src/lib/glanceCalc.ts`,
+  which the Worker's widget address answers with too. A store build made before this keeps its own copy of the
+  buttons and opens My Team as before.
+- **Checked**: `alert-actions.test.mjs`, `glance.test.mjs`, the Worker's `glance.test.mjs`, and a journey in
+  `e2e/app-fantasy-league.spec.ts` (the sheet opens, no lineup write is made, the mark is gone, a reload opens the
+  page plain).
+
+### 9.111 Find anything (21 December 2026)
+
+The app has forty-odd pages, a league's worth of players and, for most members, more than one pool. Getting to one of
+them meant knowing which menu it was under. Now there is one box: **Find anything**.
+
+- **Opening it**: ⌘K (Ctrl K) from anywhere, "/" when nothing is being typed and no sheet is open, the box at the top
+  of the desktop sidebar, and the first row of More on a phone. It opens at the top of the screen, not as a bottom
+  sheet, so on a phone the answers sit above the keyboard (the whole box stays in the top 62% of a 844-point screen;
+  a test holds that).
+- **What it finds**: the member's own pages (the layout's lists, so a new page is findable the day it joins a group),
+  a pool's questions by any word in them (`pool_markets`, read as the box opens, open ones first; a pick opens the
+  question at `#/q/<id>`; a fantasy league has them once it has asked one),
+  the league's teams by name, short name or GM, every player by any part of his name or his club (a fantasy league
+  only), the member's other leagues and pools (`my_pools`, asked for once, the first time the box opens) and the 32
+  clubs' fan zones (a hockey league, or a pool with an NHL game). A pool never loads the hockey tables for it: the
+  finder asks the store for `players` only in a fantasy league (a test counts the requests).
+- **What a pick does**: a page or a team opens; a player's card opens over the page the GM is on; another pool opens
+  the way My pools opens it (`openPool`); a fan zone opens. The last five picks are kept on the device per league
+  (`sp-find:<league>`, cleared on sign-out with the other device notes) and offered before anything is typed.
+- **The matching** is `src/lib/quickFind.ts`, held by `supabase/tests/quick-find.test.mjs`: every word typed must be
+  found; the start of the name beats the start of a later word, which beats three letters or more in the middle,
+  which beats the item's other words (a player's club, a team's GM); accents and case never matter; inside a kind a
+  GM's own players come first, then rostered ones, then by rank; each kind shows its best few (five pages, six questions, four
+  teams, seven players, four pools, three fan zones) and the kinds come in the order of their best match.
+- **Loaded on first use** (`QuickFind` is its own 8 kB file; a test checks nothing asks for it before then).
+- **Fixed on the way**: the player card's provider sat inside the layout, so the layout's own code that opens a
+  player's card from a bell alert (written to open it in place) never found it and followed the alert's link to the
+  full page instead. `PlayerInfoProvider` now wraps the layout (`src/main.tsx`), so both the bell and the finder open
+  the card in place.
+- **Checked**: the unit test; three journeys (`e2e/app-fantasy-league.spec.ts`: the keyboard, the sidebar's box,
+  Enter, "/", the arrows, recents, another pool, a fan zone, nothing found; a phone from More at 360 and 390 with
+  the box measured and a player's card opening in place; `e2e/app-pool-pages.spec.ts`: a pool's pages and no players
+  asked for). Screenshots in `/mnt/project-files/store-app/week/find-*.png`.
+
+### 9.112 A half-typed message waits for you (21 December 2026)
+
+A GM halfway through a message who went to check a stat came back to an empty box. The chat's composer now keeps what
+was being typed.
+
+- **Where**: in the tab (`sessionStorage`, `sp-chat-draft:<league>:<seat>:<where it was going>`), so it survives
+  another page, a reload and the chat beside the scoreboard or a pool's home, and is gone when the tab closes. Sent
+  or cleared, the note is removed; signing out removes every one (`keepClear`).
+- **Never into the wrong room**: the note is kept by the place the words were going. Words typed on a private line
+  (the voice's, a DM) are handed back only on that line; the league's room opens empty. A member who changes "To"
+  with words in the box takes them along, as before, and the old place lets go of its note.
+- **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` (kept across a page and a reload; a private line's words
+  not offered to Everyone and still there back on the line; cleared means no note left).
+
+### 9.113 A player named in the chat opens his card (21 December 2026)
+
+The chat is where players get talked about: the voice's morning column, a trade pitch, a chirp after a hat trick.
+Reading "Granlund" and wanting his line meant leaving the chat to look him up. In a fantasy league a player's name in
+any message is now a tap that opens his card over the chat (the injury report, the season, the news), the same card
+every other page opens.
+
+- **What counts as a name** is `src/lib/nameTags.ts`, held by `supabase/tests/name-tags.test.mjs`, and it would rather
+  miss a name than tag a word. Known players are everyone on a roster in the league and the top 400 of its ranking.
+  A first and last name together match in any case. A last name alone has to be written with its capital, be three
+  letters or more, belong to one known player (or to one rostered player when the others by that name are not), and
+  not be a word people say anyway (Point, Power, Hill, Stone, Wolf), a first name (Thomas, Paul, Connor) or a word from
+  a GM's or team's name in this league. Accents never matter; a possessive or a full stop stays outside the name; a
+  message tags twelve names at most.
+- **Tuned on the live chat, in aggregate**: a count of which last names appear with a capital in SaK's last ninety
+  days of messages (no message read) showed "Terry" 263 times, in a league with a GM called Terry and Troy Terry on
+  nobody's roster, which is why the league's own people are handed in as words to skip; "Connor" 21 times, a first
+  name for three stars and a last name for one; and "Hughes", "Thompson" and "Tkachuk" each shared by two or three
+  rostered players, which only a full name settles.
+- **Where**: `ChatPanel`'s `highlight`, on the plain words only (never inside a link, an @mention or a 👉 page link),
+  so it covers GMs' messages, the voice's posts and replies, in the chat page, the chat beside the scoreboard and
+  the game threads. Each message's words are cut once and remembered, not on every key pressed in the box. A pool
+  has no players and never asks the store for them (the pool journey counts the requests).
+- **Checked**: the unit test, a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390 (the name is a
+  button inside the sentence, the card opens over the chat and the address stays `#/chat`), and the pool journey.

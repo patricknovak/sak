@@ -11,7 +11,7 @@ for (const c of ALERT_CATEGORIES) {
   assert.equal(new Set(c.actions.map((a) => a.id)).size, c.actions.length, `${c.id}: distinct ids`);
   for (const a of c.actions) {
     assert.ok(a.title.length <= 22, `${c.id}/${a.id}: a short title`);
-    assert.ok(routes.includes(`path="${a.path}"`), `${c.id}/${a.id}: ${a.path} is a page`);
+    assert.ok(routes.includes(`path="${a.path.split('?')[0]}"`), `${c.id}/${a.id}: ${a.path} is a page`);
     assert.notEqual(a.id, 'tap', 'tap is the alert itself');
   }
 }
@@ -31,3 +31,7 @@ assert.equal(actionPath('trade', 'trades'), '/trades');
 assert.equal(actionPath('trade', 'tap'), null);
 assert.equal(actionPath(undefined, 'team'), null);
 console.log('alert actions tests passed');
+
+// "Set my lineup" lands on the fix: My Team with the Best lineup sheet open, which saves nothing by itself
+assert.equal(actionPath('lineup', 'team'), '/team?best=1');
+assert.equal(actionPath('night', 'team'), '/team');

@@ -9,7 +9,7 @@ const f = await r.json();
 check(r.status === 200 && (r.headers.get('content-type') ?? '').startsWith('application/json'), 'a fantasy seat\'s address answers');
 check(/no-store/.test(r.headers.get('cache-control') ?? '') && r.headers.get('x-robots-tag') === 'noindex', 'kept by nothing in between, listed nowhere');
 check(f.league === 'SaK' && f.place === '3rd' && f.of === 'of 8' && f.score === '1,412.5 pts' && f.next === 'Puck drops' && f.nextAt > Date.now() && f.route === '/team', 'the place, the points and the next puck drop, in the app\'s words');
-check(f.alert === '2 starters are out tonight' && f.alertRoute === '/team' && f.alertUntil > f.nextAt, 'and the starters who are out tonight, until the last of their games starts');
+check(f.alert === '2 starters are out tonight' && f.alertRoute === '/team?best=1' && f.alertUntil > f.nextAt, 'and the starters who are out tonight, until the last of their games starts');
 
 const p = await (await fetch(`${B}/api/glance/${'b0'.repeat(32)}`)).json();
 check(p.league === 'Pod Squad' && p.place === '2nd' && p.of === 'of 6' && p.score === '41 pts' && p.next === 'Week 16 locks' && p.route === '/picks?g=3', 'a pool seat: its place in the main game and the soonest lock');
