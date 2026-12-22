@@ -628,8 +628,11 @@ async function base() {
   ]);
   L.ids = ((teams ?? []) as Team[]).map((t) => t.id);
   const { data: standings } = await from('standings').select('*');
-  const byId = new Map((teams as Team[]).map((t) => [t.id, t]));
-  return { league, teams: teams as Team[], byId, standings: (standings ?? []) as any[] };
+  // a seat nobody has taken carries the GM name "Open seat", and a new league has several: he calls each by its team,
+  // so three of them are never one name in a post (docs/DEVELOPMENT.md §9.127)
+  const named = ((teams ?? []) as Team[]).map((t) => (t.gm_name === 'Open seat' ? { ...t, gm_name: t.name } : t));
+  const byId = new Map(named.map((t) => [t.id, t]));
+  return { league, teams: named, byId, standings: (standings ?? []) as any[] };
 }
 
 // a box-score line in words ("2 G, 1 A, 4 SOG" or "W, 31 SV, 2 GA"), so a post never has to guess what a player did
@@ -1892,7 +1895,7 @@ async function draftRecap() {
   const g = (t: number) => byId.get(t)!;
   const fallback = [
     `🏁 Draft's done and ${bot()}'s got the red pen out. Report cards:`,
-    ...grades.map((x) => `${x.grade.padEnd(2)} @${g(x.team).gm_name} (${g(x.team).name})`),
+    ...grades.map((x) => `${x.grade.padEnd(2)} @${g(x.team).gm_name}${g(x.team).gm_name === g(x.team).name ? '' : ` (${g(x.team).name})`}`),
     steal ? `🥷 Steal of the draft: ${steal.player} at #${steal.overall} to @${steal.gm}.` : '',
     reach ? `🚨 Reach of the night: ${reach.player} at #${reach.overall}, @${reach.gm}. Bold.` : '',
     autos[0] ? `🤖 @${autos[0].gm} let the robot make ${autos[0].n} pick${autos[0].n > 1 ? 's' : ''}. Hope it was a good date.` : '',

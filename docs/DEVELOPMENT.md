@@ -3968,5 +3968,8 @@ GM alone, since eight friends know each other, so in a new league the bank, the 
 - **The rule**: `gmOf(team)` in `src/lib/format.ts` answers the GM's name, or the team's where the seat is open. It is
   for a row that names only the GM (the home cards, `LiveNight`, `LiveRoomCard`, the Book, Side Bets); where the team's
   name is already beside it, print `gm_name` as before, or the row says the team twice.
-- **Not done**: the voice's draft recap still grades an open seat by its GM name; that is the function's text.
+- **The voice too**: Garry's `base()` (and `answer.ts`'s) hands every task its teams with an open seat's GM name set
+  to its team's, so a draft recap no longer grades "Open seat" three times. It also mends a quiet fault: a few tasks
+  find a team back by its GM's name (the nudge's fixes, a remembered line's team), and with several seats sharing one
+  name they all found the first.
 - **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` (two open seats; Call someone out names both teams).

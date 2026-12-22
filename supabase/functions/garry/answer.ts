@@ -75,7 +75,9 @@ async function base(db: Db) {
     db.from('standings').select('*'),
     db.from('playoff_standings').select('*'),
   ]);
-  return { league: league as any, teams: (teams ?? []) as any[], standings: (standings ?? []) as any[], playoffs: (playoffs ?? []) as any[] };
+  // an open seat is called by its team, as in every post (index.ts base)
+  const named = ((teams ?? []) as any[]).map((t) => (t.gm_name === 'Open seat' ? { ...t, gm_name: t.name } : t));
+  return { league: league as any, teams: named, standings: (standings ?? []) as any[], playoffs: (playoffs ?? []) as any[] };
 }
 
 // the name list, kept ten minutes in a warm isolate: every chat reply looks names up (here and in index.ts's player
