@@ -797,6 +797,12 @@ for (const inApp of ['', 'ios', 'android'] as const) {
       await page.waitForTimeout(1200);
       await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
       expect(league.errors, `errors on ${path}: ${league.errors.join(' | ')}`).toEqual([]);
+      // the stand-in league names no prizes, coins or wordmark of its own: no page may fill them in with SaK's (§9.121)
+      // (what's new is the product's own changelog, which may speak of the founding league by name)
+      const names = path === '/features' ? /[^\n]*(Johnson|St\. Patrick|SAK Cup|The Peter|the Peter|Peters|SUPERLEAGUE|She’s A Keeper)[^\n]*/g
+        : /[^\n]*(Johnson|St\. Patrick|SAK Cup|The Peter|the Peter|Peters|SUPERLEAGUE|She’s A Keeper|SaK\b)[^\n]*/g;
+      const own = (await page.locator('body').innerText()).match(names) ?? [];
+      expect(own, `SaK's own names on ${path}`).toEqual([]);
     }
   });
 }
