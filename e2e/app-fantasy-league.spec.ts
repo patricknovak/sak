@@ -56,6 +56,11 @@ async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
   page.on('pageerror', (e) => errors.push(e.message));
   // an error the screen caught ("Something hit the post") is logged, not thrown: count those too
   page.on('console', (m) => { if (m.type() === 'error' && /TypeError|ReferenceError/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  // Inside the store app the sports data is asked of the product's own address (src/lib/nhlhub.ts), which nothing
+  // here stood in for: on a machine with a network the journey read the live site, and a real scorer named Johnson
+  // failed the guard on SaK's own names (22 December 2026). Answer as a Worker with nothing to give, so the page
+  // asks the function below, as it does on the web.
+  await page.route('https://app.superpoolsai.com/api/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"not found"}' }));
   let down = false;
   await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
     const u = route.request().url();
