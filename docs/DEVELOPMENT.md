@@ -4054,3 +4054,25 @@ A read of the app against Apple's review guidelines before the first submission.
   pool's chat to remember what the group talks about (`learn()` in `garry` has always done it; the page didn't say so).
 - **The privacy manifest** lists the nine kinds of data the App Privacy page declares; the two change together.
 - **Held by**: `supabase/tests/post-guard.test.mjs` (in `test:nhl`) and `e2e/app-store-review.spec.ts`.
+
+### 9.131 Coming back to a pool: the seat outlives the phone's tidying, and the link knows its own (22 December 2026)
+
+The playoff pools are joined in December and played from the night of 10 January, so the visit that counts is the second
+one. The whole path was walked on a phone against the real database rules, the real `join` function and a stand-in for the
+sign-in service: start from the playoff page, share, three friends join, everyone goes away and comes back.
+
+- **A name-only seat was lost after a week away on an iPhone.** Safari (and every browser on an iPhone, which are Safari
+  inside) throws away what a site's scripts stored after seven days without a visit, and the seat was stored nowhere else.
+  The sign-in is now also in a cookie the Worker sets (`/api/seat`, `worker/seat.ts`), which that rule leaves alone, and a
+  page that opens signed out asks for it (`src/lib/seatKeep.ts`, started in `main.tsx`). Name-only seats only; HttpOnly,
+  this address only, answered only to this address's own pages, forgotten on signing out, deleting the account or adding
+  an email. Not in the store app, whose storage isn't tidied. **An email is still the only way onto a second phone.**
+- **The link in the group chat is the way back, and it treated members as strangers.** Tapping it (or Remind the group's)
+  showed the pitch and "Joining adds this pool to your account", and an expired or full link told people who were in
+  that it didn't open. `invite_seat` (migration 408) answers a signed-in member with the pool they are already in, and
+  the page goes straight there, leaving nothing for Back to bounce off. Before the migration the page is as it was.
+- **Two Anns.** The second person under a name is most often the first one, in another app's browser, about to start again
+  from nothing. `join` now says the name is in the pool, how to get back to that seat, or to add an initial.
+- **A pool's open link lets in fifty**, then said "already been used". It now says to ask anyone in the pool to share it
+  again, which mints a fresh one (`pool_share_link`).
+- **Held by**: `supabase/tests/seat-cookie.test.mjs` (in `test:nhl`), `flow.sql` and `e2e/app-join.spec.ts`.

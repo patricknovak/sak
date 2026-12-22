@@ -1,6 +1,6 @@
 import { OAuthButtons } from '../components/OAuthButtons';
 import { oauthFailure, providerName } from '../lib/oauth';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { rpc, setLeagueHeader, setRemember, supabase } from '../lib/supabase';
 import { signOut } from '../lib/guest';
@@ -30,6 +30,8 @@ const WHY: Record<string, string> = {
   revoked: 'That invite was cancelled. Ask whoever sent it for a new one.',
   expired: 'That invite has expired. Ask whoever sent it for a new one.',
   used: 'That invite has already been used. Ask whoever sent it for a new one.',
+  // a pool's open link lets in fifty: "already used" reads as if somebody else had taken their place
+  full: 'This link has let in as many people as it can. Ask anyone in the pool to share it again: they’ll get a fresh link.',
   taken: 'Someone has already taken that seat.',
   offline: 'Couldn’t reach Super Pools to read this invite. Check your connection and try again.',
 };
@@ -45,16 +47,17 @@ function closesWords(iso: string) {
 }
 
 // into the league just joined: pin this tab to it so the reload reads its coins and table, not a stale one
-const goHome = (leagueId?: number | null) => {
+const goHome = (leagueId?: number | null, back = false) => {
   if (leagueId) { setTabLeague(leagueId); setLeagueHeader(leagueId); }
-  markFreshArrival();
-  window.location.hash = '#/';
+  // someone coming back isn't a newcomer, and the invite leaves no page behind it for Back to bounce off
+  if (back) window.location.replace('#/');
+  else { markFreshArrival(); window.location.hash = '#/'; }
   window.location.reload();
 };
 
 export default function Join({ code }: { code: string }) {
   const { session, me, league } = useLeague();
-  const [pv, setPv] = useState<Preview | null>(null);
+  const [read, setPv] = useState<Preview | null>(null);
   const [mode, setMode] = useState<'new' | 'have'>('new');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -85,6 +88,24 @@ export default function Join({ code }: { code: string }) {
   // a request that didn't get through isn't a bad link: it says so and offers another try
   const [tries, setTries] = useState(0);
   useEffect(() => { setPv(null); rpc<Preview>('invite_preview', { p_code: code }).then(setPv, () => setPv({ ok: false, reason: 'offline' })); }, [code, tries]);
+
+  // the link in the group chat is also the way back: someone already in goes straight to the pool, even when the link
+  // has expired or let in all it can (invite_seat, migration 408). Until the database answers it, the page is as it was.
+  const who = session?.user.id;
+  const [seated, setSeated] = useState(!!who);
+  const door = useRef(false);
+  useEffect(() => {
+    if (!who || door.current) { setSeated(false); return; }
+    setSeated(true);
+    let on = true;
+    rpc<number | null>('invite_seat', { p_code: code }).then((id) => { if (!on) return; if (typeof id === 'number' && !door.current) goHome(id, true); else setSeated(false); }, () => { if (on) setSeated(false); });
+    return () => { on = false; };
+  }, [who, code]);
+  // the door this page opened itself (busy) sends them home on its own, after the first call is placed
+  door.current = busy || !!codeFor;
+
+  // nothing is said about the invite until it's known whether they are in already
+  const pv = seated ? null : read;
 
   const accept = async () => {
     try {
@@ -250,7 +271,7 @@ export default function Join({ code }: { code: string }) {
         {!pv ? <div className="flex justify-center py-8"><Spinner /></div>
           : !pv.ok ? (
             <div className="card p-5 text-center text-sm text-slate-200">
-              {WHY[pv.reason ?? 'unknown'] ?? WHY.unknown}
+              {WHY[pv.reason === 'used' && pv.kind === 'predict' ? 'full' : pv.reason ?? 'unknown'] ?? WHY.unknown}
               {/* never a dead end: try again when it was the connection, or start a pool of your own */}
               <div className="mt-4 flex flex-col gap-2">
                 {pv.reason === 'offline' && <button type="button" className="btn-primary w-full" onClick={() => setTries((n) => n + 1)}>Try again</button>}

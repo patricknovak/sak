@@ -3598,6 +3598,19 @@ select pg_temp.expect('with its answers and the pool''s chances (migration 255)'
 reset role;
 select _accept_invite('00000000-0000-0000-0000-000000000082', :'libcode', 'Fern');
 select id as fern from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000082' \gset
+-- the link tapped again by someone already in opens the pool, whatever became of the link (migration 408)
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
+set role authenticated;
+select pg_temp.expect('a member''s own link knows their pool', invite_seat(upper(:'libcode')) = :lib);
+select pg_temp.expect('a link to a league they are not in says nothing', invite_seat(:'join_code') is null and invite_seat('not-a-code') is null);
+reset role;
+update league_invites set expires_at = now() - interval '1 day' where code = :'libcode';
+set role authenticated;
+select pg_temp.expect('an expired link still brings a member home', invite_seat(:'libcode') = :lib);
+reset role;
+update league_invites set expires_at = now() + interval '7 days' where code = :'libcode';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+select pg_temp.expect('the public key can''t ask', not has_function_privilege('anon', 'public.invite_seat(text)', 'execute'));
 -- any member shares the pool's open link (migration 162): the same link the host made, not a new one
 select set_config('app.league_id', :'lib', false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);

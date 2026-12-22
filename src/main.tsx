@@ -22,12 +22,14 @@ import { ProductMark } from './components/Brand';
 import { AiAsk } from './components/AiAsk';
 import { signOut } from './lib/guest';
 import { startNative } from './lib/native';
+import { startSeatKeep } from './lib/seatKeep';
 import { takeAboutFromLink } from './lib/aboutParam';
 
 // before analytics reads the address: a visitor's own sentence never rides in a page view
 takeAboutFromLink();
 initAnalytics();
 initErrorReports();
+if (configured) startSeatKeep();
 
 // Vite fires this when a lazily-loaded page can't be fetched (a new deploy replaced it, or the connection dropped): the
 // app reloads once rather than leaving a blank screen, and a second failure inside the guard's window shows the error
