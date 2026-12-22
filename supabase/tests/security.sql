@@ -144,6 +144,13 @@ select pg_temp.expect('league_members.read_mine_or_league uses select auth.uid()
   (select qual from pg_policies where schemaname = 'public' and tablename = 'league_members' and policyname = 'read_mine_or_league')
   ~* '[(][[:space:]]*select auth[.]uid[(]');
 
+-- the chat, the bell and the chat marks are read on every page: their reading rules work out the reader's seat once
+-- for the statement, never again for each row (migration 404: 62 ms against 6 on SaK's chat)
+select pg_temp.expect(format('%s.read_all asks for the seat once', t),
+  (select qual ~* '[(][[:space:]]*select my_team[(]' and regexp_replace(qual, 'select my_team[(][)]', '', 'gi') !~* 'my_team[(]'
+   from pg_policies where schemaname = 'public' and tablename = t and policyname = 'read_all'))
+from unnest(array['messages', 'notifications', 'chat_reads']) t;
+
 -- ───────────── safeupdate: every update and delete in a function names its rows ─────────────
 -- The site's API connections load Postgres's safeupdate guard, which refuses an UPDATE or DELETE with no WHERE, even
 -- inside a function; this database and pg_cron don't, so such a statement passes here and fails for a GM. Trade

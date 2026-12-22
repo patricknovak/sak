@@ -78,6 +78,13 @@ select pg_temp.as_team(4);
 set role authenticated;
 select 'craig sees DMs (expect 0)', count(*) from messages where channel like 'dm:%';
 reset role;
+-- and the two it is between still do (the reading rule asks for the reader's seat once, migration 404)
+select pg_temp.as_team(5);
+set role authenticated;
+do $$ begin
+  if (select count(*) from messages where channel = 'dm:3-5') <> 1 then raise exception 'Trystan can''t read a DM sent to him'; end if;
+end $$;
+reset role;
 select pg_temp.as_team(1);
 set role authenticated;
 select 'patrick mention notif', count(*) from notifications;
@@ -350,6 +357,12 @@ select pg_temp.as_team(3);
 set role authenticated;
 do $$ begin
   if exists (select 1 from messages where channel = 'garry:2') then raise exception 'team 3 can read team 2''s Garry channel'; end if;
+end $$;
+reset role;
+select pg_temp.as_team(2);
+set role authenticated;
+do $$ begin
+  if not exists (select 1 from messages where channel = 'garry:2') then raise exception 'team 2 can''t read its own Garry channel'; end if;
 end $$;
 reset role;
 select 'garry channel ok';
