@@ -10,7 +10,7 @@ import { calledOff, notStarted } from '../lib/sport';
 import { rpc, realtimeChannel, supabase, selectAll } from '../lib/supabase';
 import type { Bet, BetEntry, BetKind, BetProgress, BetStat, CoinBalance, CoinEntry, CoinRace, Player, Team } from '../lib/types';
 import { useBrand } from '../lib/brand';
-import { ago, fmtDate, fmtMoney, fmtPts } from '../lib/format';
+import { ago, fmtDate, fmtMoney, fmtPts, gmOf } from '../lib/format';
 import { Empty, Section, Sheet, TeamBadge, TeamName, useAction, PageHeader, Coin, Rank } from '../components/ui';
 import { BookOpen, Dices, Lightbulb, Sparkles, Trophy } from 'lucide-react';
 import { useSeasonGames } from '../lib/projections';
@@ -208,12 +208,12 @@ export default function Bets() {
     const myRank = rank(me.id);
     const neighbour = myRank ? gms.find((t) => rank(t.id) === (myRank > 1 ? myRank - 1 : 2)) : null;
     const out: { icon: string; title: string; why: string; form: Partial<Form> }[] = [];
-    if (pickOther) out.push({ icon: '⚔️', title: `Who wins the week: you vs ${pickOther.gm_name}`, why: 'Most fantasy points Monday to Sunday. Settles itself Monday morning.', form: { kind: 'h2h', opponent: String(pickOther.id), title: `Most points this week: ${me.gm_name} vs ${pickOther.gm_name}`, start: week.start, end: week.end, coins: '100' } });
-    if (mine[0] && theirs[0] && pickOther) out.push({ icon: '🥊', title: `${mine[0].name} vs ${theirs[0].name}`, why: `Your best against ${pickOther.gm_name}’s best this week, ${brand.short} points.`, form: { kind: 'player_vs', opponent: String(pickOther.id), title: `${mine[0].name} vs ${theirs[0].name} this week`, playerId: mine[0].id, playerB: theirs[0].id, stat: 'fpts', start: week.start, end: week.end, coins: '75' } });
+    if (pickOther) out.push({ icon: '⚔️', title: `Who wins the week: you vs ${gmOf(pickOther)}`, why: 'Most fantasy points Monday to Sunday. Settles itself Monday morning.', form: { kind: 'h2h', opponent: String(pickOther.id), title: `Most points this week: ${gmOf(me)} vs ${gmOf(pickOther)}`, start: week.start, end: week.end, coins: '100' } });
+    if (mine[0] && theirs[0] && pickOther) out.push({ icon: '🥊', title: `${mine[0].name} vs ${theirs[0].name}`, why: `Your best against ${gmOf(pickOther)}’s best this week, ${brand.short} points.`, form: { kind: 'player_vs', opponent: String(pickOther.id), title: `${mine[0].name} vs ${theirs[0].name} this week`, playerId: mine[0].id, playerB: theirs[0].id, stat: 'fpts', start: week.start, end: week.end, coins: '75' } });
     if (mine[0]) out.push({ icon: '📈', title: `${mine[0].name} over ${suggestLine(mine[0], 'fpts', week.start, week.end)} ${brand.short} points this week`, why: 'You take the over, whoever bites takes the under.', form: { kind: 'player_ou', opponent: '', title: `${mine[0].name} over ${suggestLine(mine[0], 'fpts', week.start, week.end)} ${brand.short} pts this week`, playerId: mine[0].id, stat: 'fpts', line: suggestLine(mine[0], 'fpts', week.start, week.end), side: 'over', start: week.start, end: week.end, coins: '50' } });
     if (mine[1]) out.push({ icon: '🚨', title: `${mine[1].name} scores tonight`, why: `Over 0.5 goals tonight. Quick, loud, settles tomorrow morning.`, form: { kind: 'player_ou', opponent: '', title: `${mine[1].name} scores tonight`, playerId: mine[1].id, stat: 'g', line: '0.5', side: 'over', start: wins[0].start, end: wins[0].end, coins: '25' } });
     out.push({ icon: '🎰', title: `Pool: top ${brand.short} team this week`, why: `Everyone in for 50 coins, pick the team that scores most. Pot to the winner.`, form: { kind: 'pool_team', title: `Top ${brand.short} team this week`, teamPick: me.id, start: week.start, end: week.end, entryClose: week.start, coins: '50' } });
-    if (neighbour) out.push({ icon: '🏆', title: `Finish above ${neighbour.gm_name}`, why: 'Final standings. Bragging rights until next September.', form: { kind: 'season', opponent: String(neighbour.id), title: `${me.gm_name} finishes above ${neighbour.gm_name}`, coins: '200', amount: '20' } });
+    if (neighbour) out.push({ icon: '🏆', title: `Finish above ${gmOf(neighbour)}`, why: 'Final standings. Bragging rights until next September.', form: { kind: 'season', opponent: String(neighbour.id), title: `${gmOf(me)} finishes above ${gmOf(neighbour)}`, coins: '200', amount: '20' } });
     return out;
   }, [me, rosters, players, gms, wins, standings, Math.floor(now / 3_600_000)]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -239,7 +239,7 @@ export default function Bets() {
       return <div className="relative mt-1.5 h-1.5 w-full rounded-full bg-white/[.08]"><div className={`h-full rounded-full ${v > line ? 'bg-emerald-400' : 'bg-gradient-to-r from-sky-400 to-sky-300'}`} style={{ width: `${Math.min(100, (v / top) * 100)}%` }} /><div className="absolute -top-1 h-3.5 w-0.5 rounded bg-gold" style={{ left: `${(line / top) * 100}%` }} /></div>; };
     if (b.kind === 'h2h' || b.kind === 'player_vs') {
       const a = p?.a ?? (b.kind === 'h2h' ? h2h(b, b.creator_team) : 0), bb = p?.b ?? (b.kind === 'h2h' ? h2h(b, b.opponent_team) : 0);
-      const la = b.kind === 'h2h' ? team(b.creator_team)?.gm_name : pname(b.subject?.player_a), lb = b.kind === 'h2h' ? team(b.opponent_team)?.gm_name : pname(b.subject?.player_b);
+      const la = b.kind === 'h2h' ? gmOf(team(b.creator_team)) : pname(b.subject?.player_a), lb = b.kind === 'h2h' ? gmOf(team(b.opponent_team)) : pname(b.subject?.player_b);
       return (
         <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-white/[.07] bg-black/25 p-2 text-center">
           <div><div className="truncate text-xs text-mute">{la}</div><div className={`num font-display text-2xl font-extrabold ${a > bb ? 'text-emerald-300' : ''}`}>{fmtPts(a)}</div></div>
@@ -255,7 +255,7 @@ export default function Bets() {
         <div className="mt-2 rounded-xl border border-white/[.07] bg-black/25 p-2 text-sm">
           <div className="flex items-baseline justify-between"><span className="truncate text-xs text-mute">{who}</span><span className="num font-display text-xl font-extrabold">{fmtPts(v)} <span className="text-xs font-normal text-mute">/ line {line}</span></span></div>
           {bar(v, line)}
-          <div className="mt-1 text-[11px] text-mute">{team(b.creator_team)?.gm_name} has the {b.subject?.side}{b.opponent_team ? `, ${team(b.opponent_team)?.gm_name} the ${b.subject?.side === 'over' ? 'under' : 'over'}` : ''} · {fmtDate(b.start_date!)} → {fmtDate(b.end_date!)}</div>
+          <div className="mt-1 text-[11px] text-mute">{gmOf(team(b.creator_team))} has the {b.subject?.side}{b.opponent_team ? `, ${gmOf(team(b.opponent_team))} the ${b.subject?.side === 'over' ? 'under' : 'over'}` : ''} · {fmtDate(b.start_date!)} → {fmtDate(b.end_date!)}</div>
         </div>
       );
     }
@@ -301,7 +301,7 @@ export default function Bets() {
           {(b.amount || b.stake || b.coins > 0) && (
             <div className="text-right text-sm">
               {b.coins > 0 && <div className="flex items-center justify-end gap-1"><Coin size={16} /><span className="num text-gold-shine font-display text-lg font-extrabold">{Number(b.odds) !== 1 ? `${Math.round(b.coins * Number(b.odds))} v ${b.coins}` : b.coins}</span>{pool && <span className="text-[10px] text-mute">each</span>}</div>}
-              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{team(b.creator_team)?.gm_name} risks {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? team(b.opponent_team)?.gm_name : 'taker'} risks {b.coins}</div>}
+              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{gmOf(team(b.creator_team))} risks {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? gmOf(team(b.opponent_team)) : 'taker'} risks {b.coins}</div>}
               {CASH && !!b.amount && <div className="font-display text-lg font-bold text-gold">{fmtMoney(b.amount)}</div>}
               <div className="max-w-28 text-[11px] text-mute">{b.stake}</div>
             </div>
@@ -315,16 +315,16 @@ export default function Bets() {
         {b.status === 'accepted' && !pool && (() => { const c = chances[b.id]; if (!c || !('creator' in c)) return null; const pa = Math.round(c.creator * 100);
           return (
             <div className="mt-2 rounded-xl border border-white/[.07] bg-black/20 p-2 text-xs">
-              <div className="mb-1 flex justify-between"><span>📈 {team(b.creator_team)?.gm_name} <b className="num text-white">{pa}%</b></span><span className="text-mute">odds to win, live</span><span><b className="num text-white">{100 - pa}%</b> {team(b.opponent_team)?.gm_name}</span></div>
+              <div className="mb-1 flex justify-between"><span>📈 {gmOf(team(b.creator_team))} <b className="num text-white">{pa}%</b></span><span className="text-mute">odds to win, live</span><span><b className="num text-white">{100 - pa}%</b> {gmOf(team(b.opponent_team))}</span></div>
               <div className="flex h-1.5 overflow-hidden rounded-full bg-white/[.08]"><div className="bg-sky-400" style={{ width: `${pa}%` }} /><div className="flex-1 bg-amber-400/80" /></div>
             </div>
           ); })()}
         {b.kind === 'season' && b.opponent_team && b.status !== 'settled' && (
-          <div className="mt-2 text-xs text-mute">Currently: {team(b.creator_team)?.gm_name} #{rank(b.creator_team) ?? '–'} · {team(b.opponent_team)?.gm_name} #{rank(b.opponent_team) ?? '–'}</div>
+          <div className="mt-2 text-xs text-mute">Currently: {gmOf(team(b.creator_team))} #{rank(b.creator_team) ?? '–'} · {gmOf(team(b.opponent_team))} #{rank(b.opponent_team) ?? '–'}</div>
         )}
         {b.status === 'settled' && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            {b.push ? <span>🤝 Push, coins returned</span> : pool ? <span>🏆 {((b.result?.winners as number[] | undefined) ?? [b.winner_team!]).map((w) => team(w)?.gm_name).join(' & ')} took the {String(b.result?.pot ?? '')} {brand.coin.emoji} pot</span>
+            {b.push ? <span>🤝 Push, coins returned</span> : pool ? <span>🏆 {((b.result?.winners as number[] | undefined) ?? [b.winner_team!]).map((w) => gmOf(team(w))).join(' & ')} took the {String(b.result?.pot ?? '')} {brand.coin.emoji} pot</span>
               : <>🏆 <TeamName link team={team(b.winner_team!)} /> won{b.result && (b.kind === 'h2h' || b.kind === 'player_vs') ? <span className="text-xs text-mute">{fmtPts(Number(b.result.a))} to {fmtPts(Number(b.result.b))}</span> : b.result && b.result.value != null ? <span className="text-xs text-mute">{fmtPts(Number(b.result.value))} vs line {String(b.result.line)}</span> : null}</>}
             {!b.push && !pool && (b.paid ? <span className="chip text-emerald-300">paid</span> : CASH && b.amount ? <span className="chip text-amber-300">unpaid {fmtMoney(b.amount)}</span> : null)}
             {!b.paid && !b.push && (b.winner_team === me?.id || me?.is_commish) && (!!b.amount || !!b.stake) && <button className="btn-ghost btn-sm ml-auto" onClick={() => run(async () => { await rpc('mark_bet_paid', { p_bet: b.id }); load(); }, 'Marked paid')}>Mark paid</button>}
@@ -357,9 +357,9 @@ export default function Bets() {
           )}
           {b.status === 'accepted' && b.proposed_winner && (
             b.proposed_by !== me?.id && mine && can('bets') ? (
-              <><span className="self-center text-xs text-amber-200">{team(b.proposed_by)?.gm_name} claims the win.</span>
+              <><span className="self-center text-xs text-amber-200">{gmOf(team(b.proposed_by))} claims the win.</span>
                 <button className="btn-primary btn-sm" onClick={() => run(async () => { await rpc('confirm_bet', { p_bet: b.id }); load(); }, 'Settled')}>Confirm</button></>
-            ) : <span className="text-xs text-mute">Waiting for {team(b.proposed_by === b.creator_team ? b.opponent_team : b.creator_team)?.gm_name} to confirm {team(b.proposed_winner)?.gm_name} won.</span>
+            ) : <span className="text-xs text-mute">Waiting for {gmOf(team(b.proposed_by === b.creator_team ? b.opponent_team : b.creator_team))} to confirm {gmOf(team(b.proposed_winner))} won.</span>
           )}
           {(b.status === 'accepted' || b.status === 'settled') && me?.is_commish && (
             <button className="btn-ghost btn-sm ml-auto" onClick={() => setRuling(b)}>⚖️ Commish ruling</button>
@@ -398,7 +398,7 @@ export default function Bets() {
           <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
             {tie ? <span className="grid h-7 w-7 place-items-center text-mute">–</span> : <Rank n={i + 1} />}
             <TeamBadge team={t} size={30} />
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{t?.gm_name}</div><div className="text-[11px] text-mute">bets {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(t)}</div><div className="text-[11px] text-mute">bets {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
             <div className="flex items-center gap-1.5"><Coin size={18} /><span className="num text-gold-shine font-display text-xl font-extrabold">{c.balance.toLocaleString()}</span></div>
           </div>
         );
@@ -447,7 +447,7 @@ export default function Bets() {
                       <span className="w-6 text-center">{i === 0 && v > 0 ? '👑' : <span className="num text-sm text-mute">{i + 1}</span>}</span>
                       <TeamBadge team={team(r.team_id)} size={26} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-bold">{team(r.team_id)?.gm_name}</div>
+                        <div className="truncate text-sm font-bold">{gmOf(team(r.team_id))}</div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[.06]"><div className={`h-full rounded-full ${v >= 0 ? 'bg-emerald-400' : 'bg-red-400'}`} style={{ width: `${Math.round((Math.abs(v) / top) * 100)}%` }} /></div>
                       </div>
                       <span className={`num font-display text-lg font-extrabold ${v > 0 ? 'text-emerald-300' : v < 0 ? 'text-red-300' : 'text-mute'}`}>{v > 0 ? '+' : ''}{v}</span>
@@ -490,7 +490,7 @@ export default function Bets() {
           <div className="scroll-x flex gap-2">
             {gms.filter((t) => t.id !== me?.id).map((t) => (
               <button key={t.id} className="flex w-[68px] shrink-0 flex-col items-center gap-1 rounded-xl border border-white/[.08] bg-white/[.03] px-1 py-2 text-[11px] transition hover:border-sky-400/50 active:scale-95" onClick={() => quick(t.id)}>
-                <TeamBadge team={t} size={36} /><span className="w-full truncate text-center">{t.gm_name}</span>
+                <TeamBadge team={t} size={36} /><span className="line-clamp-2 w-full break-words text-center leading-tight">{gmOf(t)}</span>
               </button>
             ))}
           </div>
@@ -550,7 +550,7 @@ export default function Bets() {
               <div className="flex flex-wrap gap-1.5">
                 <button className={`chip py-1 ${f.opponent === '' ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, opponent: '' })}>Anyone (open)</button>
                 {[...gms, ...(f.kind === 'custom' ? spectators : [])].filter((t) => t.id !== me?.id).map((t: Team) => (
-                  <button key={t.id} className={`chip py-1 ${f.opponent === String(t.id) ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, opponent: String(t.id) })}>{t.emoji} {t.gm_name}</button>
+                  <button key={t.id} className={`chip py-1 ${f.opponent === String(t.id) ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, opponent: String(t.id) })}>{t.emoji} {gmOf(t)}</button>
                 ))}
               </div>
             </div>
@@ -584,7 +584,7 @@ export default function Bets() {
           {f.kind === 'pool_team' && (
             <div>
               <div className="label mb-1">Your pick to score the most</div>
-              <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${(f.teamPick ?? me?.id) === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, teamPick: t.id })}>{t.emoji} {t.gm_name}</button>)}</div>
+              <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${(f.teamPick ?? me?.id) === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, teamPick: t.id })}>{t.emoji} {gmOf(t)}</button>)}</div>
             </div>
           )}
           {isPool(f.kind) && <label className="block text-xs text-mute">Entries close<input type="date" className="input mt-1" value={f.entryClose} max={f.end} onChange={(e) => setF({ ...f, entryClose: e.target.value })} /></label>}
@@ -670,9 +670,9 @@ function JoinPool({ b, gms, entries, onDone }: { b: Bet; gms: Team[]; entries: B
   return (
     <div className="space-y-3">
       <div className="text-sm text-mute">{b.coins} {brand.coin.emoji} coins to enter · {entries.length} in so far · pot {entries.reduce((s, e) => s + e.coins, 0) + b.coins} with you</div>
-      <div className="text-xs text-mute">Already picked: {entries.map((e) => (b.kind === 'pool_team' ? `${team(e.team_id)?.gm_name} → ${team(e.choice.team_id!)?.name}` : `${team(e.team_id)?.gm_name} → ${players.get(e.choice.player_id!)?.name ?? '?'}`)).join(' · ')}</div>
+      <div className="text-xs text-mute">Already picked: {entries.map((e) => (b.kind === 'pool_team' ? `${gmOf(team(e.team_id))} → ${team(e.choice.team_id!)?.name}` : `${gmOf(team(e.team_id))} → ${players.get(e.choice.player_id!)?.name ?? '?'}`)).join(' · ')}</div>
       {b.kind === 'pool_team'
-        ? <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${teamPick === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setTeamPick(t.id)}>{t.emoji} {t.gm_name}</button>)}</div>
+        ? <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${teamPick === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setTeamPick(t.id)}>{t.emoji} {gmOf(t)}</button>)}</div>
         : <PlayerPick label="Your player (no repeats)" value={playerPick} onPick={(id) => { if (taken.has(id)) return; setPlayerPick(id); }} />}
       <button className="btn-primary w-full" disabled={busy || (b.kind === 'pool_team' ? !teamPick : !playerPick)} onClick={() => run(async () => { await rpc('join_pool', { p_bet: b.id, p_choice: b.kind === 'pool_team' ? { team_id: teamPick } : { player_id: playerPick } }); onDone(); }, 'You’re in 🎰')}>Buy in</button>
     </div>
@@ -738,7 +738,7 @@ function BetResults({ bets, entries }: { bets: Bet[]; entries: BetEntry[] }) {
         <button className={`chip shrink-0 py-1 ${who === 'all' ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho('all')}>Everyone</button>
         {totals.map(({ t, coins, cash, w, l, p }) => (
           <button key={t.id} className={`chip shrink-0 items-center gap-1 py-1 ${who === t.id ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho(t.id)}>
-            <TeamBadge team={t} size={14} />{t.gm_name}
+            <TeamBadge team={t} size={14} />{gmOf(t)}
             <b className={coins > 0 ? 'text-emerald-300' : coins < 0 ? 'text-red-300' : ''}>{coins > 0 ? '+' : ''}{coins} {brand.coin.emoji}</b>
             {CASH && cash !== 0 && <b className={cash > 0 ? 'text-emerald-300' : 'text-red-300'}>{cash > 0 ? '+' : '−'}{fmtMoney(Math.abs(cash))}</b>}
             <span className="text-[10px] text-mute">{w}-{l}{p ? `-${p}` : ''}</span>
@@ -759,7 +759,7 @@ function BetResults({ bets, entries }: { bets: Bet[]; entries: BetEntry[] }) {
                 {b.push ? <span className="text-mute">🤝 Push: stakes returned</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : null}
                 {[...m.entries()].filter(([, x]) => x.won !== null).sort((a, b2) => b2[1].coins - a[1].coins).map(([t, x]) => (
                   <span key={t} className="flex items-center gap-1">
-                    <TeamBadge team={team(t)} size={14} />{team(t)?.gm_name}
+                    <TeamBadge team={team(t)} size={14} />{gmOf(team(t))}
                     <b className={x.won ? 'text-emerald-300' : 'text-red-300'}>{x.won ? 'won' : 'lost'} {x.coins !== 0 ? `${x.coins > 0 ? '+' : ''}${x.coins} ${brand.coin.emoji}` : ''}{CASH && x.cash ? ` ${x.cash > 0 ? '+' : '−'}${fmtMoney(Math.abs(x.cash))}` : ''}</b>
                   </span>
                 ))}
