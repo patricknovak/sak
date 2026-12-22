@@ -1,0 +1,2118 @@
+{
+ "sunday": {
+  "payload": {
+   "clubs": [],
+   "series": [],
+   "fixtures": []
+  },
+  "seeds": []
+ },
+ "partial": {
+  "payload": {
+   "clubs": [],
+   "series": [],
+   "fixtures": []
+  },
+  "seeds": []
+ },
+ "stale": {
+  "payload": {
+   "clubs": [
+    {
+     "ext_id": "9102",
+     "name": "AFC Night 2",
+     "short": "AN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9107",
+     "name": "AFC Night 7",
+     "short": "AN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9103",
+     "name": "AFC Night 3",
+     "short": "AN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9106",
+     "name": "AFC Night 6",
+     "short": "AN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9104",
+     "name": "AFC Night 4",
+     "short": "AN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9105",
+     "name": "AFC Night 5",
+     "short": "AN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9204",
+     "name": "NFC Night 4",
+     "short": "NN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9205",
+     "name": "NFC Night 5",
+     "short": "NN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9202",
+     "name": "NFC Night 2",
+     "short": "NN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9207",
+     "name": "NFC Night 7",
+     "short": "NN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9203",
+     "name": "NFC Night 3",
+     "short": "NN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9206",
+     "name": "NFC Night 6",
+     "short": "NN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9101",
+     "name": "AFC Night 1",
+     "short": "AN1",
+     "logo": null
+    },
+    {
+     "ext_id": "9201",
+     "name": "NFC Night 1",
+     "short": "NN1",
+     "logo": null
+    }
+   ],
+   "series": [
+    {
+     "ext_id": "P911",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9107",
+     "starts_at": "2027-01-17T01:15:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P912",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9103",
+     "low": "9106",
+     "starts_at": "2027-01-17T18:00:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P915",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9104",
+     "low": "9105",
+     "starts_at": "2027-01-19T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P910",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9204",
+     "low": "9205",
+     "starts_at": "2027-01-16T21:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P913",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9207",
+     "starts_at": "2027-01-17T21:30:00.000Z",
+     "tbd": false,
+     "sort": 5
+    },
+    {
+     "ext_id": "P914",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9203",
+     "low": "9206",
+     "starts_at": "2027-01-18T01:15:00.000Z",
+     "tbd": false,
+     "sort": 6
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9101",
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9201",
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 3
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 4
+    },
+    {
+     "ext_id": "P2026-AFC-CC",
+     "round": 3,
+     "label": "AFC Championship",
+     "short": "AFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-NFC-CC",
+     "round": 3,
+     "label": "NFC Championship",
+     "short": "NFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-SB",
+     "round": 4,
+     "label": "Super Bowl LXI",
+     "short": "SB",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-02-14T23:30:00.000Z",
+     "tbd": false,
+     "sort": 1
+    }
+   ],
+   "fixtures": [
+    {
+     "ext_id": "P911",
+     "series": "P911",
+     "game_no": 1,
+     "kickoff": "2027-01-17T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9102",
+     "away": "9107",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P912",
+     "series": "P912",
+     "game_no": 1,
+     "kickoff": "2027-01-17T18:00:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9103",
+     "away": "9106",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P915",
+     "series": "P915",
+     "game_no": 1,
+     "kickoff": "2027-01-19T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9104",
+     "away": "9105",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P910",
+     "series": "P910",
+     "game_no": 1,
+     "kickoff": "2027-01-16T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9204",
+     "away": "9205",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P913",
+     "series": "P913",
+     "game_no": 1,
+     "kickoff": "2027-01-17T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9202",
+     "away": "9207",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P914",
+     "series": "P914",
+     "game_no": 1,
+     "kickoff": "2027-01-18T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9203",
+     "away": "9206",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    }
+   ]
+  },
+  "seeds": [
+   {
+    "club": "9101",
+    "conf": "AFC",
+    "seed": 1
+   },
+   {
+    "club": "9102",
+    "conf": "AFC",
+    "seed": 5
+   },
+   {
+    "club": "9103",
+    "conf": "AFC",
+    "seed": 3
+   },
+   {
+    "club": "9104",
+    "conf": "AFC",
+    "seed": 4
+   },
+   {
+    "club": "9105",
+    "conf": "AFC",
+    "seed": 2
+   },
+   {
+    "club": "9106",
+    "conf": "AFC",
+    "seed": 6
+   },
+   {
+    "club": "9107",
+    "conf": "AFC",
+    "seed": 7
+   },
+   {
+    "club": "9201",
+    "conf": "NFC",
+    "seed": 1
+   },
+   {
+    "club": "9202",
+    "conf": "NFC",
+    "seed": 2
+   },
+   {
+    "club": "9203",
+    "conf": "NFC",
+    "seed": 3
+   },
+   {
+    "club": "9204",
+    "conf": "NFC",
+    "seed": 4
+   },
+   {
+    "club": "9205",
+    "conf": "NFC",
+    "seed": 5
+   },
+   {
+    "club": "9206",
+    "conf": "NFC",
+    "seed": 6
+   },
+   {
+    "club": "9207",
+    "conf": "NFC",
+    "seed": 7
+   }
+  ]
+ },
+ "night": {
+  "payload": {
+   "clubs": [
+    {
+     "ext_id": "9102",
+     "name": "AFC Night 2",
+     "short": "AN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9107",
+     "name": "AFC Night 7",
+     "short": "AN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9103",
+     "name": "AFC Night 3",
+     "short": "AN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9106",
+     "name": "AFC Night 6",
+     "short": "AN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9104",
+     "name": "AFC Night 4",
+     "short": "AN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9105",
+     "name": "AFC Night 5",
+     "short": "AN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9204",
+     "name": "NFC Night 4",
+     "short": "NN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9205",
+     "name": "NFC Night 5",
+     "short": "NN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9202",
+     "name": "NFC Night 2",
+     "short": "NN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9207",
+     "name": "NFC Night 7",
+     "short": "NN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9203",
+     "name": "NFC Night 3",
+     "short": "NN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9206",
+     "name": "NFC Night 6",
+     "short": "NN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9101",
+     "name": "AFC Night 1",
+     "short": "AN1",
+     "logo": null
+    },
+    {
+     "ext_id": "9201",
+     "name": "NFC Night 1",
+     "short": "NN1",
+     "logo": null
+    }
+   ],
+   "series": [
+    {
+     "ext_id": "P911",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9107",
+     "starts_at": "2027-01-17T01:15:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P912",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9103",
+     "low": "9106",
+     "starts_at": "2027-01-17T18:00:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P915",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9104",
+     "low": "9105",
+     "starts_at": "2027-01-19T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P910",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9204",
+     "low": "9205",
+     "starts_at": "2027-01-16T21:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P913",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9207",
+     "starts_at": "2027-01-17T21:30:00.000Z",
+     "tbd": false,
+     "sort": 5
+    },
+    {
+     "ext_id": "P914",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9203",
+     "low": "9206",
+     "starts_at": "2027-01-18T01:15:00.000Z",
+     "tbd": false,
+     "sort": 6
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9101",
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9201",
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 3
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 4
+    },
+    {
+     "ext_id": "P2026-AFC-CC",
+     "round": 3,
+     "label": "AFC Championship",
+     "short": "AFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-NFC-CC",
+     "round": 3,
+     "label": "NFC Championship",
+     "short": "NFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-SB",
+     "round": 4,
+     "label": "Super Bowl LXI",
+     "short": "SB",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-02-14T23:30:00.000Z",
+     "tbd": false,
+     "sort": 1
+    }
+   ],
+   "fixtures": [
+    {
+     "ext_id": "P911",
+     "series": "P911",
+     "game_no": 1,
+     "kickoff": "2027-01-17T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9102",
+     "away": "9107",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P912",
+     "series": "P912",
+     "game_no": 1,
+     "kickoff": "2027-01-17T18:00:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9103",
+     "away": "9106",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P915",
+     "series": "P915",
+     "game_no": 1,
+     "kickoff": "2027-01-19T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9104",
+     "away": "9105",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P910",
+     "series": "P910",
+     "game_no": 1,
+     "kickoff": "2027-01-16T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9204",
+     "away": "9205",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P913",
+     "series": "P913",
+     "game_no": 1,
+     "kickoff": "2027-01-17T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9202",
+     "away": "9207",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P914",
+     "series": "P914",
+     "game_no": 1,
+     "kickoff": "2027-01-18T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9203",
+     "away": "9206",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    }
+   ]
+  },
+  "seeds": [
+   {
+    "club": "9101",
+    "conf": "AFC",
+    "seed": 1
+   },
+   {
+    "club": "9102",
+    "conf": "AFC",
+    "seed": 2
+   },
+   {
+    "club": "9103",
+    "conf": "AFC",
+    "seed": 3
+   },
+   {
+    "club": "9104",
+    "conf": "AFC",
+    "seed": 4
+   },
+   {
+    "club": "9105",
+    "conf": "AFC",
+    "seed": 5
+   },
+   {
+    "club": "9106",
+    "conf": "AFC",
+    "seed": 6
+   },
+   {
+    "club": "9107",
+    "conf": "AFC",
+    "seed": 7
+   },
+   {
+    "club": "9201",
+    "conf": "NFC",
+    "seed": 1
+   },
+   {
+    "club": "9202",
+    "conf": "NFC",
+    "seed": 2
+   },
+   {
+    "club": "9203",
+    "conf": "NFC",
+    "seed": 3
+   },
+   {
+    "club": "9204",
+    "conf": "NFC",
+    "seed": 4
+   },
+   {
+    "club": "9205",
+    "conf": "NFC",
+    "seed": 5
+   },
+   {
+    "club": "9206",
+    "conf": "NFC",
+    "seed": 6
+   },
+   {
+    "club": "9207",
+    "conf": "NFC",
+    "seed": 7
+   }
+  ]
+ },
+ "postponed": {
+  "payload": {
+   "clubs": [
+    {
+     "ext_id": "9102",
+     "name": "AFC Night 2",
+     "short": "AN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9107",
+     "name": "AFC Night 7",
+     "short": "AN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9103",
+     "name": "AFC Night 3",
+     "short": "AN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9106",
+     "name": "AFC Night 6",
+     "short": "AN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9104",
+     "name": "AFC Night 4",
+     "short": "AN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9105",
+     "name": "AFC Night 5",
+     "short": "AN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9202",
+     "name": "NFC Night 2",
+     "short": "NN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9207",
+     "name": "NFC Night 7",
+     "short": "NN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9203",
+     "name": "NFC Night 3",
+     "short": "NN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9206",
+     "name": "NFC Night 6",
+     "short": "NN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9204",
+     "name": "NFC Night 4",
+     "short": "NN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9205",
+     "name": "NFC Night 5",
+     "short": "NN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9101",
+     "name": "AFC Night 1",
+     "short": "AN1",
+     "logo": null
+    },
+    {
+     "ext_id": "9201",
+     "name": "NFC Night 1",
+     "short": "NN1",
+     "logo": null
+    }
+   ],
+   "series": [
+    {
+     "ext_id": "P911",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9107",
+     "starts_at": "2027-01-17T01:15:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P912",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9103",
+     "low": "9106",
+     "starts_at": "2027-01-17T18:00:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P915",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9104",
+     "low": "9105",
+     "starts_at": "2027-01-19T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P913",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9207",
+     "starts_at": "2027-01-17T21:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P914",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9203",
+     "low": "9206",
+     "starts_at": "2027-01-18T01:15:00.000Z",
+     "tbd": false,
+     "sort": 5
+    },
+    {
+     "ext_id": "P910",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9204",
+     "low": "9205",
+     "starts_at": "2027-01-18T21:30:00.000Z",
+     "tbd": false,
+     "sort": 6
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9101",
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9201",
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 3
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 4
+    },
+    {
+     "ext_id": "P2026-AFC-CC",
+     "round": 3,
+     "label": "AFC Championship",
+     "short": "AFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-NFC-CC",
+     "round": 3,
+     "label": "NFC Championship",
+     "short": "NFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-SB",
+     "round": 4,
+     "label": "Super Bowl LXI",
+     "short": "SB",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-02-14T23:30:00.000Z",
+     "tbd": false,
+     "sort": 1
+    }
+   ],
+   "fixtures": [
+    {
+     "ext_id": "P911",
+     "series": "P911",
+     "game_no": 1,
+     "kickoff": "2027-01-17T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9102",
+     "away": "9107",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P912",
+     "series": "P912",
+     "game_no": 1,
+     "kickoff": "2027-01-17T18:00:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9103",
+     "away": "9106",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P915",
+     "series": "P915",
+     "game_no": 1,
+     "kickoff": "2027-01-19T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9104",
+     "away": "9105",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P913",
+     "series": "P913",
+     "game_no": 1,
+     "kickoff": "2027-01-17T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9202",
+     "away": "9207",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P914",
+     "series": "P914",
+     "game_no": 1,
+     "kickoff": "2027-01-18T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9203",
+     "away": "9206",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P910",
+     "series": "P910",
+     "game_no": 1,
+     "kickoff": "2027-01-18T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9204",
+     "away": "9205",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    }
+   ]
+  },
+  "seeds": [
+   {
+    "club": "9101",
+    "conf": "AFC",
+    "seed": 1
+   },
+   {
+    "club": "9102",
+    "conf": "AFC",
+    "seed": 2
+   },
+   {
+    "club": "9103",
+    "conf": "AFC",
+    "seed": 3
+   },
+   {
+    "club": "9104",
+    "conf": "AFC",
+    "seed": 4
+   },
+   {
+    "club": "9105",
+    "conf": "AFC",
+    "seed": 5
+   },
+   {
+    "club": "9106",
+    "conf": "AFC",
+    "seed": 6
+   },
+   {
+    "club": "9107",
+    "conf": "AFC",
+    "seed": 7
+   },
+   {
+    "club": "9201",
+    "conf": "NFC",
+    "seed": 1
+   },
+   {
+    "club": "9202",
+    "conf": "NFC",
+    "seed": 2
+   },
+   {
+    "club": "9203",
+    "conf": "NFC",
+    "seed": 3
+   },
+   {
+    "club": "9204",
+    "conf": "NFC",
+    "seed": 4
+   },
+   {
+    "club": "9205",
+    "conf": "NFC",
+    "seed": 5
+   },
+   {
+    "club": "9206",
+    "conf": "NFC",
+    "seed": 6
+   },
+   {
+    "club": "9207",
+    "conf": "NFC",
+    "seed": 7
+   }
+  ]
+ },
+ "first": {
+  "payload": {
+   "clubs": [
+    {
+     "ext_id": "9102",
+     "name": "AFC Night 2",
+     "short": "AN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9107",
+     "name": "AFC Night 7",
+     "short": "AN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9103",
+     "name": "AFC Night 3",
+     "short": "AN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9106",
+     "name": "AFC Night 6",
+     "short": "AN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9104",
+     "name": "AFC Night 4",
+     "short": "AN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9105",
+     "name": "AFC Night 5",
+     "short": "AN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9204",
+     "name": "NFC Night 4",
+     "short": "NN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9205",
+     "name": "NFC Night 5",
+     "short": "NN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9202",
+     "name": "NFC Night 2",
+     "short": "NN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9207",
+     "name": "NFC Night 7",
+     "short": "NN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9203",
+     "name": "NFC Night 3",
+     "short": "NN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9206",
+     "name": "NFC Night 6",
+     "short": "NN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9101",
+     "name": "AFC Night 1",
+     "short": "AN1",
+     "logo": null
+    },
+    {
+     "ext_id": "9201",
+     "name": "NFC Night 1",
+     "short": "NN1",
+     "logo": null
+    }
+   ],
+   "series": [
+    {
+     "ext_id": "P911",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9107",
+     "starts_at": "2027-01-17T01:15:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P912",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9103",
+     "low": "9106",
+     "starts_at": "2027-01-17T18:00:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P915",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9104",
+     "low": "9105",
+     "starts_at": "2027-01-19T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P910",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9204",
+     "low": "9205",
+     "starts_at": "2027-01-16T21:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P913",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9207",
+     "starts_at": "2027-01-17T21:30:00.000Z",
+     "tbd": false,
+     "sort": 5
+    },
+    {
+     "ext_id": "P914",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9203",
+     "low": "9206",
+     "starts_at": "2027-01-18T01:15:00.000Z",
+     "tbd": false,
+     "sort": 6
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9101",
+     "low": null,
+     "starts_at": "2027-01-23T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9105",
+     "starts_at": "2027-01-23T21:30:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9201",
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 3
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-24T05:00:00.000Z",
+     "tbd": true,
+     "sort": 4
+    },
+    {
+     "ext_id": "P2026-AFC-CC",
+     "round": 3,
+     "label": "AFC Championship",
+     "short": "AFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-NFC-CC",
+     "round": 3,
+     "label": "NFC Championship",
+     "short": "NFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-SB",
+     "round": 4,
+     "label": "Super Bowl LXI",
+     "short": "SB",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-02-14T23:30:00.000Z",
+     "tbd": false,
+     "sort": 1
+    }
+   ],
+   "fixtures": [
+    {
+     "ext_id": "P911",
+     "series": "P911",
+     "game_no": 1,
+     "kickoff": "2027-01-17T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9102",
+     "away": "9107",
+     "home_score": 27,
+     "away_score": 20,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P912",
+     "series": "P912",
+     "game_no": 1,
+     "kickoff": "2027-01-17T18:00:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9103",
+     "away": "9106",
+     "home_score": 13,
+     "away_score": 23,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P915",
+     "series": "P915",
+     "game_no": 1,
+     "kickoff": "2027-01-19T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9104",
+     "away": "9105",
+     "home_score": 14,
+     "away_score": 21,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P910",
+     "series": "P910",
+     "game_no": 1,
+     "kickoff": "2027-01-16T21:30:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9204",
+     "away": "9205",
+     "home_score": 20,
+     "away_score": 24,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P913",
+     "series": "P913",
+     "game_no": 1,
+     "kickoff": "2027-01-17T21:30:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9202",
+     "away": "9207",
+     "home_score": 31,
+     "away_score": 17,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P914",
+     "series": "P914",
+     "game_no": 1,
+     "kickoff": "2027-01-18T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9203",
+     "away": "9206",
+     "home_score": 10,
+     "away_score": 20,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "series": "P2026-AFC-DIV-2",
+     "game_no": 1,
+     "kickoff": "2027-01-23T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9102",
+     "away": "9105",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    }
+   ]
+  },
+  "seeds": [
+   {
+    "club": "9101",
+    "conf": "AFC",
+    "seed": 1
+   },
+   {
+    "club": "9102",
+    "conf": "AFC",
+    "seed": 2
+   },
+   {
+    "club": "9103",
+    "conf": "AFC",
+    "seed": 3
+   },
+   {
+    "club": "9104",
+    "conf": "AFC",
+    "seed": 4
+   },
+   {
+    "club": "9105",
+    "conf": "AFC",
+    "seed": 5
+   },
+   {
+    "club": "9106",
+    "conf": "AFC",
+    "seed": 6
+   },
+   {
+    "club": "9107",
+    "conf": "AFC",
+    "seed": 7
+   },
+   {
+    "club": "9201",
+    "conf": "NFC",
+    "seed": 1
+   },
+   {
+    "club": "9202",
+    "conf": "NFC",
+    "seed": 2
+   },
+   {
+    "club": "9203",
+    "conf": "NFC",
+    "seed": 3
+   },
+   {
+    "club": "9204",
+    "conf": "NFC",
+    "seed": 4
+   },
+   {
+    "club": "9205",
+    "conf": "NFC",
+    "seed": 5
+   },
+   {
+    "club": "9206",
+    "conf": "NFC",
+    "seed": 6
+   },
+   {
+    "club": "9207",
+    "conf": "NFC",
+    "seed": 7
+   }
+  ]
+ },
+ "divisional": {
+  "payload": {
+   "clubs": [
+    {
+     "ext_id": "9102",
+     "name": "AFC Night 2",
+     "short": "AN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9107",
+     "name": "AFC Night 7",
+     "short": "AN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9103",
+     "name": "AFC Night 3",
+     "short": "AN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9106",
+     "name": "AFC Night 6",
+     "short": "AN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9104",
+     "name": "AFC Night 4",
+     "short": "AN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9105",
+     "name": "AFC Night 5",
+     "short": "AN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9204",
+     "name": "NFC Night 4",
+     "short": "NN4",
+     "logo": null
+    },
+    {
+     "ext_id": "9205",
+     "name": "NFC Night 5",
+     "short": "NN5",
+     "logo": null
+    },
+    {
+     "ext_id": "9202",
+     "name": "NFC Night 2",
+     "short": "NN2",
+     "logo": null
+    },
+    {
+     "ext_id": "9207",
+     "name": "NFC Night 7",
+     "short": "NN7",
+     "logo": null
+    },
+    {
+     "ext_id": "9203",
+     "name": "NFC Night 3",
+     "short": "NN3",
+     "logo": null
+    },
+    {
+     "ext_id": "9206",
+     "name": "NFC Night 6",
+     "short": "NN6",
+     "logo": null
+    },
+    {
+     "ext_id": "9101",
+     "name": "AFC Night 1",
+     "short": "AN1",
+     "logo": null
+    },
+    {
+     "ext_id": "9201",
+     "name": "NFC Night 1",
+     "short": "NN1",
+     "logo": null
+    }
+   ],
+   "series": [
+    {
+     "ext_id": "P911",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9107",
+     "starts_at": "2027-01-17T01:15:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P912",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9103",
+     "low": "9106",
+     "starts_at": "2027-01-17T18:00:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P915",
+     "round": 1,
+     "label": "AFC Wild Card",
+     "short": "AFC WC",
+     "best_of": 1,
+     "high": "9104",
+     "low": "9105",
+     "starts_at": "2027-01-19T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P910",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9204",
+     "low": "9205",
+     "starts_at": "2027-01-16T21:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P913",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9207",
+     "starts_at": "2027-01-17T21:30:00.000Z",
+     "tbd": false,
+     "sort": 5
+    },
+    {
+     "ext_id": "P914",
+     "round": 1,
+     "label": "NFC Wild Card",
+     "short": "NFC WC",
+     "best_of": 1,
+     "high": "9203",
+     "low": "9206",
+     "starts_at": "2027-01-18T01:15:00.000Z",
+     "tbd": false,
+     "sort": 6
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9101",
+     "low": "9106",
+     "starts_at": "2027-01-24T20:00:00.000Z",
+     "tbd": false,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "round": 2,
+     "label": "AFC Divisional",
+     "short": "AFC DIV",
+     "best_of": 1,
+     "high": "9102",
+     "low": "9105",
+     "starts_at": "2027-01-23T21:30:00.000Z",
+     "tbd": false,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9201",
+     "low": "9206",
+     "starts_at": "2027-01-24T01:15:00.000Z",
+     "tbd": false,
+     "sort": 3
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "round": 2,
+     "label": "NFC Divisional",
+     "short": "NFC DIV",
+     "best_of": 1,
+     "high": "9202",
+     "low": "9205",
+     "starts_at": "2027-01-24T23:30:00.000Z",
+     "tbd": false,
+     "sort": 4
+    },
+    {
+     "ext_id": "P2026-AFC-CC",
+     "round": 3,
+     "label": "AFC Championship",
+     "short": "AFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 1
+    },
+    {
+     "ext_id": "P2026-NFC-CC",
+     "round": 3,
+     "label": "NFC Championship",
+     "short": "NFC CC",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-01-31T05:00:00.000Z",
+     "tbd": true,
+     "sort": 2
+    },
+    {
+     "ext_id": "P2026-SB",
+     "round": 4,
+     "label": "Super Bowl LXI",
+     "short": "SB",
+     "best_of": 1,
+     "high": null,
+     "low": null,
+     "starts_at": "2027-02-14T23:30:00.000Z",
+     "tbd": false,
+     "sort": 1
+    }
+   ],
+   "fixtures": [
+    {
+     "ext_id": "P911",
+     "series": "P911",
+     "game_no": 1,
+     "kickoff": "2027-01-17T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9102",
+     "away": "9107",
+     "home_score": 27,
+     "away_score": 20,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P912",
+     "series": "P912",
+     "game_no": 1,
+     "kickoff": "2027-01-17T18:00:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9103",
+     "away": "9106",
+     "home_score": 13,
+     "away_score": 23,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P915",
+     "series": "P915",
+     "game_no": 1,
+     "kickoff": "2027-01-19T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9104",
+     "away": "9105",
+     "home_score": 14,
+     "away_score": 21,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P910",
+     "series": "P910",
+     "game_no": 1,
+     "kickoff": "2027-01-16T21:30:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9204",
+     "away": "9205",
+     "home_score": 20,
+     "away_score": 24,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P913",
+     "series": "P913",
+     "game_no": 1,
+     "kickoff": "2027-01-17T21:30:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9202",
+     "away": "9207",
+     "home_score": 31,
+     "away_score": 17,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P914",
+     "series": "P914",
+     "game_no": 1,
+     "kickoff": "2027-01-18T01:15:00.000Z",
+     "state": "final",
+     "status": "FT",
+     "home": "9203",
+     "away": "9206",
+     "home_score": 10,
+     "away_score": 20,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-1",
+     "series": "P2026-AFC-DIV-1",
+     "game_no": 1,
+     "kickoff": "2027-01-24T20:00:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9101",
+     "away": "9106",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P2026-AFC-DIV-2",
+     "series": "P2026-AFC-DIV-2",
+     "game_no": 1,
+     "kickoff": "2027-01-23T21:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9102",
+     "away": "9105",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-1",
+     "series": "P2026-NFC-DIV-1",
+     "game_no": 1,
+     "kickoff": "2027-01-24T01:15:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9201",
+     "away": "9206",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    },
+    {
+     "ext_id": "P2026-NFC-DIV-2",
+     "series": "P2026-NFC-DIV-2",
+     "game_no": 1,
+     "kickoff": "2027-01-24T23:30:00.000Z",
+     "state": "scheduled",
+     "status": "NS",
+     "home": "9202",
+     "away": "9205",
+     "home_score": null,
+     "away_score": null,
+     "venue": null,
+     "periods": []
+    }
+   ]
+  },
+  "seeds": [
+   {
+    "club": "9101",
+    "conf": "AFC",
+    "seed": 1
+   },
+   {
+    "club": "9102",
+    "conf": "AFC",
+    "seed": 2
+   },
+   {
+    "club": "9103",
+    "conf": "AFC",
+    "seed": 3
+   },
+   {
+    "club": "9104",
+    "conf": "AFC",
+    "seed": 4
+   },
+   {
+    "club": "9105",
+    "conf": "AFC",
+    "seed": 5
+   },
+   {
+    "club": "9106",
+    "conf": "AFC",
+    "seed": 6
+   },
+   {
+    "club": "9107",
+    "conf": "AFC",
+    "seed": 7
+   },
+   {
+    "club": "9201",
+    "conf": "NFC",
+    "seed": 1
+   },
+   {
+    "club": "9202",
+    "conf": "NFC",
+    "seed": 2
+   },
+   {
+    "club": "9203",
+    "conf": "NFC",
+    "seed": 3
+   },
+   {
+    "club": "9204",
+    "conf": "NFC",
+    "seed": 4
+   },
+   {
+    "club": "9205",
+    "conf": "NFC",
+    "seed": 5
+   },
+   {
+    "club": "9206",
+    "conf": "NFC",
+    "seed": 6
+   },
+   {
+    "club": "9207",
+    "conf": "NFC",
+    "seed": 7
+   }
+  ]
+ }
+}

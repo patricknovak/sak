@@ -5,7 +5,10 @@
 // The NFL from wild card weekend (migration 375) reseeds: the 1 seed sits out the wild card round, then meets the lowest
 // seed left in its conference while the other two meet, so a divisional game offers the pair the member's own wild card
 // picks make, and a pick from there on is right when its team won a game of that round, whichever game it was.
-import { useMemo, useState } from 'react';
+// The playoff rehearsal (22 December 2026): only a full bracket can be saved, so one being filled in is kept on the
+// phone until it is; the tiebreak on screen goes in with the bracket; a pick whose matchup changed before the lock (a
+// seed corrected) is asked again; and someone who comes in after the lock is told so.
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Crown, Lock, Minus, Plus, Trophy } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
@@ -33,22 +36,40 @@ export interface BracketData {
 
 const lockText = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'when the first game is set');
 
+// the bracket being filled in, kept on this phone. `base` is the saved bracket it started from: one saved since, on
+// another phone, wins over what was left here.
+interface Kept { base: string; winners: Record<string, number> | null; lengths: Record<string, number> | null; runs: number | null }
+const readKept = (key: string | null, base: string): Kept | null => {
+  if (!key) return null;
+  try { const k = JSON.parse(localStorage.getItem(key) ?? 'null') as Kept | null; return k && k.base === base && typeof k === 'object' ? k : null; } catch { return null; }
+};
+
 export function BracketGame({ gameId, data, status, reload, actAs, words }: {
   gameId: number; data: BracketData; status: 'open' | 'done'; reload: () => void; actAs?: { team: number; name: string };
   words: Words & { guess: number };
 }) {
-  const { teams } = useLeague();
+  const { teams, me } = useLeague();
   const { busy, run } = useAction();
+  const open = status === 'open' && !data.locked;
   // the bracket being filled in: the saved one (or a blank slate for a member the host picks for)
   const saved = actAs ? {} : data.mine ?? {};
-  const [draft, setDraft] = useState<Record<string, number> | null>(null);
-  const picks = draft ?? saved;
+  const keepKey = open && !actAs && me ? `sak-bracket-${gameId}-${me.id}` : null;
+  const base = JSON.stringify([data.mine, data.lengths ?? null]);
+  const [kept] = useState(() => readKept(keepKey, base));
+  const [draft, setDraft] = useState<Record<string, number> | null>(kept?.winners ?? null);
   const bonus = data.games_bonus ?? 0;
   const savedLens = actAs ? {} : data.lengths ?? {};
-  const [lensDraft, setLensDraft] = useState<Record<string, number> | null>(null);
+  const [lensDraft, setLensDraft] = useState<Record<string, number> | null>(kept?.lengths ?? null);
   const lens = lensDraft ?? savedLens;
-  const [runs, setRuns] = useState<number | null>(null);
-  const open = status === 'open' && !data.locked;
+  const [runs, setRuns] = useState<number | null>(kept?.runs ?? null);
+  const [onPhone, setOnPhone] = useState(false);
+  useEffect(() => {
+    if (!keepKey) return;
+    try {
+      if (draft || lensDraft || runs != null) { localStorage.setItem(keepKey, JSON.stringify({ base, winners: draft, lengths: lensDraft, runs } satisfies Kept)); setOnPhone(true); }
+      else { localStorage.removeItem(keepKey); setOnPhone(false); }
+    } catch { setOnPhone(false); }
+  }, [keepKey, base, draft, lensDraft, runs]);
   const byId = useMemo(() => new Map(data.series.map((s) => [s.id, s])), [data.series]);
   const rounds = useMemo(() => [...new Set(data.series.map((s) => s.round))].sort((a, b) => a - b), [data.series]);
   const feeders = (s: BSeries) => data.series.filter((x) => x.next === s.id).sort((a, b) => a.pos - b.pos);
@@ -74,24 +95,32 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
     return inRound(s.round - 1, s.round === 4 ? null : s.conf).map(pick);
   };
   // who a series offers: its two clubs in the first round, else the two winners picked below it
-  const options = (s: BSeries): (Club | null)[] => {
-    if (rs) return reseeded(s, picks);
+  const offers = (s: BSeries, p: Record<string, number>): (Club | null)[] => {
+    if (rs) return reseeded(s, p);
     const f = feeders(s);
     if (!f.length) return [s.high, s.low];
-    return f.map((x) => (picks[String(x.id)] ? clubs.get(picks[String(x.id)]) ?? null : null));
+    return f.map((x) => (p[String(x.id)] ? clubs.get(p[String(x.id)]) ?? null : null));
   };
+  // the picks still on offer: a matchup corrected after they were made takes the ones it broke, round by round
+  const fits = (p: Record<string, number>) => {
+    const next = { ...p };
+    [...data.series].sort((a, b) => a.round - b.round || a.pos - b.pos).forEach((x) => {
+      const v = next[String(x.id)];
+      if (v != null && !offers(x, next).some((c) => c?.id === v)) delete next[String(x.id)];
+    });
+    return next;
+  };
+  const picks = open ? fits(draft ?? saved) : saved;
+  // someone here after the lock with no bracket of their own watches the real games
+  const watching = !open && !actAs && !data.mine;
+  const options = (s: BSeries) => (watching ? [s.high, s.low] : offers(s, picks));
   // did a team win a game of this round (a reseeded pick is right whichever game it was)
   const wonIn = (round: number, club: number) => data.series.some((x) => x.round === round && x.state === 'final' && x.winner === club);
   // a pick changed: later picks that relied on the old winner go
   const choose = (s: BSeries, club: number) => {
     if (rs) {
       // reseeding: any later pick the new picks no longer offer goes, round by round
-      const next: Record<string, number> = { ...picks, [String(s.id)]: club };
-      [...data.series].filter((x) => x.round > s.round).sort((a, b) => a.round - b.round || a.pos - b.pos).forEach((x) => {
-        const v = next[String(x.id)];
-        if (v && !reseeded(x, next).some((c) => c?.id === v)) delete next[String(x.id)];
-      });
-      setDraft(next);
+      setDraft(fits({ ...picks, [String(s.id)]: club }));
       return;
     }
     const next = { ...picks, [String(s.id)]: club };
@@ -108,16 +137,26 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
   const done = data.series.filter((s) => picks[String(s.id)]).length;
   const final = data.series.find((s) => s.next == null);
   const champ = final ? clubs.get(picks[String(final.id)] ?? -1) : undefined;
-  const dirty = (draft != null && JSON.stringify(draft) !== JSON.stringify(saved)) || (lensDraft != null && JSON.stringify(lensDraft) !== JSON.stringify(savedLens));
+  const dirty = JSON.stringify(picks) !== JSON.stringify(saved) || (lensDraft != null && JSON.stringify(lensDraft) !== JSON.stringify(savedLens));
   const out = new Set<number>();
   data.series.forEach((s) => { if (s.state === 'final' && s.winner) { const l = s.winner === s.high?.id ? s.low?.id : s.high?.id; if (l) out.add(l); } });
+  const tbv = runs ?? data.tiebreak.mine ?? words.guess;
+  const broken = !actAs && !!data.mine && draft == null && done < total;
   const save = () => run(async () => {
     const pick = { winners: picks, ...(bonus ? { lengths: lens } : {}) };
-    if (actAs) await rpc('pool_host_pick', { p_game: gameId, p_team: actAs.team, p_pick: { thing: 'bracket', pick } });
-    else await rpc('pool_game_pick', { p_game: gameId, p_thing: 'bracket', p_pick: pick });
-    setDraft(null); setLensDraft(null); reload();
+    try {
+      if (actAs) await rpc('pool_host_pick', { p_game: gameId, p_team: actAs.team, p_pick: { thing: 'bracket', pick } });
+      else await rpc('pool_game_pick', { p_game: gameId, p_thing: 'bracket', p_pick: pick });
+    } catch (e) {
+      // the lock passed or a matchup moved while this was open: show it as it stands
+      reload();
+      throw e;
+    }
+    setDraft(null); setLensDraft(null);
+    // the tiebreak on screen goes in with it
+    if (!actAs && data.tiebreak.label && tbv !== data.tiebreak.mine) await rpc('pool_game_pick', { p_game: gameId, p_thing: 'tiebreak', p_pick: { runs: tbv } });
+    setRuns(null); reload();
   }, actAs ? `${actAs.name}'s bracket is in` : 'Your bracket is in');
-  const tbv = runs ?? data.tiebreak.mine ?? words.guess;
   const cardBrand = useCardBrand();
   // my bracket as a picture, once it locks: the final first, then each round down, as far as eight picks go
   const shareMine = () => {
@@ -158,12 +197,18 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20"><Trophy className="h-6 w-6 text-gold" /></span>
         <div className="min-w-0 flex-1">
           <div className="label">{actAs ? `${actAs.name}'s champion` : 'Your champion'}</div>
-          <div className="flex items-center gap-2 font-display text-xl font-extrabold text-white">{champ ? <><Crest c={champ} size={24} />{champ.name}</> : <span className="text-white/50">Not picked yet</span>}</div>
+          <div className="flex items-center gap-2 font-display text-xl font-extrabold text-white">{champ ? <><Crest c={champ} size={24} />{champ.name}</> : <span className="text-white/50">{watching ? 'No bracket this time' : 'Not picked yet'}</span>}</div>
           <div className="text-[11px] text-mute">{open ? `${done} of ${total} picked · locks ${lockText(data.locks_at)}` : data.locked ? 'Locked' : 'Over'}</div>
         </div>
         {!open && <Lock className="h-4 w-4 shrink-0 text-mute" />}
       </div>
-      {rs && (
+      {broken && <p className="card p-4 text-sm leading-relaxed text-amber-200">A matchup changed since you picked. Fill the open spots and save again before the lock.</p>}
+      {watching && status === 'open' && (
+        <p className="card p-4 text-sm leading-relaxed text-white/80">
+          The bracket locked at the first game{data.locks_at ? `, ${lockText(data.locks_at)}` : ''}, so it can&rsquo;t take new picks. Follow it here, and play whatever else is open on Home. The host can still add a playoff game that starts from now.
+        </p>
+      )}
+      {rs && open && (
         <p className="px-1 text-xs leading-relaxed text-mute">
           The NFL reseeds. Each conference&rsquo;s 1 seed sits out wild card weekend, then plays the lowest seed left; the other two play each other. Your wild card picks set your divisional games.
         </p>
@@ -188,7 +233,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {opts.map((c, i) => {
-                        if (!c) return <div key={i} className="grid min-h-12 place-items-center rounded-xl border border-dashed border-white/10 px-2 text-center text-[11px] text-mute">{s.best_of === 1 ? 'Pick the game before' : 'Pick the series before'}</div>;
+                        if (!c) return <div key={i} className="grid min-h-12 place-items-center rounded-xl border border-dashed border-white/10 px-2 text-center text-[11px] text-mute">{!open ? 'To be decided' : s.best_of === 1 ? 'Pick the game before' : 'Pick the series before'}</div>;
                         const on = mine === c.id;
                         const right = on && (rs ? wonIn(s.round, c.id) : decided && s.winner === c.id);
                         const wrong = on && !right && (rs ? out.has(c.id) : decided ? s.winner !== c.id : out.has(c.id));
@@ -237,18 +282,19 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
             <div className="card flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-white">Tiebreaker: total {words.score} in {lastGameOf(data.tiebreak.label, data.series.every((x) => x.best_of === 1))}</div>
-                <div className="text-xs text-mute">Closest breaks a tie on points. Locks with the bracket.</div>
+                <div className="text-xs text-mute">Closest breaks a tie on points. It goes in with your bracket and locks with it.</div>
               </div>
               <div className="flex items-center gap-1.5">
                 <button type="button" aria-label="One fewer" disabled={busy || tbv <= 0} onClick={() => setRuns(Math.max(0, tbv - 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
                 <div className="num grid h-10 w-12 place-items-center rounded-xl bg-black/30 text-xl font-black text-white">{tbv}</div>
                 <button type="button" aria-label="One more" disabled={busy || tbv >= words.cap} onClick={() => setRuns(Math.min(words.cap, tbv + 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-30"><Plus className="h-4 w-4" /></button>
               </div>
-              {runs != null && runs !== data.tiebreak.mine && (
+              {!!data.mine && !dirty && runs != null && runs !== data.tiebreak.mine && (
                 <button type="button" className="btn-ghost w-full" disabled={busy} onClick={() => run(async () => { await rpc('pool_game_pick', { p_game: gameId, p_thing: 'tiebreak', p_pick: { runs: tbv } }); setRuns(null); reload(); }, 'Tiebreaker saved')}>Save {tbv} {words.score}</button>
               )}
             </div>
           )}
+          {onPhone && done > 0 && done < total && <p className="px-1 text-xs leading-relaxed text-mute">Kept on this phone while you finish. Only a full bracket counts, so lock it in before the first game.</p>}
           <button type="button" className="btn-gold w-full py-3" disabled={busy || done < total || (!dirty && !actAs && !!data.mine)} onClick={save}>
             {done < total ? `${total - done} still to pick` : actAs ? `Save ${actAs.name}'s bracket` : data.mine ? (dirty ? 'Save my changes' : 'Your bracket is in') : 'Lock in my bracket'}
           </button>
