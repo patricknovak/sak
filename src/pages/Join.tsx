@@ -255,6 +255,8 @@ export default function Join({ code }: { code: string }) {
               <div className="mt-4 flex flex-col gap-2">
                 {pv.reason === 'offline' && <button type="button" className="btn-primary w-full" onClick={() => setTries((n) => n + 1)}>Try again</button>}
                 <a href="#/new" className={`${pv.reason === 'offline' ? 'btn-ghost' : 'btn-primary'} w-full`}>Start a pool of your own</a>
+                {/* a code pasted wrong on the welcome (§9.116), or a link opened inside the app, where there is no Back */}
+                <a href="#/" className="mt-1 text-center text-xs font-semibold text-white/70 underline decoration-white/20 underline-offset-2">{session ? 'Back to your pools' : 'Back to the start'}</a>
               </div>
             </div>
           )

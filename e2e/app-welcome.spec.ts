@@ -64,6 +64,10 @@ for (const w of [390, 360]) {
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.getByRole('button', { name: 'Join' }).click();
     await expect(page).toHaveURL(/#\/join\/3f9a1c22b7d0$/);
+    // an invite that doesn't open is never a dead end, in an app with no Back button least of all
+    await expect(page.getByRole('heading', { name: 'This invite didn’t open' })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('link', { name: 'Back to the start' }).click();
+    await expect(page.getByRole('heading', { name: 'Run a pool for your group' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 }

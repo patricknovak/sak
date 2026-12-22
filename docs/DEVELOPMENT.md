@@ -3707,7 +3707,8 @@ first minute.
   `supabase/tests/invite-code.test.mjs`): the shared link with or without what a share added to it, the older
   `#/join/` link, a link in the middle of a pasted message, or the code alone, and opens `#/join/<code>`. Words
   that aren't an invite are told so and open nothing. It is there for the person who was sent a link, opened it in a
-  browser, then installed the app.
+  browser, then installed the app. An invite that doesn't open (`Join`'s refused state) now has "Back to the start"
+  under Start a pool of your own: inside the app there is no Back button to lean on.
 - **A fix found on the way**: the page's top padding was `pt-safe py-10`, and `pt-safe` (plain CSS) replaced the
   top half of `py-10`, so in a phone browser, where there is no notch to clear, the mark sat cut off against the top
   edge whenever the page was taller than the screen. The padding is now the notch plus the page's own.
