@@ -1,6 +1,10 @@
 # The four sport pages' words. Facts from research/product-inventory.md (4 November 2026) and the brief, sections 6 and 7.
 import html
 
+# the NFL's regular season leaves the app's list the night the playoff field is set (events_content.py's FIELD, WILD, SB)
+FIELD, WILD, SB = '2027-01-11T05:00:00Z', '2027-01-16T21:30:00Z', '2027-02-14T23:30:00Z'
+REG, POST = {'data-until': FIELD}, {'data-from': FIELD, 'data-until': SB}
+
 A = 'https://app.superpoolsai.com/#/new?'
 def a(q):
     return html.escape(A + q, quote=True)
@@ -38,23 +42,34 @@ FOOTBALL = dict(
     og_desc="Pick'em, last one standing and streaks on every NFL week, squares and prop sheets on any game. Supercoins. Never money.",
     h1='The NFL pool <span class="l2"><em>that scores itself.</em></span>',
     sub="Pick'em, last one standing and streaks on every NFL week. Squares and prop sheets on any game.",
-    cta='comp=nfl&kind=pickem&src=football', cta_label='Start an NFL pool', demo_link='See a sample week',
+    ctas=[
+        dict(q='comp=nfl&kind=pickem&src=football', label='Start an NFL pool', attrs=REG),
+        dict(q='comp=nfl-post-2026&kind=bracket&src=football', label='Start a playoff pool', attrs={'data-from': FIELD, 'data-until': WILD}),
+        dict(q='comp=nfl-post-2026&kind=series&src=football', label='Start a playoff pool', attrs={'data-from': WILD, 'data-until': SB}),
+        dict(q='src=football', label='Start a pool', attrs={'data-from': SB}),
+    ],
+    demo_link='See a sample week',
     proof_icon='check',
     proofline="Settled from the scores: every pick locks at kickoff, the table moves as games end, and the pool's split shows after the lock, never before.",
     now_tag='From the app', now_p='The NFL as it stands, with the next kickoff counting down.',
-    kinds_h2='Seven ways to play the NFL, and the playoffs.',
-    kinds_lead='Tap one and the start page opens on it, from the next game still to come.',
+    kinds_h2=f'<span data-until="{FIELD}">Seven ways to play the NFL, and the playoffs.</span><span data-from="{FIELD}">Every way to play the NFL playoffs.</span>',
+    kinds_lead=f'<span data-until="{SB}">Tap one and the start page opens on it, from the next game still to come.</span><span data-from="{SB}">The season is over. Weekly pools are back in September; until then there is hockey, basketball and soccer.</span>',
     kinds=[
-        dict(href=a('comp=nfl&kind=pickem&src=football'), icon='check', name="Pick'em", line="Every game of the week, straight up or confidence-ranked. A tiebreaker on the week's last game.", tag='NFL'),
-        dict(href=a('comp=nfl&kind=pickem&ats=1&src=football'), icon='target', name='Against the spread', line='Pick who covers. Each pick keeps the line it was made at.', tag='NFL'),
-        dict(href=a('comp=nfl&kind=survivor&src=football'), icon='shield', name='Last one standing', line='One team a week, never the same one twice. Up to three lives.', tag='NFL'),
-        dict(href=a('comp=nfl&kind=props&src=football'), icon='sheet', name='The prop sheet', line='Eight calls on one game, a point each, settled as it plays.', tag='NFL'),
-        dict(href=a('comp=nfl&kind=squares&src=football'), icon='grid', name='Squares', line='A grid on any game this week, scored by the quarter in Supercoins.', tag='NFL'),
-        dict(href=a('comp=nfl&kind=streak&src=football'), icon='flame', name='Daily streak', line='One pick a game day. The longest run of right picks wins.', tag='NFL'),
-        dict(href=a('pack=nfl-2026&src=football'), icon='q', name="The season's questions", line="The Super Bowl, each conference and MVP, with the group's chance on every answer. Opens beside pick'em; untick it for questions alone.", tag='NFL'),
+        dict(href=a('comp=nfl&kind=pickem&src=football'), icon='check', name="Pick'em", line="Every game of the week, straight up or confidence-ranked. A tiebreaker on the week's last game.", tag='NFL', attrs=REG),
+        dict(href=a('comp=nfl&kind=pickem&ats=1&src=football'), icon='target', name='Against the spread', line='Pick who covers. Each pick keeps the line it was made at.', tag='NFL', attrs=REG),
+        dict(href=a('comp=nfl&kind=survivor&src=football'), icon='shield', name='Last one standing', line='One team a week, never the same one twice. Up to three lives.', tag='NFL', attrs=REG),
+        dict(href=a('comp=nfl&kind=props&src=football'), icon='sheet', name='The prop sheet', line='Eight calls on one game, a point each, settled as it plays.', tag='NFL', attrs=REG),
+        dict(href=a('comp=nfl&kind=squares&src=football'), icon='grid', name='Squares', line='A grid on any game this week, scored by the quarter in Supercoins.', tag='NFL', attrs=REG),
+        dict(href=a('comp=nfl&kind=streak&src=football'), icon='flame', name='Daily streak', line='One pick a game day. The longest run of right picks wins.', tag='NFL', attrs=REG),
+        dict(href=a('pack=nfl-2026&src=football'), icon='q', name="The season's questions", line="The Super Bowl, each conference and MVP, with the group's chance on every answer. Opens beside pick'em; untick it for questions alone.", tag='NFL', attrs={'data-until': '2027-01-09T17:00:00Z'}),
+        dict(href=a('comp=nfl-post-2026&kind=bracket&src=football'), icon='bracket', name='The bracket', line='All 13 playoff games, picked before the first kickoff. Each round is worth double the last.', tag='Locks 16 Jan', attrs={'data-from': FIELD, 'data-until': WILD}),
+        dict(href=a('comp=nfl-post-2026&kind=series&src=football'), icon='check', name='Pick every playoff game', line='The winner of each game, round by round, so a late joiner still plays.', tag='Each round', attrs=POST),
+        dict(href=a('comp=nfl-post-2026&kind=props&src=football'), icon='sheet', name='The prop sheet', line='Eight calls on one game, a point each, settled as it plays.', tag='Any game', attrs=POST),
         # the playoffs and the Super Bowl grid have pages of their own (events_content.py, 24 November 2026)
-        dict(href='/nfl-playoff-pools', icon='bracket', name='Playoff pools', line='The bracket, a pick on every playoff game, the Eliminator and prop sheets. Start now; the bracket opens 10 January.', tag='January', go='See'),
-        dict(href='/super-bowl-squares', icon='grid', name='Super Bowl squares', line='The grid on Super Bowl LXI, 14 February, paid every quarter in Supercoins.', tag='14 Feb', go='See'),
+        dict(href='/nfl-playoff-pools', icon='bracket', name='Playoff pools', line='The bracket, a pick on every playoff game, the Eliminator and prop sheets.<span data-until="2027-01-11T05:00:00Z"> Start now; the bracket opens 10 January.</span>', tag='January', go='See', attrs={'data-until': SB}),
+        dict(href='/super-bowl-squares', icon='grid', name='Super Bowl squares', line='The grid on Super Bowl LXI, 14 February, scored every quarter in Supercoins.', tag='14 Feb', go='See', attrs={'data-until': SB}),
+        dict(href='/basketball-pools', icon='check', name='NBA pools', line="Pick'em and last one standing, week by week.", tag='Now', go='See', attrs={'data-from': SB}),
+        dict(href='/hockey-pools', icon='box', name='Hockey pools', line='The box pool, live from the next puck drop.', tag='Now', go='See', attrs={'data-from': SB}),
     ],
     steps_h2='Three steps to Sunday.',
     steps=[
@@ -74,7 +89,7 @@ FOOTBALL = dict(
         ('How does against the spread work?', 'Switch it on when you start the pool. Each pick keeps the line it was made at, so a line that moves later never changes it, and a pick that lands right on the number is a tie, and scores nothing.'),
         ('What breaks a tie?', "Each week has a tiebreaker: the total points in its last game. Level on the week, the closest call takes it."),
         ('What if someone forgets to pick?', 'Switch on the favourite for a missed pick, and a game nobody picked takes the favourite at kickoff. In last one standing, give everyone up to three lives.'),
-        ('What about the playoffs?', 'They open in January: the bracket, a pick on every playoff game, the Eliminator, prop sheets and squares. Start one the day they open.'),
+        ('What about the playoffs?', 'They have their own games: the bracket, a pick on every playoff game, the Eliminator, prop sheets and squares. The field is set on Sunday 10 January 2027, the bracket opens that night and it locks at the first wild card kickoff, Saturday 16 January at 4:30 pm Eastern.'),
     ],
     close_h2='Start yours before kickoff.',
     close_p='A minute to set up, one link for the group chat, and friends join with just a name.',
