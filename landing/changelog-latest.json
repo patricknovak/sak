@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-21",
+   "title": "The chat shows where you left off",
+   "line": "Open the chat after a while away and a line now marks the spot: everything under it is new since you were last here, with the count on the line.",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-21",
    "title": "Fix a typo after you send",
    "line": "Sent it with a typo?",
    "to": "https://app.superpoolsai.com/#/chat"
@@ -18,12 +24,6 @@
    "title": "Chat keeps what you were typing",
    "line": "Halfway through a message and need to check a stat first?",
    "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Find anything",
-   "line": "One box now gets you anywhere.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

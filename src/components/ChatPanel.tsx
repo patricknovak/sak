@@ -9,7 +9,7 @@ import { ago, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
 import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
-import { clearSince, useSince } from '../lib/chatSince';
+import { clearSince, leftOff, useMarks, useSince } from '../lib/chatSince';
 import { CatchUpCard, worthCatchingUp } from './CatchUp';
 import { PollCard, PollComposer } from './PollCard';
 import { Link } from 'react-router-dom';
@@ -225,6 +225,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
   const gapRef = useRef(false);
   gapRef.current = gap;
+  // Where the member left off (docs/DEVELOPMENT.md §9.115): worked out once each time the chat opens, as its newest
+  // page lands and before that page is marked read, and kept until they leave, so the line doesn't walk as they read.
+  const marksNow = useMarks(lid);
+  const [newAt, setNewAt] = useState<{ id: number; n: number } | null>(null);
+  const placed = useRef(false);
+  const newLine = useRef<HTMLDivElement | null>(null);
   // the message a jump opened at, kept until the GM heads back to the latest, so a reload (the league arriving late)
   // opens at it again rather than at the newest
   const target = useRef<number | null>(null);
@@ -236,6 +242,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const opening = !target.current && !jump;
     const had = opening && keptKey ? (pages.get(keptKey) as { msgs: Message[]; reactions: Reaction[] } | undefined) : undefined;
     setMsgs(had?.msgs ?? []); setReactions(had?.reactions ?? []); setOlder(true); stick.current = true;
+    placed.current = false; setNewAt(null);
     if (opening && keptKey && !had) {
       void keepRead<{ msgs: Message[]; reactions: Reaction[] }>(keptKey).then((k) => {
         if (!alive || !k || landed.current || target.current) return;
@@ -433,6 +440,22 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     stick.current = shown.length === 0;
     load(msgs[0].id);
   }, [feed, shown.length, older, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (placed.current || !landed.current || !me || !marksNow || target.current || jump) return;
+    placed.current = true;
+    setNewAt(leftOff(shown, marksNow, me.id));
+  }, [shown, marksNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the chat opens on the newest message; with more new ones than fit on the screen it opens on the line instead, so
+  // they are read in the order they were written, and the button to the latest says how many there are
+  useLayoutEffect(() => {
+    const el = scroller.current, line = newLine.current;
+    if (!newAt || !el || !line) return;
+    const up = el.getBoundingClientRect().top - line.getBoundingClientRect().top;
+    if (up <= 0) { if (stick.current) el.scrollTop = el.scrollHeight; return; }
+    stick.current = false;
+    el.scrollTop -= up + 10;
+    setBelow(newAt.n);
+  }, [newAt?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const mention = /@(\w*)$/.exec(text)?.[1];
   const suggestions = mention !== undefined ? [...teams.map((t) => t.gm_name), bot, 'everyone'].filter((n) => n.toLowerCase().startsWith(mention.toLowerCase())) : [];
 
@@ -573,11 +596,21 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         )}
         {shown.map((m, i) => {
           const day = dayKey(m.created_at);
-          const sep = day !== prevDay ? (
+          const daySep = day !== prevDay ? (
             <div key={`d-${day}`} className="flex justify-center py-1.5">
               <span className="rounded-full border border-white/10 bg-[#0d1528]/90 px-3 py-0.5 text-[11px] font-bold text-slate-300 shadow backdrop-blur">{dayWords(day, now)}</span>
             </div>
           ) : null;
+          // the line where the member left off, above the first message that came after
+          const sep = newAt?.id !== m.id ? daySep : (
+            <>{daySep}
+              <div ref={newLine} role="separator" aria-label={`${newAt.n} new since you were here`} className="flex items-center gap-2 px-1 py-1.5">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-gold/60" />
+                <span className="rounded-full bg-gold/[.14] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[.14em] text-gold ring-1 ring-gold/30">{newAt.n} new since you were here</span>
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-gold/60" />
+              </div>
+            </>
+          );
           const newDay = day !== prevDay;
           prevDay = day;
           const glow = lit === m.id ? 'rounded-2xl ring-2 ring-gold/70 bg-gold/[.08] transition' : '';

@@ -25,3 +25,28 @@ export function useSince(league: number | null | undefined): Since | null {
   const s = useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => snap);
   return s && league != null && s.league === league ? s : null;
 }
+
+// The read marks as the layout knows them, channel by channel, once its first read is in. The chat looks at them the
+// moment its newest page lands, before it marks that page read, to draw a line where the member left off
+// (docs/DEVELOPMENT.md §9.115). Never the empty record the layout starts on: that would call everything new.
+let marks: { league: number; reads: Record<string, number> } | null = null;
+const markSubs = new Set<() => void>();
+export function noteMarks(league: number, reads: Record<string, number>) {
+  if (marks?.league === league && marks.reads === reads) return;
+  marks = { league, reads };
+  markSubs.forEach((f) => f());
+}
+export function useMarks(league: number | null | undefined): Record<string, number> | null {
+  const m = useSyncExternalStore((f) => { markSubs.add(f); return () => { markSubs.delete(f); }; }, () => marks);
+  return m && league != null && m.league === league ? m.reads : null;
+}
+
+// Where the line goes: above the first message someone else wrote after the member's mark in that room. A room never
+// read has no mark and no line (someone new is new, not behind), and a first message that is already new means the
+// place they left off is further back than this page, where a line would be a guess.
+export function leftOff(shown: { id: number; channel: string; team_id: number | null }[], reads: Record<string, number>, me: number): { id: number; n: number } | null {
+  const fresh = (m: { id: number; channel: string; team_id: number | null }) => m.team_id !== me && reads[m.channel] != null && m.id > reads[m.channel];
+  const i = shown.findIndex(fresh);
+  if (i <= 0) return null;
+  return { id: shown[i].id, n: shown.slice(i).filter(fresh).length };
+}

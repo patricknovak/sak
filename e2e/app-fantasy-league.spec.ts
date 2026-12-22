@@ -431,6 +431,66 @@ test('a GM fixes a typo in a message just sent, and an old message stays as it i
   expect(errors).toEqual([]);
 });
 
+// The chat draws a line where a member left off, and opens on it when the new ones don't fit (docs/DEVELOPMENT.md §9.115)
+test('the chat opens on the line where the GM left off, and the line is gone the next time', async ({ page }) => {
+  const { errors } = await open(page);
+  const w = Number(process.env.W ?? 390);
+  await page.setViewportSize({ width: w, height: 844 });
+  const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
+  // four read, then eighteen from the others with one of my own in the middle
+  const posts = [msg(1, 2, 'Morning all'), msg(2, 1, 'Morning'), msg(3, 3, 'Who has the early game?'), msg(4, 2, 'Not me'),
+    ...Array.from({ length: 19 }, (_, i) => msg(5 + i, i === 6 ? 1 : 2 + (i % 2), i === 6 ? 'I was at the rink for that one' : `Take number ${i + 1} on last night`))];
+  let mark = 4;
+  await page.route('**/rest/v1/messages**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [...posts].reverse() : [])));
+  await page.route('**/rest/v1/chat_reads**', (route) => {
+    const r = route.request();
+    if (r.method() === 'GET') return route.fulfill(json([{ channel: 'general', last_read_id: mark }]));
+    const rows = r.postDataJSON() as { channel: string; last_read_id: number }[];
+    for (const x of Array.isArray(rows) ? rows : [rows]) if (x.channel === 'general') mark = Math.max(mark, x.last_read_id);
+    return route.fulfill(json([]));
+  });
+  await page.goto('./#/chat');
+  const line = page.getByRole('separator', { name: '18 new since you were here' });
+  await expect(line).toBeVisible({ timeout: 15000 });
+  await expect(line).toHaveText('18 new since you were here');
+  // opened on the line, near the top of the messages, with the last one read still in sight above it
+  const scroller = page.locator('div.overflow-y-auto', { has: line }).last();
+  const top = async () => (await line.boundingBox())!.y - (await scroller.boundingBox())!.y;
+  await expect.poll(top).toBeLessThan(60);
+  expect(await top()).toBeGreaterThanOrEqual(0);
+  await expect(page.getByText('Take number 1 on last night')).toBeInViewport();
+  await expect(page.getByText('Take number 19 on last night')).not.toBeInViewport();
+  // the way down says how many there are
+  const down = page.getByRole('button', { name: '18 new' });
+  await expect(down).toBeVisible();
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-new-line-${w}.png` }); }
+  await down.click();
+  await expect(page.getByText('Take number 19 on last night')).toBeInViewport();
+  await expect(down).toHaveCount(0);
+  // the line stays where it was while they read, and the page was marked read
+  await expect(line).toHaveCount(1);
+  await expect.poll(() => mark).toBe(23);
+
+  // away and back with nothing new: no line
+  await page.locator('[data-dock]').getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await page.locator('[data-dock]').getByRole('link', { name: 'Chat' }).click();
+  await expect(page.getByText('Take number 19 on last night')).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole('separator')).toHaveCount(0);
+
+  // two new that fit on the screen: the line is there and the chat stays on the newest
+  posts.push(msg(24, 3, 'One more thing'), msg(25, 2, 'And another'));
+  await page.locator('[data-dock]').getByRole('link', { name: 'Home' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await page.locator('[data-dock]').getByRole('link', { name: 'Chat' }).click();
+  await expect(page.getByRole('separator', { name: '2 new since you were here' })).toBeVisible();
+  await expect(page.getByText('And another')).toBeInViewport();
+  await expect(page.getByRole('button', { name: /^\d+ new$/ })).toHaveCount(0);
+  if (process.env.SHOT) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SHOT}/chat-new-few-${w}.png` }); }
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);

@@ -3663,3 +3663,27 @@ then on. On a keyboard the up arrow in an empty box takes the last message back 
 - **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390: a three-hour-old message offers Delete
   and no Edit, someone else's offers neither, the one just sent is fixed with one write that carries `body` and
   `edited_at` only, the half-typed words return, and the up arrow and Escape do what they say.
+
+### 9.115 The chat shows where you left off (21 December 2026)
+
+Opening the chat after a few hours meant scrolling up and guessing which message was the last one read. The chat now
+draws a line, "7 new since you were here", above the first message that came after the member's last visit. When the
+new ones fit on the screen the chat opens on the newest as before; when they don't, it opens on the line, so they are
+read in the order they were written, and the button to the latest says how many there are.
+
+- **Where the mark comes from**: `chat_reads`, which the layout already reads for the badge. The layout hands the
+  marks to `src/lib/chatSince.ts` (`noteMarks`, only once they have really been read: the empty record it starts on
+  would call everything new), and the chat looks at them (`useMarks`) in the same pass its newest page lands, before
+  the effect that marks that page read. No new request and no SQL.
+- **The rule** is `leftOff`, held by `supabase/tests/left-off.test.mjs`: the first message someone else wrote after
+  the mark of the room it is in (the one feed mixes rooms, each with its own mark). The member's own messages are never
+  new. A room with no mark draws no line (someone new is new, not behind). If the first message on the page is already
+  new, the place is further back than the page and a line would be a guess, so there is none; that is the case the
+  "What did I miss?" card (§9.72) is for.
+- **It stays put**: worked out once each time the chat opens and kept until the member leaves, so it doesn't walk
+  down the page as they read or jump when a message arrives. The next visit works it out again.
+- **Everywhere the chat is**: the chat page, the chat beside the scoreboard and a pool's home, the game threads.
+- **Checked**: the unit test; a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390 (eighteen new with one
+  of the member's own among them: opens on the line with the first new message in sight, the button says 18 and goes
+  to the newest, the page is marked read; back with nothing new, no line; back with two new, the line is drawn and
+  the chat stays on the newest).

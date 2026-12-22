@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '📍', tag: 'everyone', title: 'The chat shows where you left off', to: '/chat',
+    body: 'Open the chat after a while away and a line now marks the spot: everything under it is new since you were last here, with the count on the line. If only a few messages came in, the chat opens on the newest as always. If there are more than fit on your screen, it opens at the line so you can read them in order, and one tap takes you to the latest.' },
   { date: '2026-12-21', icon: '✏️', tag: 'everyone', title: 'Fix a typo after you send', to: '/chat',
     body: 'Sent it with a typo? For fifteen minutes after a message goes out, tap it and choose Edit: the words come back into the box, you fix them and send. Everyone sees the fixed message with a small "edited" beside it. On a keyboard, the up arrow in an empty box brings your last message back. After fifteen minutes a message stays as it was written, and you can still delete it.' },
   { date: '2026-12-21', icon: '👆', tag: 'everyone', title: 'Tap a player\'s name in the chat', to: '/chat',
