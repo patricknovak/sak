@@ -9,7 +9,7 @@ import { useLeague } from '../lib/store';
 import { PRODUCT } from '../lib/brand';
 import { OpenNow } from '../components/OpenNow';
 import { ConsentSlot } from '../components/ConsentBanner';
-import { inviteCode } from '../lib/inviteCode';
+import { InviteBox } from '../components/InviteBox';
 
 // Sign in with your email and password (Patrick's call, October 2026; every SaK account has its own email since step 2).
 // Forgot your password: the league emails you a code, you type it with a new password, and you're in. The code works
@@ -32,8 +32,6 @@ export default function Login() {
   // member, and a sign-in form is the one thing they can't use. They get the welcome first (start a pool with just a
   // name, open an invite, look around) and the form under it (docs/DEVELOPMENT.md §9.116).
   const [firstTime] = useState(() => !email);
-  const [invite, setInvite] = useState('');
-  const [inviteErr, setInviteErr] = useState(false);
   const formAt = useRef<HTMLDivElement | null>(null);
   const [mode, setMode] = useState<'in' | 'forgot' | 'code'>('in');
   const welcome = product && firstTime && mode === 'in';
@@ -100,12 +98,6 @@ export default function Login() {
     </>
   );
   const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(login);
-  const openInvite = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = inviteCode(invite);
-    if (!code) { setInviteErr(true); return; }
-    location.hash = `#/join/${code}`;
-  };
   const toForm = () => { formAt.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => document.getElementById('email')?.focus({ preventScroll: true }), 350); };
 
   return (
@@ -157,16 +149,7 @@ export default function Login() {
               <a href="#/new" className="btn-gold relative mt-4 w-full py-3 text-base">Start a pool, free</a>
               <p className="relative mt-2 text-center text-xs text-white/65">Just your name to begin. Add an email later if you want to keep it.</p>
             </div>
-            <form onSubmit={openInvite} className="card mt-3 p-4">
-              <label htmlFor="invite" className="text-sm font-bold text-white">Got an invite?</label>
-              <p className="mt-0.5 text-xs text-white/60">Paste the link or the code a friend sent you.</p>
-              <div className="mt-2 flex gap-2">
-                <input id="invite" className="input min-w-0 flex-1" value={invite} onChange={(e) => { setInvite(e.target.value); setInviteErr(false); }}
-                  placeholder="app.superpoolsai.com/j/…" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={inviteErr} />
-                <button className="btn-blue shrink-0 px-4" disabled={!invite.trim()}>Join</button>
-              </div>
-              {inviteErr && <p role="alert" className="mt-2 text-xs text-amber-200">That doesn’t look like an invite. The link starts with app.superpoolsai.com/j/ and the code is the part after it.</p>}
-            </form>
+            <InviteBox className="mt-3" />
             <OpenNow />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
               <a href="#/fans" className="font-semibold text-white underline decoration-white/30 underline-offset-2">Just looking? Open the fan zones</a>
