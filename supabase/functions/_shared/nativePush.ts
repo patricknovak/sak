@@ -31,15 +31,24 @@ async function signedJwt(header: object, claims: object, key: CryptoKey, alg: Al
 
 // ───────────── Apple ─────────────
 export const apnsReady = () => !!(env('APNS_KEY_ID') && env('APNS_TEAM_ID') && env('APNS_KEY'));
+// Apple names the downloaded key file AuthKey_<id>.p8, and the id is easily pasted with the file's name around it. Apple
+// then refuses every push (403 InvalidProviderToken) and nothing else says why: the first Lock Screen card on a real
+// phone, 21 December 2026, stood still for this. The id is the ten characters in the middle.
+export const apnsKeyId = (raw: string) => raw.trim().replace(/^["']|["']$/g, '').replace(/^AuthKey_/i, '').replace(/\.p8$/i, '').trim();
 let apnsToken: { jwt: string; at: number } | null = null;
 async function apnsJwt() {
   // Apple wants a fresh token at least hourly and no more often than every twenty minutes
   if (apnsToken && Date.now() - apnsToken.at < 40 * 60_000) return apnsToken.jwt;
   const key = await crypto.subtle.importKey('pkcs8', pemBytes(env('APNS_KEY')), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const jwt = await signedJwt({ alg: 'ES256', kid: env('APNS_KEY_ID') }, { iss: env('APNS_TEAM_ID'), iat: Math.floor(Date.now() / 1000) }, key, { name: 'ECDSA', hash: 'SHA-256' });
+  const jwt = await signedJwt({ alg: 'ES256', kid: apnsKeyId(env('APNS_KEY_ID')) }, { iss: env('APNS_TEAM_ID'), iat: Math.floor(Date.now() / 1000) }, key, { name: 'ECDSA', hash: 'SHA-256' });
   apnsToken = { jwt, at: Date.now() };
   return jwt;
 }
+
+// Apple's answer to a token it won't take doesn't say which part is wrong; the log does
+const tokenHint = (status: number, why: string) => status === 403 && /InvalidProviderToken|ExpiredProviderToken/.test(why)
+  ? 'check APNS_KEY_ID (the ten characters of the key, as listed under Keys in the Apple Developer account), APNS_TEAM_ID and that APNS_KEY is that key'
+  : '';
 
 async function apnsOnce(host: string, token: string, a: NativeAlert) {
   return fetch(`https://${host}/3/device/${token}`, {
@@ -68,7 +77,7 @@ export async function sendApns(token: string, a: NativeAlert): Promise<NativeRes
     if (r.ok) return 'sent';
     const why = await r.text();
     if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
-    console.error('apns failed', r.status, why.slice(0, 200));
+    console.error('apns failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
     return 'failed';
   } catch (e) {
     console.error('apns failed', (e as Error).message);
@@ -105,7 +114,7 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
     if (r.ok) return 'sent';
     const why = await r.text();
     if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(why))) return 'gone';
-    console.error('apns activity failed', r.status, why.slice(0, 200));
+    console.error('apns activity failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
     return 'failed';
   } catch (e) {
     console.error('apns activity failed', (e as Error).message);

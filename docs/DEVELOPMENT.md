@@ -3854,3 +3854,26 @@ season, the money split.
   history page and the features page carry none of SaK's names. Every app journey passes (the two that need the live
   backend aside). Live, read only: every league's brand row has a wordmark, a cup, a spoon and its coins; only the
   one league started through `fantasy_start` lacked a regular-season prize.
+
+### 9.122 The first Lock Screen card on a real phone, and why it stood still (22 December 2026)
+
+Migrations 403 (the widget's own address) and 404 (the chat's reading rule) went live this evening on Patrick's
+word, and the first Live Activity from a real iPhone landed in `live_activities` at 01:25 UTC with TestFlight build
+202612210512: the card starts on a phone. It never moved, and the function log said why once a minute:
+`apns activity failed 403 {"reason":"InvalidProviderToken"}`.
+
+- **The cause**: the `APNS_KEY_ID` secret held `AuthKey_` and then the id, the way Apple names the downloaded file,
+  instead of the ten characters alone. Found without reading a secret: the Supabase dashboard lists each secret's
+  SHA-256, the team id's and the topic's matched the values they should hold, the key id's didn't match the id
+  listed under Keys in the Apple Developer account, and it did match the id with the file's prefix.
+- **The fix**: `apnsKeyId` in `supabase/functions/_shared/nativePush.ts` takes the id out of the file's name (a
+  prefix, a `.p8`, quotes, spaces), so the secret works as it was entered, and a refused token's log line now says
+  which secrets to look at. No alert had ever gone through Apple before this: `push_devices` was empty.
+- **The test**: `supabase/tests/native-push.test.mjs` (in `test:nhl`) stands in for Apple and holds the token to
+  what Apple documents: ES256, the key's own id, the team, a signature its public half accepts, one token for both
+  kinds of push, and the Live Activity's headers and body.
+- **The widget's address on live data**: `glance_feed` was run for a SaK seat, the sample pool's host and the sample
+  league's commissioner inside a transaction that was rolled back (nothing kept), and answered each correctly;
+  `/api/glance/<a token nobody has>` answers 404 from the Worker, so the Worker reaches the function.
+- **Still to see on a phone**: the card moving after this deploy, an alert arriving with the app closed (no phone
+  has signed up for alerts yet), and everything in the phone check that needs the build of 22 December.
