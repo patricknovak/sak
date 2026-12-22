@@ -95,6 +95,8 @@ where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtyp
     '_chat_member',
     -- answers only whether the caller can see a message carrying that photo (migration 315)
     '_chat_photo_visible',
+    -- answers only the caller about themselves: the league an invite is for, if they have a seat in it (migration 408)
+    'invite_seat',
     -- posts the caller's pool into a league they are a member of (checked), from their own seat there (migration 311)
     'pool_announce',
     -- read-only: what an invite offers, for whoever holds its code (the code is the secret)
