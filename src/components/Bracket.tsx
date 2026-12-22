@@ -154,7 +154,14 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
     }
     setDraft(null); setLensDraft(null);
     // the tiebreak on screen goes in with it
-    if (!actAs && data.tiebreak.label && tbv !== data.tiebreak.mine) await rpc('pool_game_pick', { p_game: gameId, p_thing: 'tiebreak', p_pick: { runs: tbv } });
+    if (!actAs && data.tiebreak.label && tbv !== data.tiebreak.mine) {
+      try { await rpc('pool_game_pick', { p_game: gameId, p_thing: 'tiebreak', p_pick: { runs: tbv } }); }
+      catch {
+        // the bracket is in whatever became of this: show it as saved, with the number kept on screen and its own button
+        setRuns(tbv); reload();
+        throw new Error('Your picks are saved, but the tiebreaker isn’t. Save it again on its own.');
+      }
+    }
     setRuns(null); reload();
   }, actAs ? `${actAs.name}'s bracket is in` : 'Your bracket is in');
   const cardBrand = useCardBrand();

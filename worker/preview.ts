@@ -14,6 +14,7 @@ import barlow700 from './fonts/barlow-condensed-700.ttf';
 import inter500 from './fonts/inter-500.ttf';
 import inter700 from './fonts/inter-700.ttf';
 import type { Env } from './index';
+import { comingOnLink } from '../src/lib/comingEvents';
 
 interface Brand { colors?: { gold?: string }; tagline?: string; wordmark?: { a?: string; b?: string } }
 interface Invite { ok: boolean; reason: string | null; league?: string; short?: string; brand?: Brand | null; kind?: string; host?: string | null; members?: number; team?: string | null; next_question?: string | null; open_questions?: number; next_game?: string | null; next_game_line?: string | null }
@@ -62,13 +63,15 @@ export async function invitePage(code: string, url: URL, env: Env) {
   if (!i?.league) return Response.redirect(go, 302);
   const color = hex(i.brand?.colors?.gold);
   const fantasy = i.kind !== 'predict';
+  const coming = i.ok ? comingOnLink(url.searchParams.get('next')) : null;
   const title = i.ok ? `You're invited to ${i.league}` : i.league;
   // the same words as the app's own page (Join.tsx): a cancelled link isn't a used one
   const description = !i.ok ? `${i.reason === 'expired' ? 'This invite has expired' : i.reason === 'revoked' ? 'This invite was cancelled' : i.reason === 'taken' ? 'That seat has been taken' : 'This invite has already been used'}. Ask for a fresh link.`
     : fantasy ? `Take ${i.team ? `the ${i.team} seat` : 'a seat'} in ${i.league}${i.brand?.tagline ? `: ${i.brand.tagline}` : ''}. Draft, lineups, trash talk and the table, on ${PRODUCT.name}.`
     // the first question is the pitch (migration 252): the link in a text thread already asks it
     // a sports pool's next game (migration 293) when it asks no question
-    : `${i.host ? `${i.host} invited you. ` : ''}${i.next_question ? `First up: "${i.next_question}" ` : i.next_game ? `First up: ${i.next_game}, ${i.next_game_line}. ` : ''}${i.members ? `${i.members} ${i.members === 1 ? 'player is' : 'players are'} in. ` : ''}Make your calls in a tap. Free, never money: just bragging rights.`;
+    // and an event the pool is waiting on (?next=, src/lib/comingEvents.ts): the bracket is what they were invited for
+    : `${i.host ? `${i.host} invited you. ` : ''}${coming ? `${coming} ` : ''}${i.next_question ? `First up: "${i.next_question}" ` : i.next_game ? `First up: ${i.next_game}, ${i.next_game_line}. ` : ''}${i.members ? `${i.members} ${i.members === 1 ? 'player is' : 'players are'} in. ` : ''}Make your calls in a tap. Free, never money: just bragging rights.`;
   const image = `${url.origin}/og/j/${encodeURIComponent(code)}.png?v=${tag(`${i.league}|${color}|${i.host}|${i.members}|${i.ok}|${i.next_question ?? ''}|${i.next_game ?? ''}|${i.next_game_line ?? ''}`)}`;
   return page({ title, description, image, url: url.href, go, color });
 }

@@ -4,6 +4,8 @@
 import { usePoolRoom } from '../lib/poolRoom';
 import { PoolRoomCard } from '../components/PoolRoomCard';
 import { PlayoffsOpen } from '../components/PlayoffsOpen';
+import { PlayoffsComing } from '../components/PlayoffsComing';
+import { comingFor } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, Crown, Flame, Link2, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
@@ -279,6 +281,8 @@ export function PoolHome() {
 
       {/* the host of a pool on a sport whose playoffs have just opened: one tap to add them (the event pages' promise) */}
       <PlayoffsOpen />
+      {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar */}
+      <PlayoffsComing />
 
       {/* back after a couple of days: what was settled, asked and said, and where they stand now (§9.105) */}
       {!alone && !blank && <PoolAwayCard markets={markets} positions={positions} place={place} />}
@@ -423,7 +427,7 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
 function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
   const { league } = useLeague();
   const brand = useBrand();
-  const [link, setLink] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [job, setJob] = useState<ShareJob | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -434,13 +438,18 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
   const { games: gs } = usePoolGames();
   const picksOnly = !!gs?.length && ms !== null && !ms.length;
   // the group chat's first look at the pool: its name as the host wrote it (never "my The Barn pool")
-  const pitch = `Join ${poolTitle(brand, poolName)} on Super Pools. Pick a name and you're in.`;
+  // and the event it is waiting on: a pool started from the playoffs' page is a playoff pool to its friends too
+  const own = usePoolCompetitions();
+  const next = comingFor(own);
+  // (its name, not its tagline: a pool started from the NFL's pack went out as "Join An NFL pool on Super Pools")
+  const pitch = `Join ${poolName} on Super Pools. Pick a name and you're in.${next?.event.what.bracket ? ` ${next.event.what.bracket} opens ${next.event.opens}.` : ''}`;
+  const link = code ? inviteLink(code, { src: 'create', next: next?.id }) : null;
   const ask = link ? `${pitch} ${link}` : pitch;
 
   useEffect(() => {
     let cancelled = false;
     rpc<string>('pool_share_link').then(
-      (code) => { if (!cancelled) setLink(inviteLink(code, { src: 'create' })); },
+      (c) => { if (!cancelled) setCode(c); },
       () => { if (!cancelled) setFailed(true); },
     );
     return () => { cancelled = true; };
@@ -503,15 +512,16 @@ function InviteCard() {
   const { markets } = usePool();
   const { games } = usePoolGames();
   const picksOnly = !!games?.length && markets !== null && !markets.length;
+  const coming = comingFor(usePoolCompetitions());
   // invite_share only on a real tap, never on mount (smoke: auto-share after create inflated the funnel).
   const make = () => run(async () => {
     // the pool's one open link, the same for the host and every member (migration 162)
     const code = await rpc<string>('pool_share_link');
-    const url = inviteLink(code, { src: 'share' });
+    const url = inviteLink(code, { src: 'share', next: coming?.id });
     setLink(url);
     // the text asks the question closing soonest, the way the link's preview does (migration 252): the pitch is the game
     const next = (markets ?? []).filter((m) => isOpen(m, Date.now())).sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
-    const text = `Join ${poolTitle(brand, league?.name)} on Super Pools.${next ? ` First up: "${next.title}"` : ''} Free, never money, just bragging rights.`;
+    const text = `Join ${league?.name ?? 'the pool'} on Super Pools.${coming?.event.what.bracket ? ` ${coming.event.what.bracket} opens ${coming.event.opens}.` : ''}${next ? ` First up: "${next.title}"` : ''} Free, never money, just bragging rights.`;
     // the share sheet: the phone's own, the link copied, a QR code for the table, or any of the usual places
     setJob({ title: league?.name ?? 'Super Pools', text, url });
     track('invite_share', { via: 'button', src: 'share' });
@@ -544,7 +554,6 @@ function InviteCard() {
 // link) and opens the share sheet. The member sends it; nothing is posted or pushed for them.
 function RemindGroup({ lock, today, positions, now }: { lock: AheadLock | undefined; today: PoolMarket[]; positions: PoolPosition[]; now: number }) {
   const { me, league, teams } = useLeague();
-  const brand = useBrand();
   const toast = useToast();
   const [job, setJob] = useState<ShareJob | null>(null);
   const [busy, setBusy] = useState(false);
@@ -552,10 +561,10 @@ function RemindGroup({ lock, today, positions, now }: { lock: AheadLock | undefi
   const text = useMemo(() => {
     const has = new Set(positions.filter((p) => p.shares > 0.0001 || p.paid > 0).map((p) => `${p.team_id}:${p.market_id}`));
     const behind = today.length ? teams.filter((t) => t.role === 'gm' && today.some((m) => !has.has(`${t.id}:${m.id}`))).map((t) => t.gm_name) : [];
-    return remindText({ pool: poolTitle(brand, league?.name), me: me?.gm_name, now: minute * 60000,
+    return remindText({ pool: league?.name ?? 'the pool', me: me?.gm_name, now: minute * 60000,
       lock: lock ? { round: lock.round, at: lock.at, missing: lock.still_to_pick } : null,
       closing: today.length ? { n: today.length, at: today[0].closes_at, missing: behind } : null });
-  }, [positions, today, teams, lock, brand, league?.name, me?.gm_name, minute]);
+  }, [positions, today, teams, lock, league?.name, me?.gm_name, minute]);
   if (!text) return null;
   const go = async () => {
     if (busy) return;

@@ -16,7 +16,7 @@ import { useToast } from './ui';
 const TWO_WEEKS = 24 * 14;
 
 // hand the file over: the app's share sheet (Calendar is on it), Safari's own "add to calendar" sheet, or a download
-async function deliver(text: string, file: string, title: string) {
+export async function deliver(text: string, file: string, title: string) {
   const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
   if (isNativeApp()) {
     const r = await shareInApp({ title, text: '', blob, file });

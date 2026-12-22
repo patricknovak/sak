@@ -87,6 +87,16 @@ test.describe('an invite opened on a phone', () => {
     expect(await line.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
   });
 
+  test('an invite says when the bracket the pool is waiting on opens, and only one that is really coming', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'));
+    await mock(page, { join: [], buy: [] });
+    await page.goto('./#/join/e2ecode1?src=share&next=nfl-post-2026');
+    await expect(page.getByText('The playoff bracket opens the night the field is set, Sunday January 10.')).toBeVisible();
+    await page.goto('./#/join/e2ecode1?src=share&next=something-else');
+    await expect(page.getByRole('heading', { name: 'Friday Watch Party' })).toBeVisible();
+    await expect(page.getByText(/field is set/)).toHaveCount(0);
+  });
+
   test('a link that has expired says so and offers a pool of your own', async ({ page }) => {
     const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
     await mock(page, seen);

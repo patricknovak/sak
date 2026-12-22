@@ -15,6 +15,8 @@ import { markFreshArrival, setTabLeague } from '../lib/host';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { ConsentSlot } from '../components/ConsentBanner';
+import { useSearchParams } from 'react-router-dom';
+import { comingOnLink } from '../lib/comingEvents';
 
 // The page an invite link opens (#/join/<code>), signed in or not. It shows what the invite is for, then:
 // someone new makes their account right here (the `join` edge function makes it and seats them in one go);
@@ -66,6 +68,8 @@ export default function Join({ code }: { code: string }) {
   const [forced, setForced] = useState(false);
   const [err, setErr] = useState(() => oauthFailure() ?? '');
   const [busy, setBusy] = useState(false);
+  // the event the pool is waiting on, when the link names one
+  const coming = comingOnLink(useSearchParams()[0].get('next'));
   // the join function wants the email confirmed first: the code step, with the body to send again once it's in
   const [codeFor, setCodeFor] = useState<{ email: string; body: Record<string, unknown> } | null>(null);
   // the first call, picked before the account exists and placed the moment they're in (migration 255)
@@ -210,6 +214,11 @@ export default function Join({ code }: { code: string }) {
               </div>
             ))}
           </div>
+        )}
+
+        {/* the event this pool is waiting on (?next= on the link): what a friend was told about in the group chat */}
+        {pv?.ok && pool && coming && (
+          <p className="mb-4 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.04] px-3.5 py-2.5 text-sm font-semibold leading-snug text-white"><span aria-hidden className="text-xl leading-none">🏆</span>{coming}</p>
         )}
 
         {/* the first call, before the form: what the pool is asking right now and when it closes (migration 252) */}
