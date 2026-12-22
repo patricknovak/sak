@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-21', icon: '✏️', tag: 'everyone', title: 'Fix a typo after you send', to: '/chat',
+    body: 'Sent it with a typo? For fifteen minutes after a message goes out, tap it and choose Edit: the words come back into the box, you fix them and send. Everyone sees the fixed message with a small "edited" beside it. On a keyboard, the up arrow in an empty box brings your last message back. After fifteen minutes a message stays as it was written, and you can still delete it.' },
   { date: '2026-12-21', icon: '👆', tag: 'everyone', title: 'Tap a player\'s name in the chat', to: '/chat',
     body: 'When a message names a player, in a trade pitch, a chirp or the morning column, his name is now a tap. It opens his card right over the chat: his season, his injury report, the news on him. Close it and you are back where you were reading. Works on full names and on last names written with their capital.' },
   { date: '2026-12-21', icon: '✍️', tag: 'everyone', title: 'Chat keeps what you were typing', to: '/chat',

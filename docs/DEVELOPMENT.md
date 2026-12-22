@@ -3638,3 +3638,28 @@ every other page opens.
   has no players and never asks the store for them (the pool journey counts the requests).
 - **Checked**: the unit test, a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390 (the name is a
   button inside the sentence, the card opens over the chat and the address stays `#/chat`), and the pool journey.
+
+### 9.114 Fix a message you just sent (21 December 2026)
+
+A typo in a message meant deleting it and typing it again, or a second message with an asterisk. For fifteen minutes
+after sending, a member's own message now has Edit beside Reply and Delete: its words go back into the box under a bar
+that says "Fixing your message", Enter or the tick saves the change, and the message carries a small "edited" from
+then on. On a keyboard the up arrow in an empty box takes the last message back and Escape leaves it as it was.
+
+- **No SQL.** The database already allows it: the `edit_own` policy lets a member update their own
+  post in their own league, and the column grants give them `body`, `edited_at` and `deleted` and nothing else
+  (checked on live on 21 December: not `kind`, `channel`, `meta` or `team_id`). Every open chat already redraws a
+  message when its row changes, so the fix shows on everyone's screen without a refresh.
+- **The fifteen minutes are the site's rule** (`EDIT_MINUTES` in `ChatPanel`), not the database's: the point is fixing
+  a slip, not rewriting what the league already answered. If the window ever has to be a guarantee it becomes a
+  trigger on `messages` in a migration; nothing reads it as one today.
+- **What can be fixed**: a member's own words (`kind` 'user'), with or without a photo beside them. Not a photo with
+  no words, a card (a pool invite, a shared piece), a question on the voice's private line (the answer under it was
+  written to the first wording), or anything once the member is muted. A mention added by a fix rings nobody: the
+  bell is rung when a message is first posted.
+- **What was being typed is safe.** Words already in the box are put aside while a message is being fixed and come
+  back after, and the kept note of a half-typed message (§9.112) is never written from a fix, so an old message's
+  words can't turn up later as a draft.
+- **Checked**: a journey in `e2e/app-fantasy-league.spec.ts` at 360 and 390: a three-hour-old message offers Delete
+  and no Edit, someone else's offers neither, the one just sent is fixed with one write that carries `body` and
+  `edited_at` only, the half-typed words return, and the up arrow and Escape do what they say.
