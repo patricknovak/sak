@@ -55,6 +55,13 @@ const goHome = (leagueId?: number | null, back = false) => {
   window.location.reload();
 };
 
+// this page's own mark on the join, so a tap repeated after the answer was lost finds the seat the first one made rather
+// than its own name taken. Kept for the tab, through a reload, until they're in.
+const KEY = (code: string) => `sp-join-key:${code}`;
+const joinKey = (code: string) => {
+  try { const k = sessionStorage.getItem(KEY(code)) ?? crypto.randomUUID(); sessionStorage.setItem(KEY(code), k); return k; } catch { return undefined; }
+};
+
 export default function Join({ code }: { code: string }) {
   const { session, me, league } = useLeague();
   const [read, setPv] = useState<Preview | null>(null);
@@ -123,7 +130,7 @@ export default function Join({ code }: { code: string }) {
   // someone new to a pool with just a name (migration 332): a seat kept on this phone, an email added later from the pool's
   // home keeps it everywhere; a busy day or a fantasy league asks for the email after all
   const joinAsGuest = async () => {
-    const { data, error } = await supabase.functions.invoke('join', { body: { code, name: name.trim(), guest: true, ...(await humanField()) } });
+    const { data, error } = await supabase.functions.invoke('join', { body: { code, name: name.trim(), guest: true, key: joinKey(code), ...(await humanField()) } });
     const made = data as { league?: number; email?: string; password?: string } | null;
     if (error || !made?.email || !made.password) {
       const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
@@ -135,6 +142,7 @@ export default function Join({ code }: { code: string }) {
     setRemember(true);
     const { error: se } = await supabase.auth.signInWithPassword({ email: made.email, password: made.password });
     if (se) { setBusy(false); setErr('Couldn’t open your seat on this phone. Try again in a minute.'); return; }
+    try { sessionStorage.removeItem(KEY(code)); } catch { /* nothing kept */ }
     await trackSignUp('guest');
     const leagueId = typeof made.league === 'number' ? made.league : pv?.league_id;
     trackJoinGroup({ id: leagueId, src: readSrcParam() });

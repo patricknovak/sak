@@ -150,6 +150,28 @@ test.describe('an invite opened on a phone', () => {
     await expect.poll(() => cookie).toBe(null);
   });
 
+  test('a join whose answer was lost asks again as the same person', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    const keys: unknown[] = [];
+    await page.route('**/functions/v1/join', (route) => {
+      const b = route.request().postDataJSON() as { config?: boolean; key?: string };
+      if (b.config) return route.fallback();
+      keys.push(b.key);
+      return keys.length === 1 ? route.abort() : route.fallback();
+    });
+    await page.goto('./#/join/e2ecode1');
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByText(/Couldn’t join right now/)).toBeVisible();
+    await page.reload();
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
   test('a pool’s link that has let in all it can says to ask for a fresh one', async ({ page }) => {
     await mock(page, { join: [], buy: [] });
     await page.route('**/rest/v1/rpc/invite_preview', (route) => route.fulfill(json({ ...preview, ok: false, reason: 'used' })));

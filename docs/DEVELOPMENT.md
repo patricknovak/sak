@@ -4073,6 +4073,8 @@ sign-in service: start from the playoff page, share, three friends join, everyon
   the page goes straight there, leaving nothing for Back to bounce off. Before the migration the page is as it was.
 - **Two Anns.** The second person under a name is most often the first one, in another app's browser, about to start again
   from nothing. `join` now says the name is in the pool, how to get back to that seat, or to add an initial.
+  A tap repeated because the answer was lost is the same person: the page's own random key (`key`, kept in the account's
+  `app_metadata`) hands the seat it made back, where it used to make a second one.
 - **A pool's open link lets in fifty**, then said "already been used". It now says to ask anyone in the pool to share it
   again, which mints a fresh one (`pool_share_link`).
 - **Held by**: `supabase/tests/seat-cookie.test.mjs` (in `test:nhl`), `flow.sql` and `e2e/app-join.spec.ts`.
