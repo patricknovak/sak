@@ -7,7 +7,8 @@
 #
 # It signs and uploads with the App Store Connect API key, so a build no longer waits on an Apple ID being signed in
 # to Xcode on this Mac. The key stays on the Mac: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_PATH name it
-# (scripts/asc-key.mjs), set in the shell or in the file ASC_ENV_FILE names, and nothing here prints it.
+# (scripts/asc-key.mjs), set in the shell or in ~/.appstoreconnect/asc.env (ASC_ENV_FILE names another file), and
+# nothing here prints it.
 #
 # The version and the build number are the project's own, written from app-version.json (npm run app:bump after a
 # build has gone up, §9.126). They are never passed on the xcodebuild line, and Xcode is told not to renumber.
@@ -20,10 +21,24 @@ case "$mode" in
   *) echo "usage: scripts/ios-release.sh [check|archive|upload]" >&2; exit 64 ;;
 esac
 
-# The key's three names, from the shell or from a file kept outside the repo.
-if [ -z "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ENV_FILE:-}" ]; then
-  [ -r "$ASC_ENV_FILE" ] || { echo "ios-release: the file ASC_ENV_FILE names can't be read" >&2; exit 78; }
-  set -a; . "$ASC_ENV_FILE"; set +a
+# The key's three names, from the shell or from a small file on this Mac, kept outside every repo so each app that
+# builds here reads the same one. Only those three lines are taken from it; nothing in it is run.
+env_file="${ASC_ENV_FILE:-$HOME/.appstoreconnect/asc.env}"
+if [ -z "${ASC_KEY_ID:-}" ] && [ -r "$env_file" ]; then
+  while IFS='=' read -r name value; do
+    case "$name" in
+      ASC_KEY_ID|ASC_ISSUER_ID|ASC_KEY_PATH) value="${value%\"}"; export "$name=${value#\"}" ;;
+    esac
+  done < "$env_file"
+fi
+
+# This Mac's default Xcode may be a beta and its default Node an older one: a store build uses the release Xcode
+# and the Node the app is built with (24).
+if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app/Contents/Developer ]; then
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+if [ "$(node -p 'Number(process.versions.node.split(".")[0]) >= 24')" != true ]; then
+  echo "ios-release: this needs Node 24 (nvm use 24), and found $(node --version)" >&2; exit 69
 fi
 
 # What this build will be called, read before anything is built.

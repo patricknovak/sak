@@ -2602,7 +2602,8 @@ Where Apple stands: the account is Planetterrian Ventures' organization account 
 the four `APNS_*` function secrets are set, and build 1.0 (202612201053) is in TestFlight with an internal group.
 A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild archive` and `-exportArchive` with
 `DEVELOPMENT_TEAM=GZ9G6943WH` and automatic signing, using the release Xcode (the build number: §9.126; the first
-four builds carried a dated `CURRENT_PROJECT_VERSION`).
+four builds carried a dated `CURRENT_PROJECT_VERSION`). Since 22 December that is one script, signed with the App
+Store Connect key rather than Xcode's sign-in: `scripts/ios-release.sh`, §9.128.
 
 - **Quick actions:** press and hold the app's icon for My lineup, Live scores, Chat and My pools. `Info.plist` names
   them and the page each opens; `SceneDelegate.swift` hands the page to the site as an address on the one app's host,
@@ -3954,7 +3955,7 @@ small number that goes up by one.
   another). Four builds have gone up, so the next is the fifth, on 1.0.1. The App Store version page still says 1.0
   with a dated build attached; a member never sees a build number, only the version.
 - **A build from a Mac, from now on**: build from a `main` whose number has not been sent yet, with no
-  `CURRENT_PROJECT_VERSION` on the command line. The pull request after a build goes up carries `npm run app:bump`,
+  `CURRENT_PROJECT_VERSION` on the command line (`scripts/ios-release.sh`, §9.128, does both). The pull request after a build goes up carries `npm run app:bump`,
   so `main` always names the next build.
 - **Held by**: `supabase/tests/app-version.test.mjs` (in `test:nhl`): the file, the six Xcode settings and Android
   agree, the build is a count and never a date, and the version is past 1.0.
@@ -3973,3 +3974,32 @@ GM alone, since eight friends know each other, so in a new league the bank, the 
   find a team back by its GM's name (the nudge's fixes, a remembered line's team), and with several seats sharing one
   name they all found the first.
 - **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` (two open seats; Call someone out names both teams).
+
+### 9.128 The iPhone build signs with the App Store Connect key (22 December 2026)
+
+Every build so far was signed and sent by the Apple ID signed in to Xcode on Patrick's Mac, and each one waited on
+that sign-in still being there (the second build waited an evening for it). Volleyball Trainer's builds on the
+same Mac already go up with an App Store Connect API key; Patrick, 22 December: switch Super Pools to it too.
+
+- **One command**: `scripts/ios-release.sh` (`npm run app:ios`). `check` asks Apple whether the key works, whether its
+  team has `com.superpoolsai.app`, and whether the build `app-version.json` names has already gone up. With no word it
+  builds and signs the app and stops, an `.ipa` in `ios/App/output/export` and nothing sent. `upload` does the same and
+  sends it to TestFlight, and is run only when Patrick asks for a build: it refuses a tree with loose changes and a
+  number Apple already has.
+- **How it signs**: `-allowProvisioningUpdates` with `-authenticationKeyPath`, `-authenticationKeyID` and
+  `-authenticationKeyIssuerID` on both the archive and the export. Signing stays automatic: Apple's cloud signing makes
+  the profiles for the app, the widget and the share extension and uses the team's distribution certificate, which a
+  team key with the Admin role may do. The export plist says `manageAppVersionAndBuildNumber` false, so the number that
+  goes up is the project's own (§9.126).
+- **Where the key is**: on the Mac only. `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` come from the shell or from
+  `~/.appstoreconnect/asc.env` (three `NAME=value` lines; `ASC_ENV_FILE` names another file), outside every repo so
+  each app that builds on that Mac reads the same one. The script takes those three lines and runs nothing else in the
+  file. `scripts/asc-key.mjs` makes Apple's ten-minute token from the key for the two questions `check` asks, and no
+  script prints the key or its ids. Never commit any of the three.
+- **The Mac's own defaults**: its default Xcode is a beta and its default Node is 22, so the script uses
+  `/Applications/Xcode.app` unless `DEVELOPER_DIR` says otherwise and stops at once on a Node older than 24.
+- **If the key is ever revoked**: `check` says Apple refused it. Make a new team key (App Store Connect, Users and
+  Access, Integrations; Admin), put its file on the Mac and change the two lines in `asc.env`.
+- **Held by**: `supabase/tests/asc-key.test.mjs` (in `test:nhl`): the token is the shape Apple asks for and signed by
+  the key it names, a Mac without the key hears only the names that are missing, and the build script still carries
+  the key's flags, never a build number, and asks Apple before an upload.
