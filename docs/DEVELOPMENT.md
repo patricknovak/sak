@@ -4089,6 +4089,13 @@ sign-in service: start from the playoff page, share, three friends join, everyon
   page that opens signed out asks for it (`src/lib/seatKeep.ts`, started in `main.tsx`). Name-only seats only; HttpOnly,
   this address only, answered only to this address's own pages, forgotten on signing out, deleting the account or adding
   an email. Not in the store app, whose storage isn't tidied. **An email is still the only way onto a second phone.**
+- **The cookie is a spare of one sign-in, never a second one** (23 December, after review): two browsers renewing the
+  same sign-in end it for both. So `seatKeep.ts` starts only where storage is cleared (`navigator.vendor` is Apple's:
+  Safari, and every browser on an iPhone), never in a copy on the Home Screen or in the Dock, and asks for the cookie
+  only when its own storage is empty, `sak-auth` and its own mark (`sp-seat`) both. The mark says what the cookie holds:
+  `kept`, `forget` (written before the Worker is asked, so a sign-out with no connection still stands and is finished
+  the next time there is one) or `none`. Any sign-in with an email forgets the cookie, and one made while the seat was
+  on its way back wins. **Don't restore from the cookie anywhere that can live beside the browser that wrote it.**
 - **The link in the group chat is the way back, and it treated members as strangers.** Tapping it (or Remind the group's)
   showed the pitch and "Joining adds this pool to your account", and an expired or full link told people who were in
   that it didn't open. `invite_seat` (migration 408) answers a signed-in member with the pool they are already in, and

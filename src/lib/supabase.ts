@@ -19,6 +19,9 @@ const authStorage = {
   },
   removeItem: (k: string) => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch { /* nothing kept */ } },
 };
+const AUTH_KEY = 'sak-auth';
+// whether this browser holds a sign-in of its own, even one that can't be renewed this minute (seatKeep.ts)
+export const signInStored = () => authStorage.getItem(AUTH_KEY) !== null;
 
 // The league this tab shows, when the address names one (sak.superpoolsai.com, a league's own domain) or the GM switched
 // leagues in this tab. Every database request carries it as x-league; the database honours it only for a member of that
@@ -38,7 +41,7 @@ const withLeague: typeof fetch = (input, init) => {
 const oauthBack = typeof window === 'undefined' ? null : takeOAuthFragment();
 
 export const supabase = createClient(SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'x', {
-  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sak-auth', storage: authStorage },
+  auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY, storage: authStorage },
   realtime: { params: { eventsPerSecond: 20 } },
   global: { fetch: withLeague },
 });
