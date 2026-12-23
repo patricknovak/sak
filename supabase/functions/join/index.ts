@@ -3,7 +3,7 @@
 //   POST {pool: {name, color, pack}, email, password, name}   (migration 153: start a pool with no account yet)
 //   POST {fantasy: {name, color, seats, format, categories, keepers, playoffs, snake}, email, password, name}
 //                                                              (migration 347: a fantasy league with no account yet)
-//   POST {code, name, guest: true}                             (migration 332: a pool's seat with just a name)
+//   POST {code, name, guest: true}                             (migrations 332 and 409: a pool's seat with just a name)
 //   POST {claim: {email, password}}, signed in as a guest       (the guest adds an email and keeps the seat)
 //   POST {fan: {name, club, league}}                            (migrations 337 and 338: a voice in the fan zones, no seat)
 //   POST {config: true}                                         (which doors' switches are on: the bot check's public key, the email code)
@@ -29,6 +29,10 @@ const WHY: Record<string, string> = {
   used: 'That invite has already been used. Ask the commissioner for a new one.',
   taken: 'Someone has already taken that seat.',
 };
+// a pool's own link that ran out: anyone in the pool gets it going again by sharing it (pool_share_link)
+const whyNot = (pv: { reason?: string; kind?: string } | null) =>
+  pv?.kind === 'predict' && (pv.reason === 'expired' || pv.reason === 'used') ? 'This link isn’t letting new people in any more. Ask anyone in the pool to share it again, then open it once more.'
+    : WHY[pv?.reason ?? 'unknown'] ?? WHY.unknown;
 
 // the caller's address, kept only as a hash: the database limits how many pools one address opens in a day.
 // Cloudflare sets cf-connecting-ip on every request (a caller can't); an IPv6 address counts by its /64, the block one
@@ -267,7 +271,7 @@ const isGuest = (email?: string | null) => (email ?? '').toLowerCase().endsWith(
 const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, '0')).join('');
 
 // a pool's seat with just a name (migration 332): only a prediction pool, never a fantasy league, and only so many a day
-// from one connection. The account is made on a placeholder address with a long random password, both handed back once
+// from one connection and into one pool. The account is made on a placeholder address with a long random password, both handed back once
 // so the phone signs in with them and keeps the session; the seat is kept everywhere once an email is added (claim).
 // Two people under one name can't be told apart on the table or in the chat, and most often the second one is the first,
 // back on another phone or in another app's browser, about to start again from nothing (22 December 2026). A pool's
@@ -295,7 +299,7 @@ async function guestJoin(req: Request, code: string, name: string, key: string) 
   if (name.length < 2) return reply(400, { error: 'Tell us your name.' });
   const { data: pv, error: pe } = await db.rpc('invite_preview', { p_code: code });
   if (pe) { console.error('preview', pe); return reply(500, { error: 'Couldn’t check the invite. Try again in a minute.' }); }
-  if (!pv?.ok) return reply(400, { error: WHY[pv?.reason ?? 'unknown'] ?? WHY.unknown });
+  if (!pv?.ok) return reply(400, { error: whyNot(pv) });
   if (pv.kind !== 'predict') return reply(400, { error: 'A fantasy league needs an email to join.', needEmail: true });
   const twin = await nameTaken(code, name, key);
   if (twin?.mine) {
@@ -309,8 +313,11 @@ async function guestJoin(req: Request, code: string, name: string, key: string) 
   if (twin) return reply(409, { error: twin.why, nameTaken: true });
   // no address, no limit to count it against: a seat without an email needs one (fails closed)
   const gip = await addressHash(req);
-  if (!gip) return reply(429, { error: 'Add an email to join.' });
-  const { data: why, error: we } = await db.rpc('_guest_join_check', { p_ip: gip });
+  if (!gip) return reply(429, { error: 'Add an email to join.', needEmail: true });
+  // counted against the pool the link is for as well as the connection, so an office on one Wi-Fi gets in (migration 409)
+  let checked = await db.rpc('_guest_join_check', { p_ip: gip, p_code: code });
+  if (checked.error && /could not find|PGRST202|42883/i.test(`${checked.error.code} ${checked.error.message}`)) checked = await db.rpc('_guest_join_check', { p_ip: gip });
+  const { data: why, error: we } = checked;
   if (we) { console.error('guest check', we); return reply(500, { error: 'Couldn’t join just now. Try again in a minute.' }); }
   if (why) return reply(429, { error: why, needEmail: true });
 
@@ -447,7 +454,9 @@ Deno.serve(async (req) => {
   // a guest keeping their seat is already signed in, as is the second step of a door whose code is in (its first step
   // passed the check); every other door makes something new and gets the bot check
   if (b.delete_account) return deleteAccount(req, b as { delete_account?: { confirm?: string } });
-  if (!b.claim && !(await caller(req)) && !(await isHuman(req, b))) return reply(403, { error: 'We couldn’t check that you’re a person. Reload the page and try again.' });
+  // (a name-only join makes a new account whoever is asking, so it always gets the check)
+  const nameOnly = b.guest === true && !b.pool && !b.fantasy && !b.fan;
+  if (!b.claim && (nameOnly || !(await caller(req))) && !(await isHuman(req, b))) return reply(403, { error: 'We couldn’t check that you’re a person. Reload the page and try again.' });
   if (b.pool) return startPool(req, b);
   if (b.fantasy) return startFantasy(req, b as { fantasy?: FantasyBody; email?: string; password?: string; name?: string } & Record<string, unknown>);
   if (b.claim) return claim(req, b as { claim?: { email?: string; password?: string } });
@@ -465,7 +474,7 @@ Deno.serve(async (req) => {
 
   const { data: pv, error: pe } = await db.rpc('invite_preview', { p_code: code });
   if (pe) { console.error('preview', pe); return reply(500, { error: 'Couldn’t check the invite. Try again in a minute.' }); }
-  if (!pv?.ok) return reply(400, { error: WHY[pv?.reason ?? 'unknown'] ?? WHY.unknown });
+  if (!pv?.ok) return reply(400, { error: whyNot(pv) });
   const twin = pv.kind === 'predict' ? await nameTaken(code, name) : null;
   if (twin) return reply(409, { error: twin.why, nameTaken: true });
 

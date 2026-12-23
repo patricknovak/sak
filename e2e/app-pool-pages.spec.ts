@@ -406,3 +406,30 @@ test('a photo attached on the start page is written from the moment the pool ope
   expect(sent!.image).toBe(photo);
   expect(pool.errors).toEqual([]);
 });
+
+// The invite link's off switch (docs/DEVELOPMENT.md §9.133): a pool's link lasts through the season, so its host can
+// cancel it. Every open link of the pool goes, a member is never shown the switch, and the next share is a new link.
+test('the host cancels the pool’s link and shares a new one', async ({ page }) => {
+  const pool = await open(page);
+  let links = [{ code: 'live1', uses: 41, max_uses: 200, expires_at: SOON(24 * 90) }, { code: 'old1', uses: 50, max_uses: 50, expires_at: SOON(-48) }];
+  const revoked: string[] = [];
+  await page.route('**/rest/v1/league_invites**', (route) => route.fulfill(json(links)));
+  await page.route('**/rest/v1/rpc/revoke_invite**', (route) => {
+    const c = (route.request().postDataJSON() as { p_code: string }).p_code;
+    revoked.push(c); links = links.filter((l) => l.code !== c);
+    return route.fulfill(json(null));
+  });
+  await page.route('**/rest/v1/rpc/pool_share_link**', (route) => {
+    if (!links.length) links = [{ code: 'fresh1', uses: 0, max_uses: 200, expires_at: SOON(24 * 120) }];
+    return route.fulfill(json(links[0].code));
+  });
+  await page.goto('./#/host');
+  await expect(page.getByText(/41 people have joined with it/)).toBeVisible({ timeout: 30_000 });
+  page.on('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Cancel this link' }).click();
+  await expect(page.getByText('No link is open right now.', { exact: false })).toBeVisible();
+  expect(revoked.sort()).toEqual(['live1', 'old1']);
+  await page.getByRole('button', { name: 'Share a new link' }).click();
+  await expect(page.getByText(/join\/fresh1\?src=host/).first()).toBeVisible();
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});

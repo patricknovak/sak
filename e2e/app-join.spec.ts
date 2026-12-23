@@ -179,4 +179,49 @@ test.describe('an invite opened on a phone', () => {
     await expect(page.getByText(/let in as many people as it can/)).toBeVisible();
     await expect(page.getByText(/already been used/)).toHaveCount(0);
   });
+
+  // §9.133: an office or a bar on one Wi-Fi
+  test('a pool’s link that ran out says anyone in it can set it going again', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    await page.route('**/rest/v1/rpc/invite_preview', (route) => route.fulfill(json({ ...preview, ok: false, reason: 'expired' })));
+    await page.goto('./#/join/e2ecode1');
+    await expect(page.getByText(/Ask anyone in the pool to share it again/)).toBeVisible();
+  });
+
+  test('a full Wi-Fi asks for an email, and a phone off it tries again with just a name', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    let full = true;
+    await page.route('**/functions/v1/join', (route) => {
+      if ((route.request().postDataJSON() as { config?: boolean }).config || !full) return route.fallback();
+      full = false;
+      return route.fulfill(json({ error: 'A lot of people have joined from this connection today. Add an email and you’re in, or switch your phone off this Wi-Fi and join with just your name.', needEmail: true }, 429));
+    });
+    await page.goto('./#/join/e2ecode1');
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByText(/A lot of people have joined from this connection/)).toBeVisible();
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await page.getByRole('button', { name: 'Try again with just your name' }).click();
+    await expect(page.getByLabel('Email')).toHaveCount(0);
+    await expect(page.getByLabel('Your name')).toHaveValue('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    expect(seen.join[0]).toMatchObject({ guest: true, name: 'Sam' });
+  });
+
+  test('a room joining at once waits its turn to sign in, and gets in', async ({ page }) => {
+    test.setTimeout(90_000);
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    let asks = 0;
+    await page.route('**/auth/v1/token**', (route) => (++asks <= 2 ? route.fulfill(json({ code: 429, error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' }, 429)) : route.fallback()));
+    await page.goto('./#/join/e2ecode1');
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByText(/Your place is saved/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 45_000 });
+    // one seat, not one per try
+    expect(seen.join).toHaveLength(1);
+  });
 });
