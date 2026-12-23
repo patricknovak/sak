@@ -2202,7 +2202,9 @@ select take_snapshots();
 create temp table shadow_before as select * from shadow_report(:shadow);
 select p.nhl_team as sh_club from rosters r join players p on p.id = r.player_id where r.league_id = 1 and r.slot not in ('BN', 'IR') and p.pos <> 'G'
   and p.nhl_team is not null order by r.player_id limit 1 \gset
-insert into games (id, date, start_utc, home, away, state) values (996, today_et() - 1, now() - interval '2 hours', :'sh_club', 'SSS', 'LIVE');
+-- finished, not live: from midnight to 6 am ET a live game from the night before holds the league day (migration 055), so it
+-- would be one of today's games here and not one of yesterday's
+insert into games (id, date, start_utc, home, away, state) values (996, today_et() - 1, now() - interval '2 hours', :'sh_club', 'SSS', 'OFF');
 -- the catch-up on yesterday's games never writes a player his team didn't have at puck drop (migration 405): these
 -- rosters were made moments ago, so a league started this afternoon isn't graded on last night
 select take_snapshots();
