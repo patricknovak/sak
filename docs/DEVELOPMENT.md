@@ -4007,13 +4007,19 @@ same Mac already go up with an App Store Connect API key; Patrick, 22 December: 
   the profiles for the app, the widget and the share extension and uses the team's distribution certificate, which a
   team key with the Admin role may do. The export plist says `manageAppVersionAndBuildNumber` false, so the number that
   goes up is the project's own (§9.126).
-- **Where the key is**: on the Mac only. `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` come from the shell or from
+- **Where the key is**: on the Mac, and in GitHub's `app-store` environment for the button below; never in the repo. `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` come from the shell or from
   `~/.appstoreconnect/asc.env` (three `NAME=value` lines; `ASC_ENV_FILE` names another file), outside every repo so
   each app that builds on that Mac reads the same one. The script takes those three lines and runs nothing else in the
   file. `scripts/asc-key.mjs` makes Apple's ten-minute token from the key for the two questions `check` asks, and no
   script prints the key or its ids. Never commit any of the three.
 - **The Mac's own defaults**: its default Xcode is a beta and its default Node is 22, so the script uses
   `/Applications/Xcode.app` unless `DEVELOPER_DIR` says otherwise and stops at once on a Node older than 24.
+- **The same from GitHub, with no Mac**: `.github/workflows/testflight.yml` (Actions > TestFlight, by hand, from `main`; the
+  clicks are in `docs/SUBMIT.md`). It archives, signs for the store, opens the signed app to check all three parts
+  (`scripts/testflight-check.py`: names, numbers, entitlements, the pages inside), and sends it only when the upload box is
+  ticked. A build number typed there goes through `app-version.mjs`, never onto the `xcodebuild` line. Its copy of the key is
+  three secrets of the GitHub environment `app-store`, which allows `main` alone; a pull request that changes the workflow gets
+  an unsigned archive and no secret. `scripts/testflight-certs.mjs` then revokes the development certificate the run made.
 - **If the key is ever revoked**: `check` says Apple refused it. Make a new team key (App Store Connect, Users and
   Access, Integrations; Admin), put its file on the Mac and change the two lines in `asc.env`.
 - **Held by**: `supabase/tests/asc-key.test.mjs` (in `test:nhl`): the token is the shape Apple asks for and signed by

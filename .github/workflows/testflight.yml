@@ -1,0 +1,198 @@
+name: TestFlight
+
+# Builds Super Pools for iPhone and iPad, signs it and, only when the box is ticked, sends it to TestFlight. No Mac needed.
+# Start it by hand: Actions > TestFlight > Run workflow, from main. docs/SUBMIT.md, step 2, has the clicks.
+#
+# It can only add a build to TestFlight. It never submits for review, never changes the store page or a price, and never
+# releases anything: those stay in App Store Connect.
+#
+# Secrets (names only): ASC_API_KEY_ID, ASC_API_ISSUER_ID and ASC_API_KEY_P8, the same three as the word games.
+# They belong to the GitHub environment `app-store`, which must allow main only. This repository is public: a pull request
+# runs `rehearsal`, which names no secret and no environment, so it has nothing to give away.
+#
+# On a pull request that changes this file, `rehearsal` makes the same archive with no signature, no secret and nothing
+# sent, to show that the build still works.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "Build number (empty: the number the project has)"
+        type: string
+        default: ""
+      upload:
+        description: "Upload to App Store Connect"
+        type: boolean
+        default: false
+  pull_request:
+    paths: [".github/workflows/testflight.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-${{ github.event_name }}-${{ github.ref }}
+  # never stop a run that may be in the middle of an upload
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rehearsal:
+    if: github.event_name == 'pull_request'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      BUILD_NUMBER: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Capacitor 9's command line wants Node 24
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pick the newest release Xcode
+        run: |
+          # a name like Xcode_27.2.app can lead to a beta, so read where each one really goes
+          x=$(for a in /Applications/Xcode_*.app; do (cd "$a" && pwd -P); done | sort -u | grep -viE 'beta|rc|candidate' | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::This Mac has no release Xcode"; exit 1; }
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      # the numbers live in app-version.json and go into the project from there, never on the xcodebuild line (§9.126)
+      - name: Name the build
+        run: |
+          node --input-type=module -e '
+            import { okBuild, read, write } from "./scripts/app-version.mjs";
+            import { appendFileSync } from "node:fs";
+            const v = read(), asked = process.env.BUILD_NUMBER;
+            if (asked && (!okBuild(Number(asked)) || Number(asked) < v.build)) {
+              console.log(`::error::Build ${asked} is not a whole number of ${v.build} or more, which is where the project is. Nothing was built.`);
+              process.exit(1);
+            }
+            if (asked) v.build = Number(asked);
+            write(v);
+            appendFileSync(process.env.GITHUB_ENV, `VERSION=${v.version}\nBUILD=${v.build}\n`);
+            console.log(`Super Pools ${v.version} (${v.build})`);'
+      - run: npm ci
+      - run: npm run app:sync
+      - name: Check the project before building
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -alltargets -configuration Release -showBuildSettings -json > "$RUNNER_TEMP/settings.json"
+          python3 scripts/testflight-check.py before "$RUNNER_TEMP/settings.json"
+      - name: Archive (no signature)
+        run: |
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/archive.log"
+      - name: Check what was built
+        run: python3 scripts/testflight-check.py archive "$RUNNER_TEMP/App.xcarchive"
+
+  testflight:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment: app-store
+    env:
+      BUILD_NUMBER: ${{ inputs.build_number }}
+    steps:
+      - name: Stop now if something is missing
+        env:
+          ON_MAIN: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID != '' }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID != '' }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 != '' }}
+        run: |
+          [ "$ON_MAIN" = true ] || { echo "::error::Run this from main, not from another branch. Nothing was built."; exit 1; }
+          for name in ASC_API_KEY_ID ASC_API_ISSUER_ID ASC_API_KEY_P8; do
+            [ "${!name}" = true ] || { echo "::error::The secret $name is missing: add it as docs/SUBMIT.md says. Nothing was built."; exit 1; }
+          done
+          case "$BUILD_NUMBER" in *[!0-9]*) echo "::error::The build number must be a whole number, or empty. Nothing was built."; exit 1 ;; esac
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Capacitor 9's command line wants Node 24
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pick the newest release Xcode
+        run: |
+          # a name like Xcode_27.2.app can lead to a beta, so read where each one really goes
+          x=$(for a in /Applications/Xcode_*.app; do (cd "$a" && pwd -P); done | sort -u | grep -viE 'beta|rc|candidate' | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::This Mac has no release Xcode"; exit 1; }
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      # the numbers live in app-version.json and go into the project from there, never on the xcodebuild line (§9.126)
+      - name: Name the build
+        run: |
+          node --input-type=module -e '
+            import { okBuild, read, write } from "./scripts/app-version.mjs";
+            import { appendFileSync } from "node:fs";
+            const v = read(), asked = process.env.BUILD_NUMBER;
+            if (asked && (!okBuild(Number(asked)) || Number(asked) < v.build)) {
+              console.log(`::error::Build ${asked} is not a whole number of ${v.build} or more, which is where the project is. Nothing was built.`);
+              process.exit(1);
+            }
+            if (asked) v.build = Number(asked);
+            write(v);
+            appendFileSync(process.env.GITHUB_ENV, `VERSION=${v.version}\nBUILD=${v.build}\n`);
+            console.log(`Super Pools ${v.version} (${v.build})`);'
+      - run: npm ci
+      - run: npm run app:sync
+      - name: Check the project before building
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -alltargets -configuration Release -showBuildSettings -json > "$RUNNER_TEMP/settings.json"
+          python3 scripts/testflight-check.py before "$RUNNER_TEMP/settings.json"
+      # The key is a file only while a step needs it, and nothing from npm or Homebrew runs while it is there.
+      - name: Ask Apple whether the key works and the number is free
+        env: &key
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY_PATH")
+          question=check; [ "$UPLOAD" = true ] && question=unsent
+          node scripts/asc-key.mjs "$question" || { echo "::error::Apple did not take the key, or this build number is already there: the line above says which. Nothing was built."; exit 1; }
+      - name: Archive and sign
+        env: *key
+        run: |
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" > "$RUNNER_TEMP/archive.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/archive.log" | sort -u | head -40; tail -40 "$RUNNER_TEMP/archive.log"; exit 1; }
+          python3 scripts/testflight-check.py archive "$RUNNER_TEMP/App.xcarchive"
+      - name: Sign for the App Store, and check every part
+        env: *key
+        run: |
+          options() { python3 -c 'import plistlib, sys; plistlib.dump({"method": "app-store-connect", "destination": sys.argv[1], "teamID": "GZ9G6943WH", "signingStyle": "automatic", "manageAppVersionAndBuildNumber": False, "uploadSymbols": True}, open(sys.argv[2], "wb"))' "$1" "$RUNNER_TEMP/$1.plist"; }
+          options export; options upload
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/signed" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          python3 scripts/testflight-check.py signed "$RUNNER_TEMP/signed"
+      - name: Send to TestFlight
+        if: inputs.upload
+        env: *key
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
+            -exportPath "$RUNNER_TEMP/sent" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      # Signing here leaves a development certificate at Apple, and a team may hold only so many.
+      - name: Tidy up at Apple, and remove the key
+        if: always()
+        env: *key
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          [ -f "$ASC_KEY_PATH" ] || exit 0
+          node scripts/testflight-certs.mjs || echo "::warning::This run's development certificate is still at Apple. If a later run says there are too many certificates, revoke old ones named Created via API at developer.apple.com, Certificates."
+          rm -f "$ASC_KEY_PATH"
+      - name: Say what happened
+        env:
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          if [ "$UPLOAD" = true ]; then
+            say="Super Pools $VERSION ($BUILD) went to App Store Connect. It shows in TestFlight when Apple has processed it, usually within an hour. Nothing was submitted for review."
+          else
+            say="Super Pools $VERSION ($BUILD) was built, signed and checked. The upload box was not ticked, so nothing was sent."
+          fi
+          echo "::notice::$say"; echo "$say" >> "$GITHUB_STEP_SUMMARY"
