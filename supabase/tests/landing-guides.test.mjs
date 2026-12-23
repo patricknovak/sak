@@ -71,4 +71,33 @@ assert.match(read('super-bowl-prop-sheet.html'), /href="\/super-bowl-pool-ideas"
 for (const href of ['/super-bowl-squares', '/super-bowl-prop-sheet', '/football-squares-generator', '/nfl-playoff-pools', '/printable-nfl-playoff-bracket'])
   assert.match(read('super-bowl-pool-ideas.html'), new RegExp(`href="${href}"`), `the Super Bowl ideas guide links ${href}`);
 
+// 22 December 2026: what the playoff pages promise is what the app does. The Eliminator needs a pick in every round from
+// the start (`_survivor_alive`), so no page offers it to a late joiner; and a bracket, a grid or a prop sheet can't be
+// settled by a host (`pool_fixture_result_set` refuses them), only on the Platform page for every pool.
+for (const name of ['nfl-playoff-pools', 'nfl-playoff-bracket', 'super-bowl-squares', 'super-bowl-prop-sheet', 'march-madness-pools', 'stanley-cup-playoff-pools', 'how-to-run-an-nfl-playoff-pool', 'nfl-playoff-survivor-pool']) {
+  const html = read(`${name}.html`);
+  assert.doesNotMatch(html, /host can set (a|for)|your host's to set/, `${name}: a host can't set a playoff result`);
+  assert.doesNotMatch(html, /Eliminator and the prop sheets all take a late joiner/, `${name}: the Eliminator takes no late joiner`);
+}
+// a link to the NFL's regular season is gone the night the playoff field is set, on every page: after that the app has no
+// such event and the link opens a bare start page
+for (const name of ['index', 'football-pools', 'host', ...slugs]) {
+  for (const [tag] of read(`${name}.html`).matchAll(/<(?:a|li)\b[^>]*>(?:<a\b[^>]*>)?/g)) {
+    if (/comp=nfl&amp;/.test(tag)) assert.match(tag, /data-until="2027-01-1[01]T/, `${name}: a regular-season NFL link that never ends: ${tag.slice(0, 160)}`);
+  }
+}
+// and the start buttons always leave one standing, whatever the day
+for (const slug of slugs) {
+  const hero = read(`${slug}.html`).match(/<section class="hero2 ghero"[\s\S]*?<\/section>/)[0];
+  const ctas = [...hero.matchAll(/<a class="btn[^>]*>/g)].map(([t]) => [t.match(/data-from="([^"]+)"/)?.[1], t.match(/data-until="([^"]+)"/)?.[1]]);
+  for (const day of ['2026-12-22', '2027-01-12', '2027-01-20', '2027-02-05', '2027-02-20', '2027-06-01']) {
+    const at = Date.parse(`${day}T12:00:00Z`);
+    assert.equal(ctas.filter(([f, u]) => (!f || Date.parse(f) <= at) && (!u || Date.parse(u) > at)).length, 1, `${slug} shows one start button on ${day}`);
+  }
+}
+{
+  const s = read('nfl-playoff-survivor-pool.html');
+  assert.match(s, /class="pb printable ps"/); assert.match(s, /data-print/); assert.match(s, /guide-tools\.js/);
+}
+
 console.log('landing guides tests passed');

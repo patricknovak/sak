@@ -7,9 +7,25 @@
 # migration built it); a rule of thumb about playing well is general advice and is worded that way; no page promises a
 # result. The landing's copy test applies (supabase/tests/landing-copy-safe.test.mjs): none of the gambling words, and
 # never money. NFL dates are events_content.py's.
+from events_content import FIELD, WILD, SB
 from sports_content import a, APP_Q, APP_A
 
 PUBLISHED = '2026-12-15'
+UPDATED = '2026-12-22'
+
+# The start buttons follow the calendar, as the event pages' do (22 December 2026): the NFL's regular season leaves the
+# app's list on the night of 10 January, and from then a `comp=nfl` link opens a bare start page in the two weeks people
+# search for these most. Each guide names its playoff game until that is over, then the plain start page.
+def until(*steps):
+    """[(query, label, the moment it ends or None)] in order, as `ctas` for buttons() in gen_sports.py"""
+    out, frm = [], None
+    for q, label, end in steps:
+        out.append(dict(q=q, label=label, attrs={**({'data-from': frm} if frm else {}), **({'data-until': end} if end else {})}))
+        frm = end
+    return out
+
+CONF = '2027-01-31T20:00:00Z'       # championship Sunday: too late to begin an Eliminator
+NBA_END = '2027-04-05T04:00:00Z'    # the last full week of the NBA's regular season begins
 MONEY = ('Is there any money in it?', 'No. Super Pools is free and pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money.')
 APPQ = (APP_Q, APP_A)
 
@@ -28,6 +44,8 @@ RELATED = {
     'names': ('trophy', 'Pool names', 'More than a hundred names for brackets, squares, survivor and hockey pools.', '/pool-names', 'Browse'),
     'bracket': ('bracket', 'Printable NFL playoff bracket', 'A blank 14-team bracket for 2026-27 that prints on one page.', '/printable-nfl-playoff-bracket', 'Print'),
     'squares': ('grid', 'Football squares generator', 'Fill a 10 by 10 or 5 by 5 grid, draw the numbers and print it. Free.', '/football-squares-generator', 'Open'),
+    'runplayoff': ('bracket', 'How to run an NFL playoff pool', 'The dates, the scoring with a worked example, and three messages to paste.', '/how-to-run-an-nfl-playoff-pool', 'Read'),
+    'posurvivor': ('shield', 'NFL playoff survivor pools', 'Four rounds, four different teams: the rules, a plan and a pick sheet.', '/nfl-playoff-survivor-pool', 'Read'),
     'picture': ('bracket', 'The NFL playoff picture, live', 'The seeds and wild card games as the standings stand today.', '/nfl-playoff-bracket', 'See'),
     'nflpools': ('bracket', 'NFL playoff pools', 'The bracket, a pick on every game, the Eliminator and squares.', '/nfl-playoff-pools', 'See'),
     'sbsquares': ('grid', 'Super Bowl squares', 'The grid on Super Bowl LXI, scored every quarter by itself.', '/super-bowl-squares', 'See'),
@@ -50,7 +68,10 @@ SURVIVOR = dict(
     eyebrow='Survivor, eliminator, last one standing',
     h1='How a survivor pool works, <span class="l2"><em>and how to last.</em></span>',
     sub='Pick one team to win each week. If they win you play on; if they lose you are out. You can never pick the same team twice. That is the whole game, and it is the best pool there is for a group that will not do homework.',
-    cta='comp=nfl&kind=survivor&src=guide-survivor', cta_label='Start a survivor pool', jump=('The rules', '#rules'),
+    modified=UPDATED,
+    ctas=until(('comp=nfl&kind=survivor&src=guide-survivor', 'Start a survivor pool', FIELD),
+               ('comp=nfl-post-2026&kind=survivor&src=guide-survivor', 'Start a playoff survivor pool', CONF),
+               ('src=guide-survivor', 'Start a pool', None)), jump=('The rules', '#rules'),
     sections=[
         dict(id='rules', eyebrow='The rules', h2='Five rules, and you know the game.', html='''        <ol>
           <li><b>One pick a week.</b> Choose one team you think will win its game. No spread, no score, just the winner.</li>
@@ -59,7 +80,7 @@ SURVIVOR = dict(
           <li><b>Each team once.</b> Use the best team in week 1 and it is gone for the year. This is where every hard decision in the game comes from.</li>
           <li><b>Last one standing wins.</b> The pool ends when one person is left, or when the season does.</li>
         </ol>
-        <p>The same game goes by three names. Americans say <b>survivor pool</b>, some sites call it an <b>eliminator</b> or <b>knockout pool</b>, and British football fans know it as <b><a href="/last-man-standing">last man standing</a></b>. Super Pools calls it last one standing in a season and the Eliminator in the playoffs.</p>'''),
+        <p>The same game goes by three names. Americans say <b>survivor pool</b>, some sites call it an <b>eliminator</b> or <b>knockout pool</b>, and British football fans know it as <b><a href="/last-man-standing">last man standing</a></b>. In the Super Pools app it is called last one standing; for the playoffs this site also calls it the Eliminator.</p>'''),
         dict(id='settings', eyebrow='Before week 1', h2='Six settings to agree on.', html='''        <p>Most survivor arguments are about a rule nobody wrote down. Settle these when you start the pool.</p>
         <table class="gtable">
           <tr><th>The question</th><th>The usual answers</th><th>What we would pick</th></tr>
@@ -84,12 +105,12 @@ SURVIVOR = dict(
         <p>Thursday games, holiday games and the last week of the season, when good teams rest their starters, produce more surprises than an ordinary Sunday. If a normal Sunday game is nearly as safe, take it.</p>'''),
         dict(id='start', eyebrow='When to start', h2='You have not missed it.', html='''        <p>A survivor pool does not have to start in week 1. Three good moments to start one:</p>
         <ul>
-          <li><b>Any week of the season.</b> Start from the next week still to be played. With fewer weeks left, one life is plenty.</li>
-          <li><b>The NFL playoffs.</b> A four-round Eliminator: one team to win each round, never the same one twice. It starts on wild card weekend, Saturday 16 January 2027. With only 14 teams and four rounds, saving a team for the Super Bowl is the whole puzzle. <a href="/nfl-playoff-pools">See NFL playoff pools.</a></li>
+          <li><b>Any week of the regular season.</b> Start from the next week still to be played. With fewer weeks left, one life is plenty.</li>
+          <li><b>The NFL playoffs.</b> A four-round Eliminator: one team to win each round, never the same one twice. It starts on wild card weekend, Saturday 16 January 2027. With only 14 teams and four rounds, saving a team for the Super Bowl is the whole puzzle. <a href="/nfl-playoff-survivor-pool">The playoff rules, a plan and a pick sheet to print.</a></li>
           <li><b>Another sport.</b> The NBA and NHL work by the week, and the Premier League version, <a href="/last-man-standing">last man standing</a>, runs by the matchweek.</li>
         </ul>'''),
     ],
-    related=rel('pickem', 'confidence', 'lms', 'nflpools', 'names'),
+    related=rel('posurvivor', 'pickem', 'confidence', 'lms', 'names'),
     faq=[
         ('How does a survivor pool work?', 'Everyone picks one team to win each week. If your team wins you move on; if it loses you are out. You cannot pick the same team twice in a season. The last person left wins.'),
         ('What happens if my team ties?', 'It depends on the pool. Most count a tie as a loss. On Super Pools a tie costs one life, the same as a loss.'),
@@ -114,7 +135,10 @@ PICKEM = dict(
     eyebrow="Pick'em",
     h1="How to run an NFL pick'em pool <span class=\"l2\"><em>people finish.</em></span>",
     sub="Everyone picks the winner of every game, every week. The most right picks wins. It is the most played pool in football, and the settings you choose decide whether your group is still playing in December.",
-    cta='comp=nfl&kind=pickem&src=guide-pickem', cta_label="Start a pick'em pool", jump=('The three formats', '#formats'),
+    modified=UPDATED,
+    ctas=until(('comp=nfl&kind=pickem&src=guide-pickem', "Start a pick'em pool", FIELD),
+               ('comp=nfl-post-2026&kind=series&src=guide-pickem', 'Pick every playoff game', SB),
+               ('src=guide-pickem', 'Start a pool', None)), jump=('The three formats', '#formats'),
     sections=[
         dict(id='formats', eyebrow='Choose one', h2="Three kinds of pick'em.", html='''        <table class="gtable">
           <tr><th>Format</th><th>How you score</th><th>Best for</th></tr>
@@ -167,7 +191,11 @@ CONFIDENCE = dict(
     eyebrow="Confidence pick'em",
     h1='Confidence pools, <span class="l2"><em>explained.</em></span>',
     sub="A confidence pool is pick'em with one extra question: how sure are you? You pick the winner of every game, then rank your picks. Your surest pick is worth the most points and your shakiest is worth one.",
-    cta='comp=nfl&kind=pickem&src=guide-confidence', cta_label='Start a confidence pool', jump=('A worked week', '#example'),
+    modified=UPDATED,
+    # confidence is a way to play pick'em, which the NFL's playoffs don't offer; the NBA's weeks do
+    ctas=until(('comp=nfl&kind=pickem&src=guide-confidence', 'Start a confidence pool', FIELD),
+               ('comp=nba-2026-27&kind=pickem&src=guide-confidence', 'Start one on the NBA', NBA_END),
+               ('src=guide-confidence', 'Start a pool', None)), jump=('A worked week', '#example'),
     sections=[
         dict(id='how', eyebrow='The rules', h2='How the points work.', html='''        <ol>
           <li><b>Pick the winner of every game</b> that week.</li>
@@ -409,7 +437,7 @@ OFFICE = dict(
         </table>'''),
         dict(id='calendar', eyebrow='Ideas by month', h2='A pool for every part of the year.', html='''        <table class="gtable">
           <tr><th>When</th><th>The event</th><th>The pool</th></tr>
-          <tr><td>January</td><td>NFL playoffs, wild card weekend from 16 January 2027</td><td>A 13-game <a href="/nfl-playoff-pools">playoff bracket</a>, filled in before the first kickoff. <a href="/printable-nfl-playoff-bracket">Print a blank one</a> for the wall.</td></tr>
+          <tr><td>January</td><td>NFL playoffs, wild card weekend from 16 January 2027</td><td>A 13-game <a href="/nfl-playoff-pools">playoff bracket</a>, filled in before the first kickoff. <a href="/how-to-run-an-nfl-playoff-pool">How to run one</a>, or <a href="/printable-nfl-playoff-bracket">print a blank one</a> for the wall.</td></tr>
           <tr><td>January to March</td><td>The Traitors, from 14 January 2027</td><td>A <a href="/traitors">show pool</a>: three calls before the premiere and one each week.</td></tr>
           <tr><td>February</td><td>Super Bowl LXI, Sunday 14 February 2027</td><td><a href="/super-bowl-squares">Squares</a> for the whole office and a <a href="/super-bowl-prop-sheet">prop sheet</a> for the party. Or <a href="/football-squares-generator">print a grid</a>. <a href="/super-bowl-pool-ideas">Seven Super Bowl pool ideas.</a></td></tr>
           <tr><td>March and April</td><td>March Madness, Selection Sunday 14 March 2027</td><td>The <a href="/march-madness-pools">bracket</a>. The one pool non-fans ask to join.</td></tr>
@@ -424,8 +452,8 @@ OFFICE = dict(
           <li><b>Set one clear deadline and say it three times:</b> when you announce it, the day before, and the morning of.</li>
           <li><b>Keep it free and friendly.</b> A pool for points and bragging rights includes everyone and worries nobody. Check your workplace's own policy before anyone suggests anything else.</li>
           <li><b>Hide picks until the lock.</b> Otherwise the last person in copies the first.</li>
-          <li><b>Share the table without being asked.</b> A Monday message with the standings and one good line about who is last does more than any prize.</li>
-          <li><b>Have a prize that is not money.</b> A trophy that moves desks, the good parking spot for a week, the loser buys the coffee. People play harder for a silly trophy than you would think.</li>
+          <li><b>Share the table without being asked.</b> A Monday message with the standings and one good line about who is last does more than any reward.</li>
+          <li><b>Give the winner something silly, never money.</b> A trophy that moves desks, the good parking spot for a week, the loser buys the coffee. People play harder for a silly trophy than you would think.</li>
         </ol>
         <p class="gnote"><b>On Super Pools:</b> a pool is one link, people join with just a name, picks lock themselves, results come in from the scores, and the table and the chat live in the same place. It is free, and pools are played for points and a crown, never money. <a href="/host">The hosts' page</a> has the winter laid out as a calendar.</p>'''),
     ],
@@ -567,7 +595,10 @@ BRACKET = dict(
     eyebrow='Free to print',
     h1='Printable NFL playoff bracket, <span class="l2"><em>2026-27.</em></span>',
     sub='A blank 14-team bracket that prints on one page: seven seeds in each conference, the 1 seed\'s bye, wild card weekend, the divisional round, the conference championships and Super Bowl LXI. The field is set on the night of Sunday 10 January 2027.',
-    cta='comp=nfl-post-2026&kind=bracket&src=guide-print-bracket', cta_label='Or fill one in online with friends', jump=('The bracket', '#bracket'),
+    modified=UPDATED,
+    ctas=until(('comp=nfl-post-2026&kind=bracket&src=guide-print-bracket', 'Or fill one in online with friends', WILD),
+               ('comp=nfl-post-2026&kind=series&src=guide-print-bracket', 'Pick the games still to play', SB),
+               ('src=guide-print-bracket', 'Start a pool', None)), jump=('The bracket', '#bracket'),
     sections=[
         dict(id='bracket', eyebrow='The bracket', h2='Print it, fill it in, tape it up.', cls='gwide', html=PRINT_BRACKET),
         dict(id='how', eyebrow='How to fill it in', h2='Four steps, and one thing people get wrong.', cls='noprint', html='''        <ol>
@@ -597,7 +628,7 @@ BRACKET = dict(
         </table>
         <p class="gnote"><b>Tired of marking sheets by hand?</b> A bracket pool on Super Pools opens the night the field is set, follows each person's own picks through the reseeding, locks at the first kickoff, and marks every pick as games go final. The table shows what each bracket can still win.</p>'''),
     ],
-    related=rel('picture', 'nflpools', 'squares', 'names', 'office'),
+    related=rel('runplayoff', 'picture', 'nflpools', 'squares', 'names'),
     faq=[
         ('When can I fill in the NFL playoff bracket?', 'Once the field is set, after the last regular-season games on Sunday 10 January 2027. Until then you can print the blank bracket and follow the live playoff picture.'),
         ('How many teams are in the NFL playoff bracket?', 'Fourteen: seven from the AFC and seven from the NFC. Only the 1 seed in each conference gets a bye.'),
@@ -648,7 +679,10 @@ SQUARES = dict(
     eyebrow='Free tool',
     h1='Football squares generator, <span class="l2"><em>free and printable.</em></span>',
     sub='Type your names, fill the grid at random, draw the numbers and print it. A 10 by 10 for the office or a 5 by 5 for a small group. No sign-up, and nothing leaves your device.',
-    cta='comp=nfl&kind=squares&src=guide-squares', cta_label='Or run squares that score themselves', jump=('Make a grid', '#grid'),
+    modified=UPDATED,
+    ctas=until(('comp=nfl&kind=squares&src=guide-squares', 'Or run squares that score themselves', FIELD),
+               ('comp=nfl-post-2026&kind=squares&src=guide-squares', 'Or run squares that score themselves', SB),
+               ('src=guide-squares', 'Start a pool', None)), jump=('Make a grid', '#grid'),
     sections=[
         dict(id='grid', eyebrow='The generator', h2='Make your grid.', cls='gwide', html=SQUARES_TOOL),
         dict(id='how', eyebrow='How squares work', h2='The rules in a minute.', cls='noprint', html='''        <ol>
@@ -702,7 +736,9 @@ SBIDEAS = dict(
     eyebrow='Super Bowl LXI · Sunday 14 February 2027',
     h1='Super Bowl pool ideas <span class="l2"><em>for any crowd.</em></span>',
     sub='Half the room at a Super Bowl party does not follow football. The right pool gives every one of them something to shout about by the end of the first quarter. Here are seven games, which crowd each one suits, and what to set up when.',
-    cta='comp=nfl-post-2026&kind=squares&src=guide-sb-ideas', cta_label='Start a Super Bowl pool', jump=('Choose a game', '#pick'),
+    modified=UPDATED,
+    ctas=until(('comp=nfl-post-2026&kind=squares&src=guide-sb-ideas', 'Start a Super Bowl pool', SB),
+               ('src=guide-sb-ideas', 'Start a pool', None)), jump=('Choose a game', '#pick'),
     sections=[
         dict(id='pick', eyebrow='Start here', h2='Which one for your crowd.', html="""        <p>Choose for the least interested person you want to include. A pool that needs football knowledge loses the room; one that takes a minute and no knowledge fills up.</p>
         <table class="gtable">
@@ -800,6 +836,176 @@ SBIDEAS = dict(
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
 )
 
+# ------------------------------------------------------------------------------------------------ running a playoff pool
+# (22 December 2026) For the person who has offered to run it. /nfl-playoff-pools sells the games and
+# /printable-nfl-playoff-bracket is the sheet; this is the plan: the dates, the scoring worked through, the words to send.
+RUNPO = dict(
+    slug='how-to-run-an-nfl-playoff-pool', name='How to run an NFL playoff pool', published=UPDATED,
+    title='How to Run an NFL Playoff Bracket Pool, Free | Super Pools',
+    desc='How to run an NFL playoff bracket pool for friends, family or the office: the dates, the scoring worked through, the tiebreaker and three messages to paste. Free.',
+    og_title='How to run an NFL playoff bracket pool',
+    og_desc='The dates, the scoring worked through, the tiebreaker and three messages to paste into the group chat.',
+    og_image='og-nfl-playoffs.png', og_alt='Super Pools: the NFL playoff bracket, wild card weekend to the Super Bowl.',
+    eyebrow='For the one who runs it',
+    h1='How to run an NFL playoff pool <span class="l2"><em>in one week.</em></span>',
+    sub='The 14 teams are known on the night of Sunday 10 January 2027. The first game kicks off on Saturday 16 January at 4:30 pm Eastern. You have six days to get everyone\'s bracket in. Here is the plan, the scoring and the words to send.',
+    ctas=until(('comp=nfl-post-2026&kind=bracket&src=guide-run-playoffs', 'Start a bracket pool', WILD),
+               ('comp=nfl-post-2026&kind=series&src=guide-run-playoffs', 'Start a playoff pool', SB),
+               ('src=guide-run-playoffs', 'Start a pool', None)),
+    jump=('The plan, day by day', '#plan'),
+    sections=[
+        dict(id='choose', eyebrow='First', h2='Bracket, or a pick each week?', html='''        <p>A bracket is the one everybody knows, and it is filled in once. It has one weakness: it cannot take anyone who turns up after the first kickoff. If your group is slow to answer, run a second game beside it.</p>
+        <table class="gtable">
+          <tr><th>The game</th><th>What each person picks</th><th>Last moment to join</th></tr>
+          <tr><td><b>The bracket</b></td><td>All 13 games, once, and a tiebreaker</td><td>Saturday 16 January, 4:30 pm Eastern</td></tr>
+          <tr><td><b>Pick every game</b></td><td>A winner for each game, weekend by weekend</td><td>Any time: they pick the games still to come</td></tr>
+          <tr><td><b><a href="/nfl-playoff-survivor-pool">The Eliminator</a></b></td><td>One team a round, never the same one twice</td><td>Wild card weekend, before its last game</td></tr>
+          <tr><td><b>A sweepstake</b></td><td>Nothing. Teams are dealt from a hat</td><td>Saturday 16 January, 4:30 pm Eastern</td></tr>
+        </table>
+        <p>For a family or an office where half the people do not follow football, the bracket still works: 13 taps, and somebody who picks by mascot can still win it. For people who will not do even that, deal them a team.</p>'''),
+        dict(id='plan', eyebrow='The plan', h2='Day by day, to the Super Bowl.', html='''        <ol>
+          <li><b>Before 10 January: get people in.</b> Start the pool and send the link now, while it is quiet. The bracket cannot be filled in until the teams are known, but the slow part of any pool is getting people to join. On Super Pools a pool started early plays the regular season as it stands, and the bracket is added to it later with everyone already there.</li>
+          <li><b>Sunday 10 January, late: the field is set.</b> The last regular-season games finish and the 14 teams and their seeds are final. On Super Pools the host then sees a card on the pool's home saying the playoffs are open. Tap <b>Add a game</b>, choose the bracket, choose how it scores.</li>
+          <li><b>Monday 11 to Thursday 14: brackets come in.</b> It takes about five minutes. Send the <a href="/nfl-playoff-bracket">real bracket</a> with the link, so people can see who plays whom. A bracket can be changed as often as you like until it locks.</li>
+          <li><b>Friday 15: chase.</b> Name the people who are missing, in the chat, kindly. Super Pools reminds anyone who has nothing in the evening before the lock, but a message from you works better. If somebody is stuck without their phone, the host can put in their bracket for them.</li>
+          <li><b>Saturday 16, 4:30 pm Eastern: it locks.</b> All of it, not game by game. Now everyone can see who has which champion, which is the best hour of the pool. Post the list.</li>
+          <li><b>Every weekend to 14 February: post the table.</b> Points and, more important, what each bracket can still win. Somebody whose champion went out in January is not always finished.</li>
+        </ol>
+        <h3>The weekends</h3>
+        <table class="gtable">
+          <tr><th>Round</th><th>Dates</th><th>Games</th></tr>
+          <tr><td>Wild card weekend</td><td>16 to 18 January 2027</td><td>6. The two 1 seeds rest</td></tr>
+          <tr><td>Divisional round</td><td>23 and 24 January</td><td>4, reseeded</td></tr>
+          <tr><td>Conference championships</td><td>Sunday 31 January</td><td>2</td></tr>
+          <tr><td>Super Bowl LXI</td><td>Sunday 14 February, 6:30 pm Eastern</td><td>1</td></tr>
+        </table>'''),
+        dict(id='scoring', eyebrow='The scoring', h2='The same two brackets, two winners.', html='''        <p>There are two sensible ways to score a playoff bracket. <b>Classic</b> doubles each round: 1 point for a wild card game, 2 for a divisional game, 4 for a conference championship and 8 for the Super Bowl. <b>Flat</b> gives a point for every right winner. The choice matters more than it looks. Here are two made-up brackets:</p>
+        <table class="gtable gnum">
+          <tr><th>Right picks</th><th>Sam</th><th>Alex</th></tr>
+          <tr><td>Wild card, of 6</td><td>5</td><td>3</td></tr>
+          <tr><td>Divisional, of 4</td><td>3</td><td>2</td></tr>
+          <tr><td>Conference, of 2</td><td>1</td><td>1</td></tr>
+          <tr><td>Super Bowl</td><td>Wrong</td><td>Right</td></tr>
+          <tr><td><b>Flat</b></td><td><b>9</b></td><td>7</td></tr>
+          <tr><td><b>Classic</b></td><td>5 + 6 + 4 = 15</td><td><b>3 + 4 + 4 + 8 = 19</b></td></tr>
+        </table>
+        <p>Flat says Sam knew more football. Classic says Alex called the champion. Most groups want Classic, because it keeps nearly everyone alive until the last game: 8 of the 30 points on offer are still there on Super Bowl Sunday. Choose Flat if your group would rather reward the whole month.</p>
+        <h3>The tiebreaker</h3>
+        <p>Ask everyone for one number with their bracket: the total points both teams will score in the Super Bowl. If two people finish level, the closest number wins. Say the game ends 24 to 21, a total of 45: a guess of 47 beats a guess of 41. With only 13 games to separate people, you will need it sooner or later.</p>
+        <h3>The step that spoils paper brackets</h3>
+        <p>The NFL reseeds after wild card weekend. The 1 seed plays the lowest seed left, so the divisional games depend on who won, and a printed bracket with fixed lines is wrong as soon as there is a surprise. On paper, have people write in who plays whom. On Super Pools each person's own wild card picks set their own divisional games, and a pick counts when that team wins a game of that round, whoever it played.</p>'''),
+        dict(id='words', eyebrow='To paste', h2='The rules, and three messages.', html='''        <p>Three lines of rules are enough. Change what you need and paste them in:</p>
+        <p class="gnote">Pick all 13 playoff games before Saturday 16 January, 4:30 pm Eastern. A right pick is worth 1, 2, 4 or 8 points, more each round. If it is level, the closest guess at the Super Bowl's total points wins. It is free and there is no money in it.</p>
+        <p class="gnote"><b>The invitation, now.</b> I'm running an NFL playoff pool. It's free, it takes five minutes, and you don't need to know football. Join here with just your name: [your link]. The teams are set on the night of 10 January and brackets are due that Saturday.</p>
+        <p class="gnote"><b>The day before.</b> Brackets lock tomorrow at 4:30 pm Eastern. We're still missing [names]. Thirteen taps, that's all: [your link].</p>
+        <p class="gnote"><b>The Monday after.</b> Wild card weekend is done. [Name] leads with [points]. [Name]'s champion is already out. There are 24 points still to play for, so nobody is finished yet.</p>
+        <p>That last number is right for Classic scoring: 6 of the 30 points are decided in the first round, and 24 are left.</p>'''),
+        dict(id='trouble', eyebrow='Before it happens', h2='Five things that go wrong.', html='''        <h3>Half a bracket</h3>
+        <p>Someone picks the first round and stops. Decide now that only a full bracket counts. Super Pools keeps an unfinished one on that person's phone and will not take it until all 13 games are picked.</p>
+        <h3>Someone joins on Sunday</h3>
+        <p>Do not reopen the bracket. It is not fair on people who picked before the first game. Add a second game they can play from here, such as a pick on every game still to come.</p>
+        <h3>People see each other's picks</h3>
+        <p>If brackets are posted in the chat as they come in, the last person has everyone's homework. Keep them hidden until the lock.</p>
+        <h3>A champion goes out early</h3>
+        <p>It happens to somebody every January. Keep them in it with something new for the big game: a <a href="/super-bowl-squares">squares grid</a> or a <a href="/super-bowl-prop-sheet">prop sheet</a>, where everyone starts level.</p>
+        <h3>Money comes up</h3>
+        <p>A trophy, a silly forfeit or a year of bragging is enough, and it means nobody has to say no. In an office, read your workplace's own policy first. Super Pools has no money in it at all: pools are played for points and a crown.</p>'''),
+    ],
+    related=rel('nflpools', 'picture', 'bracket', 'posurvivor', 'names'),
+    faq=[
+        ('When can I start an NFL playoff bracket pool?', 'You can start the pool and invite people today. Brackets can be filled in from the night of Sunday 10 January 2027, when the 14 teams are set, until the first wild card kickoff on Saturday 16 January at 4:30 pm Eastern.'),
+        ('How should I score an NFL playoff bracket?', 'Most pools double the points each round: 1 for a wild card game, 2 for a divisional game, 4 for a conference championship and 8 for the Super Bowl, for a perfect score of 30. A flat point a game is the other fair choice.'),
+        ('What is a good tiebreaker?', 'The total points scored in the Super Bowl by both teams. Everyone gives one number with their bracket, and the closest wins a tie.'),
+        ('How many people do I need?', 'Three is enough for a bracket, and it works the same for a whole office. A small group can add the Eliminator or squares to give people more to do.'),
+        ('Can someone join after the playoffs start?', 'Not in the bracket, which locks at the first game. They can join the pool and pick the games still to come.'),
+        MONEY, APPQ,
+    ],
+    close_h2='Start it now, fill it in later.',
+    close_p='A minute to set up and one link for the group chat. The bracket marks itself from the first wild card game to the Super Bowl.',
+    close_link=('Every way to play the playoffs', '/nfl-playoff-pools'),
+    league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
+)
+
+# ------------------------------------------------------------------------------------------------ the playoff survivor
+# (22 December 2026) The Eliminator (migrations 212 and 288): each rule below is the app's own. A member needs a pick in
+# every round from the start (`_survivor_alive`), out in the same round share it, still in after the last round share it.
+PICK_SHEET = '''        <div class="pb-wrap">
+          <div class="pb printable ps">
+            <div class="pb-top"><b>NFL PLAYOFF SURVIVOR 2026-27</b><span>Pool <u></u></span></div>
+            <table>
+              <tr><th>Name</th><th>Wild card<small>16 to 18 Jan</small></th><th>Divisional<small>23 and 24 Jan</small></th><th>Conference<small>31 Jan</small></th><th>Super Bowl LXI<small>14 Feb</small></th></tr>
+''' + '\n'.join(['              <tr><td></td><td></td><td></td><td></td><td></td></tr>'] * 14) + '''
+            </table>
+            <div class="pb-foot"><span>One team to win each round, in before it kicks off. Never the same team twice. A loss, or no pick, and you are out.</span><span>superpoolsai.com/nfl-playoff-survivor-pool</span></div>
+          </div>
+        </div>
+        <p class="gactions noprint"><button type="button" class="btn btn-ice" data-print>Print the pick sheet</button><span class="fine">Fourteen names on one landscape page, in black and white.</span></p>'''
+
+POSURVIVOR = dict(
+    slug='nfl-playoff-survivor-pool', name='NFL playoff survivor pools', published=UPDATED,
+    js=['guide-tools.js'],
+    title='NFL Playoff Survivor Pool: Rules and Pick Sheet | Super Pools',
+    desc='How an NFL playoff survivor pool works: one team a round, never the same team twice. The rules, the plan that gets you to the Super Bowl and a sheet to print.',
+    og_title='How an NFL playoff survivor pool works',
+    og_desc='Four rounds, four different teams. The rules, the plan that gets you to the Super Bowl and a pick sheet to print.',
+    og_image='og-nfl-playoffs.png', og_alt='Super Pools: the NFL playoff bracket, wild card weekend to the Super Bowl.',
+    eyebrow='The Eliminator',
+    h1='NFL playoff survivor: <span class="l2"><em>four rounds, four teams.</em></span>',
+    sub='Pick one team to win in each round of the playoffs. Win and you go on; lose and you are out. You can never use the same team twice, which is easy in September and very hard when only two teams are left.',
+    ctas=until(('comp=nfl-post-2026&kind=survivor&src=guide-playoff-survivor', 'Start a playoff survivor pool', CONF),
+               ('comp=nfl-post-2026&kind=squares&src=guide-playoff-survivor', 'Start a Super Bowl pool', SB),
+               ('src=guide-playoff-survivor', 'Start a pool', None)),
+    jump=('Print a pick sheet', '#sheet'),
+    sections=[
+        dict(id='rules', eyebrow='The rules', h2='One pick a round.', cls='noprint', html='''        <ol>
+          <li><b>Before each round, pick one team</b> to win its game. Just the winner, no score.</li>
+          <li><b>If it wins, you are through.</b> If it loses, you are out. A playoff game cannot end in a tie, so there is nothing to argue about.</li>
+          <li><b>Each team once.</b> A team you have used is gone, even if it goes on to win the Super Bowl.</li>
+          <li><b>No pick, no next round.</b> Forgetting counts as a loss.</li>
+          <li><b>The last one in wins.</b> If several people are still in after the Super Bowl, they share it. If everybody left goes out in the same round, those people share it.</li>
+        </ol>
+        <table class="gtable">
+          <tr><th>Round</th><th>When</th><th>Games</th><th>Teams you can choose from</th></tr>
+          <tr><td>Wild card</td><td>16 to 18 January 2027</td><td>6</td><td>12. The two 1 seeds do not play</td></tr>
+          <tr><td>Divisional</td><td>23 and 24 January</td><td>4</td><td>8, less the one you used</td></tr>
+          <tr><td>Conference</td><td>Sunday 31 January</td><td>2</td><td>4, less any you used</td></tr>
+          <tr><td>Super Bowl LXI</td><td>Sunday 14 February</td><td>1</td><td>2, less any you used</td></tr>
+        </table>
+        <p>It is the same game as a <a href="/survivor-pool">season survivor pool</a>, played in a month. Some people call it an eliminator. In the Super Pools app it is called last one standing.</p>'''),
+        dict(id='trap', eyebrow='The catch', h2='Your last pick is made for you.', cls='noprint', html='''        <p>Think about what has to be true if you are still in on Super Bowl Sunday with one life. You picked a team in the conference round and it won. So it is in the Super Bowl, and you have used it. The only team you can pick is <b>the champion of the other conference</b>, and only if you have not used that team already.</p>
+        <p>That is the whole game. The easy mistake is to use a strong team early and then watch it get to the Super Bowl. If you have used both finalists you have no pick at all, and no pick is a loss.</p>
+        <h3>A plan that keeps a pick for the end</h3>
+        <p>Take your first three picks from one conference. Then whoever comes out of the other one is still free for you on Super Bowl Sunday.</p>
+        <table class="gtable">
+          <tr><th>Round</th><th>A sample plan</th><th>Why</th></tr>
+          <tr><td>Wild card</td><td>AFC 4 seed, at home to the 5</td><td>Good enough to win once, and not a team you will want later.</td></tr>
+          <tr><td>Divisional</td><td>AFC 2 or 3 seed</td><td>You are keeping the 1 seed for one more week.</td></tr>
+          <tr><td>Conference</td><td>AFC 1 seed</td><td>Your strongest team, in the round where you have the fewest choices.</td></tr>
+          <tr><td>Super Bowl</td><td>The NFC champion</td><td>Whoever it is, you have not used it.</td></tr>
+        </table>
+        <p>The plan costs you something: three games to choose from on wild card weekend instead of six. If the surest game of the weekend is in the other conference, you can take it, as long as you think that team will lose before the Super Bowl. It has one weak spot, too: if the two teams you have used meet in that conference's final, you have nobody left to pick there. So make your wild card pick a team you expect to win once and then go home.</p>'''),
+        dict(id='settings', eyebrow='For the host', h2='Two things to decide.', cls='noprint', html='''        <h3>One life or two?</h3>
+        <p>Four rounds sounds short, but few people get through them. Suppose you are right two times in three. You survive all four rounds about one time in five. In a group of ten with one life, it can be over before the conference games. With fewer than about ten people, give everybody two lives. In a big pool, one is right.</p>
+        <h3>When does a pick lock?</h3>
+        <p>At its own game is kinder than at the first game of the round: somebody who forgot on Saturday can still pick a Sunday team. Keep picks hidden until they lock.</p>
+        <p class="gnote"><b>On Super Pools:</b> the host chooses one, two or three lives. A loss or a round with no pick costs one. Each pick locks at its own kickoff, and other people's picks show only once their game has started. A reminder goes to anyone still in who has not picked. It opens on the night of Sunday 10 January 2027, when the 14 teams are set. Everyone needs a pick in every round, so get people in for wild card weekend: someone who joins the pool after that cannot enter this game, but they can <a href="/nfl-playoff-pools">pick every game</a> instead.</p>'''),
+        dict(id='sheet', eyebrow='On paper', h2='A pick sheet to print.', cls='gwide', html=PICK_SHEET),
+    ],
+    related=rel('nflpools', 'runplayoff', 'survivor', 'bracket', 'sbsquares'),
+    faq=[
+        ('How does an NFL playoff survivor pool work?', 'Everyone picks one team to win in each of the four playoff rounds. If your team wins you go on; if it loses you are out. You cannot use the same team twice.'),
+        ('Can I pick a 1 seed on wild card weekend?', 'No. The 1 seed in each conference has a bye and does not play until the divisional round on 23 and 24 January 2027.'),
+        ('What if I have used both Super Bowl teams?', 'Then you have no pick, and that counts as a loss. Taking your first three picks from one conference avoids it, because the other conference\'s champion will be a team you have not used.'),
+        ('What if everyone is knocked out in the same round?', 'The people who went out in that round share it. If more than one person is still in after the Super Bowl, they share it too.'),
+        ('Can someone join after wild card weekend?', 'Not in the survivor game, because it needs a pick in every round. In the same pool they can pick each game still to come, or take squares on the Super Bowl.'),
+        MONEY, APPQ,
+    ],
+    close_h2='Let it keep count.',
+    close_p='One link for the group chat, and friends join with just a name. It hides the picks, counts the lives and reminds the ones who forget.',
+    close_link=('Every way to play the playoffs', '/nfl-playoff-pools'),
+    league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
+)
+
 # ------------------------------------------------------------------------------------------------ the hub
 def hub_list(keys):
     return '        <ul class="kindlist">\n' + '\n'.join(
@@ -818,8 +1024,8 @@ HUB = dict(
     cta='src=guides', cta_label='Start a pool', jump=('The guides', '#rules'),
     sections=[
         dict(id='tools', eyebrow='Free tools', h2='Print one.', html=hub_list(['squares', 'bracket'])),
-        dict(id='rules', eyebrow='How it works', h2='The rules of every pool.', html=hub_list(['survivor', 'pickem', 'confidence', 'lms', 'predictor', 'hockey'])),
-        dict(id='hosts', eyebrow='For the one who runs it', h2='Running a pool.', html=hub_list(['office', 'sbideas', 'names', 'host'])),
+        dict(id='rules', eyebrow='How it works', h2='The rules of every pool.', html=hub_list(['survivor', 'posurvivor', 'pickem', 'confidence', 'lms', 'predictor', 'hockey'])),
+        dict(id='hosts', eyebrow='For the one who runs it', h2='Running a pool.', html=hub_list(['runplayoff', 'office', 'sbideas', 'names', 'host'])),
         dict(id='events', eyebrow='Coming up', h2='The next big ones.', html=hub_list(['picture', 'nflpools', 'sbsquares', 'props', 'madness', 'cup'])),
     ],
     faq=[
@@ -831,4 +1037,4 @@ HUB = dict(
     close_link=('Every kind of pool', '/#kinds'),
 )
 
-GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, SQUARES, SBIDEAS]
+GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, SQUARES, SBIDEAS, RUNPO, POSURVIVOR]
