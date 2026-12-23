@@ -28,8 +28,8 @@ with a name, the bracket, the squares and the fix for invites that reloaded fore
 
 Anything merged later reaches the website at once and the app only with its next build.
 
-**2. Upload a new build.** The last one, 1.0 (202612220126), is out of date: it has none of the fixes from this review. GitHub
-makes, signs and sends it, with no Mac:
+**2. Upload a new build. Done: 1.0.1 (5) went to App Store Connect on 22 December 2026, from the Mac.** Go to step 3. The project
+now says 6, for the next build. If you need one, GitHub makes, signs and sends it, with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -49,7 +49,7 @@ use the Mac, which needs none of the setup above:
 
 `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
-It goes up as **1.0.1 (5)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
+It goes up as **1.0.1 (6)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
