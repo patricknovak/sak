@@ -1,6 +1,6 @@
 # The store listing: what to type into App Store Connect and Google Play
 
-Written 20 December 2026, with the build in TestFlight and nothing submitted yet. This is the copy and the answers for
+Written 20 December 2026, text updated 23 December, with a build in TestFlight and nothing submitted yet. This is the copy and the answers for
 the first submission, each answer drawn from what the code does today. When the code changes what the app collects or
 shows, the answer here changes in the same pull request (as `#/privacy` does). Apple's pages move, so the sizes and
 the questionnaire were read from Apple's help on the day and are worth one more look on the day of submission.
@@ -12,8 +12,10 @@ what it is.
 
 - **Name** (30): `Super Pools`
 - **Subtitle** (30): `Pools for your group chat`
-- **Promotional text** (170, changeable without review): `Start a pool in a minute: pick'em, brackets, squares,
-  survivor, or your own questions about anything. Free, played in Supercoins, never money.`
+- **Promotional text** (170, changeable without review): `Football playoff brackets open the night of January 10.
+  Start your pool now and send one link: friends join with just a name. Free, played in Supercoins, never money.`
+  After 16 January: `Start a pool in a minute: pick'em, brackets, squares, survivor, or your own questions about
+  anything. Free, played in Supercoins, never money.`
 - **Keywords** (100, exactly 100 used): `fantasy,hockey,football,pickem,bracket,squares,survivor,office
   pool,predictions,playoff,league,draft` (typed on one line, no line break). No league's trademark is in it: Apple
   turns keywords down for that.
@@ -26,12 +28,23 @@ what it is.
 **Description** (4,000):
 
 ```
-Super Pools is where your group runs its pools: the hockey league, the football pick'em, the playoff bracket, the
-squares for the big game, and the questions only your crowd would ask about awards night or the season finale.
+Super Pools is where your group runs its pools: the playoff bracket, the football pick'em, the squares for the big
+game, the hockey league, and the questions only your crowd would ask about awards night or the season finale.
 
 START IN A MINUTE
-Pick a sport or a show, choose the games you want, and send one link to the group chat. Friends join with just a
-name. Or tell the pool's host what your pool is about and it writes the questions for you.
+Pick a sport or a show, choose the games you want, and send one link to the group chat. Friends join a pool with
+just a name, and a whole office can join from the same Wi-Fi. Or tell the pool's host what your pool is about and
+it writes the questions for you.
+
+THE PLAYOFF BRACKET
+Start the pool now and add the bracket the night the field is set: same people, same table. Everyone picks the
+winners through to the final before the first game. Later rounds are worth more. Leave yours half done and it is
+still there on your phone when you come back.
+
+SQUARES THAT COME ALIVE ON GAME DAY
+Claim your squares and watch the digits turn over when they are drawn. While a football, hockey or baseball game is
+on, the grid shows whose square is in front and whose the next score would land on. Share the whole grid as a
+picture.
 
 EVERY KIND OF POOL
 Weekly pick'em. Brackets. Squares. Last one standing. Call the score. Question sheets for the big game. Daily
@@ -39,11 +52,12 @@ streaks. Win totals. Sweepstakes. And question pools about anything, settled by 
 
 A FULL FANTASY HOCKEY LEAGUE
 Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to
-head or season points, and a scoreboard that moves with every goal.
+head or season points, and a scoreboard that moves with every goal. On game night your points and place are live on
+the Lock Screen and in the Dynamic Island.
 
-GAME NIGHT ON YOUR LOCK SCREEN
-Your night's points and place, live, on the Lock Screen and in the Dynamic Island. A widget for your place and your
-next deadline. Alerts with buttons, and a switch for each kind so only what you want rings.
+ON YOUR PHONE
+A widget for your place and your next deadline. Alerts with buttons, and a switch for each kind so only what you
+want rings. Your pool's deadlines in your own calendar.
 
 ONE CHAT FOR THE WHOLE POOL
 Talk, trades and results in one feed, a thread for every game, and a catch-up that tells you what you missed.
@@ -127,34 +141,43 @@ the browser before the app can sign them in; the prompt and the welcome say so (
 
 ```
 Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other
-members, so every screen has something on it. You can also start a pool with just a name from the first screen.
+members, so every screen has something on it. You can also start a pool with just a name from the first screen, or
+join one from its invite link with just a name.
+
+The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams
+are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this
+season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with
+the NFL.
+
+Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or
+the game starts.
 
 Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app
 purchases, and Super Pools awards no prizes. The app shows no dollar amounts.
 
 Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message to
-report it or to block its writer; a blocked member's messages disappear from every list. Reports reach the pool's host
-and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no
+report it or to block its writer; a blocked member's messages disappear from every list. Reports reach the pool's
+host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no
 tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
-AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI,
-says what is sent and asks for permission before the first message goes there. Permission can be taken back on Profile.
+AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names
+xAI, says what is sent and asks for permission before the first message goes there. Permission can be taken back on
+Profile.
 
 Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
 
-Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a
-fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("My lineup in
-Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), and a pool's
-deadlines as a calendar subscription.
+Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a fantasy
+league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("Where do I
+stand in Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), a pool's deadlines as a
+calendar subscription, Super Pools in the share sheet, and a catch-up written on the device on a phone with Apple
+Intelligence.
+
+The age rating answers take Apple's definitions at their strictest: calls are made with Supercoins at moving
+prices, though no money or prize is ever involved.
 ```
 
-A build that carries the share extension adds to the native features line: "and Super Pools in the share sheet, to
-send a picture or a link to a pool's chat".
-A build that carries the on-phone catch-up (§9.102) adds: "and on a phone with Apple Intelligence the chat's catch-up
-is written on the device".
-A build that carries the widget's own address (§9.99) adds: "the widgets keep themselves up to date and say when
-tonight needs you, and Siri answers 'Where do I stand in Super Pools' without opening the app". A build that carries §9.107 adds: "say
-'Open Oscars Night in Super Pools' to open one of your pools by name".
+The native features line is for 1.0.1 (5) and later, which carry the share extension, the on-phone catch-up (§9.102) and the
+widget's own address (§9.99). From §9.107 the reviewer can also say "Open Oscars Night in Super Pools" to open a pool by name.
 
 Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
 seat; the password goes in App Store Connect, not here), a contact phone number, and a short screen recording of the

@@ -1,6 +1,6 @@
 # Super Pools for iPhone and iPad: what is left before you press Submit
 
-Written 22 December 2026. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
+Written 22 December 2026, checked against the app on 23 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
 Tick a step off by deleting it.
 
 **The dates.** NFL playoff brackets open on the night of Sunday 10 January 2027 and lock on Saturday 16 January at 4:30 pm
@@ -9,6 +9,8 @@ Eastern.
 - Aim to submit by **Monday 28 December**.
 - The latest sensible day is **Monday 4 January**. Apple says 90% of reviews finish within 48 hours, but also asks apps
   with contests to allow extra time. The 4th leaves room for one rejection and one resubmission before the 10th.
+- Look at `https://developer.apple.com/news/` the day you submit: in past years Apple has said reviews take longer over the
+  holidays. No notice for this year was found on 23 December.
 - After the 4th, still submit, and ask for a faster review (step 11). Don't promise anyone the app.
 - **If approval is late, nothing about the playoffs is lost.** Everything runs in the phone's browser at
   `https://app.superpoolsai.com`: start a pool, join from a link with a name, fill in a bracket, the table, the chat, and
@@ -17,9 +19,14 @@ Eastern.
 
 ## Before App Store Connect
 
-**1. Merge, then build from `main`.** The pages are packed inside the app, so a page fixed after the build is not in it.
-Merge the pull request that added this file. The playoff bracket work is already on `main`. Anything merged later reaches
-the website at once and the app only with its next build.
+**1. Merge, then build from `main`.** The pages are packed inside the app, so a page fixed after the build is not in it. Joining
+with a name, the bracket, the squares and the fix for invites that reloaded forever (pull request 480) are already on `main`. Still to do before the build:
+
+- Merge any open pull request whose title starts "Merge before the build".
+- Check that database changes **408** and **409** have been run. 409 is what lets a whole office join from one Wi-Fi. The text
+  below says so. If it hasn't been run, take that line out of the Description and of What's New.
+
+Anything merged later reaches the website at once and the app only with its next build.
 
 **2. Upload a new build.** The last one, 1.0 (202612220126), is out of date: it has none of the fixes from this review. GitHub
 makes, signs and sends it, with no Mac:
@@ -34,13 +41,22 @@ makes, signs and sends it, with no Mac:
 - **Each time:** **Actions > TestFlight > Run workflow**, from `main`. Leave the build number empty, tick **Upload to App Store
   Connect**, press **Run workflow**. With the box empty it builds, signs and checks, and sends nothing: a good first try.
 
-It only adds a build to TestFlight. It never submits for review. From the Mac it is still `scripts/ios-release.sh check`, then
-`scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
+It only adds a build to TestFlight. It never submits for review.
+
+**This button has never finished a run.** Its trial on 22 December never got one of GitHub's Macs. Other Mac checks that
+night were mixed: some passed, some were cancelled without starting. So try it early with the box empty. If it sits at "Queued" for more than an hour, cancel it and
+use the Mac, which needs none of the setup above:
+
+`scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
 It goes up as **1.0.1 (5)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
+- Close the app fully. In Messages, tap an invite to a pool you are already in. The app opens that pool and stays there.
+- In a pool on this season's NFL games, the home page says when the playoff bracket opens. "Remind me from my calendar" opens the
+  phone's share sheet.
+- Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Not now: nothing is sent. Send again, tap Allow:
   it goes.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
@@ -52,7 +68,8 @@ It goes up as **1.0.1 (5)**. When it is up, run `npm run app:bump` and commit, s
 
 - Make a new account that isn't a real person's. Give it a seat in a sample hockey league and in a sample question pool, each
   with a few members and some chat. Never a seat in a real league.
-- Add it to a pool with a playoff bracket once one is open.
+- Give it a seat in a pool on this season's NFL games with a squares grid, so the reviewer sees the "bracket opens" card and a
+  grid. Add the playoff bracket there on the night of 10 January if the review is still going.
 - Sign in with it once on a phone, inside the app.
 - The password goes in App Store Connect only (step 9). Never in this repo, which is public.
 
@@ -85,28 +102,40 @@ already in the build.
 
 **8. Fill in the page.** First drop the pictures into the iPhone and iPad slots, in the order they are numbered. Then paste:
 
-**Promotional Text** (142 of 170)
+**Promotional Text** (166 of 170)
+
+```
+Football playoff brackets open the night of January 10. Start your pool now and send one link: friends join with just a name. Free, played in Supercoins, never money.
+```
+
+This one box can be changed any day without a review. After the brackets lock on 16 January, change it to (142 of 170):
 
 ```
 Start a pool in a minute: pick'em, brackets, squares, survivor, or your own questions about anything. Free, played in Supercoins, never money.
 ```
 
-**Description** (1,591 of 4,000)
+**Description** (2,245 of 4,000)
 
 ```
-Super Pools is where your group runs its pools: the hockey league, the football pick'em, the playoff bracket, the squares for the big game, and the questions only your crowd would ask about awards night or the season finale.
+Super Pools is where your group runs its pools: the playoff bracket, the football pick'em, the squares for the big game, the hockey league, and the questions only your crowd would ask about awards night or the season finale.
 
 START IN A MINUTE
-Pick a sport or a show, choose the games you want, and send one link to the group chat. Friends join with just a name. Or tell the pool's host what your pool is about and it writes the questions for you.
+Pick a sport or a show, choose the games you want, and send one link to the group chat. Friends join a pool with just a name, and a whole office can join from the same Wi-Fi. Or tell the pool's host what your pool is about and it writes the questions for you.
+
+THE PLAYOFF BRACKET
+Start the pool now and add the bracket the night the field is set: same people, same table. Everyone picks the winners through to the final before the first game. Later rounds are worth more. Leave yours half done and it is still there on your phone when you come back.
+
+SQUARES THAT COME ALIVE ON GAME DAY
+Claim your squares and watch the digits turn over when they are drawn. While a football, hockey or baseball game is on, the grid shows whose square is in front and whose the next score would land on. Share the whole grid as a picture.
 
 EVERY KIND OF POOL
 Weekly pick'em. Brackets. Squares. Last one standing. Call the score. Question sheets for the big game. Daily streaks. Win totals. Sweepstakes. And question pools about anything, settled by the host.
 
 A FULL FANTASY HOCKEY LEAGUE
-Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to head or season points, and a scoreboard that moves with every goal.
+Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to head or season points, and a scoreboard that moves with every goal. On game night your points and place are live on the Lock Screen and in the Dynamic Island.
 
-GAME NIGHT ON YOUR LOCK SCREEN
-Your night's points and place, live, on the Lock Screen and in the Dynamic Island. A widget for your place and your next deadline. Alerts with buttons, and a switch for each kind so only what you want rings.
+ON YOUR PHONE
+A widget for your place and your next deadline. Alerts with buttons, and a switch for each kind so only what you want rings. Your pool's deadlines in your own calendar.
 
 ONE CHAT FOR THE WHOLE POOL
 Talk, trades and results in one feed, a thread for every game, and a catch-up that tells you what you missed.
@@ -128,17 +157,34 @@ fantasy,hockey,football,pickem,bracket,squares,survivor,office pool,predictions,
 - **Support URL**: `https://superpoolsai.com`
 - **Marketing URL**: `https://superpoolsai.com`
 - **Copyright**: `2026 Planetterrian Ventures`
-- "What's New" isn't asked for on a first release.
+- **What's New**: Apple doesn't ask for it on a first release. The same words are good for TestFlight, under the build's
+  **What to Test**, and for the box itself if it ever shows (780 of 4,000):
+
+```
+- Join a pool with just a name. Start one the same way.
+- A whole office can join one pool from the same Wi-Fi.
+- Tap an invite again and it takes you straight back to your pool.
+- Squares come alive on game day: the digits turn over at the draw, and the grid shows whose square is in front and whose the next score would land on. Your phone buzzes when yours hits with the grid open.
+- Share your squares as a picture of the whole grid.
+- Playoff bracket: your pool says when it opens and can put the dates in your calendar. Leave a bracket half done and finish it later on the same phone.
+- Hosts can see how many people the invite link let in, and cancel it.
+
+Super Pools is free, played in Supercoins and never for money. It is not affiliated with the NFL or any other league.
+```
 
 **9. App Review Information**, on the same page.
 
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (1,798 of 4,000):
+- **Notes** (2,337 of 4,000):
 
 ```
-Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen.
+Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
+
+The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with the NFL.
+
+Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or the game starts.
 
 Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no dollar amounts.
 
@@ -214,6 +260,7 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 
 - App Store Connect itself. These steps come from Apple's help pages and the repo. A button may have a slightly different
   name.
+- The TestFlight button from start to finish: building on GitHub's Mac, signing and uploading.
 - The app on a real phone since the fixes. Only the phone-sized browser tests and Apple's simulator build in CI ran.
 - Whether a demo account with a password already exists.
 - App Store Connect took 1206 x 2622 and refused 1320 x 2868 when you tried on 20 December. Apple's help page lists both. If it refuses one,
