@@ -434,7 +434,7 @@ test('the host cancels the pool’s link and shares a new one', async ({ page })
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
 
-// The host takes a stranger out (docs/DEVELOPMENT.md §9.134): asked first, off the list, the link offered for cancelling
+// The host takes a stranger out (docs/DEVELOPMENT.md §9.135): asked first, off the list, the link offered for cancelling
 // too, and let back in. Without migration 410 there is no button.
 test('the host takes someone out of the pool, cancels the link, and can let them back in', async ({ page }) => {
   const pool = await open(page);

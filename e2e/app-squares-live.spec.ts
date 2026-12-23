@@ -113,6 +113,7 @@ test('game day on a phone: one score away, in front, then the coins', async ({ p
   await expect.poll(() => felt(page)).toBe(1);
   if (process.env.SHOT) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SHOT}-draw.png` }); }
   await page.getByRole('button', { name: 'Put this away' }).click();
+  await page.waitForTimeout(400);
   if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}-away.png` }); }
 
   await read(board(T + 3, S));
@@ -120,6 +121,8 @@ test('game day on a phone: one score away, in front, then the coins', async ({ p
   await expect.poll(() => felt(page)).toBe(2);
   if (process.env.SHOT) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOT}-lead.png` }); }
 
+  // haptic() drops a second thump within a fifth of a second, and a real quarter is never that close behind a score
+  await page.waitForTimeout(400);
   const cell = ownerAt(T + 3, S).cell;
   const won = board(T + 3, S, [{ game_no: 1, point: 1, top_runs: T + 3, side_runs: S, cell, paid_cell: cell, team_id: 1, coins: 20, at: new Date().toISOString() }]);
   await read(won);

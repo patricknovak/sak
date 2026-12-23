@@ -1,5 +1,5 @@
 // Who's in the pool, for its host: take out a stranger or a second seat of the same person, and let them back in if it
-// was a slip (migration 410, docs/DEVELOPMENT.md §9.134). The seat leaves the tables and keeps its picks, so nobody
+// was a slip (migration 410, docs/DEVELOPMENT.md §9.135). The seat leaves the tables and keeps its picks, so nobody
 // else's score moves. The open link would let them straight back in, so the host is offered to cancel that too.
 // Nothing shows until the database has the functions.
 import { useCallback, useEffect, useState } from 'react';

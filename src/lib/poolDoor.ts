@@ -1,4 +1,4 @@
-// The open links of the pool this tab is in, and cancelling every one of them (the Host page, §9.133 and §9.134).
+// The open links of the pool this tab is in, and cancelling every one of them (the Host page, §9.133 and §9.135).
 import { rpc, supabase } from './supabase';
 
 export interface OpenLink { code: string; uses: number; max_uses: number; expires_at: string }

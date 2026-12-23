@@ -117,3 +117,29 @@ for (const inApp of [true, false]) {
     await expect(page.getByRole('button', { name: 'Condensed game' })).toHaveCount(inApp ? 0 : 1);
   });
 }
+
+// 23 December 2026 (§9.134): the phone names the link that opened the app again after every reload, and following it
+// again sent an invite round and round (in, reload, the invite, in…). Each link is followed once.
+for (const [what, link] of [['an invite to a pool they are in', 'https://app.superpoolsai.com/j/e2ecode1?src=share&next=nfl-post-2026'], ['a pool’s own link', 'https://app.superpoolsai.com/p/test-pool/chat']]) {
+  test(`inside the app, ${what} opens the pool once and stays there`, async ({ page }) => {
+    await page.addInitScript((url) => {
+      sessionStorage.setItem('e2e-loads', String(Number(sessionStorage.getItem('e2e-loads') ?? 0) + 1));
+      // the phone's side of the App plugin, which keeps the last link for as long as the app runs
+      let cap: Record<string, unknown> | undefined;
+      Object.defineProperty(window, 'Capacitor', { configurable: true, get: () => cap, set: (v) => {
+        cap = Object.assign(v, { PluginHeaders: [{ name: 'App', methods: [{ name: 'getLaunchUrl', rtype: 'promise' }] }], nativePromise: async () => ({ url }) });
+      } });
+    }, link);
+    await open(page, true);
+    let asked = 0;
+    await page.route('**/rest/v1/rpc/invite_seat', (route) => { asked++; return route.fulfill(json(5)); });
+    await page.route('**/rest/v1/rpc/league_by_host', (route) => route.fulfill(json({ id: 5, slug: 'test-pool', name: 'Test Pool', short_name: 'Test', brand: null, status: 'active', kind: 'predict' })));
+    await page.goto('./#/');
+    const loads = () => page.evaluate(() => Number(sessionStorage.getItem('e2e-loads'))).catch(() => 0);
+    await expect.poll(loads).toBeGreaterThan(1);
+    await page.waitForTimeout(3000);
+    expect(await loads()).toBe(2);
+    expect(new URL(page.url()).hash).toBe(link.includes('/j/') ? '#/' : '#/chat');
+    expect(asked).toBe(link.includes('/j/') ? 1 : 0);
+  });
+}

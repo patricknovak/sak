@@ -1,4 +1,4 @@
--- A host takes a stranger or a duplicate out of the pool (23 December 2026, docs/DEVELOPMENT.md §9.134).
+-- A host takes a stranger or a duplicate out of the pool (23 December 2026, docs/DEVELOPMENT.md §9.135).
 --
 -- A pool's link goes round an office, so sooner or later someone who shouldn't be in it is, or one person is in twice.
 -- The host had no way to undo that. Now they can, and put it right if it was a slip:

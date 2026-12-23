@@ -4131,7 +4131,18 @@ function asks the old check, and links last as they did.
 - **Held by**: `flow.sql` (sixty from one address, many pools, many addresses, a wrong code, a cancelled link),
   `e2e/app-join.spec.ts` and `e2e/app-pool-pages.spec.ts`.
 
-### 9.134 A host takes someone out of the pool (23 December 2026)
+### 9.134 A link opened inside the app is followed once (23 December 2026)
+
+Inside the store app, an invite tapped by someone already in the pool, or by someone new the moment they had joined,
+reloaded the page over and over, and so did a pool's own `/p/` link. The phone keeps naming the last link that opened the
+app for as long as the app runs (`getLaunchUrl`), a page that lands someone in a pool reloads itself, and `startNative`
+followed the link again after every reload. Harmless while the join page waited for a tap; since `invite_seat` (§9.131)
+sends a member straight in, it never ended. `startNative` now remembers the link it last followed in `sessionStorage`,
+which lasts exactly as long as the web view does. A link tapped again still opens: that comes as `appUrlOpen`.
+
+- **Held by**: `e2e/app-store-review.spec.ts`, with the phone's side of the App plugin stood in for.
+
+### 9.135 A host takes someone out of the pool (23 December 2026)
 
 Who's in, on the Host page (`PoolSeats.tsx`), lists the seats with Remove beside each but the host's own (migration 410;
 nothing shows before it is run).
