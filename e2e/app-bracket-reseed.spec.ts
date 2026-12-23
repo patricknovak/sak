@@ -162,3 +162,24 @@ for (const [timezoneId, time] of [['America/New_York', '4:30 PM'], ['America/Van
     });
   });
 }
+
+test('a bracket that saves without its tiebreak shows as in, and says only the tiebreak is left', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let mine: Record<string, number> | null = null;
+  const sent: string[] = [];
+  await asMember(page, () => withBracket({ mine, picked: mine ? 13 : 0 }), (b) => { sent.push(b.p_thing); if (b.p_thing === 'bracket') mine = (b.p_pick as { winners: Record<string, number> }).winners; });
+  // the connection drops between the two saves
+  let down = true;
+  await page.route('**/rest/v1/rpc/pool_game_pick', (route) => (down && route.request().postDataJSON().p_thing === 'tiebreak' ? route.abort() : route.fallback()));
+  await page.goto('./#/picks?g=61');
+  await expect(page.getByText(/0 of 13 picked/)).toBeVisible({ timeout: 30_000 });
+  await pickAll(page);
+  await page.getByRole('button', { name: 'Lock in my bracket' }).click();
+  await expect(page.getByText(/Your picks are saved, but the tiebreaker isn’t/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Your bracket is in' })).toBeVisible();
+  await expect(page.getByText(/13 of 13 picked/)).toBeVisible();
+  // and the number goes in by itself
+  down = false;
+  await page.getByRole('button', { name: 'Save 45 points' }).click();
+  await expect.poll(() => sent).toEqual(['bracket', 'tiebreak']);
+});

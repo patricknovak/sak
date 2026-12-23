@@ -16,6 +16,7 @@ import {
   inviteLinkWithSrc,
   markShareAfterCreate,
 } from '../../src/lib/inviteShare.ts';
+import { COMING, comingFor, comingOnLink } from '../../src/lib/comingEvents.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -118,3 +119,30 @@ function installDom({ hash = '#/', hostname = 'app.superpoolsai.com' } = {}) {
 }
 
 console.log('invite share tests passed');
+
+// What a pool is waiting on (src/lib/comingEvents.ts, docs/DEVELOPMENT.md §9.47): said within the month, on the league
+// the pool plays, until the first game; and on an invite only for an event on the list.
+const at = (iso) => Date.parse(iso);
+const nfl = [{ id: 'nfl' }];
+assert.equal(comingFor(nfl, at('2026-12-22T19:00:00Z')).id, 'nfl-post-2026');
+assert.equal(comingFor(nfl, at('2027-01-16T21:29:00Z')).id, 'nfl-post-2026');
+assert.equal(comingFor(nfl, at('2027-01-16T21:30:00Z')), null, 'the first game has started');
+assert.equal(comingFor(nfl, at('2026-12-01T19:00:00Z')), null, 'more than a month away');
+assert.equal(comingFor([...nfl, { id: 'nfl-post-2026' }], at('2026-12-22T19:00:00Z')), null, 'the pool has it');
+assert.equal(comingFor([{ id: 'epl' }], at('2026-12-22T19:00:00Z')), null);
+for (const none of [null, undefined, []]) assert.equal(comingFor(none), null);
+assert.equal(comingFor([{ id: 'nba-2026-27' }], at('2026-12-22T19:00:00Z')), null, 'March Madness is not December’s news');
+assert.equal(comingFor([{ id: 'nba-2026-27' }], at('2027-03-01T19:00:00Z')).id, 'ncaam-2027');
+
+assert.equal(comingOnLink('nfl-post-2026', at('2026-12-22T19:00:00Z')), 'The playoff bracket opens the night the field is set, Sunday January 10.');
+assert.equal(comingOnLink('nfl-post-2026', at('2027-01-17T00:00:00Z')), null);
+for (const x of ['toString', '__proto__', '<b>hi</b>', '', null, undefined]) assert.equal(comingOnLink(x, at('2026-12-22T19:00:00Z')), null);
+
+for (const [id, c] of Object.entries(COMING)) assert.ok(at(c.remind) < at(c.until), `${id}: the reminder comes before the first game`);
+
+const app = { hostname: 'app.superpoolsai.com' };
+assert.equal(inviteLinkWithSrc('abc123def456', { ...app, src: 'create', next: 'nfl-post-2026' }), 'https://app.superpoolsai.com/j/abc123def456?src=create&next=nfl-post-2026');
+assert.equal(inviteLinkWithSrc('abc123def456', { ...app, src: 'share' }), 'https://app.superpoolsai.com/j/abc123def456?src=share');
+assert.equal(inviteLinkWithSrc('abc123def456', { ...app, next: 'nfl-post-2026' }), 'https://app.superpoolsai.com/j/abc123def456?next=nfl-post-2026');
+assert.equal(inviteLinkWithSrc('abc123def456', app), 'https://app.superpoolsai.com/j/abc123def456');
+console.log('coming events tests passed');

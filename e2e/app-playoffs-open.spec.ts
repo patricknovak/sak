@@ -18,7 +18,7 @@ function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
 }
 
-async function asHost(page: Page, own: unknown[]) {
+async function asHost(page: Page, own: unknown[], host = true) {
   await page.addInitScript((id) => {
     localStorage.setItem('sak-remember', '1');
     localStorage.setItem('sp_analytics_consent', 'denied');
@@ -37,7 +37,7 @@ async function asHost(page: Page, own: unknown[]) {
       if (name === 'pool_competitions') return route.fulfill(json(own));
       return route.fulfill(json(null));
     }
-    if (url.includes('/rest/v1/teams')) return route.fulfill(json([{ id: 1, name: 'Sam', abbrev: 'SAM', gm_name: 'Sam', login_email: 'e2e-host@example.com', user_id: USER_ID, color: '#4ade80', emoji: '🏈', motto: null, fav_nhl: null, is_commish: true, joined_season: null, auto_lineup: false, autodraft: false, keepers_submitted: false, last_seen: null, auto_mode: 'off', auto_basis: 'proj', lineup_touched: null, role: 'gm', perms: {}, tv: {} }]));
+    if (url.includes('/rest/v1/teams')) return route.fulfill(json([...(host ? [] : [{ id: 2, name: 'Dana', abbrev: 'DAN', gm_name: 'Dana', login_email: null, user_id: 'e2e-dana', color: '#38bdf8', emoji: '🏈', motto: null, is_commish: true, role: 'gm', perms: {}, tv: {} }]), { id: 1, name: 'Sam', abbrev: 'SAM', gm_name: 'Sam', login_email: 'e2e-host@example.com', user_id: USER_ID, color: '#4ade80', emoji: '🏈', motto: null, fav_nhl: null, is_commish: host, joined_season: null, auto_lineup: false, autodraft: false, keepers_submitted: false, last_seen: null, auto_mode: 'off', auto_basis: 'proj', lineup_touched: null, role: 'gm', perms: {}, tv: {} }]));
     if (url.includes('/rest/v1/league') && !url.includes('leagues')) return route.fulfill(json({ league_id: 7, name: 'The Red Zone', season: '2026', phase: 'season', format: 'season' }));
     if (url.includes('/rest/v1/leagues')) return route.fulfill(json({ brand: null, short_name: 'RZ', sport: 'nfl', kind: 'predict' }));
     if (url.includes('/rest/v1/draft_state')) return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
@@ -77,5 +77,50 @@ test.describe('The playoffs are open, on the pool home', () => {
     await expect(page.getByRole('link', { name: /Questions/i }).first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     await expect(page.getByRole('region', { name: /are open/i })).toHaveCount(0);
+  });
+});
+
+// The weeks before that night (22 December 2026, src/components/PlayoffsComing.tsx): the bracket a pool was started for
+// is named on its home, for the host and their friends, with the dates for their own calendar.
+test.describe('The playoffs are coming, on the pool home', () => {
+  const own = [{ id: 'nfl', name: 'NFL', short: 'NFL', sport: 'nfl', format: 'rounds', ext_id: null }];
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a friend reads when it opens and whose job it is, and puts the dates in their calendar', async ({ page }) => {
+    EVENTS = [NFL];
+    try {
+      await page.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'));
+      await asHost(page, own, false);
+      await page.goto('./#/');
+      const card = page.getByRole('region', { name: /playoff bracket is coming/i });
+      await expect(card.getByRole('heading', { name: /opens the night the field is set, Sunday January 10/i })).toBeVisible({ timeout: 30_000 });
+      await expect(card.getByText(/Dana adds it to this pool that night/)).toBeVisible();
+      const [file] = await Promise.all([page.waitForEvent('download'), card.getByRole('button', { name: /Remind me from my calendar/i }).click()]);
+      const stream = await file.createReadStream();
+      let ics = '';
+      for await (const c of stream) ics += c;
+      expect(ics).toContain('DTSTART:20270111T140000Z');
+      expect(ics).toContain('DTSTART:20270116T213000Z');
+      await card.getByRole('button', { name: /Hide this/i }).click();
+      await expect(card).toBeHidden();
+    } finally { EVENTS = [NFL, POST]; }
+  });
+
+  test('once it is open a friend is told it waits on the host, and the host gets the button instead', async ({ page, context }) => {
+    // still before the first game, whatever day the test runs
+    const POSTED = { ...POST, next_lock: '2027-01-16T21:30:00Z' };
+    EVENTS = [NFL, POSTED];
+    try {
+      await page.clock.setFixedTime(new Date('2027-01-12T19:00:00Z'));
+      await asHost(page, own, false);
+      await page.goto('./#/');
+      await expect(page.getByRole('region', { name: /playoff bracket is open/i }).getByText(/one tap of Dana’s/)).toBeVisible({ timeout: 30_000 });
+      const host = await context.newPage();
+      await host.clock.setFixedTime(new Date('2027-01-12T19:00:00Z'));
+      await asHost(host, own);
+      await host.goto('./#/');
+      await expect(host.getByRole('region', { name: /NFL Playoffs are open/i })).toBeVisible({ timeout: 30_000 });
+      await expect(host.getByRole('region', { name: /playoff bracket/i })).toHaveCount(0);
+    } finally { EVENTS = [NFL, POST]; }
   });
 });

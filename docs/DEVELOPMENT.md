@@ -2048,6 +2048,22 @@ Following 9.42 through the path a stranger takes from an event page to a full po
   group chat shows the event and a sample, where it showed the home's card.
 - Checked: `e2e/app-playoffs-open.spec.ts` (the card for a pool on the sport, none once it is on the playoffs), the
   start-page spec, the landing specs and copy tests, the card at 390 px.
+**The weeks in between (22 December 2026).** Walked as a host and three friends, 19 days before the field is set: the
+start page said the bracket was coming, and from there nobody heard of it again. The host's home was a pick'em, the text
+for the group chat asked who would have the best record, and a friend's home had nothing on the playoffs.
+
+- `PlayoffsComing` on the pool's home, for everyone in it: what opens, when, whose tap it is, when the first game locks it.
+  "Remind me from my calendar" hands the phone two dates (the morning after the field is set, and the first game);
+  nothing is sent and nothing is kept. Once the playoffs are in the list, the host has `PlayoffsOpen` and a friend is told it waits
+  on the host. It shows in the month before an event opens, by `comingFor()` in `src/lib/comingEvents.ts`; an event
+  there needs `remind`.
+- The invite says it too: the host's message, the invite page and the link's preview in a chat. The link names the event
+  (`?next=nfl-post-2026`), read only against the list in `comingEvents.ts` (`comingOnLink`), so it needs no migration.
+- An invite's words use the pool's name. A pool started from a pack went out as "Join An NFL pool on Super Pools".
+- A bracket that saved while its tiebreaker didn't looked as if nothing had been saved. It now shows as in, and says so.
+- **Held by**: `supabase/tests/invite-share.test.mjs`, `e2e/app-playoffs-open.spec.ts`,
+  `e2e/app-join.spec.ts` and `e2e/app-bracket-reseed.spec.ts`.
+
 ### 9.44 A bug hunt from the live logs, 24 November 2026
 
 Patrick asked for a hunt for real defects, starting from evidence. A week of Postgres, API and edge function logs, the

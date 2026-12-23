@@ -30,10 +30,11 @@ export function consumeShareAfterCreate(): boolean {
 
 // Short /j/<code> on product hosts (unfurls in chat); elsewhere the app's #/join/<code>.
 // Optional src (e.g. share) rides on the query for join_group attribution.
-export function inviteLinkWithSrc(code: string, opts?: { src?: string; hostname?: string; origin?: string; pathname?: string }) {
+export function inviteLinkWithSrc(code: string, opts?: { src?: string; next?: string | null; hostname?: string; origin?: string; pathname?: string }) {
   const host = (opts?.hostname ?? siteHostname()).toLowerCase();
   const src = (opts?.src || '').trim().slice(0, 40);
-  const q = src ? `?src=${encodeURIComponent(src)}` : '';
+  // the event the pool is waiting on (src/lib/comingEvents.ts), so the invite and its preview can say when it opens
+  const q = [src && `src=${encodeURIComponent(src)}`, opts?.next && `next=${encodeURIComponent(opts.next)}`].filter(Boolean).map((x, i) => `${i ? '&' : '?'}${x}`).join('');
   if (PRODUCT_DOMAIN.test(host) || host === 'app.superpoolsai.com') return `${APP}j/${code}${q}`;
   const origin = opts?.origin ?? (typeof location !== 'undefined' ? location.origin : 'http://localhost');
   const pathname = opts?.pathname ?? (typeof location !== 'undefined' ? location.pathname : '/');
