@@ -7967,6 +7967,88 @@ reset role;
 delete from private.guest_joins where ip in ('test-ip', 'other-ip');
 select 'guest joins', true;
 
+-- a whole office joins one pool from one Wi-Fi, and the link lasts until the games (migration 409)
+insert into auth.users (id, email) select ('00000000-0000-0000-0409-' || lpad(n::text, 12, '0'))::uuid, format('guest-409-%s@guest.superpoolsai.com', n) from generate_series(1, 60) n;
+delete from private.guest_joins;
+update league_invites set revoked = true where league_id = :lib and team_id is null and invitee is null and role = 'gm' and code <> :'libcode';
+update league_invites set revoked = false, uses = 0, max_uses = 200, expires_at = now() + interval '90 days', created_at = now() + interval '1 second' where code = :'libcode';
+create function pg_temp.office(p_ip text, p_code text, p_n int) returns int language sql as
+  $$ select count(*)::int from (select _guest_join_check(p_ip, p_code) w from generate_series(1, p_n)) x where w is null $$;
+-- sixty people, one address, one evening: every one is let in and seated
+-- (earlier steps gave some teams their numbers by hand: count on from the highest)
+select setval(pg_get_serial_sequence('teams', 'id'), (select max(id) from teams));
+create temp table office as select n, _guest_join_check('one-office-wifi', :'libcode') as why,
+  null::int as lid from generate_series(1, 60) n;
+select pg_temp.expect('sixty people on one Wi-Fi all get in', (select count(*) = 60 and bool_and(why is null) from office));
+update office set lid = _accept_invite(('00000000-0000-0000-0409-' || lpad(n::text, 12, '0'))::uuid, :'libcode', 'Office ' || n);
+select pg_temp.expect('and every one has a seat of their own', (select count(distinct t.id) = 60 from teams t where t.league_id = :lib and t.gm_name like 'Office %' and t.user_id is not null)
+  and (select uses = 60 from league_invites where code = :'libcode'));
+select pg_temp.expect('one connection brings a pool seventy-five a day and no more', pg_temp.office('one-office-wifi', :'libcode', 60) = 15);
+select pg_temp.expect('and the next is told how to get in', _guest_join_check('one-office-wifi', :'libcode') like '%Add an email and you''re in%');
+-- a wrong code, a cancelled link, a link that ran out and a seat's own link keep the old ten, counted together
+select pg_temp.expect('a wrong code opens nothing extra', pg_temp.office('stranger-one', 'not-a-code', 30) = 10);
+select pg_temp.expect('nor does another league''s seat link', pg_temp.office('stranger-two', :'join_code', 30) = 10);
+update league_invites set revoked = true where code = :'libcode';
+select pg_temp.expect('nor a cancelled link', pg_temp.office('stranger-three', :'libcode', 30) = 10);
+update league_invites set revoked = false, expires_at = now() - interval '1 minute' where code = :'libcode';
+select pg_temp.expect('nor one that ran out', pg_temp.office('stranger-four', :'libcode', 30) = 10);
+update league_invites set expires_at = now() + interval '90 days' where code = :'libcode';
+select pg_temp.expect('no address, no name-only join', _guest_join_check('', :'libcode') is not null and _guest_join_check(null, :'libcode') is not null);
+-- many pools from one connection: a hundred a day in all
+delete from private.guest_joins;
+insert into leagues (slug, name, short_name, kind, status) select 'door-409-' || n, 'Door ' || n, 'D' || n, 'predict', 'active' from generate_series(1, 3) n;
+insert into league_invites (code, league_id, team_id, role, created_by, expires_at, max_uses)
+  select 'door409code' || right(slug, 1), id, null, 'gm', '00000000-0000-0000-0000-000000000081', now() + interval '30 days', 200 from leagues where slug like 'door-409-%';
+select pg_temp.expect('one connection across many pools stops at a hundred', pg_temp.office('one-farm', 'door409code1', 50) + pg_temp.office('one-farm', 'door409code2', 50) + pg_temp.office('one-farm', 'door409code3', 50) = 100);
+-- one pool from many connections: two hundred a day
+delete from private.guest_joins;
+select pg_temp.expect('one pool from many connections stops at two hundred', (select sum(pg_temp.office('many-homes-' || n, 'door409code1', 50)) = 200 from generate_series(1, 6) n));
+select pg_temp.expect('while the pool next door still opens', _guest_join_check('many-homes-9', 'door409code2') is null);
+insert into private.guest_joins (ip) select 'elsewhere-' || n from generate_series(1, 1799) n;
+select pg_temp.expect('and the whole door closes at two thousand', _guest_join_check('many-homes-10', 'door409code2') like '%busy right now%');
+select pg_temp.expect('nobody but the join function asks', not has_function_privilege('authenticated', 'public._guest_join_check(text, text)', 'execute')
+  and not has_function_privilege('anon', 'public._guest_join_check(text, text)', 'execute') and has_function_privilege('service_role', 'public._guest_join_check(text, text)', 'execute'));
+delete from private.guest_joins;
+delete from league_invites where code like 'door409code%';
+delete from leagues where slug like 'door-409-%';
+-- the link: shared again after it ran out it is the same link, working; cancelled it stays cancelled, and so do the older ones
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
+update league_invites set created_at = now() - interval '40 days', expires_at = now() - interval '10 days', max_uses = 50, uses = 50 where code = :'libcode';
+update league_invites set created_at = now() - interval '400 days' where league_id = :lib and revoked and team_id is null and invitee is null;
+select pg_temp.expect('a link that ran out is shut', not (invite_preview(:'libcode')->>'ok')::boolean);
+set role authenticated;
+select pg_temp.expect('any member sharing the pool wakes the link already in the chat', pool_share_link() = :'libcode');
+reset role;
+select pg_temp.expect('for four months and two hundred more', (select (invite_preview(:'libcode')->>'ok')::boolean and expires_at > now() + interval '119 days' and max_uses = 250 from league_invites where code = :'libcode'));
+update league_invites set created_at = now() - interval '290 days', expires_at = now() + interval '5 days' where code = :'libcode';
+set role authenticated;
+select pool_share_link() is not null as shared;
+reset role;
+select pg_temp.expect('never past a year from the day it was made', (select expires_at < now() + interval '76 days' and expires_at > now() + interval '74 days' from league_invites where code = :'libcode'));
+insert into league_invites (code, league_id, team_id, role, created_by, created_at, expires_at, max_uses)
+  values ('olderlink409', :lib, null, 'gm', '00000000-0000-0000-0000-000000000081', now() - interval '300 days', now() - interval '270 days', 50);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select revoke_invite(:'libcode');
+select pool_share_link() as freshcode \gset
+select pg_temp.expect('after a cancel the next share is a new link', :'freshcode' not in (:'libcode', 'olderlink409') and pool_share_link() = :'freshcode');
+reset role;
+select pg_temp.expect('new links last four months and two hundred people', (select expires_at > now() + interval '119 days' and max_uses = 200 from league_invites where code = :'freshcode'));
+select pg_temp.expect('the cancelled one and the ones before it stay shut', not (invite_preview(:'libcode')->>'ok')::boolean and not (invite_preview('olderlink409')->>'ok')::boolean);
+select pg_temp.raises('and nobody gets in with it', format('select _accept_invite(''00000000-0000-0000-0409-000000000001'', %L, ''X'')', :'libcode'), 'no longer good');
+-- put back as it was for what follows
+delete from league_invites where code in (:'freshcode', 'olderlink409');
+delete from coin_ledger where team_id in (select id from teams where league_id = :lib and gm_name like 'Office %');
+delete from league_members where user_id::text like '00000000-0000-0000-0409-%';
+delete from accounts where user_id::text like '00000000-0000-0000-0409-%';
+delete from teams where league_id = :lib and gm_name like 'Office %';
+delete from auth.users where id::text like '00000000-0000-0000-0409-%';
+update league_invites set revoked = false, uses = 1, max_uses = 20, created_at = now(), expires_at = now() + interval '7 days' where code = :'libcode';
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'group joins', true;
+
 -- lounges (migration 333): one room per sports league or show, shared across pools. Hana posts in the Love Is Blind
 -- lounge from the Pod Squad; Fern reads it from Bachelorette Watch, another Love Is Blind pool, and can tell it isn't from
 -- her pool there; Todd, in SaK only, has the NHL lounge and can't read Love Is Blind's

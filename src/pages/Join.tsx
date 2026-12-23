@@ -33,7 +33,9 @@ const WHY: Record<string, string> = {
   expired: 'That invite has expired. Ask whoever sent it for a new one.',
   used: 'That invite has already been used. Ask whoever sent it for a new one.',
   // a pool's open link lets in fifty: "already used" reads as if somebody else had taken their place
-  full: 'This link has let in as many people as it can. Ask anyone in the pool to share it again: they’ll get a fresh link.',
+  full: 'This link has let in as many people as it can. Ask anyone in the pool to share it again, then open what they send.',
+  // a pool's open link that ran out: any member's share sets it going again (pool_share_link, migration 409)
+  ended: 'This link has run out. Ask anyone in the pool to share it again, then open it once more.',
   taken: 'Someone has already taken that seat.',
   offline: 'Couldn’t reach Super Pools to read this invite. Check your connection and try again.',
 };
@@ -64,6 +66,18 @@ const joinKey = (code: string) => {
   try { const k = sessionStorage.getItem(KEY(code)) ?? crypto.randomUUID(); sessionStorage.setItem(KEY(code), k); return k; } catch { return undefined; }
 };
 
+// Auth takes thirty sign-ins at once from one connection, then one every two seconds. The seat is made by
+// then, so a whole party joining at once waits its turn here rather than being told it failed (§9.133).
+const TURNS = 40;
+async function signInWaiting(email: string, password: string, onWait: () => void) {
+  for (let i = 1; ; i++) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error || error.status !== 429 || i >= TURNS) return error;
+    onWait();
+    await new Promise((r) => setTimeout(r, 2500 + Math.random() * 4000));
+  }
+}
+
 export default function Join({ code }: { code: string }) {
   const { session, me, league } = useLeague();
   const [read, setPv] = useState<Preview | null>(null);
@@ -76,6 +90,8 @@ export default function Join({ code }: { code: string }) {
   const [withEmail, setWithEmail] = useState(false);
   // the server asked for the email (a busy day for name-only seats): no skipping it again
   const [forced, setForced] = useState(false);
+  // the seat is made and the sign-in is waiting its turn behind the rest of the room
+  const [waiting, setWaiting] = useState(false);
   const [err, setErr] = useState(() => oauthFailure() ?? '');
   const [busy, setBusy] = useState(false);
   // the event the pool is waiting on, when the link names one
@@ -144,7 +160,8 @@ export default function Join({ code }: { code: string }) {
       return;
     }
     setRemember(true);
-    const { error: se } = await supabase.auth.signInWithPassword({ email: made.email, password: made.password });
+    const se = await signInWaiting(made.email, made.password, () => setWaiting(true));
+    setWaiting(false);
     if (se) { setBusy(false); setErr('Couldn’t open your seat on this phone. Try again in a minute.'); return; }
     try { sessionStorage.removeItem(KEY(code)); } catch { /* nothing kept */ }
     await trackSignUp('guest');
@@ -178,7 +195,8 @@ export default function Join({ code }: { code: string }) {
     if ((data as { verify?: boolean } | null)?.verify) { setCodeFor({ email: login, body }); setBusy(false); return; }
     setRemember(true);
     if (!(await supabase.auth.getSession()).data.session) {
-      const { error: se } = await supabase.auth.signInWithPassword({ email: login, password: String(body.password) });
+      const se = await signInWaiting(login, String(body.password), () => setWaiting(true));
+      setWaiting(false);
       if (se) { setBusy(false); setErr(`You're in, but signing in failed: ${se.message}. Sign in from the main page.`); return; }
     }
     try { localStorage.setItem('sak-last-email', login); } catch { /* nothing to remember with */ }
@@ -288,7 +306,7 @@ export default function Join({ code }: { code: string }) {
         {!pv ? <div className="flex justify-center py-8"><Spinner /></div>
           : !pv.ok ? (
             <div className="card p-5 text-center text-sm text-slate-200">
-              {WHY[pv.reason === 'used' && pv.kind === 'predict' ? 'full' : pv.reason ?? 'unknown'] ?? WHY.unknown}
+              {WHY[pv.kind === 'predict' && pv.reason === 'used' ? 'full' : pv.kind === 'predict' && pv.reason === 'expired' ? 'ended' : pv.reason ?? 'unknown'] ?? WHY.unknown}
               {/* never a dead end: try again when it was the connection, or start a pool of your own */}
               <div className="mt-4 flex flex-col gap-2">
                 {pv.reason === 'offline' && <button type="button" className="btn-primary w-full" onClick={() => setTries((n) => n + 1)}>Try again</button>}
@@ -345,7 +363,12 @@ export default function Join({ code }: { code: string }) {
                     <button type="button" className="absolute inset-y-0 right-3 text-xs font-semibold text-white/70" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide the password' : 'Show the password'}>{show ? 'Hide' : 'Show'}</button>
                   </div>
                   {pool && !forced && <button type="button" className="relative mt-2 text-xs text-white/60 underline" onClick={() => { setWithEmail(false); setErr(''); }}>Skip the email for now</button>}
-                  {pool && forced && <p className="relative mt-2 text-xs leading-snug text-white/60">Joining with just a name is full for today. An email keeps your seat on any phone.</p>}
+                  {pool && forced && (
+                    <p className="relative mt-2 text-xs leading-snug text-white/60">
+                      An email also keeps your seat on any phone. Off the Wi-Fi now?{' '}
+                      <button type="button" className="font-semibold text-white underline" onClick={() => { setWithEmail(false); setForced(false); setErr(''); }}>Try again with just your name</button>
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className="relative mt-2 text-xs leading-snug text-white/70">
@@ -368,6 +391,7 @@ export default function Join({ code }: { code: string }) {
               <button type="button" className="relative mt-3 w-full text-center text-sm text-white/60 underline" onClick={() => { setMode('new'); setErr(''); }}>New here? Make an account</button>
             </form>
           )}
+        {waiting && <div role="status" className="mt-4 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-center text-sm text-slate-100">Your place is saved. A lot of people are joining on this Wi-Fi at once, so yours opens in a moment. Keep this page open.</div>}
         {err && <div className="mt-4 rounded-xl border border-red-400/30 bg-red-900/50 px-4 py-3 text-center text-sm text-red-200">{err}</div>}
         {/* the consent line goes here, under the form: it used to float over Join the pool */}
         <ConsentSlot className="mt-6" />

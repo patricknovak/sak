@@ -4107,3 +4107,26 @@ sign-in service: start from the playoff page, share, three friends join, everyon
 - **A pool's open link lets in fifty**, then said "already been used". It now says to ask anyone in the pool to share it
   again, which mints a fresh one (`pool_share_link`).
 - **Held by**: `supabase/tests/seat-cookie.test.mjs` (in `test:nhl`), `flow.sql` and `e2e/app-join.spec.ts`.
+
+### 9.133 A whole office on one Wi-Fi, and a link that lasts until the games (22 December 2026)
+
+The playoff pools are for offices and bars, and two limits stopped exactly those. The eleventh person to join by name
+from one connection in a day was asked for an email, and a pool's open link shut after thirty days or fifty people, so one
+shared in mid-December was dead before the first playoff game. Migration 409 changes both; before it is run the join
+function asks the old check, and links last as they did.
+
+- **A name-only join is counted against its pool as well as its connection** (`_guest_join_check(p_ip, p_code)`): one
+  connection brings 75 people a day into one pool whose open link is good, 100 across all pools; a pool takes 200 a day from
+  anywhere; everyone together 2,000. A join with no good open link behind it keeps the old ten. Joins are counted one
+  at a time, so sixty phones in one minute are counted right. The bot check, once its secret is in, covers every one.
+- **The next thing in the way is Auth's own limit on sign-ins per address** (Authentication → Rate Limits; thirty at once,
+  then one every two seconds, unless changed). The seat is made by then, so the page says the place is saved and waits its turn
+  (`signInWaiting` in `Join.tsx`), rather than failing and being tapped again.
+- **A limit is never a dead end**: it says add an email, or leave the Wi-Fi and join by name, with a button for that.
+- **A pool's open link lasts 120 days and 200 people**, and sharing it again (the invite card, Remind the group, a card)
+  renews the same link, up to a year from the day it was made. One that ran out wakes up, so the link already in the chat
+  works again. The links out there now are extended the same way when the migration runs.
+- **A cancelled link stays cancelled, and nothing older than it is renewed.** The Host page had no way to cancel the link:
+  The invite link (`PoolDoor.tsx`) shows how many it let in and cancels every open link of the pool at once.
+- **Held by**: `flow.sql` (sixty from one address, many pools, many addresses, a wrong code, a cancelled link),
+  `e2e/app-join.spec.ts` and `e2e/app-pool-pages.spec.ts`.
