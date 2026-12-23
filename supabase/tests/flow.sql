@@ -7975,6 +7975,8 @@ update league_invites set revoked = false, uses = 0, max_uses = 200, expires_at 
 create function pg_temp.office(p_ip text, p_code text, p_n int) returns int language sql as
   $$ select count(*)::int from (select _guest_join_check(p_ip, p_code) w from generate_series(1, p_n)) x where w is null $$;
 -- sixty people, one address, one evening: every one is let in and seated
+-- (earlier steps gave some teams their numbers by hand: count on from the highest)
+select setval(pg_get_serial_sequence('teams', 'id'), (select max(id) from teams));
 create temp table office as select n, _guest_join_check('one-office-wifi', :'libcode') as why,
   null::int as lid from generate_series(1, 60) n;
 select pg_temp.expect('sixty people on one Wi-Fi all get in', (select count(*) = 60 and bool_and(why is null) from office));
@@ -8013,7 +8015,7 @@ delete from leagues where slug like 'door-409-%';
 select set_config('app.league_id', :'lib', false);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
 update league_invites set created_at = now() - interval '40 days', expires_at = now() - interval '10 days', max_uses = 50, uses = 50 where code = :'libcode';
-update league_invites set created_at = now() - interval '50 days' where league_id = :lib and revoked and team_id is null and invitee is null;
+update league_invites set created_at = now() - interval '400 days' where league_id = :lib and revoked and team_id is null and invitee is null;
 select pg_temp.expect('a link that ran out is shut', not (invite_preview(:'libcode')->>'ok')::boolean);
 set role authenticated;
 select pg_temp.expect('any member sharing the pool wakes the link already in the chat', pool_share_link() = :'libcode');

@@ -64,7 +64,7 @@ const joinKey = (code: string) => {
   try { const k = sessionStorage.getItem(KEY(code)) ?? crypto.randomUUID(); sessionStorage.setItem(KEY(code), k); return k; } catch { return undefined; }
 };
 
-// Sign-in takes about thirty people in five minutes from one connection, then one every ten seconds. The seat is made by
+// Auth takes thirty sign-ins at once from one connection, then one every two seconds. The seat is made by
 // then, so a whole party joining at once waits its turn here rather than being told it failed (§9.133).
 const TURNS = 40;
 async function signInWaiting(email: string, password: string, onWait: () => void) {
@@ -72,7 +72,7 @@ async function signInWaiting(email: string, password: string, onWait: () => void
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (!error || error.status !== 429 || i >= TURNS) return error;
     onWait();
-    await new Promise((r) => setTimeout(r, 6000 + Math.random() * 8000));
+    await new Promise((r) => setTimeout(r, 2500 + Math.random() * 4000));
   }
 }
 

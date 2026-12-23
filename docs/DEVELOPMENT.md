@@ -4090,8 +4090,8 @@ function asks the old check, and links last as they did.
   connection brings 75 people a day into one pool whose open link is good, 100 across all pools; a pool takes 200 a day from
   anywhere; everyone together 2,000. A join with no good open link behind it keeps the old ten. Joins are counted one
   at a time, so sixty phones in one minute are counted right. The bot check, once its secret is in, covers every one.
-- **The next thing in the way is Auth's own limit on sign-ins per address** (Authentication → Rate Limits; about thirty in
-  five minutes unless raised). The seat is made by then, so the page says the place is saved and waits its turn
+- **The next thing in the way is Auth's own limit on sign-ins per address** (Authentication → Rate Limits; thirty at once,
+  then one every two seconds, unless changed). The seat is made by then, so the page says the place is saved and waits its turn
   (`signInWaiting` in `Join.tsx`), rather than failing and being tapped again.
 - **A limit is never a dead end**: it says add an email, or leave the Wi-Fi and join by name, with a button for that.
 - **A pool's open link lasts 120 days and 200 people**, and sharing it again (the invite card, Remind the group, a card)
