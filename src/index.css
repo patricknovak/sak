@@ -163,10 +163,12 @@ body:has([data-sheet]) [data-consent] { display: none; }
 .shine { position: relative; overflow: hidden; }
 .shine::after { content: ''; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.14), transparent); animation: sweep 3.8s ease-in-out infinite; pointer-events: none; }
 @keyframes glow { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@keyframes digit-in { 0% { transform: rotateX(90deg) scale(1.5); opacity: 0 } 60% { transform: rotateX(-12deg) scale(1.35); opacity: 1; color: #f7c548 } 100% { transform: none; opacity: 1 } }
+.digit-in { display: inline-block; animation: digit-in .5s cubic-bezier(.2,.8,.2,1) backwards; }
 .animate-glow { animation: glow 2.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
 
 /* printing a fan pulse (#/fans/<club>/pulse, 25 October 2026): only the report, dark ink on white, the bars kept in colour */

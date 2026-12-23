@@ -3,15 +3,20 @@
 // claim them (or let the grid pick), tap your own to hand them back; everyone's claims show as they land. Once the grid
 // fills or Game 1 starts, the digits appear on the edges and every checkpoint (after the 3rd, the 6th, the final) lights
 // the square the score names, with the coins it took. The square leading a game on now pulses.
-import { useMemo, useState } from 'react';
-import { Coins, Dices, Hash, Lock, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+// On game day (§2.6): the digits turn over one by one the first time a phone sees the draw, One score away says whose
+// square the next score lands on, and a square of yours taking the lead or the coins gets its moment (haptics in the app).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Coins, Dices, Hash, Lock, RotateCcw, ShieldCheck, Sparkles, X, Zap } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
+import { usePoll } from '../lib/poll';
 import { useCoins } from '../lib/pool';
 import { useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
+import { haptic } from '../lib/native';
+import { momentOf, nextScores, seenOf, type GridNow, type Moment, type NextScore, type Seen } from '../lib/squaresLive';
 import type { Team } from '../lib/types';
 
 export interface SqClub { id: number; name: string; short: string | null; logo: string | null; color: string | null }
@@ -45,6 +50,7 @@ const pointShort = (p: number, period = 'inning') => (p === 0 ? 'F' : period ===
 const PERIODS: Record<string, number> = { inning: 9, quarter: 4, period: 3, half: 2 };
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const DT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const TURN = 110;
 const cellOf = (r: number, c: number) => `sq:${r}:${c}`;
 const clubHue = (c: SqClub | null) => c?.color ?? 'rgb(var(--gold-rgb))';
 
@@ -54,6 +60,33 @@ const edge = (digits: number[] | undefined, i: number, size: number) => {
   const k = 10 / size;
   return digits.slice(i * k, i * k + k);
 };
+
+// what happened since this phone last saw the grid, told once: the last look is kept on the phone, by grid and seat
+function useMoments(gameId: number, meId: number | undefined, grid: GridNow) {
+  const [moment, setMoment] = useState<{ m: Moment; n: number } | null>(null);
+  const watched = useRef<string | null>(null);
+  const sig = JSON.stringify(seenOf(grid));
+  useEffect(() => {
+    if (meId == null) return;
+    const key = `sak-squares:${gameId}:${meId}`;
+    let was: Seen | null = null;
+    try { was = JSON.parse(localStorage.getItem(key) ?? 'null') as Seen | null; } catch { /* no storage */ }
+    const m = momentOf(was, grid, watched.current === key);
+    watched.current = key;
+    try { localStorage.setItem(key, sig); } catch { /* private mode: told again next time */ }
+    if (!m) return;
+    setMoment((x) => ({ m, n: (x?.n ?? 0) + 1 }));
+    haptic(m.kind === 'won' ? 'success' : 'heavy');
+    if (m.kind === 'won') void import('canvas-confetti').then(({ default: confetti }) => confetti({ particleCount: 140, spread: 85, startVelocity: 42, origin: { y: 0.3 }, colors: ['#f7c548', '#ffffff', '#4cc3ff'], disableForReducedMotion: true, zIndex: 70 })).catch(() => undefined);
+  }, [gameId, meId, sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // taking the lead is a passing thing; coins won stay up until they are put away
+  useEffect(() => {
+    if (moment?.m.kind !== 'lead') return;
+    const t = window.setTimeout(() => setMoment(null), 12_000);
+    return () => window.clearTimeout(t);
+  }, [moment]);
+  return { moment: moment?.m ?? null, clear: () => setMoment(null) };
+}
 
 export function SquaresGame({ data, gameId, status, reload, name }: { data: SquaresData; gameId: number; status: 'open' | 'done'; reload: () => void; name: (id: number) => string }) {
   const { me, teams } = useLeague();
@@ -94,22 +127,31 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
   }, [data.pays, data.digits, shown]);
   const leading = shownGame?.state === 'live' ? shownGame.now : null;
   const cardBrand = useCardBrand();
+  const coinWord = cardBrand.coin.name.toLowerCase();
+  const { moment, clear } = useMoments(gameId, me?.id, {
+    drawnAt: data.draw?.at ?? null,
+    pays: data.pays.map((p) => ({ key: `${p.game_no}:${p.point}`, coins: p.coins, mine: p.team_id != null && p.team_id === me?.id, at: p.at })),
+    lead: !!live?.now?.team_id && live.now.team_id === me?.id,
+  });
+  // whose square the next score lands on, from the score on show
+  const ahead = useMemo(() => (set && shownGame?.state === 'live' && shownGame.top_runs != null && shownGame.side_runs != null
+    ? nextScores(set, size, data.claims, w, shownGame.top_runs, shownGame.side_runs) : []), [set, shownGame, size, data.claims, w]);
   // my squares as a picture once the digits are drawn: each one's numbers and what it has taken
   const shareMine = () => {
     // the digits of the game on show (a grid drawn for every game has a set each)
     const first = set ?? data.draw!.sets[0];
     const cells = data.claims.filter((c) => c.team_id === me?.id).map((c) => c.cell);
     const took = (cell: string) => data.pays.filter((p) => p.paid_cell === cell && p.coins > 0).reduce((s, p) => s + p.coins, 0);
-    const rows = cells.map((cell) => {
-      const [, r, c] = cell.split(':').map(Number);
-      const coins = took(cell);
-      return { q: `${topName} ${(edge(first.top, c, size) ?? []).join('/')} · ${sideName} ${(edge(first.side, r, size) ?? []).join('/')}`,
-        answer: coins > 0 ? `+${coins.toLocaleString()}` : '–', right: coins > 0 ? true : null };
-    }).sort((a, b) => Number(b.right) - Number(a.right));
+    const k = Math.min(shown, data.draw!.sets.length);
     const total = cells.reduce((s, cell) => s + took(cell), 0);
-    return shareCard({ kind: 'sheet', eyebrow: 'My squares', brand: cardBrand, who: '', title: `${top && side ? `${top.name} v ${side.name}` : data.series.label}${data.draw!.sets.length > 1 ? ` · Game ${Math.min(shown, data.draw!.sets.length)}` : ''}`,
-      score: total > 0 ? `${total.toLocaleString()} ${cardBrand.coin.name.toLowerCase()} won` : `${cells.length} ${cells.length === 1 ? 'square' : 'squares'}`, rows },
-      total > 0 ? `My squares took ${total.toLocaleString()} ${cardBrand.coin.name.toLowerCase()}.` : 'My squares.');
+    return shareCard({ kind: 'grid', eyebrow: 'My squares', brand: cardBrand, title: `${top && side ? `${top.name} v ${side.name}` : data.series.label}${data.draw!.sets.length > 1 ? ` · Game ${k}` : ''}`,
+      score: total > 0 ? `${total.toLocaleString()} ${coinWord} won` : `${cells.length} ${cells.length === 1 ? 'square' : 'squares'}`,
+      size, top: { name: topName, color: top?.color ?? null, digits: first.top }, side: { name: sideName, color: side?.color ?? null, digits: first.side },
+      taken: data.claims.map((c) => c.cell), mine: cells, hits: [...hits.keys()],
+      // the checkpoints of the game on show: its score and, where the square was mine, what it took
+      points: data.points.map((p) => { const x = data.pays.find((y) => y.game_no === shown && y.point === p);
+        return { label: pointShort(p, w.period) === 'F' ? 'Final' : pointShort(p, w.period), score: x ? `${x.top_runs}-${x.side_runs}` : null, coins: x && x.team_id === me?.id ? x.coins : 0 }; }) },
+      total > 0 ? `My squares took ${total.toLocaleString()} ${coinWord}.` : 'My squares.');
   };
 
   const picked = [...pick];
@@ -121,6 +163,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
     if (!canClaim) return;
     const o = owner.get(cell);
     if (o && o !== me?.id) return;
+    haptic('light');
     setPick((p) => { const n = new Set(p); if (n.has(cell)) n.delete(cell); else n.add(cell); return n; });
   };
   const after = () => { setPick(new Set()); reload(); reloadCoins(); };
@@ -138,10 +181,33 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
   const won = (id: number) => data.pays.filter((p) => p.team_id === id).reduce((s, p) => s + p.coins, 0);
   const top = data.top, side = data.side;
   const topName = top?.short ?? top?.name ?? 'Home field', sideName = side?.short ?? side?.name ?? 'Visitors';
+  // my squares by the digits they need, for the moment the draw lands
+  const myDigits = set ? data.claims.filter((c) => c.team_id === me?.id).map((c) => { const [, r, k] = c.cell.split(':').map(Number);
+    return `${topName} ${(edge(set.top, k, size) ?? []).join('/')} · ${sideName} ${(edge(set.side, r, size) ?? []).join('/')}`; }) : [];
+  // the draw, seen for the first time on this phone: the digits turn over one by one, the top edge and then the side
+  const turn = moment?.kind === 'draw' ? 'digit-in' : '';
   const cellPx = size === 10 ? 'text-[13px]' : 'text-2xl';
 
   return (
     <div className="space-y-4">
+      {moment && (moment.kind !== 'draw' || myDigits.length > 0) && (
+        <div role="status" className={`animate-pop relative overflow-hidden rounded-3xl p-4 ring-1 ${moment.kind !== 'lead' ? 'shine bg-gradient-to-br from-gold/30 via-gold/10 to-transparent ring-gold/50' : 'bg-gradient-to-br from-red-500/25 via-red-500/10 to-transparent ring-red-400/40'}`}>
+          <button type="button" aria-label="Put this away" onClick={clear} className="absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full text-white/60"><X className="h-4 w-4" /></button>
+          <div className="pr-8 text-[10px] font-black uppercase tracking-[.18em] text-white/70">{moment.kind === 'won' ? 'Your square hit' : moment.kind === 'draw' ? 'The digits are in' : 'Your square is in front'}</div>
+          {moment.kind === 'won' ? <>
+            <div className="num font-display text-4xl font-extrabold leading-tight text-gold">+{moment.coins.toLocaleString()} <span className="text-lg text-white">{coinWord}</span></div>
+            <div className="text-sm text-white/80">{data.pays.filter((p) => moment.keys.includes(`${p.game_no}:${p.point}`)).map((p) => `${single ? '' : `Game ${p.game_no}, `}${pointLabel(p.point, w.period)}: ${topName} ${p.top_runs}, ${sideName} ${p.side_runs}`).join(' · ')}</div>
+            <ShareButton className="btn-gold mt-3 w-full" label="Share it" heading="Share my squares" make={shareMine} />
+          </> : moment.kind === 'draw' ? <>
+            <div className="mt-0.5 text-lg font-extrabold leading-snug text-white">{myDigits.length === 1 ? 'Your square needs' : `Your ${myDigits.length} squares need`}</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {myDigits.slice(0, 6).map((d) => <span key={d} className="num rounded-full bg-black/25 px-2.5 py-1 text-xs font-bold text-white ring-1 ring-white/10">{d}</span>)}
+              {myDigits.length > 6 && <span className="px-1 py-1 text-xs text-white/70">and {myDigits.length - 6} more</span>}
+            </div>
+            <div className="mt-2 text-xs text-white/70">The last digit of each club’s {w.score}.</div>
+          </> : <div className="mt-0.5 text-lg font-extrabold leading-snug text-white">{topName} {live?.top_runs ?? 0}, {sideName} {live?.side_runs ?? 0}. Hold it there.</div>}
+        </div>
+      )}
       {/* the state of the grid */}
       <div className="card-hero overflow-hidden p-4">
         <div className="relative space-y-3">
@@ -185,6 +251,8 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
         </div>
       </div>
 
+      {ahead.length > 0 && <OneScoreAway list={ahead} me={me?.id} topName={topName} sideName={sideName} team={team} name={name} />}
+
       {/* the game the edges show, when each game has its own digits */}
       {data.draw && data.digits === 'each' && data.draw.sets.length > 1 && (
         <div className="scroll-x -mx-1 flex gap-1.5 px-1">
@@ -214,12 +282,12 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
             <div className="grid place-items-center rounded-md bg-white/[.03] text-white/30"><Hash className="h-3 w-3" /></div>
             {Array.from({ length: size }, (_, c) => (
               <div key={c} className="num grid place-items-center rounded-md py-1 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(top)} 22%, transparent)` }}>
-                {set ? <span className={size === 5 ? 'flex flex-col items-center gap-0.5' : ''}>{edge(set.top, c, size)!.map((d) => <span key={d}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
+                {set ? <span className={size === 5 ? 'flex flex-col items-center gap-0.5' : ''}>{edge(set.top, c, size)!.map((d) => <span key={d} className={turn} style={turn ? { animationDelay: `${c * TURN}ms` } : undefined}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
               </div>
             ))}
             {Array.from({ length: size }, (_, r) => [
               <div key={`h${r}`} className="num grid place-items-center rounded-md px-0.5 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(side)} 22%, transparent)` }}>
-                {set ? <span className={size === 5 ? 'flex gap-1' : ''}>{edge(set.side, r, size)!.map((d) => <span key={d}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
+                {set ? <span className={size === 5 ? 'flex gap-1' : ''}>{edge(set.side, r, size)!.map((d) => <span key={d} className={turn} style={turn ? { animationDelay: `${(size + r) * TURN}ms` } : undefined}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
               </div>,
               ...Array.from({ length: size }, (_, c) => {
                 const cell = cellOf(r, c);
@@ -368,6 +436,58 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
         </div>
       )}
     </div>
+  );
+}
+
+// a drawn grid on the pool's home while its game is on: the score, and what it means for me (in front, one score away, or
+// who is). Reads the grid once, and again each minute only while a game is on or about to be; nothing on: `idle`.
+export function SquaresLine({ gameId, idle }: { gameId: number; idle: string }) {
+  const { me, team } = useLeague();
+  const [d, setD] = useState<SquaresData | null>(null);
+  const load = useCallback(() => rpc<{ squares?: SquaresData } | null>('pool_game_board', { p_game: gameId }).then((b) => setD(b?.squares ?? null), () => undefined), [gameId]);
+  const near = !!d && d.series.state !== 'final' && (d.games.some((g) => g.state === 'live' || (g.state === 'scheduled' && Date.parse(g.kickoff) - Date.now() < 36e5)));
+  usePoll(load, 60_000, near, [load]);
+  const g = d?.games.find((x) => x.state === 'live');
+  const set = d?.draw && g ? d.draw.sets[Math.min(g.game_no, d.draw.sets.length) - 1] ?? d.draw.sets[0] : null;
+  if (!d || !g || !set || g.top_runs == null || g.side_runs == null) return <>{idle}</>;
+  const topName = d.top?.short ?? d.top?.name ?? 'Home', sideName = d.side?.short ?? d.side?.name ?? 'Visitors';
+  const mine = !!g.now?.team_id && g.now.team_id === me?.id;
+  const next = mine ? undefined : nextScores(set, d.size, d.claims, d.words ?? BASEBALL, g.top_runs, g.side_runs).find((x) => x.team_id === me?.id);
+  const lead = g.now?.team_id ? team(g.now.team_id)?.gm_name : null;
+  return (
+    <span className="block">
+      <span className="flex items-center gap-1.5 font-semibold text-white"><span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-red-400" /> <span className="num">{topName} {g.top_runs}, {sideName} {g.side_runs}</span></span>
+      <span className={`block ${mine || next ? 'font-bold text-gold' : ''}`}>{mine ? 'Your square is in front' : next ? `${next.club === 'top' ? topName : sideName} ${next.what} and it’s yours` : lead ? `${lead} is in front` : idle}</span>
+    </span>
+  );
+}
+
+// one score away: whose square the next score lands on, club by club, mine first in words and lit in the list
+function OneScoreAway({ list, me, topName, sideName, team, name }: { list: NextScore[]; me: number | undefined; topName: string; sideName: string; team: (id: number) => Team | undefined; name: (id: number) => string }) {
+  const club = (x: NextScore) => (x.club === 'top' ? topName : sideName);
+  const mine = list.filter((x) => x.team_id === me);
+  return (
+    <section aria-label="One score away" className="card p-3.5">
+      <div className="flex items-center gap-1.5"><Zap className="h-4 w-4 text-gold" /><span className="label">One score away</span></div>
+      <p className={`mt-1 text-sm font-semibold leading-snug ${mine.length ? 'text-white' : 'text-slate-300'}`}>
+        {mine.length ? <>{mine.length === list.length ? 'Any of these lands on your square.' : `${club(mine[0])} ${mine[0].what}: that’s your square.`}</> : 'None of these lands on your square yet.'}
+      </p>
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        {list.map((x) => {
+          const t = team(x.team_id), own = x.team_id === me;
+          return (
+            <div key={`${x.club}${x.what}`} className={`min-w-0 rounded-2xl px-3 py-2 ring-1 ${own ? 'bg-gold/15 ring-gold/50' : 'bg-white/[.04] ring-white/10'}`}>
+              <div className="text-[11px] leading-tight text-mute"><b className="text-slate-200">{club(x)}</b> {x.what}</div>
+              <div className="mt-1 flex items-center gap-1.5">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs" style={{ background: t ? `color-mix(in srgb, ${t.color} 40%, transparent)` : undefined }}>{t?.emoji ?? '·'}</span>
+                <span className={`min-w-0 flex-1 truncate text-sm font-bold ${own ? 'text-gold' : 'text-white'}`}>{own ? 'You' : t?.gm_name ?? name(x.team_id)}</span>
+                <span className="num shrink-0 text-[11px] text-mute">{x.top}-{x.side}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

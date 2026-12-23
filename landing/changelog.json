@@ -1,6 +1,20 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-23",
  "entries": [
+  {
+   "date": "2026-12-23",
+   "title": "Your squares come alive on game day",
+   "line": "A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up.",
+   "body": "A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up. The first time you see the draw the digits turn over one by one and your squares are read out by their numbers. When a square of yours takes the lead or hits, the page says so with a burst of confetti for a hit, and in the app you feel it. Your squares now share as a picture of the whole grid.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
+  {
+   "date": "2026-12-22",
+   "title": "Leave a bracket half done and come back to it",
+   "line": "Start filling in a bracket, get called away, and it is still there on that phone when you come back.",
+   "body": "Start filling in a bracket, get called away, and it is still there on that phone when you come back. It counts once every game is picked, and your tiebreaker now goes in with it in the same tap. If a matchup is corrected before the lock, the bracket shows you which picks to make again. Come in after the lock and it says so, and you can still follow every game.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
   {
    "date": "2026-12-21",
    "title": "Ask a question from anywhere",

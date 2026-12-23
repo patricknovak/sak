@@ -156,6 +156,13 @@ so the claims, the draw at kickoff, the board and the quarters' payouts are the 
 the grids as the weekly feed lands. Offered through `pool_event_list`'s `game_grids`, picked in the same game picker as
 the prop sheet; a level final is still the grid's last. A game put off waits for its new kickoff; one called off hands
 back what's left of the pot (migration 219).
+*Game day on the grid, 23 December 2026:* `src/lib/squaresLive.ts` reads one score ahead with the database's own rules
+(`_squares_cell`, `_squares_owner`; compared on 400 made-up grids): "One score away" lists whose square the next field goal, touchdown, goal or run lands
+on (none for basketball, where it's stale before a phone shows it), and `SquaresLine` says it on the pool's home. What
+happened since this phone last saw the grid is told once (`sak-squares:<game>:<seat>` on the phone, nothing older than a
+day): the draw, digit by digit; a square of yours taking the lead while you watch; coins won, with confetti and the grid as a
+share card (`kind: 'grid'` in `src/lib/shareCard.ts`). Each is a haptic in the store app. No alert is sent by any of it.
+A payment is only ever read from the server. Held by `e2e/app-squares-live.spec.ts`.
 
 ### 2.7 Player pool (draft, box or open)
 

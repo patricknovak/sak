@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, Shuffle, ListChecks, Lock, ListOrdered, Minus, Plus, Swords, TrendingUp, Trophy, Users } from 'lucide-react';
-import { useLeague, useNow } from '../lib/store';
+import { useLeague } from '../lib/store';
+import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { Empty, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { ATS_LINE, KINDS, MISSED_LINE, PICKEM_PRESETS, PRESETS, atsFits, SQUARES_DEFAULT, eventGrids, gridRules, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
-import { SquaresGame, type SquaresData } from '../components/Squares';
+import { SquaresGame, SquaresLine, type SquaresData } from '../components/Squares';
 import { PickemGame, type PickemData } from '../components/Pickem';
 import { BracketGame, type BracketData } from '../components/Bracket';
 import { BoxPoolGame, type BoxData } from '../components/BoxPool';
@@ -537,7 +538,7 @@ export function PoolGameCards() {
             <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15"><Icon className="h-6 w-6 text-gold" /></span>
             <span className="relative min-w-0 flex-1">
               <span className="block font-semibold text-white">{g.title}</span>
-              <span className="block text-xs text-white/70">{g.status === 'done' ? 'Done: see who won' : g.next_lock ? `${g.kind === 'squares' ? 'Grid closes' : g.kind === 'sweep' ? 'The hat is drawn' : g.kind === 'wins' ? 'Calls lock' : 'Next lock'} ${lockText(g.next_lock)}` : g.kind === 'squares' ? 'Digits drawn: follow the games' : g.kind === 'sweep' ? (g.drawn ? 'The hat is drawn: follow your clubs' : 'The hat is drawn at the first game') : g.kind === 'wins' ? 'Calls locked: follow the season' : (g.kind === 'bracket' || g.kind === 'rank') && g.locked ? 'Locked at the first game: follow it to the final' : 'Picks open as each round is set'}</span>
+              <span className="block text-xs text-white/70">{g.status === 'done' ? 'Done: see who won' : g.next_lock ? `${g.kind === 'squares' ? 'Grid closes' : g.kind === 'sweep' ? 'The hat is drawn' : g.kind === 'wins' ? 'Calls lock' : 'Next lock'} ${lockText(g.next_lock)}` : g.kind === 'squares' ? <SquaresLine gameId={g.id} idle="Digits drawn: follow the games" /> : g.kind === 'sweep' ? (g.drawn ? 'The hat is drawn: follow your clubs' : 'The hat is drawn at the first game') : g.kind === 'wins' ? 'Calls locked: follow the season' : (g.kind === 'bracket' || g.kind === 'rank') && g.locked ? 'Locked at the first game: follow it to the final' : 'Picks open as each round is set'}</span>
             </span>
             {g.status === 'open' && me?.role === 'gm' && g.kind !== 'sweep' && !(['wins', 'bracket', 'rank'].includes(g.kind) && g.locked) && (g.to_pick > 0
               ? <span className="chip relative shrink-0 border-amber-400/40 text-amber-200">{g.kind === 'rank' ? 'To rank' : g.kind === 'wins' ? 'To call' : g.kind === 'squares' ? 'Claim a square' : `${g.to_pick} to pick`}</span>
@@ -563,11 +564,11 @@ export default function Picks() {
   const gid = Number(params.get('g')) || games?.[0]?.id || null;
   const [board, setBoard] = useState<GameBoard | null | undefined>(undefined);
   const [actAs, setActAs] = useState<{ team: number; name: string } | null>(null);
-  const now = useNow(60000);
   // a minute's refresh that fails keeps the board showing; only a first load that fails says so
   const load = useCallback(() => { if (gid) rpc<GameBoard>('pool_game_board', { p_game: gid }).then(setBoard, () => setBoard((b) => b ?? null)); }, [gid]);
-  useEffect(() => { setBoard(undefined); load(); }, [load]);
-  useEffect(() => { load(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setBoard(undefined); }, [load]);
+  // read now, every minute on screen, and the moment the phone comes back to it (a game day is opened and pocketed all night)
+  usePoll(load, 60_000, true, [load]);
   const name = (id: number) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? '?'; };
 
   if (!games && listFailed) return (
