@@ -11,6 +11,7 @@ import { isNativeApp, linkToRoute, nativePlatform } from './platform';
 import { actionPath } from '../../supabase/functions/_shared/alertActions';
 
 let started = false;
+const FOLLOWED = 'sp-link-followed';
 
 const go = (route: string) => {
   const next = `#${route}`;
@@ -25,9 +26,16 @@ export async function startNative() {
     import('@capacitor/app'), import('@capacitor/status-bar'), import('@capacitor/splash-screen'),
   ]);
 
-  // the link that started the app, then every link that brings it to the front
-  const open = (url: string) => { const r = linkToRoute(url); if (r) go(r); };
-  App.getLaunchUrl().then((l) => { if (l?.url) open(l.url); }).catch(() => undefined);
+  // the link that started the app, then every link that brings it to the front. The phone keeps naming the last link
+  // for as long as the app runs, and the page reloads on its own (into a pool, after a join), so a link already
+  // followed is remembered here: followed again it would undo the reload, and an invite would go round for good
+  const open = (url: string) => {
+    try { sessionStorage.setItem(FOLLOWED, url); } catch { /* no storage */ }
+    const r = linkToRoute(url);
+    if (r) go(r);
+  };
+  const followed = () => { try { return sessionStorage.getItem(FOLLOWED); } catch { return null; } };
+  App.getLaunchUrl().then((l) => { if (l?.url && l.url !== followed()) open(l.url); }).catch(() => undefined);
   App.addListener('appUrlOpen', (e) => open(e.url));
 
   // Android's back: one page back, or out of the app from home (the hash router keeps the pages in history)
