@@ -269,12 +269,44 @@ const secret = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) 
 // a pool's seat with just a name (migration 332): only a prediction pool, never a fantasy league, and only so many a day
 // from one connection. The account is made on a placeholder address with a long random password, both handed back once
 // so the phone signs in with them and keeps the session; the seat is kept everywhere once an email is added (claim).
-async function guestJoin(req: Request, code: string, name: string) {
+// Two people under one name can't be told apart on the table or in the chat, and most often the second one is the first,
+// back on another phone or in another app's browser, about to start again from nothing (22 December 2026). A pool's
+// newcomer is told so and asked for a name of their own. Null when the name is free, or when it couldn't be checked:
+// a full pool is worth more than a tidy one.
+// One exception: the same page asking again. On a bad connection the seat is made and the answer never arrives, and the
+// next tap would find its own name taken. The page's own random key, kept with the account it made, says it is the same
+// person, and `mine` is that account.
+async function nameTaken(code: string, name: string, key = ''): Promise<{ why: string; mine?: { id: string; email: string }; league?: number } | null> {
+  const { data: inv } = await db.from('league_invites').select('league_id').eq('code', code).maybeSingle();
+  if (!inv) return null;
+  const { data: seats } = await db.from('teams').select('gm_name, user_id').eq('league_id', inv.league_id).not('user_id', 'is', null);
+  const plain = (s: unknown) => String(s ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const twins = (seats ?? []).filter((t: { gm_name: string }) => plain(t.gm_name) === plain(name)) as { gm_name: string; user_id: string }[];
+  if (!twins.length) return null;
+  if (key) for (const t of twins) {
+    const { data } = await db.auth.admin.getUserById(t.user_id);
+    const u = data?.user;
+    if (u?.email?.endsWith(`@${GUEST_DOMAIN}`) && u.app_metadata?.join_key === key) return { why: '', mine: { id: u.id, email: u.email }, league: inv.league_id };
+  }
+  return { why: `${twins[0].gm_name} is already in this pool. If that’s you, open it in the app or browser you joined from, or sign in with your email. If not, add a last initial so friends can tell you apart.` };
+}
+
+async function guestJoin(req: Request, code: string, name: string, key: string) {
   if (name.length < 2) return reply(400, { error: 'Tell us your name.' });
   const { data: pv, error: pe } = await db.rpc('invite_preview', { p_code: code });
   if (pe) { console.error('preview', pe); return reply(500, { error: 'Couldn’t check the invite. Try again in a minute.' }); }
   if (!pv?.ok) return reply(400, { error: WHY[pv?.reason ?? 'unknown'] ?? WHY.unknown });
   if (pv.kind !== 'predict') return reply(400, { error: 'A fantasy league needs an email to join.', needEmail: true });
+  const twin = await nameTaken(code, name, key);
+  if (twin?.mine) {
+    // the seat this page made a moment ago, handed over again with a fresh password in place of the one that was lost
+    const password = secret();
+    const { error } = await db.auth.admin.updateUserById(twin.mine.id, { password });
+    if (!error) return reply(200, { ok: true, league: twin.league, email: twin.mine.email, password });
+    console.error('join again', error);
+    return reply(500, { error: 'Couldn’t open your seat just now. Try again in a minute.' });
+  }
+  if (twin) return reply(409, { error: twin.why, nameTaken: true });
   // no address, no limit to count it against: a seat without an email needs one (fails closed)
   const gip = await addressHash(req);
   if (!gip) return reply(429, { error: 'Add an email to join.' });
@@ -284,7 +316,7 @@ async function guestJoin(req: Request, code: string, name: string) {
 
   const email = `guest-${crypto.randomUUID()}@${GUEST_DOMAIN}`;
   const password = secret();
-  const { data: made, error: ue } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, guest: true } });
+  const { data: made, error: ue } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, guest: true }, ...(key ? { app_metadata: { join_key: key } } : {}) });
   if (ue || !made?.user) { console.error('create guest', ue); return reply(500, { error: 'Couldn’t save your seat. Try again in a minute.' }); }
   const { data: league, error: ae } = await db.rpc('_accept_invite', { p_user: made.user.id, p_code: code, p_name: name });
   if (ae) {
@@ -426,7 +458,7 @@ Deno.serve(async (req) => {
   const password = String(b.password ?? '');
   const name = String(b.name ?? '').trim().slice(0, 40);
   if (!/^[a-z0-9-]{6,40}$/.test(code)) return reply(400, { error: WHY.unknown });
-  if (b.guest === true) return guestJoin(req, code, name);
+  if (b.guest === true) return guestJoin(req, code, name, /^[0-9a-f-]{36}$/.test(String(b.key ?? '')) ? String(b.key) : '');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply(400, { error: 'That doesn’t look like an email address.' });
   if (password.length < 8) return reply(400, { error: 'Pick a password of at least 8 characters.' });
   if (name.length < 2) return reply(400, { error: 'Tell us your name.' });
@@ -434,6 +466,8 @@ Deno.serve(async (req) => {
   const { data: pv, error: pe } = await db.rpc('invite_preview', { p_code: code });
   if (pe) { console.error('preview', pe); return reply(500, { error: 'Couldn’t check the invite. Try again in a minute.' }); }
   if (!pv?.ok) return reply(400, { error: WHY[pv?.reason ?? 'unknown'] ?? WHY.unknown });
+  const twin = pv.kind === 'predict' ? await nameTaken(code, name) : null;
+  if (twin) return reply(409, { error: twin.why, nameTaken: true });
 
   const acct = await account(req, email, password, name, 'Sign in with it, then open the invite link again.');
   if (acct instanceof Response) return acct;

@@ -95,4 +95,88 @@ test.describe('an invite opened on a phone', () => {
     await expect(page.getByText(/That invite has expired/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Start a pool of your own' })).toHaveAttribute('href', '#/new');
   });
+
+  // 22 December 2026 (§9.131): the link in the group chat is how friends come back
+  test('someone already in goes straight to the pool, even from an expired link, and Back does not bounce', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    await page.route('**/rest/v1/rpc/invite_preview', (route) => route.fulfill(json({ ok: false, reason: 'expired' })));
+    await page.route('**/rest/v1/rpc/invite_seat', (route) => route.fulfill(json(77)));
+    await page.addInitScript((u) => localStorage.setItem('sak-auth', JSON.stringify({ access_token: 'e2e-guest-access', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: u })), user);
+    await page.goto('./#/privacy');
+    await page.goto('./#/join/e2ecode1');
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/privacy/);
+    expect(seen.join).toHaveLength(0);
+  });
+
+  test('a database that can’t answer who is in shows the invite as before', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    await page.route('**/rest/v1/rpc/invite_seat', (route) => route.fulfill(json({ code: 'PGRST202', message: 'no such function' }, 404)));
+    await page.addInitScript((u) => localStorage.setItem('sak-auth', JSON.stringify({ access_token: 'e2e-guest-access', refresh_token: 'r', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: u })), user);
+    await page.goto('./#/join/e2ecode1');
+    await expect(page.getByRole('heading', { name: 'Friday Watch Party' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Open the pool/ })).toBeVisible();
+  });
+
+  test('a seat outlives a phone that cleared the site’s storage, and signing out forgets it', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    // the Worker's cookie, stood in for (worker/seat.ts has its own test)
+    let cookie: string | null = null;
+    await page.route('**/api/seat', (route) => {
+      const m = route.request().method();
+      if (m === 'PUT') cookie = (route.request().postDataJSON() as { t: string }).t;
+      if (m === 'DELETE') cookie = null;
+      return route.fulfill(json(m === 'POST' ? { t: cookie } : { ok: true }));
+    });
+    await page.goto('./#/join/e2ecode1');
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => cookie).toBe('r');
+
+    // what Safari does after a week without a visit
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto('about:blank');
+    await page.goto('./#/');
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+
+    page.on('dialog', (d) => void d.accept());
+    await page.goto('./#/profile');
+    await page.getByRole('button', { name: 'Sign out' }).last().click();
+    await expect.poll(() => cookie).toBe(null);
+  });
+
+  test('a join whose answer was lost asks again as the same person', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    const keys: unknown[] = [];
+    await page.route('**/functions/v1/join', (route) => {
+      const b = route.request().postDataJSON() as { config?: boolean; key?: string };
+      if (b.config) return route.fallback();
+      keys.push(b.key);
+      return keys.length === 1 ? route.abort() : route.fallback();
+    });
+    await page.goto('./#/join/e2ecode1');
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByText(/Couldn’t join right now/)).toBeVisible();
+    await page.reload();
+    await page.getByLabel('Your name').fill('Sam');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  test('a pool’s link that has let in all it can says to ask for a fresh one', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    await page.route('**/rest/v1/rpc/invite_preview', (route) => route.fulfill(json({ ...preview, ok: false, reason: 'used' })));
+    await page.goto('./#/join/e2ecode1');
+    await expect(page.getByText(/let in as many people as it can/)).toBeVisible();
+    await expect(page.getByText(/already been used/)).toHaveCount(0);
+  });
 });
