@@ -21,13 +21,21 @@ Eastern.
 Merge the pull request that added this file. The playoff bracket work is already on `main`. Anything merged later reaches
 the website at once and the app only with its next build.
 
-**2. Upload a new build.** The last one, 1.0 (202612220126), is out of date: it has none of the fixes from this review. On the
-Mac, in the repo, on an up to date `main`, with Node 24:
+**2. Upload a new build.** The last one, 1.0 (202612220126), is out of date: it has none of the fixes from this review. GitHub
+makes, signs and sends it, with no Mac:
 
-```
-scripts/ios-release.sh check
-scripts/ios-release.sh upload
-```
+- **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
+  **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
+  `main`. Then **Add environment secret**, three times. Put them here, not under repository secrets: this repo is public.
+  - `ASC_API_KEY_ID` and `ASC_API_ISSUER_ID`: App Store Connect, **Users and Access > Integrations > App Store Connect API**.
+    The issuer ID is above the list of keys. Use the key the word games use.
+  - `ASC_API_KEY_P8`: everything in that key's `.p8` file, the BEGIN and END lines too. `~/.appstoreconnect/asc.env` on the Mac
+    says where a key file is. GitHub never shows a saved secret again, so it can't be copied from the word games' repo.
+- **Each time:** **Actions > TestFlight > Run workflow**, from `main`. Leave the build number empty, tick **Upload to App Store
+  Connect**, press **Run workflow**. With the box empty it builds, signs and checks, and sends nothing: a good first try.
+
+It only adds a build to TestFlight. It never submits for review. From the Mac it is still `scripts/ios-release.sh check`, then
+`scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
 It goes up as **1.0.1 (5)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
