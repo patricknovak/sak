@@ -121,34 +121,175 @@ test.describe('an invite opened on a phone', () => {
     await expect(page.getByRole('button', { name: /Open the pool/ })).toBeVisible();
   });
 
-  test('a seat outlives a phone that cleared the site’s storage, and signing out forgets it', async ({ page }) => {
-    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
-    await mock(page, seen);
-    // the Worker's cookie, stood in for (worker/seat.ts has its own test)
-    let cookie: string | null = null;
+  // the Worker's cookie, stood in for (worker/seat.ts has its own test), in a browser that says it is Safari
+  async function seatCookie(page: Page, o: { safari?: boolean; holds?: string } = {}) {
+    const c = { value: o.holds ?? null as string | null, calls: [] as string[], down: false };
+    if (o.safari !== false) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' }));
     await page.route('**/api/seat', (route) => {
       const m = route.request().method();
-      if (m === 'PUT') cookie = (route.request().postDataJSON() as { t: string }).t;
-      if (m === 'DELETE') cookie = null;
-      return route.fulfill(json(m === 'POST' ? { t: cookie } : { ok: true }));
+      c.calls.push(m);
+      if (c.down) return route.abort();
+      if (m === 'PUT') c.value = (route.request().postDataJSON() as { t: string }).t;
+      if (m === 'DELETE') c.value = null;
+      return route.fulfill(json(m === 'POST' ? { t: c.value } : { ok: true }));
     });
+    return c;
+  }
+  const joinAsSam = async (page: Page) => {
     await page.goto('./#/join/e2ecode1');
     await page.getByLabel('Your name').fill('Sam');
     await page.getByRole('button', { name: 'Join the pool' }).click();
     await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
-    await expect.poll(() => cookie).toBe('r');
-
-    // what Safari does after a week without a visit
-    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
-    await page.goto('about:blank');
-    await page.goto('./#/');
-    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
-
-    page.on('dialog', (d) => void d.accept());
+  };
+  const signOutSam = async (page: Page) => {
     await page.goto('./#/profile');
     await page.getByRole('button', { name: 'Sign out' }).last().click();
-    await expect.poll(() => cookie).toBe(null);
+    await expect.poll(() => stored(page)).toBe(null);
+  };
+  const stored = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('sak-auth') ?? 'null') as { user: { email: string } } | null)?.user.email ?? null);
+  const open = async (page: Page, to = './#/') => { await page.goto('about:blank'); await page.goto(to); };
+  const wipe = (page: Page) => page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  const DANA = { ...user, id: 'e2e-dana', email: 'dana@example.com', user_metadata: {} };
+  // a token the client will read, as it does when a sign-in is put back
+  const part = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const danaToken = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'e2e-dana', exp: Math.floor(Date.now() / 1000) + 3600 })}.${part('e2e')}`;
+  const danaSession = { access_token: danaToken, refresh_token: 'dana-r', expires_in: 3600, token_type: 'bearer', user: DANA };
+  const danaStored = JSON.stringify({ ...danaSession, expires_at: Math.floor(Date.now() / 1000) + 3600 });
+
+  test('a seat outlives a phone that cleared the site’s storage, and signing out forgets it', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    const cookie = await seatCookie(page);
+    page.on('dialog', (d) => void d.accept());
+    await joinAsSam(page);
+    await expect.poll(() => cookie.value).toBe('r');
+
+    // what Safari does after a week without a visit
+    await wipe(page);
+    await open(page);
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+
+    await signOutSam(page);
+    await expect.poll(() => cookie.value).toBe(null);
   });
+
+  // 23 December 2026: the cookie is a spare of one sign-in, so nothing that can live beside this browser may use it
+  for (const [what, safari] of [['a copy on the Home Screen or in the Dock', true], ['a browser that keeps its storage', false]] as const) {
+    test(`${what} never touches the seat’s cookie`, async ({ page }) => {
+      await mock(page, { join: [], buy: [] });
+      const cookie = await seatCookie(page, { safari, holds: 'somebody-else' });
+      if (safari) await page.addInitScript(() => {
+        const real = window.matchMedia.bind(window);
+        window.matchMedia = (q: string) => (q === '(display-mode: standalone)' ? { ...real('all'), matches: true } as MediaQueryList : real(q));
+      });
+      page.on('dialog', (d) => void d.accept());
+      await open(page);
+      await joinAsSam(page);
+      await signOutSam(page);
+      await wipe(page);
+      await open(page);
+      await page.waitForTimeout(1500);
+      expect(await stored(page)).toBe(null);
+      expect(cookie.calls).toEqual([]);
+      expect(cookie.value).toBe('somebody-else');
+    });
+  }
+
+  test('a browser that keeps its storage gives up the cookie an earlier version set', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    const cookie = await seatCookie(page, { safari: false, holds: 'r' });
+    await page.addInitScript(() => { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('sp-seat-kept', '1'); } });
+    await open(page);
+    await expect.poll(() => cookie.value).toBe(null);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sp-seat-kept'))).toBe(null);
+    await open(page);
+    await page.waitForTimeout(500);
+    expect(cookie.calls).toEqual(['DELETE']);
+  });
+
+  test('signing out with no connection stands the next time the page opens', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    const cookie = await seatCookie(page);
+    page.on('dialog', (d) => void d.accept());
+    await joinAsSam(page);
+    await expect.poll(() => cookie.value).toBe('r');
+    cookie.down = true;
+    await page.route('**/auth/v1/logout**', (route) => route.abort());
+    await signOutSam(page);
+    await expect.poll(() => cookie.calls.at(-1)).toBe('DELETE');
+    expect(cookie.value).toBe('r');
+
+    // opened again, still no connection, and then with one
+    await open(page);
+    await page.waitForTimeout(500);
+    cookie.down = false;
+    cookie.calls.length = 0;
+    await open(page);
+    await expect.poll(() => cookie.value).toBe(null);
+    expect(cookie.calls).toEqual(['DELETE']);
+    expect(await stored(page)).toBe(null);
+  });
+
+  test('a shared phone: a seat signed out with no connection is gone once someone else signs in', async ({ page }) => {
+    await mock(page, { join: [], buy: [] });
+    const cookie = await seatCookie(page);
+    page.on('dialog', (d) => void d.accept());
+    await joinAsSam(page);
+    await expect.poll(() => cookie.value).toBe('r');
+    cookie.down = true;
+    await signOutSam(page);
+    await expect.poll(() => cookie.calls.at(-1)).toBe('DELETE');
+    cookie.down = false;
+    cookie.calls.length = 0;
+    await page.evaluate((s) => localStorage.setItem('sak-auth', s), danaStored);
+    await open(page);
+    await expect.poll(() => cookie.value).toBe(null);
+    expect(cookie.calls).toEqual(['DELETE']);
+    expect(await stored(page)).toBe('dana@example.com');
+    // Dana leaves, and the phone is nobody's: Sam's seat doesn't come back, even with the storage cleared after
+    await page.evaluate(() => localStorage.removeItem('sak-auth'));
+    await open(page);
+    await wipe(page);
+    await open(page);
+    await page.waitForTimeout(1000);
+    expect(await stored(page)).toBe(null);
+  });
+
+  for (const slow of ['the cookie', 'the seat it brings back'] as const) {
+    test(`signing in with an email while ${slow} is on its way wins, and stays signed out after`, async ({ page }) => {
+      await mock(page, { join: [], buy: [] });
+      const cookie = await seatCookie(page, { holds: 'sam-r' });
+      let go = () => {};
+      const held = new Promise<void>((r) => { go = r; });
+      let asked = false;
+      await page.route('**/auth/v1/token**', async (route) => {
+        if (route.request().url().includes('grant_type=password')) return route.fulfill(json(danaSession));
+        asked = true;
+        if (slow !== 'the cookie') await held;
+        return route.fallback();
+      });
+      await page.route('**/auth/v1/user', (route) => route.fulfill(json((route.request().headers()['authorization'] ?? '').includes(danaToken) ? DANA : user)));
+      if (slow === 'the cookie') await page.route('**/api/seat', async (route) => {
+        if (route.request().method() === 'POST') { asked = true; await held; }
+        return route.fallback();
+      });
+      await open(page, './#/login');
+      await expect.poll(() => asked).toBe(true);
+      await page.getByLabel(/email/i).fill('dana@example.com');
+      await page.getByLabel(/password/i).first().fill('pw-e2e-dana');
+      await page.locator('form', { has: page.getByLabel(/password/i) }).getByRole('button', { name: /^sign in$|drop the puck/i }).click();
+      await expect.poll(() => stored(page)).toBe('dana@example.com');
+      go();
+      await expect.poll(() => cookie.value).toBe(null);
+      await page.waitForTimeout(500);
+      expect(await stored(page)).toBe('dana@example.com');
+
+      await page.evaluate(() => localStorage.removeItem('sak-auth'));
+      await open(page);
+      await page.waitForTimeout(1000);
+      expect(await stored(page)).toBe(null);
+      expect(cookie.value).toBe(null);
+    });
+  }
 
   test('a join whose answer was lost asks again as the same person', async ({ page }) => {
     const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
