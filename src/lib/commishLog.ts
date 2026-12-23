@@ -35,6 +35,8 @@ export const COMMISH_ACTIONS: Record<string, { emoji: string; text: string }> = 
   draft_start: { emoji: '🟢', text: 'started the draft' },
   draft_undo: { emoji: '↩️', text: 'undid a draft pick' },
   finalize_keepers: { emoji: '🔒', text: 'finalized the keepers' },
+  pool_remove_seat: { emoji: '🚪', text: 'took someone out of the pool' },
+  pool_restore_seat: { emoji: '🚪', text: 'let someone back into the pool' },
   rescore_all: { emoji: '🔄', text: 'rescored the season' },
   review_trade: { emoji: '🤝', text: 'reviewed a trade' },
   close_proposal: { emoji: '🗳️', text: 'closed a rule vote' },

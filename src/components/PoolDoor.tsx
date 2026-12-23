@@ -3,28 +3,24 @@
 // open link of the pool is cancelled (revoke_invite), the ones that ran out too, and the next share makes a new one.
 import { useCallback, useEffect, useState } from 'react';
 import { Link2, RotateCcw } from 'lucide-react';
-import { rpc, supabase } from '../lib/supabase';
+import { cancelOpenLinks, openLinks, type OpenLink } from '../lib/poolDoor';
+import { rpc } from '../lib/supabase';
 import { inviteLink } from '../lib/host';
 import { useLeague } from '../lib/store';
 import type { ShareJob } from '../lib/share';
 import { ShareSheet } from './ShareSheet';
 import { Section, useAction } from './ui';
 
-interface OpenLink { code: string; uses: number; max_uses: number; expires_at: string }
-
-export function PoolDoor() {
+// `changed` counts up when another part of the page cancelled the link
+export function PoolDoor({ changed = 0 }: { changed?: number }) {
   const { league } = useLeague();
   const { busy, run } = useAction();
   const [links, setLinks] = useState<OpenLink[] | null>(null);
   const [job, setJob] = useState<ShareJob | null>(null);
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('league_invites').select('code,uses,max_uses,expires_at')
-      .is('team_id', null).is('invitee', null).eq('role', 'gm').eq('revoked', false).order('expires_at', { ascending: false });
-    if (error) throw error;
-    setLinks((data ?? []) as OpenLink[]);
-    return (data ?? []) as OpenLink[];
+    setLinks(await openLinks());
   }, []);
-  useEffect(() => { load().catch(() => setLinks(null)); }, [load]);
+  useEffect(() => { load().catch(() => setLinks(null)); }, [load, changed]);
   if (!links) return null;
   const live = links.filter((l) => l.uses < l.max_uses && Date.parse(l.expires_at) > Date.now());
   const share = async () => {
@@ -35,8 +31,7 @@ export function PoolDoor() {
   const cancel = () => {
     if (!confirm('Cancel the invite link? Nobody new gets in with it, wherever it was shared. Everyone already in the pool stays.')) return;
     void run(async () => {
-      // read again first: a link made since this page opened is cancelled with the rest
-      try { for (const l of await load()) await rpc('revoke_invite', { p_code: l.code }); }
+      try { await cancelOpenLinks(); }
       finally { await load().catch(() => undefined); }
     }, 'The link is cancelled');
   };

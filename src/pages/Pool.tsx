@@ -31,6 +31,7 @@ import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { ShareSheet } from '../components/ShareSheet';
 import type { ShareJob } from '../lib/share';
 import { PoolDoor } from '../components/PoolDoor';
+import { PoolSeats } from '../components/PoolSeats';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
 import { AddToCalendar, KeepCalendar } from '../components/AddToCalendar';
@@ -996,6 +997,7 @@ export function PoolHost() {
   const now = useNow(30000);
   const { markets, drops, reload } = usePool();
   const { busy, run } = useAction();
+  const [door, setDoor] = useState(0);
   const [drop, setDrop] = useState({ amount: '250', note: '', at: '' });
   const [open, setOpen] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -1057,7 +1059,8 @@ export function PoolHost() {
       <AskSheet open={open} onClose={() => setOpen(false)} drops={drops} onAsked={reload} show={show} />
       <WriteSheet open={writing} onClose={() => setWriting(false)} onAsked={reload} />
       <div className="flex items-center gap-2 px-1 text-xs text-mute"><Trophy className="h-4 w-4" /> {show ? 'Questions about a show are about what airs.' : 'Close a question before the answer is known; settle it by the rule you wrote.'}</div>
-      <PoolDoor />
+      <PoolSeats onLink={() => setDoor((n) => n + 1)} />
+      <PoolDoor changed={door} />
       <Section title="Pool settings"><LeagueFeatures only={['usage']} /></Section>
       <Section title="Delete the pool">
         <div className="card flex flex-wrap items-center gap-3 border-red-400/20 p-4">
