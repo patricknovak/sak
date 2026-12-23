@@ -433,3 +433,49 @@ test('the host cancels the pool’s link and shares a new one', async ({ page })
   await expect(page.getByText(/join\/fresh1\?src=host/).first()).toBeVisible();
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
+
+// The host takes a stranger out (docs/DEVELOPMENT.md §9.134): asked first, off the list, the link offered for cancelling
+// too, and let back in. Without migration 410 there is no button.
+test('the host takes someone out of the pool, cancels the link, and can let them back in', async ({ page }) => {
+  const pool = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let ready = false, gone: number[] = [], links = [{ code: 'live1', uses: 3, max_uses: 200, expires_at: SOON(24 * 90) }];
+  await page.route('**/rest/v1/rpc/pool_removed_seats**', (route) => route.fulfill(ready ? json(gone.map((id) => ({ team_id: id, name: 'Sam', at: SOON(0) }))) : json({ code: 'PGRST202', message: 'no such function' }, 404)));
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(TEAMS.map((t) => (gone.includes(t.id) ? { ...t, role: 'spectator', user_id: null } : t)))));
+  await page.route('**/rest/v1/league_invites**', (route) => route.fulfill(json(links)));
+  await page.route('**/rest/v1/rpc/revoke_invite**', (route) => { links = []; return route.fulfill(json(null)); });
+  await page.route('**/rest/v1/rpc/pool_remove_seat**', (route) => { gone = [(route.request().postDataJSON() as { p_team: number }).p_team]; return route.fulfill(json({ team_id: 2, name: 'Sam' })); });
+  await page.route('**/rest/v1/rpc/pool_restore_seat**', (route) => { gone = []; return route.fulfill(json({ team_id: 2, name: 'Sam' })); });
+  await page.goto('./#/host');
+  await expect(page.getByText(/3 people have joined with it/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
+
+  ready = true;
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(2, { timeout: 30_000 });
+  const asked: string[] = [];
+  let yes = false;
+  page.on('dialog', (d) => { asked.push(d.message()); void (yes ? d.accept() : d.dismiss()); });
+  await page.getByRole('button', { name: 'Remove Sam' }).click();
+  expect(asked[0]).toContain('Nobody else’s score changes');
+  expect(gone).toEqual([]);
+  yes = true;
+  await page.getByRole('button', { name: 'Remove Sam' }).click();
+  await expect(page.getByText('Sam, taken out')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove Sam' })).toHaveCount(0);
+  if (process.env.SHOT) { await page.getByText('Sam, taken out').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/remove.png` }); }
+  await page.getByRole('button', { name: 'Cancel the invite link too' }).click();
+  await expect(page.getByText('No link is open right now.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Let Sam back in' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Sam' })).toBeVisible();
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});
+
+test('someone taken out of their only pool is told so', async ({ page }) => {
+  await open(page);
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json([])));
+  await page.route('**/rest/v1/rpc/my_removed_pools**', (route) => route.fulfill(json(['Test Pool'])));
+  await page.goto('./#/');
+  await expect(page.getByText(/took your seat out of the pool/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Start a pool' })).toBeVisible();
+});

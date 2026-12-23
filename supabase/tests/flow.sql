@@ -8049,6 +8049,75 @@ select set_config('request.jwt.claim.sub', '', false);
 select set_config('app.league_id', '', false);
 select 'group joins', true;
 
+-- a host takes a seat out of the pool, and lets it back in (migration 410)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000410', 'stranger410@example.com');
+select _accept_invite('00000000-0000-0000-0000-000000000410', :'libcode', 'Stranger') is not null as seated;
+select id as odd from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000410' \gset
+select id as hostseat from teams where league_id = :lib and is_commish and user_id = '00000000-0000-0000-0000-000000000081' \gset
+insert into pool_games (league_id, kind, competition, title, status) select :lib, 'series', (select min(id) from competitions), 'Removal test', 'open' returning id as rgame \gset
+insert into pool_picks (game_id, league_id, team_id, thing, pick) values (:rgame, :lib, :odd, 'tiebreak', '1');
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
+set role authenticated;
+select pg_temp.raises('a member can''t take anyone out', format('select pool_remove_seat(%s)', :odd), 'Commissioner only');
+select pg_temp.expect('nor see who was', pool_removed_seats() = '[]'::jsonb);
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+create temp table before410 as select team_id, coins, holdings, worth, calls, hits from pool_leaders() where team_id <> :odd;
+set role authenticated;
+select pg_temp.raises('nor a host themselves', format('select pool_remove_seat(%s)', :hostseat), 'yourself');
+select pg_temp.raises('nor someone in another league', 'select pool_remove_seat(1)', 'another league');
+reset role;
+update pool_games set status = 'done' where id = :rgame;
+set role authenticated;
+select pg_temp.raises('a finished result stands', format('select pool_remove_seat(%s)', :odd), 'the result stands');
+reset role;
+update pool_games set status = 'open' where id = :rgame;
+set role authenticated;
+select pg_temp.expect('the host takes a stranger out', pool_remove_seat(:odd)->>'name' = 'Stranger');
+reset role;
+select pg_temp.expect('they leave every table', not exists (select 1 from _pool_rows() where team_id = :odd) and exists (select 1 from _pool_rows()));
+select pg_temp.expect('and nobody else''s numbers move', not exists (select team_id, coins, holdings, worth, calls, hits from pool_leaders() except select * from before410)
+  and (select count(*) from pool_leaders()) = (select count(*) from before410));
+select pg_temp.expect('the picks are kept, the way in is not', exists (select 1 from pool_picks where team_id = :odd)
+  and not exists (select 1 from league_members where user_id = '00000000-0000-0000-0000-000000000410'));
+select pg_temp.expect('it is on the host''s log', (select action = 'pool_remove_seat' and team_id = :hostseat from commish_log where league_id = :lib order by id desc limit 1));
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000410', false);
+set role authenticated;
+select pg_temp.expect('the person can be told which pool', my_removed_pools() = '["Pod Squad"]'::jsonb);
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pg_temp.raises('once is enough', format('select pool_remove_seat(%s)', :odd), 'already empty');
+select pg_temp.expect('the host sees who was taken out', pool_removed_seats()->0->>'name' = 'Stranger');
+select pg_temp.expect('and lets them back in', pool_restore_seat(:odd)->>'name' = 'Stranger');
+select pg_temp.expect('off the list again', pool_removed_seats() = '[]'::jsonb);
+reset role;
+select pg_temp.expect('on the same seat, picks and all', (select role = 'gm' and user_id = '00000000-0000-0000-0000-000000000410' and login_email = 'stranger410@example.com' and gm_name = 'Stranger' from teams where id = :odd)
+  and exists (select 1 from _pool_rows() where team_id = :odd) and exists (select 1 from league_members where user_id = '00000000-0000-0000-0000-000000000410' and team_id = :odd));
+-- out again, back through the link on a new seat, then the account closes
+set role authenticated;
+select pool_remove_seat(:odd) is not null as out;
+reset role;
+select _accept_invite('00000000-0000-0000-0000-000000000410', :'libcode', 'Stranger') is not null as again;
+select id as odd2 from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000410' \gset
+set role authenticated;
+select pg_temp.raises('one person, one seat', format('select pool_restore_seat(%s)', :odd), 'joined again');
+reset role;
+delete from league_members where user_id = '00000000-0000-0000-0000-000000000410';
+delete from accounts where user_id = '00000000-0000-0000-0000-000000000410';
+delete from coin_ledger where team_id = :odd2;
+delete from teams where id = :odd2;
+delete from auth.users where id = '00000000-0000-0000-0000-000000000410';
+select pg_temp.expect('a closed account leaves no name on the seat', (select gm_name = 'Former member' and name = 'Former member' from teams where id = :odd) and not exists (select 1 from private.pool_removed));
+delete from pool_games where id = :rgame;
+delete from coin_ledger where team_id = :odd;
+delete from teams where id = :odd;
+update league_invites set uses = 1 where code = :'libcode';
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'host removes a seat', true;
+
 -- lounges (migration 333): one room per sports league or show, shared across pools. Hana posts in the Love Is Blind
 -- lounge from the Pod Squad; Fern reads it from Bachelorette Watch, another Love Is Blind pool, and can tell it isn't from
 -- her pool there; Todd, in SaK only, has the NHL lounge and can't read Love Is Blind's

@@ -4130,3 +4130,19 @@ function asks the old check, and links last as they did.
   The invite link (`PoolDoor.tsx`) shows how many it let in and cancels every open link of the pool at once.
 - **Held by**: `flow.sql` (sixty from one address, many pools, many addresses, a wrong code, a cancelled link),
   `e2e/app-join.spec.ts` and `e2e/app-pool-pages.spec.ts`.
+
+### 9.134 A host takes someone out of the pool (23 December 2026)
+
+Who's in, on the Host page (`PoolSeats.tsx`), lists the seats with Remove beside each but the host's own (migration 410;
+nothing shows before it is run).
+
+- `pool_remove_seat` turns the seat's role to `spectator` with no account on it. **Every pool table counts seats with the
+  role `gm`**, so the seat leaves them all while its picks, calls and coins stay: no price moves and no other score
+  changes. A new pool table must keep that filter. The square a removed person claimed stays claimed.
+- Someone with picks in a game that is over can't be taken out: a finished result is never rewritten.
+- `pool_restore_seat` puts the same person back on the same seat; `private.pool_removed` remembers who. If their account
+  closes meanwhile, a trigger takes their name and posts off the seat, as `account_delete` does for a live one.
+- The open link would let them back in on a new seat, so removing offers to cancel it (`src/lib/poolDoor.ts`).
+- The person lands on a page that says the host took them out (`my_removed_pools`, `NoPoolWords.tsx`); someone in other
+  pools lands in one of those. Both actions are on the host's log.
+- **Held by**: `flow.sql` and `e2e/app-pool-pages.spec.ts`.

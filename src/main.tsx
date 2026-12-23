@@ -37,6 +37,7 @@ if (configured) startSeatKeep();
 window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
 import Login from './pages/Login';
 import { InviteBox } from './components/InviteBox';
+import { NoPoolWords } from './components/NoPoolWords';
 
 // a league's home loads like every other page (24 November 2026): a stranger opening an invite or the start page was
 // downloading the hockey league's home, its charts and its cards to see neither
@@ -172,7 +173,7 @@ function App() {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="card max-w-md p-6">
-          <p className="text-sm text-slate-200">You’re signed in, but you’re not in a pool yet. Start one of your own, or paste the invite your host sent you.</p>
+          <NoPoolWords />
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <a className="btn-gold inline-flex" href="#/new">Start a pool</a>
             <a className="btn-ghost inline-flex" href="#/fans">The fan zones</a>
