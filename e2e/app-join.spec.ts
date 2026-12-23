@@ -375,4 +375,62 @@ test.describe('an invite opened on a phone', () => {
     // one seat, not one per try
     expect(seen.join).toHaveLength(1);
   });
+
+  // 23 December 2026: Auth's client throws a sign-in away on a 429, and a name-only seat has no other way back in
+  const busy = json({ code: 429, error_code: 'over_request_rate_limit', msg: 'Request rate limit reached' }, 429);
+  for (const from of ['this browser', 'the cookie'] as const) {
+    test(`a crowded Wi-Fi when the pool is opened again never costs a name-only seat kept in ${from}`, async ({ page }) => {
+      await mock(page, { join: [], buy: [] });
+      const cookie = await seatCookie(page);
+      await joinAsSam(page);
+      await expect.poll(() => cookie.value).toBe('r');
+      cookie.calls.length = 0;
+      let asks = 0;
+      await page.route('**/auth/v1/token**', (route) => (++asks <= 3 ? route.fulfill(busy) : route.fallback()));
+      if (from === 'the cookie') await wipe(page);
+      else await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('sak-auth')!); localStorage.setItem('sak-auth', JSON.stringify({ ...s, expires_at: 1000 })); });
+      await open(page);
+      await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+      expect(asks).toBeGreaterThan(3);
+      expect(cookie.calls).not.toContain('DELETE');
+      expect(cookie.value).toBe('r');
+    });
+  }
+
+  test('a name-only seat in one pool joins another under its own name, not its made-up address', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    await joinAsSam(page);
+    seen.join.length = 0;
+    await page.evaluate(() => sessionStorage.clear());
+    // another pool's link; as in the database, the preview doesn't say which league it is
+    await page.route('**/rest/v1/rpc/invite_preview', (route) => route.fulfill(json({ ...preview, league_id: undefined, league: 'Sunday Snacks', short: 'SUN' })));
+    await page.goto('./#/join/e2ecode2');
+    await page.reload();
+    await expect(page.getByLabel('Your name')).toHaveValue('Sam');
+    let accepts = 0;
+    await page.route('**/rest/v1/rpc/accept_invite', (route) => { accepts++; return route.fulfill(json(77)); });
+    await page.getByRole('button', { name: /^Join/ }).click();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 20_000 });
+    expect(seen.join).toHaveLength(1);
+    expect(seen.join[0]).toMatchObject({ code: 'e2ecode2', name: 'Sam' });
+    expect(accepts).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('sak-last-email'))).toBe(null);
+  });
+
+  test('a member who signs in on the invite lands in that pool, after waiting out a busy Wi-Fi', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    await page.route('**/rest/v1/rpc/invite_seat', (route) => route.fulfill(json(77)));
+    let asks = 0;
+    await page.route('**/auth/v1/token**', (route) => (++asks <= 1 ? route.fulfill(busy) : route.fallback()));
+    await page.goto('./#/join/e2ecode1');
+    await page.getByRole('button', { name: /Already have an account/ }).click();
+    await page.getByLabel('Email').fill('sam@example.com');
+    await page.getByLabel('Password').fill('pw-e2e-sam');
+    await page.getByRole('button', { name: 'Sign in and join' }).click();
+    await expect(page.getByText(/A lot of people are signing in/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Hi Sam/ })).toBeVisible({ timeout: 30_000 });
+    expect(seen.join).toHaveLength(0);
+  });
 });

@@ -4122,6 +4122,12 @@ function asks the old check, and links last as they did.
 - **The next thing in the way is Auth's own limit on sign-ins per address** (Authentication → Rate Limits; thirty at once,
   then one every two seconds, unless changed). The seat is made by then, so the page says the place is saved and waits its turn
   (`signInWaiting` in `Join.tsx`), rather than failing and being tapped again.
+- **The same limit covers renewing a sign-in** (23 December, after review): a phone coming back after an hour renews, and Auth's
+  client throws the sign-in away when it is told 429, which for a name-only seat was the end of it, the cookie's copy too.
+  `lib/supabase.ts` hands a renewal's 429 on as busy (503), so the sign-in is kept and asked for again. **Keep that wrapper.**
+- **A signed-in person joins a pool under a name** (same day): the page shows theirs, to keep or change, and goes through the
+  join function. `accept_invite` has no name to give, and the pool showed the front of their address, or `guest-` and
+  letters. Someone who signs in on the invite and is in already lands in that pool, not the one they had open last.
 - **A limit is never a dead end**: it says add an email, or leave the Wi-Fi and join by name, with a button for that.
 - **A pool's open link lasts 120 days and 200 people**, and sharing it again (the invite card, Remind the group, a card)
   renews the same link, up to a year from the day it was made. One that ran out wakes up, so the link already in the chat
