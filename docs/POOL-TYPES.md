@@ -204,6 +204,8 @@ The questions we already run (the market, migrations 145-147): a sheet for one g
 a grand slam) or the season (the champion, the MVP, the Cy Young). A prop sheet can also be played as plain picks, a
 point each or a confidence 10 to 1, for a group that doesn't want coins. Every pool can carry questions beside its
 main game.
+*A corrected game, 23 December 2026 (migration 411):* the winner kept on a done sheet is read again on every feed run for a week
+after kickoff (`_props_recheck`), so a score fixed after the final moves the crown with the table, and the chat is told once.
 
 ### 2.11 Also later
 

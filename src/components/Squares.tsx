@@ -167,7 +167,11 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
     setPick((p) => { const n = new Set(p); if (n.has(cell)) n.delete(cell); else n.add(cell); return n; });
   };
   const after = () => { setPick(new Set()); reload(); reloadCoins(); };
-  const claim = (cells: string[], random = 0) => run(async () => { await rpc('pool_squares_claim', { p_game: gameId, p_cells: cells, p_random: random }); after(); },
+  const claim = (cells: string[], random = 0) => run(async () => {
+    // someone got to one of them first: nothing was claimed, so read the grid again and the square that went leaves the bar
+    try { await rpc('pool_squares_claim', { p_game: gameId, p_cells: cells, p_random: random }); } catch (e) { reload(); throw e; }
+    after();
+  },
     random ? `${random === 1 ? 'A square' : `${random} squares`} picked for you` : `${cells.length === 1 ? 'Square' : `${cells.length} squares`} claimed`);
   const giveBack = (cells: string[]) => run(async () => { await rpc('pool_squares_release', { p_game: gameId, p_cells: cells }); after(); }, 'Handed back, coins refunded');
 
@@ -330,7 +334,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
           </div>
         </div>
       )}
-      {canClaim && pick.size > 0 && (
+      {canClaim && toClaim.length + toGive.length > 0 && (
         <div className="fixed inset-x-0 bottom-[84px] z-40 px-4 md:bottom-6">
           <div className="mx-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl bg-[#0f1a2e]/95 px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] ring-1 ring-white/15 backdrop-blur">
             <span className="min-w-0 flex-1 text-sm text-white">
