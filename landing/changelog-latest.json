@@ -1,6 +1,18 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-23",
  "entries": [
+  {
+   "date": "2026-12-23",
+   "title": "Your squares come alive on game day",
+   "line": "A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
+  {
+   "date": "2026-12-22",
+   "title": "Leave a bracket half done and come back to it",
+   "line": "Start filling in a bracket, get called away, and it is still there on that phone when you come back.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
   {
    "date": "2026-12-21",
    "title": "Ask a question from anywhere",
@@ -11,18 +23,6 @@
    "date": "2026-12-21",
    "title": "The chat shows where you left off",
    "line": "Open the chat after a while away and a line now marks the spot: everything under it is new since you were last here, with the count on the line.",
-   "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Fix a typo after you send",
-   "line": "Sent it with a typo?",
-   "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-21",
-   "title": "Tap a player's name in the chat",
-   "line": "When a message names a player, in a trade pitch, a chirp or the morning column, his name is now a tap.",
    "to": "https://app.superpoolsai.com/#/chat"
   }
  ]

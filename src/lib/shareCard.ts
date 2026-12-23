@@ -14,6 +14,9 @@ export type ShareCard =
   | { kind: 'leaders'; brand: CardBrand; title: string; rows: { name: string; worth: number; color: string; me?: boolean; rank?: number; label?: string }[] }
   // a prop sheet: the game, each call with the answer given and whether it came in (null while it's still to play)
   | { kind: 'sheet'; brand: CardBrand; who: string; title: string; score: string; rows: { q: string; answer: string; right: boolean | null }[]; eyebrow?: string }
+  // a squares grid with the digits drawn: the whole grid, my squares lit, and what each checkpoint of the game gave
+  | { kind: 'grid'; brand: CardBrand; eyebrow: string; title: string; score: string; size: 5 | 10; top: { name: string; color: string | null; digits: number[] }; side: { name: string; color: string | null; digits: number[] };
+      taken: string[]; mine: string[]; hits: string[]; points: { label: string; score: string | null; coins: number }[] }
   // the pool's week (src/lib/poolWeek.ts): up to five lines, each a member and what they did
   | { kind: 'week'; brand: CardBrand; range: string; rows: { icon: string; label: string; name: string; color: string; text: string }[] };
 
@@ -96,6 +99,49 @@ export async function drawCard(c: Joinable): Promise<Blob> {
       ctx.fillStyle = tone; ctx.textAlign = 'right'; ctx.fillText(a.lines[0], W - 92, y + (rh - 14) / 2 + a.px * 0.35); ctx.textAlign = 'left';
     });
     ctx.font = `900 96px ${DISPLAY}`; ctx.fillStyle = col; ctx.fillText(c.score, 80, H - 210);
+  } else if (c.kind === 'grid') {
+    eyebrow(c.eyebrow, 238);
+    const t = fit(ctx, c.title, W - 160, 1, 68, 36, (px) => `800 ${px}px ${DISPLAY}`);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(t.lines[0], 80, 312);
+    // the grid on the left with its digits on the edges, each club's in a strip of its colour
+    const gx = 146, gy = 418, cell = 600 / c.size, gap = 4, k = 10 / c.size;
+    const label = (s: { name: string }, x: number, y: number) => { ctx.font = `800 28px ${SANS}`; ctx.fillStyle = '#ffffffb3'; ctx.fillText(s.name.toUpperCase(), x, y); };
+    label(c.top, gx, gy - 64);
+    ctx.save(); ctx.translate(gx - 66, gy + 600); ctx.rotate(-Math.PI / 2); label(c.side, 0, 0); ctx.restore();
+    const mine = new Set(c.mine), taken = new Set(c.taken), hit = new Set(c.hits);
+    ctx.textAlign = 'center';
+    for (let i = 0; i < c.size; i++) {
+      for (const [s, x, y, w, h] of [[c.top, gx + i * cell, gy - 52, cell - gap, 46], [c.side, gx - 54, gy + i * cell, 48, cell - gap]] as const) {
+        ctx.fillStyle = '#ffffff14'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+        ctx.fillStyle = s.color ? `${s.color}59` : '#ffffff14'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+        const d = s.digits.slice(i * k, i * k + k);
+        ctx.font = `800 ${k > 1 && w < 60 ? 26 : 32}px ${DISPLAY}`; ctx.fillStyle = '#ffffff';
+        if (k > 1 && w < 60) d.forEach((v, q) => ctx.fillText(String(v), x + w / 2, y + h / 2 + (q ? 30 : -8)));
+        else ctx.fillText(d.join('  '), x + w / 2, y + h / 2 + 11);
+      }
+    }
+    for (let r = 0; r < c.size; r++) for (let q = 0; q < c.size; q++) {
+      const id = `sq:${r}:${q}`, x = gx + q * cell, y = gy + r * cell, s = cell - gap;
+      const own = mine.has(id), paid = hit.has(id);
+      ctx.save();
+      if (own && paid) { ctx.shadowColor = '#f7c548'; ctx.shadowBlur = 34; }
+      ctx.fillStyle = own ? (paid ? '#f7c548' : '#f7c54866') : paid ? '#ffffff52' : taken.has(id) ? '#ffffff1f' : '#ffffff0a';
+      ctx.beginPath(); ctx.roundRect(x, y, s, s, c.size === 5 ? 18 : 10); ctx.fill(); ctx.restore();
+      if (own) { ctx.strokeStyle = '#f7c548'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 1.5, y + 1.5, s - 3, s - 3, c.size === 5 ? 17 : 9); ctx.stroke(); }
+      if (paid) { ctx.font = `900 ${c.size === 5 ? 64 : 34}px ${DISPLAY}`; ctx.fillStyle = own ? '#0b1220' : '#ffffffcc'; ctx.fillText('✓', x + s / 2, y + s / 2 + (c.size === 5 ? 22 : 12)); }
+    }
+    ctx.textAlign = 'left';
+    // the checkpoints down the right
+    const px = gx + 624, ph = Math.min(150, 600 / Math.max(c.points.length, 1));
+    c.points.slice(0, 4).forEach((p, i) => {
+      const y = gy + i * ph, h = ph - gap * 2, won = p.coins > 0;
+      ctx.fillStyle = won ? '#f7c54829' : '#ffffff0d'; ctx.beginPath(); ctx.roundRect(px, y, W - 60 - px, h, 20); ctx.fill();
+      ctx.font = `800 24px ${SANS}`; ctx.fillStyle = won ? '#f7c548' : '#ffffff80'; ctx.fillText(p.label.toUpperCase(), px + 22, y + 38);
+      ctx.font = `800 44px ${DISPLAY}`; ctx.fillStyle = p.score ? '#ffffff' : '#ffffff4d'; ctx.fillText(p.score ?? 'To come', px + 22, y + 84);
+      if (won) { ctx.font = `800 34px ${DISPLAY}`; ctx.fillStyle = '#f7c548'; ctx.fillText(`+${n(p.coins)}`, px + 22, y + 122); }
+    });
+    const s = fit(ctx, c.score, W - 160, 1, 92, 48, (px) => `900 ${px}px ${DISPLAY}`);
+    ctx.fillStyle = col; ctx.fillText(s.lines[0], 80, H - 208);
   } else if (c.kind === 'week') {
     eyebrow('The week', 250);
     ctx.font = `600 34px ${SANS}`; ctx.fillStyle = '#ffffff99'; ctx.textAlign = 'right'; ctx.fillText(c.range, W - 80, 250); ctx.textAlign = 'left';
