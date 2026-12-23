@@ -29,8 +29,15 @@ export const signInStored = () => authStorage.getItem(AUTH_KEY) !== null;
 // functions don't list the header for their browsers, and work out the league themselves.
 let leagueHeader: string | null = null;
 export const setLeagueHeader = (id: number | null) => { leagueHeader = id ? String(id) : null; };
+// Auth renews so many sign-ins a minute from one connection and tells the rest to slow down (429). Its client takes that
+// for a sign-in that is over and throws it away, and a name-only seat has no other way back in: a bar full of phones
+// opening the pool at kick-off lost seats for good. Handed on as "busy" (503) the sign-in is kept and asked for again
+// (docs/DEVELOPMENT.md §9.133).
+const busyNotOver = (r: Response) => (r.status !== 429 ? r
+  : new Response(JSON.stringify({ code: 503, error_code: 'over_request_rate_limit', msg: 'Sign-ins are busy' }), { status: 503, headers: { 'content-type': 'application/json' } }));
 const withLeague: typeof fetch = (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (url.includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init).then(busyNotOver);
   if (!leagueHeader || !url.includes('/rest/v1/')) return fetch(input, init);
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   headers.set('x-league', leagueHeader);

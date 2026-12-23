@@ -111,7 +111,6 @@ export default function Join({ code }: { code: string }) {
 
   // signed in with no seat anywhere, on an address of their own: the join function seats them under the name they give
   const fresh = !!session && !me && !!session.user.email && !/@guest\.superpoolsai\.com$/i.test(session.user.email);
-  useEffect(() => { if (fresh && !name) setName(providerName(session?.user.user_metadata)); }, [fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   // a request that didn't get through isn't a bad link: it says so and offers another try
   const [tries, setTries] = useState(0);
   useEffect(() => { setPv(null); rpc<Preview>('invite_preview', { p_code: code }).then(setPv, () => setPv({ ok: false, reason: 'offline' })); }, [code, tries]);
@@ -134,6 +133,11 @@ export default function Join({ code }: { code: string }) {
   // nothing is said about the invite until it's known whether they are in already
   const pv = seated ? null : read;
 
+  // a signed-in person's seat in one more pool: under a name they see and can change, through the same door. accept_invite
+  // has no name to give, so the pool showed the front of their address, "guest-" and a string of letters for a name-only seat
+  const named = fresh || (!!session?.user.email && pv?.kind === 'predict' && pv.role === 'gm' && !pv.team);
+  useEffect(() => { if (named && !name) setName(me?.gm_name || providerName(session?.user.user_metadata)); }, [named]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const accept = async () => {
     try {
       const leagueId = await rpc<number>('accept_invite', { p_code: code });
@@ -142,7 +146,8 @@ export default function Join({ code }: { code: string }) {
       goHome(leagueId ?? pv?.league_id);
     } catch (e) {
       // the link tapped a second time by someone already in: that's the way back in, not an error
-      if (/already in/i.test((e as Error).message)) { goHome(pv?.league_id); return; }
+      // (the preview doesn't say which pool it is, so ask, or they land in whichever pool they had open last)
+      if (/already in/i.test((e as Error).message)) { goHome(pv?.league_id ?? await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
       setBusy(false); setErr((e as Error).message);
     }
   };
@@ -182,11 +187,12 @@ export default function Join({ code }: { code: string }) {
   };
   // the door itself: once, or twice when the join function wants the email confirmed first (a code step in between,
   // after which the same body goes again with the phone signed in as that address)
-  const openDoor = async (body: Record<string, unknown>) => {
+  const openDoor = async (body: Record<string, unknown>, isNew = !session || fresh) => {
     const login = String(body.email);
     const { data, error } = await supabase.functions.invoke('join', { body });
     if (error) {
       const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      if (/already in this league/i.test(b?.error ?? '')) { goHome(await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
       setBusy(false);
       setErr(b?.error ?? 'Couldn’t join right now. Try again in a minute.');
       if (b?.signIn) { setCodeFor(null); setMode('have'); }
@@ -199,8 +205,11 @@ export default function Join({ code }: { code: string }) {
       setWaiting(false);
       if (se) { setBusy(false); setErr(`You're in, but signing in failed: ${se.message}. Sign in from the main page.`); return; }
     }
-    try { localStorage.setItem('sak-last-email', login); } catch { /* nothing to remember with */ }
-    await trackSignUp('email', login);
+    // someone who was signed in and had a seat already isn't a new sign-up, and a name-only seat has no address to remember
+    if (isNew) {
+      try { localStorage.setItem('sak-last-email', login); } catch { /* nothing to remember with */ }
+      await trackSignUp('email', login);
+    }
     const leagueId = typeof (data as { league?: number } | null)?.league === 'number' ? (data as { league: number }).league : pv?.league_id;
     trackJoinGroup({ id: leagueId, src: readSrcParam() });
     await placeFirstCall(leagueId);
@@ -212,9 +221,17 @@ export default function Join({ code }: { code: string }) {
     e.preventDefault();
     setBusy(true); setErr('');
     setRemember(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pw });
+    const error = await signInWaiting(email.trim().toLowerCase(), pw, () => setWaiting(true));
+    setWaiting(false);
     if (error) { setBusy(false); setErr(error.message === 'Invalid login credentials' ? 'That email and password don’t match.' : error.message); return; }
-    await accept();
+    if (pv?.kind !== 'predict' || pv.role !== 'gm' || pv.team) return accept();
+    // a pool: straight in if they have a seat there, else one under the name on their account, or the one the page now asks for
+    const id = await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null);
+    if (typeof id === 'number') { goHome(id, true); return; }
+    const user = (await supabase.auth.getSession()).data.session?.user, called = providerName(user?.user_metadata);
+    if (called.length < 2 || !user?.email) { setBusy(false); return; }
+    setName(called);
+    await openDoor({ code, email: user.email.toLowerCase(), password: `${crypto.randomUUID()}Aa1`, name: called, ...attributionFields() }, false);
   };
 
   // the invite wears the inviting league's colour and crest (SaK keeps its own badge)
@@ -332,16 +349,16 @@ export default function Join({ code }: { code: string }) {
           ) : session ? (
             <div className="card-hero p-5">
               <p className="relative text-sm text-white/80">You&apos;re signed in{me ? ` as ${me.gm_name}` : ''}. Joining adds this {noun} to your account, beside the others on My pools.</p>
-              {/* an account with no seat yet (a first sign-in with Google or Apple): the name friends will see, then the same door */}
-              {fresh && (
+              {/* the name friends will see, then the same door */}
+              {named && (
                 <>
                   <label className="label relative mt-3 block text-white/70" htmlFor="jname3">Your name</label>
                   <input id="jname3" className="input relative mt-1" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" />
                 </>
               )}
-              <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || (fresh && name.trim().length < 2)} onClick={() => {
+              <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || (named && name.trim().length < 2)} onClick={() => {
                 setBusy(true); setErr('');
-                if (fresh) void openDoor({ code, email: session.user.email!.toLowerCase(), password: `${crypto.randomUUID()}Aa1`, name: name.trim(), ...attributionFields() });
+                if (named) void openDoor({ code, email: session.user.email!.toLowerCase(), password: `${crypto.randomUUID()}Aa1`, name: name.trim(), ...attributionFields() });
                 else accept();
               }}>
                 {busy ? <Spinner /> : `${mark}Join ${pv.short ?? pv.league}`}
@@ -391,7 +408,7 @@ export default function Join({ code }: { code: string }) {
               <button type="button" className="relative mt-3 w-full text-center text-sm text-white/60 underline" onClick={() => { setMode('new'); setErr(''); }}>New here? Make an account</button>
             </form>
           )}
-        {waiting && <div role="status" className="mt-4 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-center text-sm text-slate-100">Your place is saved. A lot of people are joining on this Wi-Fi at once, so yours opens in a moment. Keep this page open.</div>}
+        {waiting && <div role="status" className="mt-4 rounded-xl border border-white/15 bg-white/[.06] px-4 py-3 text-center text-sm text-slate-100">{mode === 'have' ? 'A lot of people are signing in on this Wi-Fi at once, so you’re next in a moment.' : 'Your place is saved. A lot of people are joining on this Wi-Fi at once, so yours opens in a moment.'} Keep this page open.</div>}
         {err && <div className="mt-4 rounded-xl border border-red-400/30 bg-red-900/50 px-4 py-3 text-center text-sm text-red-200">{err}</div>}
         {/* the consent line goes here, under the form: it used to float over Join the pool */}
         <ConsentSlot className="mt-6" />
