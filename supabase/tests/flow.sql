@@ -6530,6 +6530,17 @@ select pg_temp.expect('the chat hears, and each sheet hears how it did', exists 
 select set_config('app.league_id', :'lib', false);
 select pg_temp.expect('and the scoreboard reads it', exists (select 1 from _pool_rows() r where r.game = 'game:' || :prg and r.kind = 'props' and r.team_id = :lou and r.line = '7 right'));
 select set_config('app.league_id', '', false);
+-- the score is corrected after the sheet was done (migration 411): the winner follows the table, and the chat hears once
+select sport_ingest('props-test', jsonb_build_object('fixtures', jsonb_build_array(jsonb_build_object('ext_id', 'pg1', 'series', 'props:1', 'game_no', 1,
+  'kickoff', now() - interval '2 hours', 'state', 'final', 'home', 'p91', 'away', 'p92', 'home_score', 5, 'away_score', 3))));
+select pg_temp.expect('a corrected total moves the tie: Hana, who said eight, wins it now',
+  (select status = 'done' and winners = array[:hana] from pool_games where id = :prg)
+  and exists (select 1 from messages where league_id = :lib and body like '📋 The score of PA at PH was corrected, so the prop sheet was read again: Hana won it, with % of 8 right.'));
+select sport_ingest('props-test', '{}'::jsonb);
+select pg_temp.expect('told once', (select count(*) = 1 from messages where league_id = :lib and body like '📋 The score of PA at PH was corrected%'));
+select sport_ingest('props-test', jsonb_build_object('fixtures', jsonb_build_array(jsonb_build_object('ext_id', 'pg1', 'series', 'props:1', 'game_no', 1,
+  'kickoff', now() - interval '2 hours', 'state', 'final', 'home', 'p91', 'away', 'p92', 'home_score', 5, 'away_score', 2))));
+select pg_temp.expect('and put back, Lou''s total takes it again', (select winners = array[:lou] from pool_games where id = :prg));
 -- a Game 5 the series never needs (migration 209): a sheet on it ends with no winner, and it isn't offered once the series is over
 select sport_ingest('props-test', jsonb_build_object('fixtures', jsonb_build_array(jsonb_build_object('ext_id', 'pg5', 'series', 'props:1', 'game_no', 5,
   'kickoff', now() + interval '3 days', 'state', 'scheduled', 'home', 'p91', 'away', 'p92'))));
