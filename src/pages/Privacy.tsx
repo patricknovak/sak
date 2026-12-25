@@ -56,6 +56,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   { title: 'How long we keep it', body: [
     'While your account is open. A pool its host deletes, or an account you delete, is gone from the database at once and from its daily backups within seven days. A waitlist address is kept until you ask us to remove it. The daily page counts carry no names and are kept to see how the product is used.',
     'Deleting your account (Delete your account, at the foot of your profile) removes your sign-in and email, your chat posts and photos, your lounge and fan zone posts and calls, your alerts, what the voice remembers about you, the record of reminders sent to you, a Yahoo link and the waitlist entry on your email. Your seats are left without your name, so nobody else\'s standings move: a fantasy team keeps its roster, points and trades and waits for a new GM, and a pool seat keeps its calls and coins as "Former member". A pool or league you host passes to another member, or is deleted with everything in it when nobody else is in it.',
+    'If you leave a pool, or its host takes you out, the seat keeps your name, picks and coins so you can come back to it. Deleting your account takes your name off it.',
   ] },
   { title: 'Your rights', body: [
     'You can ask to see what we keep about you, to correct it, to have it deleted, and to get a copy in a common format you can take elsewhere. You can take back a consent at any time (Analytics and Ads above, alerts in your profile, the waitlist by email). You can delete your account yourself from your profile, or write to hello@superpoolsai.com from the address you signed up with; we answer within 30 days, and a deletion asked for by email is done within a week.',
@@ -137,7 +138,7 @@ export default function Privacy() {
             </section>
           ))}
         </div>
-        <p className="mt-8 text-center text-xs text-mute">Last changed 22 December 2026. <a className="text-sky-300" href="#/terms">Terms of use</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
+        <p className="mt-8 text-center text-xs text-mute">Last changed 25 December 2026. <a className="text-sky-300" href="#/terms">Terms of use</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
       </div>
     </div>
   );

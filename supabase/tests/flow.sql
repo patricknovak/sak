@@ -8131,6 +8131,70 @@ select set_config('request.jwt.claim.sub', '', false);
 select set_config('app.league_id', '', false);
 select 'host removes a seat', true;
 
+-- a member leaves on their own, and comes back to the same seat (migration 412)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000412', 'leaver412@example.com');
+select _accept_invite('00000000-0000-0000-0000-000000000412', :'libcode', 'Leaver') is not null as seated;
+select id as lvr from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000412' \gset
+insert into pool_games (league_id, kind, competition, title, status) select :lib, 'series', (select min(id) from competitions), 'Leaving test', 'open' returning id as lgame \gset
+insert into pool_picks (game_id, league_id, team_id, thing, pick) values (:lgame, :lib, :lvr, 'tiebreak', '1');
+insert into coin_ledger (team_id, amount, reason) values (:lvr, -900, 'Spent on a call');
+select sum(amount) as lcoins from coin_ledger where team_id = :lvr \gset
+select set_config('app.league_id', :'lib', false);
+create temp table before412 as select team_id, coins, holdings, worth, calls, hits from pool_leaders() where team_id <> :lvr;
+-- the owner can't, a co-host steps down first
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pg_temp.expect('the owner is told why not', pool_leave_check() = '{"can": false, "why": "host"}'::jsonb);
+select pg_temp.raises('and can''t leave', 'select pool_leave(' || :lib || ')', 'You run this pool');
+select commish_set_cocommish(:lvr, true) as cohost;
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000412', false);
+set role authenticated;
+select pg_temp.expect('nor a co-host', pool_leave_check()->>'why' = 'cohost');
+select pg_temp.raises('until they step down', 'select pool_leave(' || :lib || ')', 'Step down');
+select commish_set_cocommish(:lvr, false) as cohost;
+select pg_temp.expect('a member may', pool_leave_check() = '{"can": true}'::jsonb);
+select pg_temp.raises('naming the pool they mean', 'select pool_leave(1)', 'aren''t playing');
+select pg_temp.expect('and does', pool_leave(:lib) = '{"name": "Pod Squad", "in_table": false}'::jsonb);
+select pg_temp.expect('nobody says the host did it', my_removed_pools() = '[]'::jsonb);
+reset role;
+select pg_temp.expect('off the tables, picks and coins kept', not exists (select 1 from _pool_rows() where team_id = :lvr)
+  and exists (select 1 from pool_picks where team_id = :lvr) and (select sum(amount) = :lcoins from coin_ledger where team_id = :lvr)
+  and not exists (select 1 from league_members where user_id = '00000000-0000-0000-0000-000000000412'));
+select pg_temp.expect('nobody else''s numbers move when someone leaves', not exists (select team_id, coins, holdings, worth, calls, hits from pool_leaders() except select * from before412)
+  and (select count(*) from pool_leaders()) = (select count(*) from before412));
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000081', false);
+set role authenticated;
+select pg_temp.expect('not on the host''s list of people taken out', pool_removed_seats() = '[]'::jsonb);
+select pg_temp.raises('nor put back without being asked', format('select pool_restore_seat(%s)', :lvr), 'left on their own');
+reset role;
+select pg_temp.expect('the host hears of it', exists (select 1 from notifications where league_id = :lib and body like '%Leaver left Pod Squad.'));
+-- the link: the same seat, no fresh coins
+select _accept_invite('00000000-0000-0000-0000-000000000412', :'libcode', 'Leaver') is not null as again;
+select pg_temp.expect('the link brings back the same seat, not a new start', (select count(*) = 1 and min(id) = :lvr and min(role) = 'gm' from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000412')
+  and (select sum(amount) = :lcoins from coin_ledger where team_id = :lvr) and exists (select 1 from _pool_rows() where team_id = :lvr)
+  and exists (select 1 from league_members where team_id = :lvr and invited_via_hash is not null) and not exists (select 1 from private.pool_removed));
+-- played in a game that is over: the seat stays in the table, the account comes off it
+update pool_games set status = 'done' where id = :lgame;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000412', false);
+set role authenticated;
+select pg_temp.expect('a finished result stands after they go', (pool_leave(:lib)->>'in_table')::boolean);
+select pg_temp.raises('leaving once is enough', 'select pool_leave(' || :lib || ')', 'aren''t playing');
+reset role;
+select pg_temp.expect('still in the table, with nobody on it', (select role = 'gm' and user_id is null and gm_name = 'Leaver' from teams where id = :lvr) and exists (select 1 from _pool_rows() where team_id = :lvr));
+delete from accounts where user_id = '00000000-0000-0000-0000-000000000412';
+delete from auth.users where id = '00000000-0000-0000-0000-000000000412';
+select pg_temp.expect('a closed account leaves no name on a seat they left', (select gm_name = 'Former member' from teams where id = :lvr) and not exists (select 1 from private.pool_removed));
+delete from pool_games where id = :lgame;
+delete from notifications where league_id = :lib and body like '%Leaver left Pod Squad.';
+delete from messages where league_id = :lib and body like '%Leaver%';
+delete from coin_ledger where team_id = :lvr;
+delete from teams where id = :lvr;
+update league_invites set uses = 1 where code = :'libcode';
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'a member leaves a pool', true;
+
 -- lounges (migration 333): one room per sports league or show, shared across pools. Hana posts in the Love Is Blind
 -- lounge from the Pod Squad; Fern reads it from Bachelorette Watch, another Love Is Blind pool, and can tell it isn't from
 -- her pool there; Todd, in SaK only, has the NHL lounge and can't read Love Is Blind's

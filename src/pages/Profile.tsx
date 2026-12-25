@@ -23,6 +23,7 @@ import { InstallPrompt } from '../components/InstallPrompt';
 import { ConnectYahoo, useYahooStatus } from '../components/YahooConnect';
 import { useBrand } from '../lib/brand';
 import { DeleteAccount } from '../components/DeleteAccount';
+import { LeavePool } from '../components/LeavePool';
 import { moneyShown } from '../lib/features';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
@@ -187,6 +188,8 @@ export default function Profile() {
         <AppLockRow />
         <CalendarAddressRow />
       </Section>
+
+      <LeavePool />
 
       {/* how to put the site on a Home Screen: nothing to say to someone already inside the store app */}
       {!isNativeApp() && (
