@@ -29,7 +29,8 @@ const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔'
 const COLORS = ['#c8102e', '#e11d48', '#ea580c', '#f59e0b', '#16a34a', '#0f766e', '#0891b2', '#1d4ed8', '#7c3aed', '#db2777', '#111827', '#64748b'];
 
 export default function Profile() {
-  const { me, refresh } = useLeague();
+  const { me, kind, refresh } = useLeague();
+  const pool = kind === 'predict';
   const brand = useBrand();
   const toast = useToast();
   const { busy, run } = useAction();
@@ -66,7 +67,7 @@ export default function Profile() {
         <TeamBadge team={{ ...me, ...f } as Team} size={64} ring />
         <div className="relative min-w-0">
           <div className="h-display text-shine break-words text-[clamp(21px,7.4vw,28px)] leading-[1.05]">{f.name}</div>
-          <div className="text-sm text-white/70">GM {me.gm_name}{me.is_commish && ' · Commissioner'} · since {me.joined_season}</div>
+          <div className="text-sm text-white/70">{pool ? me.gm_name : `GM ${me.gm_name}`}{me.is_commish && (pool ? ' · Host' : ' · Commissioner')} · since {me.joined_season}</div>
         </div>
       </div>
 
@@ -88,7 +89,7 @@ export default function Profile() {
             <select className="input mt-1" value={f.fav_nhl ?? ''} onChange={(e) => setF({ ...f, fav_nhl: e.target.value })}>
               <option value="">—</option>{Object.entries(NHL_TEAMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></label>
-          {me?.role !== 'spectator' && <Toggle on={!!f.auto_lineup} onChange={(v) => setF({ ...f, auto_lineup: v })} label={<span>Auto-set my lineup every morning <span className="text-xs text-mute">(starts players with games)</span></span>} />}
+          {!pool && me?.role !== 'spectator' && <Toggle on={!!f.auto_lineup} onChange={(v) => setF({ ...f, auto_lineup: v })} label={<span>Auto-set my lineup every morning <span className="text-xs text-mute">(starts players with games)</span></span>} />}
           <button className="btn-primary" disabled={busy} onClick={save}>Save</button>
         </div>
       </Section>
@@ -139,9 +140,10 @@ export default function Profile() {
         </div>
       </Section>
 
-      <Section title="Yahoo Fantasy">
+      {/* a pool has nothing on Yahoo: the row shows there only for someone who can use it */}
+      {(!pool || yst.st?.configured) && <Section title="Yahoo Fantasy">
         <div className="card p-3">{yst.st === undefined ? <span className="text-xs text-mute">Checking…</span> : <ConnectYahoo st={yst.st} onChange={yst.reload} />}</div>
-      </Section>
+      </Section>}
 
       {career.length > 0 && (
         <Section title={`Your ${brand.short} career`}>
@@ -194,7 +196,7 @@ export default function Profile() {
       )}
       <button className="btn-ghost w-full" onClick={() => signOut()}>Sign out</button>
       <DeleteAccount />
-      <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a></p>
+      <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="underline decoration-white/20 underline-offset-2">Get help</a></p>
       </div>
     </div>
   );

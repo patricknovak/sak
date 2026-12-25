@@ -24,9 +24,9 @@ for (const conf of ['AFC', 'NFC']) for (let seed = 1; seed <= 16; seed++)
   assert.equal(seedsOf(clubs.map((c) => ({ ...c, seed: null }))), null);
 }
 
-{ // a logo from anywhere but the league's picture host is left out
-  const h = pictureHtml(clubs.map((c) => ({ ...c, logo: 'https://evil.example/x.png" onerror="x' })), 'x');
-  assert.doesNotMatch(h, /evil\.example/);
+{ // no team's logo, and nothing loaded from another company's address: a team is its seed and its name
+  const h = pictureHtml(clubs, 'x');
+  assert.doesNotMatch(h, /<img|espncdn|https?:/);
 }
 
 { // the bracket, once the field is set: rounds in order, the winner marked, a time in Eastern for a game to come
@@ -45,6 +45,7 @@ for (const conf of ['AFC', 'NFC']) for (let seed = 1; seed <= 16; seed++)
   assert.match(h, /Sun, Jan 17, 1:00 PM ET/);
   assert.match(h, /To be decided/);
   assert.match(h, /&lt;i&gt;/);
+  assert.doesNotMatch(bracketHtml(series, named.map((c) => ({ ...c, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/mia.png' }))), /<img|espncdn/, 'no logos on the bracket either');
   assert.equal(bracketHtml([{ round: 1, high_club: null, low_club: null }], []), null, 'no game with both teams is no bracket');
 }
 

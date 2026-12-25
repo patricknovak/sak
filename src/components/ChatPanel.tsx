@@ -526,9 +526,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     return () => clearInterval(i);
   }, [garryTyping, last?.id, postTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // chat_report tells whoever runs the pool, unless the message is theirs, and Super Pools either way
+  const toldWho = (m: Message) => (teams.find((t) => t.id === m.team_id)?.is_commish ? 'Thanks. It’s been reported to Super Pools.' : kind === 'predict' ? 'Thanks. The host has been told.' : 'Thanks. The commissioner has been told.');
   const reportMsg = async (m: Message) => {
     setPicker(null);
-    try { await blocks.report(m.id); toast('Thanks. The commissioner has been told.'); }
+    try { await blocks.report(m.id); toast(toldWho(m)); }
     catch (e) { toast((e as Error).message.replace(/^.*?ERROR:\s*/, ''), 'err'); }
   };
   const blockTeam = async (id: number) => {

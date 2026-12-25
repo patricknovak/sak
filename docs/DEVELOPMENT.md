@@ -4163,3 +4163,21 @@ nothing shows before it is run).
 - The person lands on a page that says the host took them out (`my_removed_pools`, `NoPoolWords.tsx`); someone in other
   pools lands in one of those. Both actions are on the host's log.
 - **Held by**: `flow.sql` and `e2e/app-pool-pages.spec.ts`.
+
+### 9.136 The walk before App Review: copy, a link that is early, a co-host (25 December 2026)
+
+- **A prop sheet link opened early** (`#/new?comp=nfl-post-2026&kind=props`, on `/super-bowl-prop-sheet` and shared
+  around). The database offers a sheet only in the week of its game, so before February 7 the link fell through to "Pick
+  the series" without a word. `notYetLine` (`src/lib/comingEvents.ts`) now says what the sheet is and the day it opens,
+  and names the day for any other game a link asks for too early.
+- **No club logos on `/nfl-playoff-bracket`**: it was the only marketing page that loaded pictures from ESPN. A club is
+  its seed and its name (`worker/picture.ts`).
+- **"A few dollars a head" is off the public pages**; `landing-copy-safe.test.mjs` fails on the phrase.
+- **A co-host**: Who's in (`PoolSeats.tsx`) lets the pool's owner (`leagues.owner_user`) name one, with
+  `commish_set_cocommish` (migration 109). The question says plainly that a co-host can do everything on the page,
+  delete the pool included. The page gives a co-host only Step down.
+- **In the app**: a pool's profile has no hockey lineup switch and no Yahoo set-up steps, Profile and the sign-in page
+  have a Get help link (`hello@superpoolsai.com`), a report says who was told, and signing in from step one of a new
+  pool says it comes at the last step. These reach the website on merge and the iPhone app with its next build.
+- **Held by**: `e2e/app-new-pool-link.spec.ts`, `e2e/app-pool-pages.spec.ts`, `e2e/app-store-review.spec.ts`,
+  `nfl-picture.test.mjs` and `landing-copy-safe.test.mjs`.

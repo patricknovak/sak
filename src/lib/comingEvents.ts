@@ -4,7 +4,7 @@
 // names one early (#/new?comp=nfl-post-2026&kind=bracket) used to fall through to the bare first step. Now it opens on
 // the league as it stands today, with a line saying when the playoff pool opens and that the host adds it to the same
 // pool in a tap (the Host page, Add a game). Once the event is in the list the link opens on it and nothing here is read.
-import type { GameKind } from './poolGames';
+import { KIND_WHEN, KINDS, finalName, inFinal, type GameKind, type PoolEvent } from './poolGames.ts';
 
 export type ComingEvent = {
   // what the event is called in a sentence
@@ -20,12 +20,15 @@ export type ComingEvent = {
   remind: string;
   // the kind the link asked for, in words, by the link's kind
   what: Partial<Record<GameKind, string>>;
+  // a kind whose biggest game opens later still, said after the line
+  later?: Partial<Record<GameKind, string>>;
 };
 
 export const COMING: Record<string, ComingEvent> = {
   'nfl-post-2026': {
     name: 'the NFL playoffs', opens: 'the night the field is set, Sunday January 10', now: 'nfl', lead: 'pickem', until: '2027-01-16T21:30:00Z', remind: '2027-01-11T14:00:00Z',
     what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: 'Playoff prop sheets', sweep: 'The playoff sweepstake' },
+    later: { props: 'The Super Bowl’s own sheet opens a week before the game, Sunday February 7.' },
   },
   // March Madness 2027 (ncaa.com, read 1 December 2026): Selection Sunday 14 March, the First Round from 18 March. Until
   // the field is set a link opens on the NBA's weeks, the nearest basketball on the list, and PlayoffsOpen tells the
@@ -44,8 +47,29 @@ export const COMING: Record<string, ComingEvent> = {
 // (the NFL's last week is under way and the playoffs aren't in the list yet), and the line says that instead of nothing.
 export function comingLine(c: ComingEvent, kind: string | null, startNow = true) {
   const what = (kind && c.what[kind as GameKind]) || `A pool on ${c.name}`;
-  if (!startNow) return { head: `${what} opens ${c.opens}.`, body: 'The last teams are being decided. Come back a little later and this link opens right on it.' };
-  return { head: `${what} opens ${c.opens}.`, body: 'Start your pool today on what’s on now and get your crew in. The night it opens, add it from the Host page, under Add a game: same pool, same people, one tap.' };
+  const later = kind ? c.later?.[kind as GameKind] : undefined;
+  // "Playoff prop sheets open", "The playoff bracket opens"
+  const head = `${what} ${/^(The|A) /.test(what) ? 'opens' : 'open'} ${c.opens}.`;
+  if (!startNow) return { head, body: 'The last teams are being decided. Come back a little later and this link opens right on it.' };
+  return { head, body: `${later ? `${later} ` : ''}Start your pool today on what’s on now and get your crew in. The night it opens, add it from the Host page, under Add a game: same pool, same people, one tap.` };
+}
+
+// A link that names a kind its event doesn't offer today (25 December 2026). The Super Bowl prop sheet's link opened in
+// the week before its game is seven days off landed on Pick the series with not a word about the sheet. Now the start
+// page says what was asked for and when it opens. A sheet goes on a game in the week before it (_props_games), so its
+// day is known; while the sheets are on the games before the final, the link says when the final's own opens.
+const WEEK = 7 * 864e5;
+const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York' });
+export function notYetLine(e: PoolEvent, kind: string | null, now = Date.now()): { head: string; body: string } | null {
+  if (!kind || !Object.hasOwn(KINDS, kind)) return null;
+  const k = kind as GameKind, offered = e.kinds.includes(k) || (k === 'squares' && (!!e.grids?.length || !!e.game_grids?.length));
+  if (k === 'props') {
+    const next = e.next_lock ? Date.parse(e.next_lock) - WEEK : NaN, last = !e.word && e.final_starts ? Date.parse(e.final_starts) - WEEK : NaN;
+    if (!offered && next > now) return { head: `The ${inFinal(e) ? `${finalName(e).replace(/^The /, '')} ` : ''}prop sheet opens ${DAY.format(next)}.`, body: 'It’s eight calls on one game, a point each, settled from the score, and it opens a week before kickoff. Start your pool today on what’s open now and get your crew in, then add the sheet from the Host page, under Add a game: same pool, same people, one tap.' };
+    if (offered && last > now) return { head: `${finalName(e)} prop sheet opens ${DAY.format(last)}.`, body: 'Until then your pool gets a sheet on each playoff game, starting with the next one: eight calls, a point each, settled from the score. The final’s joins them by itself.' };
+  }
+  if (offered) return null;
+  return { head: `${KINDS[k].title} isn’t open on the ${e.name.replace(/^The /, '')} right now.`, body: `It’s played ${KIND_WHEN[k].charAt(0).toLowerCase()}${KIND_WHEN[k].slice(1)} What’s open today is below.` };
 }
 
 // The event a pool is waiting on (22 December 2026): one that opens within the month, on the league the pool plays now

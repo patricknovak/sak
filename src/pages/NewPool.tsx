@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { funnelHit } from '../lib/funnel';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronRight, Lock, Plus, Sparkles } from 'lucide-react';
-import { COMING, comingLine } from '../lib/comingEvents';
+import { COMING, comingLine, notYetLine } from '../lib/comingEvents';
 import { rpc, setRemember, supabase } from '../lib/supabase';
 import { markShareAfterCreate, openPool } from '../lib/host';
 import { SheetPhoto, keepPoolAbout, keepPoolPhoto } from '../components/WriteSheet';
@@ -238,7 +238,8 @@ export default function NewPool() {
     const soon = !direct && compQ ? COMING[compQ] : undefined;
     const early = soon && Date.now() < Date.parse(soon.until) ? soon : null;
     const ev = direct ?? (early ? events.find((x) => x.competition === early.now) : undefined);
-    setComing(early && !listsFailed ? comingLine(early, kindQ, !!ev) : null);
+    // and one that is open but not with the kind the link asked for says when that kind opens
+    setComing(early && !listsFailed ? comingLine(early, kindQ, !!ev) : direct ? notYetLine(direct, kindQ) : null);
     // and a kind it offers, #/new?comp=nba-2026-27&kind=wins, is ticked in place of its first (squares too, on an
     // event with a grid to draw, #/new?comp=mlb-post-2026&kind=squares from the World Series page)
     const want = ev?.kinds.find((k) => k === kindQ)
@@ -876,6 +877,8 @@ export default function NewPool() {
             </>)}
 
             {!session && !haveAccount && !shown('details') && <button type="button" onClick={() => { setHaveAccount(true); go('details'); }} className="block w-full pt-1 text-center text-sm text-white/60 underline">Already have an account? Sign in and start it</button>}
+            {/* before the last step there is nothing to sign in to yet: say so, or the tap looks like it did nothing */}
+            {!session && haveAccount && !shown('details') && <p role="status" className="pt-1 text-center text-sm text-white/70">Pick your pool first; you sign in at the last step. <button type="button" onClick={() => setHaveAccount(false)} className="underline">I’m new here</button></p>}
           </div>
         </form>
         {err && (

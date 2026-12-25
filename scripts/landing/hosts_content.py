@@ -103,7 +103,7 @@ HOSTS = dict(
         ('users', '<b>The pool has its own chat,</b> so the trash talk stays with the table instead of burying your group chat.'),
     ],
     faq=[
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a head, that stays between you.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money. They are a score, and that is all.'),
         ('What does hosting cost me in time?', 'A minute to start the pool, one link in the chat, and a tap the night each new event opens. Picks lock on their own and results land as games end, so there are no standings to update.'),
         (APP_Q, APP_A),
         ('Can one pool run the NFL playoffs and March Madness?', 'Yes. Start it on whatever is open today, then add each event from the pool\'s Host page, under Add a game, the night it opens. They share one set of members, one chat and one table.'),

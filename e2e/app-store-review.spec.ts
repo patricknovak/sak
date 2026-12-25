@@ -143,3 +143,48 @@ for (const [what, link] of [['an invite to a pool they are in', 'https://app.sup
     expect(asked).toBe(link.includes('/j/') ? 1 : 0);
   });
 }
+
+// 25 December 2026: the walk an App Review person takes. A pool's profile says nothing about hockey lineups or a
+// server's settings, a person can be reached from it, and a report says who was told.
+test('a pool’s profile is about the pool, and says how to reach us', async ({ page }) => {
+  await open(page, true);
+  await page.route('**/functions/v1/yahoo**', (route) => route.fulfill(json({ configured: false, connected: false, redirect: 'https://example.com' })));
+  await page.goto('./#/profile');
+  await expect(page.getByRole('link', { name: 'Get help' })).toHaveAttribute('href', 'mailto:hello@superpoolsai.com', { timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Delete my account|Sign out/ }).first()).toBeVisible();
+  await expect(page.getByText(/Alex · Host/)).toBeVisible();
+  await expect(page.getByText('Auto-set my lineup every morning')).toHaveCount(0);
+  await expect(page.getByText(/a bet is answered/)).toHaveCount(0);
+  await expect(page.getByText('Yahoo Fantasy')).toHaveCount(0);
+  await page.goto('./#/yahoo');
+  await page.getByRole('button', { name: 'Show', exact: true }).click({ timeout: 30_000 });
+  await expect(page.getByText('Bringing a Yahoo league over isn’t open yet.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Edge Functions|YAHOO_CLIENT/)).toHaveCount(0);
+});
+
+test('a reported message says who was told', async ({ page }) => {
+  await open(page, true);
+  let host = false;
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json([{ ...team(1, 'Alex'), is_commish: !host }, { ...team(2, 'Sam'), is_commish: host }])));
+  await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([{ id: 9, league_id: 5, channel: 'general', team_id: 2, body: 'A rude thing', kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }])));
+  await page.route('**/rest/v1/rpc/chat_report', (route) => route.fulfill(json('reported')));
+  const report = async () => { await page.getByText('A rude thing').first().click({ timeout: 30_000 }); await page.getByRole('button', { name: 'Report this message' }).click(); };
+  await page.goto('./#/chat');
+  await report();
+  await expect(page.getByText('Thanks. The host has been told.')).toBeVisible();
+  // the host's own message goes to Super Pools, not to the host
+  host = true;
+  await page.reload();
+  await report();
+  await expect(page.getByText('Thanks. It’s been reported to Super Pools.')).toBeVisible();
+});
+
+test('signing in from the first step of a new pool says what happens next', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', (route) => route.fulfill(json([])));
+  await page.goto('./#/new');
+  await page.getByRole('button', { name: /Already have an account/ }).click({ timeout: 30_000 });
+  await expect(page.getByText('you sign in at the last step')).toBeVisible();
+  await page.getByRole('button', { name: 'I’m new here' }).click();
+  await expect(page.getByRole('button', { name: /Already have an account/ })).toBeVisible();
+});

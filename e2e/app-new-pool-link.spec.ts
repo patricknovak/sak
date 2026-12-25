@@ -131,6 +131,11 @@ test.describe('NewPool hash query re-selects template', () => {
     await page.goto('./#/new?comp=nfl-post-2026&kind=bracket&src=nfl-playoffs');
     await expect(page.getByText(/The playoff bracket opens the night the field is set/i)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/What are you starting/i)).toBeHidden();
+    // the prop sheet's link says the same of the sheets, and when the Super Bowl's own opens
+    await page.goto('./#/new?comp=nfl-post-2026&kind=props&src=super-bowl-props');
+    await expect(page.getByText(/Playoff prop sheets open the night the field is set/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/The Super Bowl’s own sheet opens a week before the game, Sunday February 7/i)).toBeVisible();
+    await page.goto('./#/new?comp=nfl-post-2026&kind=bracket&src=nfl-playoffs');
     await expect(page.getByLabel(/Name your pool/i)).toBeVisible();
     await expect.poll(async () => page.getByLabel(/Name your pool/i).inputValue()).toMatch(/NFL/i);
 
@@ -171,5 +176,39 @@ test.describe('NewPool hash query re-selects template', () => {
     await expect(page.getByText(/The March Madness bracket opens the night the field is set, Selection Sunday, March 14/i)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByLabel(/Name your pool/i)).toBeVisible();
     await expect.poll(async () => page.getByLabel(/Name your pool/i).inputValue()).toMatch(/NBA/i);
+  });
+
+  // The Super Bowl prop sheet's link (landing/super-bowl-prop-sheet.html), shared for weeks: a sheet goes on a game in the
+  // week before it, so from the conference finals to 7 February there is none to start, and the link opened on Pick the
+  // series without a word about the sheet.
+  test('a prop sheet link before its game’s week says what it is and when it opens', async ({ page }) => {
+    const POST = { ...NHL, competition: 'nfl-post-2026', name: 'NFL Playoffs', sport: 'nfl', kinds: ['series'], word: null, club_word: 'team', stage: 'Super Bowl next', open_round: 4, open_label: 'Super Bowl', final_round: 4, final_label: 'Super Bowl',
+      next_lock: '2027-02-14T23:30:00Z', final_starts: '2027-02-14T23:30:00Z', grids: [{ id: 1, round: 4, label: 'Super Bowl', short: 'SB', best_of: 1, starts_at: '2027-02-14T23:30:00Z', tbd: false, high: 'Herons', low: 'Foxes' }] };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(new Date('2027-02-02T19:00:00Z'));
+    await mockNewPoolApis(page);
+    let list: unknown[] = [NHL, POST];
+    await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json(list)));
+    await page.goto('./#/new?comp=nfl-post-2026&kind=props&src=super-bowl-props');
+    await expect(page.getByText('The Super Bowl prop sheet opens Sunday, February 7.')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/eight calls on one game.*add the sheet from the Host page/i)).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/props-early.png` });
+
+    // while the sheets are on the earlier rounds it opens on one, and says when the Super Bowl's is
+    await page.clock.setFixedTime(new Date('2027-01-12T19:00:00Z'));
+    list = [NHL, { ...POST, kinds: ['series', 'bracket', 'props'], stage: 'Wild Card next', open_round: 1, open_label: 'Wild Card', next_lock: '2027-01-16T21:30:00Z',
+      sheets: [{ id: 7, kickoff: '2027-01-16T21:30:00Z', game_no: null, label: 'Wild Card', home: 'Herons', away: 'Foxes' }] }];
+    await page.reload();
+    await expect(page.getByText('The Super Bowl prop sheet opens Sunday, February 7.')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/a sheet on each playoff game, starting with the next one/i)).toBeVisible();
+    await expect(page.getByLabel(/Name your pool/i)).toBeVisible();
+
+    // the week of the game there is nothing left to say, and the link is on the sheet
+    await page.clock.setFixedTime(new Date('2027-02-08T19:00:00Z'));
+    list = [NHL, { ...POST, kinds: ['series', 'props'], sheets: [{ id: 9, kickoff: '2027-02-14T23:30:00Z', game_no: null, label: 'Super Bowl', home: 'Herons', away: 'Foxes' }] }];
+    await page.reload();
+    await expect(page.getByLabel(/Name your pool/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/The prop sheet/).first()).toBeVisible();
+    await expect(page.getByText(/prop sheet opens/i)).toHaveCount(0);
   });
 });
