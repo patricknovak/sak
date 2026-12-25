@@ -13,7 +13,7 @@ export const ALERT_GROUPS: AlertGroup[] = [
   { id: 'trade', for: 'fantasy', title: 'Trades', blurb: 'An offer, an answer, a trade in the league.', kinds: ['trade'] },
   { id: 'draft', for: 'fantasy', title: 'The draft', blurb: 'You’re on the clock, and the run-up to draft night.', kinds: ['draft', 'draftprep'] },
   { id: 'calls', for: 'predict', title: 'Picks and deadlines', blurb: 'Your calls are about to close, a pick locks tomorrow, new questions or coins are in.', kinds: ['pool_closing', 'pool_day', 'pool_drop', 'pool_game', 'pool_new', 'survivor'] },
-  { id: 'results', for: 'both', title: 'Results', blurb: 'A question settles, a bet is answered, the week’s winners.', kinds: ['pool_settle', 'pool_settled', 'bet', 'weekly', 'money'] },
+  { id: 'results', for: 'both', title: 'Results', blurb: 'A question settles, a challenge is answered, the week’s winners.', kinds: ['pool_settle', 'pool_settled', 'bet', 'weekly', 'money'] },
   { id: 'chat', for: 'both', title: 'Mentions', blurb: 'Someone @mentions you in the chat.', kinds: ['mention'] },
 ];
 

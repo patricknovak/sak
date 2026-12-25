@@ -68,6 +68,7 @@ console.log('landing worker tests passed');
   assert.match(html, /AFC Team 1<\/b> hold the 1 seed and the only bye/);
   assert.match(html, /NFC Team 7/);
   assert.doesNotMatch(html, /Evil <script>/);
+  assert.doesNotMatch(html, /espncdn/, 'no logo from another company\'s picture host');
   assert.match(html, /<title>NFL Playoff Picture/);
   const old = await get('/nfl-playoff-bracket.html');   // the file's own name still forwards to the page
   assert.ok([301, 307, 308].includes(old.status), `page.html forwards (${old.status})`);

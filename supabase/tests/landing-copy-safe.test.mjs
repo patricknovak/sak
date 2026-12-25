@@ -11,6 +11,8 @@ const landing = join(root, 'landing');
 const pages = readdirSync(landing).filter((n) => n.endsWith('.html') && !n.startsWith('og'));
 
 const banned = /\b(odds|betting|wager|gamble|gambling|cash(?:ing|ed)?\s*out|cashing out|cashed out|pay\s*out)\b/i;
+// and no page suggests a group putting its own money in (25 December 2026): a pool is Supercoins, a score, and nothing else
+const groupCash = /dollars a (?:head|square|bracket|sheet|person|player)|collects? (?:a few|money|cash)|stays between you/i;
 const betWord = /(^|[^a-z])bets?([^a-z]|$)/i;
 const sideBet = /side[- ]?bets?/i;
 
@@ -19,6 +21,7 @@ for (const name of pages) {
   assert.doesNotMatch(html, banned, `${name}: no odds/bet/cash-out/pay-out`);
   assert.doesNotMatch(html, betWord, `${name}: no bet/bets`);
   assert.doesNotMatch(html, sideBet, `${name}: no side-bet`);
+  assert.doesNotMatch(html, groupCash, `${name}: no group collecting money`);
   if (name === 'love-is-blind.html' || name === 'example-pool.html') {
     assert.match(html, /Goblets/, `${name} uses Goblets`);
     assert.doesNotMatch(html, /Supercoins/, `${name} does not say Supercoins`);

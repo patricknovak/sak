@@ -471,6 +471,42 @@ test('the host takes someone out of the pool, cancels the link, and can let them
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
 
+// §9.136: the pool's owner names a co-host, told first what it hands over; a co-host sees who else hosts and can only
+// step down.
+test('the pool’s owner names a co-host and takes it back, and a co-host can only step down', async ({ page }) => {
+  const pool = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mine = (TEAMS.find((t) => t.id === 1) as { user_id: string }).user_id;
+  let owner = mine, hosts = [1];
+  const calls: unknown[] = [], asked: string[] = [];
+  await page.route('**/rest/v1/rpc/pool_removed_seats**', (route) => route.fulfill(json([])));
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(TEAMS.map((t) => ({ ...t, is_commish: hosts.includes(t.id) })))));
+  await page.route('**/rest/v1/leagues?select=owner_user**', (route) => route.fulfill(json({ owner_user: owner })));
+  await page.route('**/rest/v1/rpc/commish_set_cocommish**', (route) => {
+    const b = route.request().postDataJSON() as { p_team: number; p_on: boolean };
+    calls.push(b); hosts = b.p_on ? [...hosts, b.p_team] : hosts.filter((h) => h !== b.p_team);
+    return route.fulfill(json(b.p_on));
+  });
+  page.on('dialog', (d) => { asked.push(d.message()); void d.accept(); });
+  await page.goto('./#/host');
+  await page.getByRole('button', { name: 'Make Sam a co-host' }).click({ timeout: 30_000 });
+  await expect(page.getByText('Sam (co-host)')).toBeVisible();
+  expect(asked[0]).toContain('even delete the pool');
+  // a co-host isn't removed from the list; the role comes off first
+  await expect(page.getByRole('button', { name: 'Remove Sam' })).toHaveCount(0);
+  if (process.env.SHOT) { await page.getByText('Sam (co-host)').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/cohost.png` }); }
+  await page.getByRole('button', { name: 'Take Sam off as co-host' }).click();
+  await expect(page.getByRole('button', { name: 'Make Sam a co-host' })).toBeVisible();
+  expect(calls).toEqual([{ p_team: 2, p_on: true }, { p_team: 2, p_on: false }]);
+
+  // the same page for a co-host: the owner is someone else
+  owner = 'other-2'; hosts = [1, 2];
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Step down' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /co-host$/ })).toHaveCount(0);
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});
+
 test('someone taken out of their only pool is told so', async ({ page }) => {
   await open(page);
   await page.route('**/rest/v1/teams**', (route) => route.fulfill(json([])));

@@ -207,7 +207,7 @@ export default function Login() {
         {!welcome && <a href="#/new" className="btn-ghost mt-6 block w-full text-center">Start a pool of your own, free</a>}
         <a href="#/start" className={`${welcome ? 'mt-6' : 'mt-2'} block text-center text-[11px] text-white/60 underline decoration-white/20 underline-offset-2`}>Or ask us to set up a fantasy league</a>
         <p className="mt-3 text-center text-xs italic text-mute">{product || pool ? `Pools for everything you watch, on ${PRODUCT.name}` : other ? `Fantasy hockey on ${PRODUCT.name}` : 'Play fair, play hard and play to win.'}</p>
-        <p className="mt-2 text-center text-[11px] text-white/60"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a></p>
+        <p className="mt-2 text-center text-[11px] text-white/60"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="underline decoration-white/20 underline-offset-2">Get help</a></p>
       </div>
     </div>
   );

@@ -193,7 +193,7 @@ export default function Pools() {
           <a href="#/new?type=questions" className="card group flex flex-col items-start gap-2 p-4 transition hover:border-white/20">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-sky-400/15 text-sky-300 ring-1 ring-sky-300/25"><Sparkles size={20} /></span>
             <b className="text-[15px]">A questions pool</b>
-            <span className="text-sm text-mute">Questions with odds that move as friends call them: a show, an awards night, anything. Ready in a minute, hosted by you.</span>
+            <span className="text-sm text-mute">Questions whose chances move as friends call them: a show, an awards night, anything. Ready in a minute, hosted by you.</span>
             <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-semibold text-sky-300">Start one <ArrowRight size={14} /></span>
           </a>
           <a href="#/new?type=fantasy" className="card group flex flex-col items-start gap-2 p-4 transition hover:border-white/20">

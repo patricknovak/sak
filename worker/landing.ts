@@ -73,7 +73,7 @@ async function pictureFragment(env: Env): Promise<string | null> {
   const series = await getJson<BracketSeries[]>(`${base}/rest/v1/series?competition=eq.${POSTSEASON}&select=round,label,short,sort,high_club,low_club,winner,state,starts_at&order=round,sort`, env);
   if (Array.isArray(series) && series.some((x) => x.high_club && x.low_club)) {
     const ids = [...new Set(series.flatMap((x) => [x.high_club, x.low_club]).filter((x): x is number => typeof x === 'number'))];
-    const named = ids.length ? await getJson<BracketClub[]>(`${base}/rest/v1/clubs?id=in.(${ids.join(',')})&select=id,name,short,logo`, env) : [];
+    const named = ids.length ? await getJson<BracketClub[]>(`${base}/rest/v1/clubs?id=in.(${ids.join(',')})&select=id,name,short`, env) : [];
     const seeds = new Map(clubs.filter((c) => c.seed && c.seed <= 7).map((c) => [c.name, c.seed as number]));
     const b = bracketHtml(series, Array.isArray(named) ? named : [], seeds);
     if (b) return b;

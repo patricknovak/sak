@@ -195,7 +195,7 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
           <div className="label">Chance to win</div>
           <div className="flex flex-wrap items-baseline gap-x-2">
             {mine != null ? <span className="font-display text-3xl font-extrabold text-white">{pctOf(mine)}</span> : null}
-            <span className="text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} leads the odds at ${pctOf(fav)}`}</span>
+            <span className="text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} has the best chance, at ${pctOf(fav)}`}</span>
           </div>
         </div>
         {/* how it has moved, a day at a time */}
@@ -220,11 +220,11 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
       <p className="mt-2 text-[11px] leading-snug text-mute">{g.kind === 'players'
         ? `The rest of the box pool played out a thousand times: every player's points in his club's games still to come drawn around what he's expected to score, the same for everyone who took him.`
         : g.kind === 'bracket'
-        ? `The rest of the bracket played out a thousand times: each series from where it stands at even odds a game, the next round between the winners drawn below it.`
+        ? `The rest of the bracket played out a thousand times: each series from where it stands as an even match, game by game, the next round between the winners drawn below it.`
         : g.kind === 'rank'
-        ? `The rest of the postseason played out a thousand times: every series game by game at even odds, the last round from the winners before it; each win pays what you ranked its club.`
+        ? `The rest of the postseason played out a thousand times: every series game by game as an even match, the last round from the winners before it; each win pays what you ranked its club.`
         : g.kind === 'series'
-        ? `${g.title} played out a thousand times from here: each series game by game from where it stands, its odds from how the pool picked it; a series you haven’t picked yet as a guess.`
+        ? `${g.title} played out a thousand times from here: each series game by game from where it stands, its chances from how the pool picked it; a series you haven’t picked yet as a guess.`
         : `The ${g.title.replace(/^The /, '')} played out a thousand times from here: each match drawn from the market’s view where there is one, else from how the pool picked it; a match you haven’t picked as a guess.`}</p>
     </div>
   );

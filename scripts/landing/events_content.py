@@ -117,7 +117,7 @@ NFL_PLAYOFFS = dict(
     proof_h2='Built by a league.',
     proof=NFL_PROOF,
     faq=[
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a head, that stays between you.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Pools are played for points and a crown. Supercoins are never bought, never sold and never turned into money. They are a score, and that is all.'),
         ('When can I start an NFL playoff pool?', 'Today. The 14-team field is set on Sunday 10 January 2027 and the bracket opens that night. A pool started earlier plays the NFL as it stands, and its host adds the bracket in one tap when it opens, so the crew is already in when it matters.'),
         ('When does the bracket lock?', 'At the first wild card kickoff, Saturday 16 January 2027 at 4:30 pm Eastern. Every other playoff pick locks at its own kickoff.'),
         ('How is the bracket scored?', 'A point for each wild card winner, two in the divisional round, four for a conference champion and eight for the Super Bowl. Flat scoring, a point a game, is the other choice. Ties go to the closest call on the Super Bowl\'s total points.'),
@@ -215,7 +215,7 @@ SUPER_BOWL = dict(
     ],
     faq=[
         ('How do Super Bowl squares work?', 'A grid has one team across the top and the other down the side. Everyone claims squares, then the digits 0 to 9 are drawn for each side. At the end of each quarter, the last digit of each team\'s score names the winning square: at 17-13, the square where 7 meets 3.'),
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Squares are claimed with Supercoins, which everyone in the pool is given and which are never bought, sold or turned into money. If your group collects a few dollars a square, that stays between you.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Squares are claimed with Supercoins, which everyone in the pool is given and which are never bought, sold or turned into money. They are a score, and that is all.'),
         ('When are the numbers drawn?', 'The moment the grid is full, or at kickoff if it isn\'t. Nobody knows their digits when they claim, and the draw comes from a recorded seed anyone can check afterwards.'),
         ('What if the grid does not fill?', 'It plays as it is. When the score names an empty square, its Supercoins pass to the next claimed square along the row. For a small group the 5 by 5, 25 squares with two digits a side, fills fast.'),
         ('How does it pay?', 'After the 1st quarter, at the half, after the 3rd quarter and on the final score: 20, 20, 20 and 40 per cent of the Supercoins paid in. Or choose the final score alone. Overtime counts toward the final.'),
@@ -406,7 +406,7 @@ MARCH_MADNESS = dict(
         ('shield', RESULT_FIX),
     ],
     faq=[
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your office collects a few dollars a bracket, that stays between you.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Brackets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. They are a score, and that is all.'),
         ('When can we fill in brackets?', 'The bracket opens the night the field is set, Selection Sunday, 14 March 2027, and locks at the First Round\'s first tip on Thursday 18 March. Start the pool before then on the NBA, and add the bracket in one tap that night.'),
         ('How is the bracket scored?', 'Classic scoring doubles each round: a point for each First Round game, two in the Second Round, four in the Sweet 16, eight in the Elite Eight, sixteen in the Final Four and thirty-two for the title. Flat scoring, a point a game, is the other choice. The tiebreaker is the final\'s total points.'),
         ('Do the Opening Round games count?', 'No. The 2027 tournament adds an Opening Round on 16 and 17 March, before the bracket of 64. The bracket starts at the First Round, so you pick once the field of 64 is set.'),
@@ -503,7 +503,7 @@ SUPER_BOWL_PROPS = dict(
     ],
     faq=[
         ('What is on the Super Bowl prop sheet?', 'Eight calls: who wins; total points, over or under a line; the winning margin (1 to 7, 8 to 14, or 15 or more); who leads after the 1st quarter; who leads at the half; 1st-quarter points, over or under 9.5; overtime, yes or no; and whether either side is held to 10 points or fewer. Each right call is a point.'),
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Sheets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. If your party collects a few dollars a sheet, that stays between you.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Sheets are played for points and a crown. Supercoins are never bought, never sold and never turned into money. They are a score, and that is all.'),
         ('When can I set it up?', 'A sheet goes on any game starting in the next seven days, so the Super Bowl\'s opens Sunday 7 February 2027, a week before kickoff. Start the pool sooner and run a sheet on a playoff game first; the Super Bowl\'s joins the same pool in a tap.'),
         ('Where does the total-points line come from?', 'It is fixed when the sheet goes on the pool: the usual line for the game at that moment, made a half point so it can\'t land exactly, or 44.5 when there isn\'t one. It is there for picking, and a right call is worth a point, nothing more.'),
         ('When do sheets lock, and who wins a tie?', 'Every sheet locks at kickoff. The most right calls wins once the game is final, and a tie goes to the closest guess at the game\'s total points.'),
