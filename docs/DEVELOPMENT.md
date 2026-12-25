@@ -4159,6 +4159,11 @@ nothing shows before it is run).
 - Someone with picks in a game that is over can't be taken out: a finished result is never rewritten.
 - `pool_restore_seat` puts the same person back on the same seat; `private.pool_removed` remembers who. If their account
   closes meanwhile, a trigger takes their name and posts off the seat, as `account_delete` does for a live one.
+- **A member can leave on their own** (migration 412, `LeavePool.tsx` at the foot of Profile; no button before it is
+  run). `pool_leave` is the same removal, kept apart by `pool_removed.by_self`, with three differences: someone who has
+  played in a finished game may go, their seat staying in the table with nobody on it; the owner can't leave, and a
+  co-host steps down first, so a pool always has its host; and the pool's link puts them back on **the seat they left**
+  (a branch in `_accept_invite`), so leaving never buys a fresh 1,000 coins. The host gets a line under the bell.
 - The open link would let them back in on a new seat, so removing offers to cancel it (`src/lib/poolDoor.ts`).
 - The person lands on a page that says the host took them out (`my_removed_pools`, `NoPoolWords.tsx`); someone in other
   pools lands in one of those. Both actions are on the host's log.

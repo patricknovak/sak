@@ -479,3 +479,38 @@ test('someone taken out of their only pool is told so', async ({ page }) => {
   await expect(page.getByText(/took your seat out of the pool/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('link', { name: 'Start a pool' })).toBeVisible();
 });
+
+// A member leaves on their own (migration 412, docs/DEVELOPMENT.md §9.135): asked first, that pool and no other, then a
+// page that says what to do next. No button before the migration, and whoever runs the pool is told why not.
+test('a member leaves the pool from their profile', async ({ page }) => {
+  const pool = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let check: unknown = null, left = false;
+  const sent: unknown[] = [], asked: string[] = [];
+  await page.route('**/rest/v1/rpc/pool_leave_check**', (route) => route.fulfill(check ? json(check) : json({ code: 'PGRST202', message: 'no such function' }, 404)));
+  await page.route('**/rest/v1/rpc/pool_leave', (route) => { sent.push(route.request().postDataJSON()); left = true; return route.fulfill(json({ name: 'Test Pool', in_table: false })); });
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(left ? [] : TEAMS)));
+  await page.goto('./#/profile');
+  await expect(page.getByText('Delete your account').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Leave this pool')).toHaveCount(0);
+
+  check = { can: false, why: 'host' };
+  await page.reload();
+  await expect(page.getByText(/You run this pool, so it can’t go on without you/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Leave this pool/ })).toHaveCount(0);
+
+  check = { can: true };
+  await page.reload();
+  let yes = false;
+  page.on('dialog', (d) => { asked.push(d.message()); void (yes ? d.accept() : d.dismiss()); });
+  const button = page.getByRole('button', { name: /Leave this pool/ });
+  await button.click({ timeout: 30_000 });
+  expect(asked[0]).toContain('nobody else’s score changes');
+  expect(sent).toEqual([]);
+  if (process.env.SHOT) { await button.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/leave.png` }); }
+  yes = true;
+  await button.click();
+  await expect(page.getByText(/you’re not in a pool yet/)).toBeVisible({ timeout: 30_000 });
+  expect(sent).toEqual([{ p_league: 5 }]);
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});
