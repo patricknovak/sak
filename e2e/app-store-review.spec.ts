@@ -154,6 +154,7 @@ test('a pool’s profile is about the pool, and says how to reach us', async ({ 
   await expect(page.getByRole('button', { name: /Delete my account|Sign out/ }).first()).toBeVisible();
   await expect(page.getByText(/Alex · Host/)).toBeVisible();
   await expect(page.getByText('Auto-set my lineup every morning')).toHaveCount(0);
+  await expect(page.getByText(/a bet is answered/)).toHaveCount(0);
   await expect(page.getByText('Yahoo Fantasy')).toHaveCount(0);
   await page.goto('./#/yahoo');
   await page.getByRole('button', { name: 'Show', exact: true }).click({ timeout: 30_000 });
