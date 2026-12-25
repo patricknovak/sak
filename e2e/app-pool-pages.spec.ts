@@ -504,6 +504,12 @@ test('the pool’s owner names a co-host and takes it back, and a co-host can on
   await page.reload();
   await expect(page.getByRole('button', { name: 'Step down' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: /co-host$/ })).toHaveCount(0);
+
+  // a pool set up for its host, by someone with no seat in it: the host names the co-host, and has nobody to step down for
+  owner = 'someone-else'; hosts = [1];
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Make Sam a co-host' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Step down' })).toHaveCount(0);
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
 
