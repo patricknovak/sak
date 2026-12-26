@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { NhlLogo } from '../ui';
 import { darkLogo } from '../../lib/fanVoice';
+import { clubLogosShown } from '../../lib/features';
 import { ShareIcon } from './FanShare';
 
 // each league's own mark, for its board (ESPN's, drawn for a dark ground and a light one)
@@ -17,7 +18,7 @@ export function ClubMark({ league, code, logo, size = 26, light }: { league: str
   const [err, setErr] = useState(false);
   if (league === 'nhl') return <NhlLogo abbr={code} size={size} light={light} />;
   const board = code === league.toUpperCase() ? LEAGUE_MARK[league] : null;
-  const src = board ? board[light ? 0 : 1] : light ? logo : darkLogo(logo);
+  const src = !clubLogosShown() ? null : board ? board[light ? 0 : 1] : light ? logo : darkLogo(logo);
   if (!src || err) return <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${light ? 'bg-slate-900 text-white' : 'bg-white/10 text-white'}`} style={{ width: size, height: size, fontSize: Math.max(8, size * 0.32) }}>{code}</span>;
   return <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async" onError={() => setErr(true)} className="inline-block shrink-0 object-contain" style={{ width: size, height: size }} />;
 }

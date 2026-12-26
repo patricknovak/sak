@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Globe2, Plus, Star, Tv } from 'lucide-react';
 import { PageHeader, Sheet } from '../components/ui';
+import { Crest } from '../components/Crest';
 import { Fresh, ago } from '../components/Fresh';
 import { CentreTabs, SportDesk, deskTabs, type DeskTab } from '../components/SportDesk';
 import { onRefresh, useNow } from '../lib/store';
@@ -25,8 +26,7 @@ function Row({ s, other, state, showLines }: { s: Side | null; other: Side | nul
   const lost = state === 'post' && other?.winner && !s.winner;
   return (
     <div className={`flex items-center gap-2.5 ${lost ? 'opacity-55' : ''}`}>
-      {s.logo ? <img src={s.logo} alt="" className="h-7 w-7 shrink-0 object-contain" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
-        : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/[.08] text-[10px] font-black text-white">{s.abbrev ?? '?'}</span>}
+      <Crest c={{ name: s.name, short: s.abbrev, logo: s.logo, color: s.color }} size={28} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-1.5">
           {s.rank && <span className="num text-[10px] font-bold text-mute">{s.rank}</span>}

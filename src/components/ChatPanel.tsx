@@ -14,7 +14,7 @@ import { CatchUpCard, worthCatchingUp } from './CatchUp';
 import { PollCard, PollComposer } from './PollCard';
 import { Link } from 'react-router-dom';
 import { useBrand } from '../lib/brand';
-import { chatMatch, tradeOf, type ChatWhat } from '../lib/chatFilter';
+import { chatMatch, poolWords, tradeOf, type ChatWhat } from '../lib/chatFilter';
 import { TradeChatCard } from './TradeChatCard';
 import { IMAGE_BODY, imageOf, shareOut, signedUrl, uploadChatImage, useSignedUrl, type ChatImage } from '../lib/chatMedia';
 import { pingTyping, useTyping } from '../lib/typing';
@@ -126,7 +126,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const muted = !can('chat') || (postTo.startsWith('dm:') && !can('dm'));
   const now = useNow(30_000);
   const toast = useToast();
-  const [msgs, setMsgs] = useState<Message[]>([]);
+  const [read, setMsgs] = useState<Message[]>([]);
+  // a pool's own lines in a pool's words (co-host, never co-commissioner)
+  const msgs = useMemo(() => (kind === 'predict' ? read.map(poolWords) : read), [read, kind]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   // a member the reader blocked is left out of everything this chat draws; `asking` is the block waiting for its yes
   const [asking, setAsking] = useState<number | null>(null);

@@ -42,6 +42,12 @@ export function chatKinds(m: Message): Set<ChatKind> {
   return k;
 }
 
+// A pool has a host and co-hosts; the line the database writes when one is named says commissioner, the fantasy league's
+// word (commish_set_cocommish, migration 109). Read in a pool, old lines and new, it says what the rest of the pool does.
+export const poolWords = <T extends Pick<Message, 'kind' | 'body'>>(m: T): T => m.kind !== 'system' || !m.body.startsWith('🛡️') ? m : {
+  ...m, body: m.body.replace(/ is now a co-commissioner\.$/u, ' is now a co-host.').replace(/ stepped down as commissioner\.$/u, ' stepped down as co-host.').replace(/ is no longer a commissioner\.$/u, ' is no longer a co-host.'),
+};
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // a message is a GM's when they wrote it, it's a private line with them, or the league's line or the voice names

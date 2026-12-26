@@ -89,7 +89,7 @@ Two things in one repo:
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
   What the App Store asks (§9.130): new UI that sends a member's words or picture to an AI model waits on `askAi()`
   (`src/lib/aiAllowed.ts`), a new place to post for others to read asks `mayPost()` (`src/lib/postGuard.ts`), and UI that plays a
-  league's own film or sound asks `leagueMediaShown()`. What is left before the submission is `docs/SUBMIT.md`.
+  league's own film or sound asks `leagueMediaShown()`. A club's ESPN logo is drawn only by `Crest` or `ClubMark`, which ask `clubLogosShown()`: the app shows the club's colour and code (§9.137). What is left before the submission is `docs/SUBMIT.md`.
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose

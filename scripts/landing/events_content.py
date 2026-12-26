@@ -309,7 +309,7 @@ CUP = dict(
         ('shield', "<b>The bracket and the series picks</b> settle from the NHL's bracket. A result it gets wrong we can correct by hand, for every pool on that series."),
     ],
     faq=[
-        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Entries play for points and a crown, and Supercoins are never bought, never sold and never turned into money. If your pool collects dues, that stays between friends.'),
+        ('Is it free, and is there any money in it?', 'It is free, and there is no money in it. Entries play for points and a crown, and Supercoins are never bought, never sold and never turned into money. Super Pools never handles a group\'s money.'),
         ('How does a playoff box pool work?', 'The top playoff players are dealt into evenly matched boxes: forwards, then defence, then goalies. Each poolie takes one from every box before round 1. A goal or an assist is a point, a goalie win two and a shutout one, counted to the last game of the Cup final. The host can change the points before the deadline.'),
         ('When can I start one?', 'The playoff pools open the night the field is set, Saturday 10 April 2027, and lock at the first puck drop of round 1. A box pool on the regular season can start tonight, and its host adds the playoff pool in one tap in April, with the crew already in.'),
         ('Can two poolies take the same player?', 'Yes. Boxes are not a draft, so the same player can be on every entry and any number of poolies can play. No draft night needed.'),
