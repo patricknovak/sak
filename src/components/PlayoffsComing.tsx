@@ -48,7 +48,7 @@ export function PlayoffsComing() {
     const name = league.name;
     const events = [
       { uid: `opens-${lid}-${next.id}@superpoolsai.com`, start: new Date(event.remind), alarm: 5, url: appLink('/'), title: me.is_commish ? `Add the bracket to ${name}` : `Fill in your bracket: ${name}`,
-        note: me.is_commish ? `${what} opens ${event.opens}. Add it from the Host page, under Add a game. Everyone fills theirs in before the first game.` : `${what} opens ${event.opens}. Open ${name} and fill yours in before the first game.` },
+        note: me.is_commish ? `${what} opens ${event.opens}. Your pool’s home has the button: one tap adds it, and the next sends the group the link. Everyone fills theirs in before the first game.` : `${what} opens ${event.opens}. Open ${name} and fill yours in before the first game.` },
       { uid: `locks-${lid}-${next.id}@superpoolsai.com`, start: new Date(event.until), alarm: 180, url: appLink('/picks'), title: `First game, brackets lock: ${name}`,
         note: 'Everything has to be picked before this.' },
     ].filter((e) => e.start.getTime() > Date.now());

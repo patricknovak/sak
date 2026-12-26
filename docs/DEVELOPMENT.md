@@ -2042,7 +2042,7 @@ Following 9.42 through the path a stranger takes from an event page to a full po
   leads with it.
 - The host is told. `PlayoffsOpen` on the pool's home shows the host, the night the postseason joins
   `pool_event_list()`, that it is open, what it offers and when the first pick locks, with one tap to the Host page's
-  Add a game (`#/host?add=1` scrolls to it). Not shown once the pool has a game on it, or after "Not now".
+  Add a game (`#/host?add=1` scrolls to it); the bracket is added from the card itself since 26 December, below. Not shown once the pool has a game on it, or after "Not now".
 - A share card for each event page (`scripts/landing/gen_og.py` writes `landing/og-nfl-playoffs.html`,
   `og-super-bowl-squares.html` and `og-cup-playoffs.html`; baked to PNG as the README says): a link pasted into a
   group chat shows the event and a sample, where it showed the home's card.
@@ -2063,6 +2063,23 @@ for the group chat asked who would have the best record, and a friend's home had
 - A bracket that saved while its tiebreaker didn't looked as if nothing had been saved. It now shows as in, and says so.
 - **Held by**: `supabase/tests/invite-share.test.mjs`, `e2e/app-playoffs-open.spec.ts`,
   `e2e/app-join.spec.ts` and `e2e/app-bracket-reseed.spec.ts`.
+
+**The night itself (26 December 2026, migration 413).** Walked on a clock as a host and a friend. Getting a group in before
+10 January already works: three taps and a name from the bracket's landing page to the invite in a group chat, and a
+name and one tap for the friend. The night the bracket opened, nobody was told. The host had to come back, find the
+bracket among eight games on the Host page, and was then left there with "The bracket is on"; the friends heard nothing.
+
+- `PlayoffsOpen` sits above the pool's hero and adds the bracket itself, in one tap, on the Host page's own rules. The
+  other games stay a link to Add a game. Where the event makes no bracket (yet), the card is as it was.
+- `BracketTell` takes its place: the message for the group (what is open, when it locks in Eastern time, the pool's one
+  link) with "Send it" and "Fill in mine". It stands in for the invite card and stays until it has been sent or put away
+  (`src/lib/bracketTell.ts` keeps the game's id on the phone that added it). A bracket started from the Host page lands on
+  it too. The host sends it; nothing is sent for them.
+- **Migration 413 (`bracket_night`), for Patrick to run before 10 January.** `_pool_bracket_night`, from the hourly pool
+  job and only between 9 am and 9 pm Eastern: the host of a pool that follows the sport hears the bracket is open (once,
+  and once more in the last two days if it still isn't on), and a member with nothing in hears once that a bracket has
+  gone up. The pages don't read it, so the site and the app work the same without it.
+- **Held by**: `e2e/app-playoffs-open.spec.ts` and `supabase/tests/playoff_night.sql`.
 
 ### 9.44 A bug hunt from the live logs, 24 November 2026
 

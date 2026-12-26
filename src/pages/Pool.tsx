@@ -5,6 +5,8 @@ import { usePoolRoom } from '../lib/poolRoom';
 import { PoolRoomCard } from '../components/PoolRoomCard';
 import { PlayoffsOpen } from '../components/PlayoffsOpen';
 import { PlayoffsComing } from '../components/PlayoffsComing';
+import { BracketTell } from '../components/BracketTell';
+import { bracketToTell } from '../lib/bracketTell';
 import { comingFor } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -155,7 +157,11 @@ export function PoolHome() {
     return () => { live = false; };
   }, [me?.is_commish, settleKey]);
   // a sports pool with games and no questions shows its games, not an empty question board
-  const { games } = usePoolGames();
+  const { games, reload: reloadGames } = usePoolGames();
+  // the bracket this host has just added and not told the group about yet; `gamesAt` reads the cards again when one is
+  // added from here
+  const [gamesAt, setGamesAt] = useState(0);
+  const telling = me?.is_commish ? bracketToTell(games) : null;
   // the soonest pick that locks before tomorrow on the pool's games, and whether the member is in it (the games'
   // last call, beside the questions')
   const { ahead } = usePoolAhead();
@@ -202,6 +208,11 @@ export function PoolHome() {
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
     <div className={`space-y-6${chatBeside ? ' min-w-0 flex-1' : ''}`}>
       {sideRoom && sideOff && <div className="-mb-3 flex justify-end"><button type="button" className="btn-ghost btn-sm" onClick={() => setSide(false)}>💬 Chat</button></div>}
+      {/* the host of a pool on a sport whose playoffs have just opened: one tap to add the bracket (the event pages'
+          promise), then the message that tells the group, which is the invite too. Above everything: under the hero it
+          sat behind the dock on a phone, on the one night it matters */}
+      <PlayoffsOpen onAdded={() => { void reloadGames(); setGamesAt((n) => n + 1); }} />
+      {telling && <div id="pool-invite"><BracketTell game={telling} onDone={() => setGamesAt((n) => n + 1)} /></div>}
       <div className="relative overflow-hidden rounded-[28px] border border-gold/25 p-5" style={{ background: 'radial-gradient(120% 90% at 0% 0%, rgb(var(--gold-rgb)/.30), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(167,139,250,.20), transparent 60%), linear-gradient(160deg,#1a1430,#0b1222 70%)' }}>
         <div className="text-[11px] font-bold uppercase tracking-[.22em] text-gold">{poolTitle(brand, league?.name)}</div>
         <h1 className="mt-1 font-display text-[40px] font-extrabold italic leading-[.95] text-white">Hi {me?.gm_name?.split(' ')[0] ?? 'there'}.<br /><span className="text-gold">{gamesOnly ? 'Pick it.' : 'Call it.'}</span></h1>
@@ -279,10 +290,8 @@ export function PoolHome() {
       {blank && <AskFirstCard onAsked={reloadPool} />}
 
       {/* alone, the invite comes before anything else; the visit right after create shows the join link first */}
-      {alone && <div id="pool-invite"><PostCreateInvite blank={blank} /></div>}
+      {alone && !telling && <div id="pool-invite"><PostCreateInvite blank={blank} /></div>}
 
-      {/* the host of a pool on a sport whose playoffs have just opened: one tap to add them (the event pages' promise) */}
-      <PlayoffsOpen />
       {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar */}
       <PlayoffsComing />
 
@@ -293,13 +302,13 @@ export function PoolHome() {
 
       {/* a pool of two or three is a group chat that hasn't been told yet: the host's invite sits up top until it has
           grown (the gate is people, docs/DEVELOPMENT.md §8.4 item 1) */}
-      {me?.is_commish && !alone && people < 4 && <div id="pool-invite"><InviteCard /></div>}
+      {me?.is_commish && !alone && !telling && people < 4 && <div id="pool-invite"><InviteCard /></div>}
 
       {/* a host in on this phone only: the email that keeps the seat comes before the games (a lost host is a pool
           nobody can settle or invite into) */}
       {me?.is_commish && isGuestEmail(session?.user?.email) && <KeepSeat host />}
 
-      <PoolGameCards />
+      <PoolGameCards key={gamesAt} />
 
       {me?.role === 'gm' && !gamesOnly && !blank && <PoolHowTo league={league?.league_id ?? 0} />}
 

@@ -13,6 +13,10 @@ const POST = { competition: 'nfl-post-2026', name: 'NFL Playoffs', sport: 'nfl',
 const NBA = { ...NFL, competition: 'nba-2026-27', name: 'NBA 2026-27', sport: 'nba', kinds: ['pickem', 'survivor', 'streak'] };
 const MM = { ...POST, competition: 'ncaam-2027', name: 'March Madness 2027', sport: 'ncaab', kinds: ['bracket', 'series'], grids: [], open_label: 'First Round', final_label: 'National Championship' };
 let EVENTS: unknown[] = [NFL, POST];
+// what the page asked the server to start, and when that bracket locks
+let STARTED: unknown[] = [];
+const LOCK = '2027-01-16T21:30:00Z';
+test.beforeEach(() => { STARTED = []; });
 
 function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
@@ -35,6 +39,9 @@ async function asHost(page: Page, own: unknown[], host = true) {
       const name = url.split('/rest/v1/rpc/')[1]?.split('?')[0] ?? '';
       if (name === 'pool_event_list') return route.fulfill(json(EVENTS));
       if (name === 'pool_competitions') return route.fulfill(json(own));
+      if (name === 'pool_game_start') { STARTED.push(route.request().postDataJSON()); return route.fulfill(json(41)); }
+      if (name === 'pool_games_list') return route.fulfill(json(STARTED.length ? [{ id: 41, kind: 'bracket', title: 'The bracket', status: 'open', competition: 'nfl-post-2026', from_round: 1, locked: false, to_pick: 1, next_lock: LOCK }] : []));
+      if (name === 'pool_share_link') return route.fulfill(json('redzone1'));
       return route.fulfill(json(null));
     }
     if (url.includes('/rest/v1/teams')) return route.fulfill(json([...(host ? [] : [{ id: 2, name: 'Dana', abbrev: 'DAN', gm_name: 'Dana', login_email: null, user_id: 'e2e-dana', color: '#38bdf8', emoji: '🏈', motto: null, is_commish: true, role: 'gm', perms: {}, tv: {} }]), { id: 1, name: 'Sam', abbrev: 'SAM', gm_name: 'Sam', login_email: 'e2e-host@example.com', user_id: USER_ID, color: '#4ade80', emoji: '🏈', motto: null, fav_nhl: null, is_commish: host, joined_season: null, auto_lineup: false, autodraft: false, keepers_submitted: false, last_seen: null, auto_mode: 'off', auto_basis: 'proj', lineup_touched: null, role: 'gm', perms: {}, tv: {} }]));
@@ -55,10 +62,40 @@ test.describe('The playoffs are open, on the pool home', () => {
     await expect(card).toBeVisible({ timeout: 30_000 });
     await expect(card.getByText(/Same pool, same people, same table/i)).toBeVisible();
     await expect(card.getByText('Bracket', { exact: true })).toBeVisible();
-    await expect(card.getByRole('link', { name: /Add a game/i })).toHaveAttribute('href', /#\/host\?add=1/);
+    // the bracket is one tap from here; the rest are a page away
+    await expect(card.getByRole('button', { name: 'Add the bracket' })).toBeVisible();
+    await expect(card.getByRole('link', { name: /add a game of another kind/i })).toHaveAttribute('href', /#\/host\?add=1/);
     if (process.env.SHOT) { await card.evaluate((el) => el.scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.SHOT }); }
     await card.getByRole('button', { name: /Not now/i }).click();
     await expect(card).toBeHidden();
+  });
+
+  test('one tap adds the bracket, and the next has the message for the group', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    EVENTS = [NFL, { ...POST, next_lock: LOCK }];
+    try {
+      await page.clock.setFixedTime(new Date('2027-01-11T14:00:00Z'));
+      await asHost(page, [{ id: 'nfl', name: 'NFL', short: 'NFL', sport: 'nfl', format: 'rounds', ext_id: null }]);
+      await page.goto('./#/');
+      await page.getByRole('button', { name: 'Add the bracket' }).click({ timeout: 30_000 });
+      const tell = page.getByRole('region', { name: 'The playoff bracket is on' });
+      await expect(tell).toBeVisible();
+      expect(STARTED).toEqual([{ p_kind: 'bracket', p_competition: 'nfl-post-2026', p_rules: {} }]);
+      await expect(page.getByRole('region', { name: /NFL Playoffs are open/i })).toHaveCount(0);
+      await expect(tell.getByText('The playoff bracket is open in The Red Zone. Pick every winner through to the final before the first game, Saturday, January 16 at 4:30 PM Eastern. New here? Pick a name and you’re in.')).toBeVisible();
+      await expect(tell.getByRole('link', { name: 'Fill in mine' })).toHaveAttribute('href', /#\/picks\?g=41/);
+      await expect(page.getByRole('link', { name: /The bracket.*1 to pick/ })).toBeVisible();
+      await tell.getByRole('button', { name: 'Send it' }).click();
+      await expect(page.getByText(/join\/redzone1\?src=bracket/).first()).toBeVisible();
+      // not sent yet: it is still there on the next visit, until it is put away
+      await page.reload();
+      await expect(tell).toBeVisible({ timeout: 30_000 });
+      await tell.getByRole('button', { name: 'Hide this' }).click();
+      await expect(tell).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole('link', { name: /The bracket.*1 to pick/ })).toBeVisible({ timeout: 30_000 });
+      await expect(tell).toHaveCount(0);
+    } finally { EVENTS = [NFL, POST]; }
   });
 
   test('a pool on the NBA is offered March Madness, named as a name', async ({ page }) => {

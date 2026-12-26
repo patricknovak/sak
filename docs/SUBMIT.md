@@ -166,7 +166,7 @@ fantasy,hockey,football,pickem,bracket,squares,survivor,office pool,predictions,
 - Tap an invite again and it takes you straight back to your pool.
 - Squares come alive on game day: the digits turn over at the draw, and the grid shows whose square is in front and whose the next score would land on. Your phone buzzes when yours hits with the grid open.
 - Share your squares as a picture of the whole grid.
-- Playoff bracket: your pool says when it opens and can put the dates in your calendar. Leave a bracket half done and finish it later on the same phone.
+- Playoff bracket: your pool says when it opens and can put the dates in your calendar. The host adds it in one tap and gets the message for the group. Leave a bracket half done and finish it later on the same phone.
 - Hosts can see how many people the invite link let in, and cancel it.
 
 Super Pools is free, played in Supercoins and never for money. It is not affiliated with the NFL or any other league.

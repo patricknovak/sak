@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, 
 import { useLeague } from '../lib/store';
 import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
+import { markBracketTell } from '../lib/bracketTell';
 import { Empty, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
@@ -856,7 +857,7 @@ export function HostGames() {
               <div className="flex flex-wrap gap-1.5">{PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${preset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
             )}
             <button type="button" className="btn-gold w-full" disabled={busy}
-              onClick={() => run(async () => { await rpc('pool_game_start', { p_kind: k, p_competition: e.competition, p_rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(pkAts && atsFits(e.sport) ? { ats: true } : {}), ...(pkMiss ? { missed: 'favourite' } : {}), ...(pkDrop ? { drop: pkDrop } : {}) } : k === 'bracket' && SERIES_SPORTS.includes(e.sport) ? { games_bonus: gamesBonus ? 1 : 0 } : k === 'survivor' && svLives > 1 ? { lives: svLives } : {} }); if (k === 'survivor') nav('/survivor'); else if (k === 'score') nav('/predictor'); else reload(); }, `${KINDS[k].title} is on`)}>
+              onClick={() => run(async () => { const gid = await rpc<number>('pool_game_start', { p_kind: k, p_competition: e.competition, p_rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(pkAts && atsFits(e.sport) ? { ats: true } : {}), ...(pkMiss ? { missed: 'favourite' } : {}), ...(pkDrop ? { drop: pkDrop } : {}) } : k === 'bracket' && SERIES_SPORTS.includes(e.sport) ? { games_bonus: gamesBonus ? 1 : 0 } : k === 'survivor' && svLives > 1 ? { lives: svLives } : {} }); if (k === 'survivor') nav('/survivor'); else if (k === 'score') nav('/predictor'); else if (k === 'bracket') { markBracketTell(gid); nav('/'); } else reload(); }, `${KINDS[k].title} is on`)}>
               Start {second(e, k) ? 'the second-chance bracket' : KINDS[k].title.toLowerCase()}
             </button>
           </div>
