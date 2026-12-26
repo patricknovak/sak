@@ -167,7 +167,7 @@ HOCKEY = dict(
         ('shield', "<b>Pick'em, last one standing and the streak</b> settle from public score feeds, and your host can set a result for the pool alone, with the reason on the record."),
     ],
     faq=[
-        ('Is there any money in it?', 'No. Entries play for points and a crown, and Supercoins are never bought, never sold, never turned into money. If your pool collects dues, that stays between friends.'),
+        ('Is there any money in it?', 'No. Entries play for points and a crown, and Supercoins are never bought, never sold, never turned into money. Super Pools never handles a group\'s money.'),
         ('How does the box pool work?', 'The top players are dealt into evenly matched boxes: forwards, then defence, then goalies. Each poolie takes one from every box. A goal or an assist is a point, a goalie win two, a shutout one, and the host can change them before the deadline.'),
         ('When is the deadline?', "The first puck drop of the pool's first night. Every entry locks then, and the table counts live for a week, four weeks or the rest of the season."),
         ('Can two poolies take the same player?', 'Yes. Boxes are not a draft, so the same player can be on every entry, and any number of poolies can play.'),

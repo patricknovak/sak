@@ -13,6 +13,8 @@ const pages = readdirSync(landing).filter((n) => n.endsWith('.html') && !n.start
 const banned = /\b(odds|betting|wager|gamble|gambling|cash(?:ing|ed)?\s*out|cashing out|cashed out|pay\s*out)\b/i;
 // and no page suggests a group putting its own money in (25 December 2026): a pool is Supercoins, a score, and nothing else
 const groupCash = /dollars a (?:head|square|bracket|sheet|person|player)|collects? (?:a few|money|cash)|stays between you/i;
+// nor that we keep track of who has paid what (26 December 2026); the changelog is a dated record and stays as written
+const groupDues = /\bdues\b|\brakes?\b|who has paid|house to play/i;
 const betWord = /(^|[^a-z])bets?([^a-z]|$)/i;
 const sideBet = /side[- ]?bets?/i;
 
@@ -22,6 +24,7 @@ for (const name of pages) {
   assert.doesNotMatch(html, betWord, `${name}: no bet/bets`);
   assert.doesNotMatch(html, sideBet, `${name}: no side-bet`);
   assert.doesNotMatch(html, groupCash, `${name}: no group collecting money`);
+  if (name !== 'changelog.html') assert.doesNotMatch(html, groupDues, `${name}: no dues, cut or who has paid`);
   if (name === 'love-is-blind.html' || name === 'example-pool.html') {
     assert.match(html, /Goblets/, `${name} uses Goblets`);
     assert.doesNotMatch(html, /Supercoins/, `${name} does not say Supercoins`);

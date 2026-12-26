@@ -2,7 +2,7 @@
 // and the mark it starts with, the way the league's own lines are written (SaK's real lines, checked 14 October);
 // one GM's view finds them by their posts, their DMs, and the league lines that name their team or them.
 import assert from 'node:assert/strict';
-import { aboutGm, byGm, chatKinds, chatMatch } from '../../src/lib/chatFilter.ts';
+import { aboutGm, byGm, chatKinds, chatMatch, poolWords } from '../../src/lib/chatFilter.ts';
 
 let id = 0;
 const m = (body, o = {}) => ({ id: ++id, channel: 'general', team_id: null, kind: 'system', body, meta: null, reply_to: null, created_at: '2026-10-14T00:00:00Z', edited_at: null, deleted: false, ...o });
@@ -34,6 +34,13 @@ assert.equal(k(m('🚨 REACH!', { kind: 'user', team_id: 3, channel: 'draft' }))
 // anything else the league says is league news
 assert.equal(k(m('🍿 Dan Perra joins the barn as a spectator.')), 'news');
 assert.equal(k(m('🏁 The draft is complete! Rosters are live.')), 'news');
+
+// in a pool the line that names a co-host says co-host, as the Host page does; a member's own words are never touched
+assert.equal(poolWords(m('🛡️ Sam is now a co-commissioner.')).body, '🛡️ Sam is now a co-host.');
+assert.equal(poolWords(m('🛡️ Sam stepped down as commissioner.')).body, '🛡️ Sam stepped down as co-host.');
+assert.equal(poolWords(m('🛡️ Sam is no longer a commissioner.')).body, '🛡️ Sam is no longer a co-host.');
+assert.equal(k(poolWords(m('🛡️ Sam is now a co-commissioner.'))), 'news');
+assert.equal(poolWords(m('🛡️ Sam is now a co-commissioner.', { kind: 'user', team_id: 2 })).body, '🛡️ Sam is now a co-commissioner.');
 
 // one GM: their posts, their DMs, a league line that names their team, the voice @ing them; not another GM's post
 const jason = { id: 3, name: 'Jays', gm_name: 'Jason' };

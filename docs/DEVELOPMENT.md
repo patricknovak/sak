@@ -4186,3 +4186,16 @@ nothing shows before it is run).
   pool says it comes at the last step. These reach the website on merge and the iPhone app with its next build.
 - **Held by**: `e2e/app-new-pool-link.spec.ts`, `e2e/app-pool-pages.spec.ts`, `e2e/app-store-review.spec.ts`,
   `nfl-picture.test.mjs` and `landing-copy-safe.test.mjs`.
+
+### 9.137 Before build 6: no ESPN logos in the app, nothing about a group's money, co-host in the chat (26 December 2026)
+
+- **A club's logo from ESPN is its mark** (Apple's rule 5.2.1). In the store app `Crest` and `ClubMark` draw the club's
+  letters on its own colour, the way `/nfl-playoff-bracket` goes without logos, and the standings show the name alone;
+  a fan zone's shared picture has the club's code. One switch, `clubLogosShown()` in `src/lib/features.ts`; the site is as
+  it was. The NHL's crests, player photos and the news feed's pictures still show: `docs/SUBMIT.md`, "For you to decide".
+- **Nothing on the public pages suggests we handle or track what a group pays.** "Dues", "rake" and "who has paid" are off
+  the pricing, home, hockey and Stanley Cup pages, and one sentence of the Terms is reworded.
+  `landing-copy-safe.test.mjs` fails on the words (the changelog is a dated record and is left as written).
+- **Naming a co-host said "co-commissioner" in the chat.** `commish_set_cocommish` writes one line for a league and a pool
+  alike; `poolWords` (`src/lib/chatFilter.ts`) reads it in a pool's words, old lines and new, so no migration is needed.
+- **Held by** `e2e/app-store-review.spec.ts`, `chat-filter.test.mjs` and `landing-copy-safe.test.mjs`.

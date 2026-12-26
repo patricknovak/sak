@@ -25,6 +25,11 @@ export const showsFeature = (league: League | null | undefined, f: Feature) => m
 // as it was. New UI that plays a league's film or sound asks this.
 export const leagueMediaShown = () => !isNativeApp();
 
+// A club's logo from ESPN's feed is the club's mark, and a store app needs the right to show it (Apple's rule 5.2.1). The
+// store app names the club beside a disc in its own colour, as the public bracket page does; the site is as it was.
+// Every club of a pool, a sport centre or another league's fan zone is drawn by Crest or ClubMark, which ask this.
+export const clubLogosShown = () => !isNativeApp();
+
 export function hasFeature(league: League | null | undefined, f: Feature): boolean {
   if (!league) return false;
   if (league.features == null) return true;

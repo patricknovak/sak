@@ -11,7 +11,13 @@ const club = (abbrev: string, score: number | null) => ({ id: 1, abbrev, name: a
 const game = (id: number, state: string) => ({ id, type: 2, state, scheduleState: 'OK', start: new Date().toISOString(), venue: 'The Rink', period: null, clock: null, home: club('EDM', 3), away: club('VAN', 2), outcome: 'REG', tv: [], goals: [], recap: '111', condensed: '222', link: 'https://www.nhl.com/gamecenter/1' });
 const SCORES = { date: '2026-12-22', prev: null, next: null, games: [game(1, 'OFF'), game(2, 'FUT')] };
 
-async function open(page: Page, inApp: boolean) {
+// a football Sunday and its table, as nhl-hub trims ESPN's feeds
+const LOGO = (c: string) => `https://a.espncdn.com/i/teamlogos/nfl/500/${c}.png`;
+const side = (abbrev: string, short: string, color: string, score: string, winner: boolean) => ({ abbrev, name: short, short, logo: LOGO(abbrev.toLowerCase()), color, score, winner, record: '10-5', rank: null, lines: [], star: null });
+const FOOTBALL = { league: 'NFL', day: '2026-12-27', calendar: [], games: [{ id: '1', at: new Date().toISOString(), state: 'post', detail: 'Final', clock: null, period: 4, postponed: false, home: side('KC', 'Chiefs', '#e31837', '27', true), away: side('BUF', 'Bills', '#00338d', '20', false), venue: null, city: null, tv: [], note: null, odds: null, situation: null, link: null }] };
+const TABLE = { season: '2026', cols: ['W', 'L'], groups: [{ name: 'AFC West', rows: [{ abbrev: 'KC', name: 'Kansas City Chiefs', short: 'Chiefs', logo: LOGO('kc'), seed: 1, cells: ['10', '5'], note: null }] }] };
+
+async function open(page: Page, inApp: boolean, lines: unknown[] = []) {
   if (inApp) await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
     w.CapacitorCustomPlatform = { name: 'ios', plugins: {} };
@@ -33,6 +39,8 @@ async function open(page: Page, inApp: boolean) {
     const table = (u.split('/rest/v1/')[1] ?? '').split('?')[0];
     if (u.includes('/auth/v1/user')) return route.fulfill(json(USER));
     if (u.includes('/functions/v1/nhl-hub') && u.includes('task=scores')) return route.fulfill(json(SCORES));
+    if (u.includes('/functions/v1/nhl-hub') && u.includes('task=sport-scores')) return route.fulfill(json(FOOTBALL));
+    if (u.includes('/functions/v1/nhl-hub') && u.includes('task=sport-standings')) return route.fulfill(json(TABLE));
     if (u.includes('/functions/v1/nhl-hub') && u.includes('task=game')) return route.fulfill(json(SCORES.games[0]));
     if (u.includes('/auth/v1/') || u.includes('/functions/v1/')) return route.fulfill(json({}));
     if (table.startsWith('rpc/')) return route.fulfill(json(/rows|list|leaders|competitions|rounds|feed/.test(table) ? [] : null));
@@ -45,11 +53,14 @@ async function open(page: Page, inApp: boolean) {
       sent.push(b.body);
       return route.fulfill(json({ id: 100 + sent.length, league_id: 5, channel: 'general', team_id: 1, body: b.body, kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }, 201));
     }
+    if (table === 'messages' && route.request().method() === 'GET') return route.fulfill(json(lines));
     return route.fulfill(json([]));
   });
+  await page.route('https://a.espncdn.com/**', (route) => { marks.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }); });
   return sent;
 }
 
+const marks: string[] = [];
 const box = (page: Page) => page.locator('textarea').last();
 const say = async (page: Page, text: string) => { await box(page).fill(text); await page.getByRole('button', { name: 'Send', exact: true }).click(); };
 const sheet = (page: Page) => page.getByText('Can the AI read this?');
@@ -187,4 +198,27 @@ test('signing in from the first step of a new pool says what happens next', asyn
   await expect(page.getByText('you sign in at the last step')).toBeVisible();
   await page.getByRole('button', { name: 'I’m new here' }).click();
   await expect(page.getByRole('button', { name: /Already have an account/ })).toBeVisible();
+});
+
+for (const inApp of [true, false]) {
+  test(`the Sports centre ${inApp ? 'names the clubs without their logos in the app' : 'has the clubs’ logos on the site'}`, async ({ page }) => {
+    await open(page, inApp);
+    marks.length = 0;
+    await page.goto('./#/sports/nfl');
+    await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Bills').first()).toBeVisible();
+    await expect(page.getByText('KC', { exact: true })).toHaveCount(inApp ? 1 : 0);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sports-${inApp ? 'app' : 'site'}.png` });
+    await page.getByRole('tab', { name: 'Standings' }).or(page.getByRole('button', { name: 'Standings' })).first().click();
+    await expect(page.getByText('AFC West')).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/table-${inApp ? 'app' : 'site'}.png` });
+    if (inApp) expect(marks).toEqual([]); else expect(marks.length).toBeGreaterThan(0);
+  });
+}
+
+test('a pool’s chat says co-host, never co-commissioner', async ({ page }) => {
+  await open(page, true, [{ id: 9, league_id: 5, channel: 'general', team_id: null, body: '🛡️ Sam is now a co-commissioner.', kind: 'system', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }]);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Sam is now a co-host.')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/co-commissioner/)).toHaveCount(0);
 });

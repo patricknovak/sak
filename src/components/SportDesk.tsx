@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Fresh } from './Fresh';
 import { ExternalLink, HeartPulse, ListOrdered, Newspaper, TrendingUp } from 'lucide-react';
 import { hub } from '../lib/nhlhub';
+import { clubLogosShown } from '../lib/features';
 import { onRefresh, useNow } from '../lib/store';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
@@ -124,7 +125,7 @@ export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: 
                   return (
                     <tr key={r.name} className={`border-t border-white/[.04] ${mine ? 'bg-gold/[.07]' : ''}`}>
                       <td className="py-2 pl-2 text-left font-bold text-slate-300" style={r.note ? { boxShadow: `inset 3px 0 0 ${r.note.color ?? '#94a3b8'}` } : undefined}>{r.seed ?? i + 1}</td>
-                      <td className="py-2"><span className="flex items-center gap-2">{r.logo ? <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" loading="lazy" onError={hide} /> : <span className="h-5 w-5 shrink-0" />}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></span></td>
+                      <td className="py-2"><span className="flex items-center gap-2">{!clubLogosShown() ? null : r.logo ? <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" loading="lazy" onError={hide} /> : <span className="h-5 w-5 shrink-0" />}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></span></td>
                       {r.cells.map((c, k) => <td key={k} className={`px-1.5 py-2 text-right ${k === r.cells.length - 1 && /Pts/.test(data.cols[k]) ? 'font-black text-white' : 'text-slate-300'}`}>{c}</td>)}
                     </tr>
                   );

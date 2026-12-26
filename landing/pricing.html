@@ -29,7 +29,7 @@
   <!-- the questions buyers ask, for search: the same words as the FAQ on the page. No Offer markup: nothing is for sale
        until billing ships, and a search result must not show a planned price as one you can pay. -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-    {"@type":"Question","name":"Is there any real money in it?","acceptedAnswer":{"@type":"Answer","text":"No. Supercoins are never bought, never sold and never turned into money, and no plan sells coins or anything coins can win. If your league plays for dues, that stays between friends; Super Pools can track who has paid, nothing more."}},
+    {"@type":"Question","name":"Is there any real money in it?","acceptedAnswer":{"@type":"Answer","text":"No. Supercoins are never bought, never sold and never turned into money, and no plan sells coins or anything coins can win. Super Pools never handles a group's money."}},
     {"@type":"Question","name":"Is the free plan a trial?","acceptedAnswer":{"@type":"Answer","text":"No. The plan is that Free stays free for good: every kind of pool for a group of up to 30, a fantasy league of up to 12 teams on presets, chat, Supercoins and imports, with no ads. A member never pays."}},
     {"@type":"Question","name":"Do I have to pay for everyone?","acceptedAnswer":{"@type":"Answer","text":"No. When billing ships, the plan is a fee per pool, so one payment covers the whole league. We plan to let anyone chip in a share, and members never see a bill."}},
     {"@type":"Question","name":"The big sites are free. Why would we pay?","acceptedAnswer":{"@type":"Answer","text":"The big free sites are paid for with ads and their own rules, and one now sells “fewer ads” as a perk, up to US$80 a person a year. Our free pool has no ads, and Premium is planned at CA$99 for the whole league, CA$8.25 a team."}},
@@ -37,7 +37,7 @@
     {"@type":"Question","name":"Will the price change mid-season?","acceptedAnswer":{"@type":"Answer","text":"No. When billing ships, the plan is that a season is paid once, at the price shown, and a founding pool keeps the founding rate while it renews."}},
     {"@type":"Question","name":"Does it renew by itself?","acceptedAnswer":{"@type":"Answer","text":"No. When billing ships, the plan is that the host pays each season on purpose, and a pool that doesn't play doesn't pay. Ask within 30 days of paying and the season would be refunded in full."}},
     {"@type":"Question","name":"What if you shut down?","acceptedAnswer":{"@type":"Answer","text":"Your history is readable on every plan, every day, not only on the day a service closes. It stays readable whether or not the league ever paid."}},
-    {"@type":"Question","name":"We already pay dues. Isn't this a rake?","acceptedAnswer":{"@type":"Answer","text":"No. The planned fee is a flat season fee for the software, like booking the room. Nothing your league does among yourselves passes through us: no rake, no entry fee to us, no house, Supercoins never bought or sold, and the ledger shows every coin's reason."}},
+    {"@type":"Question","name":"Do you take a cut of anything?","acceptedAnswer":{"@type":"Answer","text":"No. The planned fee is a flat season fee for the software, like booking the room. It is the same whatever your league does, and nothing between members passes through us. There is no entry fee, Supercoins are never bought or sold, and the ledger shows every coin's reason."}},
     {"@type":"Question","name":"Is the league voice a gimmick?","acceptedAnswer":{"@type":"Answer","text":"It writes from the box scores and the league's own table, and it trash-talks on request. Before a scheduled post goes out, its numbers, @tags and table gaps are checked against the league's table, and a column that fails falls back to the plain table. It is a language model and can be wrong, as the Terms say. It keeps to a daily budget, and the commissioner names it and tells it what the league is about."}}
   ]}</script>
 </head>
@@ -113,7 +113,7 @@
           <div class="plan-top"><h3>Plus</h3><span class="planned">Planned</span></div>
           <div class="amt">CA$49<small>a season</small></div>
           <div class="per">per pool · CA$19 for an event under 30 days</div>
-          <p>Custom scoring, keepers, co-hosts, the constitution, an audit trail, a dues tracker, pools over 30 entries and a weekly column from the voice.</p>
+          <p>Custom scoring, keepers, co-hosts, the constitution, an audit trail, a shared-costs record, pools over 30 entries and a weekly column from the voice.</p>
           <div class="foot">Planned founding rate CA$34 a season.</div>
         </div>
         <div class="plan pick rv">
@@ -189,7 +189,7 @@
             <tr><th scope="rowgroup" colspan="4">Running the league</th></tr>
             <tr><th scope="row">Co-hosts and co-commissioners</th><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span class="sr">Not included</span></span></td><td><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td><td class="pick"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td></tr>
             <tr><th scope="row">The constitution and an audit trail</th><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span class="sr">Not included</span></span></td><td><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td><td class="pick"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td></tr>
-            <tr><th scope="row">A dues tracker</th><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span class="sr">Not included</span></span></td><td><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td><td class="pick"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td></tr>
+            <tr><th scope="row">A record of shared costs, kept by your league</th><td><span class="no"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg><span class="sr">Not included</span></span></td><td><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td><td class="pick"><span class="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr">Included</span></span></td></tr>
           </tbody>
           <tbody>
             <tr><th scope="rowgroup" colspan="4">The voice and the Book</th></tr>
@@ -222,13 +222,13 @@
       </div>
       <div class="never rv">
         <div>Supercoins bought, sold or turned into money</div>
-        <div>A rake on your league</div>
+        <div>A cut of anything in your league</div>
         <div>An entry fee to us</div>
-        <div>A house to play against</div>
+        <div>Extra coins, or a head start</div>
         <div>Prizes of value</div>
         <div>Ads, on any plan</div>
       </div>
-      <p class="never-note rv">If your league plays for dues, that stays between friends. Super Pools can track who has paid, nothing more, and the ledger shows the reason for every coin.</p>
+      <p class="never-note rv">Super Pools never handles a group's money. The ledger shows the reason for every coin.</p>
     </section>
 
     <!-- 6. Ten questions in the buyer's voice, with the public answers from brief section 5 (no competitor named; the
@@ -239,7 +239,7 @@
         <div class="eyebrow">Questions</div>
         <h2 class="display">Before billing ships.</h2>
       </div>
-      <details><summary>Is there any real money in it?</summary><p>No. Supercoins are never bought, never sold and never turned into money, and no plan sells coins or anything coins can win. If your league plays for dues, that stays between friends; Super Pools can track who has paid, nothing more.</p></details>
+      <details><summary>Is there any real money in it?</summary><p>No. Supercoins are never bought, never sold and never turned into money, and no plan sells coins or anything coins can win. Super Pools never handles a group's money.</p></details>
       <details><summary>Is the free plan a trial?</summary><p>No. The plan is that Free stays free for good: every kind of pool for a group of up to 30, a fantasy league of up to 12 teams on presets, chat, Supercoins and imports, with no ads. A member never pays.</p></details>
       <details><summary>Do I have to pay for everyone?</summary><p>No. When billing ships, the plan is a fee per pool, so one payment covers the whole league. We plan to let anyone chip in a share, and members never see a bill.</p></details>
       <details><summary>The big sites are free. Why would we pay?</summary><p>The big free sites are paid for with ads and their own rules, and one now sells “fewer ads” as a perk, up to US$80 a person a year. Our free pool has no ads, and Premium is planned at CA$99 for the whole league, CA$8.25 a team.</p></details>
@@ -247,7 +247,7 @@
       <details><summary>Will the price change mid-season?</summary><p>No. When billing ships, the plan is that a season is paid once, at the price shown, and a founding pool keeps the founding rate while it renews.</p></details>
       <details><summary>Does it renew by itself?</summary><p>No. When billing ships, the plan is that the host pays each season on purpose, and a pool that doesn't play doesn't pay. Ask within 30 days of paying and the season would be refunded in full.</p></details>
       <details><summary>What if you shut down?</summary><p>Your history is readable on every plan, every day, not only on the day a service closes. It stays readable whether or not the league ever paid.</p></details>
-      <details><summary>We already pay dues. Isn't this a rake?</summary><p>No. The planned fee is a flat season fee for the software, like booking the room. Nothing your league does among yourselves passes through us: no rake, no entry fee to us, no house, Supercoins never bought or sold, and the ledger shows every coin's reason.</p></details>
+      <details><summary>Do you take a cut of anything?</summary><p>No. The planned fee is a flat season fee for the software, like booking the room. It is the same whatever your league does, and nothing between members passes through us. There is no entry fee, Supercoins are never bought or sold, and the ledger shows every coin's reason.</p></details>
       <details><summary>Is the league voice a gimmick?</summary><p>It writes from the box scores and the league's own table, and it trash-talks on request. Before a scheduled post goes out, its numbers, @tags and table gaps are checked against the league's table, and a column that fails falls back to the plain table. It is a language model and can be wrong, as the Terms say. It keeps to a daily budget, and the commissioner names it and tells it what the league is about.</p></details>
     </section>
 

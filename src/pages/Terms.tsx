@@ -12,7 +12,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   ] },
   { title: 'Coins are a score, never money', body: [
     'Supercoins, a pool\'s coins and a league\'s coins keep score. They can\'t be bought, sold, traded for anything of value, cashed out or carried out of Super Pools, and they are worth nothing outside the pool they were given in. Nothing in Super Pools asks you to pay to play or to win, and Super Pools awards no prizes.',
-    'Super Pools never holds, moves or pays out money. If your group plays for something among yourselves (a league\'s dues, a trophy, a dinner), that is between the people in it: Super Pools can keep a record your group writes down, but takes no part in collecting or paying it, and you are responsible for following the law where you live.',
+    'Super Pools never collects, holds, moves or pays out money. If your group agrees on something among yourselves (a trophy, a dinner, shared costs), that is between the people in it: Super Pools can keep a record your group writes down, but takes no part in collecting or paying it, and you are responsible for following the law where you live.',
   ] },
   { title: 'Pools, hosts and calls', body: [
     'The rules of each game (how picks count, when they lock, what a right one is worth) are shown in the pool, beside the game. Apple is not a sponsor of any pool, league or contest in Super Pools and is not involved in them in any way.',
@@ -60,7 +60,7 @@ export default function Terms() {
             </section>
           ))}
         </div>
-        <p className="mt-8 text-center text-xs text-mute">Last changed 22 December 2026. Questions: <a className="text-sky-300" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
+        <p className="mt-8 text-center text-xs text-mute">Last changed 26 December 2026. Questions: <a className="text-sky-300" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
       </div>
     </div>
   );

@@ -1,11 +1,24 @@
 import { useState } from 'react';
+import { clubLogosShown } from '../lib/features';
 
-// a club's crest, or its short name in a disc while the feed has no logo for it (or the logo won't load)
-export interface ClubLike { name: string | null; short?: string | null; logo: string | null }
+// a club's crest, or its short name in a disc of its own colour while the feed has no logo for it (or the logo won't
+// load), and always in the store app (clubLogosShown). Too small for letters, the disc is only the colour: the club's
+// name is beside it wherever it is drawn that small.
+export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null }
+
+const HEX = /^#?([0-9a-f]{6})$/i;
+// white or near black, whichever reads on the club's colour
+const inkOn = (hex: string) => { const n = parseInt(hex, 16); return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? '#0b1220' : '#ffffff'; };
 
 export function Crest({ c, size = 28 }: { c: ClubLike; size?: number }) {
   const [failed, setFailed] = useState(false);
+  if (c.logo && !failed && clubLogosShown()) return <img src={c.logo} alt="" width={size} height={size} onError={() => setFailed(true)} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
   const label = c.short || (c.name ?? '?').slice(0, 3).toUpperCase();
-  return c.logo && !failed ? <img src={c.logo} alt="" width={size} height={size} onError={() => setFailed(true)} className="shrink-0 object-contain" style={{ width: size, height: size }} />
-    : <span className="grid shrink-0 place-items-center rounded-full bg-white/10 text-[10px] font-black text-white" style={{ width: size, height: size }}>{label}</span>;
+  const hex = HEX.exec(c.color ?? '')?.[1];
+  return (
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full font-black ring-1 ring-inset ring-white/20 ${hex ? '' : 'bg-white/10 text-white'}`} aria-hidden={size < 26 || undefined}
+      style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * (label.length > 2 ? 0.32 : 0.38))), ...(hex ? { background: `#${hex}`, color: inkOn(hex) } : {}) }}>
+      {size < 26 ? '' : label.slice(0, 4)}
+    </span>
+  );
 }

@@ -1,6 +1,6 @@
 # Super Pools for iPhone and iPad: what is left before you press Submit
 
-Written 22 December 2026, checked against the app on 23 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
+Written 22 December 2026, last checked against the app on 26 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
 Tick a step off by deleting it.
 
 **The dates.** NFL playoff brackets open on the night of Sunday 10 January 2027 and lock on Saturday 16 January at 4:30 pm
@@ -25,11 +25,14 @@ with a name, the bracket, the squares and the fix for invites that reloaded fore
 - Merge any open pull request whose title starts "Merge before the build".
 - Check that database changes **408** and **409** have been run. 409 is what lets a whole office join from one Wi-Fi. The text
   below says so. If it hasn't been run, take that line out of the Description and of What's New.
+- Check **410** too: without it a host sees no way to take someone out or name a co-host, and that line of What's New goes.
 
 Anything merged later reaches the website at once and the app only with its next build.
 
-**2. Upload a new build. Done: 1.0.1 (5) went to App Store Connect on 22 December 2026, from the Mac.** Go to step 3. The project
-now says 6, for the next build. If you need one, GitHub makes, signs and sends it, with no Mac:
+**2. Upload build 6.** 1.0.1 (5) went to App Store Connect on 22 December 2026, from the Mac. It is older than the fixes a
+reviewer would notice (team logos, the co-host's name, wording about league money), so send **1.0.1 (6)** and submit that
+one. The project already says 6. Use the Mac (the command at the end of this step), or GitHub, which makes, signs and
+sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -59,6 +62,7 @@ It goes up as **1.0.1 (6)**. When it is up, run `npm run app:bump` and commit, s
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Not now: nothing is sent. Send again, tap Allow:
   it goes.
+- Open Sports centre, NFL. Each club has its letters in its own colour, and no logo.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
 - Profile, at the foot: "Delete my account" opens. Don't finish it.
@@ -97,7 +101,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. Fix the version number.** The page says 1.0 and the build is 1.0.1. In the **Version** box type `1.0.1`. Under
-**Build**, remove any build that is there, press **+** and pick **1.0.1 (5)**. If it asks about encryption, the answer is
+**Build**, remove any build that is there, press **+** and pick **1.0.1 (6)**. If it asks about encryption, the answer is
 already in the build.
 
 **8. Fill in the page.** First drop the pictures into the iPhone and iPad slots, in the order they are numbered. Then paste:
@@ -158,10 +162,12 @@ fantasy,hockey,football,pickem,bracket,squares,survivor,office pool,predictions,
 - **Marketing URL**: `https://superpoolsai.com`
 - **Copyright**: `2026 Planetterrian Ventures`
 - **What's New**: Apple doesn't ask for it on a first release. The same words are good for TestFlight, under the build's
-  **What to Test**, and for the box itself if it ever shows (780 of 4,000):
+  **What to Test**, and for the box itself if it ever shows (929 of 4,000):
 
 ```
 - Join a pool with just a name. Start one the same way.
+- Hosts can name a co-host to help run the pool, and take someone out who shouldn't be there.
+- Get help is on your profile and on the sign-in page.
 - A whole office can join one pool from the same Wi-Fi.
 - Tap an invite again and it takes you straight back to your pool.
 - Squares come alive on game day: the digits turn over at the draw, and the grid shows whose square is in front and whose the next score would land on. Your phone buzzes when yours hits with the grid open.
@@ -252,8 +258,11 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 1. **Fantasy league words.** A fantasy league in the app still says "Side Bets", "The Book" and "Bet this game". Nothing breaks if they
    stay, and the age answer is the same. They make a reviewer's first look harder and they break our own copy rule. My
    advice: reword them in the store app before the build. It is a small change; ask for it.
-2. **Team names, crests and player photos** show beside the scores. Apple can ask what gives us the right (guideline 5.2). We have no
-   licence to show them. Many score apps run this way, but it is a real risk, and only you can tick the Content Rights box.
+2. **NHL crests, player photos and news pictures** still show in the app beside the names and scores. From build 6 the other
+   leagues' team logos are gone from it: the Sports centre, the pools and the fan zones show each club's letters and colour.
+   Apple can ask what gives us the right to the rest (guideline 5.2). We have no licence to show them. Many score apps run
+   this way, but it is a real risk, and only you can tick the Content Rights box. Taking the NHL crests out too is a small
+   change; the hockey leagues would look plainer.
 3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over.
 
 ## What nobody has checked

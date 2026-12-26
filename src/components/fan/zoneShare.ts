@@ -4,7 +4,7 @@
 import type { ShareOption } from '../ShareSheet';
 import { fanCardJob, type CardClub, type FanCard } from '../../lib/fanCards';
 import { pctWord } from '../../lib/share';
-import { callLabel, callsFor, shares, zoneLink, type FanDir, type FanPulse, type FanSport, type ZonePage } from '../../lib/fanVoice';
+import { callLabel, callsFor, darkLogo, shares, zoneLink, type FanDir, type FanPulse, type FanSport, type ZonePage } from '../../lib/fanVoice';
 import type { Assessment } from '../../lib/fanZone';
 import type { FanHistory, Outlook } from '../../lib/fanDeep';
 import { historyFacts } from '../../lib/fanDeep';
@@ -12,6 +12,7 @@ import type { Chances, SportRead, Sport } from '../../lib/fanSport';
 import type { SportHistory } from '../../lib/fanSportHistory';
 import { facts as sportFacts, seasonLabel, titlesOf, totals } from '../../lib/fanSportHistory';
 import { NHL_TEAMS } from '../../lib/format';
+import { clubLogosShown } from '../../lib/features';
 import { clubTheme, sportTheme } from '../../data/clubColors';
 import { CLUB_LORE } from '../../data/clubHistory';
 
@@ -27,8 +28,9 @@ export function nhlCardClub(code: string, page?: ZonePage): CardClub {
 export function sportCardClub(dir: FanDir, code: string, page?: ZonePage): CardClub {
   const c = dir.byCode[code];
   const t = sportTheme(c?.color, c?.alt);
-  return { league: dir.league, code, name: c?.name ?? code, short: c?.short, color: t.primary, deep: t.secondary, ink: t.ink, logo: c?.logo ?? null,
-    logoDark: c?.logo && /\/teamlogos\/[a-z]+\/500\//.test(c.logo) ? c.logo.replace('/500/', '/500-dark/') : c?.logo ?? null, url: zoneLink(dir.league, code, page) };
+  const logo = clubLogosShown() ? c?.logo ?? null : null;   // the picture shared from the store app has the club's code, not its logo
+  return { league: dir.league, code, name: c?.name ?? code, short: c?.short, color: t.primary, deep: t.secondary, ink: t.ink, logo,
+    logoDark: darkLogo(logo), url: zoneLink(dir.league, code, page) };
 }
 
 // ── the fans' pieces, the same in every sport
