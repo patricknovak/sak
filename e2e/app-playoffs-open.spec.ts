@@ -15,8 +15,9 @@ const MM = { ...POST, competition: 'ncaam-2027', name: 'March Madness 2027', spo
 let EVENTS: unknown[] = [NFL, POST];
 // what the page asked the server to start, and when that bracket locks
 let STARTED: unknown[] = [];
+let TO_PICK = 1;
 const LOCK = '2027-01-16T21:30:00Z';
-test.beforeEach(() => { STARTED = []; });
+test.beforeEach(() => { STARTED = []; TO_PICK = 1; });
 
 function json(data: unknown) {
   return { status: 200, contentType: 'application/json', headers: { 'content-range': Array.isArray(data) ? `0-${Math.max(data.length - 1, 0)}/${data.length}` : '0-0/1' }, body: JSON.stringify(data) };
@@ -40,7 +41,7 @@ async function asHost(page: Page, own: unknown[], host = true) {
       if (name === 'pool_event_list') return route.fulfill(json(EVENTS));
       if (name === 'pool_competitions') return route.fulfill(json(own));
       if (name === 'pool_game_start') { STARTED.push(route.request().postDataJSON()); return route.fulfill(json(41)); }
-      if (name === 'pool_games_list') return route.fulfill(json(STARTED.length ? [{ id: 41, kind: 'bracket', title: 'The bracket', status: 'open', competition: 'nfl-post-2026', from_round: 1, locked: false, to_pick: 1, next_lock: LOCK }] : []));
+      if (name === 'pool_games_list') return route.fulfill(json(STARTED.length ? [{ id: 41, kind: 'bracket', title: 'The bracket', status: 'open', competition: 'nfl-post-2026', from_round: 1, locked: false, to_pick: TO_PICK, next_lock: LOCK }] : []));
       if (name === 'pool_share_link') return route.fulfill(json('redzone1'));
       return route.fulfill(json(null));
     }
@@ -159,5 +160,58 @@ test.describe('The playoffs are coming, on the pool home', () => {
       await expect(host.getByRole('region', { name: /NFL Playoffs are open/i })).toBeVisible({ timeout: 30_000 });
       await expect(host.getByRole('region', { name: /playoff bracket/i })).toHaveCount(0);
     } finally { EVENTS = [NFL, POST]; }
+  });
+});
+
+// The Home Screen sheet rises over the bottom of Home 2.5 seconds in (src/components/InstallPrompt.tsx). It waits while
+// there is a bracket to add, to tell the group about or to fill in, and comes back once there isn't.
+test.describe('The Home Screen sheet waits for the bracket', () => {
+  test.use({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  const own = [{ id: 'nfl', name: 'NFL', short: 'NFL', sport: 'nfl', format: 'rounds', ext_id: null }];
+  const sheet = (page: Page) => page.getByRole('dialog', { name: /Home Screen|iPhone app/ });
+  // longer than the sheet's own wait
+  const settle = (page: Page) => page.waitForTimeout(4000);
+
+  test('for the host: not over Add the bracket, nor Now tell your group, and back once theirs is in', async ({ page }) => {
+    EVENTS = [NFL, { ...POST, next_lock: LOCK }];
+    try {
+      await page.clock.setFixedTime(new Date('2027-01-11T14:00:00Z'));
+      const follows = [...own];
+      await asHost(page, follows);
+      await page.goto('./#/');
+      const add = page.getByRole('button', { name: 'Add the bracket' });
+      await expect(add).toBeVisible({ timeout: 30_000 });
+      await settle(page);
+      await expect(sheet(page)).toHaveCount(0);
+      await add.click();
+      const tell = page.getByRole('region', { name: 'The playoff bracket is on' });
+      await expect(tell).toBeVisible();
+      await settle(page);
+      await expect(sheet(page)).toHaveCount(0);
+      // theirs is filled in, and the pool is on the playoffs now
+      TO_PICK = 0;
+      follows.push({ id: 'nfl-post-2026', name: 'NFL Playoffs', short: 'NFL', sport: 'nfl', format: 'series', ext_id: null });
+      await page.reload();
+      await expect(tell).toBeVisible({ timeout: 30_000 });
+      await settle(page);
+      await expect(sheet(page)).toHaveCount(0);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-held.png` });
+      await tell.getByRole('button', { name: 'Hide this' }).click();
+      await expect(sheet(page)).toBeVisible();
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-back.png` });
+    } finally { EVENTS = [NFL, POST]; }
+  });
+
+  test('for a friend: not over their first bracket, and back once it is filled in', async ({ page }) => {
+    STARTED = [{}];
+    await page.clock.setFixedTime(new Date('2027-01-11T14:00:00Z'));
+    await asHost(page, own, false);
+    await page.goto('./#/');
+    await expect(page.getByRole('link', { name: /The bracket.*1 to pick/ })).toBeVisible({ timeout: 30_000 });
+    await settle(page);
+    await expect(sheet(page)).toHaveCount(0);
+    TO_PICK = 0;
+    await page.reload();
+    await expect(sheet(page)).toBeVisible({ timeout: 30_000 });
   });
 });

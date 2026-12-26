@@ -13,6 +13,19 @@ if (typeof window !== 'undefined') {
   window.addEventListener('appinstalled', () => { deferred = null; listeners.forEach((f) => f()); });
 }
 
+// a card on Home that the sheet mustn't cover holds it back while it is on the page (26 December 2026: it sat over the
+// bracket on the one night it opens). Let go a moment after the card has gone, the same wait as on arriving, so the sheet
+// doesn't rise between one such card and the next.
+let holds = 0;
+export function HoldInstall() {
+  useEffect(() => {
+    const move = (n: number) => { holds += n; listeners.forEach((f) => f()); };
+    move(1);
+    return () => { setTimeout(() => move(-1), 2500); };
+  }, []);
+  return null;
+}
+
 export type InstallPlatform = 'ios' | 'android' | 'other';
 export const installPlatform = (): InstallPlatform => (isIOS() ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'other');
 
@@ -23,6 +36,7 @@ export function useInstall() {
     platform: installPlatform(),
     standalone: isStandalone(),
     canPrompt: !!deferred,
+    held: holds > 0,
     // Chrome's own install sheet; true when the member installed
     prompt: async () => {
       if (!deferred) return false;

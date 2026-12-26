@@ -2079,6 +2079,8 @@ bracket among eight games on the Host page, and was then left there with "The br
   job and only between 9 am and 9 pm Eastern: the host of a pool that follows the sport hears the bracket is open (once,
   and once more in the last two days if it still isn't on), and a member with nothing in hears once that a bracket has
   gone up. The pages don't read it, so the site and the app work the same without it.
+- The Home Screen sheet (`InstallPrompt`) waits while Home has a bracket to add, to tell the group about or to fill in
+  (`HoldInstall` in `src/lib/install.ts`, drawn by those cards), and rises as before once it hasn't.
 - **Held by**: `e2e/app-playoffs-open.spec.ts` and `supabase/tests/playoff_night.sql`.
 
 ### 9.44 A bug hunt from the live logs, 24 November 2026

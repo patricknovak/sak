@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { Megaphone, X } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { useLeague } from '../lib/store';
+import { HoldInstall } from '../lib/install';
 import { inviteLink } from '../lib/host';
 import { track } from '../lib/analytics';
 import { COMING } from '../lib/comingEvents';
@@ -31,6 +32,7 @@ export function BracketTell({ game, onDone }: { game: { id: number; competition:
   });
   return (
     <section className="card relative overflow-hidden p-4" aria-label={`${what} is on`}>
+      <HoldInstall />
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(var(--gold-rgb)/.22),transparent_70%)]" />
       <div className="relative flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl" aria-hidden>🏆</span>
