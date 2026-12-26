@@ -650,7 +650,7 @@ function Games({ d, club, form }: { d: FanData; club: string; form: React.ReactN
             return (
               <span key={g.id} title={`${fmtDate(g.date)} ${home ? 'vs' : '@'} ${home ? g.away : g.home} ${us}-${them}`}
                 className={`flex h-12 w-11 flex-col items-center justify-center rounded-xl text-[10px] font-bold ring-1 ${won ? 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30' : g.outcome && g.outcome !== 'REG' ? 'bg-amber-500/10 text-amber-200 ring-amber-400/25' : 'bg-red-500/10 text-red-200 ring-red-400/25'}`}>
-                <NhlLogo abbr={home ? g.away : g.home} size={16} />
+                <NhlLogo abbr={home ? g.away : g.home} size={16} alone />
                 <span className="num mt-0.5">{won ? 'W' : g.outcome && g.outcome !== 'REG' ? g.outcome : 'L'} {us}-{them}</span>
               </span>
             );

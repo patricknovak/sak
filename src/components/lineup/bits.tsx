@@ -1,11 +1,11 @@
 // The small pieces My Team's lineup tabs are drawn with: the slot pill, the game line, expected points, and saving a day's lineup
 // (today straight to the live lineup, a later day as that day's plan) with an undo.
+import { NhlLogo } from '../ui';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Undo2 } from 'lucide-react';
 import { rpc } from '../../lib/supabase';
 import { useLeague, useSport } from '../../lib/store';
 import { hasStarted, isLive, periodShort } from '../../lib/sport';
-import { teamLogo } from '../../lib/format';
 import { isStart, type Kit } from '../../lib/lineupKit';
 import type { Game, Player } from '../../lib/types';
 import { haptic } from '../../lib/native';
@@ -37,7 +37,7 @@ export function GameLine({ p, g, compact }: { p: Player; g: Game | undefined; co
   return (
     <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-slate-300">
       <span className="text-mute">{home ? 'vs' : '@'}</span>
-      <img src={teamLogo(opp)} alt="" className="h-3.5 w-3.5 shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+      <NhlLogo abbr={opp} size={14} className="h-3.5 w-3.5 shrink-0" />
       <b className="font-semibold text-slate-200">{opp}</b>
       {!compact && (started
         ? <span className={`num inline-flex items-center gap-1 font-bold ${live ? 'text-red-300' : 'text-white'}`}>{live && <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-400" /></span>}{mine}-{theirs}{live ? ` · ${periodShort(sport, g.period)}` : ' F'}</span>

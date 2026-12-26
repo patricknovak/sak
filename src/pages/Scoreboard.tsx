@@ -8,6 +8,7 @@ import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, extraTime, hasStarted, isFinal, isLive, periodShort, type SportConfig } from '../lib/sport';
 import { selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, teamLogo } from '../lib/format';
+import { clubLogosShown } from '../lib/features';
 import { NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
 import { PlayerTag } from '../components/PlayerCard';
 import { usePlayerInfo } from '../lib/playerInfo';
@@ -64,14 +65,14 @@ function matchup(sport: SportConfig, g: Game, club: string | null | undefined) {
     status: final ? `Final${extra}` : gameLabel(sport, g),
   };
 }
-// a club's crest in a small tile; without the logo (offline, a new club) its abbreviation in its colour
+// a club's crest in a small tile (its letters in the store app); without the logo (offline, a new club) its abbreviation in its colour
 function ClubTile({ abbr, size = 30, dim }: { abbr?: string | null; size?: number; dim?: boolean }) {
   const [err, setErr] = useState(false);
   const c = (abbr && NHL_COLORS[abbr]) || '#243152';
   return (
     <span className={`grid shrink-0 place-items-center rounded-xl ring-1 ring-inset ring-white/[.07] ${dim ? 'opacity-60' : ''}`} title={abbr ?? undefined}
       style={{ width: size + 6, height: size + 6, background: `radial-gradient(circle at 50% 35%, color-mix(in oklab, ${c} 28%, transparent), rgba(255,255,255,.02) 75%)` }}>
-      {abbr && !err ? <img src={teamLogo(abbr)} alt={abbr} width={size} height={size} loading="lazy" onError={() => setErr(true)} />
+      {abbr && !clubLogosShown() ? <NhlLogo abbr={abbr} size={size} /> : abbr && !err ? <img src={teamLogo(abbr)} alt={abbr} width={size} height={size} loading="lazy" onError={() => setErr(true)} />
         : <span className="text-[9px] font-extrabold tracking-wide text-slate-200">{abbr ?? '–'}</span>}
     </span>
   );

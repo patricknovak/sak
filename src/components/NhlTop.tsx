@@ -10,7 +10,7 @@ import { ago, fmtTime, injuryBack, injuryBadge } from '../lib/format';
 import { leagueMediaShown } from '../lib/features';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useOverlay } from '../lib/nhlGame';
-import { Section, TeamBadge } from './ui';
+import { Section, TeamBadge, NhlLogo } from './ui';
 
 type NTeam = { id: number; abbrev: string; name: string; place: string; score: number | null; sog: number | null; logo: string | null; record: string | null };
 type Goal = { name: string; team: string; clip: string | null; goalsToDate: number; playerId: number };
@@ -78,11 +78,11 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
     return (
       <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]" onClick={() => onGame(g)}>
         <span className={`num w-16 shrink-0 text-xs ${live ? 'font-bold text-red-300' : 'text-mute'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}{status(g)}</span>
-        {g.away.logo && <img src={g.away.logo} alt="" className="h-6 w-6" />}<span className="font-semibold">{g.away.abbrev}</span>
+        <NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={24} className="h-6 w-6" /><span className="font-semibold">{g.away.abbrev}</span>
         {(done || live) ? <span className="num font-bold">{g.away.score}</span> : <span className="text-mute">@</span>}
         {(done || live) && <span className="text-mute">–</span>}
         {(done || live) && <span className="num font-bold">{g.home.score}</span>}
-        {g.home.logo && <img src={g.home.logo} alt="" className="h-6 w-6" />}<span className="font-semibold">{g.home.abbrev}</span>
+        <NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={24} className="h-6 w-6" /><span className="font-semibold">{g.home.abbrev}</span>
         <span className="ml-auto flex items-center gap-1">{gmsIn(g).slice(0, 4).map((t) => <TeamBadge key={t} team={team(t)} size={13} />)}{leagueMediaShown() && (g.recap || g.condensed) && <Play size={12} className="ml-1 text-sky-300" />}</span>
       </button>
     );
@@ -105,7 +105,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {highlights.map((g) => (
               <div key={g.id} className="card p-3">
-                <div className="flex items-center gap-2 text-sm">{g.away.logo && <img src={g.away.logo} alt="" className="h-6 w-6" />}<span className="font-semibold">{g.away.abbrev} {g.away.score}</span><span className="text-mute">@</span><span className="font-semibold">{g.home.abbrev} {g.home.score}</span>{g.home.logo && <img src={g.home.logo} alt="" className="h-6 w-6" />}<span className="ml-auto text-[11px] text-mute">{status(g)}</span></div>
+                <div className="flex items-center gap-2 text-sm"><NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={24} className="h-6 w-6" /><span className="font-semibold">{g.away.abbrev} {g.away.score}</span><span className="text-mute">@</span><span className="font-semibold">{g.home.abbrev} {g.home.score}</span><NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={24} className="h-6 w-6" /><span className="ml-auto text-[11px] text-mute">{status(g)}</span></div>
                 {g.goals.length > 0 && <div className="mt-1 truncate text-[11px] text-mute">{g.goals.slice(-3).map((x) => `${x.name} (${x.goalsToDate})`).join(' · ')}</div>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {g.recap && <button className="btn-ghost btn-sm" onClick={() => setVideo({ id: g.recap!, title: `${g.away.abbrev} @ ${g.home.abbrev} recap` })}><Play size={13} /> Recap</button>}

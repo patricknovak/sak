@@ -6,7 +6,7 @@ import { useLeague, useSport } from '../lib/store';
 import { isFinal, isLive, periodShort } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { Game, Player } from '../lib/types';
-import { calcFpts, injuryBack, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS, teamLogo } from '../lib/format';
+import { calcFpts, injuryBack, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
 import { Headshot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
 import { ProjOutlook } from './ProjOutlook';
 import { LatestNews, PlayerNewsList, usePlayerNews } from './PlayerNews';
@@ -131,7 +131,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   return (
     <Sheet open={!!id} onClose={onClose} title={<span className="flex items-center gap-2"><NhlLogo abbr={p.nhl_team} size={22} />{NHL_TEAMS[p.nhl_team ?? ''] ?? 'Player'}</span>}>
       <div className="card-hero -mx-1 flex items-center gap-4 p-4" style={{ '--tc': NHL_COLORS[p.nhl_team ?? ''] ?? '#4cc3ff' } as React.CSSProperties}>
-        {p.nhl_team && <img src={teamLogo(p.nhl_team)} alt="" className="pointer-events-none absolute -right-6 -top-4 h-36 w-36 opacity-[.12]" />}
+        <NhlLogo abbr={p.nhl_team} size={144} className="pointer-events-none absolute -right-6 -top-4 h-36 w-36 opacity-[.12]" />
         <Headshot p={p} size={84} />
         <div className="relative min-w-0 flex-1">
           <div className="h-display text-shine truncate text-2xl leading-tight">{p.name}</div>
