@@ -31,7 +31,9 @@ jobs:
       - if: env.SUPABASE_ACCESS_TOKEN != ''
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # A fixed version: 'latest' asks GitHub which one that is, and on 26 December 2026 that lookup was refused
+          # ("rate limit exceeded"), so a merged fix wasn't deployed until the job was run again.
+          version: 3.8.0
       # every function keeps JWT verification on (the live setting for all of them). The CLI asks "Deploy 1 Function?"
       # before each deploy since late October 2026 and, with no terminal to ask on, deploys nothing and fails (the run on
       # the merge of #349, 3 November 2026); --yes answers it.
