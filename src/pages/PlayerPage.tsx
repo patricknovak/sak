@@ -9,7 +9,8 @@ import { supabase } from '../lib/supabase';
 import type { Game, Transaction } from '../lib/types';
 import { LatestNews, PlayerNewsList, usePlayerNews } from '../components/PlayerNews';
 import { GameStatusBox } from '../components/GameStatus';
-import { ago, calcFpts, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
+import { ago, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
+import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
 import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName } from '../components/ui';
@@ -41,7 +42,7 @@ export default function PlayerPage() {
   // the tab carries from one player to the next (game log to game log), and survives a refresh
   const [tab, setTab] = useSticky<Tab>('player:tab', 'overview');
   const [log, setLog] = useState<GameLine[] | null>(null);
-  const [career, setCareer] = useState<Record<string, number | string>[] | null>(null);
+  const [career, setCareer] = useState<CareerRow[] | 'failed' | null>(null);
   const [bio, setBio] = useState<Bio | null | undefined>(undefined);
   const news = usePlayerNews(id, 15);
   const [tx, setTx] = useState<Transaction[]>([]);
@@ -55,8 +56,8 @@ export default function PlayerPage() {
       .then(({ data }) => setLog((data ?? []) as GameLine[]));
     supabase.from('transactions').select('*').eq('player_id', id).order('id', { ascending: false }).limit(30).then(({ data }) => setTx((data ?? []) as Transaction[]));
     supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' })
-      .then(({ data }) => { setCareer((data?.seasons ?? []) as Record<string, number | string>[]); setBio((data?.bio ?? null) as Bio | null); })
-      .catch(() => { setCareer([]); setBio(null); });
+      .then(({ data, error }) => { setCareer(error ? 'failed' : careerRows(data)); setBio((data?.bio ?? null) as Bio | null); })
+      .catch(() => { setCareer('failed'); setBio(null); });
   }, [id]);
   useEffect(() => {
     if (!p?.nhl_team) return;
@@ -270,7 +271,7 @@ export default function PlayerPage() {
       {tab === 'career' && (
         <div className="space-y-4">
           <Section title="NHL regular season">
-            {career === null ? <Skeleton className="h-40" /> : career.length === 0 ? <div className="card p-4 text-sm text-mute">No NHL regular-season stats yet.</div> : (
+            {career === null ? <Skeleton className="h-40" /> : career === 'failed' ? <div className="card p-4 text-sm text-mute">His seasons can’t be read right now. Try again in a few minutes.</div> : career.length === 0 ? <div className="card p-4 text-sm text-mute">No NHL regular-season stats yet.</div> : (
               <div className="card overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th><th className="px-2 text-gold">{brand.short}</th><th className="px-1.5 text-left">Team</th>
@@ -278,17 +279,17 @@ export default function PlayerPage() {
                   <tbody className="divide-y divide-white/[.06]">
                     {career.map((c) => (
                       <tr key={String(c.season) + String(c.team)}>
-                        <td className="px-2 py-1.5 text-left">{seasonLabel(c.season)}</td>
-                        <td className="num px-2 font-bold text-gold">{fmtPts(calcFpts(c as Record<string, number>, weights))}</td>
+                        <td className="px-2 py-1.5 text-left">{seasonLabel(String(c.season))}</td>
+                        <td className="num px-2 font-bold text-gold">{fmtPts(careerPoints(c, weights))}</td>
                         <td className="px-1.5 text-left text-mute">{String(c.team ?? '')}</td>
-                        {(goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'fow']).map((k) => <td key={k} className="num px-1.5">{String(c[k] ?? 0)}</td>)}
+                        {(goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'fow']).map((k) => <td key={k} className="num px-1.5">{careerCell(c[k])}</td>)}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
-            <p className="mt-1 px-1 text-[11px] text-mute">{brand.short} = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.</p>
+            <p className="mt-1 px-1 text-[11px] text-mute">{brand.short} = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk', 'fow']) ? ' A dash is a figure the NHL no longer publishes; a season missing one this league scores has no total.' : ''}</p>
           </Section>
 
           {bio?.playoffSeasons?.length ? (

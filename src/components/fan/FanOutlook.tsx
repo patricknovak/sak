@@ -11,6 +11,8 @@ import { Head, ShareBar, pctStr, recordOf } from './kit';
 const pct0 = (v: number) => (v >= 0.995 ? '>99%' : v > 0 && v < 0.005 ? '<1%' : `${Math.round(v * 100)}%`);
 
 export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: FanData; out: Outlook | null; base?: Outlook | null; tr: Truth | null; champ: ReturnType<typeof championFn>; div: ReturnType<typeof divisionFn>; ah: Ahead | null; share?: { url: string; title: string; text: string } }) {
+  // the power play and the penalty kill, when the NHL publishes them (it stopped in December 2026)
+  const special = div.some((t) => t.team?.pp != null || t.team?.pk != null);
   const [allConf, setAllConf] = useState(false);
   if (!out) return null;
   const odds = allConf ? out.odds : out.odds.slice(0, 10);
@@ -162,7 +164,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
           <div className="border-b border-white/[.06] px-3 py-2 text-sm font-bold text-white">The {div[0].divName} at a glance</div>
           <div className="scroll-x">
             <table className="w-full min-w-[340px] text-sm">
-              <thead><tr className="text-[10px] uppercase tracking-wider text-mute"><th className="px-3 py-1.5 text-left font-semibold">Club</th><th className="px-1 text-right font-semibold">GP</th><th className="px-1 text-right font-semibold">Pts</th><th className="px-1 text-right font-semibold">P%</th><th className="px-1 text-right font-semibold">GD</th><th className="px-1 text-right font-semibold">PP</th><th className="px-1 text-right font-semibold">PK</th><th className="px-3 text-right font-semibold">L10</th></tr></thead>
+              <thead><tr className="text-[10px] uppercase tracking-wider text-mute"><th className="px-3 py-1.5 text-left font-semibold">Club</th><th className="px-1 text-right font-semibold">GP</th><th className="px-1 text-right font-semibold">Pts</th><th className="px-1 text-right font-semibold">P%</th><th className="px-1 text-right font-semibold">GD</th>{special && <th className="px-1 text-right font-semibold">PP</th>}{special && <th className="px-1 text-right font-semibold">PK</th>}<th className="px-3 text-right font-semibold">L10</th></tr></thead>
               <tbody className="divide-y divide-white/[.05]">
                 {div.map((t, i) => (
                   <tr key={t.abbrev} className={t.abbrev === d.abbrev ? 'bg-white/[.04]' : ''}>
@@ -171,8 +173,8 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
                     <td className="num px-1 text-right font-bold text-white">{t.pts}</td>
                     <td className="num px-1 text-right text-slate-300">{pctStr(t.ptsPct)}</td>
                     <td className={`num px-1 text-right ${t.gd > 0 ? 'text-emerald-300' : t.gd < 0 ? 'text-red-300' : 'text-slate-300'}`}>{t.gd > 0 ? '+' : ''}{t.gd}</td>
-                    <td className="num px-1 text-right text-slate-300">{t.team ? `${(t.team.pp * 100).toFixed(0)}` : '–'}</td>
-                    <td className="num px-1 text-right text-slate-300">{t.team ? `${(t.team.pk * 100).toFixed(0)}` : '–'}</td>
+                    {special && <td className="num px-1 text-right text-slate-300">{t.team?.pp != null ? (t.team.pp * 100).toFixed(0) : '–'}</td>}
+                    {special && <td className="num px-1 text-right text-slate-300">{t.team?.pk != null ? (t.team.pk * 100).toFixed(0) : '–'}</td>}
                     <td className="num px-3 text-right text-slate-300">{t.l10}</td>
                   </tr>
                 ))}

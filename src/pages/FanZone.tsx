@@ -292,7 +292,7 @@ function useSim(data: FanData | null) {
 }
 
 function Footnote({ d }: { d: FanData }) {
-  return <p className="px-1 text-[11px] text-mute">Numbers from the NHL&apos;s own statistics, tracking and record books{d.stale ? ' (the last copy: the feed is slow to answer)' : ''}, read {ago(d.at, Date.now())} ago. Ranks are among all 32 clubs. Early in a season the samples are small and the numbers move; the odds pull every record toward the league average for that reason. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open.</p>;
+  return <p className="px-1 text-[11px] text-mute">{d.reports === false && 'In December 2026 the NHL stopped publishing the detailed reports behind the power play, the penalty kill, shot share, ice time by situation and faceoffs, so those numbers aren’t here. '}Numbers from the NHL&apos;s own statistics, tracking and record books{d.stale ? ' (the last copy: the feed is slow to answer)' : ''}, read {ago(d.at, Date.now())} ago. Ranks are among all 32 clubs. Early in a season the samples are small and the numbers move; the odds pull every record toward the league average for that reason. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open.</p>;
 }
 
 // the overview's chances: the outlook in four tiles and a line, the rest a tap away

@@ -4226,3 +4226,33 @@ nothing shows before it is run).
   alike; `poolWords` (`src/lib/chatFilter.ts`) reads it in a pool's words, old lines and new, so no migration is needed.
 - **Held by** `e2e/app-store-review.spec.ts` (each screen in the app and on the site, a shared picture, and a read of the
   code for any new `<img>` of a logo), `chat-filter.test.mjs` and `landing-copy-safe.test.mjs`.
+
+### 9.138 The NHL closed its statistics reports (26 December 2026)
+
+- **What closed.** Every skater, goalie and team report on `api.nhle.com/stats/rest/en` answers 400, "Unsupported request
+  (SEASON | TEAM | GAME_OR_PLAYER_ID)". Before that it had been sending cut-off lists for weeks, which did more harm: the
+  projections written from them had players with no hits, no blocks and no past. Still open: that host's `season`, `team`,
+  `leaders` and `shiftcharts`, and all of `api-web.nhle.com/v1`. We don't ask in another way than we always have.
+- **Where the numbers come from now** (`supabase/functions/_shared/nhlSeasons.ts`): this season from our own box scores
+  (`player_games`), last season from `players.last_stats`, older ones from `player_history` where a card was opened before
+  the reports closed, else the clubs' own season pages. A season that is over is read once, 34 requests four at a time, and
+  kept in `hub_cache` as `nhl-season:<id>`. **A figure nobody publishes is null or left out, never 0**: hits, blocks,
+  faceoffs and power-play points of a season we hadn't saved; a club's power play and penalty kill, shot share, special
+  situations; ice time by situation; careers and the all-time boards.
+- **The projections** (`nhl-sync?task=projections`) no longer touch the closed reports. Each figure is worked out over the
+  seasons that know it. A source that fails is named in the answer (`unread`); one built on fewer seasons than the one
+  saved is not written over it (`poorer`, counted in `kept`); no box scores, or under 200 of last season's regulars, and
+  nothing is written. In `?task=players` the rosters are saved first and trouble with the projections doesn't fail them,
+  and a player whose projection doesn't match where he is (`owed`) is put right on the next run, not only the one that
+  moved him.
+- **The player card** (`player-info`): `seasons` holds the whole ones, as every version of the app reads them, and `partial`
+  the ones without hits and blocks, which the site shows with a dash and no points total (`src/lib/career.ts`). An app from
+  before this shows only the whole ones. A read that fails says so instead of "No NHL regular-season stats yet."
+- **The fan zones** (`nhl-hub`) ask the reports once an hour in case they come back (`reportReader`), and build without them:
+  the table's goals, our box scores' shots, the clubs' pages, the tracking. `reports: false` on a club's answer puts one
+  sentence in the footnote. A panel, a board or a column with no numbers isn't drawn. 8 of the 46 measures have a source.
+  A build that can't read every club fails, so the last copy stands with its age on it.
+- `scripts/build-players.mjs` needs the reports (every player's hits and blocks) and stops before writing.
+- **Held by** `supabase/tests/nhl-reports-closed.test.mjs`, which runs the real functions against the real refusal
+  (`supabase/tests/lib/edge.mjs` loads an edge function in Node with an in-memory database), and
+  `e2e/app-nhl-reports-closed.spec.ts`.

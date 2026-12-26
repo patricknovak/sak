@@ -4,7 +4,8 @@
 //                      &days=21 (weekly) reaches further back for late corrections. GMs whose starters moved are told.
 //   ?task=schedule     (hourly) the next six weeks of games, so lineups can be set a month ahead
 //   ?task=season-schedule (daily) every remaining game of the season, for rest-of-season forecasts
-//   ?task=projections  (weekly) the SAK projection model: three seasons of NHL stats -> a projected line per player
+//   ?task=projections  (daily) the SAK projection model: this season's box scores and the three seasons before -> a
+//                      projected line per player
 //   ?task=standings    (daily) NHL standings and playoff odds: how many playoff games each NHL team should play
 //   ?task=fund         (weekdays) each league fund's share price and the US/Canadian dollar rate
 //   ?task=players      (every few hours, and before puck drop) current NHL rosters: trades, call-ups, sweater numbers,
@@ -22,6 +23,7 @@ import { etDate, gameRow, gameStats, NHL, readInjury, STARTED, vanishedPlayoffGa
 import { creaseCall, gameToday, guardSwaps, optimize, weekEndOf, STARTING, gamesOf, rosPerGame, type Basis, type LPlayer, type LSeason, type Mode } from '../_shared/lineup.ts';
 import { forecastTeam, winChance, type FPlayer } from '../_shared/forecast.ts';
 import { projectAll, type GoalieSeason, type ProjPlayer, type SkaterSeason } from '../_shared/projections.ts';
+import { addGames, goalieOf, goalieSaved, pastSeason, poorer, seasonGames, skaterOf, skaterSaved, type PastSeason } from '../_shared/nhlSeasons.ts';
 import { playoffOdds, type NhlTeamIn, type SeriesIn } from '../_shared/playoffs.ts';
 import { mergeStatus, type GameStatus } from '../_shared/gameday.ts';
 import { adminRefusal, checkAdminKey } from '../_shared/adminKey.ts';
@@ -200,55 +202,86 @@ async function seasonSchedule() {
   return { scheduled: n, weeks };
 }
 
-// the projection model: pull three seasons of every player's NHL stats in a handful of requests, project, store
-const STATS = 'https://api.nhle.com/stats/rest/en';
-const report = async (kind: string, name: string, from: number) =>
-  ((await getJson(`${STATS}/${kind}/${name}?limit=-1&cayenneExp=${encodeURIComponent(`seasonId>=${from} and gameTypeId=2`)}`)).data ?? []) as any[];
+// The projection model. This season comes from our own box scores and the seasons before it from what is saved
+// (_shared/nhlSeasons.ts has why). A season that can't be read is reported and the rest goes on: each player gets his
+// new projection unless the one he has knows a season this one doesn't.
+const OFF_NOTE = { tone: 'bad' as const, text: 'Not on an NHL roster, so no games are projected until he is.' };
+type SavedPlayer = ProjPlayer & { status: string; proj_gp: number | null; last_stats: Record<string, unknown> | null };
 async function projections() {
   const { data: lg } = await db.from('league').select('scoring,season').single();
   const startYear = Number(String(lg?.season ?? '2026-27').slice(0, 4));
   const latest = (startYear - 1) * 10000 + startYear;      // 2026-27 is projected from 2025-26 and the two before
-  const from = latest - 20002;
-  const [sum, rt, toi, fo, gsum] = await Promise.all([
-    report('skater', 'summary', from), report('skater', 'realtime', from), report('skater', 'timeonice', from),
-    report('skater', 'faceoffwins', from), report('goalie', 'summary', from),
-  ]);
-  const key = (r: any) => `${r.playerId}:${r.seasonId}`;
-  const rtBy = new Map(rt.map((r) => [key(r), r])), toiBy = new Map(toi.map((r) => [key(r), r])), foBy = new Map(fo.map((r) => [key(r), r]));
-  const skaters = new Map<number, SkaterSeason[]>();
-  for (const s of sum) {
-    const r = rtBy.get(key(s)) ?? {}, t = toiBy.get(key(s)) ?? {}, f = foBy.get(key(s)) ?? {};
-    const row: SkaterSeason = {
-      season: s.seasonId, gp: s.gamesPlayed ?? 0, g: s.goals ?? 0, a: s.assists ?? 0, pm: s.plusMinus ?? 0, pim: s.penaltyMinutes ?? 0,
-      ppg: s.ppGoals ?? 0, ppp: s.ppPoints ?? 0, shp: s.shPoints ?? 0, gwg: s.gameWinningGoals ?? 0, sog: s.shots ?? 0,
-      hit: r.hits ?? 0, blk: r.blockedShots ?? 0, fow: f.totalFaceoffWins ?? 0, fol: f.totalFaceoffLosses ?? 0,
-      toi: s.timeOnIcePerGame ?? 0, pptoi: t.ppTimeOnIcePerGame ?? 0, team: s.teamAbbrevs ?? '',
-    };
-    skaters.set(s.playerId, [...(skaters.get(s.playerId) ?? []), row]);
+  const current = latest + 10001;
+  const players = await every<SavedPlayer>((from, to) => db.from('players').select('id,pos,birth,nhl_team,injury_status,status,proj_gp,last_stats,hist:proj_meta->hist').order('id').range(from, to) as any);
+  const unread: string[] = [];
+  const tried = async <T>(what: string, f: () => Promise<T>): Promise<T | null> => {
+    try { return await f(); } catch (e) { console.error('projections:', what, e); unread.push(what); return null; }
+  };
+  const skaters = new Map<number, SkaterSeason[]>(), goalies = new Map<number, GoalieSeason[]>();
+  const put = <T extends { season: number; gp: number }>(m: Map<number, T[]>, id: number, row: T) => {
+    const had = m.get(id) ?? [];
+    if (row.gp > 0 && !had.some((x) => x.season === row.season)) m.set(id, [...had, row]);
+  };
+  const posOf = new Map(players.map((p) => [p.id, p.pos]));
+  // this season: without it there is nothing new to say, so a failure here stops the job
+  const games = addGames(await seasonGames(db, current));
+  for (const [id, t] of games) { if (posOf.get(id) === 'G') put(goalies, id, goalieOf(current, t)); else put(skaters, id, skaterOf(current, t)); }
+  // the seasons before it, the fullest line first: last season's saved on the player, the ones saved with his card, then
+  // the clubs' season pages
+  const past = new Map<number, PastSeason>();
+  for (const s of [latest, latest - 10001, latest - 20002]) { const got = await tried(`season ${s}`, () => pastSeason(db, s, get)); if (got) past.set(s, got); }
+  const clubsOf = new Map([...(past.get(latest)?.skaters ?? []), ...(past.get(latest)?.goalies ?? [])].map((x) => [x.id, x.team]));
+  for (const p of players) {
+    if (!p.last_stats) continue;
+    if (p.pos === 'G') put(goalies, p.id, goalieSaved(latest, p.last_stats, clubsOf.get(p.id))); else put(skaters, p.id, skaterSaved(latest, p.last_stats, clubsOf.get(p.id)));
   }
-  const goalies = new Map<number, GoalieSeason[]>();
-  for (const g of gsum) {
-    const row: GoalieSeason = { season: g.seasonId, gp: g.gamesPlayed ?? 0, gs: g.gamesStarted ?? 0, w: g.wins ?? 0, l: g.losses ?? 0, otl: g.otLosses ?? 0, ga: g.goalsAgainst ?? 0, sa: g.shotsAgainst ?? 0, sv: g.saves ?? 0, sho: g.shutouts ?? 0, team: g.teamAbbrevs ?? '' };
-    goalies.set(g.playerId, [...(goalies.get(g.playerId) ?? []), row]);
+  const cards = await tried('saved seasons', () => every<{ player_id: number; seasons: Record<string, unknown>[] | null }>((from, to) => db.from('player_history').select('player_id,seasons').order('player_id').range(from, to) as any)) ?? [];
+  for (const c of cards) for (const s of c.seasons ?? []) {
+    const season = Number(s.season);
+    if (season > latest || season < latest - 20002) continue;
+    if (posOf.get(c.player_id) === 'G') put(goalies, c.player_id, goalieSaved(season, s)); else if (s.hit != null) put(skaters, c.player_id, skaterSaved(season, s));
   }
-  const players: ProjPlayer[] = [];
-  for (let from = 0; from < 20000;) {
-    const chunk = check(await db.from('players').select('id,pos,birth,nhl_team,injury_status,status').order('id').range(from, from + 999)) as (ProjPlayer & { status: string })[];
-    if (!chunk.length) break;
-    players.push(...chunk);
-    from += chunk.length;
+  for (const s of past.values()) {
+    for (const x of s.skaters) if (posOf.get(x.id) !== 'G') put(skaters, x.id, x);
+    for (const x of s.goalies) if (posOf.get(x.id) === 'G') put(goalies, x.id, x);
   }
+  // the model leans on last season's regulars for what an ordinary player does: without them every number would be off
+  const regulars = [...skaters.values()].filter((rows) => rows.some((r) => r.season === latest && r.gp >= 40)).length;
+  if (regulars < 200) throw new Error(`only ${regulars} regulars from last season: leaving the projections as they are`);
+
   // a player on no NHL roster (retired, unsigned, gone to Europe or the AHL) is projected for no games until he is
   // back on one: his past seasons stay on his card, but he no longer looks like a pickup worth points
-  const off = new Set((players as (ProjPlayer & { status: string })[]).filter((p) => p.status === 'unrostered').map((p) => p.id));
-  const note = { tone: 'bad' as const, text: 'Not on an NHL roster, so no games are projected until he is.' };
-  const out = projectAll(players, skaters, goalies, lg!.scoring, latest).map((x) => off.has(x.id)
-    ? { ...x, stats: {}, gp: 0, meta: { ...x.meta, fpg: 0, trend: null, factors: [note, ...x.meta.factors] } } : x);
-  const projected = new Set(out.map((x) => x.id));
-  for (const id of off) if (!projected.has(id)) out.push({ id, stats: {}, gp: 0, meta: { lo: 1, hi: 1, age: null, fpg: 0, trend: null, factors: [note], hist: [], model: 'off-roster' } });
+  const saved = new Map(players.map((p) => [p.id, p]));
+  const all = projectAll(players, skaters, goalies, lg!.scoring, latest);
+  const out: { id: number; stats: Record<string, number> | null; gp: number | null; meta: unknown }[] = [];
+  let kept = 0;
+  for (const { seasons, ...x } of all) {
+    const had = saved.get(x.id)!;
+    if (had.status === 'unrostered') out.push({ ...x, stats: {}, gp: 0, meta: { ...x.meta, fpg: 0, trend: null, factors: [OFF_NOTE, ...x.meta.factors] } });
+    else if (poorer({ gp: had.proj_gp, hist: had.hist ?? null }, seasons)) kept++;
+    else out.push(x);
+  }
+  const projected = new Set(all.map((x) => x.id));
+  for (const p of players) {
+    if (projected.has(p.id)) continue;
+    if (p.status === 'unrostered') out.push({ id: p.id, stats: {}, gp: 0, meta: { lo: 1, hi: 1, age: null, fpg: 0, trend: null, factors: [OFF_NOTE], hist: [], model: 'off-roster' } });
+    // back on a roster with no NHL games to go on: not projected, rather than still marked as off one
+    else if (p.proj_gp === 0) out.push({ id: p.id, stats: null, gp: null, meta: null });
+  }
   let n = 0;
-  for (let i = 0; i < out.length; i += 400) n += check(await db.rpc('set_projections', { p: out.slice(i, i + 400) })) as number;
-  return { projected: n, players: players.length, seasons: sum.length + gsum.length };
+  for (let i = 0; i < out.length; i += 400) n += await tried('saving', async () => check(await db.rpc('set_projections', { p: out.slice(i, i + 400) })) as number) ?? 0;
+  if (out.length && !n) throw new Error('no projections were saved');
+  return { projected: n, kept, players: players.length, ...(unread.length ? { unread } : {}) };
+}
+// players whose projection doesn't match where they are: back on a roster and still projected for nothing, or off one
+// and still projected for games. Counted rather than remembered, so a run that couldn't put it right is made up later.
+async function owed() {
+  const n = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const { count, error } = await q; if (error) throw error; return count ?? 0; };
+  const [back, gone] = await Promise.all([
+    n(db.from('players').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('proj_gp', 0)),
+    n(db.from('players').select('id', { count: 'exact', head: true }).eq('status', 'unrostered').gt('proj_gp', 0)),
+  ]);
+  return back + gone;
 }
 
 // NHL standings, last season's as the prior, and the playoff bracket once it exists
@@ -342,8 +375,11 @@ async function players() {
   for (let i = 0; i < rows.length; i += 300) check(await db.from('players').upsert(rows.slice(i, i + 300)));
   const back = rows.filter((r) => have.get(r.id)?.status === 'unrostered').length;
   const gone = await offRoster(new Set(seen.map((p) => p.id)));
-  // a player who left or came back changes what he's projected for: rerun the projections (a handful of requests)
-  const reprojected = gone + back > 0 ? (await projections()).projected : 0;
+  // a player who left or came back changes what he's projected for: rerun the projections. The rosters are already
+  // saved, so trouble there is reported and left for the next run rather than failing this one
+  let reprojected: number | string = 0;
+  try { if (gone + back > 0 || await owed() > 0) reprojected = (await projections()).projected; }
+  catch (e) { console.error('players: projections', e); reprojected = String((e as Error)?.message ?? e); }
   return { players: seen.length, changed: rows.length, added: rows.filter((r) => !have.has(r.id)).length, off_roster: gone, back, reprojected };
 }
 

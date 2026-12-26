@@ -3,6 +3,10 @@
 // SaK fantasy points, plus Yahoo multi-position eligibility where we know it.
 //
 //   node scripts/build-players.mjs [lastSeasonId]   (default 20252026)
+//
+// Last season's lines come from the NHL's statistics reports, which it closed in December 2026. No open page has every
+// player's hits and blocks for a season, so while they are closed this stops before it writes anything: the lists already
+// in data/ and supabase/seed/ stand.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +25,7 @@ const get = async (url) => {
   for (let i = 0; i < 4; i++) {
     const r = await fetch(url);
     if (r.ok) return r.json();
+    if (r.status === 400 && /unsupported request/i.test(await r.text())) throw new Error('The NHL has closed its statistics reports, so the player lists can\'t be rebuilt. Nothing was written: the ones we have stand.');
     await new Promise((s) => setTimeout(s, 1000 * 2 ** i));
   }
   throw new Error(`fetch failed ${url}`);

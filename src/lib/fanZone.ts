@@ -8,7 +8,7 @@
 export type WLO = [number, number, number] | null;   // wins, losses, overtime losses in one situation
 export interface FanTeam {
   abbrev: string; name: string; gp: number; w: number; l: number; otl: number; pts: number; ptsPct: number;
-  gf: number; ga: number; pp: number; pk: number; sf: number; sa: number; fo: number;
+  gf: number; ga: number; pp?: number | null; pk?: number | null; sf: number; sa: number; fo?: number | null;
   sat: number | null; satAhead: number | null; satBehind: number | null; sv5: number | null; sh5: number | null; pdo: number | null; gfPct: number | null;
   give60: number | null; take60: number | null; hits60: number | null; blocks60: number | null;
   // from the fuller reports (24 October 2026): absent on an older cached copy
@@ -57,6 +57,8 @@ export interface FanData {
   abbrev: string; name: string; season: number; prevSeason: number; standing: FanStanding | null;
   league: FanTeam[]; leaguePrev: FanTeam[]; skaters: FanSkater[]; goalies: FanGoalie[]; skatersPrev: FanSkater[]; goaliesPrev: FanGoalie[];
   roster: FanPerson[]; prospects: FanPerson[]; recent: FanGame[]; upcoming: FanGame[]; playoffs: FanRun[]; news: FanNews[]; moves?: FanMoves | null; at: string; stale?: boolean;
+  // false while the NHL's statistics reports are closed (December 2026): the numbers only they had are missing
+  reports?: boolean;
   champion?: string | null; table?: FanTableRow[]; usage?: FanUsage[]; crease?: FanCrease[]; tracking?: FanTracking | null; schedule?: FanGame[];
 }
 

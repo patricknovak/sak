@@ -16,15 +16,20 @@
 //     the league
 // It also returns a range (a bad year / a great year), the factors behind the number in plain English, and
 // each of the last three seasons under the league's scoring.
+//
+// A figure can be unknown (null) for a season: since December 2026 the older seasons come without hits, blocks,
+// power-play points and faceoffs (_shared/nhlSeasons.ts). An unknown figure is left out of that rate, which then comes
+// from the seasons that have it; it is never read as none. A figure no season has isn't projected at all.
 
 export type Scoring = { skater: Record<string, number>; goalie: Record<string, number> };
 
 export interface SkaterSeason {
-  season: number; gp: number; g: number; a: number; pm: number; pim: number; ppg: number; ppp: number; shp: number;
-  gwg: number; sog: number; hit: number; blk: number; fow: number; fol: number; toi: number; pptoi: number; team: string;
+  season: number; gp: number; g: number; a: number; pm: number; pim: number; ppg: number | null; ppp: number | null; shp: number | null;
+  gwg: number | null; sog: number; hit: number | null; blk: number | null; fow: number | null; fol: number | null; toi: number | null; pptoi: number | null; team: string;
 }
 export interface GoalieSeason { season: number; gp: number; gs: number; w: number; l: number; otl: number; ga: number; sa: number; sv: number; sho: number; team: string }
-export interface ProjPlayer { id: number; pos: string; birth: string | null; nhl_team: string | null; injury_status: string | null }
+// `hist`: the seasons already worked out for him in full, for a season whose figures can't all be read any more
+export interface ProjPlayer { id: number; pos: string; birth: string | null; nhl_team: string | null; injury_status: string | null; hist?: ProjMeta['hist'] | null }
 
 export interface Factor { tone: 'good' | 'bad' | 'info'; text: string }
 export interface ProjMeta {
@@ -35,7 +40,8 @@ export interface ProjMeta {
   hist: { s: string; gp: number; fp: number }[];  // last three seasons, newest first, under current scoring
   model: string;
 }
-export interface Projection { id: number; stats: Record<string, number>; gp: number; meta: ProjMeta }
+// `seasons`: the seasons the projection was worked out from
+export interface Projection { id: number; stats: Record<string, number>; gp: number; meta: ProjMeta; seasons: number[] }
 
 const WEIGHTS = [5, 3, 2];
 // a game this season, against 5 for one last season: the newest games say the most about this year's role
@@ -49,6 +55,18 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const seasonLabel = (s: number) => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 export const fpOf = (stats: Record<string, number>, w: Record<string, number>) =>
   Object.entries(w).reduce((t, [k, v]) => t + v * (stats[k] ?? 0), 0);
+// a season's points, or null when a figure the league scores isn't known for it: a total without it would be too low
+const seasonFp = (s: SkaterSeason | GoalieSeason, w: Record<string, number>) => {
+  const row = s as unknown as Record<string, number | null>;
+  return Object.entries(w).some(([k, v]) => v && row[k] === null) ? null : fpOf(row as Record<string, number>, w);
+};
+// the last three seasons under the scoring; one that can't be totalled any more keeps the total saved while it could,
+// and is left out when there is none
+const histOf = (past: (SkaterSeason | GoalieSeason)[], w: Record<string, number>, saved: ProjMeta['hist'] | null | undefined): ProjMeta['hist'] =>
+  past.slice(0, 3).flatMap((s) => {
+    const label = seasonLabel(s.season), fp = seasonFp(s, w) ?? saved?.find((h) => h.s === label && h.gp === s.gp)?.fp ?? null;
+    return fp == null ? [] : [{ s: label, gp: s.gp, fp: r1(fp) }];
+  });
 
 // age on October 1 of the season being projected
 export function ageAt(birth: string | null, seasonStartYear: number) {
@@ -75,10 +93,10 @@ interface Priors { rate: Record<string, number>; sh: number; gwgPerG: number }
 // replacement-level per-game rates for a position group: 75% of the average regular (40+ games last season)
 export function skaterPriors(rows: SkaterSeason[], latest: number, group: Group, byId: Map<number, ProjPlayer>, idOf: Map<SkaterSeason, number>): Priors {
   const reg = rows.filter((r) => r.season === latest && r.gp >= 40 && groupOf(byId.get(idOf.get(r)!)?.pos ?? 'C') === group);
-  const gp = reg.reduce((t, r) => t + r.gp, 0) || 1;
   const sum = (k: keyof SkaterSeason) => reg.reduce((t, r) => t + Number(r[k] ?? 0), 0);
+  const games = (k: keyof SkaterSeason) => reg.reduce((t, r) => t + (r[k] == null ? 0 : r.gp), 0) || 1;
   const rate: Record<string, number> = {};
-  for (const k of SK_KEYS) rate[k] = (sum(k) / gp) * (k === 'pm' ? 0 : 0.75);
+  for (const k of SK_KEYS) rate[k] = (sum(k) / games(k)) * (k === 'pm' ? 0 : 0.75);
   const sog = sum('sog'), g = sum('g');
   return { rate, sh: sog ? g / sog : group === 'D' ? 0.05 : 0.105, gwgPerG: g ? sum('gwg') / g : 0.16 };
 }
@@ -111,7 +129,10 @@ function trendOf(hist: { gp: number; fp: number }[]): ProjMeta['trend'] {
 }
 
 // this season so far, in the factors: the pace he's on and which way it pulls the projection
-function paceFactor(fp: number, gp: number, projFpg: number, hasPast: boolean): Factor {
+function paceFactor(fp: number | null, gp: number, projFpg: number, hasPast: boolean): Factor[] {
+  return fp == null ? [] : [paceOf(fp, gp, projFpg, hasPast)];
+}
+function paceOf(fp: number, gp: number, projFpg: number, hasPast: boolean): Factor {
   const pace = fp / gp;
   const text = `This season: ${r1(fp)} points in ${gp} game${gp === 1 ? '' : 's'}, ${pace.toFixed(2)} a game`;
   if (!hasPast) return { tone: 'info', text: `${text}. His projection comes from these games alone.` };
@@ -120,9 +141,9 @@ function paceFactor(fp: number, gp: number, projFpg: number, hasPast: boolean): 
   return { tone: 'info', text: `${text}, about what he was projected for.` };
 }
 // the trend once this season has a real sample: its pace against his last full season's
-function paceTrend(pace: number, hist: { gp: number; fp: number }[]): ProjMeta['trend'] {
+function paceTrend(pace: number | null, hist: { gp: number; fp: number }[]): ProjMeta['trend'] {
   const prior = hist[0] && hist[0].gp >= 20 ? hist[0].fp / hist[0].gp : null;
-  if (prior == null) return null;
+  if (prior == null || pace == null) return null;
   return pace > prior * 1.12 ? 'up' : pace < prior * 0.88 ? 'down' : 'flat';
 }
 
@@ -138,7 +159,8 @@ export function projectSkater(p: ProjPlayer, seasons: SkaterSeason[], pri: Prior
   const age = ageAt(p.birth, startYear);
   const af = ageFactor(age, false);
   const phys = 1 + (af - 1) * 0.4;
-  const rate = (k: keyof SkaterSeason) => (rows.reduce((t, s) => t + w(s) * Number(s[k] ?? 0), 0) + K * (pri.rate[k as string] ?? 0)) / (wgp + K);
+  const known = (k: keyof SkaterSeason) => rows.filter((s) => s[k] != null);
+  const rate = (k: keyof SkaterSeason) => (known(k).reduce((t, s) => t + w(s) * Number(s[k]), 0) + K * (pri.rate[k as string] ?? 0)) / (known(k).reduce((t, s) => t + w(s) * s.gp, 0) + K);
 
   // shots and shooting %: goals regress through shooting luck, not straight off last season's goal total
   const wsog = rows.reduce((t, s) => t + w(s) * s.sog, 0), wg = rows.reduce((t, s) => t + w(s) * s.g, 0);
@@ -163,13 +185,13 @@ export function projectSkater(p: ProjPlayer, seasons: SkaterSeason[], pri: Prior
   const gp = Math.max(8, Math.min(82, Math.round(82 * (0.35 * 0.9 + 0.65 * avail)) - inj));
 
   const stats: Record<string, number> = {};
-  for (const [k, v] of Object.entries(per)) stats[k] = r1(v * gp);
+  for (const [k, v] of Object.entries(per)) if (!(SK_KEYS as readonly string[]).includes(k) || k === 'gwg' || known(k as keyof SkaterSeason).length) stats[k] = r1(v * gp);
   stats.gp = gp;
 
-  const hist = past.slice(0, 3).map((s) => ({ s: seasonLabel(s.season), gp: s.gp, fp: r1(fpOf(s as unknown as Record<string, number>, scoring.skater)) }));
+  const hist = histOf(past, scoring.skater, p.hist), curFp = cur ? seasonFp(cur, scoring.skater) : null;
   const fp = fpOf(stats, scoring.skater);
   const factors: Factor[] = [];
-  if (cur) factors.push(paceFactor(fpOf(cur as unknown as Record<string, number>, scoring.skater), cur.gp, fp / gp, past.length > 0));
+  if (cur) factors.push(...paceFactor(curFp, cur.gp, fp / gp, past.length > 0));
   const last = past[0] ?? cur!;
   if (last.season === latest && last.sog >= 80) {
     const lastSh = last.g / last.sog;
@@ -182,16 +204,16 @@ export function projectSkater(p: ProjPlayer, seasons: SkaterSeason[], pri: Prior
   if (missedLast && !cur) factors.push({ tone: 'bad', text: `Didn't play last season: projected for ${gp} games on his return, and a wide range.` });
   if (inj >= 5) factors.push({ tone: 'bad', text: `${p.injury_status}: about ${inj} games docked.` });
   else if (!missedLast && avail < 0.8 && rows.length >= 2) factors.push({ tone: 'bad', text: `Dressed for ${Math.round(avail * 100)}% of games over the last ${rows.length} seasons: projected for ${gp}.` });
-  if (last.season === latest && last.pptoi >= 150 && last.gp >= 30) factors.push({ tone: 'good', text: `Power-play regular: ${Math.floor(last.pptoi / 60)}:${String(Math.round(last.pptoi % 60)).padStart(2, '0')} a night on the man advantage.` });
+  if (last.season === latest && last.pptoi != null && last.pptoi >= 150 && last.gp >= 30) factors.push({ tone: 'good', text: `Power-play regular: ${Math.floor(last.pptoi / 60)}:${String(Math.round(last.pptoi % 60)).padStart(2, '0')} a night on the man advantage.` });
   if (last.season === latest && p.nhl_team && last.team && !last.team.split(',').includes(p.nhl_team)) factors.push({ tone: 'info', text: `New team: ${last.team.split(',').pop()} to ${p.nhl_team}. Role may change.` });
-  const trend = cur && cur.gp >= 10 ? paceTrend(fpOf(cur as unknown as Record<string, number>, scoring.skater) / cur.gp, hist) : missedLast ? null : trendOf(hist);
+  const trend = cur && cur.gp >= 10 ? paceTrend(curFp == null ? null : curFp / cur.gp, hist) : missedLast ? null : trendOf(hist);
   if (trend === 'up') factors.push({ tone: 'good', text: 'Trending up: his best points-per-game pace of the last three seasons.' });
   if (trend === 'down') factors.push({ tone: 'bad', text: 'Trending down: his scoring pace dropped last season.' });
   const eff = wgp / 5;
   if (eff < 40) factors.push({ tone: 'info', text: 'Small NHL sample: a wide range either way.' });
 
   return {
-    id: p.id, stats, gp,
+    id: p.id, stats, gp, seasons: rows.filter((s) => s.gp > 0).map((s) => s.season),
     meta: { ...range(missedLast ? eff / 2 : eff, age, false), age, fpg: r2(fp / gp), trend, factors: factors.slice(0, 5), hist, model: 'sak-2' },
   };
 }
@@ -233,10 +255,10 @@ export function projectGoalie(p: ProjPlayer, seasons: GoalieSeason[], pri: Goali
   const shoPg = reg('sho', pri.shoPerGs, 40);
   const sa = saPg * gs, sv = sa * svp;
   const stats: Record<string, number> = { gs, gp: gs, w: r1(wPg * gs), l: r1(lPg * gs), otl: r1(otlPg * gs), sa: r1(sa), sv: r1(sv), ga: r1(sa - sv), sho: r1(shoPg * gs), svp: Math.round(svp * 1000) / 1000 };
-  const hist = past.slice(0, 3).map((s) => ({ s: seasonLabel(s.season), gp: s.gp, fp: r1(fpOf(s as unknown as Record<string, number>, scoring.goalie)) }));
+  const hist = histOf(past, scoring.goalie, p.hist), curFp = cur ? seasonFp(cur, scoring.goalie) : null;
   const fp = fpOf(stats, scoring.goalie);
   const factors: Factor[] = [];
-  if (cur) factors.push(paceFactor(fpOf(cur as unknown as Record<string, number>, scoring.goalie), cur.gp, fp / Math.max(1, gs), past.length > 0));
+  if (cur) factors.push(...paceFactor(curFp, cur.gp, fp / Math.max(1, gs), past.length > 0));
   factors.push({ tone: startShare >= 0.6 ? 'good' : startShare < 0.4 ? 'bad' : 'info', text: `Projected ${gs} starts: ${startShare >= 0.6 ? 'a true number one' : startShare < 0.4 ? 'a backup’s workload' : 'a split crease'}.` });
   const last = past[0] ?? cur!;
   if (last.season === latest && last.sa >= 600) {
@@ -247,9 +269,9 @@ export function projectGoalie(p: ProjPlayer, seasons: GoalieSeason[], pri: Goali
   if (age != null && age >= 34) factors.push({ tone: 'bad', text: `Age ${age}: goalies this age lose starts fast.` });
   if (inj >= 5) factors.push({ tone: 'bad', text: `${p.injury_status}: a few starts docked.` });
   if (last.season === latest && p.nhl_team && last.team && !last.team.split(',').includes(p.nhl_team)) factors.push({ tone: 'info', text: `New team: ${last.team.split(',').pop()} to ${p.nhl_team}. Workload may change.` });
-  const trend = cur && cur.gp >= 8 ? paceTrend(fpOf(cur as unknown as Record<string, number>, scoring.goalie) / cur.gp, hist) : trendOf(hist);
+  const trend = cur && cur.gp >= 8 ? paceTrend(curFp == null ? null : curFp / cur.gp, hist) : trendOf(hist);
   return {
-    id: p.id, stats, gp: gs,
+    id: p.id, stats, gp: gs, seasons: rows.filter((s) => s.gp > 0).map((s) => s.season),
     meta: { ...range(wgs / 5, age, true), age, fpg: r2(fp / Math.max(1, gs)), trend, factors: factors.slice(0, 5), hist, model: 'sak-2' },
   };
 }
