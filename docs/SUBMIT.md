@@ -29,9 +29,9 @@ with a name, the bracket, the squares and the fix for invites that reloaded fore
 
 Anything merged later reaches the website at once and the app only with its next build.
 
-**2. Done: build 6 is uploaded.** **1.0.1 (6)** went to App Store Connect on 25 December 2026 (evening, Vancouver), from the
-Mac, built from `891eb09`. Submit that one, not 1.0.1 (5), which still has the team logos and NHL crests. The project now
-says 7. For a later build, use the Mac (the command at the end of this step), or GitHub, which makes, signs and sends it
+**2. Done: build 7 is uploaded.** **1.0.1 (7)** went to App Store Connect on 25 December 2026 (evening, Vancouver), from the
+Mac, built from `6756ba4`. Submit that one. 1.0.1 (6) shows "NaN" for the power play and penalty kill on an NHL club's
+Outlook page, and 1.0.1 (5) still has the team logos and NHL crests. The project now says 8. For a later build, use the Mac (the command at the end of this step), or GitHub, which makes, signs and sends it
 with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -52,7 +52,7 @@ use the Mac, which needs none of the setup above:
 
 `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
-It goes up as **1.0.1 (7)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
+It goes up as **1.0.1 (8)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
@@ -102,7 +102,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. Fix the version number.** The page says 1.0 and the build is 1.0.1. In the **Version** box type `1.0.1`. Under
-**Build**, remove any build that is there, press **+** and pick **1.0.1 (6)**. If it asks about encryption, the answer is
+**Build**, remove any build that is there, press **+** and pick **1.0.1 (7)**. If it asks about encryption, the answer is
 already in the build.
 
 **8. Fill in the page.** First drop the pictures into the iPhone and iPad slots, in the order they are numbered. Then paste:
