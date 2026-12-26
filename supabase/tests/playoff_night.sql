@@ -86,11 +86,31 @@ select pg_temp.expect('and nothing more to watch for', _playoff_field_due() is n
 select pg_temp.expect('thirteen series, four of them divisional with each conference''s 1 seed waiting', (select count(*) = 13 from series where competition = 'nfl-post-2026')
   and (select array_agg(high_club order by sort) = array[pg_temp.club('9101'), null, pg_temp.club('9201'), null] from series where competition = 'nfl-post-2026' and round = 2));
 
+-- the pool follows the NFL's weeks and has nothing on its playoffs: the host is told, once, by day, and the friend isn't yet
+-- (migration 413)
+insert into pool_games (league_id, kind, competition, title, rules) values (:pn, 'pickem', 'nfl', 'NFL pick''em', '{"from_round": 18, "to_round": 18}');
+create or replace function pg_temp.bells(who text, like_ text) returns int language sql stable as $$
+  select count(*)::int from notifications n join teams t on t.id = n.team_id where t.user_id = ('00000000-0000-0000-0000-0000000bb0' || who)::uuid and n.body like like_ $$;
+select pg_temp.as_('a1', :pn);
+select pg_temp.expect('nobody is rung at night', _pool_bracket_night(:pn, false) = 0);
+select pg_temp.expect('the host hears the bracket is open', _pool_bracket_night(:pn, true) = 1);
+select pg_temp.expect('in words, and only the host', pg_temp.bells('a1', '%NFL Playoffs bracket is open%The first game is % ET.') = 1 and pg_temp.bells('02', '%bracket%') = 0);
+select pg_temp.expect('once', _pool_bracket_night(:pn, true) = 0);
+select pg_temp.pull('2027-01-14T22:00Z', 'night');
+select pg_temp.expect('and once more two days out, still without one', _pool_bracket_night(:pn, true) = 1);
+select pg_temp.expect('and no more', _pool_bracket_night(:pn, true) = 0);
+select pg_temp.pull('2027-01-11T04:55Z', 'night');
+
 -- the host adds it in one go; both fill one in
 select pg_temp.as_('a1', :pn);
 set role authenticated;
 select (pool_start_games(:pn, '[{"kind":"bracket","competition":"nfl-post-2026","rules":{}}]')->>0)::bigint as bk \gset
 reset role;
+select pg_temp.expect('the friend hears it is on and when it locks, the host who added it doesn''t', _pool_bracket_night(:pn, true) = 1);
+select pg_temp.expect('in words', pg_temp.bells('02', '%The bracket is open in your pool%It locks %ET.') = 1 and pg_temp.bells('a1', '%is open in your pool%') = 0);
+select pg_temp.expect('once too', _pool_bracket_night(:pn, true) = 0);
+select pg_temp.expect('and it goes out with the hourly job', (select prosrc like '%_pool_bracket_night(current_league_id())%' from pg_proc where oid = 'run_pool_drops()'::regprocedure));
+delete from pool_games where league_id = :pn and competition = 'nfl';
 create or replace function pg_temp.picks(l3 text) returns jsonb language sql stable as $$
   -- the AFC's 2, 3 or 6 and 4 through, the NFC's 4, 2 and 3; the AFC's 2 over the NFC's 1 in the Super Bowl
   select jsonb_build_object('winners', jsonb_build_object(
