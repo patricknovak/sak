@@ -5,6 +5,7 @@ import { useLeague } from '../lib/store';
 import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
+import { HoldInstall } from '../lib/install';
 import { Empty, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
@@ -532,6 +533,7 @@ export function PoolGameCards() {
   const fold = done.length > 2 && !showDone;
   return (
     <div className="grid gap-3 md:grid-cols-2">
+      {me?.role === 'gm' && open.some((g) => g.kind === 'bracket' && !g.locked && g.to_pick > 0) && <HoldInstall />}
       {[...open, ...(fold ? [] : done)].map((g) => {
         const Icon = ICON[g.kind] ?? Swords;
         return (

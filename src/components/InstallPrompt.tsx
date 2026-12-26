@@ -34,7 +34,7 @@ function Steps({ platform }: { platform: 'ios' | 'android' | 'other' }) {
 
 function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' }) {
   const { league, session } = useLeague();
-  const { platform, standalone, canPrompt, prompt } = useInstall();
+  const { platform, standalone, canPrompt, held, prompt } = useInstall();
   const [show, setShow] = useState(variant === 'card');
   // the sheet waits a moment, never sits over the cookie question, and never rises on the visit right after a create
   // or a join (that screen's one job is the invite or the first call)
@@ -53,7 +53,8 @@ function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' })
   // pointed at Keep your place first, and the Home Screen or the App Store after it (Android's installed copy shares
   // Chrome's sign-in, so nothing is lost there)
   const guest = platform === 'ios' && isGuestEmail(session?.user?.email);
-  if (standalone || platform === 'other' || !show) return null;
+  // nor over a bracket to add, to tell the group about or to fill in: those cards hold it back (HoldInstall)
+  if (standalone || platform === 'other' || !show || (held && variant === 'sheet')) return null;
   const close = (days: number) => { hideInstall(days); setShow(false); };
   const body = (
     <>

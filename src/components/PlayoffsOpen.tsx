@@ -13,6 +13,7 @@ import { markBracketTell } from '../lib/bracketTell';
 import { SERIES_SPORTS } from './PoolStartKnobs';
 import { useAction } from './ui';
 import { useLeague } from '../lib/store';
+import { HoldInstall } from '../lib/install';
 import { playoffOf, usePoolCompetitions } from '../lib/poolOwn';
 import { KINDS, eventGrids, finalName, inFinal, type PoolEvent } from '../lib/poolGames';
 
@@ -64,6 +65,7 @@ export function PlayoffsOpen({ onAdded }: { onAdded: () => void }) {
       <div className="relative px-4 pb-4 pt-2">
         <p className="text-sm leading-snug text-slate-300">Same pool, same people, same table. The first pick locks {WHEN.format(new Date(e.next_lock!))}.</p>
         {plays.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{plays.map((p) => <span key={p} className="rounded-full bg-white/[.06] px-2.5 py-1 text-[11px] font-semibold text-white/80 ring-1 ring-white/10">{p}</span>)}</div>}
+        {bracket && <HoldInstall />}
         {bracket && <button type="button" className="btn-gold mt-3 w-full" disabled={busy} onClick={() => void add()}>Add the bracket</button>}
         <Link to="/host?add=1" className={`${bracket ? 'btn-ghost mt-2' : 'btn-gold mt-3'} flex w-full items-center justify-center gap-2`}>{bracket ? 'Or add a game of another kind' : 'Add a game'} <ArrowRight size={16} /></Link>
       </div>
