@@ -29,10 +29,10 @@ with a name, the bracket, the squares and the fix for invites that reloaded fore
 
 Anything merged later reaches the website at once and the app only with its next build.
 
-**2. Upload build 6.** 1.0.1 (5) went to App Store Connect on 22 December 2026, from the Mac. It is older than the fixes a
-reviewer would notice (team logos and NHL crests, the co-host's name, wording about league money), so send **1.0.1 (6)** and submit that
-one. The project already says 6. Use the Mac (the command at the end of this step), or GitHub, which makes, signs and
-sends it with no Mac:
+**2. Done: build 6 is uploaded.** **1.0.1 (6)** went to App Store Connect on 25 December 2026 (evening, Vancouver), from the
+Mac, built from `891eb09`. Submit that one, not 1.0.1 (5), which still has the team logos and NHL crests. The project now
+says 7. For a later build, use the Mac (the command at the end of this step), or GitHub, which makes, signs and sends it
+with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -52,7 +52,7 @@ use the Mac, which needs none of the setup above:
 
 `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
-It goes up as **1.0.1 (6)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
+It goes up as **1.0.1 (7)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
