@@ -16,11 +16,11 @@ const SECTIONS: { icon: typeof BookOpen; title: string; body: React.ReactNode }[
     body: (
       <ul className="space-y-1.5">
         <li><b>Four leagues.</b> Every club in the NHL, the NFL, the NBA and the Premier League, each league with its own page: every club, the races with every club&apos;s chances, the leaders and the league&apos;s own board.</li>
-        <li><b>The verdict.</b> A grade and a read of the season from every measure that matters in the sport (46 in hockey, around 20 in the others), each ranked in the league, with the strengths, the weaknesses and a luck check.</li>
+        <li><b>The verdict.</b> A grade and a read of the season from every measure we can still get a number for (46 in hockey with the NHL’s detailed reports, 8 while they are closed; around 20 in the others), each ranked in the league, with the strengths, the weaknesses and a luck check.</li>
         <li><b>The outlook.</b> Playoff and title chances from thousands of simulated seasons (in the Premier League, the title, Europe and the drop, place by place), the pace, the race and the schedule still to come.</li>
-        <li><b>The players.</b> In hockey, who is rising and who is fading, 5-on-5 scoring rates, usage, the milestones in reach, and the goalies read against the danger of every shot they faced; in the other leagues, the club&apos;s leaders, every player&apos;s numbers, the ages and who is hurt.</li>
+        <li><b>The players.</b> In hockey, who is rising and who is fading, and the goalies read against the danger of every shot they faced; in the other leagues, the club&apos;s leaders, every player&apos;s numbers, the ages and who is hurt.</li>
         <li><b>The front office.</b> The bigger questions with a verdict each, the needs and the moves the numbers point to, and in hockey the calls for the coaches.</li>
-        <li><b>The history.</b> For the NHL, every season the franchise has played, its leaders, records, trophies and draft, from the NHL’s own record books. For every league, the fans&apos; own knowledge base.</li>
+        <li><b>The history.</b> For the NHL, every season the franchise has played, its records and its trophies, from the NHL’s own record books. For every league, the fans&apos; own knowledge base.</li>
         <li><b>The fans.</b> The fans’ calls for the season, the board of ideas and questions, the knowledge base and the fan pulse.</li>
       </ul>
     ),
@@ -28,7 +28,7 @@ const SECTIONS: { icon: typeof BookOpen; title: string; body: React.ReactNode }[
   {
     icon: Database, title: 'Where the numbers come from',
     body: (
-      <p>Only public sources, read fresh. The NHL: its statistics and game feeds (api-web.nhle.com and api.nhle.com), its player and puck tracking (NHL Edge: skating speed, shot locations, zone time), its record books (records.nhl.com), and the news from ESPN, NHL.com and Sportsnet. The NFL, the NBA and the Premier League: ESPN&apos;s public numbers (every club&apos;s season, its own and what it allowed, expected goals for the Premier League, the rosters, the leaders, the injury report and the news) and the games as they finish, with the market&apos;s chances before each one. Nothing is scraped from behind a login and nothing is bought. Contracts and the salary cap aren’t in the free feeds, so cap fit is never judged.</p>
+      <p>Only public sources, read fresh. The NHL: its standings, clubs and game feeds (api-web.nhle.com), our own count of every box score, its player and puck tracking (NHL Edge: skating speed, shot locations, zone time), its record books (records.nhl.com), and the news from ESPN, NHL.com and Sportsnet. The NFL, the NBA and the Premier League: ESPN&apos;s public numbers (every club&apos;s season, its own and what it allowed, expected goals for the Premier League, the rosters, the leaders, the injury report and the news) and the games as they finish, with the market&apos;s chances before each one. In December 2026 the NHL stopped publishing its detailed statistics reports (special teams, shot share, ice time by situation, faceoffs, career totals), so the numbers that only they had are left out until it does. Nothing is scraped from behind a login and nothing is bought. Contracts and the salary cap aren’t in the free feeds, so cap fit is never judged.</p>
     ),
   },
   {

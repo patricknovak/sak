@@ -281,9 +281,12 @@ export function FanRecords({ h, lore }: { h: FanHistory | null; lore: ClubLore |
   const info = usePlayerInfo();
   const [board, setBoard] = useState<Board>('points');
   const [best, setBest] = useState<Best>('points');
-  if (!h && !lore) return null;
-  const rows = (h?.leaders[board] ?? []) as (HistSkater | HistGoalie)[];
-  const bestRows = (h?.best[best] ?? []) as (HistSkater | HistGoalie)[];
+  // only the boards with somebody on them: the NHL closed the reports these came from in December 2026
+  const boards = BOARDS.filter(([k]) => h?.leaders[k]?.length), bests = BESTS.filter(([k]) => h?.best[k]?.length);
+  if (!boards.length && !bests.length && !lore) return null;
+  const onBoard = boards.some(([k]) => k === board) ? board : boards[0]?.[0] ?? board, onBest = bests.some(([k]) => k === best) ? best : bests[0]?.[0] ?? best;
+  const rows = (h?.leaders[onBoard] ?? []) as (HistSkater | HistGoalie)[];
+  const bestRows = (h?.best[onBest] ?? []) as (HistSkater | HistGoalie)[];
   const row = (p: HistSkater | HistGoalie, i: number, b: Board | Best, season?: boolean) => (
     <button key={`${p.id}${p.season ?? ''}`} type="button" onClick={() => info?.(p.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-white/[.03]">
       <span className={`num w-5 shrink-0 text-right text-xs font-bold ${i < 3 ? '' : 'text-mute'}`} style={i < 3 ? { color: 'var(--club)' } : undefined}>{i + 1}</span>
@@ -294,18 +297,18 @@ export function FanRecords({ h, lore }: { h: FanHistory | null; lore: ClubLore |
   );
   return (
     <section className="space-y-3">
-      <Head id="records" title="The record books" sub="The franchise's leaders, its best seasons, and the records that still stand. Tap a name for the player." />
-      {h && (
+      <Head id="records" title="The record books" sub={boards.length ? "The franchise's leaders, its best seasons, and the records that still stand. Tap a name for the player." : 'The records that still stand.'} />
+      {boards.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="border-b border-white/[.06] px-3 py-2"><b className="text-sm text-white">All-time leaders</b><div className="mt-2"><Chips label="Leaders" items={BOARDS} value={board} onChange={setBoard} /></div></div>
-          <div className="divide-y divide-white/[.05]">{rows.map((p, i) => row(p, i, board))}</div>
+          <div className="border-b border-white/[.06] px-3 py-2"><b className="text-sm text-white">All-time leaders</b><div className="mt-2"><Chips label="Leaders" items={boards} value={onBoard} onChange={setBoard} /></div></div>
+          <div className="divide-y divide-white/[.05]">{rows.map((p, i) => row(p, i, onBoard))}</div>
         </div>
       )}
-      {h && (
+      {bests.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="border-b border-white/[.06] px-3 py-2"><b className="text-sm text-white">The best single seasons</b><div className="mt-2"><Chips label="Best seasons" items={BESTS} value={best} onChange={setBest} /></div></div>
-          <div className="divide-y divide-white/[.05]">{bestRows.map((p, i) => row(p, i, best, true))}</div>
-          {best === 'svp' && <p className="border-t border-white/[.06] px-3 py-2 text-[11px] text-mute">Thirty games or more.</p>}
+          <div className="border-b border-white/[.06] px-3 py-2"><b className="text-sm text-white">The best single seasons</b><div className="mt-2"><Chips label="Best seasons" items={bests} value={onBest} onChange={setBest} /></div></div>
+          <div className="divide-y divide-white/[.05]">{bestRows.map((p, i) => row(p, i, onBest, true))}</div>
+          {onBest === 'svp' && <p className="border-t border-white/[.06] px-3 py-2 text-[11px] text-mute">Thirty games or more.</p>}
         </div>
       )}
       {lore && (

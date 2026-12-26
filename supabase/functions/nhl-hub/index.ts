@@ -30,6 +30,7 @@
 //                                   in hub_cache so the whole league costs one search every few minutes)
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { NHL } from '../_shared/nhl.ts';
+import { addGames, clubLines as tableLines, fromClubPages, gently, pastSeason, reportReader, seasonGames, teamShots, type GoalieLine, type Named, type SkaterLine, type TeamShots } from '../_shared/nhlSeasons.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -432,11 +433,10 @@ const STATS_API = 'https://api.nhle.com/stats/rest/en';
 const RECORDS_API = 'https://records.nhl.com/site/api';
 // ESPN's own id for a club's news feed; a club without one reads the league's news for its name
 const ESPN_TEAM: Record<string, number> = { EDM: 6 };
-const statsGet = async (path: string) => {
-  const r = await fetch(`${STATS_API}/${path}`, { headers: { 'user-agent': 'sak-league' } });
-  if (!r.ok) throw new Error(`stats ${path.split('?')[0]}: ${r.status}`);
-  return ((await r.json()).data ?? []) as any[];
-};
+// The NHL closed these reports in December 2026 (_shared/nhlSeasons.ts): every build asks once an hour in case they come
+// back, and draws what it can from the clubs' own pages, the standings and our box scores until they do. A number with
+// no other source is left out of the answer, so the page has nothing to show for it, rather than sent as a zero.
+const statsGet = reportReader((path) => fetch(`${STATS_API}/${path}`, { headers: { 'user-agent': 'sak-league' } }));
 const exp = (s: string) => encodeURIComponent(s);
 const statsReport = (name: string, season: number, kind = 'team', extra = '') =>
   statsGet(`${kind}/${name}?limit=-1&cayenneExp=${exp(`seasonId=${season} and gameTypeId=2${extra}`)}`);
@@ -453,9 +453,52 @@ async function clubId(abbrev: string) {
   if (!c) throw new Error('bad request');
   return c;
 }
+// a helper copy the builds share: inside its window it is used as it is, past it the build waits for a new one, so an old
+// copy is never worked into an answer stamped with today's date
+async function shared<T extends object>(key: string, ttl: number, build: () => Promise<T>): Promise<T> {
+  const { data: hit } = await db.from('hub_cache').select('body,at').eq('key', key).maybeSingle();
+  if (hit && Date.now() - new Date(hit.at).getTime() < ttl) return hit.body as T;
+  return await rebuild(key, build) as T;
+}
+// our own box scores this season: every club's shots for and against, and each player's hits and blocks for each club
+interface BoxLines { teams: Record<string, TeamShots>; hits: Record<string, [number, number]> }
+const boxLines = (season: number) => shared<BoxLines>(`fan-box:${season}`, 3 * 3_600_000, async () => {
+  const rows = await seasonGames(db, season);
+  const hits: BoxLines['hits'] = {};
+  for (const r of rows) {
+    if (r.stats?.hit == null || r.stats?.blk == null) continue;
+    const h = (hits[`${r.player_id}:${r.nhl_team}`] ??= [0, 0]);
+    h[0] += Number(r.stats.hit); h[1] += Number(r.stats.blk);
+  }
+  return { teams: teamShots(rows), hits };
+});
+// every player's season across his clubs, from the clubs' own pages: the last club is the one he is with now
+type Line<T> = T & Named & { born: string | null; shoots: string | null };
+interface SeasonLines { season: number; skaters: Line<SkaterLine>[]; goalies: Line<GoalieLine>[] }
+const seasonLines = (season: number) => shared<SeasonLines>(`fan-lines:${season}`, 3_600_000, async () => {
+  const clubs = tableLines(await get('/standings/now')).map((c) => c.abbrev);
+  const pages = await gently(clubs, async (a) => ({ abbrev: a, body: await get(`/club-stats/${a}/now`) }));
+  if (!clubs.length || pages.some((p) => Number(p.body?.season) !== season)) throw new Error(`no club pages for ${season} yet`);
+  const lines = fromClubPages(season, pages);
+  const known = new Map<number, any>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('players').select('id,nhl_team,birth,shoots').order('id').range(from, from + 999);
+    if (error) throw error;
+    for (const p of data ?? []) known.set(p.id, p);
+    if ((data ?? []).length < 1000) break;
+  }
+  const with_ = <T extends { id: number; team: string }>(x: T) => {
+    const k = known.get(x.id), now = k?.nhl_team, teams = x.team.split(',');
+    return { ...x, team: now ? [...teams.filter((t) => t !== now), now].join(',') : x.team, born: k?.birth ?? null, shoots: k?.shoots ?? null };
+  };
+  return { season, skaters: lines.skaters.map(with_), goalies: lines.goalies.map(with_) };
+});
+// from the saves, as the NHL works it: the odd goal against (a penalty shot) isn't among the shots
+const svpOf = (g: { sa: number; sv: number }) => (g.sa ? g.sv / g.sa : null);
 const num = (v: any) => (v == null || Number.isNaN(Number(v)) ? null : Number(v));
 async function fanBuild(abbrev: string) {
-  const ids = await clubId(abbrev);
+  // the club's ids are for the tracking and the reports: the page is worth having without them
+  const listed = await clubId(abbrev).catch((e) => { if ((e as Error).message === 'bad request') throw e; return null; });
   const [cs, roster, prospects, sched, stand] = await Promise.all([
     get(`/club-stats/${abbrev}/now`), get(`/roster/${abbrev}/current`), get(`/prospects/${abbrev}`).catch(() => null),
     get(`/club-schedule-season/${abbrev}/now`).catch(() => null), get('/standings/now'),
@@ -463,6 +506,10 @@ async function fanBuild(abbrev: string) {
   const cur = Number(cs.season), prev = cur - 10001;
   const nameToAbbrev = new Map<string, string>((stand.standings ?? []).map((t: any) => [txt(t.teamName), t.teamAbbrev.default]));
   const opt = (p: Promise<any[]>) => p.catch(() => [] as any[]);
+  // every club or none: a table with clubs missing would rank this one against whoever was left
+  const every32 = (p: Promise<any[]>) => opt(p.then((rows) => (rows.length >= (stand.standings ?? []).length ? rows : [])));
+  const home = (sched?.games ?? []).flatMap((g: any) => [g.homeTeam, g.awayTeam]).find((t: any) => t?.abbrev === abbrev);
+  const ids = { id: listed?.id ?? home?.id ?? 0, franchise: listed?.franchise ?? 0 };
   const fr = ` and franchiseId=${ids.franchise}`;
   const [
     [sumC, pctC, rtC, ltC, perC, firstC, shotC, penC, gfsC, gasC, ppC, pkC, ggC, foC],
@@ -472,14 +519,18 @@ async function fanBuild(abbrev: string) {
     runs,
     moves,
   ] = await Promise.all([
-    Promise.all([statsReport('summary', cur), statsReport('percentages', cur), ...['realtime', 'leadingtrailing', 'goalsbyperiod', 'scoretrailfirst', 'outshootoutshotby', 'penalties',
-      'goalsforbystrength', 'goalsagainstbystrength', 'powerplay', 'penaltykill', 'goalgames', 'faceoffpercentages'].map((n) => opt(statsReport(n, cur)))]),
-    Promise.all([opt(statsReport('summary', prev)), opt(statsReport('percentages', prev)), opt(statsReport('realtime', prev))]),
+    Promise.all([...['summary', 'percentages', 'realtime', 'leadingtrailing', 'goalsbyperiod', 'scoretrailfirst', 'outshootoutshotby', 'penalties',
+      'goalsforbystrength', 'goalsagainstbystrength', 'powerplay', 'penaltykill', 'goalgames', 'faceoffpercentages'].map((n) => every32(statsReport(n, cur)))]),
+    Promise.all(['summary', 'percentages', 'realtime'].map((n) => every32(statsReport(n, prev)))),
     Promise.all([...['timeonice', 'percentages', 'scoringRates', 'realtime'].map((n) => opt(statsReport(n, cur, 'skater', fr))), opt(statsReport('advanced', cur, 'goalie', fr)), opt(statsReport('savesByStrength', cur, 'goalie', fr))]),
     Promise.all([get(`/club-stats/${abbrev}/${prev}/2`).catch(() => null), get(`/edge/team-detail/${ids.id}/${cur}/2`).catch(() => null)]),
     Promise.all([prev, prev - 10001, prev - 20002].map((s) => get(`/playoff-series/carousel/${s}/`).catch(() => null))),
     fanMoves().catch(() => null),
   ]);
+  const left = (what: string) => (e: unknown) => { console.error('fan', abbrev, what, e); return null; };
+  // without the reports: the table itself, with every club's shots from our box scores, and last season's final table
+  const [box, before] = await Promise.all([sumC.length && skRt.length ? null : boxLines(cur).catch(left('box scores')), sumP.length ? null : pastSeason(db, prev, get).catch(left('last season'))]);
+  const tableNow = () => tableLines(stand).map((t) => { const b = box?.teams[t.abbrev]; return b ? { ...t, sf: b.sf, sa: b.sa } : t; });
   // every club's team numbers for a season, one row each
   const byId = (rows: any[]) => new Map(rows.map((x) => [x.teamId, x]));
   const league = (sum: any[], pct: any[], rt: any[], more: any[][] = []) => {
@@ -554,15 +605,15 @@ async function fanBuild(abbrev: string) {
       id: p.playerId, ev: num(T.evTimeOnIcePerGame), pp: num(T.ppTimeOnIcePerGame), sh: num(T.shTimeOnIcePerGame), shifts: num(T.shiftsPerGame),
       sat: num(P.satPercentage), satRel: num(P.satRelative), zs: num(P.zoneStartPct5v5), pdo: num(P.skaterShootingPlusSavePct5v5), onSh: num(R.onIceShootingPct5v5), toi5: num(P.timeOnIcePerGame5v5),
       p60: num(R.pointsPer605v5), g60: num(R.goalsPer605v5), a1_60: num(R.primaryAssistsPer605v5), pts5: num(R.points5v5),
-      hits: num(Rt.hits), blocks: num(Rt.blockedShots), take: num(Rt.takeaways), give: num(Rt.giveaways), firstGoals: num(Rt.firstGoals), otGoals: num(Rt.otGoals),
+      hits: num(Rt.hits ?? box?.hits[`${p.playerId}:${abbrev}`]?.[0]), blocks: num(Rt.blockedShots ?? box?.hits[`${p.playerId}:${abbrev}`]?.[1]), take: num(Rt.takeaways), give: num(Rt.giveaways), firstGoals: num(Rt.firstGoals), otGoals: num(Rt.otGoals),
       career: C ? { gp: C.gamesPlayed, g: C.goals, a: C.assists, pts: C.points, sog: C.shots, pct: num(C.shootingPct), gwg: C.gameWinningGoals } : null,
     };
   });
   const crease = (cs.goalies ?? []).map((p: any) => {
     const A = advOf.get(p.playerId) ?? {}, S = strOf.get(p.playerId) ?? {}, C = gCarOf.get(p.playerId);
     return {
-      id: p.playerId, qs: num(A.qualityStart), qsPct: num(A.qualityStartsPct), rw: num(A.regulationWins), gfa: num(A.goalsForAverage), sa60: num(A.shotsAgainstPer60),
-      evSvp: num(S.evSavePct), ppSvp: num(S.ppSavePct), evSa: num(S.evShotsAgainst), sa: num(S.shotsAgainst), ga: num(S.goalsAgainst),
+      id: p.playerId, qs: num(A.qualityStart), qsPct: num(A.qualityStartsPct), rw: num(A.regulationWins), gfa: num(A.goalsForAverage), sa60: num(A.shotsAgainstPer60 ?? (p.timeOnIce ? (p.shotsAgainst / p.timeOnIce) * 3600 : null)),
+      evSvp: num(S.evSavePct), ppSvp: num(S.ppSavePct), evSa: num(S.evShotsAgainst), sa: num(S.shotsAgainst ?? p.shotsAgainst), ga: num(S.goalsAgainst ?? p.goalsAgainst),
       career: C ? { gp: C.gamesPlayed, w: C.wins, so: C.shutouts, svp: num(C.savePct), gaa: num(C.goalsAgainstAverage) } : null,
     };
   });
@@ -587,7 +638,10 @@ async function fanBuild(abbrev: string) {
       streak: me.streakCode ? `${me.streakCode}${me.streakCount}` : null, l10: `${me.l10Wins}-${me.l10Losses}-${me.l10OtLosses}`, home: `${me.homeWins}-${me.homeLosses}-${me.homeOtLosses}`, road: `${me.roadWins}-${me.roadLosses}-${me.roadOtLosses}` } : null,
     // the whole table, for the playoff odds and the division
     table: (stand.standings ?? []).map((t: any) => ({ abbrev: t.teamAbbrev.default, name: txt(t.teamName), conf: t.conferenceAbbrev, div: t.divisionAbbrev, divName: txt(t.divisionName), gp: t.gamesPlayed, w: t.wins, l: t.losses, otl: t.otLosses, pts: t.points, ptsPct: t.pointPctg, gd: t.goalDifferential, rw: t.regulationWins ?? null, l10: `${t.l10Wins}-${t.l10Losses}-${t.l10OtLosses}`, streak: t.streakCode ? `${t.streakCode}${t.streakCount}` : null })),
-    league: league(sumC, pctC, rtC, [ltC, perC, firstC, shotC, penC, gfsC, gasC, ppC, pkC, ggC, foC]), leaguePrev: league(sumP, pctP, rtP),
+    league: sumC.length ? league(sumC, pctC, rtC, [ltC, perC, firstC, shotC, penC, gfsC, gasC, ppC, pkC, ggC, foC]) : tableNow(),
+    leaguePrev: sumP.length ? league(sumP, pctP, rtP) : before?.clubs ?? [],
+    // false while the NHL's statistics reports are closed: the page says which numbers are missing and why
+    reports: sumC.length > 0,
     skaters: (cs.skaters ?? []).map(sk), goalies: (cs.goalies ?? []).map(go),
     skatersPrev: (csPrev?.skaters ?? []).map(sk), goaliesPrev: (csPrev?.goalies ?? []).map(go),
     usage, crease, tracking,
@@ -612,29 +666,34 @@ async function movesBuild() {
   const stand = await get('/standings/now');
   const clubs: string[] = (stand.standings ?? []).map((t: any) => t.teamAbbrev.default);
   const gpOf = new Map<string, number>((stand.standings ?? []).map((t: any) => [t.teamAbbrev.default, Number(t.gamesPlayed ?? 0)]));
-  const optA = (p: Promise<any[]>) => p.catch(() => [] as any[]);
-  const [rosters, played, skSum, gSum, skPrev, gPrev, gPrior, hurtRows] = await Promise.all([
-    inBatches(clubs, 8, (a) => get(`/roster/${a}/current`).then((r) => ({ a, r })).catch(() => ({ a, r: null }))),
-    inBatches(clubs, 8, (a) => get(`/club-stats/${a}/now`).then((r) => ({ a, r })).catch(() => ({ a, r: null }))),
-    optA(statsReport('summary', cur, 'skater')), optA(statsReport('summary', cur, 'goalie')),
-    optA(statsReport('summary', prev, 'skater')), optA(statsReport('summary', prev, 'goalie')),
-    optA(statsGet(`goalie/summary?isAggregate=true&isGame=false&limit=-1&cayenneExp=${exp(`seasonId>=${cur - 30003} and seasonId<=${prev} and gameTypeId=2`)}`)),
+  // a page that fails is asked for once more; still missing, the last copy of the moves stands (`cached`): a club left out
+  // would read as a club with nobody on it
+  const page = (path: string) => get(path).catch(() => get(path));
+  const [rosters, played, older, hurtRows] = await Promise.all([
+    inBatches(clubs, 8, (a) => page(`/roster/${a}/current`).then((r) => ({ a, r }))),
+    inBatches(clubs, 8, (a) => page(`/club-stats/${a}/now`).then((r) => ({ a, r }))),
+    // the three seasons before, kept once they have been read
+    (async () => [await pastSeason(db, prev, get), await pastSeason(db, prev - 10001, get), await pastSeason(db, prev - 20002, get)])(),
     db.from('players').select('id,name,pos,nhl_team,status,injury_status,injury_return,injury_list,injury_part,injury_note').not('injury_status', 'is', null).then((r) => (r.data ?? []) as any[], () => [] as any[]),
   ]);
   const teamsOf = (t: any) => String(t ?? '').split(',').filter(Boolean);
-  const byPlayer = (rows: any[]) => new Map<number, any>(rows.map((x) => [x.playerId, x]));
-  const sk = byPlayer(skSum), gs = byPlayer(gSum), skP = byPlayer(skPrev), gP = byPlayer(gPrev), prior = byPlayer(gPrior);
+  const byPlayer = <T extends { id: number }>(rows: T[]) => new Map<number, T>(rows.map((x) => [x.id, x]));
+  // every player's season across his clubs, from the clubs' own pages (before opening night they still show last season)
+  const now = fromClubPages(cur, played.filter((x) => Number(x.r?.season) === cur).map((x) => ({ abbrev: x.a, body: x.r })));
+  const sk = byPlayer(now.skaters), gs = byPlayer(now.goalies), skP = byPlayer(older[0].skaters), gP = byPlayer(older[0].goalies);
+  const prior = new Map<number, { gp: number; gs: number; sa: number; sv: number; ga: number }>();
+  for (const s of older) for (const g of s.goalies) { const o = prior.get(g.id) ?? { gp: 0, gs: 0, sa: 0, sv: 0, ga: 0 }; prior.set(g.id, { gp: o.gp + g.gp, gs: o.gs + g.gs, sa: o.sa + g.sa, sv: o.sv + g.sv, ga: o.ga + g.ga }); }
   // every rostered player's club now
   const where = new Map<number, string>();
   for (const { a, r } of rosters) for (const p of [...(r?.forwards ?? []), ...(r?.defensemen ?? []), ...(r?.goalies ?? [])]) where.set(p.id, a);
   const hurtById = new Map<number, any>(hurtRows.map((h: any) => [h.id, h]));
   const injury = (h: any) => (h ? { status: h.injury_status, list: h.injury_list ?? null, part: h.injury_part ?? null, back: h.injury_return ?? null, note: h.injury_note ?? null } : null);
-  const skLine = (s: any) => (s ? { gp: gp0(s.gamesPlayed), g: gp0(s.goals), a: gp0(s.assists), pts: gp0(s.points) } : null);
-  const gLine = (g: any) => (g ? { gp: gp0(g.gamesPlayed), gs: gp0(g.gamesStarted), sa: gp0(g.shotsAgainst), ga: gp0(g.goalsAgainst), svp: num(g.savePct) } : null);
+  const skLine = (s: SkaterLine | undefined) => (s ? { gp: s.gp, g: s.g, a: s.a, pts: s.g + s.a } : null);
+  const gLine = (g: { gp: number; gs: number; sa: number; sv: number; ga: number } | undefined) => (g ? { gp: g.gp, gs: g.gs, sa: g.sa, ga: g.ga, svp: svpOf(g) } : null);
   // the club's own stats name the games each man played for it
   const usSk = (c: any) => (c ? { gp: gp0(c.gamesPlayed), g: gp0(c.goals), a: gp0(c.assists), pts: gp0(c.points) } : null);
   const usG = (c: any) => (c ? { gp: gp0(c.gamesPlayed), gs: gp0(c.gamesStarted), sa: gp0(c.shotsAgainst), ga: gp0(c.goalsAgainst), svp: num(c.savePercentage) } : null);
-  const lgSa = gSum.reduce((t, g) => t + gp0(g.shotsAgainst), 0), lgGa = gSum.reduce((t, g) => t + gp0(g.goalsAgainst), 0);
+  const lgSa = now.goalies.reduce((t, g) => t + g.sa, 0), lgGa = now.goalies.reduce((t, g) => t + g.ga, 0);
   const out: Record<string, any> = {};
   for (const { a, r } of rosters) {
     const cs = played.find((x) => x.a === a)?.r;
@@ -643,14 +702,14 @@ async function movesBuild() {
     const people = [...(r.forwards ?? []), ...(r.defensemen ?? []), ...(r.goalies ?? [])].map((p: any) => ({ id: p.id, name: `${txt(p.firstName)} ${txt(p.lastName)}`, pos: p.positionCode, headshot: p.headshot ?? null }));
     const onRoster = new Set(people.map((p) => p.id));
     const goalies = people.filter((p) => p.pos === 'G').map((p) => {
-      const g = gs.get(p.id), teams = teamsOf(g?.teamAbbrevs), elsewhere = teams.filter((t) => t !== a);
+      const g = gs.get(p.id), teams = teamsOf(g?.team), elsewhere = teams.filter((t) => t !== a);
       // where he came from: the last other club he played for this season, or last season's club if he hasn't played yet
-      const from = elsewhere.length ? elsewhere[elsewhere.length - 1] : !g ? teamsOf(gP.get(p.id)?.teamAbbrevs).pop() ?? null : null;
+      const from = elsewhere.length ? elsewhere[elsewhere.length - 1] : !g ? teamsOf(gP.get(p.id)?.team).pop() ?? null : null;
       return { ...p, season: gLine(g), us: usG(forUs.get(p.id)), teams, from: from && from !== a ? from : null, prior: gLine(prior.get(p.id)), hurt: injury(hurtById.get(p.id)) };
     });
     // skaters on the roster whose season so far was partly or wholly somewhere else
     const arrivals = people.filter((p) => p.pos !== 'G').flatMap((p) => {
-      const s = sk.get(p.id), teams = teamsOf(s?.teamAbbrevs), elsewhere = teams.filter((t) => t !== a);
+      const s = sk.get(p.id), teams = teamsOf(s?.team), elsewhere = teams.filter((t) => t !== a);
       if (!s || !elsewhere.length) return [];
       return [{ ...p, from: elsewhere[elsewhere.length - 1], season: skLine(s), us: usSk(forUs.get(p.id)), prev: skLine(skP.get(p.id)), hurt: injury(hurtById.get(p.id)) }];
     });
@@ -721,14 +780,14 @@ async function fanLeagueBuild() {
   const rows = (st.standings ?? []) as any[];
   const now = new Date();
   const cur = Number(rows[0]?.seasonId) || (now.getUTCMonth() >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1) * 10001 + 1;
-  const top = (kind: string, sort: string, n: number, extra = '') => statsGet(`${kind}/summary?isAggregate=false&isGame=false&limit=${n}&sort=${exp(JSON.stringify([{ property: sort, direction: 'DESC' }]))}&cayenneExp=${exp(`seasonId=${cur} and gameTypeId=2${extra}`)}`).catch(() => [] as any[]);
-  const [sk, d, g] = await Promise.all([top('skater', 'points', 20), top('skater', 'points', 15, ' and positionCode="D"'), top('goalie', 'wins', 20)]);
+  const lines = await seasonLines(cur);
   // the last club a player was traded to is listed last
-  const club = (t: any) => String(t ?? '').split(',').pop() || null;
-  const skater = (x: any) => ({ id: x.playerId, name: x.skaterFullName, team: club(x.teamAbbrevs), pos: x.positionCode, gp: x.gamesPlayed, g: x.goals, a: x.assists, pts: x.points, pm: x.plusMinus });
+  const club = (t: string) => t.split(',').pop() || null;
+  const skater = (x: SkaterLine & Named) => ({ id: x.id, name: x.name, team: club(x.team), pos: x.pos, gp: x.gp, g: x.g, a: x.a, pts: x.g + x.a, pm: x.pm });
+  const scorers = [...lines.skaters].sort((x, y) => y.g + y.a - x.g - x.a || y.g - x.g || x.gp - y.gp);
   return {
-    season: cur, skaters: sk.map(skater), defence: d.map(skater),
-    goalies: g.map((x: any) => ({ id: x.playerId, name: x.goalieFullName, team: club(x.teamAbbrevs), gp: x.gamesPlayed, w: x.wins, svp: num(x.savePct), gaa: num(x.goalsAgainstAverage), so: x.shutouts })),
+    season: cur, skaters: scorers.slice(0, 20).map(skater), defence: scorers.filter((x) => x.pos === 'D').slice(0, 15).map(skater),
+    goalies: [...lines.goalies].sort((x, y) => y.w - x.w || x.gp - y.gp).slice(0, 20).map((x) => ({ id: x.id, name: x.name, team: club(x.team), gp: x.gp, w: x.w, svp: svpOf(x), gaa: x.toi ? (x.ga / x.toi) * 3600 : null, so: x.sho })),
     table: rows.map((r: any) => ({ abbrev: r.teamAbbrev?.default ?? r.teamAbbrev, name: txt(r.teamName), gp: r.gamesPlayed, w: r.wins, l: r.losses, otl: r.otLosses, pts: r.points,
       div: r.divisionName, divRank: r.divisionSequence, leagueRank: r.leagueSequence, l10: `${r.l10Wins}-${r.l10Losses}-${r.l10OtLosses}`, streak: `${r.streakCode ?? ''}${r.streakCount ?? ''}` })),
     at: new Date().toISOString(),
@@ -797,6 +856,9 @@ async function historyBuild(abbrev: string) {
     for (const x of s) careers.set(x.playerId, { gp: x.gamesPlayed, pts: x.points, g: x.goals });
     for (const x of g) careers.set(x.playerId, { gp: x.gamesPlayed, w: x.wins, goalie: true });
   }
+  // the draft is read by what each pick became: with no careers to be had (the reports closed) every pick would look like a
+  // man who never played, so the picks stay out until they can be read
+  const read = !allIds.length || careers.size > 0;
   const pick = (p: any) => ({ id: p.playerId ?? null, name: p.playerName, year: p.draftYear, round: p.roundNumber, overall: p.overallPickNumber, pos: p.position, from: p.amateurClubName, league: p.amateurLeague, career: (p.playerId && careers.get(p.playerId)) ?? null });
   // the best picks after the first round: the longest careers by points (skaters) or wins (goalies)
   const steals = draft.filter((p: any) => p.roundNumber > 1 && p.playerId && careers.get(p.playerId)).map(pick)
@@ -810,7 +872,7 @@ async function historyBuild(abbrev: string) {
     vs: h2h(vs), vsPlayoffs: h2h(vsPlayoffs),
     leaders: { points: pts.map(skater), goals: goals.map(skater), assists: assists.map(skater), games: games.map(skater), poPoints: poPts.map(skater), poGoals: poGoals.map(skater), wins: gWins.map(goalie), shutouts: gSo.map(goalie), poWins: gPoWins.map(goalie) },
     best: { points: bestPts.map(skater), goals: bestGoals.map(skater), assists: bestA.map(skater), wins: bestW.map(goalie), svp: bestSvp.map(goalie) },
-    firsts: firsts.map(pick).sort((a: any, b: any) => b.year - a.year), steals,
+    firsts: (read ? firsts : []).map(pick).sort((a: any, b: any) => b.year - a.year), steals,
     awards: awards.filter((a: any) => a.trophyId !== 1).map((a: any) => ({ season: a.seasonId, trophy: trophyName.get(a.trophyId) ?? `Trophy ${a.trophyId}`, trophyId: a.trophyId, name: a.fullName, id: a.playerId ?? null, status: a.status }))
       .sort((a: any, b: any) => b.season - a.season),
     at: new Date().toISOString(),
@@ -838,6 +900,9 @@ async function officeBuild(abbrev: string) {
   const goalieIds: number[] = [...new Set<number>([...(cs.goalies ?? []).filter((g: any) => g.gamesPlayed > 0).map((g: any) => g.playerId), ...((roster?.goalies ?? []) as any[]).map((g) => g.id)])];
   const opt = (p: Promise<any>) => p.catch(() => null);
   const optA = (p: Promise<any[]>) => p.catch(() => [] as any[]);
+  // the league's goalies and the club's skaters from the clubs' own pages, for when the reports are closed. Without them
+  // there is no front office to draw, so a failure here leaves the last copy standing
+  const lines0 = await seasonLines(cur);
   const lastGame = ((sched?.games ?? []) as any[]).filter((g) => g.gameType === 2 && ['OFF', 'FINAL'].includes(g.gameState)).pop();
   const [perGoalie, [gSumC, gAdvC, gStrC, gBio, gAdvP, gSeasons], [skSum, skRate, skToi, skPk, skPp, skFo, skBio, skSumP, skRateP, skPkP, skPpP], lines] = await Promise.all([
     Promise.all(goalieIds.map(async (id) => {
@@ -877,12 +942,17 @@ async function officeBuild(abbrev: string) {
 
   // ── every goalie in the league: this season, last season's quality starts, five seasons of save percentage
   const advC = by(gAdvC), strC = by(gStrC), bio = by(gBio), advP = by(gAdvP);
-  const leagueGoalies = gSumC.map((g) => ({
+  const leagueGoalies = !gSumC.length ? lines0.goalies.map((g) => ({
+    id: g.id, name: g.name, team: team(g.team), gp: g.gp, gs: g.gs, w: g.w, sa: g.sa, ga: g.ga, svp: svpOf(g), toi: g.toi ?? 0, qs: null, qsPct: null, evSvp: null, ppSvp: null, born: g.born, catches: g.shoots,
+  })) : gSumC.map((g) => ({
     id: g.playerId, name: g.goalieFullName, team: team(g.teamAbbrevs), gp: g.gamesPlayed, gs: g.gamesStarted, w: g.wins, sa: g.shotsAgainst, ga: g.goalsAgainst, svp: num(g.savePct), toi: g.timeOnIce,
     qs: num(advC.get(g.playerId)?.qualityStart), qsPct: num(advC.get(g.playerId)?.qualityStartsPct), evSvp: num(strC.get(g.playerId)?.evSavePct), ppSvp: num(strC.get(g.playerId)?.ppSavePct),
     born: bio.get(g.playerId)?.birthDate ?? null, catches: bio.get(g.playerId)?.shootsCatches ?? null,
   }));
-  const seasons = gSeasons.map((g) => ({ id: g.playerId, name: g.goalieFullName, season: g.seasonId, team: team(g.teamAbbrevs), gp: g.gamesPlayed, gs: g.gamesStarted, sa: g.shotsAgainst, ga: g.goalsAgainst, svp: num(g.savePct), qsPct: g.seasonId === prev ? num(advP.get(g.playerId)?.qualityStartsPct) : null }));
+  const olderSeasons: { season: number; goalies: (GoalieLine & Named)[] }[] = [];
+  if (!gSeasons.length) for (const s of [prev, prev - 10001, prev - 20002, prev - 30003]) { const p = await pastSeason(db, s, get).catch((e) => { console.error('fan-office', s, e); return null; }); if (p) olderSeasons.push(p); }
+  const seasons = !gSeasons.length ? [lines0, ...olderSeasons].flatMap((s) => s.goalies.map((g) => ({ id: g.id, name: g.name, season: s.season, team: team(g.team), gp: g.gp, gs: g.gs, sa: g.sa, ga: g.ga, svp: svpOf(g), qsPct: null as number | null })))
+    : gSeasons.map((g) => ({ id: g.playerId, name: g.goalieFullName, season: g.seasonId, team: team(g.teamAbbrevs), gp: g.gamesPlayed, gs: g.gamesStarted, sa: g.shotsAgainst, ga: g.goalsAgainst, svp: num(g.savePct), qsPct: g.seasonId === prev ? num(advP.get(g.playerId)?.qualityStartsPct) : null }));
   const lgSvp: Record<string, number> = {};
   for (const s of [...new Set(seasons.map((x) => x.season))]) {
     const rows = seasons.filter((x) => x.season === s), sa = rows.reduce((t, x) => t + x.sa, 0), ga = rows.reduce((t, x) => t + x.ga, 0);
@@ -913,7 +983,14 @@ async function officeBuild(abbrev: string) {
     };
   };
   const all = skSum.map(skater);
-  const club = all.filter((s) => s.team === abbrev);
+  // without the reports: his season and last, and none of the rates that came from them
+  const lastYear = new Map((olderSeasons.find((s) => s.season === prev) as { skaters?: (SkaterLine & Named)[] } | undefined)?.skaters?.map((x) => [x.id, x]) ?? []);
+  const plain = (s: SeasonLines['skaters'][number]) => {
+    const p = lastYear.get(s.id);
+    return { id: s.id, name: s.name, team: team(s.team), pos: s.pos, shoots: s.shoots, born: s.born, gp: s.gp, g: s.g, a: s.a, pts: s.g + s.a, toi: s.toi, p60: null, toi5: null, sat: null, satRel: null, zs: null,
+      ppToi: null, shToi: null, ppP60: null, ppPts: null, pkGa60: null, shPts: null, fo: null, foN: null, foD: null, prev: p ? { gp: p.gp, pts: p.g + p.a, g: p.g, toi: p.toi, p60: null, toi5: null, satRel: null } : null };
+  };
+  const club = skSum.length ? all.filter((s) => s.team === abbrev) : lines0.skaters.filter((s) => team(s.team) === abbrev).map(plain);
   // a rate blended over this season and last, weighted by ice time, so ten games don't decide a call
   const blend = (now: number | null, then: number | null | undefined, w: number, wp: number) => (now == null ? then ?? null : then == null || !wp ? now : (now * w + then * wp) / (w + wp));
   const pool = all.filter((s) => s.team !== abbrev && (s.gp >= 5 || (s.prev?.gp ?? 0) >= 30)).map((s) => {

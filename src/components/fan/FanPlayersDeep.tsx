@@ -9,7 +9,7 @@ import type { CreaseRead, Milestone, PlayerRead } from '../../lib/fanDeep';
 import { Chips, pctStr } from './kit';
 
 type Sort = 'pts' | 'paceP' | 'p60' | 'sat' | 'satRel' | 'zs' | 'ppShare' | 'toi';
-const COLS: [Sort, string, (p: PlayerRead) => string][] = [
+const ALL_COLS: [Sort, string, (p: PlayerRead) => string][] = [
   ['pts', 'P', (p) => String(p.pts)],
   ['paceP', 'Pace', (p) => Math.round(p.paceP).toString()],
   ['p60', 'P/60', (p) => (p.p60 == null ? '–' : p.p60.toFixed(2))],
@@ -24,6 +24,8 @@ export function PlayerTable({ rows }: { rows: PlayerRead[] }) {
   const info = usePlayerInfo();
   const [sort, setSort] = useState<Sort>('pts');
   const [pos, setPos] = useState<'all' | 'F' | 'D'>('all');
+  // a column nobody has a number in isn't drawn (the NHL closed the reports behind most of them in December 2026)
+  const COLS = ALL_COLS.filter(([k]) => rows.some((p) => p[k] != null)), has = (k: Sort) => COLS.some(([c]) => c === k);
   const shown = rows.filter((p) => pos === 'all' || (pos === 'D' ? p.pos === 'D' : p.pos !== 'D')).sort((a, b) => ((b[sort] ?? -9) as number) - ((a[sort] ?? -9) as number));
   return (
     <div className="card overflow-hidden">
@@ -59,7 +61,7 @@ export function PlayerTable({ rows }: { rows: PlayerRead[] }) {
           </tbody>
         </table>
       </div>
-      <p className="border-t border-white/[.06] px-3 py-2 text-[11px] leading-snug text-mute">Pace: points over 82 games. P/60: 5-on-5 points per 60 minutes. CF%: share of 5-on-5 shot attempts with him on the ice; Rel: that against the club without him. OZ%: his 5-on-5 shifts started in the attacking end. PP%: his share of the power-play time. <Flame className="inline h-3 w-3 text-amber-300" /> running hot, <Snowflake className="inline h-3 w-3 text-sky-300" /> running cold.</p>
+      <p className="border-t border-white/[.06] px-3 py-2 text-[11px] leading-snug text-mute">Pace: points over 82 games.{has('p60') && ' P/60: 5-on-5 points per 60 minutes.'}{has('sat') && ' CF%: share of 5-on-5 shot attempts with him on the ice; Rel: that against the club without him.'}{has('zs') && ' OZ%: his 5-on-5 shifts started in the attacking end.'}{has('ppShare') && ' PP%: his share of the power-play time.'} <Flame className="inline h-3 w-3 text-amber-300" /> running hot, <Snowflake className="inline h-3 w-3 text-sky-300" /> running cold.</p>
     </div>
   );
 }

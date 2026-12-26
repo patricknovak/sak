@@ -6,8 +6,9 @@ import { useLeague, useSport } from '../lib/store';
 import { isFinal, isLive, periodShort } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { Game, Player } from '../lib/types';
-import { calcFpts, injuryBack, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
+import { injuryBack, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
 import { Headshot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
+import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
 import { ProjOutlook } from './ProjOutlook';
 import { LatestNews, PlayerNewsList, usePlayerNews } from './PlayerNews';
 import { GameStatusBox, GameStatusChip, NewsDot } from './GameStatus';
@@ -107,7 +108,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   const p = id ? players.get(id) : undefined;
   const r = id ? owner.get(id) : undefined;
   const [log, setLog] = useState<GameLine[]>([]);
-  const [career, setCareer] = useState<Record<string, number | string>[] | null>(null);
+  const [career, setCareer] = useState<CareerRow[] | 'failed' | null>(null);
   const news = usePlayerNews(id, 10);
   const [tab, setTab] = useState<'overview' | 'career' | 'news'>('overview');
 
@@ -120,8 +121,8 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   useEffect(() => {
     if (tab !== 'career' || !id || career) return;
     supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' })
-      .then(({ data }) => setCareer((data?.seasons ?? []) as Record<string, number | string>[]))
-      .catch(() => setCareer([]));
+      .then(({ data, error }) => setCareer(error ? 'failed' : careerRows(data)))
+      .catch(() => setCareer('failed'));
   }, [tab, id, career]);
 
   if (!p) return null;
@@ -159,6 +160,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
       {tab === 'career' && (
         <div className="mt-3">
           {career === null ? <div className="py-6 text-center text-sm text-mute">Loading career stats…</div>
+            : career === 'failed' ? <div className="py-6 text-center text-sm text-mute">His seasons can’t be read right now. Try again in a few minutes.</div>
             : career.length === 0 ? <div className="py-6 text-center text-sm text-mute">No NHL regular-season stats yet.</div> : (
             <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-right text-xs">
@@ -170,12 +172,12 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
                 </thead>
                 <tbody className="divide-y divide-white/[.06]">
                   {career.map((c) => {
-                    const fp = calcFpts(c as Record<string, number>, league?.scoring[isGoalie ? 'goalie' : 'skater'] ?? {});
+                    const fp = careerPoints(c, league?.scoring[isGoalie ? 'goalie' : 'skater'] ?? {});
                     const sz = String(c.season);
                     return (
                       <tr key={sz}>
                         <td className="px-2 py-1.5 text-left">{sz.slice(0, 4)}-{sz.slice(6)}</td><td className="px-2 font-semibold text-gold">{fmtPts(fp)}</td><td className="px-1 text-mute">{String(c.team ?? '')}</td>
-                        {(isGoalie ? ['gp', 'gs', 'w', 'l', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk']).map((k) => <td key={k} className="px-1">{String(c[k] ?? 0)}</td>)}
+                        {(isGoalie ? ['gp', 'gs', 'w', 'l', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk']).map((k) => <td key={k} className="px-1">{careerCell(c[k])}</td>)}
                       </tr>
                     );
                   })}
@@ -183,7 +185,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
               </table>
             </div>
           )}
-          <p className="mt-1 text-[11px] text-mute">{brand.short} column = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.</p>
+          <p className="mt-1 text-[11px] text-mute">{brand.short} column = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk']) ? ' A dash is a figure the NHL no longer publishes; a season missing one this league scores has no total.' : ''}</p>
         </div>
       )}
 
