@@ -9,7 +9,7 @@ import { fmtPts } from '../lib/format';
 import { countryOf, type Verdict } from '../lib/watch';
 import { DONE, LIVE, status, type HubGame } from '../lib/nhlGame';
 import { GameFeeds, NET, goesStraight, openTab } from './LiveWatch';
-import { TeamBadge } from './ui';
+import { TeamBadge, NhlLogo } from './ui';
 import { useGameSheet } from './GameSheet';
 import type { Player } from '../lib/types';
 
@@ -55,7 +55,7 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
             const win = done && t.score != null && other.score != null && t.score > other.score;
             return (
               <div key={t.abbrev} className={`flex items-center gap-2 py-1 ${done && !win ? 'opacity-60' : ''}`}>
-                {t.logo ? <img src={t.logo} alt="" className={hero ? 'h-9 w-9' : 'h-7 w-7'} /> : <span className="h-7 w-7" />}
+                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 36 : 28} className={hero ? 'h-9 w-9' : 'h-7 w-7'} />
                 <span className={`min-w-0 flex-1 font-semibold leading-tight ${hero ? 'text-base' : 'text-sm'}`}>{t.place ? `${t.place} ${t.name}` : t.name} <span className="text-xs font-normal text-mute">{t.abbrev}{t.record && !done && !live ? ` · ${t.record}` : ''}</span></span>
                 {t.sog != null && (live || done) && <span className="num w-12 text-right text-[11px] text-mute">{t.sog} SOG</span>}
                 <span className={`num w-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win ? 'text-white' : ''}`}>{t.score ?? ''}</span>

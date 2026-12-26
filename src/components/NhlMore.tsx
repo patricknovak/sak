@@ -6,11 +6,10 @@ import { useLeague, useNow } from '../lib/store';
 import { hub, type ClubGoalie, type ClubPerson, type ClubSkater, type Leaders, type NewsStory } from '../lib/nhlhub';
 import { ago, fmtPts, fmtTime, injuryBack, injuryBadge, INJURY_LIST, NHL_COLORS, NHL_TEAMS } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Section, Sheet, TeamBadge, TeamName } from './ui';
+import { Section, Sheet, TeamBadge, TeamName, NhlLogo } from './ui';
 import { PlayerRow } from './PlayerCard';
 import { ExternalLink, Flame } from 'lucide-react';
 
-const LOGO = (ab: string) => `https://assets.nhle.com/logos/nhl/svg/${ab}_light.svg`;
 const SKATER_CATS: [string, string][] = [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists'], ['plusMinus', '+/-'], ['goalsPp', 'PP goals'], ['goalsSh', 'SH goals'], ['penaltyMins', 'PIM'], ['faceoffLeaders', 'Faceoff %']];
 const GOALIE_CATS: [string, string][] = [['wins', 'Wins'], ['savePctg', 'Save %'], ['goalsAgainstAverage', 'GAA'], ['shutouts', 'Shutouts']];
 
@@ -155,7 +154,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
           const n = sakCount(ab);
           return (
             <button key={ab} onClick={() => setOpen(ab)} className="card flex flex-col items-center gap-1 p-2 transition active:scale-[.97]">
-              <img src={LOGO(ab)} alt="" className="h-10 w-10" loading="lazy" />
+              <NhlLogo abbr={ab} light size={40} className="h-10 w-10" />
               <span className="text-xs font-bold">{ab}</span>
               <span className="flex items-center gap-1 text-[10px] text-mute">{n} {brand.short}{favs.map((t) => <TeamBadge key={t.id} team={t} size={11} />)}</span>
             </button>
@@ -164,7 +163,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
       </div>
       <p className="px-1 text-[11px] text-mute">Tap a club for its roster, this week’s games and every player’s season stats. “{brand.short}” counts the club’s players on league rosters; badges are GMs’ favourite teams.</p>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)} wide title={open ? <span className="flex items-center gap-2"><img src={LOGO(open)} alt="" className="h-7 w-7" />{NHL_TEAMS[open]} <span className="text-xs font-normal text-mute">{open}</span></span> : ''}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} wide title={open ? <span className="flex items-center gap-2"><NhlLogo abbr={open} light size={28} className="h-7 w-7" />{NHL_TEAMS[open]} <span className="text-xs font-normal text-mute">{open}</span></span> : ''}>
         {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">{err}</div>}
         {!club && !err && <div className="p-6 text-center text-sm text-mute">Loading…</div>}
         {club && (

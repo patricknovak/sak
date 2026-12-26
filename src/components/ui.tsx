@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { Link } from 'react-router-dom';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, readable, teamLogo } from '../lib/format';
+import { clubLogosShown } from '../lib/features';
+import { Crest } from './Crest';
 import { haptic } from '../lib/native';
 import { useBrand } from '../lib/brand';
 
@@ -53,12 +55,23 @@ export function Headshot({ p, size = 40 }: { p?: Player; size?: number }) {
 }
 
 // a club's logo: the NHL's version for a dark ground, or with `light` the one for a white tile (a navy or white club's
-// dark-ground logo would vanish on white)
-export function NhlLogo({ abbr, size = 18, light }: { abbr?: string | null; size?: number; light?: boolean }) {
+// dark-ground logo would vanish on white). Every NHL crest on a page is drawn here, and in the store app it is the
+// club's letters on its colour instead (clubLogosShown). `src` is the feed's own address for it; `className` sizes and
+// places it where the page needs more than a square (`size` still says how big the letters' disc is); `alone` is for a
+// small one with no name beside it, where the app writes the letters out.
+export function NhlLogo({ abbr, size = 18, light, src, className, alone }: { abbr?: string | null; size?: number; light?: boolean; src?: string | null; className?: string; alone?: boolean }) {
   const [err, setErr] = useState(false);
-  if (!abbr || err) return null;
-  const src = light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr);
-  return <img src={src} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0" />;
+  if (!abbr) return null;
+  if (!clubLogosShown()) return (
+    <span data-club={abbr} aria-hidden={!alone || undefined} className={`inline-flex shrink-0 items-center gap-1 ${className ?? ''}`}>
+      <Crest c={{ name: abbr, short: abbr, logo: null, color: NHL_COLORS[abbr] ?? '#16213a' }} size={size} />
+      {alone && size < 26 && <span className="text-[10px] font-bold text-slate-200">{abbr}</span>}
+    </span>
+  );
+  if (err || src === null) return className ? <span className={className} /> : null;   // no crest to draw: its place is kept
+  const url = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
+  return className ? <img src={url} alt="" onError={() => setErr(true)} className={className} />
+    : <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0" />;
 }
 
 const POS_COLORS: Record<string, string> = {

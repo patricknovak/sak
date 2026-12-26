@@ -8,7 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useSport } from '../lib/store';
 import { hub } from '../lib/nhlhub';
 import { fmtPts, fmtTime } from '../lib/format';
-import { PageHeader, Section, TeamBadge } from '../components/ui';
+import { PageHeader, Section, TeamBadge, NhlLogo } from '../components/ui';
 import { ExternalLink, Radio, Settings2, Tv, Users } from 'lucide-react';
 import { InjuriesTab, LeadersTab, NewsTab, TeamsTab } from '../components/NhlMore';
 import { TopTab } from '../components/NhlTop';
@@ -202,7 +202,7 @@ export default function NHL() {
                       return (
                         <tr key={r.abbrev} className={i < 3 && (view === 'div' || view === 'wc') ? 'bg-white/[.02]' : ''}>
                           <td className="num px-2 py-1.5 text-right text-mute">{view === 'league' ? r.leagueRank : view === 'conf' ? r.confRank : view === 'wc' && r.wildcard ? `WC${r.wildcard}` : r.divRank}</td>
-                          <td className="px-2 py-1.5"><div className="flex items-center gap-1.5 whitespace-nowrap">{r.logo && <img src={r.logo} alt="" className="h-5 w-5" />}<span className="font-semibold">{r.name}</span>{r.clinch && <span className="rounded bg-white/10 px-1 text-[10px]">{r.clinch}</span>}{favs.map((t) => <span key={t.id} title={`${t.gm_name}'s team`}><TeamBadge team={t} size={14} /></span>)}</div></td>
+                          <td className="px-2 py-1.5"><div className="flex items-center gap-1.5 whitespace-nowrap"><NhlLogo abbr={r.abbrev} src={r.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{r.name}</span>{r.clinch && <span className="rounded bg-white/10 px-1 text-[10px]">{r.clinch}</span>}{favs.map((t) => <span key={t.id} title={`${t.gm_name}'s team`}><TeamBadge team={t} size={14} /></span>)}</div></td>
                           {[r.gp, r.w, r.l, r.otl].map((v, k) => <td key={k} className="num px-2 py-1.5 text-right">{v}</td>)}
                           <td className="num px-2 py-1.5 text-right font-bold">{r.pts}</td>
                           <td className="num px-2 py-1.5 text-right">{r.pct.toFixed(3).replace(/^0/, '')}</td>
@@ -238,9 +238,9 @@ export default function NHL() {
                     return (
                       <button key={g.id} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]" onClick={() => sheet.open(g.id, { hint: { ...g, date: d.date } })}>
                         <span className="num w-16 shrink-0 text-xs text-mute">{DONE.has(g.state) || LIVE.has(g.state) ? status(g) : fmtTime(g.start)}</span>
-                        {g.away.logo && <img src={g.away.logo} alt="" className="h-5 w-5" />}<span className="font-semibold">{g.away.abbrev}</span>
+                        <NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.away.abbrev}</span>
                         <span className="text-mute">@</span>
-                        {g.home.logo && <img src={g.home.logo} alt="" className="h-5 w-5" />}<span className="font-semibold">{g.home.abbrev}</span>
+                        <NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.home.abbrev}</span>
                         {(DONE.has(g.state) || LIVE.has(g.state)) && <span className="num ml-1 font-bold">{g.away.score}-{g.home.score}</span>}
                         <span className="ml-auto flex items-center gap-1 text-[11px] text-mute">{g.tv.slice(0, 2).map((t) => NET[t.network] ?? t.network).join(' · ')}{gms.length > 0 && <span className="ml-1 flex items-center gap-0.5">{gms.slice(0, 4).map(([t]) => <TeamBadge key={t} team={team(t)} size={12} />)}</span>}</span>
                       </button>

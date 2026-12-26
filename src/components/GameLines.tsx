@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { hub } from '../lib/nhlhub';
 import { useLeague } from '../lib/store';
-import { TeamBadge } from './ui';
+import { TeamBadge, NhlLogo } from './ui';
 import { GameStatusChip } from './GameStatus';
 
 // A game's lines, the way the clubs ice them: four forward lines (LW · C · RW), three defence pairs and the goalies,
@@ -71,7 +71,7 @@ export function GameLines({ gameId, date, live, away, home, onOpen }: { gameId: 
             return (
               <button key={s} onClick={() => setSide(s)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${side === s ? 'bg-white/15 text-white shadow' : 'text-mute hover:text-slate-200'}`}>
-                {c.logo && <img src={c.logo} alt="" className="h-5 w-5" />}{c.abbrev}
+                <NhlLogo abbr={c.abbrev} src={c.logo} size={20} className="h-5 w-5" />{c.abbrev}
               </button>
             );
           })}
@@ -83,7 +83,7 @@ export function GameLines({ gameId, date, live, away, home, onOpen }: { gameId: 
       {L && (
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[.05] to-transparent p-2.5">
           {/* the club's crest, large and faint, behind the lines */}
-          {club.logo && <img src={club.logo} alt="" aria-hidden className="pointer-events-none absolute -right-10 top-6 h-64 w-64 opacity-[.07]" />}
+          <NhlLogo abbr={club.abbrev} src={club.logo} size={256} className="pointer-events-none absolute -right-10 top-6 h-64 w-64 opacity-[.07]" />
           <div className="relative space-y-3">
             <div className="text-[11px] text-mute">
               {L.from === 'this' ? (live ? 'Tonight, as the coach is rolling them (5-on-5 time together so far)' : 'As they played this game (5-on-5 time together)')

@@ -11,7 +11,7 @@ import { hub, type NewsStory } from '../lib/nhlhub';
 import { ago, fmtDate, fmtMoney, fmtPts, fmtTime, gmOf } from '../lib/format';
 import { betMoves, ticketOutcome } from '../lib/betresults';
 import { useBook } from '../lib/book';
-import { Coin, Rank, Section, TeamBadge } from './ui';
+import { Coin, Rank, Section, TeamBadge, NhlLogo } from './ui';
 import type { TopGame } from './NhlTop';
 import { useGameSheet } from './GameSheet';
 import { useOverlay } from '../lib/nhlGame';
@@ -66,9 +66,9 @@ export function NhlTopCard() {
           return (
             <button type="button" key={g.id} onClick={() => sheet.open(g.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-white/[.03]">
               <span className={`num w-14 shrink-0 text-[11px] ${on ? 'font-bold text-red-300' : 'text-mute'}`}>{on && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}{status(g)}</span>
-              {g.away.logo && <img src={g.away.logo} alt="" className="h-5 w-5" />}<span className="font-semibold">{g.away.abbrev}</span>
+              <NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.away.abbrev}</span>
               {(done || on) ? <span className="num font-bold">{g.away.score}–{g.home.score}</span> : <span className="text-mute">@</span>}
-              {g.home.logo && <img src={g.home.logo} alt="" className="h-5 w-5" />}<span className="font-semibold">{g.home.abbrev}</span>
+              <NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.home.abbrev}</span>
               <span className="ml-auto flex items-center gap-1">{gmsIn(g).map((t) => <TeamBadge key={t} team={team(t)} size={12} />)}</span>
             </button>
           );

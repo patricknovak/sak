@@ -193,7 +193,7 @@ function SeasonTrend({ r }: { r: GoalieRead }) {
         {rows.map((s) => (
           <div key={s.season} className="flex items-center gap-2">
             <span className="num w-14 shrink-0 text-[11px] text-slate-300">{String(s.season).slice(0, 4)}-{String(s.season).slice(6)}</span>
-            <NhlLogo abbr={s.team} size={14} />
+            <NhlLogo abbr={s.team} size={14} alone />
             <div className="relative h-2.5 min-w-0 flex-1 rounded-full bg-white/[.05]">
               <span className="absolute left-1/2 top-[-2px] h-[14px] w-px bg-white/30" />
               <div className="absolute top-0 h-2.5 rounded-full" style={{ left: s.delta! >= 0 ? '50%' : `${50 - (Math.abs(s.delta!) / max) * 50}%`, width: `${(Math.abs(s.delta!) / max) * 50}%`, background: s.delta! >= 0 ? 'rgb(52 211 153 / .85)' : 'rgb(248 113 113 / .85)' }} />

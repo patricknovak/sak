@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase';
 import type { Game, Transaction } from '../lib/types';
 import { LatestNews, PlayerNewsList, usePlayerNews } from '../components/PlayerNews';
 import { GameStatusBox } from '../components/GameStatus';
-import { ago, calcFpts, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS, teamLogo } from '../lib/format';
+import { ago, calcFpts, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
 import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName } from '../components/ui';
@@ -104,7 +104,7 @@ export default function PlayerPage() {
       <div className="card-hero overflow-hidden p-0" style={{ '--tc': tc } as React.CSSProperties}>
         {bio?.hero && <img src={bio.hero} alt="" className="absolute inset-0 h-full w-full object-cover object-top opacity-35" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b1222] via-[#0b1222]/70 to-transparent" />
-        {p.nhl_team && <img src={teamLogo(p.nhl_team)} alt="" className="pointer-events-none absolute -right-8 -top-6 h-44 w-44 opacity-[.12]" />}
+        <NhlLogo abbr={p.nhl_team} size={176} className="pointer-events-none absolute -right-8 -top-6 h-44 w-44 opacity-[.12]" />
         <div className="relative flex items-end gap-4 p-4 pt-16 sm:p-6 sm:pt-24">
           <Headshot p={p} size={96} />
           <div className="min-w-0 flex-1">

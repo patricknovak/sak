@@ -4206,15 +4206,23 @@ nothing shows before it is run).
 - **Held by**: `e2e/app-new-pool-link.spec.ts`, `e2e/app-pool-pages.spec.ts`, `e2e/app-store-review.spec.ts`,
   `nfl-picture.test.mjs` and `landing-copy-safe.test.mjs`.
 
-### 9.137 Before build 6: no ESPN logos in the app, nothing about a group's money, co-host in the chat (26 December 2026)
+### 9.137 Before build 6: no club logos in the app, nothing about a group's money, co-host in the chat (26 December 2026)
 
 - **A club's logo from ESPN is its mark** (Apple's rule 5.2.1). In the store app `Crest` and `ClubMark` draw the club's
   letters on its own colour, the way `/nfl-playoff-bracket` goes without logos, and the standings show the name alone;
   a fan zone's shared picture has the club's code. One switch, `clubLogosShown()` in `src/lib/features.ts`; the site is as
-  it was. The NHL's crests, player photos and the news feed's pictures still show: `docs/SUBMIT.md`, "For you to decide".
+  it was. Player photos and the news feed's pictures still show: `docs/SUBMIT.md`, "For you to decide".
+- **The NHL's crests are out of the app too** (Patrick, 26 December 2026). `NhlLogo` (`src/components/ui.tsx`) is the one way
+  a page draws an NHL club: the crest on the site, the same letters-on-colour disc in the app (`Crest`). Under 26 px the
+  disc is colour alone, so a small one with no name beside it is given `alone` and writes the letters. The shared fan
+  zone pictures have the code (`nhlCardClub`), and the two promo films, which were filmed with crests on screen, show on
+  the site only (`PromoVideo`). The disc's letters are white or near black, whichever has the higher contrast: at least
+  4.8 to 1 on all 32 clubs' colours. The Live Activity, the widgets, the alerts and the store pictures never had a logo.
+  Pictures drawn for a pasted link (`worker/fans.ts`) are the website's and keep their logos.
 - **Nothing on the public pages suggests we handle or track what a group pays.** "Dues", "rake" and "who has paid" are off
   the pricing, home, hockey and Stanley Cup pages, and one sentence of the Terms is reworded.
   `landing-copy-safe.test.mjs` fails on the words (the changelog is a dated record and is left as written).
 - **Naming a co-host said "co-commissioner" in the chat.** `commish_set_cocommish` writes one line for a league and a pool
   alike; `poolWords` (`src/lib/chatFilter.ts`) reads it in a pool's words, old lines and new, so no migration is needed.
-- **Held by** `e2e/app-store-review.spec.ts`, `chat-filter.test.mjs` and `landing-copy-safe.test.mjs`.
+- **Held by** `e2e/app-store-review.spec.ts` (each screen in the app and on the site, a shared picture, and a read of the
+  code for any new `<img>` of a logo), `chat-filter.test.mjs` and `landing-copy-safe.test.mjs`.

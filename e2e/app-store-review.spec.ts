@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from './fixtures';
 
 // What the App Store asks of the app and the site doesn't (docs/DEVELOPMENT.md §9.130): the AI is named and allowed
@@ -7,7 +9,8 @@ const json = (data: unknown, status = 200) => { const n = Array.isArray(data) ? 
 const team = (id: number, name: string) => ({ id, name, abbrev: name.slice(0, 3).toUpperCase(), gm_name: name, login_email: id === 1 ? USER.email : null, user_id: id === 1 ? USER.id : `other-${id}`, color: '#fb7185', emoji: '⭐', role: 'gm', is_commish: id === 1, tv: null, joined_season: 2026 });
 const slur = 'snttbg'.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
 
-const club = (abbrev: string, score: number | null) => ({ id: 1, abbrev, name: abbrev, place: '', score, sog: null, logo: null, radio: 'https://radio.example/feed.m3u8', record: null });
+const NHL_LOGO = (c: string) => `https://assets.nhle.com/logos/nhl/svg/${c}_light.svg`;
+const club = (abbrev: string, score: number | null) => ({ id: 1, abbrev, name: abbrev, place: '', score, sog: null, logo: NHL_LOGO(abbrev), radio: 'https://radio.example/feed.m3u8', record: null });
 const game = (id: number, state: string) => ({ id, type: 2, state, scheduleState: 'OK', start: new Date().toISOString(), venue: 'The Rink', period: null, clock: null, home: club('EDM', 3), away: club('VAN', 2), outcome: 'REG', tv: [], goals: [], recap: '111', condensed: '222', link: 'https://www.nhl.com/gamecenter/1' });
 const SCORES = { date: '2026-12-22', prev: null, next: null, games: [game(1, 'OFF'), game(2, 'FUT')] };
 
@@ -57,10 +60,14 @@ async function open(page: Page, inApp: boolean, lines: unknown[] = []) {
     return route.fulfill(json([]));
   });
   await page.route('https://a.espncdn.com/**', (route) => { marks.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }); });
+  // the NHL's crests, asked for straight or through the Worker's picture door (the share cards)
+  await page.route('https://assets.nhle.com/**', (route) => { if (route.request().url().includes('/logos/')) crests.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }); });
+  await page.route(/\/api\/img\?/, (route) => { crests.push(route.request().url()); return route.fulfill({ status: 404, body: '' }); });
   return sent;
 }
 
 const marks: string[] = [];
+const crests: string[] = [];
 const box = (page: Page) => page.locator('textarea').last();
 const say = async (page: Page, text: string) => { await box(page).fill(text); await page.getByRole('button', { name: 'Send', exact: true }).click(); };
 const sheet = (page: Page) => page.getByText('Can the AI read this?');
@@ -215,6 +222,104 @@ for (const inApp of [true, false]) {
     if (inApp) expect(marks).toEqual([]); else expect(marks.length).toBeGreaterThan(0);
   });
 }
+
+// 26 December 2026, Patrick: the NHL's crests come out of the store app too (§9.137). Every screen that draws one is
+// opened here in the app, where no crest may be asked for and the club's letters stand in, and on the site, which keeps
+// them: a screen that asks for none there isn't testing anything.
+const ROW = (abbrev: string, name: string, div: string) => ({ abbrev, name, common: name, logo: NHL_LOGO(abbrev), conf: 'Western', confAbbrev: 'W', div, divAbbrev: div[0], gp: 39, w: 27, l: 8, otl: 4, pts: 58, pct: 0.74, row: 20, rw: 18, gf: 140, ga: 100, diff: 40, home: '10-2-1', away: '10-2-1', l10: '9-1-0', streak: 'W3', clinch: null });
+const NIGHT = { ...SCORES, games: [...SCORES.games, { ...game(3, 'LIVE'), home: club('BOS', 1), away: club('SEA', 1) }] };
+const LEAD = { skaters: { points: [{ id: 21, name: 'Casey Northwind', num: 9, pos: 'C', team: 'EDM', logo: NHL_LOGO('EDM'), headshot: null, value: 60 }] }, goalies: {} };
+// a club's fan zone as nhl-hub builds it: the 32 clubs, a few games played and to come, three skaters and a goalie
+const DIVS: [conf: string, div: string, clubs: string][] = [['W', 'P', 'EDM VAN CGY SEA VGK LAK ANA SJS'], ['W', 'C', 'COL DAL MIN WPG STL NSH UTA CHI'], ['E', 'A', 'TOR BOS TBL FLA OTT MTL DET BUF'], ['E', 'M', 'CAR NJD NYR WSH NYI PIT PHI CBJ']];
+const day = (n: number) => new Date(Date.UTC(2026, 10, 1 + n)).toISOString().slice(0, 10);
+const meet = (n: number, opp: string, us: number | null, them: number | null) => ({ id: 100 + n, date: day(n), start: `${day(n)}T02:00:00Z`, state: us == null ? 'FUT' : 'OFF', type: 2, home: n % 2 ? opp : 'EDM', away: n % 2 ? 'EDM' : opp, hs: n % 2 ? them : us, as: n % 2 ? us : them, outcome: us == null ? null : 'REG' });
+const PAST = ['BOS', 'SEA', 'NSH', 'PIT', 'COL', 'TOR'].map((c, i) => meet(i * 2, c, 4, i % 3 + 2)), NEXT = ['UTA', 'LAK', 'VGK', 'PHI', 'CBJ', 'VAN'].map((c, i) => meet(60 + i * 2, c, null, null));
+const FAN_TABLE = DIVS.flatMap(([conf, div, clubs]) => clubs.split(' ').map((abbrev, i) => ({ abbrev, name: abbrev, conf, div, divName: div, gp: 30, w: 20 - i, l: 8 + i, otl: 2, pts: 42 - 2 * i, ptsPct: 0.7 - i * 0.03, gd: 20 - i * 5, rw: 15 - i, l10: '6-3-1', streak: 'W1' })));
+const SKATER = (id: number, name: string, g: number, a: number) => ({ id, name, pos: 'C', gp: 30, g, a, pts: g + a, pm: 5, pim: 4, ppg: 3, sog: 90, pct: 0.12, toi: 1200, fo: 0.5, headshot: null });
+const FAN = { abbrev: 'EDM', name: 'Edmonton Oilers', season: 20262027, prevSeason: 20252026, standing: { ...FAN_TABLE[0], divRank: 1, confRank: 1, leagueRank: 1, wildRank: 0, div: 'Pacific', home: '10-4-1', road: '10-4-1' },
+  league: FAN_TABLE.map((t, i) => ({ abbrev: t.abbrev, name: t.name, gp: 30, w: t.w, l: t.l, otl: 2, pts: t.pts, ptsPct: t.ptsPct, gf: 3.6 - i * 0.03, ga: 2.6 + i * 0.03, pp: 0.24, pk: 0.8, sf: 30, sa: 28, fo: 0.5, sat: 0.52, satAhead: 0.46, satBehind: 0.56, sv5: 0.91, sh5: 0.09, pdo: 1, gfPct: 0.52, give60: 10, take60: 5, hits60: 20, blocks60: 14 })), leaguePrev: [],
+  skaters: [SKATER(21, 'Casey Northwind', 20, 30), SKATER(23, 'Jamie Quill', 15, 15), SKATER(24, 'Sam Rowe', 8, 12)], goalies: [{ id: 25, name: 'Lee Post', gp: 25, gs: 25, w: 17, l: 6, otl: 2, gaa: 2.5, svp: 0.91, so: 2, headshot: null }], skatersPrev: [], goaliesPrev: [],
+  roster: [], prospects: [], recent: PAST, upcoming: NEXT, schedule: [...PAST, ...NEXT], playoffs: [], news: [], table: FAN_TABLE, at: '2026-12-22T12:00:00Z' };
+// a box pool on the NHL's season, locked, both of mine on tonight
+const PICK = (id: number, name: string, team: string, opp: string) => ({ id, name, pos: 'C', team, headshot: null, injury: null, pts: 12, g: 5, a: 7, gp: 10, left: 20, games: 30, taken: 1, to_come: 20, next: { start: new Date(Date.now() + 3 * 3_600_000).toISOString(), state: 'FUT', home: true, opp, for: null, against: null, line: null }, season: null });
+const BOXES = { id: 7, kind: 'players', title: 'The box pool', status: 'open', winners: null, competition: 'nhl-2026', competition_name: 'NHL 2026-27', me: 1, rules: { from_round: 1 }, rounds: [], table: [{ team_id: 1, points: 24, possible: 60, right: 0, exact: 0, picked: 2, tiebreak: null }],
+  players: { locks_at: '2026-12-01T00:00:00Z', locked: true, from: '2026-12-01', to: '2027-01-31', scoring: { g: 1, a: 1, w: 2, sho: 1 }, nights: 50, nights_left: 30, mine: [21, 26], picked: 2, teams: [{ team_id: 1, players: [21, 26] }],
+    boxes: [{ label: 'Box 1', pos: 'F', players: [PICK(21, 'Casey Northwind', 'EDM', 'VAN'), PICK(27, 'Ira Lund', 'BOS', 'TOR')] }, { label: 'Box 2', pos: 'F', players: [PICK(26, 'Drew Hale', 'NSH', 'LAK')] }] } };
+async function hockey(page: Page) {
+  await page.route('**/rpc/pool_games_list', (route) => route.fulfill(json([{ ...BOXES, players: undefined }])));
+  await page.route('**/rpc/pool_game_board', (route) => route.fulfill(json(BOXES)));
+  await page.route(/\/rpc\/fan_\w*index/, (route) => route.fulfill(json({})));
+  await page.route('**/functions/v1/nhl-hub**', (route) => {
+    const q = new URL(route.request().url()).searchParams, t = q.get('task');
+    return route.fulfill(json(t === 'scores' ? NIGHT : t === 'standings' ? { asOf: 'now', rows: [ROW('EDM', 'Edmonton Oilers', 'Pacific'), ROW('BOS', 'Boston Bruins', 'Atlantic')] }
+      : t === 'schedule' ? { prev: null, next: null, days: [{ date: '2026-12-22', games: NIGHT.games }] } : t === 'leaders' ? LEAD : t === 'news' ? { items: [] }
+        : t === 'game' ? NIGHT.games[0] : t === 'team' ? { abbrev: q.get('abbrev'), roster: { forwards: [], defense: [], goalies: [] }, skaters: [], goalies: [] }
+          : t === 'fan' ? FAN : t === 'fan-league' ? { season: 20262027, skaters: [], defence: [], goalies: [], table: [] } : { error: 'nothing here' }));
+  });
+}
+// a fantasy league of three players, one of them in tonight's games, for the screens a pool hasn't got
+const PLAYER = (id: number, name: string, nhl_team: string) => ({ id, name, first: name.split(' ')[0], last_name: name.split(' ')[1], pos: 'C', elig: ['C'], nhl_team, num: id, headshot: null, last_fp: 3.5, proj: 300, proj_gp: 82, rank: id, status: 'active', last_stats: null, injury_note: null, injury_status: null });
+async function fantasy(page: Page) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const tonight = { id: 1, date: day, start_utc: new Date(Date.now() + 3 * 3_600_000).toISOString(), state: 'FUT', home: 'EDM', away: 'VAN', home_score: null, away_score: null, period: null, clock: null };
+  const rows: Record<string, unknown> = {
+    leagues: { brand: { name: 'Test League', short: 'Test', colors: { gold: '#f7c548' } }, short_name: 'Test', sport: 'nhl', kind: 'fantasy', slug: 'test-league' },
+    league: { league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'season', features: {}, scoring: { skater: { g: 3, a: 2 }, goalie: { w: 4 } }, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } },
+    league_players: [PLAYER(21, 'Casey Northwind', 'EDM'), PLAYER(22, 'Robin Halloway', 'VAN')],
+    rosters: [21, 22].map((player_id) => ({ player_id, team_id: 1, slot: 'C', acquired: 'draft', acquired_at: '2026-10-01T00:00:00Z', keeper: false, prev_fp: null, pin: null, league_id: 5 })),
+    games: [tonight],
+  };
+  for (const [table, body] of Object.entries(rows)) await page.route(new RegExp(`/rest/v1/${table}(\\?|$)`), (route) => route.fulfill(json(body)));
+}
+const NHL_SCREENS: [name: string, path: string, club: string, league?: 'fantasy'][] = [
+  ['the day', './#/nhl', 'SEA'], ['the scores', './#/nhl?t=scores', 'EDM'], ['the standings', './#/nhl?t=standings', 'EDM'], ['the schedule', './#/nhl?t=schedule', 'EDM'], ['the clubs', './#/nhl?t=teams', 'EDM'],
+  ['a box pool', './#/picks?g=7', 'NSH'], ['the fan zones', './#/fans', 'EDM'], ['a club’s fan zone', './#/fans/EDM', 'BOS'], ['a club’s chances', './#/fans/EDM/outlook', 'VAN'],
+  ['my team', './#/team', 'VAN', 'fantasy'], ['a player’s page', './#/player/21', 'EDM', 'fantasy'], ['the scoreboard', './#/scoreboard', 'EDM', 'fantasy'], ['a fantasy league’s home', './#/', 'EDM', 'fantasy'],
+];
+for (const inApp of [true, false]) {
+  for (const [name, path, code, league] of NHL_SCREENS) {
+    test(`${name}: ${inApp ? 'the app has the NHL clubs’ letters, no crests' : 'the site has the NHL’s crests'}`, async ({ page }) => {
+      await open(page, inApp);
+      await hockey(page);
+      if (league) await fantasy(page);
+      crests.length = 0;
+      await page.goto(path);
+      await expect(page.locator('[data-club], img[src*="nhle.com/logos"]').first()).toBeAttached({ timeout: 30_000 });
+      await page.waitForTimeout(800);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${path.replace(/\W+/g, '-')}-${inApp ? 'app' : 'site'}.png`, fullPage: true });
+      if (inApp) {
+        expect(crests).toEqual([]);
+        await expect(page.locator('img[src*="/logos/"]')).toHaveCount(0);
+        await expect(page.locator(`[data-club="${code}"]`).first()).toBeAttached();
+      } else expect(crests.length).toBeGreaterThan(0);
+    });
+  }
+}
+
+test('a picture shared from an NHL club’s fan zone in the app has its letters, no crest', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  crests.length = 0;
+  await page.goto('./#/fans/EDM');
+  await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: 30_000 });
+  await page.getByRole('tab', { name: 'The verdict' }).click();
+  await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 30_000 });
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/share-app.png` }); }
+  expect(crests).toEqual([]);
+});
+
+// the screens are the ones there today; this reads the code for the next one
+test('no page draws a club’s logo without asking whether it may', () => {
+  const src = fileURLToPath(new URL('../src/', import.meta.url));
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+  expect(files.length).toBeGreaterThan(100);
+  // a Yahoo league's and team's own pictures, which their members chose, are not a club's
+  const drawn = files.filter((f) => !/(^|\/)Yahoo\w*\.tsx$/.test(f)).filter((f) => {
+    const code = readFileSync(src + f, 'utf8');
+    return (/<img[^>]*src=\{[^}]*(teamLogo\(|\.logo\b|LOGO\()/.test(code) || (/(nhle\.com|espncdn\.com)\/(logos|i\/teamlogos)/.test(code) && f !== 'lib/format.ts')) && !code.includes('clubLogosShown()');
+  });
+  expect(drawn).toEqual([]);
+});
 
 test('a pool’s chat says co-host, never co-commissioner', async ({ page }) => {
   await open(page, true, [{ id: 9, league_id: 5, channel: 'general', team_id: null, body: '🛡️ Sam is now a co-commissioner.', kind: 'system', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }]);

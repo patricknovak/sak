@@ -115,7 +115,7 @@ export function BoxPoolGame({ gameId, data, status, reload, actAs }: {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold leading-tight text-white">{p.name}</span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-mute">
-                        <NhlLogo abbr={p.team} size={14} />{n.home ? 'vs' : 'at'} <NhlLogo abbr={n.opp} size={14} />{n.opp}
+                        <NhlLogo abbr={p.team} size={14} alone />{n.home ? 'vs' : 'at'} <NhlLogo abbr={n.opp} size={14} />{n.opp}
                         {live && n.for != null && <span className="text-slate-200">· {n.for}-{n.against}</span>}
                       </span>
                     </span>
@@ -149,7 +149,7 @@ export function BoxPoolGame({ gameId, data, status, reload, actAs }: {
                         {p.injury && !p.out && <span className={`rounded px-1 py-px text-[9px] font-black uppercase ${hurt ? 'bg-red-500/20 text-red-200' : 'bg-amber-400/15 text-amber-200'}`}>{p.injury === 'Day-To-Day' ? 'DTD' : p.injury}</span>}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-mute">
-                        <NhlLogo abbr={p.team} size={14} /><Pos p={p.pos} />
+                        <NhlLogo abbr={p.team} size={14} alone /><Pos p={p.pos} />
                         <span>{open ? outlook(p) : p.pos === 'G' ? `${p.gp} GP` : `${p.g} G · ${p.a} A`}</span>
                         {!open && !p.out && <span>· {p.left} left{p.to_come ? ` · ≈${Math.round(Number(p.to_come))} more` : ''}</span>}
                       </span>

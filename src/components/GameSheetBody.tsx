@@ -10,7 +10,7 @@ import { fmtPts, fmtTime, STAT_LABELS, teamLogo } from '../lib/format';
 import { countryOf, verdict, watchOptions } from '../lib/watch';
 import { DONE, LIVE, fmtDay, overlay, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
 import { NET, Video, WatchBox } from './LiveWatch';
-import { Section, Sheet, TeamBadge } from './ui';
+import { Section, Sheet, TeamBadge, NhlLogo } from './ui';
 import { GameSwings, GameThread, LeagueInGame, useThreadCounts } from './GameThread';
 import { GameLines } from './GameLines';
 import { GameBook } from './Book';
@@ -236,7 +236,7 @@ function useBrandShort() {
 function TeamSide({ t, live, done, right }: { t: NTeam; live: boolean; done: boolean; right?: boolean }) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-2 ${right ? 'sm:flex-row-reverse sm:text-right' : 'sm:text-left'}`}>
-      {t.logo ? <img src={t.logo} alt="" className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" /> : <span className="h-11 w-11" />}
+      <NhlLogo abbr={t.abbrev} src={t.logo} size={44} className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
       <div className="min-w-0">
         <div className="text-sm font-bold leading-tight">{t.place ? <><span className="hidden sm:inline">{t.place} </span>{t.name}</> : t.name}</div>
         <div className="text-[11px] text-mute">{t.sog != null && (live || done) ? `${t.sog} shots` : t.record ?? t.abbrev}</div>
@@ -270,7 +270,7 @@ function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; ho
     <div className="space-y-4">
       {sides.map((s) => (
         <div key={s.abbr}>
-          <div className="mb-1 flex items-center gap-1.5 font-semibold"><img src={teamLogo(s.abbr)} alt="" className="h-5 w-5" />{s.abbr}</div>
+          <div className="mb-1 flex items-center gap-1.5 font-semibold"><NhlLogo abbr={s.abbr} size={20} className="h-5 w-5" />{s.abbr}</div>
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-right text-xs">
               <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.skater ?? 'Skater'}</th><th className="px-2 text-gold">{brand.short}</th>{SKATER.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>

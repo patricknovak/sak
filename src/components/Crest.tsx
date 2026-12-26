@@ -7,8 +7,10 @@ import { clubLogosShown } from '../lib/features';
 export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null }
 
 const HEX = /^#?([0-9a-f]{6})$/i;
-// white or near black, whichever reads on the club's colour
-const inkOn = (hex: string) => { const n = parseInt(hex, 16); return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150 ? '#0b1220' : '#ffffff'; };
+// white or near black, whichever stands out more on the club's colour (by WCAG's measure: white on Edmonton's or
+// Philadelphia's orange is under 4 to 1, near black is over 5)
+const lum = (hex: string) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+const inkOn = (hex: string) => ((lum(hex) + 0.05) / (lum('0b1220') + 0.05) > 1.05 / (lum(hex) + 0.05) ? '#0b1220' : '#ffffff');
 
 export function Crest({ c, size = 28 }: { c: ClubLike; size?: number }) {
   const [failed, setFailed] = useState(false);

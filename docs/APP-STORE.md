@@ -229,9 +229,9 @@ pool is a questions pool).
 6. **Guideline 5.1.2(i) (sharing with another company's AI).** The app names xAI and asks before the first message goes
    to it (`src/lib/aiAllowed.ts`, §9.130).
 7. **Guideline 5.2 (other people's work).** The NHL's clips, recaps and team radio are left out of the store app
-   (`leagueMediaShown`, §9.130), and so are team logos from ESPN (`clubLogosShown`, §9.137). Team names, the NHL's crests,
-   headshots and news pictures still show; a reviewer can ask what
-   allows them, and there is no licence to show. No league's mark is in the listing or the pictures.
+   (`leagueMediaShown`, §9.130), and so are team logos from ESPN and, by Patrick's decision of 26 December 2026,
+   the NHL's crests (`clubLogosShown`, §9.137). Team names, headshots and news pictures still show, and a photograph can have
+   a club's crest on a sweater; a reviewer can ask what allows them, and there is no licence to show. No league's mark is in the listing or the pictures.
 
 ## 7. Google Play, when the account exists
 
