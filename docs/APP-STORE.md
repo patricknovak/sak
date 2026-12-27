@@ -48,7 +48,7 @@ picture.
 
 EVERY KIND OF POOL
 Weekly pick'em. Brackets. Squares. Last one standing. Call the score. Question sheets for the big game. Daily
-streaks. Win totals. Sweepstakes. And question pools about anything, settled by the host.
+streaks. Win totals. Team draws. And question pools about anything, settled by the host.
 
 A FULL FANTASY HOCKEY LEAGUE
 Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to
