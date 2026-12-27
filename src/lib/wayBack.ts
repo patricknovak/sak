@@ -6,8 +6,8 @@ import { appLink, inviteLink } from './host';
 
 const KEY = (league: number) => `sp-way-back:${league}`;
 export const keepWayBack = (league: number, code: string) => { try { localStorage.setItem(KEY(league), code); } catch { /* storage blocked: the app's own address does */ } };
+export const wayBackCode = (league: number) => { try { return localStorage.getItem(KEY(league)); } catch { return null; } };
 export function wayBack(league: number, path = '/'): string {
-  let code: string | null = null;
-  try { code = localStorage.getItem(KEY(league)); } catch { /* as above */ }
+  const code = wayBackCode(league);
   return code ? inviteLink(code, { src: 'calendar' }) : appLink(path);
 }

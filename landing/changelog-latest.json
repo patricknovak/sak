@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-27",
+   "title": "Invites that work wherever they are opened",
+   "line": "Tapped an invite inside Instagram, Facebook or another app?",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-27",
    "title": "A reminder for the night the bracket opens",
    "line": "If your pool is waiting for the playoff bracket, its home now offers a reminder for your own calendar as soon as you join.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "See who is in your pool, and get the rest in",
    "line": "While a pool is still small, its home now shows who is in by name, with the open places beside them.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-23",
-   "title": "Your squares come alive on game day",
-   "line": "A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up.",
-   "to": "https://app.superpoolsai.com/#/picks"
   }
  ]
 }

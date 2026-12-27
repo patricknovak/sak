@@ -18,6 +18,9 @@ import { EmailCode } from '../components/EmailCode';
 import { ConsentSlot } from '../components/ConsentBanner';
 import { useSearchParams } from 'react-router-dom';
 import { comingOnLink } from '../lib/comingEvents';
+import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
+import { isNativeApp } from '../lib/platform';
+import { isStandalone } from '../lib/push';
 
 // The page an invite link opens (#/join/<code>), signed in or not. It shows what the invite is for, then:
 // someone new makes their account right here (the `join` edge function makes it and seats them in one go);
@@ -97,6 +100,11 @@ export default function Join({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   // the event the pool is waiting on, when the link names one
   const coming = comingOnLink(useSearchParams()[0].get('next'));
+  // the link in a calendar reminder is only ever made by someone already in. Signed out here, they are in another browser
+  // than the one they joined in (Instagram's own, a mail app's), and a second seat is not what they came for (§9.142)
+  const fromReminder = !session && readSrcParam() === 'calendar';
+  // and where a seat is about to be made in an app's own browser, it says so while changing browser still costs nothing
+  const app = isNativeApp() ? null : inAppName(navigator.userAgent, isStandalone());
   // the join function wants the email confirmed first: the code step, with the body to send again once it's in
   const [codeFor, setCodeFor] = useState<{ email: string; body: Record<string, unknown> } | null>(null);
   // the first call, picked before the account exists and placed the moment they're in (migration 255)
@@ -286,6 +294,12 @@ export default function Join({ code }: { code: string }) {
           <p className="mb-4 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.04] px-3.5 py-2.5 text-sm font-semibold leading-snug text-white"><span aria-hidden className="text-xl leading-none">🏆</span>{coming}</p>
         )}
 
+        {pv?.ok && pool && fromReminder && mode === 'new' && !codeFor && (
+          <div className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 px-3.5 py-3 text-sm leading-snug text-slate-200">
+            <b className="text-white">Back for your picks? Your place isn’t in this browser.</b> It’s in the one you joined with. If you tapped the invite inside another app, like Instagram, Facebook or Gmail, open it there again. If you added an email, <button type="button" className="font-semibold text-white underline underline-offset-2" onClick={() => { setMode('have'); setErr(''); }}>sign in</button>.
+          </div>
+        )}
+
         {/* the first call, before the form: what the pool is asking right now and when it closes (migration 252) */}
         {pv?.ok && pool && pv.next_question && (
           <div className="card-hero mb-4 p-4">
@@ -392,6 +406,7 @@ export default function Join({ code }: { code: string }) {
                 <p className="relative mt-2 text-xs leading-snug text-white/70">
                   That&apos;s all it takes. Add an email any time to play on another phone.{' '}
                   <button type="button" className="font-semibold text-white underline" onClick={() => setWithEmail(true)}>Add it now</button>
+                  {app && <span className="mt-1.5 block">You’re in {ownBrowser(app)}, and your place stays in it. Rather have it in {properBrowser(navigator.userAgent)}? Open this page there first, from the menu at the top or bottom of the screen.</span>}
                 </p>
               )}
               <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || name.trim().length < 2 || (needsEmail && (!okEmail || pw.length < 8))}>{busy ? <Spinner /> : `${mark}Join the ${noun}`}</button>

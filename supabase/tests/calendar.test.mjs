@@ -1,6 +1,7 @@
 // "Add to calendar": the calendar file and a pool's deadlines (src/lib/ics.ts)
 import assert from 'node:assert/strict';
 import { ics, leagueDates, lockPath, poolDeadlines } from '../../src/lib/ics.ts';
+import { comingDates, comingPath } from '../../src/lib/comingDates.ts';
 
 const now = Date.UTC(2026, 11, 20, 12);
 const link = (p) => `https://app.superpoolsai.com/#${p}`;
@@ -46,3 +47,16 @@ assert.ok(!file.includes('REFRESH-INTERVAL'), 'a file handed over once has no re
 assert.equal(lockPath({ game: 9, kind: 'survivor' }), '/survivor');
 assert.equal(lockPath({ game: 9, kind: 'score' }), '/predictor');
 assert.equal(lockPath({ game: 9, kind: 'pickem' }), '/picks?g=9');
+
+// the reminder for a pool waiting on its playoffs: one set of words for the page's file and the Worker's (§9.142)
+const at = Date.parse('2026-12-28T17:00:00Z');
+const friend = comingDates('nfl-post-2026', { pool: 'Third Floor Pool', league: 77, host: false, by: 'Dana', seat: 'You are Pat in there.', link: () => 'https://app.superpoolsai.com/j/redzone1?src=calendar' }, at);
+assert.deepEqual(friend.map((e) => [e.title, e.start.toISOString(), e.uid]), [
+  ['Fill in your bracket: Third Floor Pool', '2027-01-11T14:00:00.000Z', 'opens-77-nfl-post-2026@superpoolsai.com'],
+  ['First game, brackets lock: Third Floor Pool', '2027-01-16T21:30:00.000Z', 'locks-77-nfl-post-2026@superpoolsai.com']]);
+assert.equal(friend[0].note, 'Fill it in before the first game, Saturday, January 16 at 4:30 PM Eastern. Not in the pool yet? Dana has to add it first. You are Pat in there.');
+assert.equal(comingDates('nfl-post-2026', { pool: 'P', league: 1, host: true, link: (p) => p }, at)[0].title, 'Add the bracket to P');
+assert.equal(comingDates('nfl-post-2026', { pool: 'P', league: 1, host: false, link: (p) => p }, Date.parse('2027-01-12T00:00:00Z')).length, 1, 'once it is open, only the first game is ahead');
+for (const no of ['made-up', 'constructor', '__proto__']) assert.deepEqual(comingDates(no, { pool: 'P', league: 1, host: true, link: (p) => p }, at), []);
+assert.equal(comingPath('nfl-post-2026', 'redzone1'), '/cal/coming/nfl-post-2026/redzone1.ics');
+assert.equal(comingPath('nfl-post-2026', null), '/cal/coming/nfl-post-2026.ics');

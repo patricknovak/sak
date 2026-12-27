@@ -29,7 +29,13 @@ export async function shareNative(job: ShareJob): Promise<'shared' | 'cancelled'
 }
 
 export async function copyText(s: string) {
-  try { await navigator.clipboard.writeText(s); return true; } catch { return false; }
+  try { await navigator.clipboard.writeText(s); return true; } catch { /* an app's own browser may have no clipboard to write to */ }
+  const box = document.createElement('textarea'), was = document.activeElement as HTMLElement | null;
+  box.value = s; box.readOnly = true;
+  box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(box);
+  try { box.focus({ preventScroll: true }); box.setSelectionRange(0, s.length); return document.execCommand('copy'); } catch { return false; }
+  finally { box.remove(); was?.focus?.({ preventScroll: true }); }
 }
 
 // the quiet share, for a link that isn't for the open web (an invite, a seat, a chat photo): the phone's own sheet

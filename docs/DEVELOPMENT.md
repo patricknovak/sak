@@ -4325,3 +4325,29 @@ and nothing is emailed. The one thing that can is a reminder they put in their o
 - **Left as it was**: a second device. A name-only seat is on one phone; the front door and the invite both say so.
 - **Held by** `e2e/app-sheet-walk.spec.ts`, `calendar.test.mjs`, `invite-share.test.mjs` and `nfl-picture.test.mjs`. No
   migration, nothing sent.
+
+### 9.142 The browser the link opens in (27 December 2026)
+
+An invite is tapped in a message, and what opens is often not Safari or Chrome but the messenger's own browser. The path
+was walked on the live build's own address, analytics on, with the user agents and the gaps of iPhone Safari, iPhone Chrome,
+Instagram on an iPhone, Facebook on Android and Chrome on Android. Tags a messenger adds (`fbclid`, `igshid`) ride along and break nothing.
+
+- **The reminder is a real file at a real address.** The page made it itself, as a `data:` address on an iPhone and a `blob:`
+  elsewhere, and said "Ready for your calendar" whatever happened. Chrome on an iPhone opens the calendar only for a file
+  whose address is http or https (`GetDownloadRoutingCategory` in Chromium's `browser_download_service.mm`), and an app's own
+  browser has nothing to pass on. The Worker now serves it: `/cal/coming/<event>/<invite code>.ics`, and
+  `/cal/coming/<event>.ics` for a host, which names no pool. It says what the invite's page already says to anyone with
+  the code, asks the database nothing new, is never cached or listed, and never names the member. `deliverFrom`
+  asks for the headers first; with no Worker or no connection the page makes the file as before. The words are
+  `comingDates` (`src/lib/comingDates.ts`) for both. **A new calendar file for a member goes out from an address, not from the page.**
+- **An app's own browser is named** (`inAppName`, `src/lib/inApp.ts`, by user agent): the invite says the place will stay
+  in it, while changing browser costs nothing; the reminder, once made, offers its link to open elsewhere (it needs no
+  sign-in); the printed sheet says where it does print. A mail app's browser on an iPhone calls itself Safari and can't be told.
+- **Back by the reminder in another browser** (`src=calendar`, signed out), the invite says the place is in the browser
+  they joined with, before the name. The `join` function still refuses a name that is taken (§9.131), so nobody doubles
+  up under the same name; this says it before they type another. A name-only seat still can't move without an email.
+- **Copying works with no clipboard to write to**: `copyText` falls back to the old way of copying.
+- **Left as it was**: Add the deadlines to my calendar and a league's dates are still files made in the page; Keep my
+  calendar up to date, beside the first, already goes out as an address.
+- **Held by** `e2e/app-sheet-walk.spec.ts`, `worker/test/calendar.test.mjs`, `calendar.test.mjs` and
+  `invite-share.test.mjs`. Not seen on a real phone. No migration, nothing sent.

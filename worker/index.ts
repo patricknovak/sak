@@ -16,7 +16,8 @@
 //                     league's at /fans/<league>(/<CLUB>)(/<page>), /og/fans/<league>(/<CLUB>)(-<page>).png, /api/fans/<league>(/<CLUB>)
 //   /.well-known/apple-app-site-association, /.well-known/assetlinks.json   the files that let invite, pool and fan
 //                     zone links open the store app (worker/appLinks.ts)
-//   /cal/<token>.ics  a pool's deadlines as a calendar a phone subscribes to (worker/calendar.ts)
+//   /cal/<token>.ics  a pool's deadlines as a calendar a phone subscribes to (worker/calendar.ts);
+//                     /cal/coming/<event>(/<code>).ics the reminder a pool waiting for its playoffs offers
 //   /api/glance/<token>  a seat's place and next deadline for the phone's widget and Siri (worker/glance.ts)
 //   /api/seat         a name-only seat's way back in when a phone's browser has cleared its storage (worker/seat.ts)
 //   /u?e=…&s=…       the unsubscribe link in a lifecycle email (worker/unsubscribe.ts): a page with one button, and

@@ -3,6 +3,13 @@
  "entries": [
   {
    "date": "2026-12-27",
+   "title": "Invites that work wherever they are opened",
+   "line": "Tapped an invite inside Instagram, Facebook or another app?",
+   "body": "Tapped an invite inside Instagram, Facebook or another app? The page now says your place will be in that app's own browser, so you can open it in Safari or Chrome first if you would rather have it there. The calendar reminder for the bracket now comes from a link of its own, which Chrome on an iPhone needs, and inside another app you can copy that link and open it in your own browser. Come back by that reminder in a different browser and the page tells you where your place is, before you start again by mistake.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-27",
    "title": "A reminder for the night the bracket opens",
    "line": "If your pool is waiting for the playoff bracket, its home now offers a reminder for your own calendar as soon as you join.",
    "body": "If your pool is waiting for the playoff bracket, its home now offers a reminder for your own calendar as soon as you join. There are two dates in it: the morning after the bracket opens, and the first game, when brackets lock. Each one has the link back to your pool, so it is there when you need it even if you joined with just a name. The code on a printed bracket keeps up too: once the bracket has opened, the page it leads to says when brackets lock.",

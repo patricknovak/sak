@@ -31,6 +31,18 @@ export async function deliver(text: string, file: string, title: string) {
   return true;
 }
 
+// Hand over a file the Worker serves (worker/calendar.ts). Chrome on an iPhone opens the calendar only for a file with a
+// web address, and an app's own browser can pass no other kind on. Asked for first: where there is no Worker, or no
+// connection, the caller makes the file here instead and nobody is sent to an error page.
+export async function deliverFrom(path: string) {
+  if (isNativeApp()) return false;
+  const url = new URL(path, location.origin).href;
+  const r = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(5000) }).catch(() => null);
+  if (!r?.ok || !r.headers.get('content-type')?.startsWith('text/calendar')) return false;
+  location.assign(url);
+  return true;
+}
+
 export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket[]; className?: string }) {
   const { league } = useLeague();
   const toast = useToast();
