@@ -45,3 +45,24 @@ export function remindText(a: RemindIn): string | null {
   }
   return null;
 }
+
+// "Who's in" (src/components/PoolCrew.tsx, docs/DEVELOPMENT.md §9.139): the message that follows the invite. The first
+// one could only say "join my pool"; once somebody has, this one says who. The sender is "I", last, and the names are the
+// others in the pool. What to come for is the playoff bracket when there is one, open or on its way, else the question
+// closing soonest.
+export interface CrewIn {
+  pool: string; others: string[];
+  // the bracket, as a sentence starts it ("The playoff bracket"), with when it opens or, once it's on, when it locks
+  bracket?: { what: string; opens?: string; locks?: string } | null;
+  question?: string | null;
+}
+export function crewText(a: CrewIn): string {
+  const names = a.others.map((n) => n.trim()).filter(Boolean);
+  const list = [...names.slice(0, 3), ...(names.length > 3 ? [`${names.length - 3} more`] : [])];
+  const who = list.length ? `${list.join(', ')} and I are` : 'I’m';
+  const b = a.bracket;
+  const why = b?.locks ? ` ${b.what} is open, and locks ${b.locks}.` : b?.opens ? ` ${b.what} opens ${b.opens}.` : a.question ? ` First up: “${a.question}”` : '';
+  return `${who} in ${a.pool} on Super Pools. Join us!${why} Pick a name and you’re in. Free, never money.`;
+}
+// the names as a heading says them: "Sam", "Sam and Jo", "Sam, Jo and Riley"
+export const crewNames = (others: string[]) => nameList(others.map((n) => n.trim()).filter(Boolean));

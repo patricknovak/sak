@@ -4256,3 +4256,23 @@ nothing shows before it is run).
 - **Held by** `supabase/tests/nhl-reports-closed.test.mjs`, which runs the real functions against the real refusal
   (`supabase/tests/lib/edge.mjs` loads an edge function in Node with an in-memory database), and
   `e2e/app-nhl-reports-closed.spec.ts`.
+
+### 9.139 Who's in, while a pool is small (27 December 2026)
+
+Pools get started and stop at one or two people. Walked in the weeks before the playoff bracket opens, the home of a pool
+of two never said who the other one was; the host was offered the first day's invite again, under the dock; and a friend
+who had just joined, still in the group chat the link came from, found an invite at the foot of the page.
+
+- **The card** (`PoolCrew.tsx`) is on the home while two to four people are in, for the host and every member, right
+  under the hero (under the games once the bracket is on and theirs is still empty). It names who is in, draws the open places up to five, and writes the message worth sending now: "Sam
+  and I are in The Red Zone on Super Pools. Join us! The playoff bracket opens ..." (`crewText` in
+  `src/lib/poolRemind.ts`). The bracket leads when there is one, coming or open (then with when it locks), else the
+  question closing soonest.
+- **We can't say who hasn't joined.** An invite is a link in somebody else's chat. Naming who has is what lets the host
+  see who is missing, and the card asks exactly that.
+- It takes the place of the plain invite card, never beside it. A friend can put it away, and it goes once they have sent
+  the message; the host's stays until five are in. A host alone still has the first invite, and the message for a
+  bracket just added (`BracketTell`) comes first. The "someone joined" alert (`/?invite=1`) opens on this card.
+- The share sheet has the pool's one open link marked `src=crew`; counted as `invite_share` with `via: crew`. Nothing is
+  posted, pushed or emailed by the product. No migration: it reads the seats the home already has.
+- **Held by** `e2e/app-pool-crew.spec.ts` and `pool-remind.test.mjs`.

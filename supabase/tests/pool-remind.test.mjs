@@ -1,6 +1,6 @@
 // "Remind the group" (src/lib/poolRemind.ts): the message a member sends to the group chat, from what the pool knows
 import assert from 'node:assert/strict';
-import { inWords, nameList, remindText } from '../../src/lib/poolRemind.ts';
+import { crewNames, crewText, inWords, nameList, remindText } from '../../src/lib/poolRemind.ts';
 
 assert.deepEqual([20e3, 60e3, 45 * 60e3, 89 * 60e3, 2 * 3.6e6, 35 * 3.6e6, 37 * 3.6e6, 5 * 864e5].map(inWords),
   ['in 1 minute', 'in 1 minute', 'in 45 minutes', 'in about an hour', 'in about 2 hours', 'in about 35 hours', 'in 2 days', 'in 5 days']);
@@ -32,4 +32,14 @@ assert.match(remindText({ ...base, lock: { round: 'week 16', at: at(3), missing:
 assert.match(remindText({ ...base, lock: { round: 'week 16', at: at(3), missing: [] }, closing: { n: 2, at: at(2), missing: ['Jo'] } }), /^2 questions close/);
 // never a word the brand doesn't use
 for (const t of [remindText({ ...base, lock: { round: 'week 16', at: at(3), missing: ['Sam'] } }), remindText({ ...base, closing: { n: 2, at: at(2), missing: ['Jo'] } })]) assert.doesNotMatch(t, /\bbet|wager|gambl|odds|stake/i);
+// "Who's in" (§9.139): the message that names who is already there
+assert.equal(crewText({ pool: 'The Red Zone', others: ['Sam'], bracket: { what: 'The playoff bracket', opens: 'the night the field is set, Sunday January 10' }, question: 'Never read' }),
+  'Sam and I are in The Red Zone on Super Pools. Join us! The playoff bracket opens the night the field is set, Sunday January 10. Pick a name and you’re in. Free, never money.');
+assert.equal(crewText({ pool: 'The Red Zone', others: [' Sam ', 'Jo', 'Riley'], bracket: { what: 'The playoff bracket', locks: 'Saturday, January 16 at 4:30 PM Eastern' } }),
+  'Sam, Jo, Riley and I are in The Red Zone on Super Pools. Join us! The playoff bracket is open, and locks Saturday, January 16 at 4:30 PM Eastern. Pick a name and you’re in. Free, never money.');
+assert.equal(crewText({ pool: 'Oscars Night', others: ['Sam', 'Jo'], question: 'Best picture?' }), 'Sam, Jo and I are in Oscars Night on Super Pools. Join us! First up: “Best picture?” Pick a name and you’re in. Free, never money.');
+assert.equal(crewText({ pool: 'Oscars Night', others: ['A', 'B', 'C', 'D', 'E'] }), 'A, B, C, 2 more and I are in Oscars Night on Super Pools. Join us! Pick a name and you’re in. Free, never money.');
+assert.equal(crewText({ pool: 'Oscars Night', others: ['', ' '] }), 'I’m in Oscars Night on Super Pools. Join us! Pick a name and you’re in. Free, never money.');
+assert.equal(crewNames(['Sam', 'Jo ', '']), 'Sam and Jo');
+for (const t of [crewText({ pool: 'P', others: ['Sam'], question: 'Q?' }), crewText({ pool: 'P', others: ['Sam'], bracket: { what: 'The playoff bracket', locks: 'Saturday' } })]) assert.doesNotMatch(t, /\bbet|wager|gambl|odds|stake/i);
 console.log('pool-remind: ok');

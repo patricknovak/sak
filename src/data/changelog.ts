@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-27', icon: '👋', tag: 'everyone', title: 'See who is in your pool, and get the rest in', to: '/',
+    body: 'While a pool is still small, its home now shows who is in by name, with the open places beside them. Under it is a message ready for the group chat that says who has joined and when the playoff bracket opens. The host can send it, and so can anyone who has just joined. Nothing is sent until you send it, and the card goes once five of you are in.' },
   { date: '2026-12-23', icon: '⚡', tag: 'everyone', title: 'Your squares come alive on game day', to: '/picks',
     body: 'A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up. The first time you see the draw the digits turn over one by one and your squares are read out by their numbers. When a square of yours takes the lead or hits, the page says so with a burst of confetti for a hit, and in the app you feel it. Your squares now share as a picture of the whole grid.' },
   { date: '2026-12-22', icon: '🏆', tag: 'everyone', title: 'Leave a bracket half done and come back to it', to: '/picks',
