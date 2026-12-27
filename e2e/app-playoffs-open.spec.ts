@@ -132,7 +132,7 @@ test.describe('The playoffs are coming, on the pool home', () => {
       await page.goto('./#/');
       const card = page.getByRole('region', { name: /playoff bracket is coming/i });
       await expect(card.getByRole('heading', { name: /opens the night the field is set, Sunday January 10/i })).toBeVisible({ timeout: 30_000 });
-      await expect(card.getByText(/Dana adds it to this pool that night/)).toBeVisible();
+      await expect(card.getByText(/Dana adds the bracket that night/)).toBeVisible();
       const [file] = await Promise.all([page.waitForEvent('download'), card.getByRole('button', { name: /Remind me from my calendar/i }).click()]);
       const stream = await file.createReadStream();
       let ics = '';

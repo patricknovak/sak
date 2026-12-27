@@ -7,7 +7,7 @@ for (const conf of ['AFC', 'NFC']) for (let seed = 1; seed <= 16; seed++)
   clubs.push({ name: `${conf} Team ${seed}`, short: `${conf}${seed}`, conf, seed, w: 17 - seed, l: seed - 1, d: 0, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/mia.png', note: seed === 1 ? 'Clinched <b>' : null });
 
 { // the picture: seven seeds a conference, the bye, the three wild card games, the hunt
-  const h = pictureHtml(clubs, 'Monday, December 14');
+  const h = pictureHtml(clubs, '2026-12-14T15:56:00Z');
   assert.ok(h);
   assert.match(h, /AFC Team 1<\/b> hold the 1 seed and the only bye/);
   for (const [hi, lo] of [[2, 7], [3, 6], [4, 5]]) assert.match(h, new RegExp(`<b>AFC${lo}</b></span><span class="pc-at">at</span><span class="pc-side"><span class="pc-seed">${hi}</span>`), `${lo} at ${hi}`);
@@ -15,7 +15,9 @@ for (const conf of ['AFC', 'NFC']) for (let seed = 1; seed <= 16; seed++)
   assert.match(h, /AFC Team 10/);
   assert.doesNotMatch(h, /AFC Team 11/, 'three teams in the hunt');
   assert.match(h, /Clinched &lt;b&gt;/, 'a note from the feed is escaped');
-  assert.match(h, /as of Monday, December 14/);
+  // dated by when the standings were read, never by when the page was drawn; with no time on them, no date is made up
+  assert.match(h, /The standings as of Monday 14 December 2026, 10:56 am Eastern\./);
+  for (const none of [null, undefined, '', 'yesterday']) assert.match(pictureHtml(clubs, none), /The standings as we last read them\./);
 }
 
 { // a field that isn't whole draws nothing (the page's own words stand)

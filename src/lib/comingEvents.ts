@@ -4,6 +4,7 @@
 // names one early (#/new?comp=nfl-post-2026&kind=bracket) used to fall through to the bare first step. Now it opens on
 // the league as it stands today, with a line saying when the playoff pool opens and that the host adds it to the same
 // pool in a tap (the Host page, Add a game). Once the event is in the list the link opens on it and nothing here is read.
+import { lockEt } from './lockEt.ts';
 import { KIND_WHEN, KINDS, finalName, inFinal, type GameKind, type PoolEvent } from './poolGames.ts';
 
 export type ComingEvent = {
@@ -80,9 +81,17 @@ export function comingFor(own: { id: string }[] | null | undefined, now = Date.n
   const hit = Object.entries(COMING).find(([id, c]) => own.some((o) => o.id === c.now) && !own.some((o) => o.id === id) && now < Date.parse(c.until) && Date.parse(c.remind) - now < MONTH);
   return hit ? { id: hit[0], event: hit[1] } : null;
 }
+// The line for an invite. The night it opens is news until that night is over; a sheet printed in December is still on the
+// wall in January (27 December 2026), and from the next day what counts is when it locks.
+export function comingSay(c: ComingEvent, now = Date.now()): string {
+  const what = c.what.bracket ?? `A pool on ${c.name}`;
+  return hasOpened(c, now) ? `${what} locks at the first game, ${lockEt(c.until)}.` : `${what} opens ${c.opens}.`;
+}
+// midnight Eastern after the night it opens: `remind` is nine the next morning
+export const hasOpened = (c: ComingEvent, now = Date.now()) => now >= Date.parse(c.remind) - 9 * 36e5;
 // and as an invite tells it: the link names the event (?next=nfl-post-2026), and only one on the list above that hasn't
 // started says anything, so a made-up name on a link is nothing
 export function comingOnLink(next: string | null | undefined, now = Date.now()): string | null {
   const c = next && Object.hasOwn(COMING, next) ? COMING[next] : null;
-  return c && now < Date.parse(c.until) && Date.parse(c.remind) - now < MONTH ? `${c.what.bracket ?? `A pool on ${c.name}`} opens ${c.opens}.` : null;
+  return c && now < Date.parse(c.until) && Date.parse(c.remind) - now < MONTH ? comingSay(c, now) : null;
 }

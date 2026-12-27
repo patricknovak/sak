@@ -34,7 +34,9 @@ export function ics(name: string, events: CalEvent[], now = new Date(), opts: { 
   for (const e of events) {
     lines.push('BEGIN:VEVENT', `UID:${esc(e.uid)}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(e.start)}`,
       `DTEND:${stamp(new Date(e.start.getTime() + (e.minutes ?? 15) * 60_000))}`, `SUMMARY:${esc(e.title)}`);
-    if (e.note) lines.push(`DESCRIPTION:${esc(e.note)}`);
+    // the link goes in the words too: some calendars (Google's among them) leave URL out when they take a file in
+    const words = [e.note, e.url].filter(Boolean).join('\n\n');
+    if (words) lines.push(`DESCRIPTION:${esc(words)}`);
     if (e.url) lines.push(`URL:${e.url}`);
     if (e.alarm) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, `TRIGGER:-PT${e.alarm}M`, 'END:VALARM');
     lines.push('END:VEVENT');

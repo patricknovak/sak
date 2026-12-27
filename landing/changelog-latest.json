@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-27",
+   "title": "A reminder for the night the bracket opens",
+   "line": "If your pool is waiting for the playoff bracket, its home now offers a reminder for your own calendar as soon as you join.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-27",
    "title": "Print your playoff bracket with a code to join",
    "line": "Hosts can print one page for the wall: the pool's name, the NFL playoff bracket and a code to join.",
    "to": "https://app.superpoolsai.com/#/bracket-sheet"
@@ -17,12 +23,6 @@
    "date": "2026-12-23",
    "title": "Your squares come alive on game day",
    "line": "A squares grid now tells you what the next score means: One score away shows whose square a field goal, a touchdown, a goal or a run would land on, with yours lit up.",
-   "to": "https://app.superpoolsai.com/#/picks"
-  },
-  {
-   "date": "2026-12-22",
-   "title": "Leave a bracket half done and come back to it",
-   "line": "Start filling in a bracket, get called away, and it is still there on that phone when you come back.",
    "to": "https://app.superpoolsai.com/#/picks"
   }
  ]

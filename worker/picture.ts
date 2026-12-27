@@ -45,7 +45,8 @@ const teamRow = (c: PictureClub, extra = '') => `<li class="pc-team${extra}"><sp
 const game = (hi: PictureClub, lo: PictureClub) => `<li class="pc-game"><span class="pc-side"><span class="pc-seed">${esc(lo.seed)}</span><b>${esc(lo.short || lo.name)}</b></span><span class="pc-at">at</span><span class="pc-side"><span class="pc-seed">${esc(hi.seed)}</span><b>${esc(hi.short || hi.name)}</b></span></li>`;
 
 // before the field is set: the picture if the season ended today
-export function pictureHtml(clubs: PictureClub[], asOf: string): string | null {
+// `at` is when the standings were read, never when the page was drawn: the two can be hours apart
+export function pictureHtml(clubs: PictureClub[], at: string | null | undefined): string | null {
   const s = seedsOf(clubs);
   if (!s) return null;
   const conf = (cf: string) => {
@@ -62,7 +63,7 @@ export function pictureHtml(clubs: PictureClub[], asOf: string): string | null {
   <ol class="pc-seeds pc-hunt">${hunt.map((c) => teamRow(c, ' out')).join('')}</ol>` : ''}
 </div>`;
   };
-  return `<p class="pc-asof">The standings as of ${esc(asOf)}. The seeds move every week until the last Sunday of the season.</p>
+  return `<p class="pc-asof">${Number.isFinite(Date.parse(at ?? '')) ? `The standings as of ${esc(sheetWhen(at!))}.` : 'The standings as we last read them.'} The seeds move every week until the last Sunday of the season.</p>
 <div class="pc-grid">${CONFS.map(conf).join('')}</div>`;
 }
 

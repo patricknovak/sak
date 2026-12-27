@@ -33,6 +33,10 @@ assert.deepEqual(lg.map((e) => e.title), ['Trade deadline: SaK', 'Draft night: S
 assert.equal(lg[1].minutes, 180);
 assert.equal(lg[1].note, '18 rounds, 90 seconds a pick. The draft room opens in the app.');
 assert.ok(ics('SaK', lg).includes('TRIGGER:-PT1440M'));
+// a calendar that leaves URL out when it takes a file in still has the way back, in the words
+const flat = file.replace(/\r\n /g, '');
+assert.match(flat, /DESCRIPTION:Week 16 locks now in Pod Squad\\, 16 to pick\.[^\r]*\\n\\nhttps:\/\/app\.superpoolsai\.com\/#\/picks\?g=3\r/);
+assert.ok(!ics('x', [{ uid: 'a', title: 't', start: new Date(now) }]).includes('DESCRIPTION'), 'nothing to say, nothing said');
 console.log('calendar: ok');
 
 // a calendar a phone subscribes to says how often to read it again, and a lock opens where its picks are made

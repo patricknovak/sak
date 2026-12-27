@@ -10,7 +10,7 @@ import { rpc } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { inviteLink } from '../lib/host';
 import { track } from '../lib/analytics';
-import { COMING, comingFor } from '../lib/comingEvents';
+import { COMING, comingFor, hasOpened } from '../lib/comingEvents';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import { crewNames, crewText } from '../lib/poolRemind';
 import { lockEt } from '../lib/bracketTell';
@@ -45,7 +45,7 @@ export function PoolCrew({ bracket, question, onHide }: {
   const names = crewNames(others), host = !!me.is_commish;
   const what = coming?.event.what.bracket;
   const text = crewText({ pool: league.name, others, question,
-    bracket: bracket?.next_lock ? { what: COMING[bracket.competition]?.what.bracket ?? 'The bracket', locks: lockEt(bracket.next_lock) } : what ? { what, opens: coming.event.opens } : null });
+    bracket: bracket?.next_lock ? { what: COMING[bracket.competition]?.what.bracket ?? 'The bracket', locks: lockEt(bracket.next_lock) } : what ? (hasOpened(coming.event) ? { what, locks: lockEt(coming.event.until) } : { what, opens: coming.event.opens }) : null });
   const hide = () => { try { localStorage.setItem(KEY(league.league_id), '1'); } catch { /* private mode */ } onHide(); };
   const send = () => run(async () => {
     // the pool's one open link: it opens the pool for a member and the door for anyone new

@@ -135,6 +135,9 @@ assert.equal(comingFor([{ id: 'nba-2026-27' }], at('2026-12-22T19:00:00Z')), nul
 assert.equal(comingFor([{ id: 'nba-2026-27' }], at('2027-03-01T19:00:00Z')).id, 'ncaam-2027');
 
 assert.equal(comingOnLink('nfl-post-2026', at('2026-12-22T19:00:00Z')), 'The playoff bracket opens the night the field is set, Sunday January 10.');
+// a sheet printed in December is still on the wall in January: from the day after it opens the line says when it locks
+assert.equal(comingOnLink('nfl-post-2026', at('2027-01-11T04:59:00Z')), 'The playoff bracket opens the night the field is set, Sunday January 10.');
+for (const day of ['2027-01-11T05:00:00Z', '2027-01-16T17:00:00Z']) assert.equal(comingOnLink('nfl-post-2026', at(day)), 'The playoff bracket locks at the first game, Saturday, January 16 at 4:30 PM Eastern.', day);
 assert.equal(comingOnLink('nfl-post-2026', at('2027-01-17T00:00:00Z')), null);
 for (const x of ['toString', '__proto__', '<b>hi</b>', '', null, undefined]) assert.equal(comingOnLink(x, at('2026-12-22T19:00:00Z')), null);
 
