@@ -4300,3 +4300,28 @@ run on paper. Two sheets, each one landscape page, black on white, with no club'
   the page around a sheet with `visibility` leaves its height behind, and blank pages come out after it.
 - **Held by** `nfl-picture.test.mjs`, `landing-guides.test.mjs`, `worker/test/landing.test.mjs` and
   `e2e/app-bracket-sheet.spec.ts`, which counts the pages of the real PDF. No migration.
+
+### 9.141 The person who scans the sheet (27 December 2026)
+
+The sheet (§9.140) walked as someone who has never heard of Super Pools, on a phone, on 29 December, 11 January and at noon
+on 16 January. They are in no group chat and give a name and no email, so in the two weeks before the bracket opens nothing
+of ours can reach them: an alert needs a permission they haven't given, the host's message goes to a chat they aren't in,
+and nothing is emailed. The one thing that can is a reminder they put in their own calendar, and it was the weakest card on the page.
+
+- **The reminder comes first for a friend.** `PlayoffsComing` sits above `PoolCrew` for everyone but the host, with the
+  button above the words, so it clears the dock on an iPhone 13. It says plainly that we won't email. Once it is made
+  the card shrinks to when to look for it and "get it again": only the member can see whether their calendar kept it.
+  Putting away "it is coming" no longer puts away "it is open, one tap of the host's".
+- **The reminder carries the way back.** Its link was the app's front door, which opens whichever pool was last on the screen
+  or, signed out, an offer to start a pool. It is now the invite they came in by (`src/lib/wayBack.ts`, kept on the phone by
+  `Join.tsx`), which opens that pool for a member (§9.131). It never asks for a new link: the host may have shut the old one.
+  `ics()` writes the link in the description as well as `URL`, which some calendars drop. **A reminder that leaves
+  the site links through `wayBack()`.**
+- **Paper outlives its own news.** The code on the sheet says `next=nfl-post-2026` for good, so from 11 January the invite
+  told people the bracket "opens ... Sunday January 10". `comingSay` (`src/lib/comingEvents.ts`) says when it locks from
+  midnight Eastern after that night: on the invite, its preview in a chat, and the messages written before the host has added it.
+- **`/nfl-playoff-bracket` dates the standings by when they were read** (`pictureHtml` in `worker/picture.ts`), as the sheet
+  does. It used to give the day the page was drawn.
+- **Left as it was**: a second device. A name-only seat is on one phone; the front door and the invite both say so.
+- **Held by** `e2e/app-sheet-walk.spec.ts`, `calendar.test.mjs`, `invite-share.test.mjs` and `nfl-picture.test.mjs`. No
+  migration, nothing sent.

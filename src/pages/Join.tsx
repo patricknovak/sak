@@ -12,6 +12,7 @@ import { themed } from '../components/LeagueIdentity';
 import { attributionFields, readSrcParam, trackFirstCall, trackJoinGroup, trackSignUp } from '../lib/analytics';
 import { PRODUCT } from '../lib/brand';
 import { markFreshArrival, setTabLeague } from '../lib/host';
+import { keepWayBack } from '../lib/wayBack';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { ConsentSlot } from '../components/ConsentBanner';
@@ -51,8 +52,8 @@ function closesWords(iso: string) {
 }
 
 // into the league just joined: pin this tab to it so the reload reads its coins and table, not a stale one
-const goHome = (leagueId?: number | null, back = false) => {
-  if (leagueId) { setTabLeague(leagueId); setLeagueHeader(leagueId); }
+const goHome = (code: string, leagueId?: number | null, back = false) => {
+  if (leagueId) { keepWayBack(leagueId, code); setTabLeague(leagueId); setLeagueHeader(leagueId); }
   // someone coming back isn't a newcomer, and the invite leaves no page behind it for Back to bounce off
   if (back) window.location.replace('#/');
   else { markFreshArrival(); window.location.hash = '#/'; }
@@ -124,7 +125,7 @@ export default function Join({ code }: { code: string }) {
     if (!who || door.current) { setSeated(false); return; }
     setSeated(true);
     let on = true;
-    rpc<number | null>('invite_seat', { p_code: code }).then((id) => { if (!on) return; if (typeof id === 'number' && !door.current) goHome(id, true); else setSeated(false); }, () => { if (on) setSeated(false); });
+    rpc<number | null>('invite_seat', { p_code: code }).then((id) => { if (!on) return; if (typeof id === 'number' && !door.current) goHome(code, id, true); else setSeated(false); }, () => { if (on) setSeated(false); });
     return () => { on = false; };
   }, [who, code]);
   // the door this page opened itself (busy) sends them home on its own, after the first call is placed
@@ -143,11 +144,11 @@ export default function Join({ code }: { code: string }) {
       const leagueId = await rpc<number>('accept_invite', { p_code: code });
       trackJoinGroup({ id: leagueId ?? pv?.league_id, src: readSrcParam() });
       await placeFirstCall(leagueId ?? pv?.league_id);
-      goHome(leagueId ?? pv?.league_id);
+      goHome(code, leagueId ?? pv?.league_id);
     } catch (e) {
       // the link tapped a second time by someone already in: that's the way back in, not an error
       // (the preview doesn't say which pool it is, so ask, or they land in whichever pool they had open last)
-      if (/already in/i.test((e as Error).message)) { goHome(pv?.league_id ?? await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
+      if (/already in/i.test((e as Error).message)) { goHome(code, pv?.league_id ?? await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
       setBusy(false); setErr((e as Error).message);
     }
   };
@@ -173,7 +174,7 @@ export default function Join({ code }: { code: string }) {
     const leagueId = typeof made.league === 'number' ? made.league : pv?.league_id;
     trackJoinGroup({ id: leagueId, src: readSrcParam() });
     await placeFirstCall(leagueId);
-    goHome(leagueId);
+    goHome(code, leagueId);
   };
 
   // someone new: make the account and take the seat, then sign in
@@ -192,7 +193,7 @@ export default function Join({ code }: { code: string }) {
     const { data, error } = await supabase.functions.invoke('join', { body });
     if (error) {
       const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
-      if (/already in this league/i.test(b?.error ?? '')) { goHome(await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
+      if (/already in this league/i.test(b?.error ?? '')) { goHome(code, await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
       setBusy(false);
       setErr(b?.error ?? 'Couldn’t join right now. Try again in a minute.');
       if (b?.signIn) { setCodeFor(null); setMode('have'); }
@@ -213,7 +214,7 @@ export default function Join({ code }: { code: string }) {
     const leagueId = typeof (data as { league?: number } | null)?.league === 'number' ? (data as { league: number }).league : pv?.league_id;
     trackJoinGroup({ id: leagueId, src: readSrcParam() });
     await placeFirstCall(leagueId);
-    goHome(leagueId);
+    goHome(code, leagueId);
   };
 
   // someone with an account: sign in, then take the seat
@@ -227,7 +228,7 @@ export default function Join({ code }: { code: string }) {
     if (pv?.kind !== 'predict' || pv.role !== 'gm' || pv.team) return accept();
     // a pool: straight in if they have a seat there, else one under the name on their account, or the one the page now asks for
     const id = await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null);
-    if (typeof id === 'number') { goHome(id, true); return; }
+    if (typeof id === 'number') { goHome(code, id, true); return; }
     const user = (await supabase.auth.getSession()).data.session?.user, called = providerName(user?.user_metadata);
     if (called.length < 2 || !user?.email) { setBusy(false); return; }
     setName(called);
@@ -344,7 +345,7 @@ export default function Join({ code }: { code: string }) {
           : session && me && pv.league_id != null && league?.league_id === pv.league_id ? (
             <div className="card-hero p-5">
               <p className="relative text-sm text-white/80">You&apos;re in {pv.league}{me.gm_name ? ` as ${me.gm_name}` : ''}.</p>
-              <button className="btn-primary relative mt-4 w-full py-3 text-base" onClick={() => goHome(pv.league_id)}>{mark}Open the {noun}</button>
+              <button className="btn-primary relative mt-4 w-full py-3 text-base" onClick={() => goHome(code, pv.league_id)}>{mark}Open the {noun}</button>
             </div>
           ) : session ? (
             <div className="card-hero p-5">

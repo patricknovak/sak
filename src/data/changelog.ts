@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-27', icon: '📅', tag: 'everyone', title: 'A reminder for the night the bracket opens', to: '/',
+    body: 'If your pool is waiting for the playoff bracket, its home now offers a reminder for your own calendar as soon as you join. There are two dates in it: the morning after the bracket opens, and the first game, when brackets lock. Each one has the link back to your pool, so it is there when you need it even if you joined with just a name. The code on a printed bracket keeps up too: once the bracket has opened, the page it leads to says when brackets lock.' },
   { date: '2026-12-27', icon: '🖨️', tag: 'everyone', title: 'Print your playoff bracket with a code to join', to: '/bracket-sheet',
     body: 'Hosts can print one page for the wall: the pool\'s name, the NFL playoff bracket and a code to join. Pin it up at work or put it on the table at a family dinner. Until the field is set there is room to write the teams in; from the night of January 10 they are filled in for you. It is under your invite on the pool\'s home and on the Host page, on the web. Cancel your invite link and the code on the paper stops working too.' },
   { date: '2026-12-27', icon: '👋', tag: 'everyone', title: 'See who is in your pool, and get the rest in', to: '/',

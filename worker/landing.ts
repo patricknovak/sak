@@ -88,8 +88,7 @@ async function pictureFragment(env: Env): Promise<string | null> {
     const b = bracketHtml(series, Array.isArray(named) ? named : [], seeds);
     if (b) return b;
   }
-  const asOf = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric' });
-  return clubs.length ? pictureHtml(clubs, asOf) : null;
+  return clubs.length ? pictureHtml(clubs, table?.at) : null;
 }
 
 async function picturePage(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

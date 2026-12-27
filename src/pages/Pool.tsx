@@ -8,7 +8,7 @@ import { PlayoffsComing } from '../components/PlayoffsComing';
 import { BracketTell } from '../components/BracketTell';
 import { CREW, crewHidden, PoolCrew } from '../components/PoolCrew';
 import { bracketToTell } from '../lib/bracketTell';
-import { comingFor } from '../lib/comingEvents';
+import { comingFor, comingSay } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, Crown, Flame, Link2, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
@@ -305,10 +305,12 @@ export function PoolHome() {
 
       {/* and until the pool has grown, who is in and the next message, above everything but the member's own picks (the
           gate is people, docs/DEVELOPMENT.md §8.4 item 1; the host's invite used to sit under the dock) */}
-      {!bracketFirst && crewCard}
+      {!bracketFirst && !!me?.is_commish && crewCard}
 
-      {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar */}
+      {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar.
+          A friend meets it before the invite: someone in with just a name has nothing else to bring them back */}
       <PlayoffsComing />
+      {!bracketFirst && !me?.is_commish && crewCard}
 
       {/* back after a couple of days: what was settled, asked and said, and where they stand now (§9.105) */}
       {!alone && !blank && <PoolAwayCard markets={markets} positions={positions} place={place} />}
@@ -465,7 +467,7 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
   const own = usePoolCompetitions();
   const next = comingFor(own);
   // (its name, not its tagline: a pool started from the NFL's pack went out as "Join An NFL pool on Super Pools")
-  const pitch = `Join ${poolName} on Super Pools. Pick a name and you're in.${next?.event.what.bracket ? ` ${next.event.what.bracket} opens ${next.event.opens}.` : ''}`;
+  const pitch = `Join ${poolName} on Super Pools. Pick a name and you're in.${next?.event.what.bracket ? ` ${comingSay(next.event)}` : ''}`;
   const link = code ? inviteLink(code, { src: 'create', next: next?.id }) : null;
   const ask = link ? `${pitch} ${link}` : pitch;
 
@@ -547,7 +549,7 @@ function InviteCard() {
     setLink(url);
     // the text asks the question closing soonest, the way the link's preview does (migration 252): the pitch is the game
     const next = (markets ?? []).filter((m) => isOpen(m, Date.now())).sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
-    const text = `Join ${league?.name ?? 'the pool'} on Super Pools.${coming?.event.what.bracket ? ` ${coming.event.what.bracket} opens ${coming.event.opens}.` : ''}${next ? ` First up: "${next.title}"` : ''} Free, never money, just bragging rights.`;
+    const text = `Join ${league?.name ?? 'the pool'} on Super Pools.${coming?.event.what.bracket ? ` ${comingSay(coming.event)}` : ''}${next ? ` First up: "${next.title}"` : ''} Free, never money, just bragging rights.`;
     // the share sheet: the phone's own, the link copied, a QR code for the table, or any of the usual places
     setJob({ title: league?.name ?? 'Super Pools', text, url });
     track('invite_share', { via: 'button', src: 'share' });

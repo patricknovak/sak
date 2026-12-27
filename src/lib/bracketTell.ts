@@ -2,6 +2,9 @@
 // a Sunday night and the friends are in a group chat somewhere else, so what gets it filled in is a message there. The
 // phone that added a bracket keeps its id until the message is sent or put away, and the pool's home shows it
 // (src/components/BracketTell.tsx). Kept free of the page and the server so the node tests can load it.
+import { lockEt } from './lockEt.ts';
+export { lockEt };
+
 const KEY = 'sp-bracket-tell';
 const read = (): number[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown; return Array.isArray(v) ? v.filter((x): x is number => typeof x === 'number') : []; } catch { return []; } };
 const write = (ids: number[]) => { try { localStorage.setItem(KEY, JSON.stringify(ids.slice(-20))); } catch { /* private mode */ } };
@@ -14,9 +17,5 @@ export function bracketToTell<G extends { id: number; kind: string; status: stri
   return ids.length ? (games ?? []).find((g) => g.kind === 'bracket' && g.status === 'open' && !!g.next_lock && Date.parse(g.next_lock) > now && ids.includes(g.id)) ?? null : null;
 }
 
-// a group chat spans time zones and is read hours later: the day and the hour in New York, named, never "in 3 hours"
-const DAY = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/New_York' });
-const HOUR = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-export const lockEt = (iso: string) => `${DAY.format(new Date(iso))} at ${HOUR.format(new Date(iso)).replace(':00', '').replace(/\s/g, ' ')} Eastern`;
 export const bracketText = (what: string, pool: string, lock: string) =>
   `${what} is open in ${pool}. Pick every winner through to the final before the first game, ${lockEt(lock)}. New here? Pick a name and you’re in.`;
