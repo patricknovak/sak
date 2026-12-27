@@ -62,7 +62,8 @@ Every page is plain HTML on one design system. Each start button opens the app's
 - The guides and free tools (15 December 2026), from the search and app store thread: `guides.html` (the hub) and ten pages
   that each answer something people search before they look for an app: `survivor-pool`, `nfl-pickem-pool`,
   `confidence-pool`, `last-man-standing`, `score-predictor`, `hockey-pool-guide`, `office-pool`, `pool-names`, and two
-  free tools, `printable-nfl-playoff-bracket` (a blank 14-team bracket that prints on one landscape page) and
+  free tools, `printable-nfl-playoff-bracket` (a 14-team bracket that prints on one landscape page: the file is the blank one, and the
+  Worker writes the teams beside the seeds when it can vouch for them, `sheetField` in `worker/picture.ts`) and
   `football-squares-generator` (names in, a 10 by 10 or 5 by 5 grid filled at random, the digits drawn, printed; all on
   the visitor's device, `guide-tools.js`). Written by the same generator through `guide_page()` from
   `scripts/landing/guides_content.py`, styled by `site-guides.css` (its last section is the print sheet). Each carries

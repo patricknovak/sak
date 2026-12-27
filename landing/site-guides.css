@@ -69,6 +69,19 @@
 .pb-champ i { display: block; font-style: normal; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #444; }
 .pb-champ span { display: block; height: 30px; }
 .pb-foot { display: flex; justify-content: space-between; gap: 20px; margin-top: 12px; padding-top: 8px; border-top: 1px solid #999; font-size: 10.5px; color: #444; }
+/* blank, or with the teams (27 December 2026): the server writes them in, and they show only on a sheet that has them on */
+.pb .pb-t { display: none; }
+.pb.teams .pb-t { display: block; }
+.pb.teams .pb-blank { display: none; }
+.pb em.pb-t { min-width: 0; font-style: normal; font-weight: 600; font-size: 13px; line-height: 1.1; color: #111; }
+.pb .pb-note { margin: 10px 0 0; padding: 6px 10px; border: 1.5px solid #111; border-radius: 6px; font-size: 12.5px; line-height: 1.35; color: #111; }
+.pb-foot > span:last-child { flex: none; text-align: right; }
+.pb-pick { display: grid; gap: 10px; margin-bottom: 16px; }
+.pb-pick[hidden] { display: none; }
+.pb-pick p { margin: 0; font-size: 15px; }
+.pb-tabs { display: inline-flex; justify-self: start; max-width: 100%; padding: 4px; gap: 4px; border: 1px solid var(--line2); border-radius: 14px; background: rgba(255,255,255,.04); }
+.pb-tabs button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: 600 15px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.pb-tabs button[aria-pressed='true'] { background: #fff; color: #111; }
 /* the playoff survivor's pick sheet: the same paper, a table of names by round */
 .ps { min-width: 860px; }
 .ps .pb-top span { font-size: 13px; }
@@ -135,6 +148,8 @@
   .pb-g span, .pb-bye span { height: 12.5mm !important; }
   .ps td { height: 8.6mm !important; padding: 0 8px; } .ps th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .pb-champ span { height: 14mm !important; }
+  /* a border on the very edge of the page's box is cut off */
+  .pb { padding: 0 1px !important; }
   .pb-top { padding-bottom: 4mm; } .pb-main { margin-top: 6mm; gap: 6mm; } .pb-foot { margin-top: 8mm; }
   .sqg-grid .sqg-hd, .sqg-grid .sqg-corner, .sqg-grid .sqg-team, .pb-g > i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .sqg-title span { display: none; }

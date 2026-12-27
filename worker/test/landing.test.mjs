@@ -74,3 +74,19 @@ console.log('landing worker tests passed');
   assert.ok([301, 307, 308].includes(old.status), `page.html forwards (${old.status})`);
 }
 console.log('nfl playoff picture drawn at the edge');
+
+{ // the printable bracket: the same seeds in the sheet's own lines, offered beside the blank one and dated
+  const res = await get('/printable-nfl-playoff-bracket', { 'If-None-Match': '"anything"' });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('etag'), null, 'nothing to be told "not modified" about');
+  const html = await res.text();
+  // the season's last Sunday has passed: with no games filed the teams aren't confirmed, and the sheet is the blank one
+  if (Date.now() < Date.parse('2027-01-11T05:00:00Z')) {
+    assert.match(html, /id="bracket-pick">/);
+    assert.match(html, /class="pb printable" id="bracket-sheet"/, 'it opens blank until the field is set');
+    assert.match(html, /<b>If the season ended today\.<\/b> Not the final field/);
+    assert.equal((html.match(/data-seed="AFC-1">AFC1</g) || []).length, 2, 'the 1 seed on its bye and in the divisional round');
+    assert.match(html, /data-seed="NFC-7">NFC7</);
+  } else assert.match(html, /id="bracket-pick" hidden>/);
+}
+console.log('printable bracket: the teams at the edge');

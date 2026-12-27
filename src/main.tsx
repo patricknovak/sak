@@ -93,6 +93,7 @@ const PoolHome = lazy(() => import('./pages/Pool').then((m) => ({ default: m.Poo
 const Questions = lazy(() => import('./pages/Pool').then((m) => ({ default: m.Questions })));
 const Question = lazy(() => import('./pages/Pool').then((m) => ({ default: m.Question })));
 const PoolLeaders = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolLeaders })));
+const BracketSheet = lazy(() => import('./pages/BracketSheet'));
 const PoolHost = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolHost })));
 import { YahooReturnHandler } from './components/YahooConnect';
 
@@ -213,6 +214,7 @@ function App() {
           <Route path="/sports/:league" element={<Sports />} />
           <Route path="/centre/:competition" element={<RoundCentre />} />
           <Route path="/host" element={<PoolHost />} />
+          <Route path="/bracket-sheet" element={<BracketSheet />} />
           <Route path="/draft" element={<DraftCentre />} />
           <Route path="/draft/tv" element={<DraftTV />} />
           <Route path="/draft/list" element={<Navigate to="/draft?t=order" replace />} />

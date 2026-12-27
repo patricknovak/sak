@@ -6,6 +6,16 @@
     b.addEventListener('click', function () { window.print(); });
   });
 
+  // the printable NFL bracket: blank, or with the teams the server wrote beside the seeds (worker/landing.ts)
+  var sheet = document.getElementById('bracket-sheet');
+  var picks = document.querySelectorAll('#bracket-pick [data-sheet]');
+  if (sheet) Array.prototype.forEach.call(picks, function (b) {
+    b.addEventListener('click', function () {
+      sheet.classList.toggle('teams', b.getAttribute('data-sheet') === 'teams');
+      Array.prototype.forEach.call(picks, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+
   var grid = document.getElementById('sqg-grid'); if (!grid) return;
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'sp_squares_v1';

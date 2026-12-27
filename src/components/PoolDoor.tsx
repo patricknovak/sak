@@ -8,13 +8,19 @@ import { rpc } from '../lib/supabase';
 import { inviteLink } from '../lib/host';
 import { useLeague } from '../lib/store';
 import type { ShareJob } from '../lib/share';
+import { comingFor } from '../lib/comingEvents';
+import { usePoolCompetitions } from '../lib/poolOwn';
+import { usePoolGames } from '../pages/Picks';
 import { ShareSheet } from './ShareSheet';
+import { SheetLink } from './SheetLink';
 import { Section, useAction } from './ui';
 
 // `changed` counts up when another part of the page cancelled the link
 export function PoolDoor({ changed = 0 }: { changed?: number }) {
   const { league } = useLeague();
   const { busy, run } = useAction();
+  const { games } = usePoolGames();
+  const coming = comingFor(usePoolCompetitions());
   const [links, setLinks] = useState<OpenLink[] | null>(null);
   const [job, setJob] = useState<ShareJob | null>(null);
   const load = useCallback(async () => {
@@ -48,6 +54,7 @@ export function PoolDoor({ changed = 0 }: { changed?: number }) {
           <button type="button" className="btn-gold inline-flex items-center gap-2" disabled={busy} onClick={() => void run(share)}><Link2 className="h-4 w-4" /> {last ? 'Share the link' : 'Share a new link'}</button>
           {last && <button type="button" className="btn-ghost inline-flex items-center gap-2" disabled={busy} onClick={cancel}><RotateCcw className="h-4 w-4" /> Cancel this link</button>}
         </div>
+        <SheetLink games={games} coming={coming?.id} className="mt-2" />
       </div>
       <ShareSheet open={!!job} onClose={() => setJob(null)} job={job} heading="Invite people" />
     </Section>

@@ -202,7 +202,7 @@ def page(p):
       <div class="pc" id="nfl-picture" aria-live="off">
         {p['picture']}
       </div>
-      <div class="cta2 pc-cta"><a class="btn btn-gold" href="{app(pc['q'])}">{pc['label']}</a></div>
+      <div class="cta2 pc-cta"><a class="btn btn-gold" href="{app(pc['q'])}">{pc['label']}</a>{pc.get('more', '')}</div>
     </section>
 ''')
     # 2. kinds

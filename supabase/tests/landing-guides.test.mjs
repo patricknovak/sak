@@ -51,6 +51,12 @@ for (const slug of slugs) {
   const b = read('printable-nfl-playoff-bracket.html');
   assert.match(b, /class="pb printable"/); assert.match(b, /data-print/); assert.match(b, /guide-tools\.js/);
   assert.equal((b.match(/class="pb-g"/g) || []).length, 13, 'the printable bracket has all 13 games');
+  // the file itself is the blank sheet: the Worker writes the teams in (worker/landing.ts), a place for each of the 14 and
+  // for each 1 seed again in the round it comes in, and until it does nothing offers a sheet with teams
+  assert.equal((b.match(/<em class="pb-t" data-seed="[AN]FC-[1-7]"><\/em>/g) || []).length, 16);
+  assert.match(b, /id="bracket-pick" hidden>/); assert.match(b, /class="pb printable" id="bracket-sheet"/);
+  assert.match(b, /Not affiliated with the NFL or any team<\/span>/);
+  assert.match(readFileSync(join(landing, 'wrangler.jsonc'), 'utf8'), /"\/printable-nfl-playoff-bracket"/, 'the Worker answers the page');
   const s = read('football-squares-generator.html');
   for (const id of ['sqg-grid', 'sqg-names', 'sqg-fill', 'sqg-draw', 'sqg-size']) assert.match(s, new RegExp(`id="${id}"`), `squares tool has #${id}`);
   assert.match(s, /"@type":"WebApplication"/);

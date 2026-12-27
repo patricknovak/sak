@@ -18,6 +18,7 @@ import type { ShareJob } from '../lib/share';
 import { ShareSheet } from './ShareSheet';
 import { InvitePeople } from './InvitePeople';
 import { PostToChats } from './PostToChats';
+import { SheetLink } from './SheetLink';
 import { TeamBadge, useAction } from './ui';
 
 // the places drawn, and the size at which a pool no longer needs this
@@ -28,7 +29,7 @@ export const crewHidden = (league: number) => { try { return localStorage.getIte
 
 export function PoolCrew({ bracket, question, onHide }: {
   // the pool's bracket while it can still be filled in, and the question closing soonest
-  bracket?: { competition: string; next_lock: string | null } | null; question?: string | null;
+  bracket?: { competition: string; next_lock: string | null; from_round?: number | null } | null; question?: string | null;
   // a friend can put it away; the host's stays until the pool has grown
   onHide: () => void;
 }) {
@@ -82,6 +83,7 @@ export function PoolCrew({ bracket, question, onHide }: {
         <button type="button" className="btn-ghost inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap" onClick={() => setInviting(true)}><UserPlus size={16} /> People you know</button>
       </div>
       {host && <PostToChats />}
+      <SheetLink games={bracket ? [bracket] : null} coming={coming?.id} className="relative mt-2" />
       {/* a friend who has told the chat has done it: the card goes, and the plain invite is at the foot of the page */}
       <ShareSheet open={!!job} onClose={() => { setJob(null); if (sent && !host) hide(); }} job={job} heading="Tell the group chat" onShared={() => { setSent(true); track('invite_shared', { src: 'crew' }); }} />
       <InvitePeople open={inviting} onClose={() => setInviting(false)} pool={league.name} />
