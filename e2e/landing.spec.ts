@@ -117,3 +117,28 @@ test.describe('Landing (superpoolsai.com)', () => {
     await expect(page.getByText(/Never money|Play coins only|Never bought, never sold/i).first()).toBeVisible();
   });
 });
+
+test('the printable NFL bracket switches between blank and the teams, and both print on one page', async ({ page }) => {
+  await page.goto('/printable-nfl-playoff-bracket.html');
+  const sheet = page.locator('#bracket-sheet'), pick = page.locator('#bracket-pick');
+  // the file alone is the blank sheet, and offers nothing else until the Worker has teams to write in
+  await expect(sheet).toBeVisible();
+  await expect(pick).toBeHidden();
+  await page.evaluate(() => {
+    document.getElementById('bracket-pick')!.hidden = false;
+    document.getElementById('bracket-note')!.textContent = 'If the season ended today. Not the final field.';
+    document.querySelectorAll('#bracket-sheet [data-seed]').forEach((e) => { e.textContent = `Team ${e.getAttribute('data-seed')}`; });
+  });
+  const team = sheet.getByText('Team AFC-7', { exact: true }), note = page.locator('#bracket-note');
+  await expect(team).toBeHidden();
+  await expect(note).toBeHidden();
+  await pick.locator('[data-sheet=teams]').click();
+  await expect(team).toBeVisible();
+  await expect(note).toBeVisible();
+  const pages = async () => ((await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length;
+  expect(await pages()).toBe(1);
+  await pick.locator('[data-sheet=blank]').click();
+  await expect(team).toBeHidden();
+  await expect(note).toBeHidden();
+  expect(await pages()).toBe(1);
+});

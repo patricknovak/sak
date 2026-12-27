@@ -6,7 +6,7 @@
   // the edge code (worker/landing.ts, 26 November 2026): the films under /media/ are served in byte ranges, which a
   // phone's player needs and static assets alone do not do; every other path is the files, served as before
   "main": "../worker/landing.ts",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/media/*", "/nfl-playoff-bracket"] },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/media/*", "/nfl-playoff-bracket", "/printable-nfl-playoff-bracket"] },
   // the public keys the playoff page reads the standings and the bracket with (worker/landing.ts); the same as the app's
   "vars": {
     "SUPABASE_URL": "https://quakdkzdafzlhgjvmypg.supabase.co",

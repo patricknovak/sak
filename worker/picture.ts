@@ -89,3 +89,50 @@ export function bracketHtml(series: BracketSeries[], clubs: BracketClub[], seeds
   return `<p class="pc-asof">The field is set. The bracket fills in as each game ends.</p>
 <div class="pc-rounds">${rounds.map(roundHtml).join('')}</div>`;
 }
+
+// ───────────── the printable bracket with the teams on it (27 December 2026) ─────────────
+// /printable-nfl-playoff-bracket prints blank, or with the fourteen teams beside their seeds. A sheet of paper can't be
+// corrected once it is on a wall, so this answers only when it can vouch for every line, and null (the blank sheet)
+// otherwise:
+//   projected   until the regular season is over: the seeds in the standings, the time they were read printed with them.
+//               Standings read more than twelve hours ago are too old to hand anyone.
+//   set         the six wild card games are filed with both teams, and the seeds, read after the season ended, agree
+//               with every one of them (2 v 7, 3 v 6, 4 v 5, in the right conference; the 1 seeds in no wild card game)
+// Between the last game and the games being filed there is no sheet with teams: the seeds are not confirmed yet.
+export interface SheetField { state: 'projected' | 'set'; teams: Record<'AFC' | 'NFC', string[]>; at: string }
+const SEASON_OVER = Date.parse('2027-01-11T05:00:00Z');   // midnight Eastern after the last regular-season Sunday
+const SEEDS_FINAL = Date.parse('2027-01-11T03:00:00Z');   // seeds read before the last game's end can't be the final ones
+const TOO_OLD = 12 * 3_600_000;
+
+export function sheetField(clubs: PictureClub[], at: string | null | undefined, series: BracketSeries[], named: BracketClub[], now = Date.now()): SheetField | null {
+  const read = Date.parse(at ?? ''), s = seedsOf(clubs);
+  if (!s || !Number.isFinite(read)) return null;
+  const top = { AFC: s.AFC.slice(0, 7), NFC: s.NFC.slice(0, 7) };
+  const names = [...top.AFC, ...top.NFC].map((c) => c.name);
+  if (names.some((n) => !n) || new Set(names).size !== 14) return null;
+  const field = (state: SheetField['state']): SheetField => ({ state, at: new Date(read).toISOString(),
+    teams: { AFC: top.AFC.map((c) => c.short || c.name), NFC: top.NFC.map((c) => c.short || c.name) } });
+  const wild = series.filter((x) => x.round === 1 && x.high_club && x.low_club);
+  if (!wild.length) return now < SEASON_OVER && now - read <= TOO_OLD ? field('projected') : null;
+  if (wild.length !== 6 || read < SEEDS_FINAL) return null;
+  const byId = new Map(named.map((c) => [c.id, c.name]));
+  const place = new Map(CONFS.flatMap((cf) => top[cf].map((c) => [c.name, { cf, seed: c.seed as number }] as const)));
+  const games = new Set<string>();
+  for (const x of wild) {
+    const hi = place.get(byId.get(x.high_club!) ?? ''), lo = place.get(byId.get(x.low_club!) ?? '');
+    if (!hi || !lo || hi.cf !== lo.cf || hi.seed + lo.seed !== 9 || hi.seed > lo.seed || hi.seed === 1) return null;
+    games.add(`${hi.cf}${hi.seed}`);
+  }
+  return games.size === 6 ? field('set') : null;
+}
+
+// the marketing pages' own way of writing a date: Sunday 27 December 2026, 10:56 am
+const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', ...o }).format(new Date(iso));
+const sheetWhen = (iso: string) => `${part(iso, { weekday: 'long' })} ${part(iso, { day: 'numeric' })} ${part(iso, { month: 'long' })} ${part(iso, { year: 'numeric' })}, ${part(iso, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ').toLowerCase()} Eastern`;
+// the words that go with it: the line printed on the sheet, the button, and the line beside the buttons on the page
+export function sheetWords(f: SheetField) {
+  return f.state === 'set'
+    ? { note: '<b>The field is set.</b> These are the 14 teams.', teams: 'With the teams', page: 'The field is set, so the 14 teams are filled in. Would you rather write them in yourself? Choose Blank.' }
+    : { note: `<b>If the season ended today.</b> Not the final field. These are the seeds as of ${esc(sheetWhen(f.at))}. The real field is set on the night of Sunday 10 January 2027.`,
+        teams: 'If the season ended today', page: 'The field is set on the night of Sunday 10 January. Until then the teams are only the seeds as they stand, and the sheet says so, with the date.' };
+}

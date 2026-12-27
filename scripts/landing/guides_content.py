@@ -42,7 +42,7 @@ RELATED = {
     'hockey': ('box', 'How to run a hockey pool', 'Draft, box or pick a team: the formats, the scoring and the dates.', '/hockey-pool-guide', 'Read'),
     'office': ('users', 'How to run an office pool', 'Pick the format for your crowd, and a calendar for the whole year.', '/office-pool', 'Read'),
     'names': ('trophy', 'Pool names', 'More than a hundred names for brackets, squares, survivor and hockey pools.', '/pool-names', 'Browse'),
-    'bracket': ('bracket', 'Printable NFL playoff bracket', 'A blank 14-team bracket for 2026-27 that prints on one page.', '/printable-nfl-playoff-bracket', 'Print'),
+    'bracket': ('bracket', 'Printable NFL playoff bracket', 'The 14-team bracket for 2026-27 on one page, blank or with the teams.', '/printable-nfl-playoff-bracket', 'Print'),
     'squares': ('grid', 'Football squares generator', 'Fill a 10 by 10 or 5 by 5 grid, draw the numbers and print it. Free.', '/football-squares-generator', 'Open'),
     'runplayoff': ('bracket', 'How to run an NFL playoff pool', 'The dates, the scoring with a worked example, and three messages to paste.', '/how-to-run-an-nfl-playoff-pool', 'Read'),
     'posurvivor': ('shield', 'NFL playoff survivor pools', 'Four rounds, four different teams: the rules, a plan and a pick sheet.', '/nfl-playoff-survivor-pool', 'Read'),
@@ -553,16 +553,21 @@ NAMES = dict(
 )
 
 # ------------------------------------------------------------------------------------------------ printable bracket
-def pb_game(top, bot, note=''):
+# a line of the sheet: the seed, and an empty place beside it that the Worker writes the team in (worker/landing.ts,
+# sheetPage). It shows only while the sheet has the teams on, so the page as it stands here is the blank bracket.
+def pb_line(seed, conf=''):
+    return f'<span><b>{seed}</b>' + (f'<em class="pb-t" data-seed="{conf}-{seed}"></em>' if seed and conf else '') + '</span>'
+
+def pb_game(top, bot, note='', conf=''):
     n = f'<i>{note}</i>' if note else ''
-    return f'<div class="pb-g">{n}<span><b>{top}</b></span><span><b>{bot}</b></span></div>'
+    return f'<div class="pb-g">{n}{pb_line(top, conf)}{pb_line(bot, conf)}</div>'
 
 def pb_side(conf, mirror=False):
     wc = f'''<div class="pb-col"><h4>Wild card<br /><small>16 to 18 Jan</small></h4>
-            <div class="pb-bye"><span><b>1</b></span><i>Bye</i></div>
-            {pb_game('2', '7')}{pb_game('3', '6')}{pb_game('4', '5')}</div>'''
+            <div class="pb-bye">{pb_line('1', conf)}<i>Bye</i></div>
+            {pb_game('2', '7', conf=conf)}{pb_game('3', '6', conf=conf)}{pb_game('4', '5', conf=conf)}</div>'''
     dv = f'''<div class="pb-col"><h4>Divisional<br /><small>23 and 24 Jan</small></h4>
-            {pb_game('1', '', 'The 1 seed hosts the lowest seed left')}{pb_game('', '', 'The other two winners')}</div>'''
+            {pb_game('1', '', 'The 1 seed hosts the lowest seed left', conf)}{pb_game('', '', 'The other two winners')}</div>'''
     ch = f'''<div class="pb-col"><h4>{conf} championship<br /><small>31 Jan</small></h4>
             {pb_game('', '')}</div>'''
     cols = [wc, dv, ch]
@@ -570,15 +575,20 @@ def pb_side(conf, mirror=False):
         cols.reverse()
     return f'<div class="pb-side{" pb-r" if mirror else ""}"><h3>{conf}</h3><div class="pb-cols">{"".join(cols)}</div></div>'
 
-PRINT_BRACKET = f'''        <div class="pb-wrap">
+PRINT_BRACKET = f'''        <div class="pb-pick noprint" id="bracket-pick" hidden>
+          <div class="pb-tabs" role="group" aria-label="Which bracket to print"><button type="button" data-sheet="blank" aria-pressed="true">Blank</button><button type="button" data-sheet="teams" aria-pressed="false">With the teams</button></div>
+          <p id="bracket-say"></p>
+        </div>
+        <div class="pb-wrap">
           <div class="pb printable" id="bracket-sheet">
             <div class="pb-top"><b>NFL PLAYOFF BRACKET 2026-27</b><span>Name <u></u></span><span>Tiebreaker: Super Bowl total points <u class="s"></u></span></div>
+            <p class="pb-note pb-t" id="bracket-note"></p>
             <div class="pb-main">
               {pb_side('AFC')}
               <div class="pb-sb"><h3>Super Bowl LXI</h3><small>Sun 14 Feb · SoFi Stadium</small>{pb_game('', '')}<div class="pb-champ"><i>Champion</i><span></span></div></div>
               {pb_side('NFC', mirror=True)}
             </div>
-            <div class="pb-foot"><span>Write each team beside its seed. After wild card weekend the NFL reseeds: the 1 seed plays the lowest seed still alive.</span><span>superpoolsai.com/printable-nfl-playoff-bracket</span></div>
+            <div class="pb-foot"><span><span class="pb-blank">Write each team beside its seed. </span>After wild card weekend the NFL reseeds: the 1 seed plays the lowest seed still alive.</span><span>superpoolsai.com/printable-nfl-playoff-bracket<br />Not affiliated with the NFL or any team</span></div>
           </div>
         </div>
         <p class="gactions noprint"><button type="button" class="btn btn-ice" data-print>Print the bracket</button><a class="textlink" href="/nfl-playoff-bracket">See the live playoff picture</a></p>
@@ -587,22 +597,22 @@ PRINT_BRACKET = f'''        <div class="pb-wrap">
 BRACKET = dict(
     slug='printable-nfl-playoff-bracket', name='Printable NFL playoff bracket', published=PUBLISHED, ld_type='WebPage',
     js=['guide-tools.js'], no_sticky=True,
-    title='Printable NFL Playoff Bracket 2026-27, Free | Super Pools',
-    desc='A free printable NFL playoff bracket for 2026-27: a blank 14-team bracket with the bye, wild card weekend, the reseeded divisional round and Super Bowl LXI. One page.',
+    title='Printable NFL Playoff Bracket 2026-27, Blank or With Teams',
+    desc='A free printable NFL playoff bracket for 2026-27, blank or with the 14 teams filled in: the bye, wild card weekend, the reseeded rounds and Super Bowl LXI. One page.',
     og_title='Printable NFL playoff bracket, 2026-27',
-    og_desc='A blank 14-team bracket on one page: the byes, wild card weekend, the reseeded divisional round and Super Bowl LXI.',
+    og_desc='A 14-team bracket on one page, blank or with the teams filled in: the byes, wild card weekend, the reseeded divisional round and Super Bowl LXI.',
     og_image='og-nfl-playoffs.png', og_alt='Super Pools: the NFL playoff bracket, wild card weekend to the Super Bowl.',
     eyebrow='Free to print',
     h1='Printable NFL playoff bracket, <span class="l2"><em>2026-27.</em></span>',
-    sub='A blank 14-team bracket that prints on one page: seven seeds in each conference, the 1 seed\'s bye, wild card weekend, the divisional round, the conference championships and Super Bowl LXI. The field is set on the night of Sunday 10 January 2027.',
-    modified=UPDATED,
+    sub='A 14-team bracket that prints on one page, blank or with the teams filled in: seven seeds in each conference, the 1 seed\'s bye, wild card weekend, the divisional round, the conference championships and Super Bowl LXI. The field is set on the night of Sunday 10 January 2027.',
+    modified='2026-12-27',
     ctas=until(('comp=nfl-post-2026&kind=bracket&src=guide-print-bracket', 'Or fill one in online with friends', WILD),
                ('comp=nfl-post-2026&kind=series&src=guide-print-bracket', 'Pick the games still to play', SB),
                ('src=guide-print-bracket', 'Start a pool', None)), jump=('The bracket', '#bracket'),
     sections=[
         dict(id='bracket', eyebrow='The bracket', h2='Print it, fill it in, tape it up.', cls='gwide', html=PRINT_BRACKET),
         dict(id='how', eyebrow='How to fill it in', h2='Four steps, and one thing people get wrong.', cls='noprint', html='''        <ol>
-          <li><b>Write in the 14 teams</b> once the field is set on Sunday 10 January 2027. Each conference has four division winners, seeded 1 to 4 by record, and three wild cards, seeded 5 to 7. The <a href="/nfl-playoff-bracket">live playoff picture</a> shows who holds each seed today.</li>
+          <li><b>Write in the 14 teams</b> once the field is set on Sunday 10 January 2027, or print the bracket with the teams already on it. Each conference has four division winners, seeded 1 to 4 by record, and three wild cards, seeded 5 to 7. The <a href="/nfl-playoff-bracket">live playoff picture</a> shows who holds each seed today.</li>
           <li><b>Pick the three wild card games in each conference:</b> 2 hosts 7, 3 hosts 6 and 4 hosts 5. The 1 seed rests.</li>
           <li><b>Reseed for the divisional round.</b> This is the step people miss. The NFL does not use a fixed bracket. The 1 seed plays the lowest seed that won on wild card weekend, and the other two winners play each other, with the better seed at home. So if the 7 seed wins, it goes to the 1 seed, wherever it sat on the page.</li>
           <li><b>Pick the two conference champions and the Super Bowl winner,</b> then write a total score for the Super Bowl as your tiebreaker.</li>
@@ -631,6 +641,7 @@ BRACKET = dict(
     related=rel('runplayoff', 'picture', 'nflpools', 'squares', 'names'),
     faq=[
         ('When can I fill in the NFL playoff bracket?', 'Once the field is set, after the last regular-season games on Sunday 10 January 2027. Until then you can print the blank bracket and follow the live playoff picture.'),
+        ('Is there a bracket with the teams filled in?', 'Yes, on this page. Choose the version with the teams above the bracket. Until the field is set on the night of Sunday 10 January 2027 it shows the seeds if the season ended today, with the date printed on it; after that it has the 14 real teams. If the standings can\'t be read, only the blank bracket is offered.'),
         ('How many teams are in the NFL playoff bracket?', 'Fourteen: seven from the AFC and seven from the NFC. Only the 1 seed in each conference gets a bye.'),
         ('How does reseeding work in the NFL playoffs?', 'After wild card weekend, the 1 seed plays the lowest seed still alive and the other two winners play each other. The matchups are not fixed in advance.'),
         ('How do you score an NFL playoff bracket pool?', 'A common system is 1 point for each right wild card pick, 2 for the divisional round, 4 for the conference championships and 8 for the Super Bowl, for a perfect score of 30. Ties are broken by the closest guess at the Super Bowl\'s total points.'),

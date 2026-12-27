@@ -34,6 +34,7 @@ import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { ShareSheet } from '../components/ShareSheet';
 import type { ShareJob } from '../lib/share';
 import { PoolDoor } from '../components/PoolDoor';
+import { SheetLink } from '../components/SheetLink';
 import { PoolSeats } from '../components/PoolSeats';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
@@ -503,14 +504,17 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
         )}
         <p className="rounded-xl bg-black/25 px-3 py-2.5 text-sm leading-snug text-slate-200 ring-1 ring-white/10">{ask}</p>
         <p className="text-xs text-mute">{picksOnly ? 'Free, picks against the table, never real money.' : `Free, played in ${coin}, never real money.`}{!isNativeApp() && ' No app to download.'}</p>
-        <button
-          type="button"
-          className="btn-gold inline-flex items-center gap-2"
-          disabled={!link}
-          onClick={() => { if (link) setJob({ title: poolName, text: pitch, url: link }); }}
-        >
-          <Link2 className="h-4 w-4" /> Send it
-        </button>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            className="btn-gold inline-flex items-center gap-2"
+            disabled={!link}
+            onClick={() => { if (link) setJob({ title: poolName, text: pitch, url: link }); }}
+          >
+            <Link2 className="h-4 w-4" /> Send it
+          </button>
+          <SheetLink games={gs} coming={next?.id} />
+        </div>
         <ShareSheet
           open={!!job}
           onClose={() => setJob(null)}
@@ -564,6 +568,7 @@ function InviteCard() {
             <ShareSheet open={!!job} onClose={() => setJob(null)} job={job} heading="Invite your group chat" />
             <InvitePeople open={inviting} onClose={() => setInviting(false)} pool={league?.name ?? 'the pool'} />
             {me?.is_commish && <PostToChats />}
+            <SheetLink games={games} coming={coming?.id} className="mt-2" />
           </>
         ) : <p className="mt-3 text-sm text-slate-300">Ask the host for the link and send it to your friends.</p>}
       </div>

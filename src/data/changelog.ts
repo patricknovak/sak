@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-27', icon: '🖨️', tag: 'everyone', title: 'Print your playoff bracket with a code to join', to: '/bracket-sheet',
+    body: 'Hosts can print one page for the wall: the pool\'s name, the NFL playoff bracket and a code to join. Pin it up at work or put it on the table at a family dinner. Until the field is set there is room to write the teams in; from the night of January 10 they are filled in for you. It is under your invite on the pool\'s home and on the Host page, on the web. Cancel your invite link and the code on the paper stops working too.' },
   { date: '2026-12-27', icon: '👋', tag: 'everyone', title: 'See who is in your pool, and get the rest in', to: '/',
     body: 'While a pool is still small, its home now shows who is in by name, with the open places beside them. Under it is a message ready for the group chat that says who has joined and when the playoff bracket opens. The host can send it, and so can anyone who has just joined. Nothing is sent until you send it, and the card goes once five of you are in.' },
   { date: '2026-12-23', icon: '⚡', tag: 'everyone', title: 'Your squares come alive on game day', to: '/picks',

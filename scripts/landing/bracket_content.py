@@ -37,7 +37,7 @@ NFL_BRACKET = dict(
     picture_h2='If the season ended today.',
     picture_lead='Seven teams in each conference make it. The 1 seed sits out wild card weekend; 2 hosts 7, 3 hosts 6 and 4 hosts 5. After that the NFL reseeds: the 1 seed plays the lowest seed left.',
     picture=PICTURE_FALLBACK,
-    picture_cta=dict(q=Q % 'bracket', label='Fill in a bracket with friends'),
+    picture_cta=dict(q=Q % 'bracket', label='Fill in a bracket with friends', more='<a class="textlink" href="/printable-nfl-playoff-bracket#bracket">Print it</a>'),
     kinds_h2='Make it a pool.',
     kinds_lead='Every pick against your friends, settled by itself. Friends join from one link with just a name.',
     kinds=[

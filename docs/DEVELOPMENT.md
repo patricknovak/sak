@@ -4276,3 +4276,27 @@ who had just joined, still in the group chat the link came from, found an invite
 - The share sheet has the pool's one open link marked `src=crew`; counted as `invite_share` with `via: crew`. Nothing is
   posted, pushed or emailed by the product. No migration: it reads the seats the home already has.
 - **Held by** `e2e/app-pool-crew.spec.ts` and `pool-remind.test.mjs`.
+
+### 9.140 The bracket on paper, with the teams and with a way in (27 December 2026)
+
+The playoffs are the one dated chance to bring people in, and the places people gather (an office wall, a family dinner)
+run on paper. Two sheets, each one landscape page, black on white, with no club's crest:
+
+- **The free one**, `/printable-nfl-playoff-bracket` on superpoolsai.com, prints blank or with the teams. The Worker
+  (`sheetPage` in `worker/landing.ts`) writes them beside the seeds from the standings `/nfl-playoff-bracket` reads. Paper
+  can't be corrected once it is on a wall, so `sheetField` (`worker/picture.ts`) answers only when it can vouch for every
+  line: before the season ends, seeds read in the last twelve hours, printed with "If the season ended today" and the time
+  they were read; after it, only once all six wild card games are filed and agree with seeds read after the last game.
+  Anything else, the hours between the last game and the games being filed included, is the blank sheet, which is also the
+  file as it stands. The page opens blank until the field is set and with the teams after.
+- **The host's own**, `#/bracket-sheet` (`BracketSheet.tsx`), has the pool's name, the bracket and the invite as a code and
+  a short link. `SheetLink` offers it under the invite on the home and on the Host page, while the pool has an NFL bracket
+  to fill in or one coming (`sheetFor` in `src/lib/bracketSheet.ts`); never after the lock. The teams come from the pool's
+  own bracket, all fourteen or none.
+- **The code is the pool's one open link** (`pool_share_link`, marked `src=sheet`), so what cancels the link stops the
+  paper, and the page says so. Only a host is offered it, and no link is asked for until the host opens the page.
+- **Not in the store app**: its web view has no print sheet (as with the fan pulse), so nothing there offers it.
+- A new page to print puts its paper in a `createPortal` at the end of the body and hides the rest, as this one does: hiding
+  the page around a sheet with `visibility` leaves its height behind, and blank pages come out after it.
+- **Held by** `nfl-picture.test.mjs`, `landing-guides.test.mjs`, `worker/test/landing.test.mjs` and
+  `e2e/app-bracket-sheet.spec.ts`, which counts the pages of the real PDF. No migration.
