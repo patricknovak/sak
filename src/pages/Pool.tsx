@@ -6,6 +6,7 @@ import { PoolRoomCard } from '../components/PoolRoomCard';
 import { PlayoffsOpen } from '../components/PlayoffsOpen';
 import { PlayoffsComing } from '../components/PlayoffsComing';
 import { BracketTell } from '../components/BracketTell';
+import { CREW, crewHidden, PoolCrew } from '../components/PoolCrew';
 import { bracketToTell } from '../lib/bracketTell';
 import { comingFor } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
@@ -191,6 +192,15 @@ export function PoolHome() {
   // a host still alone in the pool: the invite is the one thing to do, so it leads (a rank of one tells nobody anything)
   const people = teams.filter((t) => t.role === 'gm' && t.user_id).length;
   const alone = !!me?.is_commish && people < 2;
+  // two to four people is a pool that hasn't been told yet: who is in and the message that says so, for the host and the
+  // friends alike (a friend can put theirs away)
+  const [, crewPut] = useState(0);
+  const crew = me?.role === 'gm' && !telling && people >= 2 && people < CREW && (me.is_commish || !crewHidden(league?.league_id ?? 0));
+  // the bracket, while there is time to fill one in
+  const bracket = (games ?? []).find((g) => g.kind === 'bracket' && g.status === 'open' && !g.locked && !!g.next_lock && Date.parse(g.next_lock) > now);
+  // a member whose own bracket is still empty fills it in first: the games come before the card
+  const bracketFirst = !!bracket && bracket.to_pick > 0;
+  const crewCard = crew && <div id="pool-invite"><PoolCrew bracket={bracket} question={soonest?.title} onHide={() => crewPut((n) => n + 1)} /></div>;
   // the pool is a group chat with a game in it: on a screen with room (a laptop at work, an iPad on its side) the chat
   // sits beside the home, as it does beside a league's scoreboard. A member can put it away, remembered on this device;
   // a host alone in the pool has nobody to talk to yet.
@@ -292,6 +302,10 @@ export function PoolHome() {
       {/* alone, the invite comes before anything else; the visit right after create shows the join link first */}
       {alone && !telling && <div id="pool-invite"><PostCreateInvite blank={blank} /></div>}
 
+      {/* and until the pool has grown, who is in and the next message, above everything but the member's own picks (the
+          gate is people, docs/DEVELOPMENT.md §8.4 item 1; the host's invite used to sit under the dock) */}
+      {!bracketFirst && crewCard}
+
       {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar */}
       <PlayoffsComing />
 
@@ -300,15 +314,12 @@ export function PoolHome() {
 
       <PoolRoomCard room={room} />
 
-      {/* a pool of two or three is a group chat that hasn't been told yet: the host's invite sits up top until it has
-          grown (the gate is people, docs/DEVELOPMENT.md §8.4 item 1) */}
-      {me?.is_commish && !alone && !telling && people < 4 && <div id="pool-invite"><InviteCard /></div>}
-
       {/* a host in on this phone only: the email that keeps the seat comes before the games (a lost host is a pool
           nobody can settle or invite into) */}
       {me?.is_commish && isGuestEmail(session?.user?.email) && <KeepSeat host />}
 
       <PoolGameCards key={gamesAt} />
+      {bracketFirst && crewCard}
 
       {me?.role === 'gm' && !gamesOnly && !blank && <PoolHowTo league={league?.league_id ?? 0} />}
 
@@ -352,7 +363,7 @@ export function PoolHome() {
       <PredictorCard />
       <SurvivorCard />
       {!gamesOnly && <Section title="Latest calls" icon={<Sparkles className="h-5 w-5 text-gold" />}><CallsFeed trades={trades} markets={markets ?? []} /></Section>}
-      {!(me?.is_commish && teams.filter((t) => t.role === 'gm' && t.user_id).length < 4) && <InviteCard />}
+      {!alone && !crew && !telling && <InviteCard />}
     </div>
     {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}
     </div>
