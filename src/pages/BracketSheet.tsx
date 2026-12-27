@@ -12,6 +12,9 @@ import { useLeague } from '../lib/store';
 import { inviteLink } from '../lib/host';
 import { track } from '../lib/analytics';
 import { isNativeApp } from '../lib/platform';
+import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
+import { isGuestEmail } from '../lib/guest';
+import { isStandalone } from '../lib/push';
 import { qrDataUrl } from '../lib/share';
 import { COMING, comingFor } from '../lib/comingEvents';
 import { usePoolCompetitions } from '../lib/poolOwn';
@@ -89,7 +92,9 @@ function Preview({ children }: { children: ReactNode }) {
 const Say = ({ children }: { children: ReactNode }) => <div className="card p-4 text-sm leading-relaxed text-slate-200">{children}</div>;
 
 export default function BracketSheet() {
-  const { me, league } = useLeague();
+  const { me, league, session } = useLeague();
+  // an app's own browser prints nothing, and says nothing about it
+  const app = inAppName(navigator.userAgent, isStandalone());
   const { games, failed } = usePoolGames();
   const own = usePoolCompetitions();
   const host = !!me?.is_commish;
@@ -130,7 +135,7 @@ export default function BracketSheet() {
           <Preview>{sheet}</Preview>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button type="button" className="btn-gold inline-flex items-center gap-2 px-6 py-3" onClick={() => { track('invite_share', { via: 'print', src: 'sheet' }); window.print(); }}><Printer className="h-4 w-4" /> Print it</button>
-            <span className="text-xs text-mute">One landscape page, black and white. Nothing opens? Try Safari or Chrome.</span>
+            <span className="text-xs text-mute">One landscape page, black and white. {app ? `${ownBrowser(app).replace(/^t/, 'T')} often can’t print. If nothing opens, ${isGuestEmail(session?.user?.email) ? 'add your email on the pool’s home, then ' : ''}sign in at app.superpoolsai.com in ${properBrowser(navigator.userAgent)} or on a computer and print it from the Host page.` : 'Nothing opens? Try Safari or Chrome.'}</span>
           </div>
           <Say><b className="text-white">Anyone with the sheet can join.</b> The code is your pool’s invite link. If it ends up somewhere it shouldn’t, cancel the link on the <Link to="/host" className="font-semibold text-sky-300">Host page</Link>: the code on the paper stops working, and you can print a new one here.</Say>
           {createPortal(<div className="bs-print"><style>{'@page { size: landscape; margin: 10mm; }'}</style>{sheet}</div>, document.body)}

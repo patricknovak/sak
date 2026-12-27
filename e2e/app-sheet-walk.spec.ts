@@ -18,7 +18,7 @@ const comp = (id: string, format: string) => ({ id, name: 'NFL', short: 'NFL', s
 
 // the pool as it stands: its people, and whether the host has added the bracket
 async function pool(page: Page, now: string) {
-  const world = { names: ['Dana', 'Jo'], bracket: false, joins: 0 };
+  const world = { names: ['Dana', 'Jo'], bracket: false, joins: 0, host: false };
   await page.clock.setFixedTime(new Date(now));
   await page.addInitScript(() => { localStorage.setItem('sp_analytics_consent', 'denied'); localStorage.setItem('sp_ads_consent', 'denied'); });
   await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', async (route) => {
@@ -34,11 +34,12 @@ async function pool(page: Page, now: string) {
     if (url.includes('/auth/v1/') || url.includes('/functions/v1/')) return route.fulfill(json({}));
     const fn = url.split('/rest/v1/rpc/')[1]?.split('?')[0];
     if (fn === 'invite_preview') return route.fulfill(json({ ok: true, reason: null, league_id: 77, league: 'Third Floor Pool', short: 'TFP', kind: 'predict', role: 'gm', team: null, brand: null, host: 'Dana', members: world.names.length, open_questions: 0 }));
+    if (fn === 'pool_share_link') return route.fulfill(json('redzone1'));
     if (fn === 'invite_seat') return route.fulfill(json(inside ? 77 : null));
     if (fn === 'pool_competitions') return route.fulfill(json([comp('nfl', 'rounds'), ...(world.bracket ? [comp('nfl-post-2026', 'series')] : [])]));
     if (fn === 'pool_games_list') return route.fulfill(json(world.bracket ? [BRACKET] : [PICKEM]));
     if (fn) return route.fulfill(json(['pool_event_list', 'my_pools', 'pool_leaders', 'pool_invite_candidates'].includes(fn) ? [] : null));
-    if (url.includes('/rest/v1/teams')) return route.fulfill(json(inside ? [...world.names, 'Pat'].map((n, i, all) => ({ id: i + 1, name: n, abbrev: n.toUpperCase(), gm_name: n, user_id: i === all.length - 1 ? user.id : `u${i}`, color: '#4ade80', emoji: '🏈', is_commish: i === 0, role: 'gm', perms: {}, tv: {} })) : []));
+    if (url.includes('/rest/v1/teams')) return route.fulfill(json(inside ? [...world.names, 'Pat'].map((n, i, all) => ({ id: i + 1, name: n, abbrev: n.toUpperCase(), gm_name: n, user_id: i === all.length - 1 ? user.id : `u${i}`, color: '#4ade80', emoji: '🏈', is_commish: world.host ? i === all.length - 1 : i === 0, role: 'gm', perms: {}, tv: {} })) : []));
     if (/\/rest\/v1\/league(\?|$)/.test(url)) return route.fulfill(inside ? json({ league_id: 77, name: 'Third Floor Pool', season: '2026', phase: 'season', format: 'season' }) : json({ code: 'PGRST116', message: 'no rows' }, 406));
     if (url.includes('/rest/v1/leagues')) return route.fulfill(json({ brand: null, short_name: 'TFP', sport: 'nfl', kind: 'predict' }));
     if (url.includes('/rest/v1/draft_state')) return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
@@ -68,6 +69,8 @@ test('29 December: the reminder is on the first screen, and its link is the way 
   // the file goes to the phone as a data: address on an iPhone; read it there
   await page.evaluate(() => { HTMLAnchorElement.prototype.click = function () { (window as any).handed = this.href; }; });
   await remind(page).click();
+  // no Worker here to serve it, so the page makes it once it has asked
+  await page.waitForFunction(() => !!(window as any).handed);
   const flat = decodeURIComponent(((await page.evaluate(() => (window as any).handed as string)).split(',').slice(1).join(','))).replace(/\r\n /g, '').replace(/\\([,;])/g, '$1');
   expect(flat).toContain('SUMMARY:Fill in your bracket: Third Floor Pool');
   expect(flat).toContain('DTSTART:20270111T140000Z');
@@ -99,3 +102,88 @@ for (const [when, now] of [['the day after the field is set', '2027-01-11T15:00:
     await expect(page.getByText(/opens the night/)).toHaveCount(0);
   });
 }
+
+// The browsers a link in a message really opens (docs/DEVELOPMENT.md §9.142), by what they call themselves and what they lack.
+const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+const inApp = (page: Page) => page.addInitScript(() => {
+  for (const k of ['share', 'canShare', 'clipboard', 'serviceWorker']) Object.defineProperty(navigator, k, { get: () => undefined });
+  window.print = () => { /* nothing opens, and nothing says so */ };
+});
+// the Worker's side, which the preview server here has not got
+async function serveReminder(page: Page) {
+  const asked: string[] = [];
+  await page.route('**/cal/coming/**', (route) => {
+    asked.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
+    return route.fulfill({ status: 200, headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="super-pools.ics"' }, body: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n' });
+  });
+  return asked;
+}
+const watchAnchors = (page: Page) => page.evaluate(() => { HTMLAnchorElement.prototype.click = function () { (window as any).handed = this.href; }; });
+
+test.describe('Chrome on an iPhone', () => {
+  test.use({ userAgent: `${IOS} CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1` });
+  test('the reminder is a file with a web address, never one made in the page', async ({ page }) => {
+    await pool(page, '2026-12-28T17:30:00Z');
+    const asked = await serveReminder(page);
+    // what a messenger hangs on the end of a link changes nothing
+    await page.goto(`${SHEET}&utm_source=wa&fbclid=IwAR0abc_-&igshid=MzRl%3D%3D`);
+    await page.getByLabel('Your name').fill('Pat');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(remind(page)).toBeVisible({ timeout: 20_000 });
+    await watchAnchors(page);
+    await remind(page).click();
+    await expect(page.getByText(/Your calendar should have a reminder on Monday, January 11/)).toBeVisible();
+    await expect.poll(() => asked).toEqual(['HEAD /cal/coming/nfl-post-2026/redzone1.ics', 'GET /cal/coming/nfl-post-2026/redzone1.ics']);
+    expect(await page.evaluate(() => (window as any).handed)).toBeUndefined();
+    await expect(page.getByRole('heading', { name: /Hi Pat/ })).toBeVisible();
+    await expect(page.getByText(/own browser/)).toHaveCount(0);
+  });
+});
+
+test.describe('inside Instagram', () => {
+  test.use({ userAgent: `${IOS} Mobile/22H20 Instagram 410.0.0.29.70 (iPhone15,2; iOS 18_7; en_US; en; scale=3.00; 1179x2556)` });
+  test('the invite says where the place will be, and the reminder has a link to take elsewhere', async ({ page }) => {
+    await inApp(page);
+    await pool(page, '2026-12-28T17:30:00Z');
+    await serveReminder(page);
+    await page.goto(SHEET);
+    await expect(page.getByText(/You’re in Instagram’s own browser, and your place stays in it/)).toBeVisible({ timeout: 30_000 });
+    await page.getByLabel('Your name').fill('Pat');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await remind(page).click({ timeout: 20_000 });
+    await page.evaluate(() => { document.execCommand = () => { (window as any).copied = (document.activeElement as HTMLTextAreaElement).value; return true; }; });
+    await page.getByRole('button', { name: 'Copy the reminder’s link' }).click();
+    await expect(page.getByText('Copied. Paste it into Safari')).toBeVisible();
+    expect(await page.evaluate(() => (window as any).copied)).toMatch(/^http:\/\/[^/]+\/cal\/coming\/nfl-post-2026\/redzone1\.ics$/);
+  });
+
+  test('the host copies the invite with no clipboard, and is told where the sheet prints', async ({ page }) => {
+    await inApp(page);
+    const world = await pool(page, '2026-12-28T17:30:00Z');
+    world.host = true;
+    await page.goto(SHEET);
+    await page.getByLabel('Your name').fill('Pat');
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await page.getByRole('button', { name: 'Send it' }).click({ timeout: 20_000 });
+    await page.evaluate(() => { document.execCommand = () => { (window as any).copied = (document.activeElement as HTMLTextAreaElement).value; return true; }; });
+    await page.getByRole('button', { name: 'Copy the link' }).click();
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    expect(await page.evaluate(() => (window as any).copied)).toMatch(/#\/join\/redzone1\?src=crew&next=nfl-post-2026$/);
+    await page.goto('./#/bracket-sheet');
+    await expect(page.getByText(/Instagram’s own browser often can’t print.*add your email on the pool’s home/)).toBeVisible({ timeout: 30_000 });
+  });
+});
+
+test('the calendar’s link in a browser that has no seat says where the seat is, before it asks for a name', async ({ page }) => {
+  const world = await pool(page, '2027-01-11T14:05:00Z');
+  await page.goto('./#/join/redzone1?src=calendar');
+  await expect(page.getByText('Back for your picks? Your place isn’t in this browser.')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'sign in', exact: true }).click();
+  await expect(page.getByLabel('Password')).toBeVisible();
+  expect(world.joins).toBe(0);
+  // the same invite from a friend asks for a name and says none of it
+  await page.goto('./#/join/redzone1?src=share');
+  await page.reload();
+  await expect(page.getByLabel('Your name')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Back for your picks?')).toHaveCount(0);
+});

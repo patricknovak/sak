@@ -37,6 +37,18 @@ http.createServer((req, res) => {
   if (!who && u.pathname === '/rest/v1/clubs') return j([{ id: 1, name: 'AFC Team 2', short: 'AFC2' }, { id: 2, name: 'AFC Team 7', short: 'AFC7' }]);
   // a pool's calendar address (calendar.test.mjs): one token is a seat's, every other opens nothing; read
   // with the anon key, which names no one
+  // an invite's own page and the reminder made from it (worker/calendar.ts)
+  if (u.pathname === '/rest/v1/rpc/invite_preview' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      const code = JSON.parse(body || '{}').p_code;
+      j(code === 'redzone1' ? { ok: true, reason: null, league_id: 77, league: 'Third Floor; Pool', kind: 'predict', role: 'gm', host: 'Dana', members: 3 }
+        : code === 'oldlink1' ? { ok: false, reason: 'revoked', league: 'Third Floor; Pool', kind: 'predict' }
+          : code === 'fantasy1' ? { ok: true, reason: null, league_id: 1, league: 'SaK', kind: 'fantasy' } : { ok: false, reason: 'unknown' });
+    });
+    return;
+  }
   if (u.pathname === '/rest/v1/rpc/calendar_feed' && req.method === 'POST') {
     let body = '';
     req.on('data', (c) => { body += c; });

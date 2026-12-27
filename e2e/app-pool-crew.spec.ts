@@ -78,6 +78,7 @@ test.describe('Who’s in, on a thin pool’s home', () => {
     await card(page).getByRole('button', { name: 'Send it' }).click();
     const sheet = page.locator('[data-sheet]');
     // looked at and closed: still to send
+    await expect(sheet).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(card(page)).toBeVisible();
     await card(page).getByRole('button', { name: 'Send it' }).click();

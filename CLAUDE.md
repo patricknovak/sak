@@ -466,6 +466,9 @@ wasn't applied); #75 was the hotfix.
 - A pool's calendar address (migration 401, docs/DEVELOPMENT.md §9.89): `/cal/<token>.ics` on the app's Worker
   (`worker/calendar.ts`) is read by a member's calendar app with no sign-in, so `calendar_feed` answers only dates and
   titles; anything added to it must be safe for whoever holds the address, and changes `#/privacy` in the same pull request.
+  A one-off reminder goes out from the Worker too (`/cal/coming/…`, `deliverFrom`, §9.142): iPhone Chrome and apps' own
+  browsers open no calendar file a page made. A link in a message often opens in such a browser (`src/lib/inApp.ts`): no share
+  sheet, clipboard or printing, and storage of its own.
 - The widget's own address (migration 403, docs/DEVELOPMENT.md §9.99): `/api/glance/<token>` on the app's Worker
   (`worker/glance.ts`) is read by the iPhone's widget and Siri with no sign-in, so `glance_feed` answers only the seat's
   own place, score, next deadline and tonight's heads-up; the words are written by `src/lib/glanceCalc.ts` for the app

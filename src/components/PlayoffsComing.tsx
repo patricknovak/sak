@@ -15,13 +15,17 @@ import { useLeague } from '../lib/store';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import { comingFor } from '../lib/comingEvents';
 import { appLink } from '../lib/host';
-import { lockEt } from '../lib/bracketTell';
+import { comingDates, comingPath } from '../lib/comingDates';
+import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
+import { isStandalone } from '../lib/push';
+import { copyText } from '../lib/share';
 import { isGuestEmail } from '../lib/guest';
-import { wayBack } from '../lib/wayBack';
+import { wayBack, wayBackCode } from '../lib/wayBack';
 import { ics } from '../lib/ics';
 import type { PoolEvent } from '../lib/poolGames';
 import { haptic } from '../lib/native';
-import { deliver } from './AddToCalendar';
+import { isNativeApp } from '../lib/platform';
+import { deliver, deliverFrom } from './AddToCalendar';
 import { useToast } from './ui';
 
 const KEY = (league: number, id: string) => `sp-coming-hide:${league}:${id}`;
@@ -61,20 +65,25 @@ export function PlayoffsComing() {
     const name = league.name;
     // a friend's reminder opens this pool, by the invite they came in on
     const link = (path: string) => (me.is_commish ? appLink(path) : wayBack(lid, path));
-    const events = [
-      { uid: `opens-${lid}-${next.id}@superpoolsai.com`, start: new Date(event.remind), alarm: 5, url: link('/'), title: me.is_commish ? `Add the bracket to ${name}` : `Fill in your bracket: ${name}`,
-        note: me.is_commish ? `${what} opens ${event.opens}. Your pool’s home has the button: one tap adds it, and the next sends the group the link. Everyone fills theirs in before the first game.` : `Fill it in before the first game, ${lockEt(event.until)}. Not in the pool yet? ${host} has to add it first.${guest ? ` You are ${me.gm_name} in there, on the phone and in the browser you joined with.` : ''}` },
-      { uid: `locks-${lid}-${next.id}@superpoolsai.com`, start: new Date(event.until), alarm: 180, url: link('/picks'), title: `First game, brackets lock: ${name}`,
-        note: 'Everything has to be picked before this.' },
-    ].filter((e) => e.start.getTime() > Date.now());
+    const events = comingDates(next.id, { pool: name, league: lid, host: !!me.is_commish, by: host, link,
+      seat: guest ? `You are ${me.gm_name} in there, on the phone and in the browser you joined with.` : undefined });
     const file = `${name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'pool'}-${next.id}.ics`;
-    if (await deliver(ics(`${name} on Super Pools`, events), file, `${name}: ${event.name}`)) {
+    const code = me.is_commish ? null : wayBackCode(lid);
+    // from its own address where there is one; a friend whose invite this phone doesn't know gets the file made here
+    if (((me.is_commish || code) && await deliverFrom(comingPath(next.id, code))) || await deliver(ics(`${name} on Super Pools`, events), file, `${name}: ${event.name}`)) {
       haptic('success');
       try { localStorage.setItem(SET(lid, next.id), '1'); } catch { /* private mode: the button stays */ }
       bump((n) => n + 1);
       toast('Ready for your calendar: when it opens, and the first game');
     }
     else toast('This phone wouldn’t take the calendar file', 'err');
+  };
+  // inside another app's browser the file may go nowhere, and nothing says so. Its address opens in any browser with no
+  // sign-in, so it can be taken there while the seat stays here
+  const app = !isNativeApp() && !me.is_commish && wayBackCode(lid) ? inAppName(navigator.userAgent, isStandalone()) : null;
+  const copyFile = async () => {
+    const ok = await copyText(new URL(comingPath(next.id, wayBackCode(lid)), location.origin).href);
+    toast(ok ? `Copied. Paste it into ${properBrowser(navigator.userAgent)}` : 'Couldn’t copy it here', ok ? undefined : 'err');
   };
   const close = <button type="button" onClick={hide} aria-label="Hide this" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><X size={16} /></button>;
   // made: what to look for, since only the member can see whether their calendar kept it
@@ -84,6 +93,7 @@ export function PlayoffsComing() {
       <div className="min-w-0 flex-1">
         <h2 className="text-balance font-bold leading-snug text-white">{what} opens {event.opens}.</h2>
         <p className="mt-1 text-sm leading-snug text-slate-300">Your calendar should have a reminder on {DAY.format(new Date(event.remind))}. Not there? Open the file your phone saved, or <button type="button" onClick={() => void remind()} className="font-semibold text-white underline underline-offset-2">get it again</button>.</p>
+        {app && <p className="mt-2 text-sm leading-snug text-slate-300">{ownBrowser(app).replace(/^t/, 'T')} doesn’t always pass it on. <button type="button" onClick={() => void copyFile()} className="font-semibold text-white underline underline-offset-2">Copy the reminder’s link</button> and open it in {properBrowser(navigator.userAgent)}.</p>}
       </div>
       {close}
     </section>
