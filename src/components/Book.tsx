@@ -364,7 +364,7 @@ function NewMarket({ onDone }: { onDone: () => void }) {
   const IDEAS = [`Any ${brand.short} player scores a hat trick this week`, 'A goalie posts a shutout tonight', 'Most goals in one game this week: over 8.5', 'A trade goes through before Halloween', 'First GM to use all 10 free pickups'];
   return (
     <div className="space-y-3">
-      <input className="input" placeholder="What are we betting on? Something you can verify." value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} />
+      <input className="input" placeholder="What are we betting on?" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} />
       <div className="scroll-x flex gap-1">{IDEAS.map((i) => <button key={i} className="chip shrink-0 py-1" onClick={() => setTitle(i)}>{i}</button>)}</div>
       <textarea className="input" rows={2} placeholder="How it settles (optional)" value={terms} onChange={(e) => setTerms(e.target.value)} />
       <div>

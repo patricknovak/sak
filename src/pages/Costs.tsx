@@ -351,7 +351,7 @@ export default function Costs() {
           </ul>
           <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
             <div className="text-xs font-semibold text-mute">Add a bill</div>
-            <input className="input w-full" placeholder="What it is (e.g. Cloudflare, domain renewal)" value={add.item} onChange={(e) => setAdd({ ...add, item: e.target.value })} />
+            <input className="input w-full" placeholder="What it is, e.g. domain renewal" value={add.item} onChange={(e) => setAdd({ ...add, item: e.target.value })} />
             <div className="grid grid-cols-2 gap-2">
               <input className="input w-full" inputMode="decimal" placeholder="$ a month" value={add.monthly} onChange={(e) => setAdd({ ...add, monthly: e.target.value })} />
               <input className="input w-full" inputMode="numeric" placeholder="Share %" value={add.share} onChange={(e) => setAdd({ ...add, share: e.target.value })} />

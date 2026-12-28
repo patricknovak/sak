@@ -81,15 +81,15 @@ function FixForm({ g, done }: { g: Game; done: () => Promise<void> }) {
           <label key={n} className="block space-y-1">
             <span className="label">{n}</span>
             <input className="input num w-full text-center text-lg font-black" inputMode="numeric" value={v} onChange={(e) => set(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-            <input className="input w-full py-1.5 text-xs" placeholder="By period: 0,1,0,2" value={ln} onChange={(e) => setLn(e.target.value)} />
+            <input className="input w-full py-1.5 text-xs" aria-label={`${n} by period`} placeholder="0,1,0,2" value={ln} onChange={(e) => setLn(e.target.value)} />
           </label>
         ))}
       </div>
+      <p className={`text-[11px] leading-snug ${badLine ? 'text-amber-200' : 'text-mute'}`}>The small box is the score by period: whole numbers with commas between them.</p>
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1">
         {STATES.map(([k, l]) => <button aria-pressed={state === k} key={k} type="button" onClick={() => setState(k)} className={`rounded-xl px-2 py-1.5 text-xs font-bold transition ${state === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
       </div>
       <input className="input w-full text-sm" placeholder="Why (for the record)" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
-      {badLine && <p className="text-[11px] text-amber-200">Periods are whole numbers, separated by commas.</p>}
       <button type="button" className="btn-gold w-full" disabled={busy || !scored || badLine || reason.trim().length < 3}
         onClick={() => run(async () => {
           await rpc('platform_game_fix', { p_fixture: g.id, p_home: state === 'postponed' ? null : Number(home), p_away: state === 'postponed' ? null : Number(away), p_state: state, p_periods: periods, p_reason: reason.trim() });

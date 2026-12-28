@@ -3,27 +3,27 @@
  "entries": [
   {
    "date": "2026-12-28",
-   "title": "It opens with no signal",
-   "line": "In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it.",
-   "to": "https://app.superpoolsai.com/#/"
+   "title": "The page stays put when you type",
+   "line": "On an iPhone, tapping a text box could make the whole page jump larger and run off the side of the screen, and in the phone's own browser typing in the chat pushed the top of the page out of sight.",
+   "to": "https://app.superpoolsai.com/#/chat"
   },
   {
    "date": "2026-12-28",
-   "title": "Undo a whole week of lineups",
-   "line": "Set your best lineup for the next week or month and change your mind: one tap puts every day back the way it was.",
+   "title": "Settle it with a poll",
+   "line": "Starting a poll in the chat has a page of its own: tap the plus, then Start a poll.",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-28",
+   "title": "Two players, side by side",
+   "line": "Compare two players on My Team is drawn as a matchup: both faces in their clubs' colours, their whole names, tonight's game, and a bar for every number, so you can see who is ahead and by how much.",
    "to": "https://app.superpoolsai.com/#/team"
   },
   {
    "date": "2026-12-28",
-   "title": "The NHL and NBA, to the last night",
-   "line": "In a pool on the NHL or the NBA, the week by week schedule now runs to the end of the season.",
+   "title": "It opens with no signal",
+   "line": "In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "A trade offer waits for you",
-   "line": "Halfway through an offer and want to look at a player first?",
-   "to": "https://app.superpoolsai.com/#/trades"
   }
  ]
 }

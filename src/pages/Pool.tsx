@@ -9,7 +9,7 @@ import { BracketTell } from '../components/BracketTell';
 import { CREW, crewHidden, PoolCrew } from '../components/PoolCrew';
 import { bracketToTell } from '../lib/bracketTell';
 import { comingFor, comingSay } from '../lib/comingEvents';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
@@ -469,7 +469,6 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
   const [code, setCode] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [job, setJob] = useState<ShareJob | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const poolName = league?.name ?? 'Super Pools';
   const coin = brand.coin.name.toLowerCase();
   // a pool of games and no questions is played in picks, not coins
@@ -483,7 +482,6 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
   // (its name, not its tagline: a pool started from the NFL's pack went out as "Join An NFL pool on Super Pools")
   const pitch = `Join ${poolName} on Super Pools. Pick a name and you're in.${next?.event.what.bracket ? ` ${comingSay(next.event)}` : ''}`;
   const link = code ? inviteLink(code, { src: 'create', next: next?.id }) : null;
-  const ask = link ? `${pitch} ${link}` : pitch;
 
   useEffect(() => {
     let cancelled = false;
@@ -493,10 +491,6 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
     );
     return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    if (link) inputRef.current?.select();
-  }, [link]);
 
   if (failed) return <InviteCard />;
 
@@ -508,17 +502,8 @@ function CreateConfirmCard({ blank = false }: { blank?: boolean }) {
           <h3 className="font-display text-2xl font-extrabold text-white">{poolName}</h3>
           <p className="mt-1 text-sm text-slate-200">{blank ? 'Your pool is open. Ask one question above, then send this to the group chat.' : 'Your pool is open. Send this to the group chat.'}</p>
         </div>
-        {link && (
-          <input
-            ref={inputRef}
-            readOnly
-            value={link}
-            onFocus={(e) => e.target.select()}
-            className="w-full break-all rounded-xl bg-black/30 px-3 py-2 text-xs text-sky-200 outline-none ring-1 ring-white/10"
-            aria-label="Join link"
-          />
-        )}
-        <p className="rounded-xl bg-black/25 px-3 py-2.5 text-sm leading-snug text-slate-200 ring-1 ring-white/10">{ask}</p>
+        {/* the message as it goes out, the link in it: held down, the whole of it is selected */}
+        <p className="select-all rounded-xl bg-black/25 px-3 py-2.5 text-sm leading-snug text-slate-200 ring-1 ring-white/10">{pitch}{link && <span className="mt-1 block break-all text-sky-200">{link}</span>}</p>
         <p className="text-xs text-mute">{picksOnly ? 'Free, picks against the table, never real money.' : `Free, played in ${coin}, never real money.`}{!isNativeApp() && ' No app to download.'}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button
@@ -913,7 +898,7 @@ function HostSettle({ m, onDone }: { m: PoolMarket; onDone: () => void }) {
             <option value="">Pick what happened…</option>
             {m.outcomes.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
-          <input className="input mt-2 w-full" placeholder="A note for the pool (optional): which episode, what happened" value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} />
+          <input className="input mt-2 w-full" placeholder="A note for the pool (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} />
           <button type="button" className="btn-gold mt-2 w-full" disabled={busy || !win}
             onClick={() => confirm(`Settle "${m.title}" as ${m.outcomes.find((o) => o.key === win)?.label}? Everyone holding it gets paid.`) && run(async () => { await rpc('pool_resolve', { p_market: m.id, p_winner: win, p_note: note || null }); onDone(); }, 'Settled')}>
             Settle it

@@ -8,11 +8,12 @@ import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
 import { ago, bubble, etDate, readable } from '../lib/format';
 import { LoadError, TeamBadge, useToast } from './ui';
-import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
+import { ArrowDown, Ban, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
 import { caughtUp, clearSince, leftOff, useMarks, useSince } from '../lib/chatSince';
 import { CatchUpCard, worthCatchingUp } from './CatchUp';
-import { PollCard, PollComposer } from './PollCard';
+import { Grow } from './Grow';
+import { PollCard, PollSheet } from './PollCard';
 import { Link } from 'react-router-dom';
 import { useBrand } from '../lib/brand';
 import { chatMatch, poolWords, tradeOf, type ChatWhat } from '../lib/chatFilter';
@@ -25,6 +26,7 @@ import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
+import { useFoot } from '../lib/foot';
 import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
 
@@ -205,7 +207,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // the message being fixed: its words are in the box, and what was being typed before waits in `aside`
   const [editing, setEditing] = useState<Message | null>(null);
   const aside = useRef('');
-  const [tray, setTray] = useState<'chirps' | 'poll' | null>(null);
+  const [tray, setTray] = useState(false), [polling, setPolling] = useState(false);
   const [older, setOlder] = useState(true);
   // jumped back in time: newer messages exist that aren't loaded (realtime waits until you come back to the latest)
   const [gap, setGap] = useState(false);
@@ -215,7 +217,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const [sending, setSending] = useState(false);
   const [viewer, setViewer] = useState<{ url: string; m: Message } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
 
   const page = feed ? 150 : 80;
@@ -419,20 +421,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     // older messages went in above what is being read: it stays where it was
     else if (from != null) el.scrollTop = el.scrollHeight - from;
   }, [msgs]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the feed gets shorter when the keyboard opens and taller when it closes: the message at its foot stays there, as in
-  // the phone's own messages, rather than the newest ones going under the composer
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let was = el.clientHeight;
-    const ro = new ResizeObserver(() => {
-      const d = was - el.clientHeight;
-      was = el.clientHeight;
-      if (d) el.scrollTop = stick.current ? el.scrollHeight : el.scrollTop + d;
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const opening = useRef(0), placeNow = useRef<() => void>(undefined);   // until when the chat is still opening, and how it finds its place
+  const moved = useFoot(scroller, inner, stick, picker == null ? null : `msg-${picker}`, () => placeNow.current?.());
   const toBottom = () => {
     setBelow(0);
     target.current = null;
@@ -470,7 +460,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const startEdit = (m: Message) => {
     if (!editing) aside.current = text;
     editingNow.current = true;
-    setEditing(m); setReplyTo(null); setTray(null); setPicker(null); setText(m.body);
+    setEditing(m); setReplyTo(null); setTray(false); setPicker(null); setText(m.body);
   };
   const stopEdit = () => { setEditing(null); setText(aside.current); aside.current = ''; setTimeout(() => { editingNow.current = false; }, 0); };
   const saveEdit = async (raw: string) => {
@@ -506,7 +496,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       if (!body) body = IMAGE_BODY;
     }
     const answered = replyTo;
-    setText(''); setReplyTo(null); setTray(null); stick.current = true;
+    setText(''); setReplyTo(null); setTray(false); stick.current = true;
     const { data, error } = await supabase.from('messages').insert({ channel: dest, team_id: me.id, body, reply_to: replyTo?.id ?? null, ...(meta ? { meta } : {}) }).select().single();
     setSending(false);
     // not sent: the words go back in the box, and with them what they answered. Without it a reply to a private message
@@ -596,17 +586,19 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     placed.current = true;
     setNewAt(leftOff(shown, marksNow, me.id));
   }, [shown, marksNow]); // eslint-disable-line react-hooks/exhaustive-deps
-  // the chat opens on the newest message; with more new ones than fit on the screen it opens on the line instead, so
-  // they are read in the order they were written, and the button to the latest says how many there are
-  useLayoutEffect(() => {
+  // The chat opens on the newest message; with more new ones than fit on the screen it opens on the line instead, so they are
+  // read in the order they were written, and the button to the latest says how many there are. A poll or a trade is read a
+  // moment after its line and can be what makes them not fit, so it is placed again until it has settled or a finger is on it.
+  const place = () => {
     const el = scroller.current, line = newLine.current;
-    if (!newAt || !el || !line) return;
+    if (!newAt || !el || !line || performance.now() > opening.current) return;
+    el.scrollTop = el.scrollHeight;
     const up = el.getBoundingClientRect().top - line.getBoundingClientRect().top;
-    if (up <= 0) { if (stick.current) el.scrollTop = el.scrollHeight; return; }
-    stick.current = false;
-    el.scrollTop -= up + 10;
-    setBelow(newAt.n);
-  }, [newAt?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    stick.current = up <= 0;
+    if (up > 0) { el.scrollTop -= up + 10; setBelow(newAt.n); }
+  };
+  placeNow.current = place;
+  useLayoutEffect(() => { if (newAt && stick.current) { opening.current = performance.now() + 4000; place(); } }, [newAt?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const mention = /@(\w*)$/.exec(text)?.[1];
   const suggestions = mention !== undefined ? [...teams.map((t) => t.gm_name), bot, 'everyone'].filter((n) => n.toLowerCase().startsWith(mention.toLowerCase())) : [];
 
@@ -624,12 +616,6 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     }
     return best;
   }, [feed, what, gm, msgs, reactions, now]);
-  // the reactions land a moment after the messages, and the chirp of the week with them: both add height above the
-  // newest message, which used to leave it half under the composer (seen in the store screenshots, 20 December 2026)
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el && stick.current && lit == null) el.scrollTop = el.scrollHeight;
-  }, [reactions.length, chirp?.m.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
@@ -734,8 +720,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       )}
       {/* `relative`: a message's button for a screen reader is drawn out of sight, and without it is laid out as far down the
           window as the feed is long, which let the whole chat be scrolled off the screen */}
-      <div ref={scroller} className="relative min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3"
-        onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (stick.current && !gap) setBelow(0); }}>
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-2 py-3"
+        onPointerDown={() => { opening.current = 0; }} onWheel={() => { opening.current = 0; }} onScroll={(e) => { if (moved(e.currentTarget) && !gap) setBelow(0); }}>
+        <div ref={inner} className="space-y-1">
         {older && msgs.length > 0 && (
           <button className="btn-ghost btn-sm mx-auto mb-2 flex" onClick={() => { stick.current = false; void load(msgs[0]?.id).then(said); }}>Load older</button>
         )}
@@ -795,11 +782,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                 </div>
               </Fragment>
             );
+            const line = <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</Bubble>;
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex flex-col items-center py-1 ${glow}`}>
-                  <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</Bubble>
-                  {pollId != null && <PollCard id={pollId} />}
+                  {pollId != null ? <PollCard id={pollId} tag={<Tag c={m.channel} />}>{line}</PollCard> : line}
                   {actions(m, false)}
                 </div>
               </Fragment>
@@ -863,6 +850,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             </Fragment>
           );
         })}
+        </div>
       </div>
 
       {/* back to the latest: new messages below while you read back, or a jump that left a gap */}
@@ -920,9 +908,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             ))}
           </div>
         )}
-        {tray === 'poll' && !muted && <PollComposer channel={postTo} onDone={() => setTray(null)} />}
-        {tray === 'chirps' && (
-          <div className="scroll-x mb-1 flex gap-1">
+        {tray && (
+          <div className="scroll-x mb-1.5 flex gap-1.5">
+            {!isGarry && !muted && !postTo.startsWith('dm:') && <button type="button" className="chip shrink-0 border-sky-300/40 bg-sky-400/15 px-2.5 py-1 text-xs text-sky-100" onClick={() => setPolling(true)}>{lead('📊 Start a poll')}</button>}
             {chirps.map((c) => <button key={c} className="chip shrink-0 py-1 text-xs" onClick={() => send(c)}>{c}</button>)}
           </div>
         )}
@@ -935,13 +923,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         )}
         {muted ? <div className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-center text-sm text-mute"><Ico e="🔇" /> The commissioner has switched off {postTo.startsWith('dm:') ? 'DMs' : 'chat'} for your spectator pass.</div> : (
         <form className="flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-          {/* the extras: quick chirps and a poll */}
-          <button aria-expanded={!!tray} type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 transition ${tray ? 'rotate-45 text-sky-300' : ''}`} onClick={() => setTray(tray ? null : 'chirps')} title="Chirps and polls" aria-label="Chirps and polls"><Plus size={20} /></button>
-          {tray && !isGarry && !postTo.startsWith('dm:') && <button aria-expanded={tray === 'poll'} type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 ${tray === 'poll' ? 'text-sky-300' : ''}`} onClick={() => setTray(tray === 'poll' ? 'chirps' : 'poll')} title="Start a poll" aria-label="Start a poll"><BarChart3 size={18} /></button>}
+          {/* the extras, in a row over the box: a poll and quick chirps */}
+          <button aria-expanded={tray} type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 ${tray ? 'text-sky-300' : ''}`} onClick={() => setTray(!tray)} title="Chirps and polls" aria-label="Chirps and polls"><Plus size={20} className={`transition ${tray ? 'rotate-45' : ''}`} /></button>
           {!isGarry && <button type="button" className="btn-ghost h-10 w-10 shrink-0 p-0" onClick={() => fileRef.current?.click()} title="Send a photo" aria-label="Send a photo"><ImagePlus size={19} /></button>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
-          <textarea
-            ref={setBox} className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 placeholder:truncate" rows={1} value={text} maxLength={2000}
+          <Grow
+            ref={setBox} className="input max-h-32 min-h-10 min-w-0 flex-1 py-2 placeholder:truncate" across={24} value={text} maxLength={2000}
             placeholder={hint}
             onChange={(e) => { setText(e.target.value); if (me && e.target.value) pingTyping(me.id, postTo); }}
             onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && !isGarry) { e.preventDefault(); pickPhoto(f); } }}
@@ -956,6 +943,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         </form>)}
       </div>
 
+      <PollSheet open={polling} onClose={() => setPolling(false)} channel={postTo} onStarted={() => { setTray(false); stick.current = true; }} />
       {/* a photo full size, with share and save */}
       {viewer && (
         <div className="px-safe-0 fixed inset-0 z-[60] flex flex-col bg-black/95 backdrop-blur" onClick={() => setViewer(null)}>

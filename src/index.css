@@ -139,7 +139,8 @@ body:has([data-sheet]) [data-consent] { display: none; }
 @keyframes sheet-in { from { transform: translateY(calc(100% + 40px)) } }
 @keyframes shade-in { from { opacity: 0 } }
 @media (min-width: 640px) {
-  .sheet-panel { margin: 0 16px; max-height: min(92dvh, calc(100dvh - var(--kb, 0px) - 32px)); border-radius: 26px; animation: dialog-in .2s cubic-bezier(.2,.8,.2,1) backwards; }
+  /* in the middle of what the keyboard leaves */
+  .sheet-panel { margin: 0 16px var(--kb, 0px); max-height: min(92dvh, calc(100dvh - var(--kb, 0px) - 32px)); border-radius: 26px; animation: dialog-in .2s cubic-bezier(.2,.8,.2,1) backwards; }
   @keyframes dialog-in { from { transform: scale(.97); opacity: 0 } }
 }
 .mb-nav { margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
@@ -233,6 +234,12 @@ select.input {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb0d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9.5 5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right .6rem center; background-size: 1.05rem;
   padding-right: 2rem;
+}
+/* An iPhone's browser draws the whole page larger when a box with letters under 16 points is tapped, by 16 over their size,
+   and leaves it so until two fingers put it back (docs/DEVELOPMENT.md §9.157). So whatever is typed in has letters of 16
+   there. A drop-down opens a menu of its own and never does it; the app's page can't be drawn larger, so it keeps ours. */
+@supports (-webkit-touch-callout: none) {
+  html:not(.native-app) :is(input, textarea):is(.text-xs, .text-sm, .text-\[15px\]) { font-size: 16px; }
 }
 /* a tick box the same way: a rounded square that fills with the league's colour */
 input[type='checkbox'] {

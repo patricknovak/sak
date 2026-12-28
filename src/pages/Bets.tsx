@@ -625,7 +625,7 @@ export default function Bets() {
               <div className="label -mb-1">{CASH ? 'Real money / stakes (optional, tracked on the cash tab)' : 'Stakes (optional)'}</div>
               <div className={`grid gap-2 ${CASH ? 'grid-cols-[110px_1fr]' : ''}`}>
                 {CASH && <input className="input" inputMode="decimal" placeholder="$ amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />}
-                <input className="input" placeholder="…and/or stakes: a two-four, dinner, bragging rights" value={f.stake} onChange={(e) => setF({ ...f, stake: e.target.value })} />
+                <input className="input" placeholder={CASH ? 'or a two-four, dinner' : 'A two-four, dinner'} value={f.stake} onChange={(e) => setF({ ...f, stake: e.target.value })} />
               </div>
             </>
           )}
@@ -716,7 +716,7 @@ function Ruling({ b, entries, onDone }: { b: Bet; entries: BetEntry[]; onDone: (
         </div>
       )}
       {outcome === 'void' && <p className="text-xs text-amber-200">Void cancels the bet and hands every stake back.</p>}
-      <input className="input" placeholder="Why (shown to everyone), e.g. stat correction" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} />
+      <input className="input" placeholder="Why (everyone sees it)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} />
       <button className="btn-primary w-full" disabled={busy || !ok} onClick={() => run(async () => {
         await rpc('commish_rule_bet', { p_bet: b.id, p_outcome: outcome, p_winner: pool ? null : winner, p_winners: pool ? winners : null, p_note: note || null });
         onDone();

@@ -6,6 +6,12 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '📱', tag: 'everyone', title: 'The page stays put when you type', to: '/chat',
+    body: 'On an iPhone, tapping a text box could make the whole page jump larger and run off the side of the screen, and in the phone\'s own browser typing in the chat pushed the top of the page out of sight. Neither happens now. The message box grows as you write, so you can read a long one before you send it, and search in the chat has the whole row to itself.' },
+  { date: '2026-12-28', icon: '📊', tag: 'everyone', title: 'Settle it with a poll', to: '/chat',
+    body: 'Starting a poll in the chat has a page of its own: tap the plus, then Start a poll. Write the question and up to six answers, and say when it closes. Your vote is ticked, names show under each answer, and once a poll is over what the room settled on stays lit.' },
+  { date: '2026-12-28', icon: '⚖️', tag: 'everyone', title: 'Two players, side by side', to: '/team',
+    body: 'Compare two players on My Team is drawn as a matchup: both faces in their clubs\' colours, their whole names, tonight\'s game, and a bar for every number, so you can see who is ahead and by how much. Tap a face for his card, or Change to weigh somebody else.' },
   { date: '2026-12-28', icon: '📶', tag: 'everyone', title: 'It opens with no signal', to: '/',
     body: 'In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it. A page it can\'t reach says so in plain words, and everything brings itself up to date when the signal is back, with nothing to tap. The chat catches up on what was said while your phone slept, and a message that didn\'t send goes back in the box, still an answer to whoever it was for.' },
   { date: '2026-12-28', icon: '🗓️', tag: 'everyone', title: 'Undo a whole week of lineups', to: '/team',

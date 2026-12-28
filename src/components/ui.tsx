@@ -43,7 +43,7 @@ export function TeamName({ team, className = '', link }: { team?: Team; classNam
 }
 
 // a face with the club's crest on its corner, from 28 points up; without a picture, or when it won't load, the initials
-// on the club's colour
+// on the club's colour. It stands beside the name, which is what is read aloud
 export function Mug({ src, name, abbr, size = 40, bare }: { src?: string | null; name: string; abbr?: string | null; size?: number; bare?: boolean }) {
   const [err, setErr] = useState(false);
   const c = (abbr && NHL_COLORS[abbr]) || '#243152';
@@ -62,7 +62,7 @@ export function Mug({ src, name, abbr, size = 40, bare }: { src?: string | null;
     // set in the middle of its line: on the baseline a photo stood six points taller than the initials it takes over from
     <span className="relative inline-block shrink-0 align-middle" style={{ width: size, height: size }}>
       {face}
-      <span className={`absolute -bottom-0.5 -right-1 grid place-items-center ${own ? 'rounded-full bg-[#0b1222] ring-1 ring-white/20' : 'drop-shadow-[0_1px_2px_rgba(0,0,0,.75)]'}`} style={{ width: b, height: b }}>
+      <span aria-hidden className={`absolute -bottom-0.5 -right-1 grid place-items-center ${own ? 'rounded-full bg-[#0b1222] ring-1 ring-white/20' : 'drop-shadow-[0_1px_2px_rgba(0,0,0,.75)]'}`} style={{ width: b, height: b }}>
         <NhlLogo abbr={abbr} size={own ? Math.round(b * 0.82) : b} />
       </span>
     </span>

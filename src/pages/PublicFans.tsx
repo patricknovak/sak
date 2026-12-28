@@ -14,6 +14,7 @@ import { NHL_TEAMS } from '../lib/format';
 import { useLeague } from '../lib/store';
 import { signOut } from '../lib/guest';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { ClubPicker } from '../components/fan/kit';
 import { useAhead } from '../lib/part';
 import { FanPulse, FansAbout, FansIndex, FanZone, SportFanZone } from '../lib/pages';
 
@@ -53,22 +54,23 @@ export default function PublicFans() {
       <header className="no-print bleed-x-0 sticky top-0 z-30 border-b border-white/[.06] bg-[#070b16]/85 pt-safe backdrop-blur-xl">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 sm:px-5">
           <a href={PRODUCT.url} className="flex shrink-0 items-center gap-1.5" aria-label={PRODUCT.name}><ProductMark size={30} /><span className="hidden sm:block"><Wordmark size="sm" mark={PRODUCT.wordmark} /></span></a>
-          <Link to="/fans" className="shrink-0 whitespace-nowrap rounded-full max-[379px]:hidden bg-white/[.06] px-3 py-1.5 text-[12px] font-bold text-slate-200 ring-1 ring-white/10 hover:bg-white/[.1]"><span className="sm:hidden">Fans</span><span className="hidden sm:inline">Fan zones</span></Link>
-          <select aria-label="Pick a club" value={place} onChange={(e) => go(e.target.value)}
-            className="ml-auto h-8 w-[9.5rem] min-w-0 shrink truncate rounded-full border border-white/15 bg-black/30 px-2.5 text-xs font-semibold text-white">
-            <option value="">Every league</option>
-            {(dirs.length ? dirs : [null]).map((d) => (d ? (
-              <optgroup key={d.league} label={d.name}>
-                {d.league !== 'nhl' && <option value={d.league}>Every {d.name} club</option>}
-                {d.clubs.map((c) => <option key={c.code} value={`${d.league}/${c.code}`}>{c.name}</option>)}
-              </optgroup>
-            ) : (
-              <optgroup key="nhl" label="NHL">{CLUBS.map(([k, v]) => <option key={k} value={`nhl/${k}`}>{v}</option>)}</optgroup>
-            )))}
-          </select>
-          {/* a fan reaches a pool of their own in one tap, signed in with a fan name or not (on the smallest phones the Fans
-              pill makes room for it: the club picker's Every league and the footer lead there too); since migration 349 a fan
-              zone account hosts a pool on the same account */}
+          <Link to="/fans" className="shrink-0 whitespace-nowrap rounded-full max-[339px]:hidden bg-white/[.06] px-3 py-1.5 text-[12px] font-bold text-slate-200 ring-1 ring-white/10 hover:bg-white/[.1]"><span className="sm:hidden">Fans</span><span className="hidden sm:inline">Fan zones</span></Link>
+          <span className="ml-auto">
+            <ClubPicker low value={place} onPick={go}>
+              <option value="">Every league</option>
+              {(dirs.length ? dirs : [null]).map((d) => (d ? (
+                <optgroup key={d.league} label={d.name}>
+                  {d.league !== 'nhl' && <option value={d.league}>Every {d.name} club</option>}
+                  {d.clubs.map((c) => <option key={c.code} value={`${d.league}/${c.code}`}>{c.name}</option>)}
+                </optgroup>
+              ) : (
+                <optgroup key="nhl" label="NHL">{CLUBS.map(([k, v]) => <option key={k} value={`nhl/${k}`}>{v}</option>)}</optgroup>
+              )))}
+            </ClubPicker>
+          </span>
+          {/* a fan reaches a pool of their own in one tap, signed in with a fan name or not (a phone set to show everything
+              larger is 320 points across, and there the Fans pill makes room: the picker's Every league leads there too);
+              since migration 349 a fan zone account hosts a pool on the same account */}
           <a href={START} className="btn-ghost btn-sm shrink-0 whitespace-nowrap">Start a pool</a>
           {session
             ? <button type="button" onClick={() => void signOut('You joined with just a name, so signing out loses it for good. Add an email under your name in any club’s fan section first to keep it. Sign out anyway?')} className="btn-ghost btn-sm shrink-0" aria-label="Sign out"><LogOut className="h-3.5 w-3.5" /></button>

@@ -4788,4 +4788,51 @@ moment a zoom begins. Seen in a simulator (iPhone 17 Pro Max, iOS 27.2) by tappi
 
 **To see it again:** `xcrun simctl ui <device> content_size small`, focus a text box, and read `visualViewport.scale`, which should stay 1. Chromium never does this, so no journey can show it.
 
-**Held** by `app-page.test.mjs` (the app's copy and the site's) and the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open).
+**The website does it too**, for a box whose own letters are small. Tapped by hand in the simulator's Safari, and from the Home Screen, letters of 12, 14 and 15 points drew the page at 1.334, 1.143 and 1.066, whether the box was tapped or a button opened it; 16 points never did, nor did a drop-down of any size. Two fingers still put the page
+back there, but nobody should have to. So whatever is typed in has letters of 16 points in an iPhone's browser, one rule in `src/index.css` that names our small sizes. The other way, holding the page at `maximum-scale=1` for the second a tap takes, worked as well and was left alone: it runs on every tap, and the stylesheet runs on none.
+
+**Held** by `app-page.test.mjs` (the app's copy and the site's), the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open) and `typed-boxes.test.mjs`, which reads every box in the site and fails on a small size the rule doesn't name.
+
+### 9.158 Words a phone was cutting (28 December 2026)
+
+Measuring every box for §9.157 turned up what a phone cuts short inside one. A drop-down writes out its choice on one line and cuts what doesn't fit, with nothing to say so.
+
+- **Compare two players** (`src/components/SitStart.tsx`) stood on two drop-downs side by side, and most hockey names are longer than half a phone. It is a matchup now: both faces on their clubs' colours (`clash`), the whole name under each, tonight's game, and the one to start ringed in the league's colour. A row is a label with a bar for each
+  side, growing from the middle, so a glance down the card says who is ahead and by how much. A face is a tap to his card, and neither list offers the other side's player. It opens on two who could trade places, a benched player against the weakest starter he could stand in for, where a night with nobody to bring in used to open it half empty.
+- **A list whose choice is drawn beside it is a small button** with the phone's own list laid unseen over it, as the fan zones' `ClubPicker` was. The two players' Change is one, and the fan zones' public header is another: it was cutting "Vegas Golden Knights" under a title that said it whole.
+- **The chat's search has the row to itself.** The way to another room stands aside while a search is open. At 360 points the box had 143 of them.
+- **A hint in a box of one line is about thirty letters or fewer.** Eight were longer and lost their point on every phone; what mattered in them is a line of its own or is gone.
+- **A new pool's invite is shown once.** The link had a box of its own and stood again in the message under it. Now it is the message, the link in it, and holding it down selects the whole of it.
+
+### 9.159 Typing in a phone's browser, and a poll in a sheet of its own (28 December 2026)
+
+Seen while the fix of §9.157 was tried with real taps in a simulator's Safari (iPhone 17 Pro Max, iOS 27.2): a tap on the chat's box
+slid the whole page up, and the top bar and the head of the chat were off the screen for as long as anything was typed.
+
+- Safari shows a tapped box by sliding the page. The chat's column already ended above the keys to save it the trouble
+  (`src/lib/keyboard.ts`), but it asked `innerHeight` how tall the page is. While its keys slide up Safari answers 447 for a page of
+  796, a second later 796 again, and says nothing when it changes, so the column was told nothing was covered. A page is measured by
+  the unit it is laid out in now, a hidden ruler of `100dvh`, and looked at again until everything has settled.
+- With the box in sight above the keys the page is put back where it was. Not under a finger, not while somebody has zoomed in to
+  read, and not when the box would be lost by it. A box on a page that scrolls is still the browser's to show.
+- A sheet in a browser ends above the keys as it does in the app, wherever it is opened from, and brings the box being typed in into
+  its own sight. A dialog on an iPad stands in the middle of what the keyboard leaves, where it used to stand half behind it.
+- Chrome and Firefox on Android do all of this themselves when the page asks (`interactive-widget=resizes-content`), so on Android it
+  asks. Safari learned the same words in iOS 27.3 and leaves the box behind its keys (https://bugs.webkit.org/show_bug.cgi?id=259770),
+  so there it does not. The app is not asked anywhere: its shell has its own way.
+- `e2e/app-fantasy-league.spec.ts` stands in for Safari's keyboard, the lie about `innerHeight` included (`inSafari`).
+
+Starting a poll was a form squeezed into the message box's row, with its question under the keys. It is a sheet (`PollSheet`): the
+question, two to six answers, when it closes, and the button says what is still missing. Return goes from box to box. The poll's card
+is redrawn with it: your own answer ticked, whoever is ahead brighter, and once it has closed what the room settled on in the league's
+colour. The league's line that says a poll was started stands in for the card until it has been read, and a lost read can be asked for
+again (`useRead`, §9.156; it used to leave nothing there for good). A trade's card asks again too, and one that is settled is read once a visit.
+
+- **The feed stays on its newest message** (`useFoot`, `src/lib/foot.ts`, the chat and the lounges). A trade's card, a poll and a photo
+  grow a moment after they are drawn, and the newest message ended up under the message box. Now only a move up by the reader lets go of
+  the foot. When a late card is what makes the new messages not fit, the chat still opens on the line where the reader left off (§9.115).
+  What opens under a tapped message is brought into sight; under the last one it used to be out of it.
+- **A box people write sentences in is as tall as its words** (`Grow`): the message box, the lounges', a poll's question and answers, a
+  question the voice drafted. The chat's was one line high whatever was in it. `field-sizing` does it where the browser knows it (Safari
+  26.2, Chrome, Firefox); an older one goes by the count of the letters.
+- The club's crest on the corner of a face is a picture beside a name, so it is not read out before the name (`Mug`).

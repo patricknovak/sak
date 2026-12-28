@@ -114,8 +114,8 @@ export default function Chat() {
       <div className="@container relative z-20 shrink-0 border-b border-white/[.07] lg:card lg:mb-3 lg:border-b-0">
         <div className="flex items-center gap-1.5 px-2 py-2">
           {/* which room: this league's own chat or a lounge it shares with every pool following the same league or show (nearly
-              every league has one, so its place is kept while they are read) */}
-          {(!lounges || lounges.length > 0) && <RoomPicker lounges={lounges ?? []} room={null} onChange={goRoom} />}
+              every league has one, so its place is kept while they are read); a search is of this room, and needs the width */}
+          {!searching && (!lounges || lounges.length > 0) && <RoomPicker lounges={lounges ?? []} room={null} onChange={goRoom} />}
           {/* who: everyone, or one GM (their posts, their DMs with you, and every league line that names them) */}
           <GmPicker brief value={gm?.id ?? null} onChange={(id) => set(what, id, mentions)} />
           <span className="h-5 w-px shrink-0 bg-white/10" />
