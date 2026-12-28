@@ -4509,3 +4509,7 @@ taken out, the bell, the badge and more on each). New pages are looked at closed
 
 **A header for the App Store page.** Since October a product page on iOS 27 can open on a wide picture; ours had none. `scripts/store-header.mjs`
 draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Call it before your friends do" (docs/APP-STORE.md §5).
+
+**The pictures put there by the key.** `scripts/store-pictures.mjs` compares a folder of pictures with the App Store page and, with `--send`, swaps them, with the
+same key a build is signed with (§9.128). Apple moved these calls to its App Asset Library in autumn 2026. A test runs it against a stand-in
+that keeps Apple's rules (docs/APP-STORE.md §5).

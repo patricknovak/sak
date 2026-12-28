@@ -11,6 +11,7 @@
 //   node scripts/asc-key.mjs unsent   the same, and it fails when app-version.json's build is already at Apple
 import { createPrivateKey, sign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { read } from './app-version.mjs';
 
@@ -28,8 +29,17 @@ export function token({ keyId, issuer, pem, now = Date.now() }) {
   return `${head}.${body}.${b64(sig)}`;
 }
 
+// The key's three names when the shell has none: from the small file every app that builds on this Mac reads, as
+// scripts/ios-release.sh does. Only those three lines are taken from it.
+export function named(env = process.env, file = env.ASC_ENV_FILE ?? `${homedir()}/.appstoreconnect/asc.env`) {
+  if (env.ASC_KEY_ID) return env;
+  let text;
+  try { text = readFileSync(file, 'utf8'); } catch { return env; }
+  return { ...env, ...Object.fromEntries([...text.matchAll(/^(ASC_KEY_ID|ASC_ISSUER_ID|ASC_KEY_PATH)="?([^"\r\n]*)"?\s*$/gm)].map((m) => [m[1], m[2]])) };
+}
+
 // what the Mac was given: the names of what is missing, never a value
-export function fromEnv(env = process.env) {
+export function fromEnv(env = named()) {
   const missing = ['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_PATH'].filter((k) => !env[k]);
   if (missing.length) throw new Error(`not set on this Mac: ${missing.join(', ')}`);
   if (!env.ASC_KEY_PATH.startsWith('/')) throw new Error('ASC_KEY_PATH must be a full path (xcodebuild takes no other)');
