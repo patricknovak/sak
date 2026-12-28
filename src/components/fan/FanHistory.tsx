@@ -91,7 +91,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
       )}
 
       {eraList.length > 0 && (
-        <div className="scroll-x -mx-1 flex snap-x gap-2 px-1 pb-1">
+        <div className="scroll-x -mx-1 flex snap-x scroll-px-1 gap-2 px-1 pb-1">
           {eraList.map((e) => (
             <div key={e.name} className="card w-[15.5rem] shrink-0 snap-start p-3">
               <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--club)' }}>{e.from}-{String(e.to).slice(2)}</div>

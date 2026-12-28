@@ -23,9 +23,8 @@ Eastern.
 with a name, the bracket, the squares and the fix for invites that reloaded forever (pull request 480) are already on `main`. Still to do before the build:
 
 - Merge any open pull request whose title starts "Merge before the build".
-- Check that database changes **408** and **409** have been run. 409 is what lets a whole office join from one Wi-Fi. The text
-  below says so. If it hasn't been run, take that line out of the Description and of What's New.
-- Check **410** too: without it a host sees no way to take someone out or name a co-host, and that line of What's New goes.
+- Nothing in the database: 408, 409 (a whole office joining from one Wi-Fi) and 410 (a host takes someone out, or names a co-host) were
+  checked on the live site on 28 December, and the text below is true.
 
 Anything merged later reaches the website at once and the app only with its next build.
 
@@ -94,6 +93,12 @@ If it says a browser is missing, run `npx playwright install chromium` once and 
 app's new look, with a headline over each. The ones App Store Connect has now, from 21 December, show the old look: replace them.
 Everything in them is invented, the clubs and players too. Keep it that way if you add your own.
 
+Then the header, the wide picture a page can open on in iOS 27. It is optional, and ours has none yet:
+
+```
+node scripts/store-header.mjs ~/Desktop/super-pools-header.png
+```
+
 **6. Record the Lock Screen card.** A reviewer won't wait for a game night. On a night with a fantasy hockey game on, open the
 app, lock the phone, and record the card for 20 seconds (Control Centre, Screen Recording, or another phone's camera).
 
@@ -106,7 +111,7 @@ Apps, Super Pools, then the version under "iOS App" on the left.
 already in the build.
 
 **8. Fill in the page.** First take out the pictures that are there and drop the new ones into the iPhone and iPad slots, in the
-order they are numbered. Then paste:
+order they are numbered. If you made the header, it goes in the product page header's slot. Then paste:
 
 **Promotional Text** (166 of 170)
 

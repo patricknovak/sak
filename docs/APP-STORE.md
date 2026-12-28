@@ -220,6 +220,18 @@ it needs `npx playwright install chromium` once). `... <folder> home,squares` dr
 A tenth has room, from a phone: the Lock Screen on a game night ("Your night, live, on the Lock Screen"), or the widget on
 a Home Screen ("Your place at a glance").
 
+**The header**, new with iOS 27: the wide picture a product page can open on, above the name. `node scripts/store-header.mjs <file.png>` draws one
+5244 x 2950 PNG, Apple's size for every place it shows. Apple cuts it differently on each, so the words stay inside the middle 1402 x 962, and the
+script stops if they don't ([sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications)).
+Two of our own emblems in other colours, no club, no price, none of Apple's products. It is reviewed with the version or on its own.
+
+**The folding iPhone.** Its pictures (1398 x 2034 closed, 2007 x 2853 open) aren't asked for yet. From April 2027 they are, for any app built with
+the iOS 27.1 SDK or later, which ours is; sent sooner, they put a "made for iPhone Duo" badge on the page
+([Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)).
+
+App Store Connect keeps all of these in its App Asset Library since autumn 2026. A script that sends them uses `appAssetLibraryImages` and
+`appAssetLibraryPlacements`; the older `appScreenshots` calls are on their way out.
+
 ## 6. What could get it turned down, most likely first
 
 1. **Guideline 5.3 (gambling and contests).** Apple has turned down a free score-prediction app that gave prizes,

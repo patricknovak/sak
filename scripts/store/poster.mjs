@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 
 const font = (file) => `url(data:font/woff2;base64,${readFileSync(new URL(`../../landing/fonts/${file}`, import.meta.url)).toString('base64')})`;
-const FONTS = `@font-face{font-family:Head;font-weight:900;src:${font('barlow-condensed-900.woff2')}}
+export const FONTS = `@font-face{font-family:Head;font-weight:900;src:${font('barlow-condensed-900.woff2')}}
 @font-face{font-family:Head;font-weight:900;font-style:italic;src:${font('barlow-condensed-900-italic.woff2')}}
 @font-face{font-family:Body;font-weight:100 900;src:${font('inter.woff2')}}`;
 // an accent: its light, itself, its dark, as r,g,b

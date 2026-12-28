@@ -165,7 +165,7 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
   const head = (t: string) => <div className="px-2.5 pb-1 pt-2 text-[10px] font-black uppercase tracking-[.18em] text-mute">{t}</div>;
 
   return (
-    <div data-sheet data-find className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-3 backdrop-blur-md" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.75rem)' }} onClick={onClose}>
+    <div data-sheet data-find className="px-safe-3 fixed inset-0 z-50 flex items-start justify-center bg-black/65 backdrop-blur-md" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.75rem)' }} onClick={onClose}>
       <div role="dialog" aria-label="Find anything" className="page-in w-full max-w-xl overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#16213b] to-rink shadow-[0_30px_80px_-20px_rgba(0,0,0,.85)] sm:mt-[12vh]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2.5 border-b border-white/[.07] px-4 py-3">
           <Search size={18} className="shrink-0 text-gold" />

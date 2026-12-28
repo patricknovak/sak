@@ -4474,3 +4474,33 @@ is hockey (`useRinkOn`).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
 at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).
+
+### 9.145 The folding iPhone, and a header for the App Store page (28 December 2026)
+
+**The strip.** Apple's folding iPhone, on sale since 23 October 2026, keeps a strip 84 points wide down one side for its camera, its clock and its
+signal, closed and open on its side. An app built with the iOS 27.1 SDK or later is drawn to every edge, under it
+([Apple](https://developer.apple.com/iphone-duo/prepare/)), and ours is built with Xcode 27.2: Sign in sat under the camera, and so would the
+bell, a table's points and the dock's More. Nobody had seen it because Safari keeps web pages off the strip: it is the app's alone. Measured in Apple's simulator:
+
+| How it is held | The page | Kept clear: top, right, bottom, left |
+|---|---|---|
+| Closed (on its side too: the app stays upright there) | 466 x 678 | 0, 84, 34, 0 |
+| Open, as it unfolds | 951 x 669 | 0, 84, 34, 0 |
+| Open, turned upright | 669 x 951 | 82, 0, 34, 0 |
+| Beside another app (from the web, not measured) | about 469 x 669 | 84 on its own outer side, 34 below |
+
+**Out of the strip.** `#root` is padded by `--sal` and `--sar` (`src/index.css`), so a page keeps clear by itself, and so does anything `fixed inset-x-0`.
+What covers the whole screen (a sheet's shade, Find anything, the lock, a game table) pads itself with `px-safe-N`, px-N clear of the strip. What
+is painted to the edges from inside a page (the top bar, the start page's ground) takes `bleed-x-N`. The top bar folds its words away by the room
+it has (`@container`) and no longer by the width of the screen.
+
+**The dock stands in it.** Apple's own tabs do, so the page has the whole height: `src/lib/strip.ts` sees a strip on one side only (a phone on its side keeps
+both ends clear, and an Android's camera or buttons are narrower) and writes `data-strip` on `<html>`. There the dock is upright and never folds, the chat's box sits
+on the home bar, and a row that slides sideways fades where it meets the strip while there is more of it. It follows the phone as it is folded, turned or put beside another app.
+
+**Held** by `strip.test.mjs`, and by a journey in `e2e/app-fantasy-league.spec.ts` that goes through the four poses and lists anything written or
+tapped in the strip. The same list was read for every page of a league and a pool on a made-up season and for ten pages before sign-in (nothing; with the padding
+taken out, the bell, the badge and more on each). New pages are looked at closed (466 x 678 with 84 at the right) as well as at 360, 390, 402 and 440.
+
+**A header for the App Store page.** Since October a product page on iOS 27 can open on a wide picture; ours had none. `scripts/store-header.mjs`
+draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Call it before your friends do" (docs/APP-STORE.md §5).

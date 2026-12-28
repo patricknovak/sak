@@ -383,17 +383,18 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         {/* mobile top bar */}
-        <header className="pt-safe sticky top-0 z-30 border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
-          <div className="flex h-12 items-center gap-1.5 px-3 min-[430px]:gap-2">
+        <header className="top-bar pt-safe bleed-x-0 sticky top-0 z-30 border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
+          {/* the row goes by its own width, not the screen's: a folding phone keeps a strip of its screen for itself */}
+          <div className="@container"><div className="flex h-12 items-center gap-1.5 px-3 @min-[430px]:gap-2">
             <button onClick={() => nav('/')} className="flex shrink-0 items-center gap-2">
               <LeagueMark size={32} className="drop-shadow-[0_4px_10px_rgb(var(--gold-rgb)/.5)]" />
               {/* on the smallest phones the mark alone carries the name, so the live chip, the bell and you all fit */}
-              <WordmarkStack className="max-[374px]:hidden" />
+              <WordmarkStack className="@max-[374px]:hidden" />
             </button>
             {/* every pool on this account, one tap away */}
             <button onClick={() => nav('/pools')} aria-label="My pools: switch league or pool" title="My pools" className="relative flex h-7 items-center gap-1 rounded-full bg-white/[.06] pl-2 pr-1.5 text-[11px] font-semibold text-white/80 ring-1 ring-white/10 after:absolute after:-inset-2 after:content-[''] hover:text-white">
               {/* the word on the widest phones; on the rest it gives its room to the live chip (the label says what it is) */}
-              <Layers size={13} /><span className="hidden min-[430px]:inline">Switch</span><ChevronDown size={13} />
+              <Layers size={13} /><span className="hidden @min-[430px]:inline">Switch</span><ChevronDown size={13} />
             </button>
             <div className="flex-1" />
             <SyncChip />
@@ -402,12 +403,12 @@ export function Layout({ children }: { children: ReactNode }) {
               {unreadN > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold shadow-[0_0_10px_rgba(239,42,79,.8)]">{unreadN}</span>}
             </button>
             <button className="shrink-0" onClick={() => nav('/profile')} aria-label="My profile"><TeamBadge team={me ?? undefined} size={32} /></button>
-          </div>
+          </div></div>
         </header>
 
         {/* you're on the clock */}
         {banner && current && (
-          <button onClick={() => nav('/draft')} className={`sticky top-12 z-20 flex h-9 w-full items-center justify-center gap-2 truncate px-3 text-sm font-bold shadow-lg lg:top-0 ${myTurn ? 'bg-gradient-to-r from-rose-600 via-goal to-rose-600 text-white' : 'bg-gradient-to-r from-sky-500 to-cyan-400 text-ice'}`}>
+          <button onClick={() => nav('/draft')} className={`bleed-x-3 sticky top-12 z-20 flex h-9 items-center justify-center gap-2 truncate text-sm font-bold shadow-lg lg:top-0 ${myTurn ? 'bg-gradient-to-r from-rose-600 via-goal to-rose-600 text-white' : 'bg-gradient-to-r from-sky-500 to-cyan-400 text-ice'}`}>
             {myTurn ? <><Ico e="⏰" /> You’re on the clock!</> : <><Ico e="🟢" /> Draft is live</>} · Pick #{current.overall} · <span className="num">{countdown(remaining)}</span> → Draft room
           </button>
         )}

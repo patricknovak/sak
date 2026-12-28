@@ -200,7 +200,7 @@ export default function Rink() {
       </>}
 
       {pending && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 px-6 backdrop-blur-sm">
+        <div className="px-safe-6 fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm">
           <div className="animate-slideup w-full max-w-sm rounded-[28px] border border-white/10 bg-gradient-to-b from-[#16213b] to-[#0a1222] p-5 text-center shadow-2xl">
             <div className="relative mx-auto h-16 w-16">
               <span className="absolute inset-0 animate-ping rounded-full bg-gold/30" />

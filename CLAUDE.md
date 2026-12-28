@@ -40,6 +40,8 @@ Two things in one repo:
   behind something goes through `clubGlow`, two in one bar through `versus`. A number that changes while you watch is `Tick`; an on and off is `Toggle`.
   A row of tabs carries the class `scroll-x` and opens on the lit one. What floats over a page sits `above-dock`. What opens over a page from
   outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.
+  A folding iPhone keeps a strip down one side for its camera and clock (§9.145): a page and anything `fixed inset-x-0` keep out of it by themselves, what covers
+  the whole screen takes `px-safe-N` in place of `px-N`, what is painted to the edges from inside a page takes `bleed-x-N`, and the dock stands in the strip (`src/lib/strip.ts`).
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with
@@ -418,7 +420,7 @@ wasn't applied); #75 was the hotfix.
 - UI copy is hockey-league plain English, phone-first (390 px wide) and checked with a screenshot before
   a PR (Playwright with the pre-installed Chromium; sign in as a test team, never as a real GM).
 - Every feature is built in the most beautiful, visually appealing way we can (Patrick's standing rule): it looks like a
-  premium sports app, fits a small phone (check 360 and 390 px) without cutting off what a GM needs, wraps rather than
+  premium sports app, fits a small phone (check 360 and 390 px, 402 and 440, and the folding iPhone closed: 466 x 678 with 84 kept clear at the right) without cutting off what a GM needs, wraps rather than
   truncates key facts, and uses the league's brand and the existing card, chip and colour language. A plain or cramped
   first version is not done.
 - Garry posts to league chat only when Patrick asks. Bot posts are `messages` rows with `kind='bot'` and

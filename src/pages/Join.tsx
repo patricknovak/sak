@@ -259,7 +259,7 @@ export default function Join({ code }: { code: string }) {
   const needsEmail = !pool || withEmail;
 
   return (
-    <div className="pt-safe flex min-h-dvh flex-col items-center justify-center px-4 py-6" style={gold ? themed(gold) : undefined}>
+    <div className="pt-safe bleed-x-4 flex min-h-dvh flex-col items-center justify-center py-6" style={gold ? themed(gold) : undefined}>
       <div className="w-full max-w-md">
         {/* kept tight: on a small phone the Join button has to be on the first screen, under the pitch */}
         <div className="mb-5 text-center">

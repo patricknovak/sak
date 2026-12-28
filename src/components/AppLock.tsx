@@ -40,7 +40,7 @@ export function AppLockGate() {
   }, [ask]);
   if (!locked || !session) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${PRODUCT.name} is locked`} className="fixed inset-0 z-[300] grid place-items-center bg-[#05080f] p-6 text-center">
+    <div role="dialog" aria-modal="true" aria-label={`${PRODUCT.name} is locked`} className="px-safe-6 fixed inset-0 z-[300] grid place-items-center bg-[#05080f] py-6 text-center">
       <div className="flex max-w-xs flex-col items-center">
         <div className="relative h-20 w-20">
           <div className="absolute inset-0 rounded-[24px] bg-goal/30 blur-2xl" />
