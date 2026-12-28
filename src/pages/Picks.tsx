@@ -814,7 +814,7 @@ export function HostGames() {
         {offers.map(({ e, k }) => (
           <div key={e.competition + k} className="card space-y-3 p-4">
             <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl">{KINDS[k].emoji}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS[k].emoji} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-white">{second(e, k) ? 'Second-chance bracket' : KINDS[k].title} <span className="text-mute">· {e.name}</span></div>
                 <div className="text-xs text-mute">{KINDS[k].line} {k === 'wins' ? `Calls lock at the opener, ${stop(lockText(e.wins_lock ?? e.next_lock))}` : k === 'sweep' ? `The hat is drawn at the first game of the ${e.open_label}, ${stop(lockText(e.next_lock))}` : k === 'streak' ? 'It starts with the next game and runs as long as the event does.' : k === 'players' ? (e.open_round ? `All through the playoffs, to the Cup; first puck drop ${stop(lockText(e.next_lock))}` : `From ${e.open_label}, four weeks; first puck drop ${stop(lockText(e.next_lock))}`) : <>From {k === 'pickem' || k === 'survivor' || k === 'score' ? e.open_label : `the ${e.open_label}`}{k === 'survivor' ? ` to ${e.final_label}` : ''}, first lock {stop(lockText(e.next_lock))}</>}</div>
@@ -872,7 +872,7 @@ export function HostGames() {
         {series && (
           <div className="card space-y-3 p-4">
             <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl">{KINDS.squares.emoji}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS.squares.emoji} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-white">{KINDS.squares.title} <span className="text-mute">· {series.e.name}</span></div>
                 <div className="text-xs text-mute">{KINDS.squares.line}</div>
@@ -888,7 +888,7 @@ export function HostGames() {
         {(sheet || sheetEvents.length > 0) && (
           <div className="card space-y-3 p-4">
             <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl">{KINDS.props.emoji}</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS.props.emoji} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-white">{KINDS.props.title}{sheet ? <span className="text-mute"> · {sheet.e.name}</span> : null}</div>
                 <div className="text-xs text-mute">{KINDS.props.line}</div>

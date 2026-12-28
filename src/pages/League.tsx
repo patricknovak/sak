@@ -111,7 +111,7 @@ function History() {
           <div className="card divide-y divide-white/[.06]">{champs.c.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span className="flex gap-0.5" role="img" aria-label={`${n} ${n === 1 ? 'title' : 'titles'}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🏆" />)}</span></div>)}</div>
         </Section>
         <Section title={league?.league_id === 1 ? '🪣 Peters' : `🥄 ${bare(brand.booby)}`}>
-          <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span>{'🪣'.repeat(n)}</span></div>)}</div>
+          <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span className="flex flex-wrap justify-end gap-0.5 text-base" aria-label={`${n}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🪣" />)}</span></div>)}</div>
         </Section>
         {showsFeature(league, 'money') && <Section title="💵 Career winnings">
           <div className="card divide-y divide-white/[.06]">{champs.money.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span className="font-semibold">{fmtMoney(n)}</span></div>)}</div>
@@ -327,7 +327,7 @@ function CommishLog() {
               const a = commishAction(r.action);
               return (
                 <div key={r.id} className="flex items-start gap-3 px-3 py-2.5">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">{a.emoji}</span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg"><Ico e={a.emoji} /></span>
                   <div className="min-w-0 flex-1 text-sm">
                     <span className="font-semibold text-slate-100">{t?.gm_name ?? 'A commissioner'}</span> <span className="text-slate-300">{a.text}</span>
                     <div className="text-xs text-mute">{new Date(r.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</div>

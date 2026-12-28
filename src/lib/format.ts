@@ -190,3 +190,6 @@ export function gmOf(t: Seat | null | undefined): string | undefined;
 export function gmOf(t: Seat | null | undefined) {
   return !t ? undefined : t.gm_name === 'Open seat' ? t.name : t.gm_name;
 }
+
+// names in a sentence: "Sam", "Sam and Jo", "Sam, Jo and Priya"
+export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);

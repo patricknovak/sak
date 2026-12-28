@@ -569,7 +569,7 @@ export default function NewPool() {
 
             {folded('type') ? (
               <Step id="type" title="Starting" onChange={() => go('type')}
-                summary={<>{MODES.find((m) => m.key === mode)!.emoji} {MODES.find((m) => m.key === mode)!.title}</>} />
+                summary={<><Ico e={MODES.find((m) => m.key === mode)!.emoji} /> {MODES.find((m) => m.key === mode)!.title}</>} />
             ) : (
             <Step id="type" title="What are you starting?">
               <div className="grid gap-2">
@@ -583,7 +583,7 @@ export default function NewPool() {
                       go(m.key === 'fantasy' ? 'details' : mode === m.key && following ? (event && !kinds.length ? 'kinds' : 'details') : 'follow');
                     }}
                       className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{m.emoji}</span>
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `rgb(${rgb(color)} / .18)` }}><Ico e={m.emoji} /></span>
                       <span className="min-w-0 flex-1"><span className="block font-semibold text-white">{m.title}</span><span className="mt-0.5 block text-xs leading-snug text-white/60">{m.line}</span></span>
                       {on && <Check size={18} className="mt-1 shrink-0 text-emerald-300" />}
                     </button>
@@ -671,7 +671,7 @@ export default function NewPool() {
                     return (
                       <button key={k.key} type="button" aria-pressed={on} onClick={() => toggle(k.key)}
                         className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{k.emoji}</span>
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}><Ico e={k.emoji} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-white">{k.title}
                             <span className="rounded-full px-1.5 py-px text-[10px] font-bold uppercase tracking-wider ring-1" style={{ color, background: `rgb(${rgb(color)} / .12)`, borderColor: color }}>{k.badge}</span>
@@ -693,7 +693,7 @@ export default function NewPool() {
                     <div className="grid gap-1.5 px-2 pb-2">
                       {KIND_ORDER.filter((k) => !offered.includes(k)).map((k) => (
                         <div key={k} className="flex items-start gap-3 rounded-xl bg-white/[.03] p-2.5 opacity-70">
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[.06] text-base">{KINDS[k].emoji}</span>
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[.06] text-base"><Ico e={KINDS[k].emoji} /></span>
                           <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-sm font-semibold text-white">{KINDS[k].title}<Lock size={11} className="text-white/50" /></span>
                             <span className="block text-[11px] leading-snug text-white/60">{KINDS[k].line}</span>
                             <span className="mt-0.5 block text-[11px] font-semibold leading-snug" style={{ color }}>{KIND_WHEN[k]}</span></span>

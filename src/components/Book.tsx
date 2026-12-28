@@ -462,7 +462,7 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
               <TeamBadge team={team(t.team_id)} size={22} />
               <div className="min-w-0 flex-1">
                 <div className="truncate"><b>{gmOf(team(t.team_id))}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
-                <div className="truncate text-[11px] text-mute">{m ? `${KIND[m.kind].icon} ${m.title}` : 'Market'} · {t.coins} <Coin /> to win {Math.round(t.coins * t.odds) - t.coins} · {fmtDate(m?.date ?? t.created_at.slice(0, 10))}</div>
+                <div className="truncate text-[11px] text-mute">{m ? lead(`${KIND[m.kind].icon} ${m.title}`) : 'Market'} · {t.coins} <Coin /> to win {Math.round(t.coins * t.odds) - t.coins} · {fmtDate(m?.date ?? t.created_at.slice(0, 10))}</div>
               </div>
               <span className={`num shrink-0 text-right font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>
                 {r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}

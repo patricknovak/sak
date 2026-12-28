@@ -682,7 +682,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
             : <span className="shrink-0 rounded-full p-[2px] ring-2 ring-rose-400 shadow-[0_0_14px_-3px_#ff3b5c]"><TeamBadge team={opp ?? undefined} size={32} /></span>}
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-bold">{oppName}</div>
-            <div className="truncate text-[11px] text-white/55">{sub} · <span className="num">{sog[theirSide]}</span> {sog[theirSide] === 1 ? 'shot' : 'shots'}</div>
+            <div className="truncate text-[11px] text-white/55">{lead(sub)} · <span className="num">{sog[theirSide]}</span> {sog[theirSide] === 1 ? 'shot' : 'shots'}</div>
           </div>
           <div className="num w-10 text-right font-display text-4xl font-extrabold tabular-nums text-rose-300 drop-shadow-[0_0_12px_rgba(255,59,92,.6)]">{theirScore}</div>
         </div>

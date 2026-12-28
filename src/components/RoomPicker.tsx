@@ -43,7 +43,7 @@ export function RoomPicker({ lounges, room, onChange }: { lounges: Lounge[]; roo
           <div className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[.14em] text-mute">Lounges, shared with other pools</div>
           {lounges.map((l) => (
             <button type="button" key={l.key} onClick={() => pick(l.key)} className={row(room?.key === l.key)}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/[.06] text-base">{l.emoji}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/[.06] text-base"><Ico e={l.emoji} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">The {l.name} lounge</span>
                 <span className="block truncate text-xs text-mute">{l.here ? (l.today ? `${l.today} post${l.today === 1 ? '' : 's'} today` : 'Quiet today') : `Through ${(l.pools ?? []).map((p) => p.name).join(', ') || 'another pool'}`}</span>

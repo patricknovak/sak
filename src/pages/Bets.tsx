@@ -295,7 +295,7 @@ export default function Bets() {
           <div className="min-w-0 flex-1">
             <div className="font-semibold leading-snug">{b.title}</div>
             <div className="text-xs text-mute">
-              <span className="mr-1 rounded bg-white/[.06] px-1 text-[10px]">{lead(kind?.icon)} {kind?.label}</span>
+              <span className="mr-1 whitespace-nowrap rounded bg-white/[.06] px-1 text-[10px]">{lead(kind?.icon)} {kind?.label}</span>
               {pool ? <><TeamName link team={team(b.creator_team)} /> opened it</> : <><TeamName link team={team(b.creator_team)} /> vs {b.opponent_team ? <TeamName link team={team(b.opponent_team)} /> : <span className="text-amber-300">anyone</span>}</>} · {ago(b.created_at, now)}
             </div>
           </div>

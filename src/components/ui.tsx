@@ -334,7 +334,7 @@ export function Coin({ size }: { size?: number }) {
   // `size` in points; left out, it is as tall as the number beside it
   const box = size ? { width: size, height: size, fontSize: size } : { width: '1.1em', height: '1.1em' };
   return (
-    <span className="inline-grid shrink-0 place-items-center rounded-full align-[-.18em]"
+    <span className="inline-grid shrink-0 place-items-center rounded-full align-text-bottom"
       style={{ ...box, background: 'radial-gradient(circle at 35% 30%, #fff5c2, #f7c548 45%, #b8860b)', boxShadow: 'inset 0 -.1em .16em rgba(120,80,0,.5), 0 0 .5em -.16em #f7c548' }}>
       {mark !== '🪙' && <span className="text-[.55em] leading-none">{mark}</span>}
     </span>

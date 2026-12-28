@@ -490,7 +490,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
             : <span className="shrink-0 rounded-full p-[2px] ring-2 ring-rose-400 shadow-[0_0_14px_-3px_#ff3b5c]"><TeamBadge team={opp ?? undefined} size={32} /></span>}
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-bold">{oppName}</div>
-            <div className="truncate text-[11px] text-white/55">{sub}</div>
+            <div className="truncate text-[11px] text-white/55">{lead(sub)}</div>
           </div>
           {heat > 0 && phase === 'play' && (
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-black tracking-wide ${heat >= HEAT_AT ? 'rink-fire bg-gradient-to-r from-orange-500 to-red-600 text-white' : 'bg-white/10 text-white/70'}`}>

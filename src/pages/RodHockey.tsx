@@ -149,7 +149,7 @@ export default function RodHockey() {
             const beat = (r?.w ?? 0) > 0;
             return (
               <button key={l.key} onClick={() => playCpu(l.key)} className={`card group relative flex items-center gap-3 p-3 text-left transition active:scale-[.98] ${beat ? 'border-gold/40' : ''}`}>
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl ring-1 ring-white/10" style={{ background: `linear-gradient(135deg, ${['#2f7d4f', '#2b5fa8', '#7a3fb0', '#b0373f'][i]}, #0b1222)` }}>{l.emoji}</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl ring-1 ring-white/10" style={{ background: `linear-gradient(135deg, ${['#2f7d4f', '#2b5fa8', '#7a3fb0', '#b0373f'][i]}, #0b1222)` }}><Ico e={l.emoji} plain className="text-white/90" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
                     <span className="font-display text-lg font-extrabold uppercase leading-none">{l.name}</span>
