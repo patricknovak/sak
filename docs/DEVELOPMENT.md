@@ -4575,5 +4575,7 @@ come from" left out what it couldn't see, so Vasilevskiy's added up to 36 of his
 opens the whole of it. The Money page is called Pickups there and has only those, and the founding league's tour leaves out what is about dollars (`web` on a feature).
 
 **Smaller things.** The night's game tiles share a wide row instead of leaving half of it empty, a player's game log keeps its dates in view as it goes sideways, and a pool's sidebar no longer carries a hockey season.
+A wide iPad has no top bar, so what stands behind its clock is `#root::before`, solid now: words went by faintly in it. A league's badge is its short name up to four letters and its initials past that (`badgeLetters`, `src/lib/badge.ts`),
+the chat box's hint is the longest that box shows whole (`useHint`, `src/lib/hint.ts`), and on the scoreboard a starter's line keeps each number with its unit and has a third of the row with the chat beside it.
 
 **Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.

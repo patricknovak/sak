@@ -223,7 +223,6 @@ export function LiveRace({ rows, standings, me, onTeam, playoffs = false }: { ro
     return [...list].sort((a, b) => b.now - a.now || a.t.id - b.t.id).map((x, i) => ({ ...x, rank: i + 1, moved: (startRank.get(x.t.id) ?? i + 1) - (i + 1) }));
   }, [rows, standings]);
   if (!race.length || race.every((x) => x.now === 0)) return null;
-  const top = race[0].now || 1;
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between gap-2 border-b border-white/[.06] px-3 py-2">
@@ -233,8 +232,9 @@ export function LiveRace({ rows, standings, me, onTeam, playoffs = false }: { ro
       <div className="divide-y divide-white/[.05]">
         {race.map((x, i) => (
           <button key={x.t.id} type="button" onClick={() => onTeam(x.t.id)} className={`relative flex w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-white/[.03] ${x.t.id === me?.id ? 'bg-sky-400/[.07]' : ''}`}>
-            {/* the bar behind the row: each team's total against the leader's */}
-            <span className="pointer-events-none absolute inset-y-1 left-0 rounded-r-lg opacity-[.13]" style={{ width: `${Math.max(4, (x.now / top) * 100)}%`, background: x.t.color }} aria-hidden />
+            {/* the team's colour behind the row, the same on every one: as a bar it ran to 97% here and 100% there, since
+                the totals are close, and read as a row cut short. The gap is said in words */}
+            <span className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `linear-gradient(90deg, ${x.t.color}, transparent 58%)` }} aria-hidden />
             <span className="num relative w-5 shrink-0 text-center text-sm font-extrabold text-slate-300">{x.rank}</span>
             <span className={`relative w-7 shrink-0 text-center text-[11px] font-black ${x.moved > 0 ? 'text-emerald-300' : x.moved < 0 ? 'text-red-300' : 'text-white/20'}`}>{x.moved > 0 ? `▲${x.moved}` : x.moved < 0 ? `▼${-x.moved}` : '–'}</span>
             <TeamBadge team={x.t} size={26} />

@@ -76,11 +76,12 @@ body::after {
   width: calc(100% + var(--sal) + var(--sar)); margin-left: calc(-1 * var(--sal)); margin-right: calc(-1 * var(--sar));
   padding-left: calc(var(--sal) + --spacing(--value(integer))); padding-right: calc(var(--sar) + --spacing(--value(integer)));
 }
-/* the clock and the battery stay readable while a page with no top bar of its own (the welcome, an invite, the start
-   page) scrolls under them; a screen with no notch has no strip */
+/* the clock and the battery stay readable while a page with no top bar of its own scrolls under them: the welcome, an
+   invite, the start page, and every page on an iPad wide enough for the sidebar. Solid behind the clock itself, or white
+   words went by faintly in it, and gone a little below; a screen with no notch has no strip */
 #root::before {
-  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.2); pointer-events: none;
-  background: linear-gradient(rgb(5 8 15 / .95), rgb(5 8 15 / .86) 72%, transparent);
+  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.35); pointer-events: none;
+  background: linear-gradient(rgb(5 8 15) 70%, transparent);
 }
 /* and comes in as the page starts to move: at rest there is nothing under the clock but the page's own light, and the
    shade drew a dark band across it. A browser without scroll-driven animations keeps it as it was, always there. */

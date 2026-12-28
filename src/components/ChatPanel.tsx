@@ -23,6 +23,7 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
+import { useHint } from '../lib/hint';
 import { Ico, lead, words } from './Ico';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
@@ -533,6 +534,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const Tag = ({ c }: { c: string }) => { if (!all || (feed && c === 'general')) return null; const t = tagOf(c); return <span className={`rounded px-1 py-px text-[10px] font-semibold ${t.cls}`}>{t.label}</span>; };
   // Garry is "typing" for a bit after someone asks him something
   const isGarry = postTo.startsWith('garry:');
+  // what the empty box says, as much of it as the box has room for
+  const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
+  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply in ${tagOf(replyTo.channel).label}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
+    : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${gm?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
+      : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
   const last = msgs[msgs.length - 1];
   const asked = !!last && last.kind === 'user' && last.team_id === me?.id && (isGarry || new RegExp(`\\b${bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(last.body));
@@ -803,8 +809,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           {!isGarry && <button type="button" className="btn-ghost h-10 w-10 shrink-0 p-0" onClick={() => fileRef.current?.click()} title="Send a photo" aria-label="Send a photo"><ImagePlus size={19} /></button>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           <textarea
-            className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 placeholder:truncate" rows={1} value={text} maxLength={2000}
-            placeholder={photo ? 'Add a caption…' : replyTo && all ? `Reply in ${tagOf(replyTo.channel).label}…` : isGarry ? `Ask ${bot} anything…` : postTo === 'draft' ? 'Chirp the picks…' : postTo.startsWith('dm:') ? `Message ${gm?.gm_name ?? 'them'} privately…` : all ? `Post, or ask ${bot}…` : channel.startsWith('game:') ? 'Talk about the game…' : `Talk trash, or ask ${bot}…`}
+            ref={setBox} className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 placeholder:truncate" rows={1} value={text} maxLength={2000}
+            placeholder={hint}
             onChange={(e) => { setText(e.target.value); if (me && e.target.value) pingTyping(me.id, postTo); }}
             onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && !isGarry) { e.preventDefault(); pickPhoto(f); } }}
             onKeyDown={(e) => {

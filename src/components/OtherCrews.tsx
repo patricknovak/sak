@@ -10,6 +10,7 @@ import { ArrowRight, X } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
 import { poolCardOf, type PoolCardMeta } from './PoolInviteCard';
 import { TeamBadge } from './ui';
+import { badgeLetters } from '../lib/badge';
 import { openPool } from '../lib/host';
 import { KINDS, finalName, finalSoon, inFinal, type GameKind, type PoolEvent } from '../lib/poolGames';
 import { useLeague } from '../lib/store';
@@ -118,7 +119,7 @@ export function OtherCrews() {
               const s = p.summary;
               return (
                 <button key={p.league_id} type="button" onClick={() => openPool(p)} className="flex shrink-0 items-center gap-2 rounded-2xl border border-white/10 bg-white/[.04] py-1.5 pl-1.5 pr-3 text-left transition active:scale-[.98]">
-                  <span className="grid h-8 w-8 place-items-center rounded-xl text-[11px] font-black" style={{ background: `${c}26`, color: c, boxShadow: `inset 0 0 0 1.5px ${c}` }}>{(p.short ?? p.name).slice(0, 3).toUpperCase()}</span>
+                  <span className="grid h-8 w-8 place-items-center rounded-xl text-[11px] font-black" style={{ background: `${c}26`, color: c, boxShadow: `inset 0 0 0 1.5px ${c}` }}>{badgeLetters(p.short, p.name).slice(0, 3)}</span>
                   <span className="min-w-0">
                     <span className="block max-w-[10rem] break-words text-sm font-bold leading-tight">{p.name}</span>
                     <span className="block text-[11px] text-mute">{s?.closing ? `${s.closing} to call` : s?.rank && s.of ? `${s.rank} of ${s.of}` : p.role === 'commish' ? 'You host' : 'Open it'}</span>

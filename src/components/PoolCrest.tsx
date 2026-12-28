@@ -1,3 +1,5 @@
+import { badgeLetters } from '../lib/badge';
+
 // A league's or pool's crest in its own colour, wherever a member's leagues are listed (SaK keeps its drawn badge). The
 // open league's own mark is LeagueMark (Brand.tsx), which takes the colour from the page.
 export interface CrestOf { league_id: number; name: string; short?: string | null; brand?: { colors?: { gold?: string } } | null }
@@ -8,7 +10,7 @@ export const poolRgb = (c: string) => `${parseInt(c.slice(1, 3), 16)} ${parseInt
 export function PoolCrest({ p, size = 52 }: { p: CrestOf; size?: number }) {
   const c = poolHex(p.brand?.colors?.gold);
   if (p.league_id === 1) return <img src="./icon.svg" alt="" style={{ width: size, height: size }} className="shrink-0 drop-shadow-[0_8px_18px_rgba(247,197,72,.35)]" />;
-  const s = (p.short ?? p.name).slice(0, 4).toUpperCase();
+  const s = badgeLetters(p.short, p.name);
   return (
     <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[28%] border border-white/10"
       style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 30%, #1a2747, #070b16 75%)', boxShadow: `0 10px 24px -12px rgb(${poolRgb(c)} / .7)` }}>

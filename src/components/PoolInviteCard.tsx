@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { openPool } from '../lib/host';
+import { badgeLetters } from '../lib/badge';
 
 export type PoolCardMeta = { league_id: number; code: string; name: string; what: string | null; members: number; color: string | null; slug: string };
 
@@ -29,7 +30,7 @@ export function PoolInviteCard({ card, mine: posted }: { card: PoolCardMeta; min
   const [inIt, setInIt] = useState<boolean | null>(posted ? true : null);
   useEffect(() => { if (!posted) myPools().then((s) => setInIt(s.has(card.league_id))); }, [posted, card.league_id]);
   const c = card.color && /^#[0-9a-f]{6}$/i.test(card.color) ? card.color : '#f7c548';
-  const crest = card.name.replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase() || '🏆';
+  const crest = badgeLetters(null, card.name) || '🏆';
   return (
     <div className="w-[17rem] max-w-full overflow-hidden rounded-2xl border text-left"
       style={{ borderColor: `${c}55`, background: `linear-gradient(150deg, ${c}2e, rgba(13,21,40,.92) 60%)` }}>

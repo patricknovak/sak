@@ -2,6 +2,7 @@
 // "SUPERLEAGUE" for SaK; whatever the league's brand row says on Super Pools). One component so the
 // sidebar, phone header, login screen and TV board all match.
 import { useBrand } from '../lib/brand';
+import { badgeLetters } from '../lib/badge';
 import { useLeague } from '../lib/store';
 
 // the product's faceoff-dot mark (docs/BRAND.md): used on #/start, #/new and the product sign-in
@@ -43,8 +44,8 @@ export function WordmarkStack({ className = '' }: { className?: string }) {
 
 // A league's crest where SaK shows its badge: the short name struck in the league's colour on a dark puck-black tile,
 // ringed in that colour. SaK keeps its own drawn badge (icon.svg).
-export function LeagueCrest({ short, size = 96 }: { short: string; size?: number }) {
-  const s = short.slice(0, 4).toUpperCase();
+export function LeagueCrest({ short, name, size = 96 }: { short: string; name?: string | null; size?: number }) {
+  const s = badgeLetters(short, name);
   return (
     <span className="relative grid place-items-center overflow-hidden rounded-[28%] border border-white/10 shadow-2xl"
       style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 30%, #1a2747, #070b16 75%)' }}>
@@ -63,5 +64,5 @@ export function LeagueMark({ size, className = '', short }: { size: number; clas
   const id = league?.league_id ?? host?.id;
   if (!short && id === 1) return <img src="./icon.svg" alt="" className={className} style={{ width: size, height: size }} />;
   if (!short && id == null) return <img src="./icon.svg" alt="" className={className} style={{ width: size, height: size }} />;
-  return <span className={`inline-block ${className}`}><LeagueCrest short={short ?? brand.short} size={size} /></span>;
+  return <span className={`inline-block ${className}`}><LeagueCrest short={short ?? brand.short} name={short ? null : league?.name ?? host?.name} size={size} /></span>;
 }

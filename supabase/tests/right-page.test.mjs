@@ -1,12 +1,13 @@
 // The small rules behind the iPad pass (docs/DEVELOPMENT.md §9.149): what the thing in a member's hand is called, a
-// league's own words in the store app without the sums in them, which of a member's leagues a page belongs to, and a
-// player's own numbers in a pool with no scoring.
+// league's own words in the store app without the sums in them, which of a member's leagues a page belongs to, a
+// player's own numbers in a pool with no scoring, and the letters on a league's badge.
 import assert from 'node:assert/strict';
 import { deviceOf } from '../../src/lib/platform.ts';
 import { namesSum, withoutSums } from '../../src/lib/features.ts';
 import { mayTry, opened, withPage } from '../../src/lib/pageOf.ts';
 import { ownLately, ownLine, sumGames } from '../../src/lib/playerstats.ts';
 import { perGame } from '../../src/lib/catpickup.ts';
+import { badgeLetters } from '../../src/lib/badge.ts';
 
 const ok = (what) => console.log('ok:', what);
 
@@ -77,5 +78,12 @@ assert.equal(perGame(p, { gp: 30, totals: { g: 30 } }, ['g', 'pim']).pim, 1);
 assert.equal(perGame(p, { gp: 30, totals: { g: 30, pim: 0 } }, ['g', 'pim']).pim, 0.5);
 assert.equal(perGame({ ...p, last_stats: null }, { gp: 30, totals: { g: 30 } }, ['pim']).pim, 0, 'with nothing to go on it is nothing');
 ok('a missing category is unknown, not nought');
+
+// a badge has room for four letters: a short name that fits is the badge, and one written out in full gives way to the initials
+for (const [short, name, is] of [
+  ['SaK', 'She’s A Keeper', 'SAK'], ['Pond', 'Pond League', 'POND'], ['Sunday', 'Sunday Crew', 'SC'], ['Awards night', null, 'AN'], ['Traitors', 'Traitors', 'TRA'],
+  [null, 'The Love Is Blind Pool', 'TLIB'], [null, 'Pod 🏒 Squad', 'PS'], [' ', 'Élan', 'ÉLA'], [null, null, ''],
+]) assert.equal(badgeLetters(short, name), is, `${short} / ${name}`);
+ok('the letters on a badge');
 
 console.log('right page tests passed');

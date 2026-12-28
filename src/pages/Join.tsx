@@ -264,7 +264,7 @@ export default function Join({ code }: { code: string }) {
         {/* kept tight: on a small phone the Join button has to be on the first screen, under the pitch */}
         <div className="mb-5 text-center">
           {!pv || !pv.ok ? <span className="mb-3 inline-grid place-items-center"><ProductMark size={64} /></span>
-            : sak ? <img src="./icon.svg" alt="" className="mx-auto mb-3 h-16 w-16" /> : <span className="mb-3 inline-block"><LeagueCrest short={pv?.short ?? '…'} size={64} /></span>}
+            : sak ? <img src="./icon.svg" alt="" className="mx-auto mb-3 h-16 w-16" /> : <span className="mb-3 inline-block"><LeagueCrest short={pv?.short ?? '…'} name={pv?.league} size={64} /></span>}
           <div className="label text-mute">{!pv ? 'Opening your invite' : !pv.ok ? PRODUCT.name : <>You&apos;re invited to</>}</div>
           {!pv
             ? <div className="mx-auto mt-3 h-8 w-48 animate-pulse rounded-lg bg-white/10" aria-hidden="true" />
