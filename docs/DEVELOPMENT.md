@@ -2586,7 +2586,7 @@ store accounts in Planetterrian Ventures' name. Phase 1, this change, with no mi
   iPhone portrait, iPad every way round, iOS 16 and up, Xcode 27) and `android/` (API 26 and up, target 37). One app for
   every pool and league, SaK included. `npm run app:sync` builds the site, copies it to `dist-app/` without the promo
   films (`scripts/app-web.mjs`, 5 MB instead of 22) and runs `cap sync`; Capacitor 9's command line needs Node 24. The
-  icon and launch screen are the faceoff dot (`scripts/app-icons.mjs` into `assets/`, then `@capacitor/assets`).
+  icon and launch screen are the faceoff dot (`scripts/app-icons.mjs`, §9.150).
 - **The site inside it** (`src/lib/platform.ts`, no imports): `isNativeApp()`; the page runs at `capacitor://localhost`
   or `https://localhost`, so whatever read the address now asks `siteHostname()`, which answers app.superpoolsai.com in
   the app. Links a member shares (`appBase`, invites) are the real ones, the live rooms connect to
@@ -4580,9 +4580,22 @@ the chat box's hint is the longest that box shows whole (`useHint`, `src/lib/hin
 
 **Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.
 
+### 9.150 A mark that isn't a wristwatch (28 December 2026)
+
+Seen on a phone among other icons, the Super Pools mark was a watch: a gold ring with a dot in it and two straps above and two below. The four hash marks are inside the ring now, beside the dot, where the ice has them, on a pool of blue
+(docs/BRAND.md §6). Patrick chose it from a picture of the two.
+
+- **One drawing.** `landing/icon.svg`. `node scripts/app-icons.mjs` draws every flat file there is from it in three seconds: the website's, the asset catalog's, Android's and both launch screens (it no longer goes through `assets/` and `@capacitor/assets`).
+  The small flat ones in the landing's pages, `ProductMark` (`src/components/Brand.tsx`) and `mark` (`worker/preview.ts`) are the same shapes in plain colours.
+- **The iPhone's, in layers.** `ios/App/App/AppIcon.icon` is Apple's format for iOS 26 and later: `icon.json` and four SVGs, drawn and checked in Icon Composer's six looks (default, dark, clear and tinted) at 60 to 1024 pixels. Xcode builds it in place of
+  the asset catalog's icon, for older versions of iOS too. A gradient there runs across the layer's own shape and takes two colours.
+- **Android** gets a background that fills its layer (it stopped short of the edge, which showed when a launcher slid it about) and a one-colour layer, so a themed Home Screen can paint it.
+
+`home-icon.test.mjs` holds the layers to the same measurements as `landing/icon.svg`.
+
 ### 9.151 An app anyone can read, hear and tap (28 December 2026)
 
-(§9.150 belongs to the proposed icon, which waits on an answer.) Until now a page was looked at. This time each was measured: how faint every word is against what is really behind it, how large everything a thumb presses is, what a phone that
+Until now a page was looked at. This time each was measured: how faint every word is against what is really behind it, how large everything a thumb presses is, what a phone that
 reads the screen aloud says, and what is cut off with the words set larger. Forty-nine pages of a hockey league and a pool, the sheets that open over them, the fan zones, the Sports centre, the games, and what somebody signed out sees.
 
 **Words that read.** A team picks any colour, and a name in deep red, purple or royal blue was a name in the dark. `readable` (`src/lib/format.ts`) keeps the hue and lifts it only until it reads at 4.5 to 1 on the lightest card there is; a

@@ -125,10 +125,13 @@ Hockey-league plain English. The way a good commissioner writes the Sunday email
 weight and POOLS in ink, set in Barlow Condensed, with no "AI" badge. The domain superpoolsai.com appears in
 the footer and in the lockup for print, never inside the wordmark.
 
-**The mark.** A faceoff dot: a gold ring, a gold centre dot and the four hash marks. It is where every game
-starts and where every player on Super Pools locks (his own puck drop); it is also a circle, a pool. On the
-app icon it sits on a Night tile with rounded corners. The gold ring is the one thing it shares with the SaK
-icon, which is the lineage.
+**The mark.** A faceoff dot as it lies on the ice: a gold ring round a pool of blue, a gold dot in the middle and the four
+white marks beside it, each with its corner toward the dot. It is where every game starts and where every player on
+Super Pools locks (his own puck drop); it is also a circle, a pool. The marks stay inside the ring: until 28 December
+2026 they stood outside it, two above and two below, and at the size of a phone's icon that was a wristwatch. On the app
+icon it sits on a deep blue tile, lighter at the top. In a pool's own link picture the ring and the dot take the pool's
+colour; the ice and the white marks never change. The gold ring is the one thing it shares with the SaK icon, which is
+the lineage.
 
 **Colour.**
 
@@ -217,6 +220,8 @@ README has the files and how to change them, `docs/CLAIMS-AUDIT-2026-11-04.md` w
   with the pre-installed headless Chromium (`landing/README.md` has the command); re-bake it after changing its HTML.
 - `public/app.svg` and its sizes (`app-180.png`, `app-192.png`, `app-512.png`, `app-maskable-512.png`, `alert-96.png`): the mark on the
   app's tab, on a Home Screen and on an alert, drawn from `landing/icon.svg` by `node scripts/app-icons.mjs`, which draws the store app's too.
+  The iPhone's own is `ios/App/App/AppIcon.icon`: the same shapes in four layers (ice, marks, ring, dot) that the phone lights, tints and
+  makes clear by itself. Open it in Apple's Icon Composer to see all six looks.
   `public/icon.svg` and `icon-*.png` are SaK's crest, for SaK alone (`src/lib/homeIcon.ts`).
 - `src/lib/brand.ts`, `PRODUCT`: name, tagline, domain, URL. Shown in the app footer and anywhere the product
   (not the league) is named.
