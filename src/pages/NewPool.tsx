@@ -26,6 +26,7 @@ import { joinNote } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 
 // "Start a pool" (#/new), open to anyone, in steps (docs/POOL-TYPES.md §4). First what you're starting: a sports pool,
 // a questions pool or a fantasy league (migration 242: a league of your own, its choices made up front). Then, for a
@@ -466,6 +467,7 @@ export default function NewPool() {
     e.preventDefault();
     // while the code step is up the code is the only way on (Enter in any other field must not ask for the account again)
     if (!ready || busy || afterSignIn || !!codeFor || (!!session && !canHost)) return;
+    if (!mayPost(pool, name)) { setErr(POST_REFUSED); return; }
     setBusy(true); setErr(''); setSignIn(false);
     funnelHit('start_go', mode ?? 'pool', srcParam);
     try {

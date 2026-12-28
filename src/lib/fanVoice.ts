@@ -8,7 +8,7 @@
 import { isNativeApp } from './platform';
 import { createContext, useCallback, useEffect, useState } from 'react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { setRemember, supabase } from './supabase';
+import { rpc, setRemember, supabase } from './supabase';
 import { shareOrCopy } from './share';
 import { useLeague } from './store';
 import { NHL_TEAMS } from './format';
@@ -45,12 +45,6 @@ export interface FanLeague {
 // true inside the fan zones' own frame (PublicFans.tsx), which has its own club picker in the header
 export const PublicFrame = createContext(false);
 
-const rpc = async <T,>(fn: string, args: Record<string, unknown> = {}): Promise<T> => {
-  const { data, error } = await supabase.rpc(fn, args);
-  if (error) throw new Error(error.message);
-  return data as T;
-};
-
 export type Sort = 'hot' | 'top' | 'new';
 export const fanBoard = (club: string, kind: FanKind | null, sort: Sort = 'hot', limit = 30, offset = 0, league = 'nhl') =>
   rpc<FanPost[]>('fan_board', { p_club: club, p_kind: kind, p_sort: sort, p_limit: limit, p_offset: offset, p_league: league });
@@ -59,10 +53,8 @@ export const fanIndex = (league = 'nhl') => rpc<FanIndex>('fan_index', { p_leagu
 export const fanLeaguesIndex = () => rpc<Record<string, { people: number; posts: number; week: number; clubs: number }>>('fan_leagues_index');
 export const fanExport = (club: string, league = 'nhl') => rpc<{ club: string; pulse: FanPulse; posts: FanPost[] }>('fan_export', { p_club: club, p_league: league });
 export const fanSetMe = (name: string, club?: string | null, league = 'nhl') => rpc<FanMe>('fan_set_me', { p_name: name, p_club: club ?? null, p_league: league });
-export const fanPost = async (p: { club: string; kind: FanKind; topic: string; title: string; body: string; source: string | null; league?: string }) => {
-  if (!mayPost(p.title, p.body)) throw new Error(POST_REFUSED);
-  return rpc<number>('fan_post', { p_club: p.club, p_kind: p.kind, p_topic: p.topic, p_title: p.title, p_body: p.body, p_source: p.source, p_league: p.league ?? 'nhl' });
-};
+export const fanPost = (p: { club: string; kind: FanKind; topic: string; title: string; body: string; source: string | null; league?: string }) =>
+  rpc<number>('fan_post', { p_club: p.club, p_kind: p.kind, p_topic: p.topic, p_title: p.title, p_body: p.body, p_source: p.source, p_league: p.league ?? 'nhl' });
 export const fanVote = (id: number, value: -1 | 0 | 1) => rpc<{ id: number; ups: number; downs: number; mine: 1 | -1 | null }>('fan_vote', { p_post: id, p_value: value });
 export const fanCall = (club: string, topic: string, choice: string | null, league = 'nhl') =>
   rpc<CallSplit & { topic: string; mine: string | null }>('fan_call', { p_club: club, p_topic: topic, p_choice: choice, p_league: league });
@@ -72,6 +64,7 @@ export const fanModerate = (id: number, status: 'open' | 'checked', note: string
 
 // a fan's account from just a name (the join function's fan mode): made, then signed in on this phone for good
 export async function fanJoin(name: string, club: string | null, league = 'nhl') {
+  if (!mayPost(name)) throw new Error(POST_REFUSED);
   const { data, error } = await supabase.functions.invoke('join', { body: { fan: { name, club, league }, ...(await humanField()) } });
   if (error) {
     const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;

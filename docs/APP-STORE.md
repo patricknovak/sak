@@ -232,8 +232,8 @@ a Home Screen ("Your place at a glance").
    `isNativeApp()` and is Patrick's call; it softens the read, it does not change the answer.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
-3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent
-   (`src/lib/postGuard.ts`, §9.130), report, block, moderators, a contact address, and terms that say there is no
+3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent, in everything a
+   member types for others, names and questions included (`src/lib/postGuard.ts`, §9.130), report, block, moderators, a contact address, and terms that say there is no
    tolerance for either. The filter runs on the phone; the server doesn't check again.
 4. **Guideline 4.8 (sign-in).** Only email and Sign in with Apple are offered inside the iPhone app, so nothing more
    is required. On 22 December 2026 Sign in with Apple is switched off in Supabase, so its button never shows and the

@@ -4087,7 +4087,10 @@ A read of the app against Apple's review guidelines before the first submission.
 - **A slur or a threat never leaves the box** (1.2): `mayPost()` in `src/lib/postGuard.ts`, on the site and in the app, for
   a chat message, an edit, a poll, a shared picture's caption, a lounge post and a fan post. A short list, kept turned thirteen
   letters along; swearing goes through. It runs on the phone, so it stops a member and not a script: reports, blocks
-  and moderators (§9.71) are still what cleans up. **New places to post for others to read ask it.**
+  and moderators (§9.71) are still what cleans up. Since 28 December 2026 it reads everything a member types for others:
+  the names people, teams, pools and leagues go by, a host's questions, the note on a trade, the terms of a bet, an idea, a
+  league's rules. `rpc()` asks once for every database function in `CARRIES_WORDS`, and the test fails on one that carries words
+  and isn't there. **A new function joins that list; words that go another way (a table, an edge function) ask `mayPost()` where they are sent.**
 - **The NHL's film and radio stay on the site** (5.2.2): `leagueMediaShown()` in `src/lib/features.ts` hides the goal clips,
   recaps, condensed games and team radio in the store app. The links to NHL.com and the broadcasters stay.
 - **Words**: "No app to download" isn't said inside the app. The terms say Apple is no part of any contest, that Super
@@ -4465,7 +4468,9 @@ headline over the app's own screen with one part of it lifted out, and hockey is
 invented pools, league, clubs and players in `scripts/store/world.mjs` and the frame in `scripts/store/poster.mjs` (docs/APP-STORE.md §5). Photographing
 them showed four small things, fixed in the app: a pool member's name was written twice in the sidebar and on Profile (`seatLine`, `src/lib/format.ts`: it
 says Host or Member now), the scoreboard, My Team and the menu wrote "NHL" for any sport's league (`sport.words.league`), and a question the AI drafted
-had an empty line under a short title.
+had an empty line under a short title. And in a pool Profile asked for a team name and a motto no page of a pool shows, a favourite NHL
+club and the channels hockey is on, even in one about awards night: there it is a badge and a colour now, and the hockey questions come only where there
+is hockey (`useRinkOn`).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
 at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).

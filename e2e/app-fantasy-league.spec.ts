@@ -1010,3 +1010,21 @@ test('a tap on the page or a list pulled down puts the keyboard away, a tap on a
   await touch(feed, 120);
   await expect(box).not.toBeFocused();
 });
+
+test('a team name nobody may post is refused where it’s typed, and a good one is saved', async ({ page }) => {
+  await open(page);
+  const saved: string[] = [];
+  await page.route('**/rest/v1/rpc/update_my_team', (route) => { saved.push((route.request().postDataJSON() as { p_name: string }).p_name); return route.fulfill(json(null)); });
+  await page.goto('./#/profile');
+  const name = page.getByLabel('Team name');
+  // the word is kept turned thirteen letters along, as the filter's own list is (src/lib/postGuard.ts)
+  await name.fill(`The ${'snttbg'.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97))}s`, { timeout: 30_000 });
+  const save = page.getByRole('button', { name: 'Save', exact: true }).first();
+  await save.click();
+  await expect(page.getByText('nobody may post in Super Pools')).toBeVisible();
+  expect(saved).toEqual([]);
+  await name.fill('Test Captains');
+  await save.click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+  expect(saved).toEqual(['Test Captains']);
+});

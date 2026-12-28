@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { ago } from '../lib/format';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { ALL_FEATURES, FEATURE_GROUPS, type Feature } from '../data/features';
 import { CHANGELOG } from '../data/changelog';
 import { PageHeader, TeamBadge, useAction } from '../components/ui';
@@ -77,6 +78,7 @@ export default function Features() {
   const post = (key: string) => run(async () => {
     const body = draft.trim();
     if (!body || !me) return;
+    if (!mayPost(body)) throw new Error(POST_REFUSED);
     const { error } = await supabase.from('feature_comments').insert({ feature_key: key, team_id: me.id, body });
     if (error) throw error;
     setDraft(''); await load();
@@ -89,6 +91,7 @@ export default function Features() {
   });
   const suggest = () => run(async () => {
     if (!me || idea.title.trim().length < 3) throw new Error('Give it a title (3+ characters)');
+    if (!mayPost(idea.title, idea.body)) throw new Error(POST_REFUSED);
     const { data, error } = await supabase.from('feature_ideas').insert({ team_id: me.id, title: idea.title.trim(), body: idea.body.trim() || null }).select().single();
     if (error) throw error;
     await supabase.from('feature_votes').insert({ idea_id: data.id, team_id: me.id });

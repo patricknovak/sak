@@ -175,11 +175,24 @@ test('a pool’s profile is about the pool, and says how to reach us', async ({ 
   await expect(page.getByText(/Alex · Host/)).toHaveCount(0);
   await expect(page.getByText('Auto-set my lineup every morning')).toHaveCount(0);
   await expect(page.getByText(/a bet is answered/)).toHaveCount(0);
+  // 28 December 2026: nor a team's name, a favourite hockey club or the channels hockey is on
+  await expect(page.getByText('You in this pool')).toBeVisible();
+  for (const words of ['Team name', 'Motto / trash-talk tagline', 'Favourite NHL team', 'Where you watch']) await expect(page.getByText(words)).toHaveCount(0);
   await expect(page.getByText('Yahoo Fantasy')).toHaveCount(0);
   await page.goto('./#/yahoo');
   await page.getByRole('button', { name: 'Show', exact: true }).click({ timeout: 30_000 });
   await expect(page.getByText('Bringing a Yahoo league over isn’t open yet.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Edge Functions|YAHOO_CLIENT/)).toHaveCount(0);
+});
+
+test('a pool with a game on the NHL still asks for a club and where you watch', async ({ page }) => {
+  await open(page, true);
+  // the pool has an NHL game: the page asks only how many, and a browser hands over that header when the server says it may
+  await page.route('**/rest/v1/pool_games**', (route) => route.fulfill(route.request().method() === 'HEAD'
+    ? { status: 200, headers: { 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' } } : json([])));
+  await page.goto('./#/profile');
+  await expect(page.getByText('Favourite NHL team')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Where you watch')).toBeVisible();
 });
 
 test('a reported message says who was told', async ({ page }) => {

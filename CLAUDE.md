@@ -94,7 +94,8 @@ Two things in one repo:
   `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test); a lineup alert's first button and the widget's warning open `#/team?best=1`, My Team on the Best lineup sheet, which saves nothing by itself (§9.110), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
   What the App Store asks (§9.130): new UI that sends a member's words or picture to an AI model waits on `askAi()`
-  (`src/lib/aiAllowed.ts`), a new place to post for others to read asks `mayPost()` (`src/lib/postGuard.ts`), and UI that plays a
+  (`src/lib/aiAllowed.ts`), a new place to post for others to read asks `mayPost()` (`src/lib/postGuard.ts`; a database function that carries
+  a member's words joins `CARRIES_WORDS` there and `rpc()` asks for it), and UI that plays a
   league's own film or sound asks `leagueMediaShown()`. A club's logo, ESPN's or the NHL's, is drawn only by `Crest`, `ClubMark` or `NhlLogo`, which ask `clubLogosShown()`: the app shows the emblem we drew for the club (`src/data/crests`, drawn by `src/lib/crestKit.ts`, §9.144; docs/BRAND.md §6 says what one may show), never its own mark, and a new club or league gets its drawing there (`scripts/crests.mjs` to look and to measure). What is left before the submission is `docs/SUBMIT.md`.
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`

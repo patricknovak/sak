@@ -5,6 +5,7 @@ import { sheetPhoto } from '../lib/sheetPhoto';
 import { rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { askAi } from '../lib/aiAllowed';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { haptic } from '../lib/native';
 import { Sheet, Spinner, useAction } from './ui';
 
@@ -119,6 +120,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
     : chosen.some((r) => r.title.trim().length < 3) ? 'A question is empty'
     : chosen.some((r) => !r.closes || new Date(r.closes).getTime() <= now) ? 'Set when each one closes' : null;
   const ask = () => run(async () => {
+    if (!mayPost(...chosen.flatMap((r) => [r.title, r.rule]))) throw new Error(POST_REFUSED);
     for (const r of chosen) {
       await rpc('pool_create', { p: { title: r.title.trim(), rule: r.rule.trim(), category: r.category, outcomes: r.outcomes, closes_at: new Date(r.closes).toISOString() } });
     }

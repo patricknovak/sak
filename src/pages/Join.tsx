@@ -22,6 +22,7 @@ import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
 import { isNativeApp } from '../lib/platform';
 import { isStandalone } from '../lib/push';
 import { Ico } from '../components/Ico';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 
 // The page an invite link opens (#/join/<code>), signed in or not. It shows what the invite is for, then:
 // someone new makes their account right here (the `join` edge function makes it and seats them in one go);
@@ -189,6 +190,7 @@ export default function Join({ code }: { code: string }) {
   // someone new: make the account and take the seat, then sign in
   const join = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!mayPost(name)) { setErr(POST_REFUSED); return; }
     setBusy(true); setErr('');
     if (pool && !withEmail) return joinAsGuest();
     const login = email.trim().toLowerCase();
@@ -373,6 +375,7 @@ export default function Join({ code }: { code: string }) {
                 </>
               )}
               <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || (named && name.trim().length < 2)} onClick={() => {
+                if (named && !mayPost(name)) { setErr(POST_REFUSED); return; }
                 setBusy(true); setErr('');
                 if (named) void openDoor({ code, email: session.user.email!.toLowerCase(), password: `${crypto.randomUUID()}Aa1`, name: name.trim(), ...attributionFields() });
                 else accept();

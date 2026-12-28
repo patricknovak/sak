@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CircleHelp, Hash, ListOrdered, Repeat, Users } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import type { PoolDrop } from '../lib/pool';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { Sheet, useAction } from './ui';
 
 // The host's "Ask the pool" sheet: a question from a starting shape (yes or no, who, how many), or the same question
@@ -72,6 +73,8 @@ export function AskSheet({ open, onClose, drops, onAsked, show = true }: { open:
     : shape === 'each' && names.length < 1 ? 'Add the names, one a line'
     : asks.some((a) => a.title.trim().length < 3) ? 'Write the question' : null;
   const ask = () => run(async () => {
+    // read before the first is asked, so a list goes whole or not at all
+    if (!mayPost(...asks.flatMap((a) => [a.title, a.rule]))) throw new Error(POST_REFUSED);
     for (const a of asks) {
       await rpc('pool_create', { p: { title: a.title.trim(), rule: a.rule.trim(), category: f.category.trim() || null, outcomes: answers, closes_at: closes!.toISOString() } });
     }
