@@ -629,7 +629,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             onOpen={(id) => { stick.current = false; if (msgs.some((m) => m.id === id)) setLit(id); else loadAround(id); }} />
         </div>
       )}
-      <div ref={scroller} className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3"
+      {/* `relative`: a message's button for a screen reader is drawn out of sight, and without it is laid out as far down the
+          window as the feed is long, which let the whole chat be scrolled off the screen */}
+      <div ref={scroller} className="relative min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3"
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (stick.current && !gap) setBelow(0); }}>
         {older && msgs.length > 0 && (
           <button className="btn-ghost btn-sm mx-auto mb-2 flex" onClick={() => { stick.current = false; load(msgs[0]?.id); }}>Load older</button>

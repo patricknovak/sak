@@ -595,7 +595,7 @@ test('the chat opens on the line where the GM left off, and the line is gone the
   const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
   // four read, then eighteen from the others with one of my own in the middle
   const posts = [msg(1, 2, 'Morning all'), msg(2, 1, 'Morning'), msg(3, 3, 'Who has the early game?'), msg(4, 2, 'Not me'),
-    ...Array.from({ length: 19 }, (_, i) => msg(5 + i, i === 6 ? 1 : 2 + (i % 2), i === 6 ? 'I was at the rink for that one' : `Take number ${i + 1} on last night`))];
+    ...Array.from({ length: 19 }, (_, i) => msg(5 + i, i === 6 ? 1 : 2 + (i % 2), i === 6 ? 'I was at the rink for that one' : i === 12 ? 'Take number 13 on last night, https://example.com/clip' : `Take number ${i + 1} on last night`))];
   let mark = 4;
   await page.route('**/rest/v1/messages**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [...posts].reverse() : [])));
   await page.route('**/rest/v1/chat_reads**', (route) => {
@@ -616,6 +616,10 @@ test('the chat opens on the line where the GM left off, and the line is gone the
   expect(await top()).toBeGreaterThanOrEqual(0);
   await expect(page.getByText('Take number 1 on last night')).toBeInViewport();
   await expect(page.getByText('Take number 19 on last night')).not.toBeInViewport();
+  // only the messages scroll: a message with a link has a button of its own for a screen reader, and one laid out below the
+  // screen let the page itself be pushed up, composer and all (28 December 2026)
+  expect(await page.getByRole('button', { name: 'Answer or react' }).count()).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
   // the way down says how many there are
   const down = page.getByRole('button', { name: '18 new' });
   await expect(down).toBeVisible();
