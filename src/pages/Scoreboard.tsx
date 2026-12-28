@@ -2,14 +2,14 @@
 // Step back a day (or any number of days) to review a night that is already in the books.
 // The bench is tracked too: what each GM left on the bench and IR that night and over the season so far.
 // Bench points are shown and never counted; they come from the same puck-drop freeze-frames as the starters.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive, type SportConfig } from '../lib/sport';
-import { selectAll, supabase } from '../lib/supabase';
+import { got, selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, stop } from '../lib/format';
 import { clubLogosShown } from '../lib/features';
-import { Facts, NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
+import { Facts, LoadError, NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
 import { PlayerTag } from '../components/PlayerCard';
 import { usePlayerInfo } from '../lib/playerInfo';
 import type { Game } from '../lib/types';
@@ -32,6 +32,7 @@ import { thisDevice } from '../lib/platform';
 import { Held } from '../components/Held';
 import { useKept, useLast } from '../lib/keepState';
 import { part } from '../lib/part';
+import { useRead } from '../lib/back';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
 const SideChat = part(() => import('../components/SideChat'));
@@ -128,12 +129,8 @@ export default function Scoreboard() {
   // the store holds games from yesterday on; an older night reads its own slate once
   const [old, setOld] = useLast<{ day: string; games: Game[] }>('scoreboard.slate', { day: '', games: [] });
   const oldGames = old.games, stored = games.some((g) => g.date === today);
-  useEffect(() => {
-    if (stored) return;
-    let alive = true;
-    supabase.from('games').select('*').eq('date', today).then(({ data }) => { if (alive) setOld({ day: today, games: ((data ?? []) as Game[]).filter((g) => g.date === today) }); });
-    return () => { alive = false; };
-  }, [today, stored]);
+  const [noSlate, askSlate] = useRead(() => !stored && supabase.from('games').select('*').eq('date', today).then(got),
+    (rows) => setOld({ day: today, games: ((rows ?? []) as Game[]).filter((g) => g.date === today) }), [today, stored]);
   // the league's live room (lib/liveRoom): on a game night it pushes the slate, the frozen lineups and every box-score
   // line the moment they move, and this page reads them from there instead of asking the database each minute
   const room = useLiveRoom();
@@ -152,7 +149,7 @@ export default function Scoreboard() {
   // in order
   const strip = useMemo(() => (past ? slate : [...slate].sort(byStage(sport))), [slate, past, sport]);
   // the night's locked lineups, and an earlier night's box scores: read here, opened on the copy this phone last had of them
-  const [kept, setKept, notRead] = useKept<{ day: string; snaps: Snap[]; pgs: PG[] } | null>('scoreboard', null);
+  const [kept, setKept] = useKept<{ day: string; snaps: Snap[]; pgs: PG[] } | null>('scoreboard', null);
   const read = kept?.day === today ? kept : null;
   const snaps: Snap[] = roomNight?.snaps ?? read?.snaps ?? NO_SNAPS;
   // tonight's points are the store's (read once each time a box score moves, the same numbers every page shows); an
@@ -178,28 +175,22 @@ export default function Scoreboard() {
 
   // freeze-frames are taken at puck drop: read them again as each game starts (the room carries them when it's live)
   const started = slate.filter((g) => hasStarted(sport, g.state)).length;
-  useEffect(() => {
-    let alive = true;
-    if (inRoom) return () => { alive = false; };
-    Promise.all([
-      supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id').eq('date', today),
-      past ? supabase.from('league_games').select('player_id,game_id,fpts,stats,nhl_team,updated_at').eq('date', today) : { data: [], error: null },
-    ]).then(([s, p]) => {
-      if (!alive) return;
-      setChecked(Date.now());
-      const got = { day: today, snaps: (s.data ?? []) as Snap[], pgs: ((p.data ?? []) as PG[]).map((x) => ({ ...x, fpts: Number(x.fpts) })) };
-      if (s.error || p.error) notRead(got); else setKept(got);
-    });
-    return () => { alive = false; };
-  }, [today, started, past, inRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [noNight, askNight] = useRead(() => !inRoom && Promise.all([
+    supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id').eq('date', today).then(got),
+    past ? supabase.from('league_games').select('player_id,game_id,fpts,stats,nhl_team,updated_at').eq('date', today).then(got) : null,
+  ]), ([s, p]) => {
+    setChecked(Date.now());
+    setKept({ day: today, snaps: (s ?? []) as Snap[], pgs: ((p ?? []) as PG[]).map((x) => ({ ...x, fpts: Number(x.fpts) })) });
+  }, [today, started, past, inRoom]);
   // the slate, the lineups and the points this night is drawn from are in: until then the page under its title is held
-  const ready = (stored || old.day === today) && (!!read || inRoom || (!past && !started)) && (past || !started || pointsDay === today);
+  const slateIn = stored || old.day === today, nightIn = !!read || inRoom || (!past && !started);
+  const ready = slateIn && nightIn && (past || !started || pointsDay === today);
+  // or they couldn't be read, and the page says so in place of a night with nobody in it
+  const lost = (!slateIn && noSlate) || (!nightIn && noNight);
 
   // every earlier night's bench, for the season tally (tonight's comes from the box scores below)
-  useEffect(() => {
-    selectAll<BenchDay>('team_bench_daily', 'team_id,date,points,game_type', 1000, ['date', 'team_id', 'game_type'])
-      .then((r) => setBenchDays(r.map((x) => ({ ...x, points: Number(x.points) }))), () => undefined);
-  }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => selectAll<BenchDay>('team_bench_daily', 'team_id,date,points,game_type', 1000, ['date', 'team_id', 'game_type']),
+    (r) => setBenchDays(r.map((x) => ({ ...x, points: Number(x.points) }))), [today]);
 
   const gameOf = (nhl: string | null) => slate.find((g) => g.home === nhl || g.away === nhl);
   const pgBy = useMemo(() => new Map(pgs.map((p) => [`${p.game_id}:${p.player_id}`, p])), [pgs]);
@@ -387,7 +378,7 @@ export default function Scoreboard() {
           {past && !held && <button className="btn-ghost btn-sm" onClick={() => goTo(leagueDay)}>Tonight</button>}
           {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button>}
         </div>} />
-      <Held key={today} until={ready} className="space-y-4">
+      <Held key={today} until={ready || lost} className="space-y-4">
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
       {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="link">Performance page</Link>.</div>}
       {!past && league && league.phase !== 'season' && (
@@ -418,6 +409,7 @@ export default function Scoreboard() {
         </div>
       )}
 
+      {lost ? <LoadError what={past ? `the night of ${fmtDate(today)}` : 'tonight’s lineups'} onRetry={() => { void askSlate(); void askNight(); }} /> : <>
       {/* the season race as the night stands, right under the scores (24 October 2026, Patrick) */}
       {raceOn && <Section title="🏁 The race, live"><LiveRace rows={rows} standings={standings} me={me} onTeam={jumpTo} playoffs={poNight} /></Section>}
 
@@ -534,8 +526,9 @@ export default function Scoreboard() {
           </div>
         </Section>
       )}
+      </>}
       <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl"><Ico e="🏒" /></span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
-      {undrafted ? null : past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
+      {undrafted || lost ? null : past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
         : <p className="px-1 text-center text-[11px] text-mute">Scores and clocks follow the NHL within seconds; points follow its box scores, about once a minute, and every page here shows each change the moment it lands.</p>}
       </Held>
     </div>

@@ -4,18 +4,19 @@ import { Search, X } from 'lucide-react';
 import { useBrand } from '../lib/brand';
 import { useLeague } from '../lib/store';
 import { useKept } from '../lib/keepState';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import { ChatPanel } from '../components/ChatPanel';
 import { GmPicker } from '../components/GmPicker';
 import { CHAT_KINDS, chatKinds, type ChatKind, type ChatWhat } from '../lib/chatFilter';
 import type { Message } from '../lib/types';
-import { TeamBadge } from '../components/ui';
+import { LoadError, TeamBadge } from '../components/ui';
 import { ago } from '../lib/format';
 import { IMAGE_BODY } from '../lib/chatMedia';
 import { useLounges } from '../lib/lounge';
 import { LoungePanel } from '../components/LoungePanel';
 import { RoomPicker } from '../components/RoomPicker';
 import { Ico } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 // The league chat is one feed (14 October 2026, Patrick): the old channel bar (All, Trash Talk, Draft, Ask the voice,
 // a DM per GM) became a filter over every message, by GM and by kind (talk, transactions, bets, the voice, the draft,
@@ -75,18 +76,18 @@ export default function Chat() {
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<Message[] | null>(null);
-  useEffect(() => {
-    const term = q.trim();
-    if (!searching || term.length < 2) { setHits(null); return; }
-    let live = true;
-    const t = setTimeout(() => {
-      let r = supabase.from('messages').select('*').not('channel', 'like', 'game:%').eq('deleted', false)
-        .ilike('body', `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`).order('id', { ascending: false }).limit(50);
-      if (gm && !mentions) r = r.eq('team_id', gm.id);
-      r.then(({ data }) => { if (live) setHits((data ?? []) as Message[]); });
-    }, 250);
-    return () => { live = false; clearTimeout(t); };
-  }, [q, searching, gm?.id, mentions]); // eslint-disable-line react-hooks/exhaustive-deps
+  const term = q.trim(), looking = searching && term.length >= 2;
+  // asked for once the typing stops
+  const [typed, setTyped] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTyped(looking ? term : ''), 250); return () => clearTimeout(t); }, [looking, term]);
+  useEffect(() => { if (!looking) setHits(null); }, [looking]);
+  const [unasked, askAgain] = useRead(() => {
+    if (!typed) return null;
+    let r = supabase.from('messages').select('*').not('channel', 'like', 'game:%').eq('deleted', false)
+      .ilike('body', `%${typed.replace(/[\\%_]/g, (c) => `\\${c}`)}%`).order('id', { ascending: false }).limit(50);
+    if (gm && !mentions) r = r.eq('team_id', gm.id);
+    return r.then(got);
+  }, (found) => setHits((found ?? []) as Message[]), [typed, gm?.id, mentions]);
   // a result opens with the filters cleared, so the message is in view whatever it is
   const open = (id: number) => { setParams(new URLSearchParams({ m: String(id) }), { replace: true }); setSearching(false); };
   const mark = (body: string) => {
@@ -160,7 +161,8 @@ export default function Chat() {
           <div className="absolute inset-0 z-10 overflow-y-auto bg-[#070b16]/[.97] backdrop-blur">
             {q.trim().length < 2 ? (
               <div className="px-6 py-12 text-center text-sm text-mute"><div className="mb-2 text-3xl"><Ico e="🔎" /></div>Search every message you can see: a player, a trade, a chirp, a word.{gm && !mentions ? ` Only ${gm.gm_name}’s for now.` : ''}</div>
-            ) : hits === null ? <div className="py-10 text-center text-sm text-mute">Searching…</div>
+            ) : unasked ? <div className="p-3"><LoadError what="the results" onRetry={askAgain} /></div>
+              : hits === null ? <div className="py-10 text-center text-sm text-mute">Searching…</div>
               : hits.length === 0 ? <div className="py-10 text-center text-sm text-mute">Nothing says “{q.trim()}”.</div> : (
               <div className="divide-y divide-white/[.06]">
                 <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-mute">{hits.length === 50 ? 'The latest 50' : hits.length} {hits.length === 1 ? 'message' : 'messages'}</div>

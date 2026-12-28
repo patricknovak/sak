@@ -123,9 +123,11 @@ export const useSave = () => useContext(UndoCtx)!;
 // What stands on the lineups saved for the days ahead: nothing is drawn of them until they are read, or it says they
 // couldn't be. Null once every one of these teams' is here.
 export function daysAheadWait(kit: Kit, teams: number[], what = 'the lineups saved for the days ahead') {
-  const out = teams.filter((id) => !kit.plans.has(id));
-  if (!out.length) return null;
-  return out.some((id) => kit.missed.includes(id)) ? <LoadError what={what} onRetry={() => { void kit.loadPlans(out); }} /> : <div aria-hidden className="card h-72 animate-pulse" />;
+  const out = teams.filter((id) => !kit.plans.has(id)), { is: games, lost, again } = kit.schedule;
+  if (!out.length && games) return null;
+  return (!games && lost) || out.some((id) => kit.missed.includes(id))
+    ? <LoadError what={games ? what : 'the schedule'} onRetry={() => { if (!games) void again(); void kit.loadPlans(out); }} />
+    : <div aria-hidden className="card h-72 animate-pulse" />;
 }
 
 // the moves between two lineups, for the optimizer's list

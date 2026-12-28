@@ -5,16 +5,17 @@ import { bare, useBrand } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import { ChevronDown, LineChart } from 'lucide-react';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import { etToday, fmtPts, signed } from '../lib/format';
-import { useNhlOdds, useProjDetails, useSeasonGames } from '../lib/projections';
+import { useNhlOdds, usePlayoffOdds, useProjDetails, useProjections, useSchedule, useSeasonGames } from '../lib/projections';
 import { draftAnalysis, type DraftAnalysis as DA, type PickEval, type TeamAnalysis } from '../lib/draftanalysis';
 import { inSlices } from '../lib/slices';
 import type { FPlayer } from '../lib/forecast';
 import { gradeColor } from '../lib/grades';
 import { PlayerSheet } from '../components/PlayerCard';
-import { Headshot, PageHeader, Pos, Section, Skeleton, TeamBadge, TeamName, slides } from '../components/ui';
+import { Headshot, LoadError, PageHeader, Pos, Section, Skeleton, slides, TeamBadge, TeamName } from '../components/ui';
 import { Ico, lead } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 interface Commentary {
   overview: string[];
@@ -66,13 +67,14 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
   const brand = useBrand();
   const { team, players, me, teams, draft } = useLeague();
   const a = useDraftAnalysis();
+  // what it is worked out from
+  const from = [useProjections(), useSchedule(), usePlayoffOdds()], lost = from.some((x) => !x.is && x.lost);
   const [notes, setNotes] = useState<Commentary | null>(null);
   const [open, setOpen] = useState<Set<number>>(new Set(me ? [me.id] : []));
   const [detail, setDetail] = useState<number | null>(null);
   const [tbl, setTbl] = useState<'cup' | 'reg' | 'po'>('cup');
-  useEffect(() => {
-    supabase.from('league_reports').select('data').eq('id', `draft-${draft?.season ?? '2026-27'}`).maybeSingle().then(({ data }) => setNotes((data?.data as Commentary) ?? null));
-  }, [draft?.season]);
+  useRead(() => supabase.from('league_reports').select('data').eq('id', `draft-${draft?.season ?? '2026-27'}`).maybeSingle().then(got),
+    (r) => setNotes((r?.data as Commentary) ?? null), [draft?.season]);
   useEffect(() => { if (me) setOpen((o) => new Set([...o, me.id])); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = teams.filter((t) => t.role !== 'spectator').length;
   const avgDraft = a ? a.teams.reduce((s, t) => s + t.draftScore, 0) / a.teams.length : 0;
@@ -186,7 +188,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
     <div className="space-y-4">
       {!embedded && <PageHeader icon={<LineChart size={22} className="text-gold" />} title="Draft analysis" sub={`${draft?.season ?? ''} · every roster played out over the real schedule`}
         right={<Link to="/draft" className="btn-ghost btn-sm">Draft board</Link>} />}
-      {!a ? (
+      {!a ? lost ? <LoadError what="the projections and the schedule" onRetry={() => { for (const x of from) if (!x.is) void x.again(); }} /> : (
         <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-64" /><div className="text-center text-xs text-mute">Simulating the season…</div></div>
       ) : (
         <>

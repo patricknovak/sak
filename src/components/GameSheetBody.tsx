@@ -5,7 +5,7 @@ import { ExternalLink, Headphones, Play, Tv } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
 import { leagueMediaShown } from '../lib/features';
 import { hub } from '../lib/nhlhub';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import { fmtPts, fmtTime, NHL_TEAMS, STAT_LABELS, teamLogo } from '../lib/format';
 import { countryOf, verdict, watchOptions } from '../lib/watch';
 import { DONE, LIVE, fmtDay, overlay, periodName, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
@@ -19,6 +19,7 @@ import { VerdictPill } from './NhlGameCard';
 import { useGameSheet, type GameTab } from './GameSheet';
 import type { Game as DbGame } from '../lib/types';
 import { Ico, lead } from './Ico';
+import { useRead } from '../lib/back';
 
 // a game the feed hasn't answered for yet, drawn from the games table: enough for the header and the tabs
 const club = (abbrev: string, score: number | null): NTeam => ({ id: 0, abbrev, name: NHL_TEAMS[abbrev] ?? abbrev, place: '', score, sog: null, logo: teamLogo(abbrev), radio: null, record: null });
@@ -52,24 +53,18 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
 
   // the feed's game: read when the sheet opens and every 30 seconds while the game is on (the edge caches it, so a
   // league watching the same game costs one call to the function)
+  const [, readFeed] = useRead(() => hub<Detail>('game', { id: String(id) }), (r) => { if (r?.home && r.away) setD(r); }, [id, live]);
   useEffect(() => {
-    let alive = true;
-    const load = () => hub<Detail>('game', { id: String(id) }).then((r) => { if (alive && r?.home && r.away) setD(r); }, () => {});
-    load();
-    const i = live ? window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30_000) : 0;
-    return () => { alive = false; if (i) window.clearInterval(i); };
-  }, [id, live]);
+    if (!live) return;
+    const i = window.setInterval(() => { if (document.visibilityState === 'visible') void readFeed(); }, 30_000);
+    return () => window.clearInterval(i);
+  }, [live, readFeed]);
 
   // fantasy points: tonight's are the store's (the same numbers every page shows); an earlier game is read once
   const [old, setOld] = useState<PG[] | null>(null);
   const tonight = !!date && date === pointsDay;
-  useEffect(() => {
-    if (tonight) return;
-    let alive = true;
-    supabase.from('league_games').select('player_id,nhl_team,fpts,stats').eq('game_id', id)
-      .then(({ data }) => { if (alive) setOld(((data ?? []) as PG[]).map((r) => ({ ...r, fpts: Number(r.fpts) }))); });
-    return () => { alive = false; };
-  }, [id, tonight]);
+  useRead(() => !tonight && supabase.from('league_games').select('player_id,nhl_team,fpts,stats').eq('game_id', id).then(got),
+    (r) => setOld(((r ?? []) as PG[]).map((x) => ({ ...x, fpts: Number(x.fpts) }))), [id, tonight]);
   const rows: PG[] = useMemo(() => (tonight ? [...dayPoints].filter(([, v]) => v.game_id === id).map(([player_id, v]) => ({ player_id, nhl_team: v.nhl_team, fpts: v.fpts, stats: v.stats })) : old ?? []), [tonight, dayPoints, id, old]);
   const fp = useMemo(() => new Map(rows.map((r) => [r.player_id, r.fpts])), [rows]);
 
