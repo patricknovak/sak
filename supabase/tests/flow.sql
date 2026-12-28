@@ -8195,6 +8195,41 @@ select set_config('request.jwt.claim.sub', '', false);
 select set_config('app.league_id', '', false);
 select 'a member leaves a pool', true;
 
+-- a pool member puts their own name right (migration 414); a fantasy league's team name leaves the GM's alone
+begin;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000414', 'typo414@example.com');
+select _accept_invite('00000000-0000-0000-0000-000000000414', :'libcode', 'Jamei') is not null as seated;
+select id as typo from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000414' \gset
+select gm_name as other from teams where league_id = :lib and user_id = '00000000-0000-0000-0000-000000000082' \gset
+select set_config('app.league_id', :'lib', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000414', false);
+set role authenticated;
+select update_my_team('  Jamie   Lee ', null, '#123456', '🦊', null, false);
+select pg_temp.expect('the name the pool shows is theirs to change', (select gm_name = 'Jamie Lee' and name = 'Jamie Lee' and emoji = '🦊' and color = '#123456' from teams where id = :typo));
+select pg_temp.raises('two people can''t go by one name', format('select update_my_team(%L, null, null, null, null, null)', ' ' || upper(:'other') || '  '), 'is already in this pool');
+select pg_temp.raises('a letter isn''t a name', 'select update_my_team(''J'', null, null, null, null, null)', 'Tell us your name');
+-- the same name in other capitals is still their own, and an empty box or a save with nothing new keeps it
+select update_my_team('jamie lee', null, null, null, null, null);
+select update_my_team('Jamie Lee', null, null, null, null, null);
+select update_my_team('  ', null, null, null, null, null);
+select update_my_team('Jamie Lee', null, null, null, null, null);
+select pg_temp.expect('and it holds', (select gm_name = 'Jamie Lee' and name = 'Jamie Lee' and emoji = '🦊' from teams where id = :typo));
+select pg_temp.expect('the chat says it when it changes and only then', (select array_agg(body order by id) from messages where channel = 'general' and body like '🪪 %')
+  = array['🪪 Jamei goes by Jamie Lee now', '🪪 Jamie Lee goes by jamie lee now', '🪪 jamie lee goes by Jamie Lee now']);
+reset role;
+select set_config('app.league_id', '', false);
+select gm_name as gm5, name as team5 from teams where id = 5 \gset
+select pg_temp.as_team(5);
+set role authenticated;
+select update_my_team(:'other', 'A line', null, null, 'EDM', null);
+select pg_temp.expect('a fantasy team is renamed and its GM isn''t', (select name = :'other' and gm_name = :'gm5' and motto = 'A line' and fav_nhl = 'EDM' from teams where id = 5));
+select pg_temp.expect('in the words it always had', exists (select 1 from messages where channel = 'general' and body = format('🪪 %s are now known as %s', :'team5', :'other')));
+reset role;
+rollback;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', '', false);
+select 'a pool member''s own name', true;
+
 -- lounges (migration 333): one room per sports league or show, shared across pools. Hana posts in the Love Is Blind
 -- lounge from the Pod Squad; Fern reads it from Bachelorette Watch, another Love Is Blind pool, and can tell it isn't from
 -- her pool there; Todd, in SaK only, has the NHL lounge and can't read Love Is Blind's

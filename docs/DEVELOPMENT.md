@@ -4469,8 +4469,8 @@ invented pools, league, clubs and players in `scripts/store/world.mjs` and the f
 them showed four small things, fixed in the app: a pool member's name was written twice in the sidebar and on Profile (`seatLine`, `src/lib/format.ts`: it
 says Host or Member now), the scoreboard, My Team and the menu wrote "NHL" for any sport's league (`sport.words.league`), and a question the AI drafted
 had an empty line under a short title. And in a pool Profile asked for a team name and a motto no page of a pool shows, a favourite NHL
-club and the channels hockey is on, even in one about awards night: there it is a badge and a colour now, and the hockey questions come only where there
-is hockey (`useRinkOn`).
+club and the channels hockey is on, even in one about awards night: there it is the member's own name (§9.146), a badge and a colour now, and the hockey
+questions come only where there is hockey (`useRinkOn`).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
 at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).
@@ -4513,6 +4513,15 @@ draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Ca
 **The pictures put there by the key.** `scripts/store-pictures.mjs` compares a folder of pictures with the App Store page and, with `--send`, swaps them, with the
 same key a build is signed with (§9.128). Apple moved these calls to its App Asset Library in autumn 2026. A test runs it against a stand-in
 that keeps Apple's rules (docs/APP-STORE.md §5).
+
+### 9.146 A pool member's own name (28 December 2026)
+
+A pool's seat goes by the person's name: the table, the chat, the reminders and the alerts all say `teams.gm_name`. The one name box
+on Profile wrote `teams.name`, which no page of a pool shows, so a name typed wrong while joining stayed wrong, while the chat announced
+the new one. In a pool the box is Your name now, and migration 414's `update_my_team` writes both columns. Two people in one pool can't go
+by one name (the rule someone joining already meets, in the same words), and a fantasy league's team name leaves its GM's name alone, as before.
+The site calls the same function with the same arguments. Held by "a pool member's own name" in `supabase/tests/flow.sql` and a journey in
+`e2e/app-store-review.spec.ts`.
 
 ### 9.147 The first hour, looked at (28 December 2026)
 
