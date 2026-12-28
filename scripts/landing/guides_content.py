@@ -7,7 +7,7 @@
 # migration built it); a rule of thumb about playing well is general advice and is worded that way; no page promises a
 # result. The landing's copy test applies (supabase/tests/landing-copy-safe.test.mjs): none of the gambling words, and
 # never money. NFL dates are events_content.py's.
-from events_content import FIELD, WILD, SB
+from events_content import FIELD, WILD, SB, MM_LOCK, MM_END
 from sports_content import a, APP_Q, APP_A
 
 PUBLISHED = '2026-12-15'
@@ -43,6 +43,7 @@ RELATED = {
     'office': ('users', 'How to run an office pool', 'Pick the format for your crowd, and a calendar for the whole year.', '/office-pool', 'Read'),
     'names': ('trophy', 'Pool names', 'More than a hundred names for brackets, squares, survivor and hockey pools.', '/pool-names', 'Browse'),
     'bracket': ('bracket', 'Printable NFL playoff bracket', 'The 14-team bracket for 2026-27 on one page, blank or with the teams.', '/printable-nfl-playoff-bracket', 'Print'),
+    'mmbracket': ('bracket', 'Printable March Madness bracket', 'The 2027 bracket on one page, blank, with the new Opening Round.', '/printable-march-madness-bracket', 'Print'),
     'squares': ('grid', 'Football squares generator', 'Fill a 10 by 10 or 5 by 5 grid, draw the numbers and print it. Free.', '/football-squares-generator', 'Open'),
     'runplayoff': ('bracket', 'How to run an NFL playoff pool', 'The dates, the scoring with a worked example, and three messages to paste.', '/how-to-run-an-nfl-playoff-pool', 'Read'),
     'posurvivor': ('shield', 'NFL playoff survivor pools', 'Four rounds, four different teams: the rules, a plan and a pick sheet.', '/nfl-playoff-survivor-pool', 'Read'),
@@ -440,7 +441,7 @@ OFFICE = dict(
           <tr><td>January</td><td>NFL playoffs, wild card weekend from 16 January 2027</td><td>A 13-game <a href="/nfl-playoff-pools">playoff bracket</a>, filled in before the first kickoff. <a href="/how-to-run-an-nfl-playoff-pool">How to run one</a>, or <a href="/printable-nfl-playoff-bracket">print a blank one</a> for the wall.</td></tr>
           <tr><td>January to March</td><td>The Traitors, from 14 January 2027</td><td>A <a href="/traitors">show pool</a>: three calls before the premiere and one each week.</td></tr>
           <tr><td>February</td><td>Super Bowl LXI, Sunday 14 February 2027</td><td><a href="/super-bowl-squares">Squares</a> for the whole office and a <a href="/super-bowl-prop-sheet">prop sheet</a> for the party. Or <a href="/football-squares-generator">print a grid</a>. <a href="/super-bowl-pool-ideas">Seven Super Bowl pool ideas.</a></td></tr>
-          <tr><td>March and April</td><td>March Madness, Selection Sunday 14 March 2027</td><td>The <a href="/march-madness-pools">bracket</a>. The one pool non-fans ask to join.</td></tr>
+          <tr><td>March and April</td><td>March Madness, Selection Sunday 14 March 2027</td><td>The <a href="/march-madness-pools">bracket</a>. The one pool non-fans ask to join. There is a <a href="/printable-march-madness-bracket">blank one to print</a>.</td></tr>
           <tr><td>April to June</td><td>The Stanley Cup playoffs, from mid-April 2027, and the NBA playoffs</td><td>A <a href="/stanley-cup-playoff-pools">playoff box pool</a> or a round-by-round series pool.</td></tr>
           <tr><td>August to May</td><td>The Premier League season</td><td><a href="/last-man-standing">Last man standing</a> or a <a href="/score-predictor">score predictor</a> league.</td></tr>
           <tr><td>September to January</td><td>The NFL regular season</td><td>Weekly <a href="/nfl-pickem-pool">pick'em</a> or a <a href="/survivor-pool">survivor pool</a>.</td></tr>
@@ -652,6 +653,124 @@ BRACKET = dict(
     close_p='Start a bracket pool, send one link and friends fill theirs in on their phones. It locks at the first kickoff and marks every pick.',
     close_link=('NFL playoff pools', '/nfl-playoff-pools'),
     league_note='Not affiliated with the NFL or any team. Super Bowl is a trademark of the NFL.',
+)
+
+# ------------------------------------------------------------------------------------------------ printable March Madness bracket
+# 27 December 2026, from the weekly SEO run: the NFL sheet had no March Madness twin, and "printable March Madness
+# bracket" is the search of the week before the First Round. The 2027 field is 76 for the first time (events_content.py
+# has the dates and the source), so the sheet is the bracket of 64 with the twelve Opening Round games in the middle.
+# Blank on purpose: the regions' places on the page and the seed lines the Opening Round feeds are the committee's to
+# announce on Selection Sunday, so the sheet leaves a line for each and guesses none.
+MB_SEEDS = [(1, 16), (8, 9), (5, 12), (4, 13), (6, 11), (3, 14), (7, 10), (2, 15)]
+
+def mb_game(top='', bot=''):
+    return f'<div class="mb-g"><span><b>{top}</b></span><span><b>{bot}</b></span></div>'
+
+def mb_region(mirror=False):
+    cols = ['<div class="mb-col">' + ''.join(mb_game(a_, b_) for a_, b_ in MB_SEEDS) + '</div>'] + \
+           ['<div class="mb-col">' + mb_game() * n + '</div>' for n in (4, 2, 1)]
+    if mirror:
+        cols.reverse()
+    return f'<div class="mb-reg"><h3>Region <u></u></h3><div class="mb-cols">{"".join(cols)}</div></div>'
+
+def mb_side(mirror=False):
+    heads = ['First Round<br /><small>18 and 19 Mar</small>', 'Second Round<br /><small>20 and 21 Mar</small>',
+             'Sweet 16<br /><small>25 and 26 Mar</small>', 'Elite Eight<br /><small>27 and 28 Mar</small>']
+    if mirror:
+        heads.reverse()
+    return (f'<div class="mb-side{" mb-r" if mirror else ""}"><div class="mb-heads">' + ''.join(f'<h4>{h}</h4>' for h in heads)
+            + f'</div>{mb_region(mirror)}{mb_region(mirror)}</div>')
+
+def mb_open(n):
+    return '<div class="mb-or">' + ''.join('<div class="mb-g"><span></span><span></span><i>To seed <u></u> in <u class="l"></u></i></div>' for _ in range(n)) + '</div>'
+
+PRINT_MADNESS = f'''        <div class="pb-wrap">
+          <div class="pb mb printable" id="madness-sheet">
+            <div class="pb-top"><b>MARCH MADNESS BRACKET 2027</b><span>Name <u></u></span><span>Tiebreaker: the final's total points <u class="s"></u></span></div>
+            <div class="mb-main">
+              {mb_side()}
+              <div class="mb-mid">
+                <h4>Opening Round<br /><small>16 and 17 Mar · 12 games</small></h4>
+                {mb_open(6)}
+                <div class="mb-ff"><h3>Final Four</h3><small>Sat 3 Apr · Detroit</small>{mb_game()}{mb_game()}<small>Top: the two regions on the left. Bottom: the two on the right.</small></div>
+                <div class="mb-ff"><h3>National final</h3><small>Mon 5 Apr</small>{mb_game()}<div class="pb-champ"><i>Champion</i><span></span></div></div>
+                {mb_open(6)}
+              </div>
+              {mb_side(mirror=True)}
+            </div>
+            <div class="pb-foot"><span>Write the four regions and the 64 teams in on Selection Sunday, 14 March. Each Opening Round winner takes the seed line the committee names for it.</span><span>superpoolsai.com/printable-march-madness-bracket<br />Not affiliated with the NCAA or any school</span></div>
+          </div>
+        </div>
+        <p class="gactions noprint"><button type="button" class="btn btn-ice" data-print>Print the bracket</button><a class="textlink" href="/march-madness-pools">Or run the pool online</a></p>
+        <p class="fine noprint">Prints on one landscape page, in black and white. To save a PDF, choose "Save as PDF" in the print window.</p>'''
+
+MM_PRINT_Q = 'comp=ncaam-2027&kind=%s&src=guide-print-madness'
+MADNESS_BRACKET = dict(
+    slug='printable-march-madness-bracket', name='Printable March Madness bracket', published='2026-12-27', ld_type='WebPage',
+    js=['guide-tools.js'], no_sticky=True,
+    title='Printable March Madness Bracket 2027: Blank, 76 Teams',
+    desc='A free printable March Madness bracket for 2027, blank and on one page: the new 12-game Opening Round, the bracket of 64, the Final Four and the final in Detroit.',
+    og_title='Printable March Madness bracket, 2027',
+    og_desc='The 2027 bracket on one page, blank: the new 12-game Opening Round, the bracket of 64, the Final Four and the final in Detroit.',
+    og_image='og-march-madness.png', og_alt='Super Pools: the March Madness bracket pool that scores itself. A sample bracket, alive to the final.',
+    eyebrow='Free to print',
+    h1='Printable March Madness bracket, <span class="l2"><em>2027.</em></span>',
+    sub='A blank bracket that prints on one page, drawn for the first 76-team tournament: twelve Opening Round games, the bracket of 64 in four regions, the Final Four and the national final. The field is announced on Selection Sunday, 14 March 2027.',
+    ctas=until((MM_PRINT_Q % 'bracket', 'Or fill one in online with friends', MM_LOCK),
+               (MM_PRINT_Q % 'series', 'Pick the games still to play', MM_END),
+               ('src=guide-print-madness', 'Start a pool', None)), jump=('The bracket', '#bracket'),
+    sections=[
+        dict(id='bracket', eyebrow='The bracket', h2='Print it, fill it in, tape it up.', cls='gwide', html=PRINT_MADNESS),
+        dict(id='new', eyebrow='New in 2027', h2='Seventy-six teams, and what that changes.', cls='noprint', html='''        <p>The men's tournament grows from 68 teams to 76 in 2027. The four-game First Four becomes a twelve-game Opening Round, played on Tuesday 16 and Wednesday 17 March. Twenty-four teams play in it: the twelve lowest-seeded conference champions and the twelve lowest-seeded at-large teams. The twelve winners join the other 52 teams, and from Thursday it is the bracket of 64 everyone knows.</p>
+        <p>For a pool, almost nothing changes. Most pools score the 63 games from the First Round on and leave the Opening Round out, which is why it sits in the middle of this sheet with a line under each game for where its winner goes. The committee names those seed lines with the bracket on Selection Sunday, so the sheet leaves them for you to write in.</p>
+        <p class="gnote"><b>The one thing that does change:</b> more First Round games are missing a team until Wednesday night. Decide before you hand out sheets whether brackets are due before the Opening Round or before the First Round's first tip on Thursday 18 March. Thursday is kinder, and it is the deadline most pools use.</p>'''),
+        dict(id='how', eyebrow='How to fill it in', h2='Five steps.', cls='noprint', html='''        <ol>
+          <li><b>Write the region names</b> on the four lines once the bracket is announced. The two regions on each side of the sheet meet in a national semifinal.</li>
+          <li><b>Write in the teams beside their seeds.</b> Every region has seeds 1 to 16, already printed in bracket order: 1 plays 16, 8 plays 9, 5 plays 12, 4 plays 13, 6 plays 11, 3 plays 14, 7 plays 10 and 2 plays 15.</li>
+          <li><b>Fill in the Opening Round</b> in the middle, and note under each game which seed and region its winner takes. Leave that seed's line in the bracket until the game is played, or write both names small.</li>
+          <li><b>Pick every game, round by round,</b> writing each winner on the next line in: 32 games in the First Round, 16 in the Second, then the Sweet 16, the Elite Eight, the Final Four and the final.</li>
+          <li><b>Write a tiebreaker:</b> the total points scored by both teams in the national final.</li>
+        </ol>
+        <h3>Scoring a bracket pool</h3>
+        <p>The classic way doubles the points each round, so every round is worth the same 32 points in all:</p>
+        <table class="gtable gnum">
+          <tr><th>Round</th><th>Games</th><th>Points each</th><th>Round total</th></tr>
+          <tr><td>First Round</td><td>32</td><td>1</td><td>32</td></tr>
+          <tr><td>Second Round</td><td>16</td><td>2</td><td>32</td></tr>
+          <tr><td>Sweet 16</td><td>8</td><td>4</td><td>32</td></tr>
+          <tr><td>Elite Eight</td><td>4</td><td>8</td><td>32</td></tr>
+          <tr><td>Final Four</td><td>2</td><td>16</td><td>32</td></tr>
+          <tr><td>National final</td><td>1</td><td>32</td><td>32</td></tr>
+          <tr><td><b>Perfect bracket</b></td><td>63</td><td></td><td><b>192</b></td></tr>
+        </table>
+        <p>A flat point a game is the other common choice. It keeps more people in the race for longer, and it rewards the person who gets the first weekend right over the one who only guessed the champion. Say which you are using at the top of the group chat before anyone picks.</p>'''),
+        dict(id='dates', eyebrow='The dates', h2='The 2027 March Madness schedule.', cls='noprint', html='''        <table class="gtable">
+          <tr><th>Date</th><th>Round</th><th>Games</th></tr>
+          <tr><td>Sunday 14 March 2027</td><td>Selection Sunday</td><td>The 76-team field and the bracket are announced.</td></tr>
+          <tr><td>16 and 17 March</td><td>Opening Round</td><td>Twelve games. The winners complete the bracket of 64.</td></tr>
+          <tr><td>18 and 19 March</td><td>First Round</td><td>Thirty-two games. Most pools lock at the first tip on Thursday.</td></tr>
+          <tr><td>20 and 21 March</td><td>Second Round</td><td>Sixteen games.</td></tr>
+          <tr><td>25 and 26 March</td><td>Sweet 16</td><td>Eight games.</td></tr>
+          <tr><td>27 and 28 March</td><td>Elite Eight</td><td>Four games, one in each region.</td></tr>
+          <tr><td>Saturday 3 April</td><td>Final Four</td><td>The two national semifinals, in Detroit.</td></tr>
+          <tr><td>Monday 5 April</td><td>National final</td><td>In Detroit.</td></tr>
+        </table>
+        <p class="gnote"><b>Tired of marking 63 games by hand, for every sheet?</b> A <a href="/march-madness-pools">March Madness bracket pool</a> on Super Pools opens the night the field is set, locks at the First Round's first tip and marks every pick as games go final. The table shows what each bracket can still win.</p>'''),
+    ],
+    related=rel('madness', 'office', 'names', 'bracket', 'host'),
+    faq=[
+        ('When can I fill in the 2027 March Madness bracket?', 'Once the field is announced on Selection Sunday, 14 March 2027. Until then you can print the blank bracket and have it ready. Most pools collect brackets before the First Round\'s first tip on Thursday 18 March.'),
+        ('How many teams are in March Madness in 2027?', 'Seventy-six, up from 68. Twenty-four of them play in a twelve-game Opening Round on 16 and 17 March, and the twelve winners join the other 52 teams in the bracket of 64.'),
+        ('Do the Opening Round games count in a bracket pool?', 'In most pools, no. The bracket is the 63 games from the First Round to the final, and that is how a bracket on Super Pools is scored. A pool on paper can count them if everyone agrees before the first one tips off.'),
+        ('Why are the regions and some seeds left blank?', 'Because they are not known yet. Where each region sits in the bracket, and which seed line each Opening Round winner takes, are announced with the field on Selection Sunday. The sheet leaves a line for each instead of guessing.'),
+        ('How do you score a March Madness bracket pool?', 'The classic system gives 1 point for each right First Round pick, then 2, 4, 8, 16 and 32 for the rounds after, for a perfect score of 192. Ties are broken by the closest guess at the final\'s total points.'),
+        ('How do I save the bracket as a PDF?', 'Press Print the bracket, then choose Save as PDF as the printer.'),
+        MONEY,
+    ],
+    close_h2='Or let it score itself.',
+    close_p='Start a bracket pool, send one link and friends fill theirs in on their phones. It locks at the First Round\'s first tip and marks every pick.',
+    close_link=('March Madness pools', '/march-madness-pools'),
+    league_note='Not affiliated with the NCAA or any school. March Madness is a trademark of the NCAA.',
 )
 
 # ------------------------------------------------------------------------------------------------ squares generator
@@ -1031,10 +1150,10 @@ HUB = dict(
     og_desc="How survivor, pick'em, confidence, squares and hockey pools work, with a printable NFL bracket and a free squares generator.",
     eyebrow='Guides and free tools',
     h1='How every pool works, <span class="l2"><em>written plainly.</em></span>',
-    sub='The rules, the settings worth agreeing on and how to play each one well, from a league that has kept score since 2013. Plus two free tools you can print.',
+    sub='The rules, the settings worth agreeing on and how to play each one well, from a league that has kept score since 2013. Plus three free tools you can print.',
     cta='src=guides', cta_label='Start a pool', jump=('The guides', '#rules'),
     sections=[
-        dict(id='tools', eyebrow='Free tools', h2='Print one.', html=hub_list(['squares', 'bracket'])),
+        dict(id='tools', eyebrow='Free tools', h2='Print one.', html=hub_list(['squares', 'bracket', 'mmbracket'])),
         dict(id='rules', eyebrow='How it works', h2='The rules of every pool.', html=hub_list(['survivor', 'posurvivor', 'pickem', 'confidence', 'lms', 'predictor', 'hockey'])),
         dict(id='hosts', eyebrow='For the one who runs it', h2='Running a pool.', html=hub_list(['runplayoff', 'office', 'sbideas', 'names', 'host'])),
         dict(id='events', eyebrow='Coming up', h2='The next big ones.', html=hub_list(['picture', 'nflpools', 'sbsquares', 'props', 'madness', 'cup'])),
@@ -1048,4 +1167,4 @@ HUB = dict(
     close_link=('Every kind of pool', '/#kinds'),
 )
 
-GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, SQUARES, SBIDEAS, RUNPO, POSURVIVOR]
+GUIDE_PAGES = [HUB, SURVIVOR, PICKEM, CONFIDENCE, LMS, PREDICTOR, HOCKEY, OFFICE, NAMES, BRACKET, MADNESS_BRACKET, SQUARES, SBIDEAS, RUNPO, POSURVIVOR]

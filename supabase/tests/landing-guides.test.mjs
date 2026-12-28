@@ -66,6 +66,22 @@ for (const slug of slugs) {
   assert.match(css, /@media print/); assert.match(css, /size: landscape/);
 }
 
+// the March Madness sheet (27 December 2026): the bracket of 64 with the twelve Opening Round games, blank, and nothing
+// on it that the committee has yet to announce (no region is named, no Opening Round seed line is printed)
+{
+  const m = read('printable-march-madness-bracket.html');
+  const sheet = m.match(/<div class="pb mb printable" id="madness-sheet">[\s\S]*?<p class="gactions/)[0];
+  assert.match(m, /data-print/); assert.match(m, /guide-tools\.js/);
+  assert.equal((sheet.match(/class="mb-g"/g) || []).length, 63 + 12, 'the sheet has the 63 bracket games and the 12 Opening Round games');
+  assert.equal((sheet.match(/class="mb-reg"/g) || []).length, 4, 'four regions');
+  for (let seed = 1; seed <= 16; seed++) assert.equal((sheet.match(new RegExp(`<b>${seed}</b>`, 'g')) || []).length, 4, `seed ${seed} is printed once a region`);
+  assert.equal((sheet.match(/To seed <u><\/u> in <u class="l"><\/u>/g) || []).length, 12, 'each Opening Round game leaves its seed line to write in');
+  assert.doesNotMatch(sheet, /\b(East|West|South|Midwest)\b/, 'no region is named before Selection Sunday');
+  assert.match(sheet, /Not affiliated with the NCAA or any school<\/span>/);
+  assert.match(read('site-guides.css'), /\.pb\.mb \{ font-size: 8\.5px !important; \}/, 'the sheet keeps its print size');
+  for (const name of ['march-madness-pools', 'basketball-pools', 'office-pool', 'guides']) assert.match(read(`${name}.html`), /href="\/printable-march-madness-bracket"/, `${name} links the March Madness sheet`);
+}
+
 // the sport and event pages point at their guides
 assert.match(read('football-pools.html'), /href="\/survivor-pool"/);
 assert.match(read('super-bowl-squares.html'), /href="\/football-squares-generator"/);

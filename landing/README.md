@@ -74,6 +74,11 @@ Every page is plain HTML on one design system. Each start button opens the app's
   `super-bowl-pool-ideas` (21 December 2026, from the weekly SEO run) is the twelfth: seven games for a Super Bowl party
   or office, which crowd each suits and what to set up when, linked from both Super Bowl pages, the playoff pools page,
   the office guide and the hub. Its paper-only games (guess the score, first and last) say they are paper.
+  `printable-march-madness-bracket` (27 December 2026, from the weekly SEO run) is the third free tool: the 2027 bracket
+  blank on one landscape page, drawn for the first 76-team field (the twelve Opening Round games in the middle, the
+  bracket of 64 around them). The regions' names and the seed lines the Opening Round feeds are lines to write on, since
+  the committee names them on Selection Sunday; nothing on the sheet is guessed. Its styles are section 3b of
+  `site-guides.css`; the March Madness page, the NBA page, the office guide and the hub link it.
   `how-to-run-an-nfl-playoff-pool` and `nfl-playoff-survivor-pool` (22 December 2026) are the thirteenth and fourteenth:
   the host's week from the field being set to the lock (with the two scorings worked through and messages to paste), and
   the Eliminator's rules, plan and printable pick sheet. The guides' and the football page's start buttons follow the

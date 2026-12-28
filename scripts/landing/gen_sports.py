@@ -75,9 +75,9 @@ GUIDE_LINKS = {
     'nfl-playoff-bracket': ('For the one who runs it.', [('How to run a playoff pool', '/how-to-run-an-nfl-playoff-pool'), ('Printable NFL playoff bracket', '/printable-nfl-playoff-bracket')]),
     'super-bowl-squares': ('A grid for the fridge?', [('Free squares generator, printable', '/football-squares-generator'), ('Seven Super Bowl pool ideas', '/super-bowl-pool-ideas')]),
     'super-bowl-prop-sheet': ('For the party.', [('Super Bowl pool ideas', '/super-bowl-pool-ideas'), ('Free squares generator', '/football-squares-generator'), ('Pool names', '/pool-names')]),
-    'march-madness-pools': ('Before Selection Sunday.', [('Bracket pool names', '/pool-names'), ('How to run an office pool', '/office-pool')]),
+    'march-madness-pools': ('Before Selection Sunday.', [('Printable bracket, blank', '/printable-march-madness-bracket'), ('Bracket pool names', '/pool-names'), ('How to run an office pool', '/office-pool')]),
     'stanley-cup-playoff-pools': ('Running your first?', [('How to run a hockey pool', '/hockey-pool-guide')]),
-    'basketball-pools': ('New to one of these?', [('Confidence pools', '/confidence-pool'), ('How survivor pools work', '/survivor-pool')]),
+    'basketball-pools': ('New to one of these?', [('Printable March Madness bracket', '/printable-march-madness-bracket'), ('Confidence pools', '/confidence-pool'), ('How survivor pools work', '/survivor-pool')]),
 }
 
 def head(p):
