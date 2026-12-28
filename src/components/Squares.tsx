@@ -233,7 +233,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {[['Pot', data.pot.toLocaleString(), 'coins'], ['Squares', `${data.claimed}`, `of ${size * size}`], ['Yours', `${mine}`, data.cap ? `up to ${data.cap}` : `${data.cost} coins each`]].map(([k, v, s]) => (
+            {[['Pot', data.pot.toLocaleString(), 'coins'], ['Squares', `${data.claimed}`, `of ${size * size}`], ['Yours', `${mine}`, data.cap ? `up to ${data.cap}` : `${data.cost} ${data.cost === 1 ? 'coin' : 'coins'} each`]].map(([k, v, s]) => (
               <div key={k} className="rounded-2xl bg-black/25 px-3 py-2 ring-1 ring-white/10">
                 <div className="text-[10px] font-bold uppercase tracking-[.16em] text-white/60">{k}</div>
                 <div className="num text-xl font-black leading-tight text-white">{v}</div>
@@ -325,7 +325,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
       {canClaim && (
         <div className="card space-y-3 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-slate-300">{data.cost} coins a square{data.cap ? ` · up to ${data.cap} each` : ''}</span>
+            <span className="text-slate-300">{data.cost} {data.cost === 1 ? 'coin' : 'coins'} a square{data.cap ? ` · up to ${data.cap} each` : ''}</span>
             {coins != null && <span className="inline-flex items-center gap-1 font-semibold text-gold"><Coins className="h-3.5 w-3.5" /> {coins.toLocaleString()} to spend</span>}
           </div>
           <div className="grid grid-cols-2 gap-2">
