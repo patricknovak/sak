@@ -34,7 +34,7 @@ export function GameSheetProvider({ children }: { children: ReactNode }) {
       {children}
       {at && <SheetBoundary key={at.id} what="That game" onClose={() => setAt(null)}><GameSheet id={at.id} hint={at.hint} tab={at.tab} onClose={() => setAt(null)} /></SheetBoundary>}
       {/* team radio, playing on whatever page the GM moves to */}
-      {radio && <SheetBoundary key={radio.url}><div className="above-dock fixed inset-x-0 z-[60] px-4"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></div></div></SheetBoundary>}
+      {radio && <SheetBoundary key={radio.url} what="Team radio" onClose={() => setRadio(null)}><div className="above-dock fixed inset-x-0 z-[60] px-4"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></div></div></SheetBoundary>}
     </GameCtx.Provider>
   );
 }

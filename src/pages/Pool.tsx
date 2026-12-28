@@ -68,7 +68,7 @@ import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico, lead } from '../components/Ico';
 
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
-const SideChat = part(() => import('../components/SideChat'));
+const SideChat = part(() => import('../components/SideChat'), null, 'the chat');
 const SIDE_KEY = 'sp-pool-chat';
 // a lock more than a couple of days off is a date, not a countdown
 const LOCK_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });

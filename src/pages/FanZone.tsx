@@ -45,14 +45,14 @@ import { ZoneTabs, type ZoneTab } from '../components/fan/ZoneTabs';
 import { JumpRow } from '../components/JumpRow';
 import { nhlOptions } from '../components/fan/zoneShare';
 import { pctWord } from '../lib/share';
-import { part } from '../lib/part';
+import { A_PAGE, part } from '../lib/part';
 import { goToPart } from '../lib/place';
 import { Loading, SportFanZone } from '../lib/pages';
 
 const CLUB_KEY = 'sp-fan-club';
 const ROUND = ['', 'First round', 'Second round', 'Conference final', 'Stanley Cup Final'];
 const seasonLabel = (s: number) => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
-const SportFanLeague = part(() => import('./SportFanLeague'), <Loading />);
+const SportFanLeague = part(() => import('./SportFanLeague'), <Loading />, A_PAGE);
 const TABS: ZoneTab[] = [['', 'Overview'], ['analysis', 'Analysis'], ['outlook', 'Outlook'], ['history', 'History']];
 const PAGE_TITLE: Record<string, string> = { '': 'fan zone', analysis: 'the analysis', outlook: 'the outlook', history: 'the history' };
 

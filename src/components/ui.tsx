@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { WifiOff } from 'lucide-react';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, fmtPts, readable, teamLogo } from '../lib/format';
 import { clubLogosShown } from '../lib/features';
@@ -129,6 +130,21 @@ export function LoadError({ what, onRetry }: { what: string; onRetry?: () => voi
     <div className="card flex flex-col items-center gap-3 p-5 text-center" role="alert">
       <div className="text-sm text-slate-200">Couldn’t load {what} just now. Check your connection and try again.</div>
       {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" onClick={onRetry}>Try again</button>}
+    </div>
+  );
+}
+
+// a whole page out of reach (src/lib/part.tsx): what it is drawn with couldn't be fetched, so there is only this to show
+export function PageLost({ onRetry }: { onRetry: () => void }) {
+  useWhenBack(true, onRetry);
+  return (
+    <div className="grid min-h-[60dvh] place-items-center py-6 text-center">
+      <div className="card w-full max-w-sm p-6" role="alert">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-gold/10 text-gold shadow-[0_0_28px_rgb(var(--gold-rgb)/.18)] ring-1 ring-gold/25"><WifiOff size={26} aria-hidden /></div>
+        <h1 className="h-display mt-4 text-xl">Couldn’t load this page</h1>
+        <p className="mt-2 text-sm leading-relaxed text-mute">Check your connection. It opens by itself as soon as there is a way through.</p>
+        <button type="button" className="btn-primary mt-5 w-full" onClick={onRetry}>Try again</button>
+      </div>
     </div>
   );
 }

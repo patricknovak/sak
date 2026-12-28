@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, Headphones, Play, Tv } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
+import { needed } from '../lib/part';
 import { watchOptions, playerFor, PROVIDERS, type TvPrefs } from '../lib/watch';
 import { Ico, lead } from './Ico';
 
@@ -98,12 +99,12 @@ export function RadioPlayer({ url, label, onClose }: { url: string; label: strin
       const src = radioUrl(url);
       if (el.canPlayType('application/vnd.apple.mpegurl')) { el.src = src; el.play().catch(() => {}); return; }
       try {
-        const Hls = (await import('hls.js/light')).default;
+        const Hls = (await needed(() => import('hls.js/light'))).default;
         if (!Hls.isSupported()) { setErr('This browser can’t play the stream.'); return; }
         const h = new Hls(); hls = h; h.loadSource(src); h.attachMedia(el);
         h.on(Hls.Events.MANIFEST_PARSED, () => { el.play().catch(() => {}); });
         h.on(Hls.Events.ERROR, (_e: unknown, d: { fatal?: boolean }) => { if (d.fatal) setErr('Stream unavailable right now (it usually starts near puck drop).'); });
-      } catch { setErr('Could not load the player.'); }
+      } catch { setErr('Couldn’t load the player. Check your connection and try again.'); }
     })();
     return () => { hls?.destroy(); el.pause(); };
   }, [url]);

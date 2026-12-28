@@ -35,7 +35,7 @@ import { part } from '../lib/part';
 import { useRead } from '../lib/back';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
-const SideChat = part(() => import('../components/SideChat'));
+const SideChat = part(() => import('../components/SideChat'), null, 'the chat');
 const SIDE_KEY = 'sak-score-chat';
 
 type Snap = { team_id: number; player_id: number; slot: string; game_id: number };

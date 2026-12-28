@@ -1,9 +1,11 @@
 import { Component, type ReactNode } from 'react';
 import { reportError } from '../lib/errors';
+import { NO_LINE } from '../lib/line';
 import { Ico } from './Ico';
 
 // After a deploy, a phone that still has the old page open asks for code chunks that no longer
-// exist. Reload once onto the new version instead of showing a blank screen.
+// exist. Reload once onto the new version instead of showing a blank screen. Whether that is why a file
+// didn't come, and not that there was no way through, is asked first (src/lib/fetched.ts).
 const RELOAD_KEY = 'sak-chunk-reload';
 export function isChunkError(e: unknown) {
   const m = String((e as Error)?.message ?? e);
@@ -64,12 +66,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 // line, with the page still there behind. These sit outside the page's own boundary, so until 28 December 2026 a game
 // the feed answered badly took the whole app down to a black screen (docs/DEVELOPMENT.md §9.144). `what` names the thing
 // for the message; without it the piece just isn't drawn. Give it a key, so the next one opened starts clean; `on` is
-// false once it has been closed.
-export class SheetBoundary extends Component<{ children: ReactNode; what?: string; on?: boolean; onClose?: () => void }, { broke: boolean }> {
-  state = { broke: false };
-  static getDerivedStateFromError() { return { broke: true }; }
+// false once it has been closed. One whose file had no way through to the phone is no fault: it says to try again.
+export class SheetBoundary extends Component<{ children: ReactNode; what?: string; on?: boolean; onClose?: () => void }, { broke: boolean; line: boolean }> {
+  state = { broke: false, line: false };
+  static getDerivedStateFromError(error: Error) { return { broke: true, line: error?.message === NO_LINE }; }
   componentDidCatch(error: Error) {
-    if (reloading) return;
+    if (reloading || error?.message === NO_LINE) return;
     console.error(error);
     if (isChunkError(error)) reloadForNewVersion();
     else reportError(error);
@@ -81,7 +83,7 @@ export class SheetBoundary extends Component<{ children: ReactNode; what?: strin
       <div role="alert" className="above-dock fixed inset-x-0 z-[70] px-4">
         <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#16203a] p-3.5 text-sm text-slate-100 shadow-[0_12px_32px_rgba(0,0,0,.6)] ring-1 ring-white/15">
           <span className="text-xl"><Ico e="🥅" /></span>
-          <span className="min-w-0 flex-1 leading-snug">{this.props.what} didn’t open. Try again in a moment.</span>
+          <span className="min-w-0 flex-1 leading-snug">{this.props.what} didn’t open. {this.state.line ? 'Check your connection and try again.' : 'Try again in a moment.'}</span>
           <button type="button" className="btn-ghost shrink-0" onClick={this.props.onClose}>Close</button>
         </div>
       </div>
