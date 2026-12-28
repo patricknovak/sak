@@ -3,9 +3,9 @@ import { darkLogo } from '../lib/clubOf';
 import { clubLogosShown } from '../lib/features';
 import { useCrests } from '../lib/crestLoad';
 
-// a club's mark: its own logo on the site, and always in the store app a crest of ours (src/lib/crest.ts: its colours,
-// its letters and a symbol of its city; clubLogosShown says why). The crest also stands in on the site for a club whose
-// feed has no logo or whose logo won't load. Under 26 points it is the symbol alone, since the club's name is beside it.
+// a club's mark: its own logo on the site, and always in the store app a crest of ours (src/lib/crest.ts: an emblem of the
+// club in its colours, or a soccer club's shirt; clubLogosShown says why). The crest also stands in on the site for a club
+// whose feed has no logo or whose logo won't load. Under 26 points it leaves out its fine detail and a shirt its letters.
 // `sport` says which of the feeds' letters these are when there is no logo whose address tells (the prop wins). Every
 // page is dark, so the logo drawn for a dark ground is asked for first; `light` is for one on a white tile
 export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null; sport?: string | null }
@@ -21,7 +21,7 @@ export function Crest({ c, size = 28, sport, className, light }: { c: ClubLike; 
   return <span aria-hidden className={`inline-block rounded-full bg-white/[.07] ${box.className}`} style={box.style} />;
 }
 
-// the club's symbol alone, large and faint behind a card, in place of the logo watermark the site draws there
+// the club's crest in greys, large and faint behind a card, in place of the logo watermark the site draws there
 export function CrestShadow({ c, sport, className }: { c: ClubLike; sport?: string; className: string }) {
   const art = useCrests(true);
   return art ? <img src={art.symbolUrl({ ...c, sport: sport ?? c.sport })} alt="" aria-hidden draggable={false} className={`object-contain ${className}`} /> : null;

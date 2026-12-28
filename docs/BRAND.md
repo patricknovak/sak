@@ -156,8 +156,21 @@ icons in gold or ice, the Supercoin as a gold coin carrying the mark. No stock p
 no generated art, no mascots.
 
 **Clubs' crests in the store app (28 December 2026).** A club's own logo is never drawn in the app, since we hold no licence for one.
-Its place is taken by a crest of ours: the club's colours and letters, and a symbol of its city that the club itself doesn't use, in its
-sport's shape. A new one is drawn, never traced: if a fan could mistake it for the club's mark, or it hints at the club's nickname, it is wrong. The website keeps the clubs' logos.
+Its place is taken by an emblem of ours that a fan of the club knows at a glance: what the club is named for, or its city where the name is
+nothing you can draw, and often the two joined (the CN Tower with a maple leaf turned out on each side of its foot, an oil drop with a derrick in it),
+in the club's exact colours. It is cut in flat facets like a stone, lit from the top left, with a dark line and a pale one round it and no frame. A soccer
+club is its shirt. The website keeps the clubs' logos. To draw one:
+
+- Never trace, and never start from the club's logo. Look at the animal, the building or the ship.
+- Never the club's own pose or arrangement. If its mark is a head from the side, ours is the face front on, or the whole animal; if it is a
+  letter with something through it, ours is the something.
+- Never its letters, its lettering, a slogan, or a part of any earlier mark of the club or of its league.
+- No Native American imagery: those clubs are drawn by their city.
+- It has to read at 18 points on a dark page, and faintly in grey behind a card. Run `scripts/crests.mjs sheet` and look.
+- Before it goes in, lay it beside every mark the club has used, the alternates and the old ones too (its page on sportslogos.net). On the first
+  pass 32 of 124 had landed near one nobody remembered: a hornet from the side, a lighthouse, a cap over crossed sabres. Those were drawn again
+  from another idea, which is quicker than moving a wing.
+- If you had to ask whether it is too close, it is: draw another.
 
 **Icons.** One weight of line icon with a colour by meaning (gold for prizes, green for right, red for live and out, ice for the rest),
 never an emoji standing in for one. The coin, a team's badge and what people write keep their emoji.

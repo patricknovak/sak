@@ -89,6 +89,7 @@ export default function Scoreboard() {
   const toast = useToast();
   const [horn, setHorn] = useHorn();
   const sport = useSport();
+  const nhl = sport.words.league ?? 'NHL';
   const now = useNow(30_000);
   // tonight's talk beside tonight's scores where the screen has room (an iPad on its side, a laptop); a member can
   // put it away, and that is remembered on this device
@@ -361,7 +362,7 @@ export default function Scoreboard() {
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
     <div className="min-w-0 flex-1 space-y-4">
       <PageHeader icon={<Radio size={22} className={anyLive ? 'animate-pulse text-goal' : past ? 'text-mute' : 'text-goal'} />} title={past ? 'Scoreboard' : 'Live scoreboard'}
-        sub={past ? `${held ? 'Last night, ' : ''}${fmtDate(today)} · ${slate.length ? `${slate.length} NHL game${slate.length > 1 ? 's' : ''}, final` : 'no NHL games'}` : slate.length ? `${slate.length} NHL game${slate.length > 1 ? 's' : ''} tonight · live, as it happens` : 'No NHL games today.'}
+        sub={past ? `${held ? 'Last night, ' : ''}${fmtDate(today)} · ${slate.length ? `${slate.length} ${nhl} game${slate.length > 1 ? 's' : ''}, final` : `no ${nhl} games`}` : slate.length ? `${slate.length} ${nhl} game${slate.length > 1 ? 's' : ''} tonight · live, as it happens` : `No ${nhl} games today.`}
         right={<div className="flex items-center gap-1">
           {!past && <HornToggle on={horn} set={setHorn} />}
           <button className="btn-ghost btn-sm px-2" aria-label="Previous day" disabled={!!seasonStart && addDays(today, -1) < seasonStart} onClick={() => goTo(addDays(today, -1))}><ChevronLeft size={16} /></button>
@@ -374,7 +375,7 @@ export default function Scoreboard() {
       {!past && league?.phase !== 'season' && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The season hasn’t started. Once it does, this page follows every game night live: NHL scores up top, your starters’ points below.</div>}
 
       {strip.length > 0 && (
-        <div className="scroll-x -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
+        <div className="scroll-x to-edge -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
           {strip.map((g) => {
             const st = stake.get(g.id), talk = threads.get(g.id) ?? 0, fresh = unread(threadOf(g.id));
             return (

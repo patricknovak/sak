@@ -187,24 +187,54 @@ Live Activity, since a reviewer won't wait for a game night.
 
 Apple takes one to ten per size, PNG or JPEG with no transparency. Sizes to make: iPhone 1206 x 2622 (the 6.3 inch
 size App Store Connect's iPhone slot takes since December 2026; 1320 x 2868 is refused there) and iPad 2064 x 2752 (required because the app runs on
-iPad). In this order, since only the first three show in search:
+iPad). Only the first three show in search, so the order matters.
 
-1. A pool's home with the table and the next lock ("Pools for your group chat").
-2. The start page with the kinds of pool ("Start one in a minute").
-3. The Lock Screen with the game-night card ("Your night, live, on the Lock Screen"). Needs a phone.
-4. The lineup page with tonight's points ("A full fantasy hockey league").
-5. The chat with a trade card and the catch-up ("One chat for the whole pool").
-6. The widget on a Home Screen ("Your place at a glance"). Needs a phone.
+**Drawn again in the app's new look, 28 December 2026.** Nine of each size, numbered in the order they go in:
 
-**Drawn, 20 December 2026:** `scripts/store-screenshots.mjs` draws five screens at both sizes from the built site
-with a made-up pool (an awards night with invented films and six invented members; never a real league's names or a
-real event's, since an event's name in a store screenshot invites a trademark question): the pool's home, a
-question with its prices, the table, the chat, and the questions written for the host. The start page was dropped
-on 21 December 2026 (it says "No app to download", wrong on a store listing). Run
-`npm run build`, `npx vite preview --port 4174 --strictPort`, then `node scripts/store-screenshots.mjs <folder>`.
-They are the site's own screens with no phone frame or caption; a caption band is added when the listing is made.
-Still to take on a phone: the Lock Screen card, the widget, and a fantasy lineup with tonight's points (the script's
-pool is a questions pool).
+| | Headline | The screen, and what is lifted out of it |
+|---|---|---|
+| 1 | Pools for your group chat | A pool's home on a football night: a game on now |
+| 2 | Every winner to the final | A playoff bracket: your champion |
+| 3 | Squares that come alive | The grid with a game on: whose square the next score lands on |
+| 4 | Call it before your friends do | A question, its chances and how they moved: one answer |
+| 5 | Who's on top right now | The table: your own row |
+| 6 | One chat for everyone | The chat: a message and what it got |
+| 7 | Questions written for you | The AI's draft for an awards night: one question |
+| 8 | A full fantasy hockey league | The lineup page with games on: Best lineup |
+| 9 | The season race as it happens | The live scoreboard: your own row, just into first |
+
+`npm run build && node scripts/store-screenshots.mjs <folder>` draws all eighteen in under a minute (a Mac that has never run
+it needs `npx playwright install chromium` once). `... <folder> home,squares` draws some of them, `DEVICE=ipad` one size,
+`RAW=1` keeps the bare screens too. A page that changes is photographed again the same way.
+
+- **Everything in them is made up** (`scripts/store/world.mjs`): two pools, a hockey league, every person, club, player and film,
+  and the clubs' emblems are our own drawings in other colours. Never a real league, event, club or player in a listing's pictures:
+  an event's name invites a trademark question, and Apple asks for invented account details (2.3.9). No prices.
+- **The screens are the app's own** (2.3.3 asks for the app in use, and allows words over it). The script opens the built site at the
+  product's address with every answer made up, signs in to nothing and refuses every other address. The dock is left out because
+  the picture's edge would cut it, and the top bar is solid because the browser that takes them leaves sharp what a phone blurs.
+- **The frame** (`scripts/store/poster.mjs`): two lines of headline, six words at most, a sentence, and a plain phone or tablet, never
+  Apple's own product art. One part of the screen stands out of it, larger, over the place it came from. The night sky and the
+  faceoff circles run on from each picture to the next.
+
+A tenth has room, from a phone: the Lock Screen on a game night ("Your night, live, on the Lock Screen"), or the widget on
+a Home Screen ("Your place at a glance").
+
+**The header**, new with iOS 27: the wide picture a product page can open on, above the name. `node scripts/store-header.mjs <file.png>` draws one
+5244 x 2950 PNG, Apple's size for every place it shows. Apple cuts it differently on each, so the words stay inside the middle 1402 x 962, and the
+script stops if they don't ([sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications)).
+Two of our own emblems in other colours, no club, no price, none of Apple's products. It is reviewed with the version or on its own.
+
+**The folding iPhone.** Its pictures (1398 x 2034 closed, 2007 x 2853 open) aren't asked for yet. From April 2027 they are, for any app built with
+the iOS 27.1 SDK or later, which ours is; sent sooner, they put a "made for iPhone Duo" badge on the page
+([Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)).
+
+**The app itself with the made-up world in it**, for a look in a simulator or a picture from one, with nobody signed in: `npm run app:sync`, then
+`node scripts/app-demo.mjs ios POND "/,/team,/scoreboard" 8` (a world, its pages, seconds on each), then build and run in Xcode. Its answers are the
+pictures' own (`scripts/store/answers.mjs`). It changes only the packed pages, which git ignores and every store build writes afresh.
+
+App Store Connect keeps all of these in its App Asset Library since autumn 2026. A script that sends them uses `appAssetLibraryImages` and
+`appAssetLibraryPlacements`; the older `appScreenshots` calls are on their way out.
 
 ## 6. What could get it turned down, most likely first
 
@@ -218,8 +248,8 @@ pool is a questions pool).
    `isNativeApp()` and is Patrick's call; it softens the read, it does not change the answer.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
-3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent
-   (`src/lib/postGuard.ts`, §9.130), report, block, moderators, a contact address, and terms that say there is no
+3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent, in everything a
+   member types for others, names and questions included (`src/lib/postGuard.ts`, §9.130), report, block, moderators, a contact address, and terms that say there is no
    tolerance for either. The filter runs on the phone; the server doesn't check again.
 4. **Guideline 4.8 (sign-in).** Only email and Sign in with Apple are offered inside the iPhone app, so nothing more
    is required. On 22 December 2026 Sign in with Apple is switched off in Supabase, so its button never shows and the
@@ -230,7 +260,8 @@ pool is a questions pool).
    to it (`src/lib/aiAllowed.ts`, §9.130).
 7. **Guideline 5.2 (other people's work).** The NHL's clips, recaps and team radio are left out of the store app
    (`leagueMediaShown`, §9.130), and so are team logos from ESPN and, by Patrick's decision of 26 December 2026,
-   the NHL's crests (`clubLogosShown`, §9.137); in their place are crests we drew, with no part of a club's mark in them (§9.144).
+   the NHL's crests (`clubLogosShown`, §9.137); in their place are emblems we drew, with no part of a club's mark in them (§9.144). From the build after 9 they show what a club is named for,
+   in its colours, which is nearer to its mark than the city symbols build 9 has: a reviewer could look harder at them (docs/BRAND.md §6).
    Emoji are not used as interface icons (5.2.5). Team names, headshots and news pictures still show, and a photograph can have
    a club's crest on a sweater; a reviewer can ask what allows them, and there is no licence to show. No league's mark is in the listing or the pictures.
 

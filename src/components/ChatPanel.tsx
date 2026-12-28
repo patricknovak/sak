@@ -557,7 +557,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   };
   // the actions under a message once it's tapped: reactions, then reply, copy, share and (your own) delete
   const actions = (m: Message, mine: boolean, image?: ChatImage | null) => picker === m.id && (
-    <div className="animate-pop mt-1 flex w-max max-w-[calc(100vw-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
+    <div className="animate-pop mt-1 flex w-max max-w-[calc(100vw-var(--sal)-var(--sar)-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
       {m.kind === 'user' && REACTIONS.map((e) => <button key={e} className="text-lg transition hover:scale-125" onClick={() => react(m, e)}>{e}</button>)}
       <span className="mx-0.5 h-5 w-px bg-white/10" />
       {m.kind === 'user' && !muted && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(m); setPicker(null); }}><Reply size={15} /></button>}
@@ -814,7 +814,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
       {/* a photo full size, with share and save */}
       {viewer && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-black/95 backdrop-blur" onClick={() => setViewer(null)}>
+        <div className="px-safe-0 fixed inset-0 z-[60] flex flex-col bg-black/95 backdrop-blur" onClick={() => setViewer(null)}>
           <div className="pt-safe flex items-center gap-2 px-3 py-2" onClick={(e) => e.stopPropagation()}>
             {team(viewer.m.team_id) && <TeamBadge team={team(viewer.m.team_id)} size={28} />}
             <div className="min-w-0 flex-1 text-sm"><div className="truncate font-semibold">{team(viewer.m.team_id)?.gm_name}</div><div className="text-xs text-mute">{ago(viewer.m.created_at, now)}</div></div>

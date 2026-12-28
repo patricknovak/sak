@@ -24,6 +24,7 @@ import { AiAsk } from './components/AiAsk';
 import { signOut } from './lib/guest';
 import { firstPage, startNative } from './lib/native';
 import { startKeyboard } from './lib/keyboard';
+import { startStrip } from './lib/strip';
 import { startSeatKeep } from './lib/seatKeep';
 import { takeAboutFromLink } from './lib/aboutParam';
 
@@ -283,6 +284,7 @@ function App() {
 // inside the store app: links that open it, Android's back, the status bar (src/lib/native.ts); nothing on the web
 void startNative();
 startKeyboard();
+startStrip();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -4087,7 +4087,10 @@ A read of the app against Apple's review guidelines before the first submission.
 - **A slur or a threat never leaves the box** (1.2): `mayPost()` in `src/lib/postGuard.ts`, on the site and in the app, for
   a chat message, an edit, a poll, a shared picture's caption, a lounge post and a fan post. A short list, kept turned thirteen
   letters along; swearing goes through. It runs on the phone, so it stops a member and not a script: reports, blocks
-  and moderators (§9.71) are still what cleans up. **New places to post for others to read ask it.**
+  and moderators (§9.71) are still what cleans up. Since 28 December 2026 it reads everything a member types for others:
+  the names people, teams, pools and leagues go by, a host's questions, the note on a trade, the terms of a bet, an idea, a
+  league's rules. `rpc()` asks once for every database function in `CARRIES_WORDS`, and the test fails on one that carries words
+  and isn't there. **A new function joins that list; words that go another way (a table, an edge function) ask `mayPost()` where they are sent.**
 - **The NHL's film and radio stay on the site** (5.2.2): `leagueMediaShown()` in `src/lib/features.ts` hides the goal clips,
   recaps, condensed games and team radio in the store app. The links to NHL.com and the broadcasters stay.
 - **Words**: "No app to download" isn't said inside the app. The terms say Apple is no part of any contest, that Super
@@ -4396,13 +4399,26 @@ season, then redrawn. No migration.
 **The clubs' crests.** §9.137 took the clubs' own logos out of the store app and left letters. We have no licence for a club's mark, and
 a switch that brought them back after approval would break 2.3.1. So the app has crests of our own:
 
-- `src/data/crestArt.ts`: 124 clubs of the NHL, NFL, NBA and MLB, each a symbol of its city that the club itself doesn't use, on the
-  club's colours with its letters; 131 soccer clubs by their shirt. Each sport has its own shape (a hockey shield, football's six
-  sides, a ball, home plate, a soccer badge). A club with no drawing gets its feed's colour and its letters.
-- `src/lib/crest.ts` draws one as an SVG address (under 26 points the symbol alone); `src/lib/crestLoad.ts` loads it before the app's first
-  page, and on the website only when a logo is missing. The website keeps the clubs' own logos.
+- `src/data/crests/`: an emblem for each of the 124 clubs of the NHL, NFL, NBA and MLB, the shirts of 131 soccer clubs with the feed's
+  letters on the chest, a mark for each league (its game's gear, never its shield), and a cut stone with its letters for any other club.
+- `src/lib/crestKit.ts` turns one into an SVG: a left half and its mirror, flat facets in the club's exact colours moved lighter or darker,
+  a dark line and a pale one round it. `src/lib/crest.ts` finds a club's and hands out its address (under 26 points without the fine
+  detail or a shirt's letters); `src/lib/crestLoad.ts` loads it all before the app's first page, and on the website only when a logo is
+  missing. The website keeps the clubs' own logos.
 - Drawn by `Crest`, `NhlLogo` and `ClubMark` as before, by `Mug` (a player's face with his club on the corner) and on shared pictures.
-  `supabase/tests/crest.test.mjs` holds them: every club has one, no two in a league look alike, letters and symbols read (3 to 1), nothing typed or fetched.
+  `supabase/tests/crest.test.mjs` holds them: every club has one, no two in a league are the same drawing, none has letters on it but a
+  shirt or a stone, none is cut off at its edge, nothing is typed or fetched.
+- `scripts/crests.mjs` is the drawing board: `sheet nhl` lays a league out large, small and as a watermark; `fit nhl` measures each
+  emblem's square again, which a changed drawing needs.
+
+They were drawn twice that day. The first set was a badge in one shape a sport, with the club's letters and a symbol of its city that the club
+itself doesn't use, and nobody knew the clubs by it. Patrick: "Why are the club crests so different from the originals", then "Let's make some
+amazingly beautiful designs as replacements. Ideally they should be better than the originals but something that is still recognizable to the
+teams they represent". He saw twelve in the new style and chose every club, told that they sit closer to the real logos and that Apple could look
+harder. So an emblem may show what a club is named for now, never as the club shows it: the rule is in docs/BRAND.md §6. All 124 were then laid beside
+every mark their clubs have used, alternates and old ones too, and 32 that had landed near one were drawn again from another idea (Toronto's was a leaf
+with the CN Tower for a stem; it is the tower now, a leaf turned out on each side of its foot). The same look at the feeds found two clubs in new colours,
+the Blues and the Jazz, and theirs moved with them on the website too (`src/data/clubColors.ts`, `clubHues.ts`, `NHL_COLORS`).
 
 **One icon set.** Emoji stood in for icons in some 140 places, and Apple's guidelines ask for its emoji not to be used as
 interface (5.2.5). `Ico` (`src/components/Ico.tsx`) draws each as a line icon in one weight with a colour by meaning; `lead('🔥 Everyone')` turns a
@@ -4447,5 +4463,49 @@ are the mark now (`public/app*`, drawn from `landing/icon.svg` by `scripts/app-i
 for Android's status bar), and SaK has its crest back while it is the league open (`src/lib/homeIcon.ts`; the push function names it on
 SaK's alerts). An installed copy on Android has the mark in every league, since its manifest is one file. Held by `supabase/tests/home-icon.test.mjs`.
 
+**The App Store's pictures.** The listing still showed the old look, five bare screens of a question pool. There are nine for each size now, each a
+headline over the app's own screen with one part of it lifted out, and hockey is in them for the first time: `scripts/store-screenshots.mjs`, with the
+invented pools, league, clubs and players in `scripts/store/world.mjs` and the frame in `scripts/store/poster.mjs` (docs/APP-STORE.md §5). Photographing
+them showed four small things, fixed in the app: a pool member's name was written twice in the sidebar and on Profile (`seatLine`, `src/lib/format.ts`: it
+says Host or Member now), the scoreboard, My Team and the menu wrote "NHL" for any sport's league (`sport.words.league`), and a question the AI drafted
+had an empty line under a short title. And in a pool Profile asked for a team name and a motto no page of a pool shows, a favourite NHL
+club and the channels hockey is on, even in one about awards night: there it is a badge and a colour now, and the hockey questions come only where there
+is hockey (`useRinkOn`).
+
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
-at 05:19 UTC, has all of it.
+at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).
+
+### 9.145 The folding iPhone, and a header for the App Store page (28 December 2026)
+
+**The strip.** Apple's folding iPhone, on sale since 23 October 2026, keeps a strip 84 points wide down one side for its camera, its clock and its
+signal, closed and open on its side. An app built with the iOS 27.1 SDK or later is drawn to every edge, under it
+([Apple](https://developer.apple.com/iphone-duo/prepare/)), and ours is built with Xcode 27.2: Sign in sat under the camera, and so would the
+bell, a table's points and the dock's More. Nobody had seen it because Safari keeps web pages off the strip: it is the app's alone. Measured in Apple's simulator:
+
+| How it is held | The page | Kept clear: top, right, bottom, left |
+|---|---|---|
+| Closed (on its side too: the app stays upright there) | 466 x 678 | 0, 84, 34, 0 |
+| Open, as it unfolds | 951 x 669 | 0, 84, 34, 0 |
+| Open, turned upright | 669 x 951 | 82, 0, 34, 0 |
+| Beside another app (from the web, not measured) | about 469 x 669 | 84 on its own outer side, 34 below |
+
+**Out of the strip.** `#root` is padded by `--sal` and `--sar` (`src/index.css`), so a page keeps clear by itself, and so does anything `fixed inset-x-0`.
+What covers the whole screen (a sheet's shade, Find anything, the lock, a game table) pads itself with `px-safe-N`, px-N clear of the strip. What
+is painted to the edges from inside a page (the top bar, the start page's ground) takes `bleed-x-N`. The top bar folds its words away by the room
+it has (`@container`) and no longer by the width of the screen.
+
+**The dock stands in it.** Apple's own tabs do, so the page has the whole height: `src/lib/strip.ts` sees a strip on one side only (a phone on its side keeps
+both ends clear, and an Android's camera or buttons are narrower) and writes `data-strip` on `<html>`. There the dock is upright and never folds, and the chat's box sits
+on the home bar. It follows the phone as it is folded, turned or put beside another app.
+
+**A row that slides sideways** (`scroll-x`) fades at the side where there is more of it, on every phone: tabs, filters and tables were cut off square, a pill at a time.
+It follows the finger by itself (a scroll-driven animation; iOS before 26 keeps the plain edge), a table's pinned first column stays solid, and a row
+that runs off the screen's own edge says so with `to-edge` and has none. A tab opened from a link is brought clear of the fade (`src/lib/tabsInView.ts`). In the
+chat the people pill is only its picture until a GM is picked, so the filters after it have room to be read.
+
+**Held** by `strip.test.mjs`, and by a journey in `e2e/app-fantasy-league.spec.ts` that goes through the four poses and lists anything written or
+tapped in the strip. The same list was read for every page of a league and a pool on a made-up season and for ten pages before sign-in (nothing; with the padding
+taken out, the bell, the badge and more on each). New pages are looked at closed (466 x 678 with 84 at the right) as well as at 360, 390, 402 and 440.
+
+**A header for the App Store page.** Since October a product page on iOS 27 can open on a wide picture; ours had none. `scripts/store-header.mjs`
+draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Call it before your friends do" (docs/APP-STORE.md §5).

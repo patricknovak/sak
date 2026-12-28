@@ -116,7 +116,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   if (!shown) return null;
   const now = last.current;
   return (
-    <div data-sheet={open ? '' : undefined} className={`fixed inset-0 z-50 flex items-end justify-center sm:items-center ${open ? '' : 'pointer-events-none'}`} onClick={onClose}>
+    <div data-sheet={open ? '' : undefined} className={`px-safe-0 fixed inset-0 z-50 flex items-end justify-center sm:items-center ${open ? '' : 'pointer-events-none'}`} onClick={onClose}>
       <div ref={shade} className="sheet-shade absolute inset-0 bg-black/60 backdrop-blur-[6px]" />
       <div ref={grab} role="dialog" aria-modal="true" aria-label={typeof now.title === 'string' ? words(now.title) : undefined}
         className={`sheet-panel relative w-full overflow-y-auto overscroll-contain border border-white/[.12] bg-gradient-to-b from-[#17223d] to-rink shadow-[0_-10px_60px_-10px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.09)] ${now.wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}

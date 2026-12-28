@@ -672,7 +672,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
   const sub = mode.kind === 'cpu' ? `${mode.level.emoji} ${mode.level.name}` : opp ? `GM ${opp.gm_name}` : 'Waiting…';
 
   return (
-    <div className="fixed inset-0 z-[55] flex select-none flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#13203d_0%,#05080f_62%)] text-white" style={{ touchAction: 'none' }}>
+    <div className="px-safe-0 fixed inset-0 z-[55] flex select-none flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#13203d_0%,#05080f_62%)] text-white" style={{ touchAction: 'none' }}>
       <style>{ROD_CSS}</style>
       {/* them */}
       <div className="pt-safe shrink-0 px-3">

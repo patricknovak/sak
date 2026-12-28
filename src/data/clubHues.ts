@@ -1,7 +1,7 @@
 // One colour for each club, for what is drawn beside or behind it: a picked side of a bracket, the two halves of a match, a
 // split bar (28 December 2026, docs/DEVELOPMENT.md §9.144). The feeds that fill our `clubs` table send a logo and no colour,
 // so without this every club outside the NHL and the baseball postseason was the league's gold. Each is one of the colours
-// of the club's own crest (src/data/crestArt.ts, held together by supabase/tests/crest.test.mjs): its first that is a colour
+// of the club's own crest (src/data/crests, held together by supabase/tests/crest.test.mjs): its first that is a colour
 // and not black, white or grey, or the one that tells it from its rivals (Denver's orange, Seattle's green). Read through
 // `hueOf` in src/lib/clubOf.ts. The NHL's are NHL_COLORS in src/lib/format.ts.
 export const HUES: Record<string, string> = {
@@ -13,7 +13,7 @@ export const HUES: Record<string, string> = {
   nba: `
     ATL:C8102E BKN:8B8F94 BOS:007A33 CHA:00788C CHI:CE1141 CLE:6F263D DAL:00538C DEN:FEC524 DET:1D42BA GS:1D428A
     HOU:CE1141 IND:FDBB30 LAC:C8102E LAL:552583 MEM:7F9BD1 MIA:98002E MIL:00471B MIN:236192 NO:0C2340 NY:006BB6
-    OKC:007AC1 ORL:0077C0 PHI:006BB6 PHX:E56020 POR:E03A3E SAC:5A2D81 SA:C4CED4 TOR:CE1141 UTAH:002B5C
+    OKC:007AC1 ORL:0077C0 PHI:006BB6 PHX:E56020 POR:E03A3E SAC:5A2D81 SA:C4CED4 TOR:CE1141 UTAH:4E008E
     WSH:002B5C`,
   mlb: `
     AZ:A71930 ATH:003831 ATL:CE1141 BAL:DF4601 BOS:BD3039 CHC:0E3386 CIN:C6011F CLE:E50022 COL:33006F CWS:C4CED4

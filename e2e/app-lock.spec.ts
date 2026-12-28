@@ -52,7 +52,7 @@ async function mock(page: import('@playwright/test').Page, phone: boolean) {
 test('on the web there is no lock switch', async ({ page }) => {
   await mock(page, false);
   await page.goto('./#/profile');
-  await expect(page.getByText('Team identity')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('You in this pool')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('switch', { name: /to open the app/ })).toHaveCount(0);
 });
 
@@ -80,7 +80,7 @@ test('switched on, the app opens behind a cover until the phone says yes', async
   await page.evaluate(() => sessionStorage.removeItem('e2e-face'));
   await cover.getByRole('button', { name: 'Unlock' }).click();
   await expect(cover).toHaveCount(0);
-  await expect(page.getByText('Team identity')).toBeVisible();
+  await expect(page.getByText('You in this pool')).toBeVisible();
 });
 
 // The same switch through Capacitor's own bridge, stood in for exactly as a phone presents it: the plugin is known by

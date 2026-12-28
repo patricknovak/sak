@@ -137,7 +137,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
         <NhlLogo abbr={p.nhl_team} size={144} className="pointer-events-none absolute -right-6 -top-4 h-36 w-36 opacity-[.12]" />
         <Headshot p={p} size={84} />
         <div className="relative min-w-0 flex-1">
-          <div className="h-display text-shine break-words text-[length:min(27px,calc((100vw_-_190px)/(var(--nm)*0.8)))] leading-none" style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</div>
+          <div className="h-display text-shine break-words text-[length:min(27px,calc((100vw_-_var(--sal)_-_var(--sar)_-_190px)/(var(--nm)*0.8)))] leading-none" style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {p.elig.map((e) => <Pos key={e} p={e} />)}
             {p.num != null && <span className="chip">#{p.num}</span>}

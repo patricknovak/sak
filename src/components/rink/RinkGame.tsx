@@ -480,7 +480,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
   const sub = mode.kind === 'cpu' ? `${mode.level.emoji} ${mode.level.name}` : opp ? `GM ${opp.gm_name}` : 'Waiting…';
 
   return (
-    <div className="fixed inset-0 z-[55] flex select-none flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#0d1a33_0%,#05080f_60%)] text-white" style={{ touchAction: 'none' }}>
+    <div className="px-safe-0 fixed inset-0 z-[55] flex select-none flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#0d1a33_0%,#05080f_60%)] text-white" style={{ touchAction: 'none' }}>
       <style>{RINK_CSS}</style>
       {/* them */}
       <div className="pt-safe shrink-0 px-3">

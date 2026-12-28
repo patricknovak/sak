@@ -26,6 +26,7 @@ import { joinNote } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 
 // "Start a pool" (#/new), open to anyone, in steps (docs/POOL-TYPES.md §4). First what you're starting: a sports pool,
 // a questions pool or a fantasy league (migration 242: a league of your own, its choices made up front). Then, for a
@@ -466,6 +467,7 @@ export default function NewPool() {
     e.preventDefault();
     // while the code step is up the code is the only way on (Enter in any other field must not ask for the account again)
     if (!ready || busy || afterSignIn || !!codeFor || (!!session && !canHost)) return;
+    if (!mayPost(pool, name)) { setErr(POST_REFUSED); return; }
     setBusy(true); setErr(''); setSignIn(false);
     funnelHit('start_go', mode ?? 'pool', srcParam);
     try {
@@ -542,7 +544,7 @@ export default function NewPool() {
   };
 
   return (
-    <div className={`pt-safe min-h-dvh px-4 pt-10 ${bar ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]' : 'pb-10'}`} style={themed(color)}>
+    <div className={`pt-safe bleed-x-4 min-h-dvh pt-10 ${bar ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]' : 'pb-10'}`} style={themed(color)}>
       {/* room for the consent sheet while it's up (ConsentBanner sets how far down it reaches), so the title shows */}
       <div aria-hidden style={{ height: 'max(0px, calc(var(--consent-space, 0px) - 2.25rem))' }} />
       <div className="mx-auto w-full max-w-md pt-6">
@@ -903,7 +905,7 @@ export default function NewPool() {
       {/* the start button, always in reach: what's still missing (a tap goes there) until the pool can start. #/new is
           drawn outside the app's layout, so there's no dock under it; it sits above the phone's home bar. */}
       {bar && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0b1220]/90 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)] backdrop-blur-xl">
+        <div className="px-safe-0 fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0b1220]/90 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)] backdrop-blur-xl">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-white/[.06]"><div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
           <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4">
             <div className="min-w-0 flex-1">

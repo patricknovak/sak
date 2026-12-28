@@ -5,6 +5,7 @@ import { sheetPhoto } from '../lib/sheetPhoto';
 import { rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { askAi } from '../lib/aiAllowed';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { haptic } from '../lib/native';
 import { Sheet, Spinner, useAction } from './ui';
 
@@ -119,6 +120,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
     : chosen.some((r) => r.title.trim().length < 3) ? 'A question is empty'
     : chosen.some((r) => !r.closes || new Date(r.closes).getTime() <= now) ? 'Set when each one closes' : null;
   const ask = () => run(async () => {
+    if (!mayPost(...chosen.flatMap((r) => [r.title, r.rule]))) throw new Error(POST_REFUSED);
     for (const r of chosen) {
       await rpc('pool_create', { p: { title: r.title.trim(), rule: r.rule.trim(), category: r.category, outcomes: r.outcomes, closes_at: new Date(r.closes).toISOString() } });
     }
@@ -163,7 +165,8 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
                         className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${r.on ? 'border-gold bg-gold text-[#0b1220]' : 'border-white/25 text-transparent'}`}><Check className="h-4 w-4" strokeWidth={3} /></button>
                       <div className="min-w-0 flex-1">
                         {r.category && <div className="text-[10px] font-bold uppercase tracking-[.14em] text-mute">{r.category}</div>}
-                        <textarea className="w-full resize-none border-0 bg-transparent p-0 text-[15px] font-semibold leading-snug text-white outline-none focus:ring-0" rows={Math.min(4, Math.max(1, Math.ceil(r.title.length / 30)))}
+                        {/* as tall as its words; a browser that can't size a box to them goes by the count */}
+                        <textarea className="field-sizing-content w-full resize-none border-0 bg-transparent p-0 text-[15px] font-semibold leading-snug text-white outline-none focus:ring-0" rows={Math.min(4, Math.max(1, Math.ceil(r.title.length / 30)))}
                           value={r.title} maxLength={160} onChange={(e) => set(i, { title: e.target.value })} aria-label="The question" />
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {r.outcomes.map((o) => <span key={o} className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-100">{o}</span>)}

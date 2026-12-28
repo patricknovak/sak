@@ -91,7 +91,7 @@ export function PoolRoomCard({ room }: { room: PoolRoom }) {
           </div>
         )}
       </div>
-      {room.fixtures.length > 0 && <div className="scroll-x flex snap-x gap-2.5 px-3 py-3">{games.map((f) => { const talk = counts.get(poolThread(f)) ?? 0; return (
+      {room.fixtures.length > 0 && <div className="scroll-x flex snap-x scroll-px-3 gap-2.5 px-3 py-3">{games.map((f) => { const talk = counts.get(poolThread(f)) ?? 0; return (
         <GameTile key={f.id} g={boutOf(f, room.clubs)} onOpen={() => setOpen(f.id)} title="Open this game's thread"
           corner={<span className={`num inline-flex shrink-0 items-center gap-1 text-[11px] font-bold ${talk ? 'text-sky-200' : 'text-white/45'}`}><MessageCircle size={12} />{talk || ''}</span>} />); })}</div>}
       <ThreadSheet channel={at ? poolThread(at) : null} onClose={() => setOpen(null)} title={at ? `${side(at, room.clubs, false).abbr ?? side(at, room.clubs, false).c?.short ?? ''} v ${side(at, room.clubs, true).abbr ?? side(at, room.clubs, true).c?.short ?? ''}` : ''} head={at && <ScoreLine g={boutOf(at, room.clubs)} />} />

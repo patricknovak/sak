@@ -44,7 +44,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
 
 export default function Terms() {
   return (
-    <div className="min-h-dvh px-4 pb-16 pt-10" style={{ background: 'radial-gradient(120% 70% at 50% 0%, rgb(var(--gold-rgb)/.16), transparent 60%), #0b1222' }}>
+    <div className="bleed-x-4 min-h-dvh pb-16 pt-10" style={{ background: 'radial-gradient(120% 70% at 50% 0%, rgb(var(--gold-rgb)/.16), transparent 60%), #0b1222' }}>
       <div className="mx-auto max-w-xl">
         <div className="text-center">
           <a href="#/" className="mx-auto mb-3 inline-block drop-shadow-[0_10px_30px_rgb(var(--gold-rgb)/.35)]"><ProductMark size={56} /></a>

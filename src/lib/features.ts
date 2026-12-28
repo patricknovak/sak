@@ -27,8 +27,8 @@ export const leagueMediaShown = () => !isNativeApp();
 
 // A club's logo is the club's mark, whether it comes from ESPN's feed or the NHL's (its crests, since 26 December 2026,
 // Patrick's decision), and a store app needs the right to show it (Apple's rule 5.2.1). The store app draws a crest of
-// ours for every club instead (src/lib/crest.ts: its colours, its letters and a symbol of its city, never the club's own
-// mark); the site shows the logo. Every club is drawn by Crest, ClubMark or NhlLogo, which ask this; never an <img> of a
+// ours for every club instead (src/lib/crest.ts: an emblem in its colours, or a soccer club's shirt, never the club's
+// own mark); the site shows the logo. Every club is drawn by Crest, ClubMark or NhlLogo, which ask this; never an <img> of a
 // logo on a page. e2e/app-store-review.spec.ts holds it.
 export const clubLogosShown = () => !isNativeApp();
 

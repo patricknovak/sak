@@ -170,14 +170,29 @@ test('a pool’s profile is about the pool, and says how to reach us', async ({ 
   await page.goto('./#/profile');
   await expect(page.getByRole('link', { name: 'Get help' })).toHaveAttribute('href', 'mailto:hello@superpoolsai.com', { timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Delete my account|Sign out/ }).first()).toBeVisible();
-  await expect(page.getByText(/Alex · Host/)).toBeVisible();
+  // the person's name is said once: a pool's seat goes by it, and the line under it is what they are there
+  await expect(page.getByText(/^Host · since \d{4}$/)).toBeVisible();
+  await expect(page.getByText(/Alex · Host/)).toHaveCount(0);
   await expect(page.getByText('Auto-set my lineup every morning')).toHaveCount(0);
   await expect(page.getByText(/a bet is answered/)).toHaveCount(0);
+  // 28 December 2026: nor a team's name, a favourite hockey club or the channels hockey is on
+  await expect(page.getByText('You in this pool')).toBeVisible();
+  for (const words of ['Team name', 'Motto / trash-talk tagline', 'Favourite NHL team', 'Where you watch']) await expect(page.getByText(words)).toHaveCount(0);
   await expect(page.getByText('Yahoo Fantasy')).toHaveCount(0);
   await page.goto('./#/yahoo');
   await page.getByRole('button', { name: 'Show', exact: true }).click({ timeout: 30_000 });
   await expect(page.getByText('Bringing a Yahoo league over isn’t open yet.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Edge Functions|YAHOO_CLIENT/)).toHaveCount(0);
+});
+
+test('a pool with a game on the NHL still asks for a club and where you watch', async ({ page }) => {
+  await open(page, true);
+  // the pool has an NHL game: the page asks only how many, and a browser hands over that header when the server says it may
+  await page.route('**/rest/v1/pool_games**', (route) => route.fulfill(route.request().method() === 'HEAD'
+    ? { status: 200, headers: { 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' } } : json([])));
+  await page.goto('./#/profile');
+  await expect(page.getByText('Favourite NHL team')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Where you watch')).toBeVisible();
 });
 
 test('a reported message says who was told', async ({ page }) => {
@@ -214,7 +229,7 @@ for (const inApp of [true, false]) {
     await page.goto('./#/sports/nfl');
     await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Bills').first()).toBeVisible();
-    // in the app the club has the crest we drew for it (src/data/crestArt.ts), on the site its own logo
+    // in the app the club has the crest we drew for it (src/data/crests), on the site its own logo
     const crest = page.locator('img[data-crest="KC"]').first();
     if (inApp) { await expect(crest).toBeVisible(); expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/); expect(await crest.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); }
     else await expect(crest).toHaveCount(0);
@@ -302,7 +317,7 @@ for (const inApp of [true, false]) {
 }
 
 // (28 December 2026, docs/DEVELOPMENT.md §9.144)
-test('a link to a tab far along a row opens with that tab in view', async ({ page }) => {
+test('a link to a tab far along a row opens with that tab in view, clear of the fade at the row’s ends', async ({ page }) => {
   await open(page, true);
   await hockey(page);
   await page.setViewportSize({ width: 360, height: 780 });
@@ -310,6 +325,16 @@ test('a link to a tab far along a row opens with that tab in view', async ({ pag
   const on = page.locator('.scroll-x .tab-on, .scroll-x [aria-selected="true"], .scroll-x [data-on="1"]').first();
   await expect(on).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => { const b = (await on.boundingBox())!; return b.x >= 0 && b.x + b.width <= 360; }).toBe(true);
+  // the row fades at a side there is more of it on (src/index.css), and the lit tab is clear of that
+  const fade = (slideTo?: number) => on.evaluate((tab, x) => {
+    const row = tab.closest('.scroll-x')!, css = getComputedStyle(row), lit = tab.getBoundingClientRect(), box = row.getBoundingClientRect();
+    if (x != null) row.scrollLeft = x;
+    const left = parseFloat(css.getPropertyValue('--more-l')), right = parseFloat(css.getPropertyValue('--more-r'));
+    return { left, right, clear: lit.left >= box.left + left - 0.5 && lit.right <= box.right - right + 0.5 };
+  }, slideTo);
+  await expect.poll(() => fade()).toEqual({ left: 24, right: 24, clear: true });
+  await expect.poll(() => fade(0)).toMatchObject({ left: 0, right: 24 });
+  await expect.poll(() => fade(9999)).toMatchObject({ left: 24, right: 0 });
 });
 
 test('a picture shared from an NHL club’s fan zone in the app has our own crest, never the NHL’s', async ({ page }) => {

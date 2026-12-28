@@ -37,14 +37,14 @@ export function GarryShaper() {
     if (error) throw new Error(error.message);
     if (data && data.ok === false) throw new Error(data.error ?? `${name} didn’t answer`);
     load();
-  }, task === 'learn' ? `${name} read the chat` : `${name} rewrote his voice notes`);
+  }, task === 'learn' ? `${name} read the chat` : `${name} rewrote the voice notes`);
 
   const dirty = brief !== (st?.briefing ?? '');
   return (
     <div className="space-y-3">
       <div className="card space-y-2 p-3">
         <div className="text-sm font-semibold">What {name} should know</div>
-        <p className="text-xs text-mute">He reads this before every post, every answer and every memory pass. The league’s history and trophies, who’s who, the traditions and running jokes, the lines he must not cross. Plain sentences, up to 4,000 characters.</p>
+        <p className="text-xs text-mute">Read before every post, every answer and every memory pass: the league’s history and trophies, who’s who, the traditions and running jokes, the lines not to cross. Plain sentences, up to 4,000 characters.</p>
         <textarea className="input min-h-[160px] text-sm" value={brief} maxLength={4000} onChange={(e) => setBrief(e.target.value)} placeholder={`Example: The league started in 2013. The champion wins ${brand.trophy}; last place holds ${brand.booby}. Terry won back to back…`} />
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={() => run(async () => { await rpc('garry_brief', { p_text: brief }); load(); }, `${name} has been briefed`)}>Save briefing</button>
@@ -53,8 +53,8 @@ export function GarryShaper() {
       </div>
 
       <div className="card space-y-2 p-3">
-        <div className="text-sm font-semibold">Tell him something</div>
-        <p className="text-xs text-mute">A fact about a GM or the league that he keeps and uses when it fits. These outweigh what he picks up from the chat.</p>
+        <div className="text-sm font-semibold">Tell {name} something</div>
+        <p className="text-xs text-mute">A fact about a GM or the league, kept and used when it fits. These outweigh what the chat teaches.</p>
         <div className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
           <select className="input" value={fact.team} onChange={(e) => setFact({ ...fact, team: e.target.value })}>
             <option value="">The league</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.gm_name}</option>)}
@@ -66,7 +66,7 @@ export function GarryShaper() {
 
       <div className="card space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="text-sm font-semibold">His file on the league</div>
+          <div className="text-sm font-semibold">The file on the league</div>
           <span className="text-xs text-mute">{file.length} memor{file.length === 1 ? 'y' : 'ies'}{st?.learned_at ? ` · last read the chat ${fmtDateTime(st.learned_at)}` : ''}</span>
           <div className="ml-auto flex gap-2">
             <button className="btn-ghost btn-sm" disabled={busy} onClick={() => ask('learn')}>Read the chat now</button>
@@ -75,7 +75,7 @@ export function GarryShaper() {
         </div>
         {showFile && (
           <div className="divide-y divide-white/[.05]">
-            {file.length === 0 && <div className="py-2 text-sm text-mute">Nothing yet. He learns from the chat after replies and with the morning post.</div>}
+            {file.length === 0 && <div className="py-2 text-sm text-mute">Nothing yet. It fills from the chat, after replies and with the morning post.</div>}
             {file.map((m) => (
               <div key={m.id} className="flex items-start gap-2 py-1.5 text-sm">
                 <span className="chip shrink-0">{m.weight >= 3 ? <Ico e="📌" /> : m.kind === 'gag' ? <Ico e="🔁" /> : m.kind === 'lesson' ? <Ico e="📚" /> : <Ico e="🧠" />}</span>
@@ -89,11 +89,11 @@ export function GarryShaper() {
 
       <div className="card space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="text-sm font-semibold">His voice notes this week</div>
+          <div className="text-sm font-semibold">This week’s voice notes</div>
           <span className="text-xs text-mute">{st?.persona_updated_at ? `rewritten ${fmtDateTime(st.persona_updated_at)}` : 'not written yet'}</span>
           <button className="btn-ghost btn-sm ml-auto" disabled={busy} onClick={() => ask('evolve')}>Rewrite now</button>
         </div>
-        <p className="whitespace-pre-wrap text-sm text-slate-300">{st?.persona ?? `${name} writes these himself once a week from what he has picked up. Save a briefing and tap Rewrite now to start him off.`}</p>
+        <p className="whitespace-pre-wrap text-sm text-slate-300">{st?.persona ?? `${name} writes these once a week from what the chat has taught. Save a briefing and tap Rewrite now to start.`}</p>
       </div>
     </div>
   );

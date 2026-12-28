@@ -57,14 +57,14 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
         <span className="text-2xl"><Ico e={brand.bot.emoji ?? '🎙️'} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Ask {name} what to bet on</span>
-          <span className="block text-xs text-mute">He reads the board, how you bet and what everyone else is on, and hands you picks you can place in one tap.</span>
+          <span className="block text-xs text-mute">Reads the board, how you bet and what everyone else is on, and hands you picks you can place in one tap.</span>
         </span>
         <span className="text-mute">{open ? '▾' : '›'}</span>
       </button>
       {open && (
         <div className="border-t border-white/[.06]">
           <div className="max-h-[60vh] space-y-2 overflow-y-auto p-3">
-            {turns.length === 0 && <div className="text-xs text-mute">Tell him what you’re in the mood for: a team, a player, tonight or the long game, safe or a flyer. Or tap a starter below.</div>}
+            {turns.length === 0 && <div className="text-xs text-mute">Say what you’re in the mood for: a team, a player, tonight or the long game, safe or a flyer. Or tap a starter below.</div>}
             {turns.map((t, i) => (
               <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[92%] space-y-2 rounded-2xl px-3 py-2 text-sm ${t.role === 'user' ? 'bg-sky-500/20' : 'bg-white/[.05]'}`}>

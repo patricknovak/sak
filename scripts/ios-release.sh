@@ -58,6 +58,8 @@ fi
 
 npm ci
 npm run app:sync
+# the sync writes the app's pages afresh, so the made-up world of a look in the simulator (scripts/app-demo.mjs) is gone
+if [ -e ios/App/App/public/made-up.js ]; then echo "ios-release: the made-up world is still in the app's pages" >&2; exit 70; fi
 
 out="ios/App/output"
 rm -rf "$out"

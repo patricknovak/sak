@@ -70,7 +70,7 @@ export const NHL_COLORS: Record<string, string> = {
   ANA: '#F47A38', BOS: '#FFB81C', BUF: '#003087', CAR: '#CE1126', CBJ: '#002654', CGY: '#C8102E', CHI: '#CF0A2C',
   COL: '#6F263D', DAL: '#006847', DET: '#CE1126', EDM: '#FF4C00', FLA: '#C8102E', LAK: '#A2AAAD', MIN: '#154734',
   MTL: '#AF1E2D', NJD: '#CE1126', NSH: '#FFB81C', NYI: '#00539B', NYR: '#0038A8', OTT: '#C52032', PHI: '#F74902',
-  PIT: '#FCB514', SEA: '#99D9D9', SJS: '#006D75', STL: '#002F87', TBL: '#002868', TOR: '#00205B', UTA: '#71AFE5',
+  PIT: '#FCB514', SEA: '#99D9D9', SJS: '#006D75', STL: '#0070B9', TBL: '#002868', TOR: '#00205B', UTA: '#71AFE5',
   VAN: '#00843D', VGK: '#B4975A', WPG: '#041E42', WSH: '#C8102E',
 };
 
@@ -191,6 +191,10 @@ export function gmOf(t: Seat | null | undefined): string | undefined;
 export function gmOf(t: Seat | null | undefined) {
   return !t ? undefined : t.gm_name === 'Open seat' ? t.name : t.gm_name;
 }
+// The line under a member's own name (the sidebar, Profile). A pool's seat goes by the person's name, so the GM name under
+// it said the same thing twice: there it says what they are in the pool.
+export const seatLine = (t: Seat & { is_commish: boolean }, pool: boolean) =>
+  !pool ? `GM ${t.gm_name}` : [t.gm_name !== t.name && t.gm_name, t.is_commish ? 'Host' : 'Member'].filter(Boolean).join(' · ');
 
 // names in a sentence: "Sam", "Sam and Jo", "Sam, Jo and Priya"
 export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);

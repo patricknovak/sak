@@ -30,3 +30,19 @@ function plain(text: string): string {
 export const POST_REFUSED = 'That has something in it nobody may post in Super Pools. Change it and send it again.';
 
 export const mayPost = (...texts: (string | null | undefined)[]) => !texts.some((t) => !!t && FIND.test(plain(t)));
+
+// The database functions that carry a member's own words to other people: a name, a question, the note on a trade, the
+// terms of a bet. rpc() (src/lib/supabase.ts) asks once for all of them, so no sheet has to remember to; a new one joins
+// the list. A report isn't on it, since whoever makes one may have to quote what was said. Words that travel another way
+// (a chat message, a comment, a seat taken through the join function) ask mayPost() where they are sent.
+export const CARRIES_WORDS = new Set([
+  'update_my_team', 'pool_start', 'fantasy_start', 'fan_set_me', 'commish_add_spectator', 'commish_set_brand', 'commish_set_rules', 'commish_update_league', 'commish_set_season',
+  'fan_post', 'lounge_post', 'create_proposal', 'set_idea_status', 'garry_remember', 'garry_brief',
+  'pool_create', 'pool_resolve', 'pool_result_set', 'pool_fixture_result_set', 'pool_add_drop',
+  'propose_trade', 'propose_multi_trade', 'review_trade', 'decline_trade', 'set_trade_block',
+  'create_bet_v2', 'commish_market', 'commish_rule_bet', 'commish_set_pick_owner',
+  'commish_ledger', 'commish_coins', 'commish_money_line', 'commish_fund_entry', 'commish_fund_settings',
+]);
+const wordsIn = (v: unknown): string[] => (typeof v === 'string' ? [v]
+  : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => (/password|email/.test(k) ? [] : wordsIn(x))) : []);
+export const mayCall = (fn: string, args?: Record<string, unknown>) => !CARRIES_WORDS.has(fn) || mayPost(...wordsIn(args));

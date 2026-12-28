@@ -87,6 +87,18 @@ test.describe('an invite opened on a phone', () => {
     expect(await line.evaluate((el) => getComputedStyle(el).position)).not.toBe('fixed');
   });
 
+  test('a name nobody may post isn’t a name to join with', async ({ page }) => {
+    const seen = { join: [] as Record<string, unknown>[], buy: [] as Record<string, unknown>[] };
+    await mock(page, seen);
+    await page.goto('./#/join/e2ecode1');
+    // the word is kept turned thirteen letters along, as the filter's own list is
+    const slur = 'snttbg'.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
+    await page.getByLabel('Your name').fill(`Big ${slur}`);
+    await page.getByRole('button', { name: 'Join the pool' }).click();
+    await expect(page.getByText('nobody may post in Super Pools')).toBeVisible();
+    expect(seen.join).toEqual([]);
+  });
+
   test('an invite says when the bracket the pool is waiting on opens, and only one that is really coming', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'));
     await mock(page, { join: [], buy: [] });

@@ -6,8 +6,9 @@ import { Ico } from './Ico';
 
 // one GM, or all of them: a pill that opens the league's people (the chat's filter, the league's transactions, the
 // players table's "vs available"), each with their badge, team and whether they're online
-export function GmPicker({ value, onChange, allLabel: label, spectators = true, allowAll = true, className = '' }: {
+export function GmPicker({ value, onChange, allLabel: label, spectators = true, allowAll = true, brief = false, className = '' }: {
   value: number | null; onChange: (id: number | null) => void; allLabel?: string; spectators?: boolean; allowAll?: boolean; className?: string;
+  brief?: boolean;   // on a phone "Every GM" is only its picture, in a row that has more to show (the row is an @container)
 }) {
   const { me, teams, spectators: specs, online, kind } = useLeague();
   // a pool has members, not GMs (docs/BRAND.md: no sports words in a pool that is not about sport)
@@ -28,10 +29,10 @@ export function GmPicker({ value, onChange, allLabel: label, spectators = true, 
   const row = (active: boolean) => `flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm ${active ? 'bg-white/10 font-semibold' : 'hover:bg-white/[.06]'}`;
   return (
     <div ref={ref} className={`relative shrink-0 ${className}`}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={cur ? cur.gm_name : allLabel} title={cur ? undefined : allLabel}
         className={`flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition ${cur ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-200'}`}>
         {cur ? <TeamBadge team={cur} size={20} /> : <span className="grid h-5 w-5 place-items-center text-sm"><Ico e="👥" /></span>}
-        <span className="max-w-[7.5rem] truncate">{cur ? cur.gm_name : allLabel}</span>
+        <span className={`max-w-[7.5rem] truncate ${brief && !cur ? 'hidden @min-[470px]:inline' : ''}`}>{cur ? cur.gm_name : allLabel}</span>
         <ChevronDown className="h-3.5 w-3.5 opacity-70" />
       </button>
       {open && (

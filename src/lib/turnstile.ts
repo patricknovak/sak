@@ -66,7 +66,7 @@ export async function humanToken(): Promise<string | undefined> {
   if (!ts) return undefined;   // the script didn't load (blocked or offline): the function says so if it needed one
   const box = document.createElement('div');
   box.setAttribute('aria-live', 'polite');
-  box.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80';
+  box.style.cssText = 'position:fixed;left:calc(50% + (var(--sal) - var(--sar)) / 2);bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80';
   document.body.appendChild(box);
   return new Promise<string | undefined>((resolve) => {
     let id = '';
@@ -93,7 +93,7 @@ export async function humanToken(): Promise<string | undefined> {
 function framedToken(key: string): Promise<string | undefined> {
   const box = document.createElement('div');
   box.setAttribute('aria-live', 'polite');
-  box.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:300px;height:65px;pointer-events:none;opacity:0';
+  box.style.cssText = 'position:fixed;left:calc(50% + (var(--sal) - var(--sar)) / 2);bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;width:300px;height:65px;pointer-events:none;opacity:0';
   const frame = document.createElement('iframe');
   frame.title = 'Checking you’re a person';
   // no .html: Cloudflare forwards that address to this one, and only this one carries the headers that let it be framed

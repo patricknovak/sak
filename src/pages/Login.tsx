@@ -104,7 +104,7 @@ export default function Login() {
   return (
     // the top padding is the notch plus the page's own: `pt-safe` alone replaced it, and on a phone browser (no notch
     // to clear) the mark sat cut off against the top edge whenever the page was taller than the screen
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4 pb-10" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)' }}>
+    <div className="bleed-x-4 relative flex min-h-dvh flex-col items-center justify-center overflow-hidden pb-10" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2.5rem)' }}>
       {/* arena lights */}
       <div className="pointer-events-none absolute inset-0">
         <div className="animate-glow absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(closest-side, rgb(var(--gold-rgb)/.22), transparent)' }} />
@@ -113,7 +113,7 @@ export default function Login() {
         <div className="absolute bottom-0 left-1/2 h-64 w-[900px] -translate-x-1/2 rounded-[100%] border-t-[6px] border-goal/20" />
       </div>
       {/* a member on a new phone shouldn't have to scroll past the welcome to find the form */}
-      {welcome && <button type="button" onClick={toForm} className="absolute right-4 z-10 rounded-full border border-white/15 bg-white/[.06] px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}>Sign in</button>}
+      {welcome && <button type="button" onClick={toForm} className="absolute z-10 rounded-full border border-white/15 bg-white/[.06] px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)', right: 'calc(var(--sar) + 1rem)' }}>Sign in</button>}
       <div className="relative w-full max-w-md">
         <div className="mb-8 text-center">
           <div className="relative mx-auto mb-4 h-24 w-24">

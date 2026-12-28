@@ -18,6 +18,7 @@ import { Spinner } from './ui';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from './EmailCode';
 import { Ico, lead } from './Ico';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 
 const rgb = (c: string) => `${parseInt(c.slice(1, 3), 16)} ${parseInt(c.slice(3, 5), 16)} ${parseInt(c.slice(5, 7), 16)}`;
 
@@ -80,6 +81,7 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [member]);
   const start = async () => {
+    if (!mayPost(name, host)) { setErr(POST_REFUSED); return; }
     setBusy(true); setErr(''); setNotYet(false);
     funnelHit('start_go', 'fantasy', new URLSearchParams(location.hash.split('?')[1] ?? '').get('src'));
     try {

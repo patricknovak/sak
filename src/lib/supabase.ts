@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { OAUTH_FAILED, OAUTH_SAYS, takeOAuthFragment } from './oauthReturn';
+import { mayCall, POST_REFUSED } from './postGuard';
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 export const configured = !!SUPABASE_URL && !SUPABASE_URL.includes('YOUR-PROJECT');
@@ -61,6 +62,7 @@ if (oauthBack) {
 
 // RPC helper that throws a readable message
 export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  if (!mayCall(fn, args)) throw new Error(POST_REFUSED);
   const { data, error } = await supabase.rpc(fn, args);
   if (error) throw new Error(error.message.replace(/^.*?ERROR:\s*/, ''));
   for (const f of afterRpc) f(fn);

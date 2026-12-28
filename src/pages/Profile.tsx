@@ -5,7 +5,7 @@ import { useLeague } from '../lib/store';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Layers } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
-import { fmtMoney, fmtPts, NHL_TEAMS, ordinal } from '../lib/format';
+import { fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
 import { BlockedCard } from '../components/BlockedCard';
@@ -26,13 +26,18 @@ import { DeleteAccount } from '../components/DeleteAccount';
 import { LeavePool } from '../components/LeavePool';
 import { moneyShown } from '../lib/features';
 import { Ico } from '../components/Ico';
+import { useRinkOn } from '../lib/rink/net';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
+// a prediction pool can be about anything, so its badges are too
+const POOL_EMOJIS = ['✨', '🦊', '🐻', '🐼', '🦁', '🐯', '🐸', '🦉', '🦄', '🐙', '🦖', '🐝', '🐶', '🐱', '🔥', '⚡', '⭐', '🚀', '👑', '🎯', '🍿', '🎬', '🎧', '🎸', '🌮', '🍕', '☕', '😎'];
 const COLORS = ['#c8102e', '#e11d48', '#ea580c', '#f59e0b', '#16a34a', '#0f766e', '#0891b2', '#1d4ed8', '#7c3aed', '#db2777', '#111827', '#64748b'];
 
 export default function Profile() {
   const { me, kind, refresh } = useLeague();
   const pool = kind === 'predict';
+  // a pool about awards night has no use for a favourite NHL club or the channels its games are on
+  const hockey = useRinkOn();
   const brand = useBrand();
   const toast = useToast();
   const { busy, run } = useAction();
@@ -71,34 +76,37 @@ export default function Profile() {
         <TeamBadge team={{ ...me, ...f } as Team} size={64} ring />
         <div className="relative min-w-0">
           <div className="h-display text-shine break-words text-[clamp(21px,7.4vw,28px)] leading-[1.05]">{f.name}</div>
-          <div className="text-sm text-white/70">{pool ? me.gm_name : `GM ${me.gm_name}`}{me.is_commish && (pool ? ' · Host' : ' · Commissioner')}{me.joined_season ? ` · since ${me.joined_season}` : ''}</div>
+          <div className="text-sm text-white/70">{seatLine(me, pool)}{me.is_commish && !pool && ' · Commissioner'}{me.joined_season ? ` · since ${me.joined_season}` : ''}</div>
         </div>
       </div>
 
       <div className="space-y-5 xl:columns-2 xl:gap-5 xl:space-y-0 [&>*]:break-inside-avoid xl:[&>*]:mb-5">
-      <Section title="Team identity">
+      {/* a pool goes by the person's own name, never a team's, so neither a team name nor a motto is asked for there */}
+      <Section title={pool ? 'You in this pool' : 'Team identity'}>
         <div className="card space-y-3 p-3">
-          <label className="block text-xs text-mute">Team name<input className="input mt-1" value={f.name ?? ''} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label className="block text-xs text-mute">Motto / trash-talk tagline<input className="input mt-1" value={f.motto ?? ''} maxLength={120} onChange={(e) => setF({ ...f, motto: e.target.value })} /></label>
+          {!pool && <label className="block text-xs text-mute">Team name<input className="input mt-1" value={f.name ?? ''} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
+          {!pool && <label className="block text-xs text-mute">Motto / trash-talk tagline<input className="input mt-1" value={f.motto ?? ''} maxLength={120} onChange={(e) => setF({ ...f, motto: e.target.value })} /></label>}
           <div>
-            <div className="label mb-1">Logo</div>
-            <div className="flex flex-wrap gap-1.5">{EMOJIS.map((e) => <button key={e} onClick={() => setF({ ...f, emoji: e })} className={`grid h-10 w-10 place-items-center rounded-xl text-xl ${f.emoji === e ? 'bg-white/20 ring-2 ring-white' : 'bg-boards'}`}>{e}</button>)}</div>
+            <div className="label mb-1">{pool ? 'Badge' : 'Logo'}</div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">{(pool ? POOL_EMOJIS : EMOJIS).map((e) => <button key={e} onClick={() => setF({ ...f, emoji: e })} className={`grid h-11 place-items-center rounded-xl text-xl ${f.emoji === e ? 'bg-white/20 ring-2 ring-white' : 'bg-boards'}`}>{e}</button>)}</div>
           </div>
           <div>
             <div className="label mb-1">Colour</div>
             <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button key={c} onClick={() => setF({ ...f, color: c })} className={`h-9 w-9 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-rink' : 'ring-1 ring-inset ring-white/25'}`} style={{ background: c }} aria-label={c} />)}
-              <input type="color" value={f.color ?? '#e11d48'} onChange={(e) => setF({ ...f, color: e.target.value })} className="h-9 w-9 rounded-full bg-transparent" /></div>
+              {/* any other colour: the phone's own picker, round like the rest, in a ring of every colour */}
+              <input type="color" aria-label="Any colour" value={f.color ?? '#e11d48'} onChange={(e) => setF({ ...f, color: e.target.value })}
+                className="h-9 w-9 cursor-pointer appearance-none rounded-full border-0 bg-[conic-gradient(#f43f5e,#f59e0b,#22c55e,#0ea5e9,#8b5cf6,#f43f5e)] p-[3px] [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0" /></div>
           </div>
-          <label className="block text-xs text-mute">Favourite NHL team
+          {hockey && <label className="block text-xs text-mute">Favourite NHL team
             <select className="input mt-1" value={f.fav_nhl ?? ''} onChange={(e) => setF({ ...f, fav_nhl: e.target.value })}>
               <option value="">—</option>{Object.entries(NHL_TEAMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select></label>
+            </select></label>}
           {!pool && me?.role !== 'spectator' && <Toggle row on={!!f.auto_lineup} onChange={(v) => setF({ ...f, auto_lineup: v })} label={<span>Auto-set my lineup every morning <span className="text-xs text-mute">(starts players with games)</span></span>} />}
           <button className="btn-primary" disabled={busy} onClick={save}>Save</button>
         </div>
       </Section>
 
-      <Section title="Where you watch">
+      {hockey && <Section title="Where you watch">
         <div className="card space-y-3 p-3">
           <p className="text-xs text-mute">{brand.short} can’t stream games itself (the rights belong to the broadcasters), but it gets you there in one tap. Pick your TV provider and every game on the NHL page leads with your provider’s own web player, where one sign-in unlocks every channel you subscribe to. Tick the streaming services you have and their buttons get a ✓ and the games you can watch are flagged.</p>
           <label className="block text-xs text-mute">TV provider
@@ -126,12 +134,12 @@ export default function Profile() {
           </div>}
           <button className="btn-primary" disabled={busy} onClick={() => run(async () => { await rpc('set_tv', { p_tv: tv }); await refresh(['teams']); }, 'Saved. Watch buttons will match your services.')}>Save</button>
         </div>
-      </Section>
+      </Section>}
 
-      <Section title={`${brand.bot.emoji} ${brand.bot.name}’s file on you`}>
+      <Section title={`${brand.bot.emoji} ${brand.bot.name}${/s$/.test(brand.bot.name) ? '’' : '’s'} file on you`}>
         <AiRow account={me?.user_id} />
         <div className="card space-y-2 p-3">
-          <p className="text-xs text-mute">{brand.bot.name} remembers what gets said in the chat (never DMs) and uses it in his chirps. This is everything he has on you. Delete anything you’d rather he forgot.</p>
+          <p className="text-xs text-mute">{brand.bot.name} remembers what gets said in the chat (never DMs) and brings it up later. This is everything kept on you: delete anything you’d rather was forgotten.</p>
           {file.length === 0 && <div className="text-sm text-mute">Nothing yet. Say something memorable.</div>}
           {file.map((m) => (
             <div key={m.id} className="flex items-start gap-2 text-sm">

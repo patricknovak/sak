@@ -36,7 +36,7 @@ export default function Start() {
   };
 
   return (
-    <div className="pt-safe min-h-dvh px-4 py-10" style={themed('#f7c548')}>
+    <div className="pt-safe bleed-x-4 min-h-dvh py-10" style={themed('#f7c548')}>
       <div className="mx-auto w-full max-w-md pt-6">
         <div className="mb-6 text-center">
           <div className="mx-auto mb-3 inline-block drop-shadow-[0_10px_30px_rgb(var(--gold-rgb)/.35)]"><ProductMark size={64} /></div>

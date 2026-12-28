@@ -56,7 +56,21 @@ body::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1600' viewBox='0 0 1200 1600'%3E%3Cg fill='none' stroke-width='3'%3E%3Cline x1='0' y1='800' x2='1200' y2='800' stroke='%23ef2a4f' stroke-opacity='.10'/%3E%3Cline x1='0' y1='520' x2='1200' y2='520' stroke='%234cc3ff' stroke-opacity='.08' stroke-width='10'/%3E%3Cline x1='0' y1='1080' x2='1200' y2='1080' stroke='%234cc3ff' stroke-opacity='.08' stroke-width='10'/%3E%3Ccircle cx='600' cy='800' r='170' stroke='%234cc3ff' stroke-opacity='.08'/%3E%3Ccircle cx='600' cy='800' r='8' fill='%234cc3ff' fill-opacity='.12' stroke='none'/%3E%3Ccircle cx='300' cy='260' r='130' stroke='%23ef2a4f' stroke-opacity='.06'/%3E%3Ccircle cx='900' cy='1340' r='130' stroke='%23ef2a4f' stroke-opacity='.06'/%3E%3C/g%3E%3C/svg%3E");
   background-size: cover; background-position: center;
 }
-#root { min-height: 100dvh; overflow-x: clip; }
+/* The sides of the screen (28 December 2026, docs/DEVELOPMENT.md §9.145). The app is drawn to every edge, and some phones
+   keep an edge for themselves: a folding iPhone, closed or open on its side, has its clock and camera in a strip down one
+   side, and any phone turned on its side has its camera at one end. The page, and whatever floats over it, keep to what
+   is left (--sal, --sar, each side on its own: the strip is on one only); the ice behind them, a sheet's shade and a
+   bar's own colour run the whole width. On an ordinary phone held upright both are nothing. */
+:root { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+#root { min-height: 100dvh; overflow-x: clip; padding-left: var(--sal); padding-right: var(--sar); }
+.fixed.inset-x-0 { left: var(--sal); right: var(--sar); }
+/* px-safe-3 is px-3 on something that covers the whole screen; bleed-x-3 is px-3 on something in the page (a bar, a page
+   with a colour of its own) that is painted to the edges of the screen. Either way the words stay clear of the strip. */
+@utility px-safe-* { padding-left: calc(var(--sal) + --spacing(--value(integer))); padding-right: calc(var(--sar) + --spacing(--value(integer))); }
+@utility bleed-x-* {
+  width: calc(100% + var(--sal) + var(--sar)); margin-left: calc(-1 * var(--sal)); margin-right: calc(-1 * var(--sar));
+  padding-left: calc(var(--sal) + --spacing(--value(integer))); padding-right: calc(var(--sar) + --spacing(--value(integer)));
+}
 /* the clock and the battery stay readable while a page with no top bar of its own (the welcome, an invite, the start
    page) scrolls under them; a screen with no notch has no strip */
 #root::before {
@@ -110,9 +124,22 @@ html[data-typing] .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-t
 .dock, .dock-shade { transition: transform .26s cubic-bezier(.3,.7,.3,1), opacity .2s; }
 html[data-typing] .dock { transform: translateY(130%); opacity: 0; pointer-events: none; }
 html[data-typing] .dock-shade { opacity: 0; }
+/* a folding iPhone, closed or open on its side: the dock stands in the strip beside the page (src/lib/strip.ts), so the
+   page and what floats over it go down to the home bar. The page goes back to the usual with the phone open and upright. */
+html[data-strip] { --dock: calc(12px + env(safe-area-inset-bottom)); }
+html[data-strip][data-typing] { --dock: calc(var(--kb, 0px) + 10px); }
+html[data-strip] .mb-nav { margin-bottom: calc(20px + env(safe-area-inset-bottom)); }
+html[data-strip]:not([data-typing]) .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - max(8px, env(safe-area-inset-bottom) - 10px)); }
+html[data-strip] .dock { bottom: calc(env(safe-area-inset-bottom) + 6px); }
+html[data-strip='right'] .dock { right: 0; width: var(--sar); }
+html[data-strip='left'] .dock { left: 0; width: var(--sal); }
+/* the top bar ends where the strip begins, or its line would run on behind the camera */
+html[data-strip] .top-bar { width: auto; margin-inline: 0; padding-inline: 0; }
 /* solid from the foot of the screen to just inside the bar, so no line of the page is read in the strip the phone keeps for
    its home bar (a tenth of a line's brightness is still a line on a dark screen); above the bar it fades out */
+.dock-shade.fixed { left: 0; right: 0; }
 .dock-shade { --at: env(safe-area-inset-bottom); height: calc(112px + var(--at)); background: linear-gradient(to top, #05080f calc(var(--at) + 14px), rgb(5 8 15 / .9) calc(var(--at) + 34px), rgb(5 8 15 / .58) calc(var(--at) + 66px), transparent 100%); }
+html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linear-gradient(to top, #05080f calc(var(--at) - 14px), transparent); }
 
 /* glass cards: a whisper of light on top, deep shadow below. No backdrop blur (23 October 2026): Home carried about 20
    blurred layers and My Team dozens, over a near-flat background where the blur showed nothing, and every one cost a
@@ -220,6 +247,27 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 
 .scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scroll-x::-webkit-scrollbar { display: none; }
+/* the glow under a lit pill has no room in a row that slides: cut off at its foot, it was a pale box at the pill's corners */
+.scroll-x .tab-on { box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+/* A row that slides sideways fades at the side where there is more of it, so nothing in it is cut off square and it says there
+   is more (28 December 2026, docs/DEVELOPMENT.md §9.145). A table's pinned first column stays solid, and a row that runs off
+   the screen's own edge (to-edge) has no need of it, except at a folding iPhone's strip. It follows the finger by itself; a
+   phone that can't do that (iOS before 26) keeps the plain edge. */
+@property --more-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --more-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes more-l { from { --more-l: 0px } to { --more-l: 24px } }
+@keyframes more-r { from { --more-r: 24px } to { --more-r: 0px } }
+@supports (animation-timeline: scroll()) {
+  .scroll-x {
+    mask-image: linear-gradient(to right, transparent, #000 var(--more-l), #000 calc(100% - var(--more-r)), transparent);
+    animation: more-l 1s linear both, more-r 1s linear both; animation-timeline: scroll(self inline); animation-range: 0px 24px, calc(100% - 24px) 100%;
+  }
+  .scroll-x:has(.sticky) { animation-name: none, more-r; }
+  .scroll-x.to-edge { mask-image: none; animation-name: none, none; }
+  html[data-strip] .scroll-x.to-edge { mask-image: linear-gradient(to right, transparent, #000 var(--more-l), #000 calc(100% - var(--more-r)), transparent); }
+  html[data-strip='right'] .scroll-x.to-edge { animation-name: none, more-r; }
+  html[data-strip='left'] .scroll-x.to-edge { animation-name: more-l, none; }
+}
 * { scrollbar-width: thin; scrollbar-color: #243152 transparent; }
 
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }

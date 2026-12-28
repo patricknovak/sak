@@ -8,6 +8,7 @@ import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { ago, fmtDateTime, ordinal } from '../lib/format';
 import { useHistory } from '../lib/history';
+import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { PlayerRow } from '../components/PlayerCard';
 import { PageHeader, Section, TeamBadge, TeamName, Toggle, useAction } from '../components/ui';
 import type { DraftPick } from '../lib/types';
@@ -41,6 +42,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
   useEffect(() => { loadComments(); }, [loadComments]);
   const post = () => run(async () => {
     const body = text.trim(); if (!body || !me) return;
+    if (!mayPost(body)) throw new Error(POST_REFUSED);
     const { error } = await supabase.from('feature_comments').insert({ feature_key: KEY, team_id: me.id, body });
     if (error) throw error;
     setText(''); await loadComments();

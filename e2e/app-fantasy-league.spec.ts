@@ -937,6 +937,86 @@ test('the dock gives its room back while a page is read, and comes back on the w
   await expect(dock).not.toHaveAttribute('data-folded', /.*/);
 });
 
+// A folding iPhone keeps a strip down one side of its screen for its clock and camera, closed and open on its side
+// (src/lib/strip.ts, docs/DEVELOPMENT.md §9.145): the dock stands in it, and nothing else a GM reads or taps is there.
+test('on a folding iPhone the dock stands in the clock’s strip and the page keeps out of it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const league = await open(page, 'ios');
+  const cdp = await page.context().newCDPSession(page), dock = page.locator('[data-dock]');
+  const pose = async (width: number, height: number, top: number, right: number, bottom: number, left: number) => {
+    await page.setViewportSize({ width, height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } });
+  };
+  // what is written or tapped past the clear part of the screen, the dock aside (a row that ends at a card's edge doesn't reach it)
+  const under = () => page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)';
+    document.body.append(probe);
+    const from = parseFloat(getComputedStyle(probe).paddingLeft), to = innerWidth - parseFloat(getComputedStyle(probe).paddingRight), out: string[] = [];
+    probe.remove();
+    if (document.documentElement.scrollWidth > innerWidth) out.push(`the page slides sideways, ${document.documentElement.scrollWidth} in ${innerWidth}`);
+    for (const el of document.querySelectorAll<HTMLElement>('#root *, [data-sheet] *')) {
+      const tap = el.matches('a, button, input, select, textarea'), words = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      if (!(tap || words) || el.closest('[data-dock]') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const range = document.createRange(); range.selectNodeContents(el);
+      for (const box of tap ? [el.getBoundingClientRect()] : range.getClientRects()) {
+        let a = box.left, b = box.right;
+        for (let n = el.parentElement; n && n.id !== 'root'; n = n.parentElement) if (getComputedStyle(n).overflowX !== 'visible') { const r = n.getBoundingClientRect(); a = Math.max(a, r.left); b = Math.min(b, r.right); }
+        if (b - a > 1 && box.height > 0 && (a < from - 1 || b > to + 1)) { out.push(`${el.tagName} ${(el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40)} ${Math.round(a)}-${Math.round(b)}`); break; }
+      }
+    }
+    return out;
+  });
+  const box = async (what = dock) => (await what.boundingBox())!;
+
+  await pose(466, 678, 0, 84, 34, 0);   // closed
+  await page.goto('./#/');
+  await expect(dock).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-strip', 'right');
+  await expect.poll(async () => (await box()).width).toBeLessThanOrEqual(84);
+  const stood = await box();
+  expect(stood.x).toBeGreaterThanOrEqual(382);
+  expect(stood.height).toBeGreaterThan(300);
+  expect(stood.y + stood.height).toBeLessThanOrEqual(678 - 34);
+  expect(stood.y).toBeGreaterThan(190);   // under the camera and the clock
+  await page.waitForTimeout(700);
+  expect(await under()).toEqual([]);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/folding-closed.png` });
+
+  await dock.getByRole('button', { name: 'More' }).click();
+  const sheet = page.locator('[data-sheet]').last();
+  await expect(sheet).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await under()).toEqual([]);
+  await sheet.getByRole('button', { name: 'Close' }).first().click();
+  await expect(page.locator('[data-sheet]')).toHaveCount(0);
+
+  await dock.getByRole('link', { name: 'Chat' }).click();
+  const write = page.locator('textarea');
+  await expect(write).toBeVisible();
+  // the chat has the whole height: its box is on the home bar, not above a dock that isn't there
+  await expect.poll(async () => { const b = await box(write); return b.y + b.height; }).toBeGreaterThan(678 - 34 - 40);
+  expect(await under()).toEqual([]);
+
+  await pose(469, 669, 0, 0, 34, 84);   // open, on the left of another app
+  await expect(page.locator('html')).toHaveAttribute('data-strip', 'left');
+  await expect.poll(async () => { const b = await box(); return b.x + b.width; }).toBeLessThanOrEqual(84);
+  expect(await under()).toEqual([]);
+  await pose(951, 669, 0, 84, 34, 0);   // open, on its side
+  await dock.getByRole('link', { name: 'Lineup' }).click();
+  await expect(page.locator('main').getByText('Tonight').first()).toBeVisible();
+  await expect.poll(async () => (await box()).x).toBeGreaterThanOrEqual(951 - 84);
+  expect(await under()).toEqual([]);
+
+  // open and upright its clock is along the top, like any phone's: the dock lies down again
+  await pose(669, 951, 82, 0, 34, 0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-strip', /.*/);
+  await expect.poll(async () => { const b = await box(); return b.width > b.height * 5 && b.y > 951 - 130; }).toBe(true);
+  expect(await under()).toEqual([]);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/folding-open.png` });
+  expect(league.errors).toEqual([]);
+});
+
 test('a sheet is dragged away by its top, and a small pull lets it spring back', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
@@ -1009,4 +1089,22 @@ test('a tap on the page or a list pulled down puts the keyboard away, a tap on a
   await expect(box).toBeFocused();
   await touch(feed, 120);
   await expect(box).not.toBeFocused();
+});
+
+test('a team name nobody may post is refused where it’s typed, and a good one is saved', async ({ page }) => {
+  await open(page);
+  const saved: string[] = [];
+  await page.route('**/rest/v1/rpc/update_my_team', (route) => { saved.push((route.request().postDataJSON() as { p_name: string }).p_name); return route.fulfill(json(null)); });
+  await page.goto('./#/profile');
+  const name = page.getByLabel('Team name');
+  // the word is kept turned thirteen letters along, as the filter's own list is (src/lib/postGuard.ts)
+  await name.fill(`The ${'snttbg'.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97))}s`, { timeout: 30_000 });
+  const save = page.getByRole('button', { name: 'Save', exact: true }).first();
+  await save.click();
+  await expect(page.getByText('nobody may post in Super Pools')).toBeVisible();
+  expect(saved).toEqual([]);
+  await name.fill('Test Captains');
+  await save.click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+  expect(saved).toEqual(['Test Captains']);
 });
