@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import { artFor, contrast, crestSvg, plainName, sportOf, symbolSvg } from '../../src/lib/crest.ts';
 import { LETTERS, MLB, MOTIFS, NBA, NFL, NHL, SOCCER } from '../../src/data/crestArt.ts';
+import { HUES } from '../../src/data/clubHues.ts';
+import { hueOf } from '../../src/lib/clubOf.ts';
 import { NHL_TEAMS, NHL_COLORS, clubGlow, gameLine, onClub, stop, versus } from '../../src/lib/format.ts';
 
 const TABLES = { nhl: NHL, nfl: NFL, nba: NBA, mlb: MLB };
@@ -49,6 +51,29 @@ for (const [name, s] of Object.entries(SOCCER)) {
   const svg = crestSvg({ sport: 'soccer', name, short: name.slice(0, 3) });
   assert.ok(!/NaN|undefined|<text/.test(svg), name);
 }
+
+// every club has one colour to draw beside or behind it, since the feeds that fill `clubs` send none: it is close to one of
+// its own crest's, and a club with a colour in its crest never comes out grey
+const hsl = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+  return [d === 0 ? 0 : 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4), d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), l]; };
+const colourful = (hex) => { const [, s, l] = hsl(hex); return s >= 0.25 && l >= 0.07 && l <= 0.9; };
+const ownColour = (at, hue, crest) => {
+  assert.match(hue ?? '', /^#[0-9A-F]{6}$/, `${at} has no colour`);
+  const own = crest.filter(colourful);
+  if (!own.length) return;
+  assert.ok(colourful(hue), `${at} is ${hue}, and its crest has ${own}`);
+  const apart = Math.min(...own.map((c) => { const gap = Math.abs(hsl(c)[0] - hsl(hue)[0]); return Math.min(gap, 360 - gap); }));
+  assert.ok(apart <= 25, `${at}: ${hue} is no colour of its crest's (${own})`);
+};
+for (const sport of ['nfl', 'nba', 'mlb']) for (const [short, a] of Object.entries(TABLES[sport])) ownColour(`${sport} ${short}`, hueOf({ sport, short }), [a[1], a[2], a[3], a[5]]);
+for (const [name, a] of Object.entries(SOCCER)) ownColour(name, hueOf({ sport: 'soccer', name }), a.slice(1, 4));
+for (const sport of Object.keys(HUES)) assert.equal(HUES[sport].trim().split(/\s+/).length, Object.keys(TABLES[sport] ?? SOCCER).length, `${sport}: a colour for a club that has no crest`);
+// as our `clubs` table has them: a logo's address and no colour; one with its own keeps it; one nobody knows has none
+assert.equal(hueOf({ short: 'KC', name: 'Kansas City Chiefs', color: null, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/kc.png' }), '#E31837');
+assert.equal(hueOf({ short: 'LA', name: 'Los Angeles Kings', color: null, logo: 'https://a.espncdn.com/i/teamlogos/nhl/500/la.png' }), NHL_COLORS.LAK);
+assert.equal(hueOf({ short: 'MNC', name: 'Manchester City', color: null, logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/382.png' }), '#6CABDD');
+assert.equal(hueOf({ short: 'TB', color: '#38bdf8', logo: 'https://www.mlbstatic.com/team-logos/team-cap-on-dark/139.svg' }), '#38bdf8');
+assert.deepEqual([hueOf(null), hueOf({}), hueOf({ short: 'TBD A', name: 'TBD Away', logo: null })], [null, null, null]);
 
 // a club we have no drawing for: its feed's colour and its letters, never a guess
 const stranger = artFor({ sport: 'nfl', short: 'XYZ', color: '#123456' });

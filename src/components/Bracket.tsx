@@ -16,6 +16,7 @@ import { Section, TeamBadge, useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
+import { hueOf } from '../lib/clubOf';
 import { clubGlow } from '../lib/format';
 import { lastGameOf, type Club, type Words } from '../pages/Picks';
 
@@ -36,7 +37,7 @@ export interface BracketData {
 }
 
 // a club's colour behind the pick it was given, held bright enough to see
-const fill = (c: { color: string | null }) => (c.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
+const fill = (c: Club) => { const own = hueOf(c); return own ? clubGlow(null, own) : 'rgb(var(--gold-rgb))'; };
 const lockText = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'when the first game is set');
 
 // the bracket being filled in, kept on this phone. `base` is the saved bracket it started from: one saved since, on
@@ -204,7 +205,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
     <div className="space-y-4">
       {/* the champion and how far along the bracket is */}
       <div className="card-hero relative flex items-center gap-3.5 overflow-hidden p-4" data-champion={champ?.short ?? undefined}
-        style={champ?.color ? { backgroundImage: `linear-gradient(104deg, color-mix(in oklab, ${fill(champ)} 58%, #0b1222) 0%, #101a30 68%)` } : undefined}>
+        style={hueOf(champ) && champ ? { backgroundImage: `linear-gradient(104deg, color-mix(in oklab, ${fill(champ)} 58%, #0b1222) 0%, #101a30 68%)` } : undefined}>
         {champ ? <span className="relative shrink-0"><Crest c={champ} size={60} /></span>
           : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20"><Trophy className="h-6 w-6 text-gold" /></span>}
         <div className="min-w-0 flex-1">
@@ -252,7 +253,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                         const seed = seedOf(c.id);
                         return (
                           <button key={c.id} type="button" aria-pressed={on} disabled={!open || busy} onClick={() => choose(s, c.id)}
-                            style={on && !right && !wrong && c.color ? { background: `linear-gradient(104deg, color-mix(in oklab, ${fill(c)} 62%, #0f1729), color-mix(in oklab, ${fill(c)} 26%, #0f1729))`, ['--tw-ring-color' as string]: `color-mix(in oklab, ${fill(c)} 62%, white)` } : undefined}
+                            style={on && !right && !wrong && hueOf(c) ? { background: `linear-gradient(104deg, color-mix(in oklab, ${fill(c)} 62%, #0f1729), color-mix(in oklab, ${fill(c)} 26%, #0f1729))`, ['--tw-ring-color' as string]: `color-mix(in oklab, ${fill(c)} 62%, white)` } : undefined}
                             className={`flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition active:scale-[.985] disabled:cursor-default
                               ${right ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : wrong ? 'bg-red-500/10 text-red-200/80 ring-red-400/30 line-through' : on ? 'bg-gold/15 text-white ring-gold' : `bg-white/[.03] text-slate-200 ring-white/10 enabled:hover:bg-white/[.07] ${mine ? 'opacity-60' : ''}`}`}>
                             {/* the tick sits on the crest, so a long name has the rest of the tile on a small phone */}

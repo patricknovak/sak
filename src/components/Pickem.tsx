@@ -19,6 +19,7 @@ import { chance, useMarket } from '../lib/market';
 import { trackFirstCall } from '../lib/analytics';
 import { Ico } from './Ico';
 import { meet } from './GameTile';
+import { hueOf } from '../lib/clubOf';
 import { clubGlow, stop, versus } from '../lib/format';
 
 type Side = 'H' | 'D' | 'A';
@@ -207,7 +208,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
           {newDay && <div className="mb-2 mt-1 flex items-center gap-3 px-1 text-[11px] font-black uppercase tracking-[.2em] text-mute">{day}<span className="h-px flex-1 bg-white/[.07]" /></div>}
           <div className={`card overflow-hidden ${done && p && right ? 'ring-1 ring-emerald-400/40' : ''}`}>
             {/* the match on the two clubs' own colours, meeting in the middle */}
-            <div style={meet(clubGlow(null, f.home.color ?? undefined), clubGlow(null, f.away.color ?? undefined), f.state === 'final' ? 26 : 40)}>
+            <div style={meet(clubGlow(null, hueOf(f.home) ?? undefined), clubGlow(null, hueOf(f.away) ?? undefined), f.state === 'final' ? 26 : 40)}>
             <div className="flex items-center gap-2 px-3 pt-3 text-[11px]">
               <span className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider ${st.live ? 'text-red-200' : 'text-slate-300'}`}>{st.live && <LiveDot />}{st.text}</span>
               {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-slate-300" aria-label="Locked" />}
@@ -304,7 +305,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
             {f.split && total > 0 && (
               <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="block w-full border-t border-white/[.05] px-3 py-2 text-left">
                 <div className="flex h-2 gap-[3px]">
-                  {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(f.home.color, f.away.color)[k === 'H' ? 0 : 1] }} />)}
+                  {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(hueOf(f.home), hueOf(f.away))[k === 'H' ? 0 : 1] }} />)}
                 </div>
                 <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-300">
                   <span>{short(f.home)} {Math.round((f.split.H / total) * 100)}%</span>{data.draws && <span>Draw {Math.round((f.split.D / total) * 100)}%</span>}<span>{short(f.away)} {Math.round((f.split.A / total) * 100)}%</span>

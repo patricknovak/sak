@@ -4412,6 +4412,10 @@ label that opens with an emoji into the icon and the words. People's own emoji (
 
 - A game is one thing everywhere: `Bout` (`src/lib/bout.ts`), drawn by `GameTile` (a strip) and `ScoreLine` (across the page) on the two
   clubs' colours meeting (`clash`). A fantasy league's home opens on tonight's games; the scoreboard, NHL centre and the game sheet use the same pieces. Periods are words ("2nd 10:36", never "P2").
+- A pool's day (`PoolRoomCard`) is the same tiles in every sport (`poolBout`; soccer names the home side first), above what is still to come. The
+  feeds that fill `clubs` send a logo and no colour, so on the live data a bracket's picks, a match's halves and the split bars were all the league's
+  gold and the day's games had grey dots: `hueOf` (`src/lib/clubOf.ts`) gives a club its row's colour or ours (`src/data/clubHues.ts`, one a club, held to
+  its crest by the same test). New UI that draws a club's colour asks it, never `c.color`; the pool's room at the edge now sends the logo too.
 - Numbers that move, move: `Tick` runs a score up with a glow; `Score` is a lineup row's number with what it is under it. The
   player's page and card, the bracket's champion and a pick'em match are on the club's own colour (`clubGlow`, held between too dark and glaring; `versus` keeps two clubs apart in one bar).
 - Charts are drawn at the width they have (`useWidth`), so their words are 11 points and not 5. `Toggle` is a real switch; tick boxes, drop-downs and a button that can't be pressed yet have the app's look.

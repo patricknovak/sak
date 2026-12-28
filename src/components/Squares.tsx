@@ -16,6 +16,7 @@ import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
 import { haptic } from '../lib/native';
+import { hueOf } from '../lib/clubOf';
 import { clubGlow, readable } from '../lib/format';
 import { momentOf, nextScores, seenOf, type GridNow, type Moment, type NextScore, type Seen } from '../lib/squaresLive';
 import type { Team } from '../lib/types';
@@ -54,8 +55,8 @@ const DT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short'
 const TURN = 110;
 const cellOf = (r: number, c: number) => `sq:${r}:${c}`;
 // a club's colour behind a digit, and as words: both held bright enough to read on a dark card
-const clubHue = (c: SqClub | null) => (c?.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
-const clubInk = (c: SqClub | null) => (c?.color ? readable(c.color) : 'rgb(var(--gold-rgb))');
+const clubHue = (c: SqClub | null) => { const own = hueOf(c); return own ? clubGlow(null, own) : 'rgb(var(--gold-rgb))'; };
+const clubInk = (c: SqClub | null) => { const own = hueOf(c); return own ? readable(own) : 'rgb(var(--gold-rgb))'; };
 
 // the digits on one edge, for a column or row: one on a 10 by 10 grid, two on a 5 by 5
 const edge = (digits: number[] | undefined, i: number, size: number) => {
@@ -149,7 +150,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
     const total = cells.reduce((s, cell) => s + took(cell), 0);
     return shareCard({ kind: 'grid', eyebrow: 'My squares', brand: cardBrand, title: `${top && side ? `${top.name} v ${side.name}` : data.series.label}${data.draw!.sets.length > 1 ? ` · Game ${k}` : ''}`,
       score: total > 0 ? `${total.toLocaleString()} ${coinWord} won` : `${cells.length} ${cells.length === 1 ? 'square' : 'squares'}`,
-      size, top: { name: topName, color: top?.color ?? null, digits: first.top }, side: { name: sideName, color: side?.color ?? null, digits: first.side },
+      size, top: { name: topName, color: hueOf(top), digits: first.top }, side: { name: sideName, color: hueOf(side), digits: first.side },
       taken: data.claims.map((c) => c.cell), mine: cells, hits: [...hits.keys()],
       // the checkpoints of the game on show: its score and, where the square was mine, what it took
       points: data.points.map((p) => { const x = data.pays.find((y) => y.game_no === shown && y.point === p);

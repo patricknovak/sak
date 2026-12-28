@@ -308,6 +308,9 @@ export function PoolHome() {
           gate is people, docs/DEVELOPMENT.md §8.4 item 1; the host's invite used to sit under the dock) */}
       {!bracketFirst && !!me?.is_commish && crewCard}
 
+      {/* today's games on the pool's events, on the days there are any: before anything that is still to come */}
+      <PoolRoomCard room={room} />
+
       {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar.
           A friend meets it before the invite: someone in with just a name has nothing else to bring them back */}
       <PlayoffsComing />
@@ -315,8 +318,6 @@ export function PoolHome() {
 
       {/* back after a couple of days: what was settled, asked and said, and where they stand now (§9.105) */}
       {!alone && !blank && <PoolAwayCard markets={markets} positions={positions} place={place} />}
-
-      <PoolRoomCard room={room} />
 
       {/* a host in on this phone only: the email that keeps the seat comes before the games (a lost host is a pool
           nobody can settle or invite into) */}

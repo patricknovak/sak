@@ -36,7 +36,7 @@ Two things in one repo:
   feed (`overlay`, `useOverlay` in `src/lib/nhlGame.ts`).
 - How the app is drawn (28 December 2026, docs/DEVELOPMENT.md §9.144): an interface icon is `Ico` or `lead('🔥 Label')`
   (`src/components/Ico.tsx`), never a bare emoji (a member's own emoji stays one); a new one joins its table. A game is a `Bout`
-  (`src/lib/bout.ts`) drawn by `GameTile` or `ScoreLine`; a player's face is `Mug` or `Headshot`, his club on its corner; a club's colour
+  (`src/lib/bout.ts`, any sport's) drawn by `GameTile` or `ScoreLine`; a club's colour is `hueOf(club)` (`src/lib/clubOf.ts`: most rows of `clubs` have none); a player's face is `Mug` or `Headshot`, his club on its corner; a club's colour
   behind something goes through `clubGlow`, two in one bar through `versus`. A number that changes while you watch is `Tick`; an on and off is `Toggle`.
   A row of tabs carries the class `scroll-x` and opens on the lit one. What floats over a page sits `above-dock`. What opens over a page from
   outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.

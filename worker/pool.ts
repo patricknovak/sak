@@ -9,7 +9,7 @@ import { Room } from './room';
 // a game on the pool's events; an NHL game for a box pool (read from the NHL's own games) carries its clubs' abbreviations
 type Fixture = { id: number; competition: string; kickoff: string; home_club: number | null; away_club: number | null; home_abbr?: string; away_abbr?: string; state: string; minute: string | null; home_score: number | null; away_score: number | null };
 type NhlGame = { id: number; start_utc: string; home: string; away: string; state: string; period: string | null; clock: string | null; home_score: number | null; away_score: number | null };
-type Club = { id: number; short: string | null; name: string; color: string | null };
+type Club = { id: number; short: string | null; name: string; color: string | null; logo?: string | null };
 type Row = { team_id: number; rank: number; score: number };
 type Table = { key: string; title: string; kind: string; rows: Row[] } | null;
 // a game moving (kind 'g'), or a member climbing the table (kind 't')
@@ -75,11 +75,11 @@ export class PoolRoom extends Room<Night> {
       const fr = await this.rest(token, `fixtures?select=id,competition,kickoff,home_club,away_club,state,minute,home_score,away_score&competition=in.(${comps.map(encodeURIComponent).join(',')})&date=eq.${this.day}&order=kickoff`);
       if (!fr.ok) { console.warn('pool fixtures', this.league, fr.status); return; }
       fixtures = (await fr.json()) as Fixture[];
-      // the clubs' names and colours, once
+      // the clubs' names, colours and logos, once
       const known = new Map(((await this.ctx.storage.get<Club[]>('clubs')) ?? []).map((c) => [c.id, c]));
       const want = [...new Set(fixtures.flatMap((f) => [f.home_club, f.away_club]))].filter((id): id is number => id != null && !known.has(id));
       if (want.length) {
-        const kr = await this.rest(token, `clubs?select=id,short,name,color&id=in.(${want.join(',')})`);
+        const kr = await this.rest(token, `clubs?select=id,short,name,color,logo&id=in.(${want.join(',')})`);
         if (kr.ok) { for (const c of (await kr.json()) as Club[]) known.set(c.id, c); await this.ctx.storage.put('clubs', [...known.values()]); }
       }
     }

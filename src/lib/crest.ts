@@ -1,9 +1,11 @@
 // A club's crest drawn from src/data/crestArt.ts, as a picture any page, canvas or share card can hold (27 December 2026,
 // docs/DEVELOPMENT.md §9.144). Loaded through src/lib/crestLoad.ts, never straight: the site shows the clubs' own logos and
 // only downloads this when one is missing; the store app has it before the first page draws.
+import { ALIAS, plainName, sportOf, type ClubSaid } from './clubOf.ts';
 import { LETTERS, MLB, MOTIFS, NBA, NFL, NHL, SOCCER, type ClubArt, type Layer, type Motif, type Paint, type Shirt } from '../data/crestArt.ts';
 
-export interface CrestOf { sport?: string | null; short?: string | null; name?: string | null; color?: string | null; logo?: string | null }
+export { plainName, sportOf };
+export type CrestOf = ClubSaid;
 type Frame = 'shield' | 'hex' | 'round' | 'plate' | 'badge';
 
 // each sport's crests have a shape of their own: a hockey shield, football's six sides, a ball, home plate, a soccer badge
@@ -27,27 +29,6 @@ const FIT: Record<Frame, { band: number; base: number; cap: number; wide: number
 export const SMALL = 26;
 
 const TABLES: Record<string, Record<string, ClubArt>> = { nhl: NHL, nfl: NFL, nba: NBA, mlb: MLB };
-// the same club under another feed's letters: ESPN's NHL, and its baseball
-const ALIAS: Record<string, Record<string, string>> = {
-  nhl: { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL', UTAH: 'UTA', WAS: 'WSH', MON: 'MTL' },
-  nfl: { WAS: 'WSH', JAC: 'JAX', LA: 'LAR' },
-  nba: { GSW: 'GS', NOP: 'NO', NYK: 'NY', SAS: 'SA', UTA: 'UTAH', WAS: 'WSH', PHO: 'PHX', BRK: 'BKN', CHO: 'CHA' },
-  mlb: { ARI: 'AZ', OAK: 'ATH', CHW: 'CWS', KCR: 'KC', SDP: 'SD', SFG: 'SF', TBR: 'TB', WSN: 'WSH', WAS: 'WSH', ANA: 'LAA' },
-};
-
-// which sport a club plays, read from its logo's address when the caller doesn't say: every feed names it there
-export function sportOf(c: CrestOf): string | null {
-  if (c.sport) return c.sport === 'epl' ? 'soccer' : c.sport;
-  const u = c.logo ?? '';
-  const espn = /teamlogos\/([a-z]+)\//.exec(u)?.[1];
-  if (espn) return espn === 'ncaa' ? 'ncaab' : espn;
-  return u.includes('mlbstatic.com') ? 'mlb' : u.includes('nhle.com') ? 'nhl' : null;
-}
-
-// a soccer club's name without its letters: "AFC Bournemouth" and "Bournemouth" are one club
-export const plainName = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/gi, 'o').toLowerCase()
-  .replace(/\b(fc|cf|sc|afc|ac|as|ssc|rb|vfb|fk|cp|club de futbol)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
-
 const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
 export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };

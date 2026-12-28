@@ -182,7 +182,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
                       <Mug src={gl.mugshot} name={gl.name} abbr={gl.team} size={38} />
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold leading-tight"><Name pid={gl.playerId} name={gl.name} /> <span className="text-xs font-normal text-mute">({gl.goalsToDate})</span><Owner pid={gl.playerId} />{gl.strength !== 'ev' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px] uppercase">{gl.strength}</span>}{gl.modifier && gl.modifier !== 'none' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px]">{gl.modifier.replace(/-/g, ' ')}</span>}</div>
-                        <div className="text-xs leading-snug text-mute">{gl.assists.length ? gl.assists.map((a) => `${a.name} (${a.n})`).join(', ') : 'Unassisted'} · {periodName({ period: p.period ? { n: p.period, type: p.type ?? 'REG' } : { n: gl.period ?? 0, type: gl.type ?? 'REG' } })} {gl.time}</div>
+                        <div className="text-xs leading-snug text-mute">{gl.assists.length ? gl.assists.map((a) => `${a.name} (${a.n})`).join(', ') : 'Unassisted'} · <span className="whitespace-nowrap">{periodName({ period: p.period ? { n: p.period, type: p.type ?? 'REG' } : { n: gl.period ?? 0, type: gl.type ?? 'REG' } })} {gl.time}</span></div>
                       </div>
                       <span className="num font-display w-11 text-right text-xl font-extrabold leading-none text-white">{gl.away}–{gl.home}</span>
                       {media && gl.clip && <button type="button" className="btn-ghost btn-sm px-2" title="Watch the goal" onClick={() => setVideo({ id: gl.clip!, title: `${gl.name} goal` })}><Play size={14} /></button>}

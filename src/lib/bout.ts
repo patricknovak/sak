@@ -2,17 +2,26 @@
 // from the NHL's feed, so a tile on the home page, the scoreboard and NHL centre say the same thing the same way.
 import type { Game } from './types';
 import { calledOff, extraTime, isFinal, isLive, periodShort, type SportConfig } from './sport';
-import { fmtTime } from './format';
+import { clubGlow, fmtTime } from './format';
+import { hueOf, sportOf, type ClubSaid } from './clubOf';
 import { DONE, LIVE, status, type Clocked } from './nhlGame';
 
-export interface Side { abbr: string; score: number | null; logo?: string | null }
+// `club` is a side from the pools' shared fixtures, any sport's; without one the letters are an NHL club's
+export interface Side { abbr: string; score: number | null; logo?: string | null; club?: ClubSaid }
 export interface Bout {
   id: number; away: Side; home: Side; label: string;
   // under way, over (the losing side is dimmed), called off
   live: boolean; done: boolean; off: boolean;
   // how far through regulation it is, 0 to 1; null when the clock doesn't say
   gone: number | null;
+  // soccer names the home side first; everyone else the visitors
+  homeFirst?: boolean;
 }
+
+// a side's own colour, held bright enough to sit behind words
+export const glowOf = (t: Side) => (t.club ? clubGlow(null, hueOf(t.club) ?? undefined) : clubGlow(t.abbr));
+// the two sides in the order the sport says them
+export const inOrder = (g: Bout): [Side, Side] => (g.homeFirst ? [g.home, g.away] : [g.away, g.home]);
 
 // three 20-minute periods, the clock counting down; overtime fills the bar
 const gone = (period: string | number | null | undefined, clock: string | null | undefined) => {
@@ -43,6 +52,16 @@ export function hubBout(g: Clocked & { id: number } & Record<'home' | 'away', { 
   const label = status(g);
   const side = (t: { abbrev: string; score: number | null; logo: string | null }): Side => ({ abbr: t.abbrev, score: live || done ? t.score : null, logo: t.logo });
   return { id: g.id, away: side(g.away), home: side(g.home), label, live, done, off: label === 'Postponed' || label === 'Cancelled', gone: live ? gone(g.period?.type === 'REG' ? g.period.n : g.period?.type, g.clock?.time) : null };
+}
+
+// a match on the pools' shared fixtures (or an NHL game in a box pool, which carries its clubs' letters)
+export function poolBout(f: { id: number; state: string; minute: string | null; kickoff: string; home_score: number | null; away_score: number | null; home_abbr?: string; away_abbr?: string },
+  home: (ClubSaid & { name: string }) | undefined, away: (ClubSaid & { name: string }) | undefined): Bout {
+  const live = f.state === 'live', done = f.state === 'final', off = ['postponed', 'cancelled', 'abandoned'].includes(f.state);
+  const side = (abbr: string | undefined, c: (ClubSaid & { name: string }) | undefined, score: number | null): Side =>
+    ({ abbr: abbr ?? c?.short ?? c?.name ?? 'TBD', score: live || done ? score : null, club: abbr ? undefined : c ?? { name: 'TBD' } });
+  const label = live ? f.minute || 'Live' : done ? 'Final' : off ? f.state[0].toUpperCase() + f.state.slice(1) : fmtTime(f.kickoff);
+  return { id: f.id, away: side(f.away_abbr, away, f.away_score), home: side(f.home_abbr, home, f.home_score), label, live, done, off, gone: null, homeFirst: !!home && sportOf(home) === 'soccer' };
 }
 
 // games under way first, then the ones still to come, then the finals, each in puck-drop order

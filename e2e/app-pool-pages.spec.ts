@@ -556,3 +556,34 @@ test('a member leaves the pool from their profile', async ({ page }) => {
   expect(sent).toEqual([{ p_league: 5 }]);
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });
+
+// a pool's game day in the app, with the clubs as the live table has them: a logo's address and no colour (docs/DEVELOPMENT.md §9.144)
+test('a pool’s game day is drawn with crests on the clubs’ own colours, and opens the game’s thread', async ({ page }) => {
+  const pool = await open(page, 'ios');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const club = (id: number, short: string, name: string, at: string) => ({ id, short, name, color: null, logo: `https://a.espncdn.com/i/teamlogos/${at}.png` });
+  const game = (id: number, state: string, home: [number, number | null], away: [number, number | null], minute: string | null = null) =>
+    ({ id, competition: 'nfl-post', kickoff: new Date(Date.now() + 3 * 36e5).toISOString(), home_club: home[0], away_club: away[0], state, minute, home_score: home[1], away_score: away[1] });
+  await page.routeWebSocket(/api\/live\/5\/pool/, (ws) => ws.onMessage((m) => {
+    if (!String(m).includes('hello')) return;
+    ws.send(JSON.stringify({ t: 'pool', me: 1, at: Date.now(), table: null, swings: [],
+      clubs: [club(1, 'KC', 'Kansas City Chiefs', 'nfl/500/kc'), club(2, 'BUF', 'Buffalo Bills', 'nfl/500/buf'), club(3, 'ARS', 'Arsenal', 'soccer/500/359'), club(4, 'NEW', 'Newcastle United', 'soccer/500/361')],
+      fixtures: [game(90, 'final', [2, 13], [1, 27]), game(91, 'live', [2, 17], [1, 20], '5:32 - 3rd'), game(92, 'live', [3, 2], [4, 1], '63\'')] }));
+  }));
+  await page.goto('./#/');
+  const tiles = page.locator('[aria-label="Live room"] [data-game]');
+  await expect(tiles).toHaveCount(3, { timeout: 30_000 });
+  // the games under way come before the final, and football names the visitors first where soccer names the home side
+  await expect(tiles.nth(0)).toHaveText(/5:32 - 3rd.*KC.*20.*BUF.*17/s);
+  await expect(tiles.nth(1)).toHaveText(/63'.*ARS.*2.*NEW.*1/s);
+  await expect(tiles.nth(2)).toHaveText(/Final.*KC.*27.*BUF.*13/s);
+  await expect(tiles.nth(0).locator('img[data-crest="KC"]')).toHaveAttribute('src', /^data:image\/svg/);
+  // Kansas City's red and Buffalo's blue, where a club with no colour used to be a grey dot
+  const [red, blue] = [...((await tiles.nth(0).getAttribute('style')) ?? '').matchAll(/color-mix\((?:in oklab, )?rgb\((\d+), (\d+), (\d+)\)/g)].map((x) => x.slice(1).map(Number));
+  expect(red[0]).toBeGreaterThan(red[2] * 2);
+  expect(blue[2]).toBeGreaterThan(blue[0] * 2);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/pool-game-day.png` });
+  await tiles.nth(0).click();
+  await expect(page.getByRole('dialog').locator('[data-game="91"]')).toBeVisible();
+  expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
+});

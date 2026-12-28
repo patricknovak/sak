@@ -27,6 +27,7 @@ import { trackFirstCall } from '../lib/analytics';
 // threads' chat with it) to draw four small things; kept exported from here for everything that already reads them
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
 import { Ico, lead } from '../components/Ico';
+import { hueOf } from '../lib/clubOf';
 import { clubGlow, onClub, readable, stop } from '../lib/format';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
@@ -80,8 +81,8 @@ export function usePoolGames() {
 const ordinal = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]); };
 const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
 // a club's colour as a fill, held bright enough to see on a dark card, and as words
-const hue = (c: Club | null | undefined) => (c?.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
-const ink = (c: Club | null | undefined) => (c?.color ? readable(c.color) : 'rgb(var(--gold-rgb))');
+const hue = (c: Club | null | undefined) => { const own = hueOf(c); return own ? clubGlow(null, own) : 'rgb(var(--gold-rgb))'; };
+const ink = (c: Club | null | undefined) => { const own = hueOf(c); return own ? readable(own) : 'rgb(var(--gold-rgb))'; };
 // a game's sport words, with baseball's for an older server that doesn't send them; `guess` is where a tiebreaker starts
 export interface Words { start: string; score: string; cap: number }
 // single games all the way (the NFL's playoffs): no lengths to call, and the final is one game
@@ -155,7 +156,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
               </span>
               {s.locked && calls.length > 0 && <span className="num relative shrink-0 text-sm font-black text-white/80">{share(c.id)}%</span>}
               {won && <Trophy className="relative h-5 w-5 shrink-0 text-gold" />}
-              {picked && !s.locked && <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: hue(c), color: onClub(c.color) }}><Check className="h-4 w-4" strokeWidth={3} /></span>}
+              {picked && !s.locked && <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: hue(c), color: onClub(hueOf(c)) }}><Check className="h-4 w-4" strokeWidth={3} /></span>}
             </button>
           );
         })}
@@ -312,7 +313,7 @@ function RankGame({ board, reload, name, actAs }: { board: GameBoard; reload: ()
                 <span className="block break-words font-semibold leading-tight text-white">{c.name}</span>
                 <span className="block text-[11px] text-mute">{!c.alive ? 'Out' : rk.locked ? `${c.wins} ${c.wins === 1 ? 'win' : 'wins'} · up to ${c.left} more` : c.in_field ? 'In the field' : 'Still to qualify'}</span>
               </span>
-              {v != null && <span className="num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: hue(c), color: onClub(c.color) }}>×{v}</span>}
+              {v != null && <span className="num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: hue(c), color: onClub(hueOf(c)) }}>×{v}</span>}
               {!rk.locked && (
                 <span className="flex shrink-0 gap-1">
                   <button type="button" aria-label={`Move ${c.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button>
