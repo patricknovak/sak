@@ -21,6 +21,11 @@
 //                                   headlines, table, injury report and leaders (top scorers for soccer), cached in hub_cache
 //   ?task=sport-scores&sport=basketball/nba&date=YYYY-MM-DD|now  the Sports centre's scores: one league's games on one
 //                                   day from ESPN's scoreboard (state, clock, line score, TV, the game's top performer)
+//                                   (a football week: date=YYYY-MM-DD_YYYY-MM-DD)
+//   ?task=sport-game&sport=basketball/nba&id=<event>   one game whole: box score, scoring, team stats, lineups, form, recap
+//   ?task=sport-teams&sport=<path>  a league's clubs; ?task=sport-team&sport=<path>&id=<club> one club's season, roster, news
+//   ?task=sport-event&sport=golf/pga|racing/f1|tennis/atp|mma/ufc  the tournament, race weekend or card on now or next
+//   ?task=sport-rankings|sport-moves&sport=<path>  the polls and world rankings; signings and trades
 //   ?task=fan-sport-league&league=nfl   another league's fan zones (fan_leagues: the NFL, the NBA, the Premier League):
 //                                   every club, the table, every club's season numbers, the season's games, the leaders
 //   ?task=fan-sport&league=nfl&club=KC  one of its clubs: roster, leaders, injuries, coach, next game, news
@@ -30,6 +35,7 @@
 //                                   in hub_cache so the whole league costs one search every few minutes)
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { NHL } from '../_shared/nhl.ts';
+import { gameOf, isEventSport, leaderCat, newsImage, noTime, readClub, readEvents, readGame, readMoments, readMoves, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../_shared/sportsDesk.ts';
 import { addGames, clubLines as tableLines, fromClubPages, gently, pastSeason, reportReader, seasonGames, teamShots, type GoalieLine, type Named, type SkaterLine, type TeamShots } from '../_shared/nhlSeasons.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -41,6 +47,7 @@ const USES: Record<string, string[]> = {
   scores: ['date'], schedule: ['date'], standings: [], game: ['id'], lines: ['id'], espn: ['sport', 'id'], news: [], x: [], leaders: [],
   team: ['abbrev'], fan: ['abbrev'], 'fan-history': ['abbrev'], 'fan-office': ['abbrev'], 'fan-league': [], 'fan-moves': [],
   'fan-sport': ['league', 'club'], 'fan-sport-league': ['league'], 'fan-sport-history': ['league'], 'sport-scores': ['sport', 'date'],
+  'sport-game': ['sport', 'id'], 'sport-team': ['sport', 'id'], 'sport-event': ['sport', 'date'],
 };
 const TTL = { lines: 3_600_000, scores: 20_000, standings: 300_000, schedule: 600_000, game: 20_000, news: 600_000, leaders: 600_000, team: 300_000, x: 120_000 };
 // How old the league-wide X feed may get before the next request refreshes it. Each refresh is a paid X search
@@ -1144,50 +1151,30 @@ async function espnBox(sport: string, id: string) {
 // ── Every other sport's centre (#/sport, #/centre): the news, the table, the injury report and the leaders from ESPN's
 // public feeds, trimmed to what the page draws. Each is kept in hub_cache as well as in memory, so a cold start
 // doesn't pull ESPN's whole injury report (megabytes) again for the next person to open the tab.
-const SPORT_TASKS = { 'sport-news': 600_000, 'sport-standings': 1_800_000, 'sport-injuries': 3_600_000, 'sport-leaders': 3_600_000 } as const;
+const SPORT_TASKS = { 'sport-news': 600_000, 'sport-standings': 1_800_000, 'sport-injuries': 3_600_000, 'sport-leaders': 3_600_000,
+  'sport-teams': 86_400_000, 'sport-rankings': 3_600_000, 'sport-moves': 1_800_000 } as const;
 type SportTask = keyof typeof SPORT_TASKS;
-const sportOk = (s: string) => /^(hockey\/nhl|football\/(nfl|college-football)|baseball\/mlb|basketball\/(nba|wnba|mens-college-basketball)|soccer\/[a-z0-9.]{3,20})$/.test(s);
+const ESPN_SITE = 'https://site.api.espn.com/apis/site/v2/sports';
 const espn = async (url: string) => {
   const r = await fetch(url, { headers: { 'user-agent': 'SuperPools/1.0', accept: 'application/json' } });
   if (!r.ok) throw new Error(`espn ${r.status}`);
   return r.json();
 };
-const stat = (e: any, name: string) => (e.stats ?? []).find((x: any) => x.name === name);
-// the table's columns, each sport's usual ones, in its own words
-const COLS: Record<string, [string, string][]> = {
-  soccer: [['gamesPlayed', 'P'], ['wins', 'W'], ['ties', 'D'], ['losses', 'L'], ['pointDifferential', 'GD'], ['points', 'Pts']],
-  football: [['wins', 'W'], ['losses', 'L'], ['ties', 'T'], ['winPercent', 'Pct'], ['pointsFor', 'PF'], ['pointsAgainst', 'PA'], ['streak', 'Strk']],
-  baseball: [['wins', 'W'], ['losses', 'L'], ['winPercent', 'Pct'], ['gamesBehind', 'GB'], ['streak', 'Strk']],
-  basketball: [['wins', 'W'], ['losses', 'L'], ['winPercent', 'Pct'], ['gamesBehind', 'GB'], ['streak', 'Strk']],
-};
-
-async function sportNews(sport: string) {
-  const d = await espn(`https://site.api.espn.com/apis/site/v2/sports/${sport}/news?limit=30`);
+async function sportNews(sport: string, club = '') {
+  const d = await espn(`${ESPN_SITE}/${sport}/news?limit=${club ? `15&team=${club}` : 30}`);
   return { items: (d.articles ?? []).filter((a: any) => a.headline).map((a: any) => ({
-    id: String(a.id), headline: a.headline, blurb: a.description ?? null, image: a.images?.[0]?.url ?? null, link: a.links?.web?.href ?? null,
-    at: a.published ?? a.lastModified ?? null, premium: !!a.premium,
+    id: String(a.id), headline: a.headline, blurb: a.description ?? null, image: newsImage(a.images?.[0]?.url), link: webLink(a.links?.web?.href),
+    // a game's own story opens on the game's page here rather than on ESPN
+    game: gameOf(a.links?.web?.href),
+    at: a.published ?? a.lastModified ?? null, premium: !!a.premium, video: /media|video/i.test(a.type ?? '') || /\/video\//.test(a.links?.web?.href ?? ''),
     tags: (a.categories ?? []).filter((c: any) => c.type === 'team' || c.type === 'athlete').map((c: any) => c.description ?? c.athlete?.displayName).filter(Boolean).slice(0, 3),
   })) };
 }
 
+// by division where the league has them (level 3), so the page can show the conference, the division or the whole league
 async function sportStandings(sport: string) {
-  const d = await espn(`https://site.api.espn.com/apis/v2/sports/${sport}/standings`);
-  const cols = COLS[sport.split('/')[0]] ?? COLS.basketball;
-  const soccer = sport.startsWith('soccer/');
-  // a league with groups (conferences, leagues) comes as children; a single table as the standings themselves
-  const groups = (d.children?.length ? d.children : [d]).filter((g: any) => g.standings?.entries?.length).map((g: any) => {
-    const rows = (g.standings.entries as any[]).map((e) => ({
-      abbrev: e.team?.abbreviation ?? null, name: e.team?.displayName ?? e.team?.name ?? '', short: e.team?.shortDisplayName ?? null,
-      logo: e.team?.logos?.[0]?.href ?? null, seed: Number(stat(e, soccer ? 'rank' : 'playoffSeed')?.value ?? 0) || null,
-      pct: Number(stat(e, 'winPercent')?.value ?? 0), pts: Number(stat(e, 'points')?.value ?? 0), gd: Number(stat(e, 'pointDifferential')?.value ?? 0),
-      cells: cols.map(([k]) => stat(e, k)?.displayValue ?? '–'),
-      note: e.note?.description ? { text: e.note.description, color: e.note.color ?? null } : null,
-    }));
-    // ESPN's order isn't always the table's: soccer by points then goal difference, the rest by seed or win rate
-    rows.sort((a, b) => soccer ? (b.pts - a.pts) || (b.gd - a.gd) : (a.seed && b.seed ? a.seed - b.seed : b.pct - a.pct));
-    return { name: g.name ?? g.abbreviation ?? '', rows: rows.map(({ pct: _p, pts: _q, gd: _g, ...r }) => r) };
-  });
-  return { season: d.season?.displayName ?? d.seasons?.[0]?.displayName ?? null, cols: cols.map(([, l]) => l), groups };
+  const deep = !sport.startsWith('soccer/') && !sport.startsWith('racing/') && !sport.includes('college');
+  return readTable(await espn(`https://site.api.espn.com/apis/v2/sports/${sport}/standings${deep ? '?level=3' : ''}`), sport);
 }
 
 async function sportInjuries(sport: string) {
@@ -1213,7 +1200,7 @@ async function sportLeaders(sport: string) {
         sub: ((m) => (m ? `${m[1]} matches` : null))(/Matches: (\d+)/.exec(l.displayValue ?? '')) })) })) };
   }
   const d = await espn(`https://site.web.api.espn.com/apis/site/v3/sports/${sport}/leaders`);
-  return { cats: ((d.leaders?.categories ?? []) as any[]).slice(0, 10).map((c) => ({ name: c.displayName ?? c.name,
+  return { cats: ((d.leaders?.categories ?? []) as any[]).filter((c) => leaderCat(c.displayName ?? c.name ?? '')).slice(0, 10).map((c) => ({ name: c.displayName ?? c.name,
     rows: (c.leaders ?? []).slice(0, 10).map((l: any) => ({ name: l.athlete?.displayName ?? '', team: l.team?.abbreviation ?? l.athlete?.team?.abbreviation ?? null,
       pos: l.athlete?.position?.abbreviation ?? null, headshot: l.athlete?.headshot?.href ?? null, value: leaderValue(Number(l.value), c.displayName ?? c.name, l.displayValue),
       // baseball's display is the player's line ("8-19, 4 HR, 9 RBI"): worth keeping under the number
@@ -1222,7 +1209,7 @@ async function sportLeaders(sport: string) {
 // a leader's number the way the sport writes it: .312 batting, 2.85 ERA, 33.5 a game, 1381 yards
 function leaderValue(v: number, cat: string, display: unknown) {
   if (!Number.isFinite(v)) return String(display ?? '');
-  if (/earned run|whip/i.test(cat)) return v.toFixed(2);
+  if (/earned run|whip|goals against/i.test(cat)) return v.toFixed(2);
   if (/average|percentage|on-base|slugging/i.test(cat) && v < 10) return v < 1 ? v.toFixed(3).replace(/^0/, '') : v.toFixed(3);
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
@@ -1235,7 +1222,9 @@ async function sportTask(task: SportTask, sport: string) {
   if (hit && Date.now() - new Date(hit.at).getTime() < ttl) return { ...(hit.body as object), at: hit.at, ttl };
   try {
     const body = task === 'sport-news' ? await sportNews(sport) : task === 'sport-standings' ? await sportStandings(sport)
-      : task === 'sport-injuries' ? await sportInjuries(sport) : await sportLeaders(sport);
+      : task === 'sport-injuries' ? await sportInjuries(sport) : task === 'sport-teams' ? { teams: readTeams(await espn(`${ESPN_SITE}/${sport}/teams?limit=1000`)) }
+      : task === 'sport-rankings' ? { lists: readRankings(await espn(`${ESPN_SITE}/${sport}/rankings`)) }
+      : task === 'sport-moves' ? { moves: readMoves(await espn(`${ESPN_SITE}/${sport}/transactions?limit=80`)) } : await sportLeaders(sport);
     const at = new Date().toISOString();
     await db.from('hub_cache').upsert({ key, body, at });
     return { ...body, at, ttl };
@@ -1252,8 +1241,10 @@ async function sportTask(task: SportTask, sport: string) {
 // finals is read again at most every six hours), so it writes nothing to the database.
 const ESPN_STATE: Record<string, 'pre' | 'in' | 'post'> = { pre: 'pre', in: 'in', post: 'post' };
 async function sportScores(sport: string, date: string) {
-  if (!sportOk(sport)) throw new Error('bad request');
-  const day = date === 'now' ? '' : `&dates=${date.replaceAll('-', '')}`;
+  if (!sportOk(sport) || isEventSport(sport)) throw new Error('bad request');
+  // a day, or one of football's weeks (2026-2-17: the season, its part, the week), which it won't take as a range of days
+  const wk = /^(\d{4})-(\d)-(\d{1,2})$/.exec(date);
+  const day = date === 'now' ? '' : wk ? `&dates=${wk[1]}&seasontype=${wk[2]}&week=${wk[3]}` : `&dates=${date.replaceAll('-', '')}`;
   // college football's board is the top 25 unless asked for every FBS game (group 80)
   const extra = sport === 'football/college-football' ? '&groups=80' : sport === 'basketball/mens-college-basketball' ? '&groups=50' : '';
   const d = await espn(`https://site.api.espn.com/apis/site/v2/sports/${sport}/scoreboard?limit=200${day}${extra}`);
@@ -1261,11 +1252,14 @@ async function sportScores(sport: string, date: string) {
     const c = e.competitions?.[0] ?? {};
     const st = c.status ?? e.status ?? {};
     const side = (t: any) => !t ? null : ({
-      abbrev: t.team?.abbreviation ?? null, name: t.team?.displayName ?? t.team?.name ?? '', short: t.team?.shortDisplayName ?? t.team?.name ?? null,
+      id: t.team?.id != null ? String(t.team.id) : null, abbrev: t.team?.abbreviation ?? null, name: t.team?.displayName ?? t.team?.name ?? '', short: t.team?.shortDisplayName ?? t.team?.name ?? null,
       logo: t.team?.logo ?? t.team?.logos?.[0]?.href ?? null, color: t.team?.color ? `#${t.team.color}` : null,
       score: t.score != null && t.score !== '' ? String(t.score) : null, winner: t.winner === true,
       record: t.records?.[0]?.summary ?? null, rank: Number(t.curatedRank?.current) > 0 && Number(t.curatedRank.current) < 99 ? Number(t.curatedRank.current) : null,
       lines: ((t.linescores ?? []) as any[]).map((l) => l.displayValue ?? (l.value != null ? String(l.value) : '')),
+      shootout: t.shootoutScore != null ? String(t.shootoutScore) : null,
+      // baseball's starter, named before the first pitch
+      starter: t.probables?.[0]?.athlete?.shortName ?? null,
       // the game's top performer on this side, when the board carries one (basketball, football, baseball)
       star: ((l) => l ? { name: l.athlete?.shortName ?? l.athlete?.displayName ?? '', line: l.displayValue ?? '' } : null)(
         (t.leaders ?? []).find((x: any) => /rating|points|passing/i.test(x.name ?? ''))?.leaders?.[0] ?? t.leaders?.[0]?.leaders?.[0]),
@@ -1276,24 +1270,65 @@ async function sportScores(sport: string, date: string) {
     return {
       id: String(e.id), at: e.date ?? c.date ?? null, state: ESPN_STATE[st.type?.state] ?? 'pre',
       detail: st.type?.shortDetail ?? st.type?.detail ?? null, clock: st.displayClock ?? null, period: st.period ?? null,
-      postponed: /postponed|canceled|cancelled|suspended|delayed/i.test(st.type?.description ?? ''),
+      tbd: noTime(c, st), postponed: /postponed|canceled|cancelled|suspended|delayed/i.test(st.type?.description ?? ''),
       home, away, venue: c.venue?.fullName ?? null, city: c.venue?.address?.city ?? null,
       tv: [...new Set(((c.broadcasts ?? []) as any[]).flatMap((b) => b.names ?? []))].slice(0, 3),
       note: c.notes?.[0]?.headline ?? c.series?.summary ?? null,
+      moments: sport.startsWith('soccer/') ? readMoments(c) : [], recap: c.headlines?.[0]?.shortLinkText ?? null,
       odds: c.odds?.[0]?.details && c.odds[0].details !== 'EVEN' || c.odds?.[0]?.overUnder ? { line: c.odds[0].details ?? null, total: c.odds[0].overUnder ?? null } : null,
       // football's down and distance, baseball's outs and runners: what a live card shows under the clock
       situation: sit ? (sit.downDistanceText ?? (sit.outs != null ? `${sit.outs} out${sit.outs === 1 ? '' : 's'}${[sit.onFirst && '1st', sit.onSecond && '2nd', sit.onThird && '3rd'].filter(Boolean).length ? `, on ${[sit.onFirst && '1st', sit.onSecond && '2nd', sit.onThird && '3rd'].filter(Boolean).join(' & ')}` : ''}` : null) ?? sit.lastPlay?.text ?? null) : null,
       link: ((e.links ?? []) as any[]).find((l) => (l.rel ?? []).includes('summary'))?.href ?? e.links?.[0]?.href ?? null,
     };
   });
-  const day0 = d.day?.date ?? (date === 'now' ? null : date);
+  const day0 = d.day?.date ?? (date === 'now' || wk ? null : date);
   // the days the league plays around this one, for the page's date strip (ESPN lists the season's game days)
   const cal = ((d.leagues?.[0]?.calendar ?? []) as any[]).filter((x) => typeof x === 'string').map((x: string) => x.slice(0, 10));
   const live = games.some((g) => g.state === 'in');
   const allDone = games.length > 0 && games.every((g) => g.state === 'post' || g.postponed);
   const soon = games.some((g) => g.state === 'pre' && g.at && new Date(g.at).getTime() - Date.now() < 3_600_000);
-  return { league: d.leagues?.[0]?.name ?? null, day: day0, calendar: cal.length < 400 ? cal : [], games, at: new Date().toISOString(),
+  return { league: d.leagues?.[0]?.name ?? null, day: day0, calendar: cal.length < 400 ? cal : [], weeks: sport.startsWith('football/') ? readWeeks(d) : [], games, at: new Date().toISOString(),
     ttl: live ? 30_000 : soon ? 120_000 : allDone ? (date === 'now' ? 900_000 : 21_600_000) : 600_000 };
+}
+
+// one game whole, for its own page: kept in memory and at the edge only, like the scores
+async function sportGame(sport: string, id: string) {
+  if (!sportOk(sport) || isEventSport(sport) || !id) throw new Error('bad request');
+  const g = readGame(await espn(`${ESPN_SITE}/${sport}/summary?event=${id}`), sport);
+  const soon = g.state === 'pre' && g.start && new Date(g.start).getTime() - Date.now() < 3_600_000;
+  // a final just in still gets its recap and its last corrections: every ten minutes for the day after it
+  const settled = g.state === 'post' && (!g.start || Date.now() - new Date(g.start).getTime() > 86_400_000);
+  return { ...g, at: new Date().toISOString(), ttl: g.state === 'in' ? 20_000 : soon ? 120_000 : settled ? 21_600_000 : 600_000 };
+}
+
+// one club: its season so far and to come, its roster, its injuries and its news. Only the club itself is a must; a part
+// ESPN doesn't answer for is left out
+async function sportTeam(sport: string, id: string) {
+  if (!sportOk(sport) || isEventSport(sport) || !id) throw new Error('bad request');
+  const base = `${ESPN_SITE}/${sport}/teams/${id}`;
+  const soccer = sport.startsWith('soccer/');
+  const quiet = <T>(p: Promise<T>) => p.catch((e) => { console.warn('sport-team', sport, id, String(e)); return null; });
+  const [d, past, ahead, roster, news, hurt] = await Promise.all([
+    espn(base), quiet(espn(`${base}/schedule`)), soccer ? quiet(espn(`${base}/schedule?fixture=true`)) : null, quiet(espn(`${base}/roster`)), quiet(sportNews(sport, id)),
+    soccer ? null : quiet(sportTask('sport-injuries', sport) as Promise<{ teams?: { team: string; rows: unknown[] }[] }>),
+  ]);
+  const club = readClub(d);
+  if (!club) throw new Error('no such club');
+  const games = [...new Map([...readSchedule(past, id), ...readSchedule(ahead, id)].map((g) => [g.id, g])).values()].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
+  const live = games.some((g) => g.state === 'in');
+  return { club, games, roster: readRoster(roster), news: news?.items ?? [], injuries: hurt?.teams?.find((t) => t.team === club.name)?.rows ?? [],
+    at: new Date().toISOString(), ttl: live ? 60_000 : 900_000 };
+}
+
+// golf, racing, tennis and fights: what's on now or next (or on a day)
+async function sportEvent(sport: string, date: string) {
+  if (!isEventSport(sport)) throw new Error('bad request');
+  const d = await espn(`${ESPN_SITE}/${sport}/scoreboard${date === 'now' ? '' : `?dates=${date.replaceAll('-', '')}`}`);
+  const events = readEvents(d, sport);
+  // the season's calendar, where ESPN lists its events: what's coming
+  const calendar = ((d.leagues?.[0]?.calendar ?? []) as any[]).filter((x) => x?.label && x.startDate).map((x) => ({ name: String(x.label), at: String(x.startDate), end: x.endDate ? String(x.endDate) : null }));
+  const live = events.some((e) => e.parts.some((p) => p.state === 'in'));
+  return { events, calendar, at: new Date().toISOString(), ttl: live ? 60_000 : 900_000 };
 }
 
 // ── The fan zones of the other leagues (25 October 2026, Patrick: "I would like to include Premier League, NFL and NBA
@@ -1662,7 +1697,7 @@ Deno.serve(async (req) => {
   // the fan zones of the other leagues: a fan_leagues key and one of its clubs (ESPN's codes run two to four letters)
   const league = url.searchParams.get('league') ?? '';
   const clubCode = (url.searchParams.get('club') ?? '').toUpperCase();
-  if (!/^(now|\d{4}-\d{2}-\d{2})$/.test(date) || !/^\d{0,12}$/.test(id) || !/^[A-Z]{0,3}$/.test(abbrev) || !/^[a-z0-9./-]{0,40}$/.test(sport)
+  if (!/^(now|\d{4}-\d{2}-\d{2})$/.test(date) && !(task === 'sport-scores' && sport.startsWith('football/') && /^\d{4}-[1-3]-\d{1,2}$/.test(date)) || !/^\d{0,12}$/.test(id) || !/^[A-Z]{0,3}$/.test(abbrev) || !/^[a-z0-9./-]{0,40}$/.test(sport)
     || !/^[a-z0-9-]{0,12}$/.test(league) || !/^[A-Z0-9]{0,5}$/.test(clubCode)) return Response.json({ error: 'bad request' }, { status: 400, headers: cors });
   // the memory cache is keyed on what the task reads and nothing else, so a parameter a task ignores can't make a miss
   const uses = USES[task] ?? (task in SPORT_TASKS ? ['sport'] : ['date']);
@@ -1675,7 +1710,8 @@ Deno.serve(async (req) => {
       : task === 'news' ? await news() : task === 'x' ? await xfeed() : task === 'leaders' ? await leaders() : task === 'team' ? await club(abbrev) : task === 'fan' ? await fanZone(abbrev) : task === 'fan-history' ? await fanHistory(abbrev) : task === 'fan-office' ? await fanOffice(abbrev) : task === 'fan-league' ? await fanLeague() : task === 'fan-moves' ? await fanMoves()
       : task === 'lines' ? await gameLines(id) : task === 'espn' ? await espnBox(sport, id)
       : task === 'fan-sport' ? await fanSport(league, clubCode) : task === 'fan-sport-league' ? await fanSportLeague(league) : task === 'fan-sport-history' ? await fanSportHistory(league)
-      : task === 'sport-scores' ? await sportScores(sport, date)
+      : task === 'sport-scores' ? await sportScores(sport, date) : task === 'sport-game' ? await sportGame(sport, id)
+      : task === 'sport-team' ? await sportTeam(sport, id) : task === 'sport-event' ? await sportEvent(sport, date)
       : task in SPORT_TASKS ? await sportTask(task as SportTask, sport) : await scores(date);
     const ttl = (body as { ttl?: number })?.ttl ?? TTL[task as keyof typeof TTL] ?? 20_000;
     cache.set(key, { at: Date.now(), ttl, body });

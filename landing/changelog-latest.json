@@ -1,6 +1,12 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "entries": [
+  {
+   "date": "2026-12-28",
+   "title": "The Sports centre goes deeper",
+   "line": "Tap any game for its own page: the scoring, the latest plays, each side's chance to win, the box score or lineups, form and who is hurt.",
+   "to": "https://app.superpoolsai.com/#/sports"
+  },
   {
    "date": "2026-12-27",
    "title": "Invites that work wherever they are opened",
@@ -18,12 +24,6 @@
    "title": "Print your playoff bracket with a code to join",
    "line": "Hosts can print one page for the wall: the pool's name, the NFL playoff bracket and a code to join.",
    "to": "https://app.superpoolsai.com/#/bracket-sheet"
-  },
-  {
-   "date": "2026-12-27",
-   "title": "See who is in your pool, and get the rest in",
-   "line": "While a pool is still small, its home now shows who is in by name, with the open places beside them.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

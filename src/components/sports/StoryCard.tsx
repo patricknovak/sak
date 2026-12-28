@@ -1,0 +1,30 @@
+// A headline. A game's own story opens that game's page here; everything else opens on ESPN, whose story it is.
+import { Link } from 'react-router-dom';
+import { ExternalLink, Play } from 'lucide-react';
+import { ago } from '../Fresh';
+import { SPORTS_LEAGUES, type Story } from '../../lib/sports';
+import { hide } from './GameCard';
+
+export const leagueOf = (path: string) => SPORTS_LEAGUES.find((l) => l.path === path) ?? null;
+export function StoryCard({ s, lead, badge, now, path }: { s: Story; lead?: boolean; badge?: string; now: number; path: string }) {
+  const l = leagueOf(path);
+  const inside = l && s.game ? `/sports/${l.key}/game/${s.game}` : null;
+  const cls = `card flex overflow-hidden transition active:scale-[.99] ${lead ? 'flex-col' : 'items-stretch'}`;
+  const body = (
+    <>
+      {s.image && <img src={s.image} alt="" className={lead ? 'aspect-video w-full object-cover' : 'w-24 shrink-0 object-cover'} loading="lazy" onError={hide} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+        <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-bold uppercase tracking-wider text-mute">
+          {badge && <span className="text-white/80">{badge}</span>}
+          <span>{s.at ? ago(new Date(s.at).getTime(), now) : ''}</span>
+          {s.video && <span className="inline-flex items-center gap-0.5 text-slate-200"><Play size={9} className="fill-current" />Video</span>}
+          {s.premium && <span className="rounded bg-white/10 px-1 text-[9px] text-slate-200">ESPN+</span>}
+          {inside ? <span className="ml-auto text-gold">Game page</span> : <ExternalLink size={10} className="ml-auto" aria-label="Opens on ESPN" />}
+        </div>
+        <div className={`font-semibold leading-snug text-white ${lead ? 'text-lg' : 'text-sm'}`}>{s.headline}</div>
+        {s.blurb && s.blurb !== s.headline && <div className={`text-xs text-slate-400 ${lead ? 'line-clamp-3' : 'line-clamp-2'}`}>{s.blurb}</div>}
+      </div>
+    </>
+  );
+  return inside ? <Link to={inside} className={cls}>{body}</Link> : <a href={s.link ?? undefined} target="_blank" rel="noreferrer" className={cls}>{body}</a>;
+}

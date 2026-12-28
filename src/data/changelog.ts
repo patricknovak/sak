@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '🌍', tag: 'everyone', title: 'The Sports centre goes deeper', to: '/sports',
+    body: 'Tap any game for its own page: the scoring, the latest plays, each side\'s chance to win, the box score or lineups, form and who is hurt. Follow up to ten clubs and their score, last result and next game stay at the top of My sports, with their stories a tap away. Golf, Formula 1, tennis and the UFC are in, with leaderboards, race weekends, matches and fight cards. Football goes week by week, tables show form, home and away and can be read by division, and there are Top 25 polls, rosters, trades and signings.' },
   { date: '2026-12-27', icon: '📲', tag: 'everyone', title: 'Invites that work wherever they are opened', to: '/',
     body: 'Tapped an invite inside Instagram, Facebook or another app? The page now says your place will be in that app\'s own browser, so you can open it in Safari or Chrome first if you would rather have it there. The calendar reminder for the bracket now comes from a link of its own, which Chrome on an iPhone needs, and inside another app you can copy that link and open it in your own browser. Come back by that reminder in a different browser and the page tells you where your place is, before you start again by mistake.' },
   { date: '2026-12-27', icon: '📅', tag: 'everyone', title: 'A reminder for the night the bracket opens', to: '/',

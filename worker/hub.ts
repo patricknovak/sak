@@ -9,6 +9,7 @@ import type { Env } from './index';
 const FRESH: Record<string, number> = {
   scores: 15, game: 15, espn: 30, lines: 60, x: 120, team: 300, standings: 300, schedule: 600, news: 600, leaders: 600,
   'sport-scores': 30, 'sport-news': 600, 'sport-standings': 1800, 'sport-injuries': 3600, 'sport-leaders': 3600,
+  'sport-game': 20, 'sport-team': 900, 'sport-event': 60, 'sport-teams': 21600, 'sport-rankings': 3600, 'sport-moves': 1800,
   'fan-sport-league': 3600, 'fan-sport': 1800, 'fan-sport-history': 21600,
 };
 // and how long past that a stale copy may still be served while a fresh one is fetched, or when the source is down
