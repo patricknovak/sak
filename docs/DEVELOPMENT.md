@@ -4460,5 +4460,12 @@ are the mark now (`public/app*`, drawn from `landing/icon.svg` by `scripts/app-i
 for Android's status bar), and SaK has its crest back while it is the league open (`src/lib/homeIcon.ts`; the push function names it on
 SaK's alerts). An installed copy on Android has the mark in every league, since its manifest is one file. Held by `supabase/tests/home-icon.test.mjs`.
 
+**The App Store's pictures.** The listing still showed the old look, five bare screens of a question pool. There are nine for each size now, each a
+headline over the app's own screen with one part of it lifted out, and hockey is in them for the first time: `scripts/store-screenshots.mjs`, with the
+invented pools, league, clubs and players in `scripts/store/world.mjs` and the frame in `scripts/store/poster.mjs` (docs/APP-STORE.md §5). Photographing
+them showed four small things, fixed in the app: a pool member's name was written twice in the sidebar and on Profile (`seatLine`, `src/lib/format.ts`: it
+says Host or Member now), the scoreboard, My Team and the menu wrote "NHL" for any sport's league (`sport.words.league`), and a question the AI drafted
+had an empty line under a short title.
+
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
 at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).

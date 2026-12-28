@@ -187,24 +187,38 @@ Live Activity, since a reviewer won't wait for a game night.
 
 Apple takes one to ten per size, PNG or JPEG with no transparency. Sizes to make: iPhone 1206 x 2622 (the 6.3 inch
 size App Store Connect's iPhone slot takes since December 2026; 1320 x 2868 is refused there) and iPad 2064 x 2752 (required because the app runs on
-iPad). In this order, since only the first three show in search:
+iPad). Only the first three show in search, so the order matters.
 
-1. A pool's home with the table and the next lock ("Pools for your group chat").
-2. The start page with the kinds of pool ("Start one in a minute").
-3. The Lock Screen with the game-night card ("Your night, live, on the Lock Screen"). Needs a phone.
-4. The lineup page with tonight's points ("A full fantasy hockey league").
-5. The chat with a trade card and the catch-up ("One chat for the whole pool").
-6. The widget on a Home Screen ("Your place at a glance"). Needs a phone.
+**Drawn again in the app's new look, 28 December 2026.** Nine of each size, numbered in the order they go in:
 
-**Drawn, 20 December 2026:** `scripts/store-screenshots.mjs` draws five screens at both sizes from the built site
-with a made-up pool (an awards night with invented films and six invented members; never a real league's names or a
-real event's, since an event's name in a store screenshot invites a trademark question): the pool's home, a
-question with its prices, the table, the chat, and the questions written for the host. The start page was dropped
-on 21 December 2026 (it says "No app to download", wrong on a store listing). Run
-`npm run build`, `npx vite preview --port 4174 --strictPort`, then `node scripts/store-screenshots.mjs <folder>`.
-They are the site's own screens with no phone frame or caption; a caption band is added when the listing is made.
-Still to take on a phone: the Lock Screen card, the widget, and a fantasy lineup with tonight's points (the script's
-pool is a questions pool).
+| | Headline | The screen, and what is lifted out of it |
+|---|---|---|
+| 1 | Pools for your group chat | A pool's home on a football night: a game on now |
+| 2 | Every winner to the final | A playoff bracket: your champion |
+| 3 | Squares that come alive | The grid with a game on: whose square the next score lands on |
+| 4 | Call it before your friends do | A question, its chances and how they moved: one answer |
+| 5 | Who's on top right now | The table: your own row |
+| 6 | One chat for everyone | The chat: a message and what it got |
+| 7 | Questions written for you | The AI's draft for an awards night: one question |
+| 8 | A full fantasy hockey league | The lineup page with games on: Best lineup |
+| 9 | The season race as it happens | The live scoreboard: your own row, just into first |
+
+`npm run build && node scripts/store-screenshots.mjs <folder>` draws all eighteen in under a minute (a Mac that has never run
+it needs `npx playwright install chromium` once). `... <folder> home,squares` draws some of them, `DEVICE=ipad` one size,
+`RAW=1` keeps the bare screens too. A page that changes is photographed again the same way.
+
+- **Everything in them is made up** (`scripts/store/world.mjs`): two pools, a hockey league, every person, club, player and film,
+  and the clubs' emblems are our own drawings in other colours. Never a real league, event, club or player in a listing's pictures:
+  an event's name invites a trademark question, and Apple asks for invented account details (2.3.9). No prices.
+- **The screens are the app's own** (2.3.3 asks for the app in use, and allows words over it). The script opens the built site at the
+  product's address with every answer made up, signs in to nothing and refuses every other address. The dock is left out because
+  the picture's edge would cut it, and the top bar is solid because the browser that takes them leaves sharp what a phone blurs.
+- **The frame** (`scripts/store/poster.mjs`): two lines of headline, six words at most, a sentence, and a plain phone or tablet, never
+  Apple's own product art. One part of the screen stands out of it, larger, over the place it came from. The night sky and the
+  faceoff circles run on from each picture to the next.
+
+A tenth has room, from a phone: the Lock Screen on a game night ("Your night, live, on the Lock Screen"), or the widget on
+a Home Screen ("Your place at a glance").
 
 ## 6. What could get it turned down, most likely first
 

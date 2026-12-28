@@ -5,7 +5,7 @@ import { useLeague } from '../lib/store';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Layers } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
-import { fmtMoney, fmtPts, NHL_TEAMS, ordinal } from '../lib/format';
+import { fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
 import { BlockedCard } from '../components/BlockedCard';
@@ -71,7 +71,7 @@ export default function Profile() {
         <TeamBadge team={{ ...me, ...f } as Team} size={64} ring />
         <div className="relative min-w-0">
           <div className="h-display text-shine break-words text-[clamp(21px,7.4vw,28px)] leading-[1.05]">{f.name}</div>
-          <div className="text-sm text-white/70">{pool ? me.gm_name : `GM ${me.gm_name}`}{me.is_commish && (pool ? ' · Host' : ' · Commissioner')}{me.joined_season ? ` · since ${me.joined_season}` : ''}</div>
+          <div className="text-sm text-white/70">{seatLine(me, pool)}{me.is_commish && !pool && ' · Commissioner'}{me.joined_season ? ` · since ${me.joined_season}` : ''}</div>
         </div>
       </div>
 

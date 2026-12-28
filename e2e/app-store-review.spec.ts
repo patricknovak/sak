@@ -170,7 +170,9 @@ test('a pool’s profile is about the pool, and says how to reach us', async ({ 
   await page.goto('./#/profile');
   await expect(page.getByRole('link', { name: 'Get help' })).toHaveAttribute('href', 'mailto:hello@superpoolsai.com', { timeout: 30_000 });
   await expect(page.getByRole('button', { name: /Delete my account|Sign out/ }).first()).toBeVisible();
-  await expect(page.getByText(/Alex · Host/)).toBeVisible();
+  // the person's name is said once: a pool's seat goes by it, and the line under it is what they are there
+  await expect(page.getByText(/^Host · since \d{4}$/)).toBeVisible();
+  await expect(page.getByText(/Alex · Host/)).toHaveCount(0);
   await expect(page.getByText('Auto-set my lineup every morning')).toHaveCount(0);
   await expect(page.getByText(/a bet is answered/)).toHaveCount(0);
   await expect(page.getByText('Yahoo Fantasy')).toHaveCount(0);

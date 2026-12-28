@@ -86,18 +86,13 @@ It goes up as **1.0.1 (10)**. When it is up, run `npm run app:bump` and commit, 
 
 ```
 npm run build
-npx vite preview --port 4174 --strictPort
-```
-
-and in a second window:
-
-```
 node scripts/store-screenshots.mjs ~/Desktop/super-pools-store
 ```
 
-Ten files: five for iPhone (1206 x 2622) and five for iPad (2064 x 2752). The pool in them is invented. No league's or
-team's mark is in them, so taking the NHL crests out of the app changes none of them: pictures you already made this way
-still stand. Keep it that way if you add your own.
+Eighteen files in under a minute: nine for iPhone (1206 x 2622) and nine for iPad (2064 x 2752), numbered in the order they go in.
+If it says a browser is missing, run `npx playwright install chromium` once and try again. They were drawn on 28 December in the
+app's new look, with a headline over each. The ones App Store Connect has now, from 21 December, show the old look: replace them.
+Everything in them is invented, the clubs and players too. Keep it that way if you add your own.
 
 **6. Record the Lock Screen card.** A reviewer won't wait for a game night. On a night with a fantasy hockey game on, open the
 app, lock the phone, and record the card for 20 seconds (Control Centre, Screen Recording, or another phone's camera).
@@ -110,7 +105,8 @@ Apps, Super Pools, then the version under "iOS App" on the left.
 **Build**, remove any build that is there, press **+** and pick the one you chose in step 2. If it asks about encryption, the answer is
 already in the build.
 
-**8. Fill in the page.** First drop the pictures into the iPhone and iPad slots, in the order they are numbered. Then paste:
+**8. Fill in the page.** First take out the pictures that are there and drop the new ones into the iPhone and iPad slots, in the
+order they are numbered. Then paste:
 
 **Promotional Text** (166 of 170)
 

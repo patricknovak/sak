@@ -536,7 +536,7 @@ function TeamPage({ kit }: { kit: Kit }) {
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-black uppercase tracking-[.2em] text-gold">{ahead ? 'Setting a day ahead' : 'Tonight'}</div>
               <div className="h-display text-[clamp(17px,5.2vw,26px)] uppercase leading-tight text-white"><span className="sm:hidden">{weekday(lday)}, {monthDay(lday)}</span><span className="hidden sm:inline">{longDay(lday)}</span></div>
-              <div className="text-xs text-white/70">{trial ? 'What if: trying moves, nothing saved yet' : !ahead ? 'The live lineup' : savedAhead?.source === 'own' ? 'Its own lineup, saved' : savedAhead?.source === 'carried' ? 'Carried from your last saved day' : 'Carried from today'} · {kit.nightSize(lday)} NHL {kit.nightSize(lday) === 1 ? 'game' : 'games'}{kit.light(lday) ? ' · a light night' : ''}</div>
+              <div className="text-xs text-white/70">{trial ? 'What if: trying moves, nothing saved yet' : !ahead ? 'The live lineup' : savedAhead?.source === 'own' ? 'Its own lineup, saved' : savedAhead?.source === 'carried' ? 'Carried from your last saved day' : 'Carried from today'} · {kit.nightSize(lday)} {sport.words.league ?? 'NHL'} {kit.nightSize(lday) === 1 ? 'game' : 'games'}{kit.light(lday) ? ' · a light night' : ''}</div>
             </div>
             <div className="shrink-0 text-right">
               <div className="num font-display text-4xl font-extrabold leading-none text-white">{anyStarted ? fmtPts(todayTotal) : fmt1(expTonight)}</div>
