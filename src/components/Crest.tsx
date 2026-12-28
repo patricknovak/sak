@@ -5,7 +5,8 @@ import { useCrests } from '../lib/crestLoad';
 // a club's mark: its own logo on the site, and always in the store app a crest of ours (src/lib/crest.ts: its colours,
 // its letters and a symbol of its city; clubLogosShown says why). The crest also stands in on the site for a club whose
 // feed has no logo or whose logo won't load. Under 26 points it is the symbol alone, since the club's name is beside it.
-export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null }
+// `sport` says which of the feeds' letters these are when there is no logo whose address tells (the prop wins)
+export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null; sport?: string | null }
 
 export function Crest({ c, size = 28, sport, className }: { c: ClubLike; size?: number; sport?: string; className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -14,12 +15,12 @@ export function Crest({ c, size = 28, sport, className }: { c: ClubLike; size?: 
   // `className` sizes and places it where the page needs more than a square; without one it is `size` points each way
   const box = className ? { className: `shrink-0 object-contain ${className}` } : { className: 'shrink-0 object-contain', style: { width: size, height: size } };
   if (own) return <img src={c.logo!} alt="" width={size} height={size} onError={() => setFailed(true)} {...box} />;
-  if (art) return <img src={art.crestUrl({ ...c, sport }, size)} alt="" width={size} height={size} data-crest={c.short ?? c.name ?? ''} draggable={false} {...box} />;
+  if (art) return <img src={art.crestUrl({ ...c, sport: sport ?? c.sport }, size)} alt="" width={size} height={size} data-crest={c.short ?? c.name ?? ''} draggable={false} {...box} />;
   return <span aria-hidden className={`inline-block rounded-full bg-white/[.07] ${box.className}`} style={box.style} />;
 }
 
 // the club's symbol alone, large and faint behind a card, in place of the logo watermark the site draws there
 export function CrestShadow({ c, sport, className }: { c: ClubLike; sport?: string; className: string }) {
   const art = useCrests(true);
-  return art ? <img src={art.symbolUrl({ ...c, sport })} alt="" aria-hidden draggable={false} className={`object-contain ${className}`} /> : null;
+  return art ? <img src={art.symbolUrl({ ...c, sport: sport ?? c.sport })} alt="" aria-hidden draggable={false} className={`object-contain ${className}`} /> : null;
 }

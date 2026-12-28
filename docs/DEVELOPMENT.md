@@ -4416,6 +4416,9 @@ label that opens with an emoji into the icon and the words. People's own emoji (
   feeds that fill `clubs` send a logo and no colour, so on the live data a bracket's picks, a match's halves and the split bars were all the league's
   gold and the day's games had grey dots: `hueOf` (`src/lib/clubOf.ts`) gives a club its row's colour or ours (`src/data/clubHues.ts`, one a club, held to
   its crest by the same test). New UI that draws a club's colour asks it, never `c.color`; the pool's room at the edge now sends the logo too.
+- The Sports centre (§9.143) has the same look: a game's card and its page stand on the two clubs' colours, the chance to win, how the game
+  swung and the team numbers are drawn in them, and a club's schedule shows a crest for each opponent (`clubIn`, `glowIn` in `src/lib/sports.ts`
+  say which sport the letters belong to; the feed sends an opponent with no logo). Soccer names the home side first there too (`homeFirst`).
 - Numbers that move, move: `Tick` runs a score up with a glow; `Score` is a lineup row's number with what it is under it. The
   player's page and card, the bracket's champion and a pick'em match are on the club's own colour (`clubGlow`, held between too dark and glaring; `versus` keeps two clubs apart in one bar).
 - Charts are drawn at the width they have (`useWidth`), so their words are 11 points and not 5. `Toggle` is a real switch; tick boxes, drop-downs and a button that can't be pressed yet have the app's look.
@@ -4425,7 +4428,8 @@ label that opens with an emoji into the icon and the words. People's own emoji (
 (`src/lib/keyboard.ts`: `html[data-typing]` and `--kb`; in the iPhone app the keyboard slides over the page and never shoves it). A sheet is dragged away by its top (`src/components/Sheet.tsx`).
 Fonts are in the build (`src/fonts/`), the launch picture stays until the first page is drawn, and the phone's text size setting is followed (`src/lib/textSize.ts`),
 also when it changes with the app open. With the form bar gone there is no Done over the keys: a tap on the page or a list pulled down puts them away (`putAway`).
-A page with no top bar of its own (the welcome, an invite) fades under the clock (`#root::before`).
+A page with no top bar of its own (the welcome, an invite) fades under the clock (`#root::before`), and `.dock-shade` is solid below the dock, so
+nothing is half read in the strip a phone keeps for its home bar.
 
 **Found on the way.** A game, a player's card and a challenge open outside the page's error screen, so a game the feed
 answered badly blanked the whole app: each now has `SheetBoundary`, and the root has a last `ErrorBoundary`. Yahoo's developer set-up steps were shown to any commissioner, Apple's reviewer

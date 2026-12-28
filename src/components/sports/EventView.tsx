@@ -107,7 +107,7 @@ export function EventTile({ l }: { l: SportsLeague }) {
   const p = e?.parts[opening(e.parts)];
   return (
     <Link to={`/sports/${l.key}`} className={`card block space-y-2 p-3 ${e?.state === 'in' ? 'ring-1 ring-red-400/30' : ''}`}>
-      <div className="flex items-center gap-2"><span>{l.mark}</span><span className="font-bold text-white">{l.name}</span><ChevronRight size={14} className="ml-auto text-mute" /></div>
+      <div className="flex items-center gap-2"><Ico e={l.mark} size={17} /><span className="font-bold text-white">{l.name}</span><ChevronRight size={14} className="ml-auto text-mute" /></div>
       {!e ? <div className="text-xs text-mute">{data ? 'Nothing on this week' : err ? 'Didn’t load' : 'Loading…'}</div> : (
         <>
           <div className="text-sm font-semibold text-white">{e.name}<span className={`block text-[11px] font-bold ${e.state === 'in' ? 'text-red-300' : 'text-mute'}`}>{e.state === 'pre' ? span(e.at, e.end) : [p && e.parts.length > 1 ? p.title : null, p?.detail ?? e.detail].filter(Boolean).join(' · ')}</span></div>

@@ -4,16 +4,19 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, Star, Tv } from 'lucide-react';
 import { Crest } from '../Crest';
+import { Ico } from '../Ico';
 import { Fresh } from '../Fresh';
 import { useNow } from '../../lib/store';
 import { zonePath } from '../../lib/fanVoice';
-import { dayName, etDate, gameDate, lastAndNext, leagueByKey, useClubs, useFeed, type ClubDay, type ClubGame, type FollowedClub, type SportsLeague } from '../../lib/sports';
+import { clubIn, dayName, etDate, gameDate, glowIn, lastAndNext, leagueByKey, useClubs, useFeed, type ClubDay, type ClubGame, type FollowedClub, type SportsLeague } from '../../lib/sports';
 import { Bones, Heading, Trouble, clock, hide } from './GameCard';
 import { StoryCard } from './StoryCard';
 
 const isClubDay = (d: ClubDay) => !!d?.club?.id && Array.isArray(d.games);
 // ESPN's letters for a club where the NHL's own (the fan zones') differ
 const NHL_CODE: Record<string, string> = { TB: 'TBL', NJ: 'NJD', SJ: 'SJS', LA: 'LAK', UTAH: 'UTA', WAS: 'WSH', MON: 'MTL', CLB: 'CBJ', NAS: 'NSH', VEG: 'VGK' };
+// one club's colour coming in from the left of a card
+const wash = (glow: string): React.CSSProperties => ({ backgroundImage: `linear-gradient(102deg, color-mix(in oklab, ${glow} 38%, #0b1222) 0%, #0f1729 62%)` });
 const TINT = { W: 'bg-emerald-500/20 text-emerald-300', L: 'bg-red-500/15 text-red-300', D: 'bg-white/10 text-slate-200' };
 
 export function FollowClub({ c, small }: { c: FollowedClub; small?: boolean }) {
@@ -31,7 +34,7 @@ function GameRow({ g, l, today }: { g: ClubGame; l: SportsLeague; today: string 
   return (
     <Link to={`/sports/${l.key}/game/${g.id}`} className="flex items-center gap-2.5 px-3 py-2">
       <span className="num w-16 shrink-0 text-[11px] leading-tight text-mute">{g.at ? dayName(gameDate(g), today) : ''}</span>
-      <Crest c={{ name: g.opp.name, short: g.opp.abbrev, logo: g.opp.logo, color: g.opp.color }} size={26} />
+      <Crest c={clubIn(l, g.opp)} size={28} />
       <span className="min-w-0 flex-1 text-sm font-semibold text-white"><span className="text-mute">{g.home ? 'v' : 'at'}</span> {g.opp.name}{g.state === 'pre' && g.tv.length > 0 && <span className="block text-[11px] font-normal text-mute">{g.tv.join(' · ')}</span>}</span>
       {g.state === 'pre' ? <span className="num shrink-0 text-xs font-bold text-gold">{g.tbd ? 'TBD' : clock(g.at)}</span> : (
         <span className="num flex shrink-0 items-center gap-1.5 text-sm font-black text-white">{g.state === 'in' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}{g.us != null && g.them != null ? `${g.us}-${g.them}` : g.detail}{g.won && <b className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${TINT[g.won]}`}>{g.won}</b>}</span>
@@ -54,13 +57,13 @@ export function ClubView({ league: l, id }: { league: SportsLeague; id: string }
   const tabs = TABS.filter(([k]) => k === 'games' || (k === 'news' && d?.news.length) || (k === 'roster' && d?.roster.length) || (k === 'hurt' && d?.injuries.length));
   return (
     <div className="space-y-4">
-      <Link to={`/sports/${l.key}`} className="chip inline-flex items-center gap-1 text-xs font-bold text-gold"><ArrowLeft size={14} /> {l.mark} {l.name}</Link>
+      <Link to={`/sports/${l.key}`} className="chip inline-flex items-center gap-1 text-xs font-bold text-gold"><ArrowLeft size={14} /> <Ico e={l.mark} /> {l.name}</Link>
       <Fresh at={feed.at} busy={feed.busy} stale={feed.stale || (!!feed.err && !!d)} live={next?.state === 'in'} every={900_000} onRefresh={feed.refresh} />
       {!d ? feed.err ? <Trouble what="The club" /> : <Bones n={4} /> : (
         <>
-          <div className="card-hero p-4" style={{ '--tc': d.club.color ?? undefined } as React.CSSProperties}>
+          <div className="card-hero p-4" style={{ '--tc': glowIn(l, d.club) } as React.CSSProperties}>
             <div className="flex items-center gap-3">
-              <Crest c={{ name: d.club.name, short: d.club.abbrev, logo: d.club.logo, color: d.club.color }} size={64} />
+              <Crest c={clubIn(l, d.club)} size={68} />
               <div className="min-w-0 flex-1">
                 <h2 className="text-balance text-xl font-black leading-tight text-white">{d.club.name}</h2>
                 <div className="text-sm text-slate-200">{[d.club.record, d.club.standing].filter(Boolean).join(' · ')}</div>
@@ -73,8 +76,8 @@ export function ClubView({ league: l, id }: { league: SportsLeague; id: string }
             </div>
           </div>
           {next && (
-            <Link to={`/sports/${l.key}/game/${next.id}`} className={`card flex items-center gap-3 p-3 ${next.state === 'in' ? 'ring-1 ring-red-400/30' : ''}`}>
-              <Crest c={{ name: next.opp.name, short: next.opp.abbrev, logo: next.opp.logo, color: next.opp.color }} size={36} />
+            <Link to={`/sports/${l.key}/game/${next.id}`} className={`card flex items-center gap-3 p-3 ${next.state === 'in' ? 'ring-1 ring-red-400/30' : ''}`} style={wash(glowIn(l, next.opp))}>
+              <Crest c={clubIn(l, next.opp)} size={40} />
               <div className="min-w-0 flex-1"><div className={`text-[10px] font-black uppercase tracking-[.16em] ${next.state === 'in' ? 'text-red-300' : 'text-gold'}`}>{next.state === 'in' ? 'On now' : 'Next'}</div><div className="font-bold text-white">{next.home ? 'v' : 'at'} {next.opp.name}</div>
                 <div className="text-xs text-mute">{next.state === 'in' ? next.detail : `${next.at ? dayName(gameDate(next), today) : ''}, ${next.tbd ? 'time to be set' : clock(next.at)}`}</div>
                 {next.tv.length > 0 && <div className="flex items-center gap-1 text-[11px] text-mute"><Tv size={11} />{next.tv.join(' · ')}</div>}</div>
@@ -122,8 +125,8 @@ function ClubTile({ c }: { c: FollowedClub }) {
   const want = live ? 60_000 : 300_000;
   if (want !== every) setEvery(want);
   return (
-    <Link to={`/sports/${l.key}/team/${c.id}`} className={`card flex w-64 shrink-0 flex-col gap-2 p-3 sm:w-auto ${live ? 'ring-1 ring-red-400/30' : ''}`}>
-      <div className="flex items-center gap-2.5"><Crest c={{ name: c.name, short: c.abbrev, logo: c.logo, color: c.color }} size={34} /><div className="min-w-0 flex-1"><div className="font-bold leading-tight text-white">{c.short ?? c.name}</div><div className="text-[11px] text-mute">{[l.short, d?.club.record].filter(Boolean).join(' · ')}</div></div></div>
+    <Link to={`/sports/${l.key}/team/${c.id}`} className={`card flex w-64 shrink-0 flex-col gap-2 p-3 sm:w-auto ${live ? 'ring-1 ring-red-400/30' : ''}`} style={wash(glowIn(l, c))}>
+      <div className="flex items-center gap-2.5"><Crest c={clubIn(l, c)} size={40} /><div className="min-w-0 flex-1"><div className="font-bold leading-tight text-white">{c.short ?? c.name}</div><div className="text-[11px] text-slate-300">{[l.short, d?.club.record].filter(Boolean).join(' · ')}</div></div></div>
       {!d ? <div className="text-xs text-mute">{err ? 'Didn’t load' : 'Loading…'}</div> : (
         <div className="space-y-1 text-xs">
           {live && <div className="num font-bold text-red-300"><span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400 align-middle" />{next.us}-{next.them} {next.home ? 'v' : 'at'} {next.opp.name}, {next.detail}</div>}

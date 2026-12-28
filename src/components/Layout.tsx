@@ -375,7 +375,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <SyncChip wide className="mt-3 self-start" />
         <div className="mt-3 flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/[.07] bg-white/[.03] p-2.5">
           <TeamBadge team={me ?? undefined} size={36} />
-          <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{me?.name}</div><div className="text-xs text-mute">{kind === 'predict' ? me?.gm_name : `GM ${me?.gm_name}`}</div></div>
+          <div className="min-w-0 flex-1"><div className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{me?.name}</div><div className="truncate text-xs text-mute">{kind === 'predict' ? me?.gm_name : `GM ${me?.gm_name}`}</div></div>
           <button className="btn-ghost btn-sm relative" onClick={openNotif} aria-label="Notifications"><Bell size={16} />{unreadN > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold">{unreadN}</span>}</button>
           <button className="btn-ghost btn-sm" onClick={() => signOut()} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
         </div>

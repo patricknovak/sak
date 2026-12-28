@@ -9,7 +9,7 @@ import { hub } from '../lib/nhlhub';
 import { Crest } from './Crest';
 import { StoryCard } from './sports/StoryCard';
 import type { Table } from '../../supabase/functions/_shared/sportsDesk';
-import type { Story } from '../lib/sports';
+import { SPORTS_LEAGUES, clubIn, type Story } from '../lib/sports';
 import { Link } from 'react-router-dom';
 import { onRefresh, useNow } from '../lib/store';
 import { Ico, lead } from './Ico';
@@ -96,6 +96,7 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
 export function DeskStandings({ sport, follow = [], club }: { sport: string; follow?: string[]; club?: (id: string) => string }) {
   const { data, err, fresh } = useDesk<Table & { at?: string; stale?: boolean }>('sport-standings', sport);
   const [view, setView] = useState<'groups' | 'divisions' | 'overall'>('groups');
+  const league = SPORTS_LEAGUES.find((l) => l.path === sport);
   if (err && !data) return <Failed what="standings" err={err} />;
   if (!data) return <Loading />;
   if (!data.groups?.length) return <Nothing>No table yet this season.</Nothing>;
@@ -116,7 +117,7 @@ export function DeskStandings({ sport, follow = [], club }: { sport: string; fol
               <tbody>
                 {g.rows.map((r, i) => {
                   const mine = isClub(follow, r.name, r.short);
-                  const name = <><span className="w-4 shrink-0 font-bold text-slate-300">{r.seed ?? i + 1}</span>{r.id ? <Crest c={{ name: r.name, short: r.abbrev, logo: r.logo, color: r.color }} size={20} /> : null}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></>;
+                  const name = <><span className="w-4 shrink-0 font-bold text-slate-300">{r.seed ?? i + 1}</span>{r.id ? <Crest c={league ? clubIn(league, r) : { name: r.name, short: r.abbrev, logo: r.logo, color: r.color }} size={22} /> : null}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></>;
                   return (
                     <tr key={r.name} className={`border-t border-white/[.04] ${mine ? 'bg-gold/[.07]' : ''}`}>
                       <td className="sticky left-0 z-10 bg-rink py-2 pl-2 pr-1 text-left" style={r.note ? { boxShadow: `inset 3px 0 0 ${r.note.color ?? '#94a3b8'}` } : undefined}>{club && r.id ? <Link to={club(r.id)} className="flex items-center gap-2">{name}</Link> : <span className="flex items-center gap-2">{name}</span>}</td>

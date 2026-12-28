@@ -9,7 +9,7 @@ export type CrestOf = ClubSaid;
 type Frame = 'shield' | 'hex' | 'round' | 'plate' | 'badge';
 
 // each sport's crests have a shape of their own: a hockey shield, football's six sides, a ball, home plate, a soccer badge
-const FRAME_OF: Record<string, Frame> = { nhl: 'shield', nfl: 'hex', nba: 'round', wnba: 'round', ncaab: 'round', mlb: 'plate', soccer: 'badge' };
+const FRAME_OF: Record<string, Frame> = { nhl: 'shield', nfl: 'hex', cfb: 'hex', nba: 'round', wnba: 'round', ncaab: 'round', mlb: 'plate', soccer: 'badge' };
 const FRAMES: Record<Frame, string> = {
   shield: 'M8.5 3.5h47a4 4 0 0 1 4 4V31C59.5 46.5 48 56.5 32 61.5 16 56.5 4.5 46.5 4.5 31V7.5a4 4 0 0 1 4-4z',
   hex: 'M29.8 2.6a5 5 0 0 1 4.4 0L56.5 13a4 4 0 0 1 2.3 3.6v24.8a5 5 0 0 1-2.6 4.4L34.3 61.2a5 5 0 0 1-4.6 0L7.8 45.8a5 5 0 0 1-2.6-4.4V16.6A4 4 0 0 1 7.5 13z',

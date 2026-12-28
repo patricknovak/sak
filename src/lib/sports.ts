@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hub } from './nhlhub';
 import { onRefresh } from './store';
+import { clubGlow } from './format';
+import { hueOf } from './clubOf';
 import type { ClubGame, ClubRow, Moment, RosterMan, SportEvent, Week } from '../../supabase/functions/_shared/sportsDesk';
 export type * from '../../supabase/functions/_shared/sportsDesk';
 export * from './sportsBoard';
@@ -52,6 +54,15 @@ export const SPORTS_LEAGUES: SportsLeague[] = [
   { key: 'wcbb', name: 'Women’s college basketball', short: 'NCAA women', path: 'basketball/womens-college-basketball', mark: '🏀', group: 'College', standings: false, rankings: 'Top 25' },
 ];
 export const leagueByKey = (k: string | undefined) => SPORTS_LEAGUES.find((l) => l.key === k) ?? null;
+
+// a club as its crest and its colour want it (src/lib/clubOf.ts). The league says which sport it plays: who a club plays
+// comes with no logo and no colour, so the letters are all there is to go by
+type AnyClub = { name: string; abbrev?: string | null; logo?: string | null; color?: string | null };
+const crestSport = (l: SportsLeague) => (l.path.startsWith('soccer/') ? 'soccer' : l.path.endsWith('college-basketball') ? 'ncaab' : l.key);
+export const clubIn = (l: SportsLeague, c: AnyClub) => ({ sport: crestSport(l), name: c.name, short: c.abbrev ?? null, logo: c.logo ?? null, color: c.color ?? null });
+export const glowIn = (l: SportsLeague, c: AnyClub | null | undefined) => clubGlow(null, (c && hueOf(clubIn(l, c))) ?? undefined);
+// soccer names the home side first, everyone else the visitors
+export const homeFirst = (l: SportsLeague) => l.path.startsWith('soccer/');
 
 // a hockey pool's crowd, in Canada: the big four, then the Premier League and MLS
 const DEFAULT_FOLLOW = ['nhl', 'nfl', 'nba', 'mlb', 'epl', 'mls'];

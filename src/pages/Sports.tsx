@@ -7,7 +7,7 @@
 // its numbers are, and a tap on Refresh reads the source again, past the edge's copy.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRightLeft, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Flag, Globe2, ListOrdered, Plus, Shield, Star } from 'lucide-react';
+import { ArrowRightLeft, CalendarDays, Check, ChevronLeft, ChevronRight, ExternalLink, Flag, Globe2, ListOrdered, Plus, Shield, Star, X } from 'lucide-react';
 import { PageHeader, Sheet } from '../components/ui';
 import { Fresh } from '../components/Fresh';
 import { CentreTabs, SportDesk, deskTabs, type DeskTab } from '../components/SportDesk';
@@ -209,7 +209,7 @@ function MySports({ leagues, onPick }: { leagues: SportsLeague[]; onPick: () => 
             return (
               <div key={l.key} className="space-y-2">
                 <Link to={`/sports/${l.key}`} className="flex flex-wrap items-center gap-x-2 px-1">
-                  <span className="text-base">{l.mark}</span><span className="font-bold text-white">{l.name}</span>
+                  <Ico e={l.mark} size={19} /><span className="font-bold text-white">{l.name}</span>
                   <span className={`text-[11px] ${d?.day === today ? 'font-bold text-gold' : 'text-mute'}`}>{b == null ? 'didn’t load' : !d ? 'nothing on this week' : `${dayName(d.day, today)}, ${d.games.length} game${d.games.length === 1 ? '' : 's'}${liveN ? `, ${liveN} live` : ''}`}</span>
                   <ChevronRight size={14} className="ml-auto text-mute" />
                 </Link>
@@ -236,7 +236,7 @@ function PickLeagues({ open, onClose, list, toggle }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title="What you follow">
       <div className="space-y-4">
         <p className="text-sm text-mute">Their games and headlines come together on My sports. To follow a club, open its league here and tap Clubs. Kept on this phone.</p>
-        {clubs.length > 0 && <div className="space-y-1.5"><div className="text-[10px] font-black uppercase tracking-[.16em] text-mute">Your clubs</div><div className="flex flex-wrap gap-1.5">{clubs.map((c) => <button key={c.league + c.id} type="button" onClick={() => flip(c)} aria-label={`Stop following ${c.name}`} className="rounded-full bg-gold px-3 py-2 text-sm font-bold text-[#0b1220]">{c.name} ✕</button>)}</div></div>}
+        {clubs.length > 0 && <div className="space-y-1.5"><div className="text-[10px] font-black uppercase tracking-[.16em] text-mute">Your clubs</div><div className="flex flex-wrap gap-1.5">{clubs.map((c) => <button key={c.league + c.id} type="button" onClick={() => flip(c)} aria-label={`Stop following ${c.name}`} className="rounded-full bg-gold px-3 py-2 text-sm font-bold text-[#0b1220]">{c.name} <X size={13} className="inline align-[-2px]" /></button>)}</div></div>}
         <div className="space-y-1.5"><div className="text-[10px] font-black uppercase tracking-[.16em] text-mute">Pick clubs from</div><div className="flex flex-wrap gap-1.5">{SPORTS_LEAGUES.filter((l) => list.includes(l.key) && !l.event).map((l) => <Link key={l.key} to={`/sports/${l.key}?tab=clubs`} onClick={onClose} className="rounded-full bg-white/[.04] px-3 py-2 text-sm font-bold text-white/80 ring-1 ring-white/10">{l.mark} {l.short} ›</Link>)}</div></div>
         {groups.map((g) => (
           <div key={g} className="space-y-1.5">
@@ -244,7 +244,7 @@ function PickLeagues({ open, onClose, list, toggle }: { open: boolean; onClose: 
             <div className="flex flex-wrap gap-1.5">
               {SPORTS_LEAGUES.filter((l) => l.group === g).map((l) => {
                 const on = list.includes(l.key);
-                return <button key={l.key} type="button" onClick={() => toggle(l.key)} className={`rounded-full px-3 py-2 text-sm font-bold ring-1 ${on ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-white/80 ring-white/10'}`}>{on ? '✓ ' : ''}{l.mark} {l.name}</button>;
+                return <button key={l.key} type="button" onClick={() => toggle(l.key)} className={`rounded-full px-3 py-2 text-sm font-bold ring-1 ${on ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-white/80 ring-white/10'}`}>{on ? <Check size={13} className="mr-1 inline align-[-2px]" /> : null}<Ico e={l.mark} /> {l.name}</button>;
               })}
             </div>
           </div>
@@ -282,13 +282,13 @@ export default function Sports() {
       <PageHeader icon={<Globe2 size={22} className="text-gold" />} title="Sports centre" sub="Your clubs, scores, news and tables for every league you follow, without leaving the app" />
       <div className="scroll-x -mx-1 flex gap-1.5 px-1">
         <Link to="/sports" className={chip(!league)}><Star size={13} /> My sports</Link>
-        {chips.map((l) => <Link key={l.key} to={`/sports/${l.key}`} className={chip(league?.key === l.key)} ref={league?.key === l.key ? (el) => el?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) : undefined}>{l.mark} {l.short}{list.includes(l.key) && league?.key !== l.key ? <span className="h-1.5 w-1.5 rounded-full bg-gold" /> : null}</Link>)}
+        {chips.map((l) => <Link key={l.key} to={`/sports/${l.key}`} className={chip(league?.key === l.key)} ref={league?.key === l.key ? (el) => el?.scrollIntoView({ inline: 'nearest', block: 'nearest' }) : undefined}><Ico e={l.mark} />{l.short}{list.includes(l.key) && league?.key !== l.key ? <span className="h-1.5 w-1.5 rounded-full bg-gold" /> : null}</Link>)}
         <button type="button" onClick={() => setPicking(true)} className={chip(false)}><Plus size={13} /> Follow</button>
       </div>
       {!league ? <MySports leagues={followed} onPick={() => setPicking(true)} /> : (
         <>
           <div className="flex items-center gap-2">
-            <h2 className="flex-1 text-lg font-black text-white">{league.mark} {league.name}</h2>
+            <h2 className="flex flex-1 items-center gap-2 text-lg font-black text-white"><Ico e={league.mark} size={22} />{league.name}</h2>
             <button type="button" onClick={() => toggle(league.key)} className={`chip inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${list.includes(league.key) ? 'bg-gold/15 text-gold ring-gold/40' : 'bg-white/[.04] text-white/80 ring-white/10'}`}>
               <Star size={12} className={list.includes(league.key) ? 'fill-current' : ''} /> {list.includes(league.key) ? 'Following' : 'Follow'}
             </button>

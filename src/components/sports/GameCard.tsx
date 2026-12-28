@@ -3,8 +3,10 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight, Tv } from 'lucide-react';
 import { Crest } from '../Crest';
+import { meet } from '../GameTile';
+import { Ico } from '../Ico';
 import { useNow } from '../../lib/store';
-import { dayName, etDate, gameDate, useClubs, type Moment, type ScoreGame, type Side, type SportsLeague } from '../../lib/sports';
+import { clubIn, dayName, etDate, gameDate, glowIn, homeFirst, useClubs, type Moment, type ScoreGame, type Side, type SportsLeague } from '../../lib/sports';
 
 // a start beside a day heading: the headings are Eastern days, so a reader for whom it's already the next day is told so
 export const clock = (iso: string | null) => {
@@ -20,20 +22,20 @@ export const Bones = ({ n = 3, h = 'h-24' }: { n?: number; h?: string }) => <div
 export const Trouble = ({ what }: { what: string }) => <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">{what} didn’t load. Try Refresh in a moment.</div>;
 export const hide = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.display = 'none'; };
 
-function Row({ s, other, state, mine }: { s: Side | null; other: Side | null; state: ScoreGame['state']; mine: boolean }) {
+function Row({ s, other, state, mine, l }: { s: Side | null; other: Side | null; state: ScoreGame['state']; mine: boolean; l: SportsLeague }) {
   if (!s) return null;
   const lost = state === 'post' && other?.winner && !s.winner;
   return (
     <div className={`flex items-center gap-2.5 ${lost ? 'opacity-55' : ''}`}>
-      <Crest c={{ name: s.name, short: s.abbrev, logo: s.logo, color: s.color }} size={28} />
+      <Crest c={clubIn(l, s)} size={32} />
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
         {s.rank && <span className="num text-[10px] font-bold text-mute">{s.rank}</span>}
         <span className="break-words font-bold leading-tight text-white">{s.short ?? s.name}</span>
         {mine && <span className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-gold" aria-label="A club you follow" />}
-        {s.record && <span className="num shrink-0 text-[11px] text-mute">{s.record}</span>}
+        {s.record && <span className="num shrink-0 text-[11px] text-slate-300/80">{s.record}</span>}
       </div>
       {s.shootout && <span className="num shrink-0 text-[11px] text-mute">({s.shootout})</span>}
-      <span className={`num min-w-9 shrink-0 text-right text-xl font-black ${s.winner ? 'text-white' : 'text-slate-200'}`}>{state === 'pre' ? '' : s.score ?? ''}{state === 'post' && s.winner && <span className="ml-0.5 text-[10px] text-gold">◀</span>}</span>
+      <span className="min-w-9 shrink-0 text-right font-display text-[26px] font-extrabold leading-none text-white">{state === 'pre' ? '' : s.score ?? ''}</span>
     </div>
   );
 }
@@ -52,23 +54,24 @@ export function GameCard({ g, l, badge }: { g: ScoreGame; l: SportsLeague; badge
   const live = g.state === 'in';
   // a kick-off on another day says which day: "1:00 PM" alone reads as today
   const head = g.postponed ? (g.detail ?? 'Postponed') : g.state === 'pre' ? `${day && day !== today ? `${dayName(day, today)}, ` : ''}${g.tbd ? 'time to be set' : clock(g.at)}` : g.detail ?? (live ? 'Live' : 'Final');
-  const goals = g.moments?.length ? [[g.away, scorers(g.moments, false)] as const, [g.home, scorers(g.moments, true)] as const].filter(([, t]) => t) : [];
+  const [one, two] = homeFirst(l) ? [g.home, g.away] : [g.away, g.home];
+  const goals = g.moments?.length ? [one, two].map((s) => [s, scorers(g.moments!, s === g.home)] as const).filter(([, t]) => t) : [];
   const starters = g.state === 'pre' && (g.away?.starter || g.home?.starter) ? `${g.away?.starter ?? 'To be named'} v ${g.home?.starter ?? 'to be named'}` : null;
   return (
-    <Link to={`/sports/${l.key}/game/${g.id}`} className={`card block overflow-hidden p-3 transition active:scale-[.99] ${live ? 'ring-1 ring-red-400/30' : ''}`}>
+    <Link to={`/sports/${l.key}/game/${g.id}`} className={`relative block overflow-hidden rounded-[20px] p-3 ring-1 ring-inset transition active:scale-[.99] ${live ? 'ring-red-400/45' : 'ring-white/[.09]'}`} style={meet(glowIn(l, one), glowIn(l, two), live ? 46 : g.state === 'post' ? 30 : 38)}>
       <div className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider">
-        {badge && <span className="shrink-0 text-mute">{l.mark} {l.short}</span>}
-        <span className={`shrink-0 ${live ? 'text-red-300' : g.postponed ? 'text-amber-300' : g.state === 'post' ? 'text-mute' : 'text-gold'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400 align-middle" />}{head}</span>
-        {g.tv.length > 0 && g.state !== 'post' && <span className="ml-auto inline-flex min-w-0 items-center gap-1 normal-case tracking-normal text-mute"><Tv size={11} className="shrink-0" /><span className="truncate">{g.tv.join(' · ')}</span></span>}
+        {badge && <span className="inline-flex shrink-0 items-center gap-1 text-slate-300"><Ico e={l.mark} size={13} />{l.short}</span>}
+        <span className={`shrink-0 ${live ? 'text-red-300' : g.postponed ? 'text-amber-300' : g.state === 'post' ? 'text-slate-300' : 'text-gold'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400 align-middle" />}{head}</span>
+        {g.tv.length > 0 && g.state !== 'post' && <span className="ml-auto inline-flex min-w-0 items-center gap-1 normal-case tracking-normal text-slate-300"><Tv size={11} className="shrink-0" /><span className="truncate">{g.tv.join(' · ')}</span></span>}
         <ChevronRight size={13} className={`shrink-0 text-mute ${g.tv.length > 0 && g.state !== 'post' ? '' : 'ml-auto'}`} />
       </div>
       <div className="space-y-1.5">
-        <Row s={g.away} other={g.home} state={g.state} mine={follows(l.key, g.away?.id)} />
-        <Row s={g.home} other={g.away} state={g.state} mine={follows(l.key, g.home?.id)} />
+        <Row s={one} other={two} state={g.state} mine={follows(l.key, one?.id)} l={l} />
+        <Row s={two} other={one} state={g.state} mine={follows(l.key, two?.id)} l={l} />
       </div>
       <div className="mt-2 space-y-0.5 text-[11px] leading-snug empty:hidden">
         {live && g.situation && <div className="font-semibold text-red-200">{g.situation}</div>}
-        {goals.map(([s, t]) => <div key={s?.id ?? s?.name} className="text-slate-300"><span className="font-bold text-mute">{s?.abbrev}</span> {t}</div>)}
+        {goals.map(([s, t]) => <div key={s?.id ?? s?.name} className="text-slate-200"><span className="font-bold text-slate-300/80">{s?.abbrev}</span> {t}</div>)}
         {starters && <div className="text-slate-300">{starters}</div>}
         {g.state === 'post' && g.recap && <div className="text-slate-300">{g.recap}</div>}
         {g.note && <div className="text-mute">{g.note}</div>}

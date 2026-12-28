@@ -110,7 +110,9 @@ html[data-typing] .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-t
 .dock, .dock-shade { transition: transform .26s cubic-bezier(.3,.7,.3,1), opacity .2s; }
 html[data-typing] .dock { transform: translateY(130%); opacity: 0; pointer-events: none; }
 html[data-typing] .dock-shade { opacity: 0; }
-.dock-shade { height: calc(112px + env(safe-area-inset-bottom)); background: linear-gradient(to top, #05080f 0%, rgb(5 8 15 / .92) 26%, rgb(5 8 15 / .6) 58%, transparent 100%); }
+/* solid from the foot of the screen to just inside the bar, so no line of the page is read in the strip the phone keeps for
+   its home bar (a tenth of a line's brightness is still a line on a dark screen); above the bar it fades out */
+.dock-shade { --at: env(safe-area-inset-bottom); height: calc(112px + var(--at)); background: linear-gradient(to top, #05080f calc(var(--at) + 14px), rgb(5 8 15 / .9) calc(var(--at) + 34px), rgb(5 8 15 / .58) calc(var(--at) + 66px), transparent 100%); }
 
 /* glass cards: a whisper of light on top, deep shadow below. No backdrop blur (23 October 2026): Home carried about 20
    blurred layers and My Team dozens, over a near-flat background where the blur showed nothing, and every one cost a
