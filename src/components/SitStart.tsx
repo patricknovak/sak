@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeftRight, ChevronDown, Scale } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { fmtPts } from '../lib/format';
+import { slotOk } from '../lib/lineup';
 import { hurt, isStart, type Kit, type Row } from '../lib/lineupKit';
 import { clash } from './GameTile';
 import { GameLine, SlotPill, fmt1 } from './lineup/bits';
@@ -68,20 +69,22 @@ export function SitStart({ kit, roster, swaps, exp, weekGames, mine, busy, onSwa
   kit: Kit; roster: Row[]; swaps: Swap[]; exp: (x: Row) => number; weekGames: (nhl: string | null) => number; mine: boolean; busy: boolean;
   onSwap: (s: Swap) => void; onInfo: (id: number) => void;
 }) {
-  // open on the first swap worth making, else the best benched player with a game against the weakest starter (worked
-  // out each time, so it settles once tonight's games have loaded); a pick of the GM's own replaces it
-  const [picked, setPair] = useState<[number | null, number | null]>([null, null]);
-  const def = (() => {
-    if (swaps[0]?.sit) return [swaps[0].start.p.id, swaps[0].sit.p.id];
-    const open = (x: Row) => !kit.lockedOn(x.p, kit.today);
-    const bench = roster.filter((x) => x.r.slot === 'BN' && kit.gameFor(x.p.nhl_team, kit.today)).sort((a, b) => Number(open(b)) - Number(open(a)) || exp(b) - exp(a))[0];
-    const weak = roster.filter((x) => isStart(x.r.slot)).sort((a, b) => Number(open(b)) - Number(open(a)) || exp(a) - exp(b))[0];
-    return [bench?.p.id ?? null, weak?.p.id ?? null];
-  })();
-  const pair: [number | null, number | null] = [picked[0] ?? def[0], picked[1] ?? def[1]];
   const choices = roster.filter((x) => x.r.slot !== 'IR').sort((a, b) => a.p.name.localeCompare(b.p.name));
-  const a = roster.find((x) => x.p.id === pair[0]);
-  const b = roster.find((x) => x.p.id === pair[1]);
+  // It opens on the first swap worth making. With none, on whoever would come off the bench first (one who plays tonight, then
+  // the better one), or with an empty bench the weakest starter, against the weakest starter whose place he could take. Worked
+  // out each time, so it settles once tonight's games have loaded; a pick of the GM's own stays while that player is his.
+  const order = (() => {
+    if (swaps[0]?.sit) return [swaps[0].start, swaps[0].sit, ...choices];
+    const free = (x: Row) => Number(!kit.lockedOn(x.p, kit.today)), plays = (x: Row) => Number(!!kit.gameFor(x.p.nhl_team, kit.today));
+    const bench = choices.filter((x) => x.r.slot === 'BN').sort((a, b) => plays(b) - plays(a) || free(b) - free(a) || exp(b) - exp(a) || kit.perGame(b.p) - kit.perGame(a.p));
+    const weak = choices.filter((x) => isStart(x.r.slot)).sort((a, b) => free(b) - free(a) || exp(a) - exp(b) || kit.perGame(a.p) - kit.perGame(b.p));
+    const one = bench[0] ?? weak[0], rival = weak.find((x) => x !== one && slotOk(one.p, x.r.slot as Slot));
+    return [one, rival, ...weak, ...bench].filter((x): x is Row => !!x);
+  })();
+  const [picked, setPair] = useState<[number | null, number | null]>([null, null]);
+  const own = picked.map((id) => choices.find((x) => x.p.id === id));
+  const a = own[0] ?? order.find((x) => x.p.id !== own[1]?.p.id);
+  const b = own[1] ?? order.find((x) => x.p.id !== a?.p.id);
 
   return (
     <div className="card overflow-hidden">
@@ -120,7 +123,7 @@ export function SitStart({ kit, roster, swaps, exp, weekGames, mine, busy, onSwa
       <div className="border-t border-white/[.06] bg-black/10 px-4 py-3">
         <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-mute"><Scale className="h-3.5 w-3.5" /> Compare two players</div>
         <HeadToHead kit={kit} a={a} b={b} choices={choices} exp={exp} weekGames={weekGames} onInfo={onInfo}
-          onPick={(i, id) => setPair((p) => (i === 0 ? [id, p[1] ?? pair[1]] : [p[0] ?? pair[0], id]))} />
+          onPick={(i, id) => setPair(i === 0 ? [id, b?.p.id ?? null] : [a?.p.id ?? null, id])} />
       </div>
     </div>
   );
@@ -142,7 +145,7 @@ function Corner({ x, kit, which, best, choices, onPick, onInfo }: { x: Row | und
           <span className="flex max-w-full justify-center [&_.text-mute]:text-slate-200"><GameLine p={x.p} g={kit.gameFor(x.p.nhl_team, kit.today)} /></span>
           {word && <span className="text-[11px] leading-tight text-amber-200">{word}</span>}
         </button>
-      ) : <span aria-hidden className="grid h-[60px] w-[60px] place-items-center rounded-full border-2 border-dashed border-white/25 font-display text-2xl font-extrabold text-mute">?</span>}
+      ) : <span aria-hidden className="flex flex-1"><span className="grid h-[60px] w-[60px] place-items-center rounded-full border-2 border-dashed border-white/25 font-display text-2xl font-extrabold text-mute">?</span></span>}
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         {x && <SlotPill slot={x.r.slot} size="sm" />}
         <span className="relative inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-black/35 pl-3 pr-2 text-xs font-semibold text-white focus-within:ring-2 focus-within:ring-white/70">
@@ -218,7 +221,7 @@ function HeadToHead({ kit, a, b, choices, exp, weekGames, onPick, onInfo }: {
             );
           })}
         </div>
-        <p className="px-1 text-[11px] leading-snug text-mute">Expected = projected points a game × the chance he dresses (goalies: starts). A gold number is the better one.</p>
+        <p className="px-1 text-[11px] leading-snug text-mute">Expected = projected points a game × the chance he dresses (goalies: starts). The lit side of each line is the better one.</p>
       </>}
     </div>
   );

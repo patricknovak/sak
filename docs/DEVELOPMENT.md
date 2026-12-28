@@ -4798,7 +4798,7 @@ back there, but nobody should have to. So whatever is typed in has letters of 16
 Measuring every box for §9.157 turned up what a phone cuts short inside one. A drop-down writes out its choice on one line and cuts what doesn't fit, with nothing to say so.
 
 - **Compare two players** (`src/components/SitStart.tsx`) stood on two drop-downs side by side, and most hockey names are longer than half a phone. It is a matchup now: both faces on their clubs' colours (`clash`), the whole name under each, tonight's game, and the one to start ringed in the league's colour. A row is a label with a bar for each
-  side, growing from the middle, so a glance down the card says who is ahead and by how much. A face is a tap to his card, and neither list offers the other side's player.
+  side, growing from the middle, so a glance down the card says who is ahead and by how much. A face is a tap to his card, and neither list offers the other side's player. It opens on two who could trade places, a benched player against the weakest starter he could stand in for, where a night with nobody to bring in used to open it half empty.
 - **A list whose choice is drawn beside it is a small button** with the phone's own list laid unseen over it, as the fan zones' `ClubPicker` was. The two players' Change is one, and the fan zones' public header is another: it was cutting "Vegas Golden Knights" under a title that said it whole.
 - **The chat's search has the row to itself.** The way to another room stands aside while a search is open. At 360 points the box had 143 of them.
 - **A hint in a box of one line is about thirty letters or fewer.** Eight were longer and lost their point on every phone; what mattered in them is a line of its own or is gone.

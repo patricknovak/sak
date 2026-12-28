@@ -395,10 +395,10 @@ test('two players are weighed by their whole names, each picked from the phoneâ€
   await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json([player(11, 'Bartholomew Quillfeather-Northwind', 'C', 'EDM'), player(12, 'Maximiliano Halloway', 'D', 'VAN'), player(13, 'Jamie Stone', 'G', 'TOR')])));
   await page.goto('/#/team');
   const card = page.locator('#sit-start'), first = card.getByLabel('First player'), second = card.getByLabel('Second player');
-  // nobody is on this bench, so the first of the two is the GM's to pick against the weakest of the starters
-  await expect(card.getByText('Pick two of your players to see who should play.')).toBeVisible({ timeout: 30_000 });
-  await expect(second).toHaveValue('11');
-  await first.selectOption('12');
+  // it opens on two of them, with nobody on the bench and no games tonight
+  await expect(first).toHaveValue('11', { timeout: 30_000 });
+  await expect(second).toHaveValue('13');
+  await second.selectOption('12');
   await expect(card.getByText('Expected this week')).toBeVisible();
   for (const who of ['Bartholomew Quillfeather-Northwind', 'Maximiliano Halloway']) {
     const name = card.getByRole('button').getByText(who, { exact: true });
@@ -406,13 +406,13 @@ test('two players are weighed by their whole names, each picked from the phoneâ€
     expect(await name.evaluate((e) => [e.scrollWidth - e.clientWidth, getComputedStyle(e).textOverflow]), `${who} is written whole`).toEqual([0, 'clip']);
   }
   // nobody is weighed against himself
-  await expect(second.locator('option[value="12"]')).toHaveCount(0);
-  await expect(first.locator('option[value="11"]')).toHaveCount(0);
+  await expect(second.locator('option[value="11"]')).toHaveCount(0);
+  await expect(first.locator('option[value="12"]')).toHaveCount(0);
   await second.selectOption('13');
   await expect(card.getByRole('button').getByText('Jamie Stone', { exact: true })).toBeVisible();
   // his face is the way to his card, as everywhere else
-  await card.getByRole('button', { name: /^Maximiliano/ }).click();
-  await expect(page.locator('[data-sheet]').getByText('Maximiliano Halloway').first()).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: /^Bartholomew/ }).click();
+  await expect(page.locator('[data-sheet]').getByText('Bartholomew Quillfeather-Northwind').first()).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });
 
