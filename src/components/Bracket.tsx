@@ -210,7 +210,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
         <div className="min-w-0 flex-1">
           <div className="label flex items-center gap-1.5 text-white/75">{champ && <Trophy className="h-3.5 w-3.5 text-gold" />}{actAs ? `${actAs.name}'s champion` : 'Your champion'}</div>
           <div className="text-balance font-display text-2xl font-extrabold leading-tight text-white">{champ ? champ.name : <span className="text-white/50">{watching ? 'No bracket this time' : 'Not picked yet'}</span>}</div>
-          <div className="mt-0.5 text-xs text-white/70">{open ? `${done} of ${total} picked · locks ${lockText(data.locks_at)}` : data.locked ? 'Locked' : 'Over'}</div>
+          <div className="mt-0.5 text-xs text-white/70">{open ? <>{done} of {total} picked · <span className="whitespace-nowrap">locks {lockText(data.locks_at)}</span></> : data.locked ? 'Locked' : 'Over'}</div>
         </div>
         {!open && <Lock className="h-4 w-4 shrink-0 text-mute" />}
       </div>
@@ -251,13 +251,14 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                         const wrong = on && !right && (rs ? out.has(c.id) : decided ? s.winner !== c.id : out.has(c.id));
                         const seed = seedOf(c.id);
                         return (
-                          <button key={c.id} type="button" disabled={!open || busy} onClick={() => choose(s, c.id)}
+                          <button key={c.id} type="button" aria-pressed={on} disabled={!open || busy} onClick={() => choose(s, c.id)}
                             style={on && !right && !wrong && c.color ? { background: `linear-gradient(104deg, color-mix(in oklab, ${fill(c)} 62%, #0f1729), color-mix(in oklab, ${fill(c)} 26%, #0f1729))`, ['--tw-ring-color' as string]: `color-mix(in oklab, ${fill(c)} 62%, white)` } : undefined}
-                            className={`flex min-h-14 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition active:scale-[.985] disabled:cursor-default
+                            className={`flex min-h-14 min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition active:scale-[.985] disabled:cursor-default
                               ${right ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : wrong ? 'bg-red-500/10 text-red-200/80 ring-red-400/30 line-through' : on ? 'bg-gold/15 text-white ring-gold' : `bg-white/[.03] text-slate-200 ring-white/10 enabled:hover:bg-white/[.07] ${mine ? 'opacity-60' : ''}`}`}>
-                            <Crest c={c} size={30} />
+                            {/* the tick sits on the crest, so a long name has the rest of the tile on a small phone */}
+                            <span className="relative shrink-0"><Crest c={c} size={30} />
+                              {on && !wrong && <span className="absolute -bottom-1 -right-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-white text-[#0b1220] shadow-[0_2px_6px_rgba(0,0,0,.5)]"><Check className="h-2.5 w-2.5" strokeWidth={4} /></span>}</span>
                             <span className="min-w-0 flex-1 text-balance leading-tight">{seed != null && <span className="num mr-1 text-[11px] font-bold text-mute">{seed}</span>}{c.name}</span>
-                            {on && !wrong && <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
                           </button>
                         );
                       })}

@@ -61,7 +61,7 @@ export function HistoryEditor() {
           <div className="text-xs text-mute">Played before {league.season}? Write in each season’s final table and the banners, titles and last places fill in.</div>
         </div>
         <select className="input w-auto shrink-0 py-2 text-sm" value="" onChange={(e) => e.target.value && open(e.target.value)} aria-label="Pick a season to write in">
-          <option value="">✏️ A past season…</option>
+          <option value="">A past season…</option>
           {options.map((s) => <option key={s} value={s}>{s}{have.has(s) ? ' ✓' : ''}</option>)}
         </select>
         <div className="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-3"><YahooHistory have={have} /><EspnHistory have={have} /><FantraxHistory have={have} /></div>

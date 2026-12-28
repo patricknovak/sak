@@ -607,12 +607,12 @@ export default function Picks() {
     : board.streak ? 'One winner a day · the longest run of right picks wins'
     : board.sweep ? 'Clubs dealt from the hat · hold the champion and win'
     : board.wins ? 'Over or under on every team’s wins · a point each'
-    : board.bracket ? `Every winner to the final · ${[...new Map(board.bracket.series.map((x) => [x.round, x.points])).values()].join('-')} points by round`
+    : board.bracket ? <>Every winner to the final · <span className="whitespace-nowrap">{[...new Map(board.bracket.series.map((x) => [x.round, x.points])).values()].join('-')} points</span> by round</>
     : 'Every win pays its club’s rank';
 
   return (
     <div className="space-y-5 pb-10">
-      <PageHeader icon={<Icon className="h-6 w-6 text-gold" />} title={board.title} sub={`${board.competition_name} · ${sub}`} right={board.competition?.startsWith('mlb') ? <Link to="/sport/mlb" className="text-xs font-semibold text-sky-300">Scores and bracket →</Link> : undefined} />
+      <PageHeader icon={<Icon className="h-6 w-6 text-gold" />} title={board.title} sub={<>{board.competition_name} · {sub}</>} right={board.competition?.startsWith('mlb') ? <Link to="/sport/mlb" className="text-xs font-semibold text-sky-300">Scores and bracket →</Link> : undefined} />
       {games && games.length > 1 && (
         <div className="scroll-x flex gap-1.5">
           {games.map((g) => { const I = ICON[g.kind] ?? Swords; return (

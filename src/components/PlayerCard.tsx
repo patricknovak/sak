@@ -42,8 +42,9 @@ export function PlayerTag({ p, className = '' }: { p: Player; className?: string
 // where the opponent and the puck drop matter most)
 // `onInfo`: the injury, tonight's status and the news dot open the player's card where the row is (a trade, a lineup),
 // with the news tab first when it was the news dot, so a GM can weigh it without leaving the page
-// `wrapName`: only the name and its chips wrap (the trade lists, where an injury and the news dot share a phone's width
-// with the name), and the stat line stays on one
+// `wrapName`: the name and its chips wrap (the trade lists and the compact lineup, where an injury and the news dot share a
+// phone's width with the name), and the opponent with the clock goes whole to a line of its own when the positions leave
+// it no room
 // badges: small marks drawn right after the name (the lineup's forward line or pair, a light night)
 // game: the game to show beside him (null for none); left out, it's his club's game tonight
 export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wrapName, badges, game }: { p: Player; right?: ReactNode; onClick?: () => void; sub?: ReactNode; dim?: boolean; onInfo?: (tab?: 'news') => void; wrap?: boolean; wrapName?: boolean; badges?: ReactNode; game?: Game | null }) {

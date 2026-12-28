@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '✨', tag: 'everyone', title: 'The whole app has a new look', to: '/',
+    body: 'Tonight\'s games now run across the top of your home page, each in its two clubs\' colours, with the score, the clock and how many of your players are in it. Lineups, the scoreboard, player pages, NHL centre and the standings are redrawn to match. A bracket fills with the colours of the clubs you pick and crowns your champion at the top, and pick\'em shows each game as a matchup. The menu and buttons have one set of drawn icons, and sheets now close with a pull down.' },
   { date: '2026-12-28', icon: '🌍', tag: 'everyone', title: 'The Sports centre goes deeper', to: '/sports',
     body: 'Tap any game for its own page: the scoring, the latest plays, each side\'s chance to win, the box score or lineups, form and who is hurt. Follow up to ten clubs and their score, last result and next game stay at the top of My sports, with their stories a tap away. Golf, Formula 1, tennis and the UFC are in, with leaderboards, race weekends, matches and fight cards. Football goes week by week, tables show form, home and away and can be read by division, and there are Top 25 polls, rosters, trades and signings.' },
   { date: '2026-12-27', icon: '📲', tag: 'everyone', title: 'Invites that work wherever they are opened', to: '/',

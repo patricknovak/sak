@@ -198,7 +198,7 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
   .ico-silver { color: #c6d1e8; }
   .ico-bronze { color: #d9975b; }
   .ico-quiet { color: #8f9cbd; }
-  :where(.btn, .btn-primary, .btn-blue, .btn-gold, .btn-club, .tab-on) .ico { color: inherit; }
+  :where(.btn, .btn-primary, .btn-blue, .btn-gold, .btn-club, .tab-on, .bg-gold, .bg-white, .bg-sky-500) .ico { color: inherit; }
 }
 /* silver-ice gradient for big headings */
 @utility text-shine {
