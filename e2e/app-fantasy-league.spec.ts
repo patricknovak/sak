@@ -701,6 +701,35 @@ test('the chat opens on the line where the GM left off, and the line is gone the
   expect(errors).toEqual([]);
 });
 
+// For its first few seconds the chat is still finding where to open, as a trade's card or a poll above comes in. What the
+// GM does by then is where it goes: a word sent at once is at the foot, not back up at the line (28 December 2026)
+test('a message sent the moment the chat opens is on the screen, whatever comes in above it', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
+  const posts = Array.from({ length: 24 }, (_, i) => msg(1 + i, 2 + (i % 2), `Take number ${i + 1} on last night`));
+  await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [{ channel: 'general', last_read_id: 4 }] : [])));
+  await page.route('**/rest/v1/messages**', (route) => {
+    const r = route.request();
+    if (r.method() === 'GET') return route.fulfill(json([...posts].reverse()));
+    const said = { ...msg(90, 1, r.postDataJSON().body), created_at: new Date().toISOString() };
+    posts.push(said);
+    return route.fulfill(json(said));
+  });
+  await page.goto('./#/chat');
+  await expect(page.getByRole('separator', { name: '20 new since you were here' })).toBeInViewport({ timeout: 15000 });
+  await expect(page.getByText('Take number 24 on last night')).not.toBeInViewport();
+  await page.locator('textarea').fill('Morning, I am in');
+  await page.locator('textarea').press('Enter');
+  const mine = page.getByText('Morning, I am in');
+  await expect(mine).toBeInViewport();
+  // something above it grows, as a card does when its votes come in
+  await page.getByText('Take number 12 on last night').evaluate((el) => { (el as HTMLElement).style.paddingBottom = '180px'; });
+  await page.waitForTimeout(400);
+  await expect(mine).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);

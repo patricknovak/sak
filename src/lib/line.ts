@@ -24,6 +24,9 @@ export const cutOff = (e: unknown): boolean => {
 // What has had no answer in this long is given up on: a dead Wi-Fi says nothing at all, and a browser waits a minute and
 // more. (The database itself stops whatever it is asked after eight seconds. The functions are left alone: Garry thinks.)
 const PATIENCE = 20_000;
+// A photo on its way up takes the time it takes: this long, and longer the heavier it is (a second for every 20 KB)
+const PHOTO = 60_000;
+const weight = (body: unknown) => (body instanceof FormData ? [...body.values()] : []).reduce((n, v) => n + (v instanceof Blob ? v.size : 0), 0);
 // A sign-in that couldn't be renewed is lent this many seconds more, so reads go out at once and say for themselves that
 // there is no way through. The client renews what has under ninety left, so it asks again half a minute later.
 const LENT = 120;
@@ -52,6 +55,7 @@ export function line({ key, league, held, runOut, token, lent, send = (i, n) => 
     const renewing = url.includes('/auth/v1/token?grant_type=refresh_token');
     const table = url.includes('/rest/v1/');
     const read = table && /^(GET|HEAD)$/i.test(init?.method ?? 'GET');
+    const photo = url.includes('/storage/v1/');
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     // what names a league of its own keeps it: a message said in one and sent from another (outbox.ts)
     const tab = table ? league() : null;
@@ -59,14 +63,14 @@ export function line({ key, league, held, runOut, token, lent, send = (i, n) => 
 
     const used = headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
     // This browser holds a sign-in and the read is a stranger's: the sign-in couldn't be renewed. The database would
-    // answer with no teams and no pools, and a page would believe it
-    if (table && used === key && held()) return says(BUSY, 503);
+    // answer with no teams and no pools, and a page would believe it; the photos' door would turn a member's away
+    if ((table || photo) && used === key && held()) return says(BUSY, 503);
 
     let late = false;
     const ask = async (): Promise<Response> => {
-      if (init?.signal || !(table || renewing)) return send(input, { ...init, headers });
+      if (init?.signal || !(table || renewing || photo)) return send(input, { ...init, headers });
       const stop = new AbortController();
-      const t = setTimeout(() => { late = true; stop.abort(); }, PATIENCE);
+      const t = setTimeout(() => { late = true; stop.abort(); }, photo ? PHOTO + weight(init?.body) / 20 : PATIENCE);
       // the wait is for an answer to begin; a long one takes the time it takes
       try { return await send(input, { ...init, headers, signal: stop.signal }); } finally { clearTimeout(t); }
     };

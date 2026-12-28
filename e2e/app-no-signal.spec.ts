@@ -455,6 +455,81 @@ test('a private reply said in a tunnel waits, comes back with who it was to, and
   expect(chat.at.sent[0]).toMatchObject({ channel: 'dm:1-2', reply_to: 9, body: 'For the right price' });
 });
 
+test('a photo is in the chat at once, waits on the phone through a closed app, and goes up once', async ({ page }) => {
+  const chat = chatServer([said(1, 2, 'Who has the early game?')]), ups: string[] = [];
+  let through: Promise<void> | undefined;
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  await page.route('**/storage/v1/object/**', async (route) => {
+    const u = route.request().url(), path = u.split('/object/chat/')[1];
+    // nothing to show of one that isn't up
+    if (!path) return route.fulfill(json((route.request().postDataJSON() as { paths: string[] }).paths.map((p) => ({ path: p, signedURL: null, error: 'Either the object does not exist or you do not have access to it' }))));
+    if (ups.includes(path)) return route.fulfill(json({ statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }, 400));
+    ups.push(path);
+    await through;
+    return route.fulfill(json({ Id: 'a', Key: `chat/${path}` }));
+  });
+  const signal = await line(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who has the early game?')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(1);
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 640; c.height = 480; const g = c.getContext('2d')!; g.fillStyle = '#9ecbff'; g.fillRect(0, 0, 640, 480); g.fillStyle = '#c1121f'; g.fillRect(310, 0, 20, 480); return c.toDataURL('image/png').split(',')[1]; });
+  const pick = async () => {
+    await page.locator('input[type="file"]').setInputFiles({ name: 'rink.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    await expect(page.getByText('Add a caption, or send it as it is')).toBeVisible();
+  };
+  await pick();
+  await signal.cut();
+  await sendIt(page, 'My view tonight');
+  // drawn from the phone, since there is nothing of it anywhere else
+  const picture = page.locator('span:has(> img[src^="blob:"])').filter({ visible: true });
+  const drawn = () => page.locator('img[src^="blob:"]').first().evaluate((i: HTMLImageElement) => i.naturalWidth);
+  await expect(picture).toHaveCount(1);
+  await expect(page.getByText('Add a caption, or send it as it is')).toHaveCount(0);
+  await expect(page.getByText('Waiting for a signal')).toBeVisible({ timeout: 10_000 });
+
+  // the app closed in the tunnel, and opened again in it
+  await page.reload();
+  await expect(page.getByText('My view tonight')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(drawn, { timeout: 10_000 }).toBe(640);
+  // taken back, the photo and its caption are in the box again, and it goes from there as it did the first time
+  await page.getByRole('button', { name: 'Take it back' }).click();
+  await expect(page.locator('textarea')).toHaveValue('My view tonight');
+  await expect(page.getByText('Add a caption, or send it as it is')).toBeVisible();
+  await sendIt(page, 'My view tonight, from row three');
+  await expect(page.getByText('Waiting for a signal')).toBeVisible({ timeout: 10_000 });
+
+  // out the other side, and the first answer is lost on its way back
+  chat.at.how = 'lost';
+  await signal.back();
+  await expect.poll(() => chat.at.sent.length, { timeout: 25_000 }).toBe(1);
+  chat.at.how = 'well';
+  await expect(page.getByRole('button', { name: 'Take it back' })).toHaveCount(0, { timeout: 25_000 });
+  await page.waitForTimeout(1500);
+  expect([chat.at.sent.length, ups.length]).toEqual([1, 1]);
+  expect(chat.at.sent[0]).toMatchObject({ body: 'My view tonight, from row three', meta: { image: { path: ups[0], w: 640, h: 480 } } });
+  await expect(page.getByText('My view tonight, from row three')).toHaveCount(1);
+  expect(await drawn()).toBe(640);
+
+  // one that takes its time on a thin line lets the words after it go by, and is still at the foot, on its way
+  let up = () => {};
+  through = new Promise((r) => { up = r; });
+  await pick();
+  await sendIt(page, 'And the scoreboard');
+  await sendIt(page, 'Overtime it is');
+  await expect.poll(() => chat.at.sent.length, { timeout: 15_000 }).toBe(2);
+  expect(chat.at.sent[1]).toMatchObject({ body: 'Overtime it is' });
+  await expect(page.getByText('And the scoreboard')).toBeInViewport();
+  await expect(page.getByRole('img', { name: 'Sending' })).toHaveCount(1);
+  up();
+  await expect.poll(() => chat.at.sent.length).toBe(3);
+  await expect(page.getByRole('img', { name: 'Sending' })).toHaveCount(0);
+  expect([ups.length, (chat.at.sent[2] as { meta: { image: { path: string } } }).meta.image.path]).toEqual([2, ups[1]]);
+  await expect(page.getByText('And the scoreboard')).toHaveCount(1);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sp-unsent:')))).toEqual([]);
+});
+
 test('one market moving at the Book reads that market, not the whole Book again', async ({ page }) => {
   const market = (id: number, title: string, more: Record<string, unknown> = {}) => ({ id, league_id: 5, kind: 'custom', title, game_id: null, date: DAY(1), subject: {}, options: [{ key: 'y', label: 'Yes', odds: 2 }, { key: 'n', label: 'No', odds: 1.8 }], closes_at: `${DAY(3)}T02:00:00Z`, status: 'open', winner_key: null, result: null, created_by: 1, settled_at: null, created_at: ago(9), ...more });
   let there = [market(1, 'A shutout on Saturday'), market(2, 'Somebody scores four')];

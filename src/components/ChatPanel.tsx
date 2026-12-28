@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { useLeague, useNow } from '../lib/store';
 import { appLink } from '../lib/host';
 import { isNativeApp } from '../lib/platform';
@@ -18,7 +18,7 @@ import { Link } from 'react-router-dom';
 import { useBrand } from '../lib/brand';
 import { chatMatch, poolWords, tradeOf, type ChatWhat } from '../lib/chatFilter';
 import { TradeChatCard } from './TradeChatCard';
-import { IMAGE_BODY, imageOf, shareOut, signedUrl, uploadChatImage, useSignedUrl, type ChatImage } from '../lib/chatMedia';
+import { IMAGE_BODY, imageOf, readyPhoto, shareOut, signedUrl, useSignedUrl, type ChatImage } from '../lib/chatMedia';
 import { pingTyping, useTyping } from '../lib/typing';
 import { PoolInviteCard, poolCardOf } from './PoolInviteCard';
 import { usePlayerInfo } from '../lib/playerInfo';
@@ -27,7 +27,7 @@ import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
 import { useFoot } from '../lib/foot';
-import { anyway, draftKey, inChat, say, settle, take, tooOld, under, useUnsent, type Unsent } from '../lib/outbox';
+import { anyway, draftKey, inChat, pictureNow, say, settle, take, tooOld, under, useUnsent, type Unsent } from '../lib/outbox';
 import { BUSY } from '../lib/line';
 import { showsFeature } from '../lib/features';
 import { bringFront, inFront } from '../lib/inFront';
@@ -68,15 +68,15 @@ const CUTS = /(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu;
 // their own post (`edit_own`, and only `body`, `edited_at` and `deleted` are theirs to change); this is the site's rule.
 export const EDIT_MINUTES = 15;
 
-// a photo in a message: the right shape before it loads, a tap opens it full size
-function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void }) {
-  const url = useSignedUrl(img.path);
+// a photo in a message: the right shape before it loads, a tap opens it full size once it is there
+function Photo({ img, onOpen }: { img: ChatImage; onOpen?: (url: string) => void }) {
+  const [url, lost] = useSignedUrl(img.path);
   const w = Math.min(260, img.w), ratio = img.w / Math.max(1, img.h);
+  const taps: HTMLAttributes<HTMLSpanElement> | undefined = onOpen && { role: 'button', tabIndex: 0, onClick: (e) => { e.stopPropagation(); if (url) onOpen(url); }, onKeyDown: (e) => { if (e.key === 'Enter' && url) onOpen(url); } };
   return (
-    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); if (url) onOpen(url); }} onKeyDown={(e) => { if (e.key === 'Enter' && url) onOpen(url); }}
-      className="relative mb-1 block overflow-hidden rounded-xl bg-white/[.06] ring-1 ring-white/10" style={{ width: w, maxWidth: '100%', aspectRatio: String(Math.max(0.5, Math.min(2.2, ratio))) }}>
-      {url ? <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-        : <span className={`absolute inset-0 grid place-items-center text-xs text-mute ${url === undefined ? 'animate-pulse' : ''}`}>{url === null ? 'Photo unavailable' : <Ico e="📷" />}</span>}
+    <span {...taps} className="relative mb-1 block overflow-hidden rounded-xl bg-white/[.06] ring-1 ring-white/10 last:mb-0" style={{ width: w, maxWidth: '100%', aspectRatio: String(Math.max(0.5, Math.min(2.2, ratio))) }}>
+      {url ? <img src={url} alt="" loading="lazy" onError={lost} className="h-full w-full object-cover" />
+        : <span className={`absolute inset-0 grid place-items-center text-xs text-mute ${url === '' ? '' : 'animate-pulse'}`}>{url === '' ? 'Photo unavailable' : <Ico e="📷" />}</span>}
     </span>
   );
 }
@@ -100,7 +100,7 @@ function Bubble({ open, onTap, holds, still, className, style, children }: { ope
 
 // what a member has said and the server hasn't answered for, drawn as the message it is about to be
 const asMessage = (x: Unsent, now: number): Message => ({
-  id: x.id, league_id: x.league, channel: x.channel, team_id: x.team, kind: 'user', body: x.body, meta: null, reply_to: x.reply_to, created_at: new Date(now).toISOString(), edited_at: null, deleted: false,
+  id: x.id, league_id: x.league, channel: x.channel, team_id: x.team, kind: 'user', body: x.body, meta: x.photo ? { image: x.photo } : null, reply_to: x.reply_to, created_at: new Date(now).toISOString(), edited_at: null, deleted: false,
 });
 // under one that can't go yet: what it is waiting for, said once under the last of them, and the way to have it back
 const Waiting = ({ why, foot, onNow, onBack }: { why: string; foot: boolean; onNow: () => void; onBack: () => void }) => (
@@ -239,7 +239,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const [gap, setGap] = useState(false);
   const [lit, setLit] = useState<number | null>(null);
   const [below, setBelow] = useState(0);   // new messages that arrived while you were scrolled up
-  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
+  const [photo, setPhoto] = useState<{ preview: string; ready: Promise<{ photo: ChatImage; blob: Blob } | null> } | null>(null);
   const [sending, setSending] = useState(false);
   const [viewer, setViewer] = useState<{ url: string; m: Message } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -333,9 +333,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // message would go to the whole league the second time. False when this chat can't promise that
   const giveBack = (x: Unsent): boolean => {
     const answered = x.reply_to != null ? here.current.find((m) => m.id === x.reply_to) : undefined;
-    if (!answered && !feed && x.channel !== postTo) return false;
+    if ((!answered && !feed && x.channel !== postTo) || (x.photo && photo)) return false;
     setReplyTo(answered ?? null);
     if (!answered && feed) setTo(x.channel);
+    const blob = x.photo && pictureNow(x.photo.path);
+    if (x.photo && blob) setPhoto({ preview: URL.createObjectURL(blob), ready: Promise.resolve({ photo: x.photo, blob }) });
+    if (x.photo && x.body === IMAGE_BODY) return true;
     if (editingNow.current) aside.current = under(x.body, aside.current); else setText((t) => under(x.body, t));
     return true;
   };
@@ -348,12 +351,18 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     if (n.was.league !== lid || !inHere(n.row.channel)) return false;
     if (gapRef.current && !loading.current) void load(); else comeIn(n.row as Message);
   });
+  const takeBack = (id: number) => {
+    if (photo && onTheWay.some((x) => x.id === id && x.photo)) { toast('There is a photo in the box already: send that one first, or take it off', 'err'); return; }
+    const x = take(id);
+    if (x) giveBack(x);
+  };
   const { out, waits } = useMemo(() => {
     const mine = onTheWay.filter((x) => x.league === lid && x.team === me?.id && inHere(x.channel)), there = inChat(mine, read);
     const out = mine.filter((x) => !there.has(x));
-    // one that waits, here or in another room, holds back what was said after it, and they wait for the same thing
-    const first = onTheWay.find((x) => x.user === session?.user.id && x.waiting && !tooOld(x, now));
-    return { out, waits: new Map(out.flatMap((x) => (tooOld(x, now) ? [[x.id, 'old'] as const] : first && x.id <= first.id ? [[x.id, first.waiting!] as const] : []))) };
+    // one that waits, here or in another room, holds back what was said after it, and they wait for the same thing. A photo
+    // holds back nothing
+    const first = onTheWay.find((x) => x.user === session?.user.id && x.waiting && !x.photo && !tooOld(x, now));
+    return { out, waits: new Map(out.flatMap((x) => { const why = tooOld(x, now) ? 'old' : first && x.id <= first.id ? first.waiting : x.waiting; return why ? [[x.id, why] as const] : []; })) };
   }, [onTheWay, read, lid, me?.id, session?.user.id, channel, now]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (onTheWay.length) settle(read); }, [read]); // eslint-disable-line react-hooks/exhaustive-deps
   // what the chat was opened for, asked for again: the message it was opened at, or the newest
@@ -484,7 +493,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const toBottom = () => {
     setBelow(0);
     target.current = null;
-    stick.current = true;
+    stick.current = true; opening.current = 0;
     if (gap) { void load().then(said); return; }
     const el = scroller.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
@@ -502,11 +511,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     supabase.from('chat_reads').upsert([...rows].map(([c, id]) => ({ team_id: me.id, channel: c, last_read_id: id }))).then(() => {});
   }, [lastId, me?.id, channel]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a photo picked, taken or pasted: shown above the composer until it goes with the message (or is taken off)
+  // A photo picked, taken or pasted: shown above the composer until it goes with the message (or is taken off), and made
+  // ready while its caption is written. One that can't go says so now, and not once it has been sent
   const pickPhoto = (f: File | null | undefined) => {
-    if (!f) return;
-    if (!f.type.startsWith('image/')) { toast('Only pictures can go in the chat', 'err'); return; }
-    setPhoto((p) => { if (p) URL.revokeObjectURL(p.preview); return { file: f, preview: URL.createObjectURL(f) }; });
+    if (!f || !me || lid == null) return;
+    const preview = URL.createObjectURL(f);
+    const ready = readyPhoto(lid, me.id, f).catch((e: Error) => { toast(e.message, 'err'); setPhoto((p) => (p?.preview === preview ? null : p)); return null; });
+    setPhoto((p) => { if (p) URL.revokeObjectURL(p.preview); return { preview, ready }; });
   };
   const dropPhoto = () => setPhoto((p) => { if (p) URL.revokeObjectURL(p.preview); return null; });
 
@@ -537,39 +548,26 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     stopEdit();
   };
 
-  // a second tap before the box has been drawn empty is the same one
-  const tapped = useRef<string | null>(null);
+  // a second tap before the box has been drawn empty is the same one, and so is one while a photo is still being made ready
+  const tapped = useRef<string | null>(null), gone = useRef<unknown>(null);
   useEffect(() => { tapped.current = null; });
   const send = async (raw: string) => {
     if (editing) return saveEdit(raw);
-    let body = raw.trim();
-    if ((!body && !photo) || !me || !session || lid == null || sending || tapped.current === raw) return;
+    const body = raw.trim();
+    if ((!body && !photo) || !me || !session || lid == null || sending || tapped.current === raw || (photo && gone.current === photo)) return;
     const dest = all && replyTo ? replyTo.channel : postTo;   // replying from the merged feed answers in the message's own channel
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
-    // in the store app the AI that reads this room is named, and allowed, before the first message reaches it
     tapped.current = raw;
-    if (!dest.startsWith('dm:') && !(await askAi())) { tapped.current = null; return; }
-    const answered = replyTo, clear = () => { setText(''); setReplyTo(null); setTray(false); stick.current = true; };
-    if (!photo) {
-      clear();
-      // said while reading something further back: the chat goes to its newest, where it will be
-      if (gap) { target.current = null; void load(); }
-      say({ user: session.user.id, league: lid, team: me.id, channel: dest, body, reply_to: answered?.id ?? null, after: here.current[here.current.length - 1]?.id ?? 0 });
-      return;
-    }
-    // a photo goes up first, so it is sent the way it always was: once it is there
-    setSending(true);
-    let meta: Record<string, unknown>;
-    try { meta = { image: await uploadChatImage(lid, me.id, photo.file) }; }
-    catch (e) { toast((e as Error).message || 'The photo didn’t go up', 'err'); setSending(false); return; }
-    if (!body) body = IMAGE_BODY;
-    clear();
-    const { data, error } = await supabase.from('messages').insert({ channel: dest, team_id: me.id, body, reply_to: answered?.id ?? null, meta }).select().single();
-    setSending(false);
-    // not sent: the words go back in the box, and with them what they answered (giveBack says why)
-    if (error) { toast(error.message, 'err'); setText((t) => under(raw, t)); setReplyTo(answered); return; }
-    dropPhoto();
-    if (gap) void load(); else comeIn(data as Message);
+    gone.current = photo;
+    // in the store app the AI that reads this room is named, and allowed, before the first message reaches it
+    const picture = (dest.startsWith('dm:') || await askAi()) && (photo ? await photo.ready : undefined);
+    if (picture === false || picture === null) { tapped.current = gone.current = null; return; }
+    setText((t) => (t.startsWith(raw) ? t.slice(raw.length).trimStart() : t));   // what was typed since is the next one's
+    setReplyTo(null); setTray(false); dropPhoto();
+    stick.current = true; opening.current = 0;   // it goes to what was just said, even while it was still finding where to open
+    // said while reading something further back: the chat goes to its newest, where it will be
+    if (gap) { target.current = null; void load(); }
+    say({ user: session.user.id, league: lid, team: me.id, channel: dest, body: body || IMAGE_BODY, reply_to: replyTo?.id ?? null, after: here.current[here.current.length - 1]?.id ?? 0, photo: picture?.photo }, picture?.blob);
   };
 
   const react = async (m: Message, emoji: string) => {
@@ -619,7 +617,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // a new filter starts at the newest of what it shows
   useEffect(() => {
     if (!feed) return;
-    stick.current = true;
+    stick.current = true; opening.current = 0;
     requestAnimationFrame(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; });
   }, [feed, what, gm?.id, mentions]);
   // Escape closes a photo, and Android's Back
@@ -784,7 +782,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       {behind && lid != null && what === 'all' && !gm && worthCatchingUp(behind.missed) && (
         <div className="max-h-[85%] shrink-0 overflow-y-auto px-2 pt-2">
           <CatchUpCard league={lid} since={behind.since} missed={behind.missed} onClose={() => clearSince(lid)}
-            onOpen={(id) => { stick.current = false; if (msgs.some((m) => m.id === id)) setLit(id); else loadAround(id); }} />
+            onOpen={(id) => { stick.current = false; opening.current = 0; if (msgs.some((m) => m.id === id)) setLit(id); else loadAround(id); }} />
         </div>
       )}
       {/* `relative`: a message's button for a screen reader is drawn out of sight, and without it is laid out as far down the
@@ -901,11 +899,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                   )}
                   {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> {!going && <span className="text-mute">{ago(m.created_at, now)}</span>}</div>}
                   {pc ? <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds><PoolInviteCard card={pc} mine={mine} /></Bubble> : <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={!!img || holds(words)} still={going}
-                    className={`rounded-2xl text-left text-[15px] leading-snug ${going ? '' : 'cursor-pointer transition active:scale-[.98]'} ${img && !words ? 'p-1' : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md [&_[data-at]]:text-current! [&_a]:text-current!' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
+                    className={`rounded-2xl text-left text-[15px] leading-snug ${going ? '' : 'cursor-pointer transition active:scale-[.98]'} ${img ? `p-1 ${words ? 'min-w-44' : ''}` : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md [&_[data-at]]:text-current! [&_a]:text-current!' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
                     style={mine ? { color: own.ink, background: own.background, boxShadow: `inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px -12px ${me?.color}` } : undefined}>
-                    {parent && <div className={`mb-1 border-l-2 pl-2 text-xs opacity-75 ${tradeOf(parent) ? 'line-clamp-2 border-gold' : 'border-white/40'}`}>{quoteOf(parent)}</div>}
-                    {img && <Photo img={img} onOpen={(url) => setViewer({ url, m })} />}
-                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1' : ''}`}>{highlight(words)}{m.edited_at && !m.deleted && <span className="ml-1.5 whitespace-nowrap align-baseline text-[10px] font-normal opacity-75" title={`Changed ${ago(m.edited_at, now)}`}>edited</span>}</span>}
+                    {parent && <div className={`mb-1 border-l-2 pl-2 text-xs opacity-75 ${tradeOf(parent) ? 'line-clamp-2 border-gold' : 'border-white/40'} ${img ? 'mx-2 mt-1 [contain:inline-size]' : ''}`}>{quoteOf(parent)}</div>}
+                    {img && <Photo img={img} onOpen={going ? undefined : (url) => setViewer({ url, m })} />}
+                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1 pt-0.5 [contain:inline-size]' : ''}`}>{highlight(words)}{m.edited_at && !m.deleted && <span className="ml-1.5 whitespace-nowrap align-baseline text-[10px] font-normal opacity-75" title={`Changed ${ago(m.edited_at, now)}`}>edited</span>}</span>}
                   </Bubble>}
                   {counts.length > 0 && (
                     <div className="-mt-1 flex flex-wrap gap-1 px-1">
@@ -915,7 +913,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                     </div>
                   )}
                   {actions(m, mine, img)}
-                  {waits.has(m.id) && <Waiting why={waits.get(m.id)!} foot={i === drawn.length - 1} onNow={() => anyway(m.id)} onBack={() => { const x = take(m.id); if (x) giveBack(x); }} />}
+                  {waits.has(m.id) && <Waiting why={waits.get(m.id)!} foot={i === drawn.length - 1} onNow={() => anyway(m.id)} onBack={() => takeBack(m.id)} />}
                 </div>
                 {going && !waits.has(m.id) && <span role="img" aria-label="Sending" className="late mb-1.5 self-end text-mute" style={{ animationDelay: '1.2s' }}><Clock size={13} /></span>}
               </div>
@@ -990,8 +988,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         {photo && (
           <div className="mb-1.5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] p-1.5">
             <img src={photo.preview} alt="" className="h-14 w-14 rounded-lg object-cover" />
-            <span className="min-w-0 flex-1 text-xs text-slate-300">{sending ? 'Sending the photo…' : 'Add a caption, or send it as it is'}</span>
-            {!sending && <button type="button" onClick={dropPhoto} aria-label="Remove the photo" className="grid h-8 w-8 place-items-center rounded-full text-mute hover:bg-white/10"><X size={16} /></button>}
+            <span className="min-w-0 flex-1 text-xs text-slate-300">Add a caption, or send it as it is</span>
+            <button type="button" onClick={dropPhoto} aria-label="Remove the photo" className="grid h-8 w-8 place-items-center rounded-full text-mute hover:bg-white/10"><X size={16} /></button>
           </div>
         )}
         {muted ? <div className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-center text-sm text-mute"><Ico e="🔇" /> The commissioner has switched off {postTo.startsWith('dm:') ? 'DMs' : 'chat'} for your spectator pass.</div> : (
@@ -1016,7 +1014,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         </form>)}
       </div>
 
-      <PollSheet open={polling} onClose={() => setPolling(false)} channel={postTo} onStarted={() => { setTray(false); stick.current = true; }} />
+      <PollSheet open={polling} onClose={() => setPolling(false)} channel={postTo} onStarted={() => { setTray(false); stick.current = true; opening.current = 0; }} />
       {/* a photo full size, with share and save */}
       {viewer && (
         <div className="px-safe-0 fixed inset-0 z-[60] flex flex-col bg-black/95 backdrop-blur" onClick={() => setViewer(null)}>

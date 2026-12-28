@@ -1,7 +1,8 @@
 // Photos and sharing in the chat (16 October 2026). A photo is shrunk on the phone before it goes up (a 12-megapixel
 // shot becomes a few hundred KB), stored in the league's own folder of the private 'chat' bucket (migration 310), and
 // shown through short-lived signed links asked for in batches. A message carries it as meta.image = {path, w, h}.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWhenBack } from './back';
 import { supabase } from './supabase';
 import { canShare, shareOrCopy } from './share';
 
@@ -17,7 +18,7 @@ export function imageOf(meta: Record<string, unknown> | null | undefined, league
 }
 
 // longest side 1600 px, WebP where the browser makes it (JPEG otherwise); a GIF goes up as it is so it still moves
-async function shrink(file: File): Promise<{ blob: Blob; w: number; h: number; ext: string }> {
+async function shrink(file: Blob): Promise<{ blob: Blob; w: number; h: number; ext: string }> {
   const bmp = await createImageBitmap(file).catch(() => null);
   // a picture this browser can't draw (an iPhone's HEIC, mostly) goes up only if every phone can show it
   const raw: Record<string, string> = { 'image/gif': 'gif', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -39,16 +40,20 @@ async function shrink(file: File): Promise<{ blob: Blob; w: number; h: number; e
   return { blob: jpg, w, h, ext: 'jpg' };
 }
 
-export async function uploadChatImage(league: number, team: number, file: File): Promise<ChatImage> {
+// a picture made ready to go: shrunk, and named for the folder it goes to. The name is its own, so it can't go up twice
+export async function readyPhoto(league: number, team: number, file: Blob): Promise<{ photo: ChatImage; blob: Blob }> {
   if (!file.type.startsWith('image/')) throw new Error('Only pictures can go in the chat');
   const { blob, w, h, ext } = await shrink(file);
-  const path = `${league}/${team}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: blob.type || `image/${ext}`, cacheControl: '31536000' });
-  if (error) throw new Error(error.message);
-  return { path, w, h };
+  return { photo: { path: `${league}/${team}/${crypto.randomUUID()}.${ext}`, w, h }, blob };
+}
+// null once it is up, one that was there already with it
+export async function uploadPhoto(path: string, blob: Blob): Promise<{ message: string; status?: number } | null> {
+  const { error } = await supabase.storage.from('chat').upload(path, blob, { contentType: blob.type || `image/${path.split('.').pop()}`, cacheControl: '31536000' });
+  return error && !/already exists|duplicate/i.test(error.message) ? error : null;
 }
 
-// signed links, asked for together: every photo on screen in one call, each good for six hours and kept for five
+// Signed links, asked for together: every photo on screen in one call, each good for six hours and kept for five. Null is
+// "couldn't be asked", and it is asked for again when there is a way through; '' is one that is gone, or isn't ours to see
 const cache = new Map<string, { url: string; until: number }>();
 const waiting = new Map<string, ((u: string | null) => void)[]>();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -57,32 +62,46 @@ function flush() {
   const paths = [...waiting.keys()];
   const cbs = new Map(waiting);
   waiting.clear();
-  supabase.storage.from('chat').createSignedUrls(paths, 6 * 3600).then(({ data }) => {
-    const got = new Map((data ?? []).map((d) => [d.path ?? '', d.signedUrl ?? null]));
+  const tell = (p: string, u: string | null) => cbs.get(p)?.forEach((cb) => cb(u));
+  supabase.storage.from('chat').createSignedUrls(paths, 6 * 3600).then(({ data, error }) => {
+    const got = new Map((data ?? []).map((d) => [d.path ?? '', d.signedUrl ?? '']));
     for (const p of paths) {
-      const u = got.get(p) ?? null;
+      const u = got.get(p) ?? '';
       if (u) cache.set(p, { url: u, until: Date.now() + 5 * 3600_000 });
-      cbs.get(p)?.forEach((cb) => cb(u));
+      tell(p, error ? null : u);
     }
-  }, () => paths.forEach((p) => cbs.get(p)?.forEach((cb) => cb(null))));
+  }, () => paths.forEach((p) => tell(p, null)));
 }
-export function signedUrl(path: string): Promise<string | null> {
+// a photo said from here is drawn from here, while it is on its way and once it is there (outbox.ts)
+const ours = new Map<string, Promise<string | null>>();
+export const isOurs = (path: string) => ours.has(path);
+export function drawnFrom(path: string, blob: Blob | Promise<Blob | null>) {
+  const keep = (b: Blob | null) => { const url = b && URL.createObjectURL(b); if (url) cache.set(path, { url, until: Infinity }); return url; };
+  ours.set(path, blob instanceof Blob ? Promise.resolve(keep(blob)) : blob.then(keep, () => null));
+}
+export async function signedUrl(path: string): Promise<string | null> {
   const hit = cache.get(path);
-  if (hit && hit.until > Date.now()) return Promise.resolve(hit.url);
+  if (hit && hit.until > Date.now()) return hit.url;
+  const own = await ours.get(path);
+  if (own) return own;
   return new Promise((ok) => {
     waiting.set(path, [...(waiting.get(path) ?? []), ok]);
     if (!timer) timer = setTimeout(flush, 30);
   });
 }
-export function useSignedUrl(path: string | null): string | null | undefined {
-  const [url, setUrl] = useState<string | null | undefined>(() => (path ? cache.get(path)?.url : null));
-  useEffect(() => {
-    if (!path) { setUrl(null); return; }
-    let live = true;
-    signedUrl(path).then((u) => { if (live) setUrl(u); });
-    return () => { live = false; };
-  }, [path]);
-  return url;
+// [the link, what to do when the picture behind it didn't come]
+export function useSignedUrl(path: string): [string | null | undefined, () => void] {
+  const [url, setUrl] = useState<string | null | undefined>(() => cache.get(path)?.url);
+  const at = useRef(path);
+  at.current = path;
+  const ask = useCallback(() => { void signedUrl(path).then((u) => { if (at.current === path) setUrl(u); }); }, [path]);
+  useEffect(ask, [ask]);
+  useWhenBack(url === null, ask);
+  // no signal, or a link that ran out while the chat stood open: a fresh one, and a picture that comes to nothing each time is
+  // no picture
+  const times = useRef(0);
+  const lost = useCallback(() => { if (!ours.has(path)) cache.delete(path); setUrl(++times.current > 3 ? '' : null); }, [path]);
+  return [url, lost];
 }
 
 // send something out to the phone's share sheet (Messages, WhatsApp, Signal...), the picture itself where the phone

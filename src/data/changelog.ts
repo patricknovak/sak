@@ -7,7 +7,7 @@ export interface Change { date: string; icon: string; title: string; body: strin
 
 export const CHANGELOG: Change[] = [
   { date: '2026-12-28', icon: '💬', tag: 'everyone', title: 'Say it now, signal or not', to: '/chat',
-    body: 'What you say in the chat is on the screen the moment you send it. With no signal it waits there and goes by itself when you have one, in the order you said things, whichever page you are on. Close the app in the meantime and it goes the next time you open it. Changed your mind while it waits? Take it back. One from half a day ago asks you before it goes.' },
+    body: 'What you say in the chat is on the screen the moment you send it, and so is a photo. With no signal it waits there and goes by itself when you have one, whichever page you are on. Close the app in the meantime and it goes the next time you open it. Changed your mind while it waits? Take it back. One from half a day ago asks you before it goes.' },
   { date: '2026-12-28', icon: '📱', tag: 'everyone', title: 'The page stays put when you type', to: '/chat',
     body: 'On an iPhone, tapping a text box could make the whole page jump larger and run off the side of the screen, and in the phone\'s own browser typing in the chat pushed the top of the page out of sight. Neither happens now. The message box grows as you write, so you can read a long one before you send it, and search in the chat has the whole row to itself.' },
   { date: '2026-12-28', icon: '📊', tag: 'everyone', title: 'Settle it with a poll', to: '/chat',

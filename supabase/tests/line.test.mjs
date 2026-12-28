@@ -118,6 +118,7 @@ up = true;
 
 // a stranger's read, while this browser holds a sign-in, is never sent: the database would answer that there is nothing
 assert.deepEqual(await words(await go(REST, as(KEY))), [503, BUSY]);
+assert.deepEqual(await words(await go(`${BASE}/storage/v1/object/chat/7/1/a.webp`, { ...as(KEY), method: 'POST' })), [503, BUSY], 'nor is a photo turned away as one');
 assert.equal(sent.length, 0);
 await go(REST, as(KEY), () => null);
 assert.equal(sent.length, 1, 'somebody signed out reads as they always did');
@@ -165,6 +166,16 @@ void go(`${BASE}/functions/v1/garry`, { ...as('t0'), method: 'POST', body: '{}' 
 await Promise.resolve(); mock.timers.tick(90_000);
 for (let i = 0; i < 6; i++) await Promise.resolve();
 assert.equal(thinking, true);
+// a photo on its way up takes the time it takes, longer the heavier it is: two megabytes have a minute and a hundred seconds more
+const carrying = new FormData();
+carrying.append('cacheControl', '3600'); carrying.append('', new Blob([new Uint8Array(2_000_000)]));
+let there = false;
+const sending = go(`${BASE}/storage/v1/object/chat/7/1/a.webp`, { ...as('t0'), method: 'POST', body: carrying }).finally(() => { there = true; });
+await Promise.resolve(); mock.timers.tick(159_000);
+for (let i = 0; i < 6; i++) await Promise.resolve();
+assert.equal(there, false);
+mock.timers.tick(1_000);
+assert.deepEqual(await words(await sending), [504, NO_ANSWER]);
 // one called off by the page that asked is called off, and nothing more
 const off = new AbortController(), called = go(REST, { ...as('t0'), signal: off.signal });
 off.abort();

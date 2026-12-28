@@ -3257,7 +3257,7 @@ Super Pools, finding the chat and attaching it. Super Pools is now a place other
   front and someone is signed in and in a pool or league, the site asks the phone whether something was shared
   (`ShareIn.take()`, through `nativePlugin()`). A sheet shows it: the picture, the words to go with it (a shared link or
   text starts them), and the chat it goes to, which is the main room of the pool open now. Send uploads the picture the
-  way the chat's own photo button does (`uploadChatImage`, shrunk on the phone) and posts the message as the member;
+  way the chat's own photo button does (shrunk on the phone, then the outbox, §9.162) and posts the message as the member;
   Not now drops it. Taking clears it on the phone, so a share is offered once, and nothing is posted without Send.
 - **Android** (`ShareInPlugin.java`, the manifest's `SEND` filter for `text/plain` and `image/*`): Android hands the app
   the share, starting it or bringing it forward. The plugin keeps the words and copies the picture into the app's cache
@@ -4908,11 +4908,24 @@ later on a bad one. With no signal the words went back in the box, and it was th
 - **Said while reading something from weeks ago**, it takes the chat to its newest, where it will be.
 - **Turned down**, its words go back in the box, with why. With the chat closed they wait there as a half-written message (§9.112), under
   the place they were going, so what was private stays private.
+- **A photo goes the same way.** It is made ready while its caption is written, so one that can't go says so then, and it is in the chat
+  the moment it is sent, drawn from the phone. The phone keeps it until it is up (IndexedDB, `photo:` and its name in the bucket), a
+  closed app and all. That name is its own: the picture goes up once, and its message is known by it. A picture shared from another app
+  (§9.96) goes this way too, and the chat opens with it at its foot.
+- **Words don't wait behind a photo.** It takes its time where they slip through, so the photos have a lane of their own, one at a time.
+  Words said after one give it four seconds to be there first, then go. A photo is given up on after a minute and a second more for every
+  20 KB, where a read has twenty seconds, and once the picture is up only its message is tried again.
+- **A photo that couldn't be shown for want of a signal** is asked for again when there is one. It used to say "Photo unavailable" until
+  the page was left. That is said now of one that is gone.
+- **What you send is what you see.** For its first few seconds the chat is still finding where to open, on the line where you left off
+  (§9.115), and a message sent by then could be left below the screen. Sending goes to the foot, and so do the button to the latest, a
+  poll just started and a change of filter.
 
 The rules are `src/lib/unsent.ts`, which knows no browser and no database; `src/lib/outbox.ts` gives them the phone's storage
 (`sp-unsent:`, cleared on signing out), the database and the pages. A member's words go in with `say(...)`; the chat draws `useUnsent()`,
-and `useOutbox` runs under every page (the layout). `line.ts` lets a request name a league of its own for it. A photo still goes the way it
-did, since it has to be up before its message can be sent, and so do the lounges, where the words stay in the box until they are in.
+and `useOutbox` runs under every page (the layout). `line.ts` lets a request name a league of its own for it. A photo is made ready by
+`readyPhoto` (`src/lib/chatMedia.ts`) and handed over as `say(..., blob)`. The lounges still go the way they did: the words stay in the
+box until they are in.
 
 The question about the AI (§9.130) asks the phone who is signed in now, where it asked the client, which first renews a sign-in that has
 run out: a message said in a tunnel waited on that.
@@ -4920,5 +4933,6 @@ run out: a message said in a tunnel waited on that.
 The browser tests no longer open the live project's line (`e2e/fixtures.ts`): GitHub's own runs knocked on it as strangers, and what it
 said to them sat in its logs beside what matters.
 
-Held by `unsent.test.mjs` and seven journeys in `e2e/app-no-signal.spec.ts` (a slow answer with the live line ahead of it, a tunnel with
-the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private reply).
+Held by `unsent.test.mjs`, `line.test.mjs` and nine journeys: eight in `e2e/app-no-signal.spec.ts` (a slow answer with the live line
+ahead of it, a tunnel with the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private
+reply, a photo) and one in `e2e/app-fantasy-league.spec.ts` (sent the moment the chat opens).

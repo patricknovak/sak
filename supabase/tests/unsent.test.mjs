@@ -4,33 +4,34 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { cutOff, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
-import { BLIPS, inChat, isIt, LOCKS, oneTab, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
+import { AHEAD, BLIPS, inChat, isIt, LOCKS, oneTab, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
 
 mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-28T20:00:00Z') });
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
 const pass = async (ms) => { for (let t = 0; t < ms; t += 500) { mock.timers.tick(500); await settle(); } };
 
 // a chat, a phone's storage and the line between them. `line`: 'up', 'down' (nothing gets there), 'lost' (it gets there and the
-// answer doesn't come back), 'slow' (it hangs until `let go` is called), or what the server says no with
+// answer doesn't come back), 'slow' (it hangs until it is let go of), 'heavy' (a photo does, and words get through), 'thin' (a
+// photo doesn't get through at all, and words do), or what the server says no with
 function world() {
   const w = { line: 'up', rows: [{ id: 50, channel: 'general', team_id: 1, body: 'lol', reply_to: null, created_at: new Date(Date.now() - 60_000).toISOString(), league_id: 5 }], disk: new Map(), looks: 0, posts: [], hanging: [], inHand: new Set(), orphans: [] };
-  const write = (x) => { const row = { id: Math.max(...w.rows.map((r) => r.id)) + 1, channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, created_at: new Date().toISOString(), league_id: x.league }; w.rows.push(row); return row; };
+  const write = (x) => { const row = { id: Math.max(...w.rows.map((r) => r.id)) + 1, channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, created_at: new Date().toISOString(), league_id: x.league, meta: x.photo ? { image: x.photo } : null }; w.rows.push(row); return row; };
   w.write = write;
-  // a page over that storage: a second one is the app opened again, or another tab
-  w.page = () => {
+  // a page over that storage: a second one is the app opened again, or another tab. The app itself asks for no locks
+  w.page = ({ locks = true } = {}) => {
     const q = unsentQueue({
-      all: () => [...w.disk.values()].map((x) => JSON.parse(x)), put: (x) => void w.disk.set(x.id, JSON.stringify(x)), drop: (id) => void w.disk.delete(id),
+      all: () => [...w.disk.values()].map((x) => JSON.parse(x)), put: (x) => void w.disk.set(x.id, JSON.stringify(x)), drop: (x) => void w.disk.delete(x.id),
       send: async (x) => {
         w.posts.push(x.body);
-        if (w.line === 'down') return { error: { message: NO_LINE } };
+        if (w.line === 'down' || (w.line === 'thin' && x.photo)) return { error: { message: NO_LINE } };
         if (w.line === 'lost') { write(x); return { error: { message: NO_ANSWER } }; }
-        if (w.line === 'slow') await new Promise((r) => w.hanging.push(r));
-        if (w.line !== 'up' && w.line !== 'slow') return { error: { message: w.line } };
+        if (w.line === 'slow' || (w.line === 'heavy' && x.photo)) await new Promise((r) => w.hanging.push(r));
+        if (!['up', 'slow', 'heavy', 'thin'].includes(w.line)) return { error: { message: w.line } };
         return { row: write(x) };
       },
       look: async (x) => { w.looks++; if (w.line === 'down') throw new Error(NO_LINE); return w.rows.find((r) => isIt(x, r)) ?? null; },
       cutOff,
-      alone: async (name, fn) => { if (w.inHand.has(name)) return undefined; w.inHand.add(name); try { return await fn(); } finally { w.inHand.delete(name); } },
+      alone: async (name, fn) => { if (!locks) return fn(); if (w.inHand.has(name)) return undefined; w.inHand.add(name); try { return await fn(); } finally { w.inHand.delete(name); } },
       nobody: (x, why) => void w.orphans.push([x.body, why]),
     });
     q.heard = [];
@@ -169,6 +170,55 @@ const left = (q) => q.list().map((x) => x.body);
   later.anyway(later.list()[0].id);
   await settle();
   assert.deepEqual([left(later), w.said()], [[], ['Morning', 'What a save']]);
+}
+
+// ───────── a photo: known by its name, and words don't wait behind one ─────────
+{
+  const w = world(), q = w.page(), photo = (n) => ({ path: `5/1/${n}.webp`, w: 4, h: 3 });
+  w.line = 'thin';
+  q.say(words('📷 Photo', { photo: photo('rink') })); q.say(words('That is my view tonight'));
+  await pass(BLIPS[0] + BLIPS[1] + 1000);
+  assert.deepEqual([left(q), w.said(), q.list()[0].waiting], [['📷 Photo'], ['That is my view tonight'], NO_LINE]);
+  // the answer lost: it is there under its own name, whatever else was said with no caption
+  w.write({ ...words('📷 Photo'), photo: photo('another') });
+  w.line = 'lost';
+  await q.run('u1');
+  assert.equal(left(q).length, 1);
+  w.line = 'up';
+  const posts = w.posts.length;
+  await q.run('u1');
+  assert.deepEqual([left(q), w.posts.length - posts, w.rows.filter((r) => r.meta?.image?.path === photo('rink').path).length], [[], 0, 1]);
+  // and words are never taken for a photo's
+  w.line = 'down';
+  q.say(words('📷 Photo', { after: 50 }));
+  await pass(5000);
+  assert.equal(inChat(q.list(), w.rows).size, 0);
+}
+for (const locks of [true, false]) {
+  const w = world(), q = w.page({ locks }), photo = (n) => ({ path: `5/1/${n}.webp`, w: 4, h: 3 }), up = () => w.posts.filter((b) => b === '📷 Photo').length;
+  // a quick one is there before the words about it
+  q.say(words('📷 Photo', { photo: photo('quick') })); q.say(words('My seat tonight'));
+  await pass(TURN);
+  assert.deepEqual([w.said(), left(q)], [['📷 Photo', 'My seat tonight'], []]);
+  // one that takes its time is given a moment, and then the words go: these at the foot of the same room, one in another at once
+  w.line = 'heavy';
+  q.say(words('📷 Photo', { photo: photo('slow') })); q.say(words('To the voice', { channel: 'garry:1' })); q.say(words('And the view')); q.say(words('Of the ice'));
+  await settle();
+  assert.deepEqual(w.said().slice(2), ['To the voice']);
+  await pass(TURN * (AHEAD - 1));
+  assert.equal(w.said().length, 3);
+  await pass(TURN);
+  assert.deepEqual([w.said().slice(3), left(q)], [['And the view', 'Of the ice'], ['📷 Photo']], 'they wait for it once, not each in turn');
+  // whatever sets things going again meanwhile, the one on its way is not started a second time, and a second waits for it
+  q.say(words('📷 Photo', { photo: photo('next') }));
+  await q.run('u1'); await q.run('u1');
+  assert.equal(up(), 2);
+  w.hanging.shift()();
+  await settle();
+  assert.deepEqual([up(), left(q)], [3, ['📷 Photo']]);
+  w.hanging.shift()();
+  await settle();
+  assert.deepEqual([w.rows.filter((r) => r.meta).map((r) => r.meta.image.path.slice(4, -5)), left(q)], [['quick', 'slow', 'next'], []]);
 }
 
 // ───────── two tabs of one browser ─────────
