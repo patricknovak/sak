@@ -11,6 +11,7 @@ import { freshArrival } from '../lib/inviteShare';
 import { isNativeApp } from '../lib/platform';
 import { iosAppUrl } from '../lib/storeApp';
 import { isGuestEmail } from '../lib/guest';
+import { homeIcon, PRODUCT_ICON } from '../lib/homeIcon';
 
 function Steps({ platform }: { platform: 'ios' | 'android' | 'other' }) {
   const steps = platform === 'ios'
@@ -56,10 +57,12 @@ function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' })
   // nor over a bracket to add, to tell the group about or to fill in: those cards hold it back (HoldInstall)
   if (standalone || platform === 'other' || !show || (held && variant === 'sheet')) return null;
   const close = (days: number) => { hideInstall(days); setShow(false); };
+  // the picture they will find on the phone afterwards: only an iPhone's Home Screen takes a league's own crest
+  const mark = (platform === 'ios' && !store ? homeIcon(league?.league_id) : PRODUCT_ICON).home;
   const body = (
     <>
       <div className="flex items-start gap-3">
-        <img src="./icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/15" />
+        <img src={mark} alt="" className="h-11 w-11 shrink-0 rounded-xl ring-1 ring-white/15" />
         <div className="min-w-0 flex-1">
           <div className="font-display text-lg font-extrabold leading-tight text-white">{store ? 'Get the iPhone app' : 'Get the full-screen app'}</div>
           <p className="mt-0.5 text-sm leading-snug text-slate-300">{store

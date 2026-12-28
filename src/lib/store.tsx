@@ -6,6 +6,7 @@ import type {
 } from './types';
 import { etCalendarToday, etToday, setLeagueDayHold } from './format';
 import { applyBrandColors, brandOf, SAK_BRAND, type Brand } from './brand';
+import { applyHomeIcon } from './homeIcon';
 import { calledOff, isFinal, NHL, type SportConfig } from './sport';
 import { hostLeague, tabLeague, type HostLeague } from './host';
 import { keepClear, keepRead, keepWrite } from './keep';
@@ -181,6 +182,9 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (me) setOnline((o) => (o.has(me.id) ? o : new Set([...o, me.id]))); }, [me?.id]);
   // the league's colour themes the page (SaK's gold is the default the stylesheet already draws)
   useEffect(() => { applyBrandColors(brand.colors.gold); }, [brand.colors.gold]);
+  // and its mark, on the tab and on a phone's Home Screen: the product's, or the founding league's own crest
+  const markOf = league?.league_id ?? host?.id;
+  useEffect(() => { applyHomeIcon(markOf); }, [markOf]);
   const meRef = useRef(me);
   meRef.current = me;
   const gamesRef = useRef<Game[]>([]);

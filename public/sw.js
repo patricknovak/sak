@@ -1,11 +1,11 @@
-// SAK Superleague service worker: shows push notifications and opens the right page when tapped.
+// The site's service worker: shows alerts and opens the right page when one is tapped.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  const title = d.title || 'SAK Superleague';
+  const title = d.title || 'Super Pools';
   // the number on the installed app's icon: the unread alerts, counted by the push function (where the phone has
   // the Badging API: a Home Screen web app on an iPhone, an installed one on a computer)
   if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) {
@@ -13,8 +13,10 @@ self.addEventListener('push', (e) => {
   }
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
-    icon: './icon-192.png',
-    badge: './icon-192.png',
+    // the Super Pools mark, or the crest the push function names for a league that has one; the small one is the
+    // mark in plain white, which is all Android keeps of it in the status bar
+    icon: d.icon || './app-192.png',
+    badge: './alert-96.png',
     tag: d.tag || undefined,
     renotify: !!d.tag,
     requireInteraction: !!d.urgent,

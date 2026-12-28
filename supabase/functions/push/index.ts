@@ -41,7 +41,10 @@ async function leagueOf(teamId: number) {
     const path = link && link.startsWith('/') ? link : '/';
     return l?.slug ? `/p/${l.slug}${path === '/' ? '' : path}` : path;
   };
-  return { name, site, open, route, base: l?.slug ? `/p/${l.slug}` : '' };
+  // the picture on a browser's alert: the Super Pools mark (public/sw.js), or the founding league's own crest
+  // (the same rule as src/lib/homeIcon.ts)
+  const mark = l?.id === 1 ? { icon: './icon-192.png' } : {};
+  return { name, site, open, route, mark, base: l?.slug ? `/p/${l.slug}` : '' };
 }
 
 // the notifications trigger sends the platform's admin key; the public key alone can't replay a notification
@@ -122,7 +125,7 @@ Deno.serve(async (req) => {
       const { data: t } = mine ? await db.from('teams').select('id,gm_name').eq('id', mine).single() : { data: null };
       if (!t) return new Response(JSON.stringify({ error: 'No team' }), { status: 404, headers: cors });
       const lg = await leagueOf(t.id);
-      const r = await sendToTeam(t.id, { title: `🏒 ${lg.name}`, body: `Notifications are on, ${t.gm_name}. See you on draft night.`, url: lg.site, tag: 'test' });
+      const r = await sendToTeam(t.id, { ...lg.mark, title: `🔔 ${lg.name}`, body: `Alerts are on, ${t.gm_name}. This is how they look.`, url: lg.site, tag: 'test' });
       return new Response(JSON.stringify(r), { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
 
@@ -142,6 +145,7 @@ Deno.serve(async (req) => {
     // a line that opens with its own emoji ("⚔️ Week 2 starts today…") lends it to the title instead of showing it twice
     const lead = String(n.body ?? '').match(/^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s+/u);
     const r = await sendToTeam(n.team_id, {
+      ...lg.mark,
       title: `${lead?.[1] ?? ICONS[n.kind] ?? '🔔'} ${lg.name}`,
       body: lead ? String(n.body).slice(lead[0].length) : n.body,
       url: lg.open(n.link),

@@ -469,7 +469,12 @@ for (const released of [false, true]) {
       await expect(page.getByText('Get the full-screen app')).toBeVisible({ timeout: 15000 });
       await expect(page.getByText('leave Open as Web App on')).toBeVisible();
       await expect(page.getByRole('link', { name: 'Open the App Store' })).toHaveCount(0);
+      if (process.env.SHOT) { await page.getByText('Get the full-screen app').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/home-screen-icon-390.png` }); }
     }
+    // what lands on the phone is the Super Pools mark, on the card and in the page's own links: the crest is SaK's alone
+    await expect(page.locator('img[src="./app-180.png"]')).toBeVisible();
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', './app-180.png');
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './app.svg');
     expect(errors).toEqual([]);
     await context.close();
   });
