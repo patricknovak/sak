@@ -1,20 +1,22 @@
 import { useState } from 'react';
+import { darkLogo } from '../lib/clubOf';
 import { clubLogosShown } from '../lib/features';
 import { useCrests } from '../lib/crestLoad';
 
 // a club's mark: its own logo on the site, and always in the store app a crest of ours (src/lib/crest.ts: its colours,
 // its letters and a symbol of its city; clubLogosShown says why). The crest also stands in on the site for a club whose
 // feed has no logo or whose logo won't load. Under 26 points it is the symbol alone, since the club's name is beside it.
-// `sport` says which of the feeds' letters these are when there is no logo whose address tells (the prop wins)
+// `sport` says which of the feeds' letters these are when there is no logo whose address tells (the prop wins). Every
+// page is dark, so the logo drawn for a dark ground is asked for first; `light` is for one on a white tile
 export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null; sport?: string | null }
 
-export function Crest({ c, size = 28, sport, className }: { c: ClubLike; size?: number; sport?: string; className?: string }) {
-  const [failed, setFailed] = useState(false);
-  const own = !!c.logo && !failed && clubLogosShown();
+export function Crest({ c, size = 28, sport, className, light }: { c: ClubLike; size?: number; sport?: string; className?: string; light?: boolean }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const own = clubLogosShown() ? [light ? null : darkLogo(c.logo), c.logo].find((u) => !!u && !failed.includes(u)) : null;
   const art = useCrests(!own);
   // `className` sizes and places it where the page needs more than a square; without one it is `size` points each way
   const box = className ? { className: `shrink-0 object-contain ${className}` } : { className: 'shrink-0 object-contain', style: { width: size, height: size } };
-  if (own) return <img src={c.logo!} alt="" width={size} height={size} onError={() => setFailed(true)} {...box} />;
+  if (own) return <img src={own} alt="" width={size} height={size} onError={() => setFailed((f) => [...f, own])} {...box} />;
   if (art) return <img src={art.crestUrl({ ...c, sport: sport ?? c.sport }, size)} alt="" width={size} height={size} data-crest={c.short ?? c.name ?? ''} draggable={false} {...box} />;
   return <span aria-hidden className={`inline-block rounded-full bg-white/[.07] ${box.className}`} style={box.style} />;
 }

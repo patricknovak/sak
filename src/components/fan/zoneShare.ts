@@ -4,7 +4,8 @@
 import type { ShareOption } from '../ShareSheet';
 import { fanCardJob, type CardClub, type FanCard } from '../../lib/fanCards';
 import { pctWord } from '../../lib/share';
-import { callLabel, callsFor, darkLogo, shares, zoneLink, type FanDir, type FanPulse, type FanSport, type ZonePage } from '../../lib/fanVoice';
+import { darkLogo } from '../../lib/clubOf';
+import { callLabel, callsFor, shares, zoneLink, type FanDir, type FanPulse, type FanSport, type ZonePage } from '../../lib/fanVoice';
 import type { Assessment } from '../../lib/fanZone';
 import type { FanHistory, Outlook } from '../../lib/fanDeep';
 import { historyFacts } from '../../lib/fanDeep';

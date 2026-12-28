@@ -4436,6 +4436,11 @@ answered badly blanked the whole app: each now has `SheetBoundary`, and the root
 among them. "7:30 p.m.." where a Canadian phone's time ended a sentence (`stop`). Best lineup listed players with no game that night as moves.
 The newest iPhones are 402 and 440 points wide, where a zone's four tiles in a row cut "Playoffs" off: a row of four starts at 480 (check 402 and 440 too, not only 360 and 390).
 
+**Seen on the live site the same night.** ESPN draws each club's logo twice, and its feeds name the one for white paper: on our dark pages the
+Giants, Spurs, the Lightning and the Yankees were navy on navy. `Crest` asks for the dark-ground drawing first (`darkLogo`, `src/lib/clubOf.ts`), then
+the plain one, then draws ours; `light` is for a logo on a white tile. A headline's first line opened on the dash the wire's dateline left behind
+(`blurb`, `_shared/sportsDesk.ts`, now for every news list). Neither shows on a made-up season: look at the real feeds too.
+
 **The website's own icon.** The store app has worn the Super Pools mark since §9.66, but the site's one icon was still SaK's crest: a
 stranger who put a pool on a Home Screen got it over the words Super Pools, and so did the tab, the install card and every web alert. They
 are the mark now (`public/app*`, drawn from `landing/icon.svg` by `scripts/app-icons.mjs`; one safe to cut to any shape, and a plain white one

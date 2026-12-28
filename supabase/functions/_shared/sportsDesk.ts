@@ -102,7 +102,7 @@ const GROUP: Record<string, string> = { defenses: 'Defence', defensive: 'Defence
 // 'kickReturns' reads Kick returns
 export const plain = (k: string) => { const s = k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 // the wire's own paragraph opens on the dash its dateline left behind, and a preview is cut mid-sentence
-const blurb = (x: Any): string | null => { const s = String(x ?? '').replace(/^\s*[—–-]+\s*/, '').trim(); return !s ? null : /[.!?…"”’)]$/.test(s) ? s : `${s}…`; };
+export const blurb = (x: Any): string | null => { const s = String(x ?? '').replace(/^\s*[—–-]+\s*/, '').trim(); return !s ? null : /[.!?…"”’)]$/.test(s) ? s : `${s}…`; };
 const periodName = (sport: string, n: number, type?: string | null) => {
   if (sport === 'baseball') return `${/^bot/i.test(type ?? '') ? 'Bottom' : 'Top'} ${n}`;
   const reg = sport === 'hockey' ? 3 : 4;

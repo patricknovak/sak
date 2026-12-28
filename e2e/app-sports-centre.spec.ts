@@ -112,6 +112,20 @@ test('a club followed leads My sports, and its stories have their own filter', a
   await shot(page, 'club');
 });
 
+// every page is dark, and the feeds name the logo drawn for white paper: on the live site the Giants were navy letters on
+// navy (28 December 2026). The Lions here have both drawings, the Giants only the plain one, the Chiefs neither
+test('a club’s logo is the one drawn for a dark page, then the plain one, then our own crest', async ({ page }) => {
+  await open(page, ['nfl']);
+  const at = 'https://a.espncdn.com/i/teamlogos/nfl';
+  const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.route(/nhl-hub\?.*task=sport-teams/, (route) => route.fulfill(json({ teams: [['8', 'DET', 'Lions'], ['19', 'NYG', 'Giants'], ['12', 'KC', 'Chiefs']].map(([id, abbrev, short]) => ({ id, abbrev, name: `${short} Club`, short, logo: `${at}/500/${abbrev.toLowerCase()}.png`, color: null })) })));
+  await page.route('https://a.espncdn.com/**', (route) => (/det\.png$|\/500\/nyg\.png$/.test(route.request().url()) ? route.fulfill({ status: 200, contentType: 'image/png', body: dot }) : route.fulfill({ status: 404, body: '' })));
+  await page.goto('./#/sports/nfl?tab=clubs');
+  await expect(page.locator(`img[src="${at}/500-dark/det.png"]`)).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(`img[src="${at}/500/nyg.png"]`)).toBeVisible();
+  await expect(page.locator('img[data-crest="KC"]')).toBeVisible();
+});
+
 test('hockey’s table has points, by division too; golf has a leaderboard', async ({ page }) => {
   await open(page, ['nhl', 'pga'], 360);
   await page.goto('./#/sports/nhl?tab=standings');

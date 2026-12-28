@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { artFor, contrast, crestSvg, plainName, sportOf, symbolSvg } from '../../src/lib/crest.ts';
 import { LETTERS, MLB, MOTIFS, NBA, NFL, NHL, SOCCER } from '../../src/data/crestArt.ts';
 import { HUES } from '../../src/data/clubHues.ts';
-import { hueOf } from '../../src/lib/clubOf.ts';
+import { darkLogo, hueOf } from '../../src/lib/clubOf.ts';
 import { NHL_TEAMS, NHL_COLORS, clubGlow, gameLine, onClub, stop, versus } from '../../src/lib/format.ts';
 
 const TABLES = { nhl: NHL, nfl: NFL, nba: NBA, mlb: MLB };
@@ -71,6 +71,12 @@ for (const sport of Object.keys(HUES)) assert.equal(HUES[sport].trim().split(/\s
 // as our `clubs` table has them: a logo's address and no colour; one with its own keeps it; one nobody knows has none
 assert.equal(hueOf({ short: 'KC', name: 'Kansas City Chiefs', color: null, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/kc.png' }), '#E31837');
 assert.equal(hueOf({ short: 'LA', name: 'Los Angeles Kings', color: null, logo: 'https://a.espncdn.com/i/teamlogos/nhl/500/la.png' }), NHL_COLORS.LAK);
+// the website's own logos: the one ESPN draws for a dark page, from either of its two addresses; anything else as it came
+const espn = 'https://a.espncdn.com/i/teamlogos/';
+assert.equal(darkLogo(`${espn}nfl/500/scoreboard/nyg.png`), `${espn}nfl/500-dark/scoreboard/nyg.png`);
+assert.equal(darkLogo(`${espn}soccer/500/367.png`), `${espn}soccer/500-dark/367.png`);
+for (const u of [`${espn}countries/500/usa.png`, `${espn}leagues/500-dark/nfl.png`, 'https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg', 'https://www.mlbstatic.com/team-logos/team-cap-on-dark/147.svg']) assert.equal(darkLogo(u), u);
+assert.equal(darkLogo(null), null);
 assert.equal(hueOf({ short: 'MNC', name: 'Manchester City', color: null, logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/382.png' }), '#6CABDD');
 assert.equal(hueOf({ short: 'TB', color: '#38bdf8', logo: 'https://www.mlbstatic.com/team-logos/team-cap-on-dark/139.svg' }), '#38bdf8');
 assert.deepEqual([hueOf(null), hueOf({}), hueOf({ short: 'TBD A', name: 'TBD Away', logo: null })], [null, null, null]);

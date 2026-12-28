@@ -167,8 +167,6 @@ export function useFanDir(league: string) {
 }
 // a club's name in its league, and the league's own board's ("The NFL")
 export const dirName = (d: FanDir | null | undefined, code: string) => (!d ? code : code === d.board ? `The ${d.name}` : d.byCode[code]?.name ?? (d.league === 'nhl' ? clubName(code) : code));
-// ESPN draws each logo twice: for a light ground (the default) and a dark one
-export const darkLogo = (url: string | null | undefined) => (url && /\/teamlogos\/[a-z]+\/500\//.test(url) ? url.replace('/500/', '/500-dark/') : url ?? null);
 // a sport's topics and calls
 export const topicsFor = (sport: FanSport) => TOPICS_BY_SPORT[sport];
 export const callsFor = (sport: FanSport, board: boolean): CallDef[] => (board ? LEAGUE_CALLS_BY_SPORT : CLUB_CALLS_BY_SPORT)[sport];

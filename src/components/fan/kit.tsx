@@ -3,7 +3,6 @@
 import { type ReactNode } from 'react';
 import { NhlLogo } from '../ui';
 import { Crest, CrestShadow } from '../Crest';
-import { darkLogo } from '../../lib/fanVoice';
 import { clubLogosShown } from '../../lib/features';
 import { ShareIcon } from './FanShare';
 
@@ -20,7 +19,7 @@ export function ClubMark({ league, code, logo, name, size = 26, light, className
   const club = { name: name ?? code, short: code, logo: null };
   if (size >= 120 && !clubLogosShown()) return className ? <CrestShadow c={club} sport={league} className={className} /> : <span className="inline-block" style={{ width: size, height: size }}><CrestShadow c={club} sport={league} className="h-full w-full" /></span>;
   const board = code === league.toUpperCase() ? LEAGUE_MARK[league] : null;
-  return <Crest c={{ ...club, logo: (board ? board[light ? 0 : 1] : light ? logo : darkLogo(logo)) ?? null }} sport={league} size={size} className={className} />;
+  return <Crest c={{ ...club, logo: (board ? board[light ? 0 : 1] : logo) ?? null }} sport={league} size={size} className={className} light={light} />;
 }
 // the same on a white tile, which a logo is drawn for; our own crest needs no tile and fills the room itself. `box` is
 // how big the tile is, `tile` how it looks

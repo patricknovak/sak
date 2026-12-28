@@ -1,7 +1,7 @@
 // The Sports centre's readers (supabase/functions/_shared/sportsDesk.ts) and its board rules (src/lib/sportsBoard.ts):
 // small answers in ESPN's shapes, and what the page may say from them. docs/DEVELOPMENT.md §9.143.
 import assert from 'node:assert/strict';
-import { gameOf, leaderCat, newsImage, readClub, readEvents, readGame, readMoments, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../functions/_shared/sportsDesk.ts';
+import { blurb, gameOf, leaderCat, newsImage, readClub, readEvents, readGame, readMoments, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../functions/_shared/sportsDesk.ts';
 import { boardDay, byDay, lastAndNext } from '../../src/lib/sportsBoard.ts';
 
 // what may be asked for
@@ -107,6 +107,9 @@ const box = readGame({ header: { competitions: [{ status: { type: { state: 'post
     { name: 'kickReturns', text: 'Detroit Kick Returns', labels: ['NO', 'YDS'], athletes: [{ athlete: { shortName: 'Y' }, stats: ['1', '20'] }] }] }] } }, 'hockey/nhl');
 assert.deepEqual(box.box[0].groups.map((g) => [g.name, g.cols, g.rows[0].cells]), [['Forwards', ['G', 'A', 'BS'], ['1', '2', '3']], ['Kick returns', ['NO', 'YDS'], ['1', '20']]]);
 assert.equal(box.recap.text, 'The Lions lost their All-Pro receiver…');
+// the wire's dateline goes and leaves its dash, on a headline's first line too
+assert.equal(blurb('— Scott Morrow and Alexis Lafreniere scored on Sunday.'), 'Scott Morrow and Alexis Lafreniere scored on Sunday.');
+assert.deepEqual([blurb(null), blurb(' — ')], [null, null]);
 const late = readSchedule({ events: [{ id: '9', date: '2027-01-10T05:00Z', timeValid: false, competitions: [{ status: { type: { state: 'pre', shortDetail: 'TBD' } }, competitors: [{ team: { id: '1' }, homeAway: 'home' }, { team: { id: '2' } }] }] }] }, '1');
 assert.equal(late[0].tbd, true);
 assert.equal(readEvents({ events: [{ id: '1', name: 'R', links: [{ href: 'https://www.vividseats.com/x' }, { href: 'https://www.espn.com/f1/race' }], competitions: [] }] }, 'racing/f1')[0].link, 'https://www.espn.com/f1/race');

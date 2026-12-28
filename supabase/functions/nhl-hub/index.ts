@@ -35,7 +35,7 @@
 //                                   in hub_cache so the whole league costs one search every few minutes)
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { NHL } from '../_shared/nhl.ts';
-import { gameOf, isEventSport, leaderCat, newsImage, noTime, readClub, readEvents, readGame, readMoments, readMoves, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../_shared/sportsDesk.ts';
+import { blurb, gameOf, isEventSport, leaderCat, newsImage, noTime, readClub, readEvents, readGame, readMoments, readMoves, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../_shared/sportsDesk.ts';
 import { addGames, clubLines as tableLines, fromClubPages, gently, pastSeason, reportReader, seasonGames, teamShots, type GoalieLine, type Named, type SkaterLine, type TeamShots } from '../_shared/nhlSeasons.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -597,7 +597,7 @@ async function fanBuild(abbrev: string) {
   ]);
   const about = new RegExp(`\\b(${[`${place} ${name}`, name, ...((cs.skaters ?? []).filter((p: any) => p.gamesPlayed > 0).map((p: any) => `${txt(p.firstName)} ${txt(p.lastName)}`))].filter((x) => x && x.length > 3).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i');
   const espnItems = ((espn?.articles ?? []) as any[]).filter((a) => about.test(`${a.headline} ${a.description ?? ''}`)).map((a) => ({
-    id: `espn:${a.id ?? a.headline}`, source: 'ESPN', headline: a.headline, summary: a.description ?? '', date: a.published, url: a.links?.web?.href ?? '', image: a.images?.[0]?.url ?? null, video: a.type === 'Media',
+    id: `espn:${a.id ?? a.headline}`, source: 'ESPN', headline: a.headline, summary: blurb(a.description) ?? '', date: a.published, url: a.links?.web?.href ?? '', image: a.images?.[0]?.url ?? null, video: a.type === 'Media',
   }));
   const lgItems = (((lg as any).items ?? []) as any[]).filter((s) => about.test(`${s.headline} ${s.summary}`)).map((s) => ({ ...s, video: false }));
   const seen = new Set<string>();
@@ -1163,7 +1163,7 @@ const espn = async (url: string) => {
 async function sportNews(sport: string, club = '') {
   const d = await espn(`${ESPN_SITE}/${sport}/news?limit=${club ? `15&team=${club}` : 30}`);
   return { items: (d.articles ?? []).filter((a: any) => a.headline).map((a: any) => ({
-    id: String(a.id), headline: a.headline, blurb: a.description ?? null, image: newsImage(a.images?.[0]?.url), link: webLink(a.links?.web?.href),
+    id: String(a.id), headline: a.headline, blurb: blurb(a.description), image: newsImage(a.images?.[0]?.url), link: webLink(a.links?.web?.href),
     // a game's own story opens on the game's page here rather than on ESPN
     game: gameOf(a.links?.web?.href),
     at: a.published ?? a.lastModified ?? null, premium: !!a.premium, video: /media|video/i.test(a.type ?? '') || /\/video\//.test(a.links?.web?.href ?? ''),
@@ -1531,7 +1531,7 @@ async function fanSportClubBuild(row: FanSportRow, code: string) {
   const news = ((newsD?.articles ?? []) as any[])
     .filter((a) => a.headline && !/\b(bets?|betting|odds|wagers?|parlays?|props?|sportsbooks?)\b/i.test(a.headline) && tags(a).includes(id)
       && (tags(a).length <= 3 || nameRe.test(`${a.headline} ${a.description ?? ''}`)))
-    .slice(0, 10).map((a) => ({ headline: a.headline, blurb: a.description ?? null,
+    .slice(0, 10).map((a) => ({ headline: a.headline, blurb: blurb(a.description),
       link: a.links?.web?.href ?? null, image: a.images?.[0]?.url ?? null, at: a.published ?? a.lastModified ?? null }));
 
   // the club's players, kept for the fans' calls

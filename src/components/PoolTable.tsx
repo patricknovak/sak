@@ -107,6 +107,8 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
       {g.rows.map((r) => {
         const t = teams.find((x) => x.id === r.team_id);
         const out = outOfIt(g, r);
+        // the chip already says "Still in" or "Won it": the line only adds what the chip doesn't
+        const said = r.alive === true && /^(Still in|Won it)$/.test(r.line ?? '') ? null : r.line, more = extra?.(r);
         return (
           <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-3 ${r.team_id === me?.id ? 'bg-gold/[.07]' : ''} ${r.alive === false || out ? 'opacity-70' : ''}`}>
             <div className="flex w-7 shrink-0 flex-col items-center gap-0.5"><Rank n={r.rank} /><Move n={r.move} size={10} /></div>
@@ -117,8 +119,7 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
                 {r.alive === true && <span className="rounded-full bg-emerald-400/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/30">{g.status === 'done' ? 'Won it' : 'Still in'}</span>}
                 {out && <span className="rounded-full bg-white/[.06] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-mute ring-1 ring-white/10">Can’t catch first</span>}
               </div>
-              {/* the chip already says "Still in" or "Won it": the line only adds what the chip doesn't */}
-              <div className="text-xs text-mute">{r.alive === true && /^(Still in|Won it)$/.test(r.line ?? '') ? null : r.line}{extra?.(r)}</div>
+              <div className="text-xs text-mute">{said}{said && more ? ' · ' : null}{more}</div>
             </div>
             <div className="shrink-0 text-right">
               <div className={`num font-display text-xl font-extrabold ${r.rank === 1 ? 'text-gold' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
