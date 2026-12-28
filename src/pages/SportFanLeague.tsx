@@ -17,6 +17,7 @@ import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton } from '../components/fan/FanShare';
 import { LeaderBoards, RaceTable, recordOfRow, useLeagueRead, useSportLeague } from '../components/fan/SportBits';
 import { Ico } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 // the leader boards worth showing first, by sport
 const LEAD_CATS: Record<string, string[]> = {
@@ -26,7 +27,7 @@ const LEAD_CATS: Record<string, string[]> = {
 };
 
 export default function SportFanLeague({ league }: { league: string }) {
-  const { dir, failed: dirFailed } = useFanDir(league);
+  const { dir, none, lost, again } = useFanDir(league);
   const L = useSportLeague(league);
   const l = L.data;
   const { tb, out, busy } = useLeagueRead(l);
@@ -34,16 +35,14 @@ export default function SportFanLeague({ league }: { league: string }) {
   const post = Number(new URLSearchParams(search).get('post')) || null;
   const [idx, setIdx] = useState<FanIndex | null>(null);
   const [people, setPeople] = useState<number | null>(null);
-  useEffect(() => {
-    if (!dir) return;
-    document.title = `${dir.name} fan zones · Super Pools`;
-    fanIndex(league).then(setIdx, () => setIdx({}));
-    fanLeaguesIndex().then((x) => setPeople(x[league]?.people ?? 0), () => {});
-  }, [dir, league]);
+  useEffect(() => { if (dir) document.title = `${dir.name} fan zones · Super Pools`; }, [dir]);
+  const [idxLost] = useRead(() => fanIndex(league), setIdx, [league]);
+  useRead(fanLeaguesIndex, (x) => setPeople(x[league]?.people ?? 0), [league]);
   useEffect(() => { if (post) goToPart('fz-league'); }, [post]);
   const fav = useMemo(() => (out ? Object.entries(out.chances).sort((a, b) => b[1].title - a[1].title)[0] : null), [out]);
 
-  if (dirFailed) return <Navigate to="/fans" replace />;
+  if (none) return <Navigate to="/fans" replace />;
+  if (lost) return <LoadError what="the fan zones" onRetry={again} />;
   if (!dir) return <div className="flex justify-center py-20"><Spinner /></div>;
   const t = leagueTheme(league);
   const sport = dir.sport as SportLeague['sport'];
@@ -74,7 +73,7 @@ export default function SportFanLeague({ league }: { league: string }) {
       </div>
 
       {/* the clubs go in the order of their records, so they wait for them: a card that changes places is a tap on another club */}
-      <Held className="space-y-6" until={L.failed || (!!l && !busy && !!idx)}>
+      <Held className="space-y-6" until={L.failed || (!!l && !busy && (!!idx || idxLost))}>
       <section className="space-y-3">
         <Head id="clubs" title="Pick a club" sub="Every club's zone: the verdict, the chances, the numbers, the games, the players, the front office and the fans." />
         {!l && (L.failed ? <LoadError what={`the ${dir.name}`} onRetry={L.retry} /> : null)}

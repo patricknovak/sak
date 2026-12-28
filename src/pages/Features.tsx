@@ -1,15 +1,16 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { FEATURE_GROUPS, type Feature } from '../data/features';
 import { moneyShown } from '../lib/features';
 import { CHANGELOG } from '../data/changelog';
-import { PageHeader, TeamBadge, useAction } from '../components/ui';
+import { LoadError, PageHeader, Skeleton, TeamBadge, useAction } from '../components/ui';
 import { PromoVideo } from '../components/PromoVideo';
 import { Ico, lead } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 // the store app shows no dollars, so its tour leaves out what is about them (docs/DEVELOPMENT.md §9.70)
 const GROUPS = FEATURE_GROUPS.map((g) => ({ ...g, features: g.features.filter((f) => moneyShown() || !f.web) }));
@@ -18,6 +19,8 @@ const BUILT = GROUPS.reduce((n, g) => n + g.features.length, 0);
 interface Comment { id: number; feature_key: string; team_id: number; body: string; created_at: string }
 interface Idea { id: number; team_id: number; title: string; body: string | null; status: Status; commish_note: string | null; created_at: string }
 interface Vote { idea_id: number; team_id: number }
+interface Board { comments: Comment[]; ideas: Idea[]; votes: Vote[] }
+const UNREAD: Board = { comments: [], ideas: [], votes: [] };
 type Status = 'new' | 'planned' | 'building' | 'done' | 'declined';
 
 const STATUS: Record<Status, { label: string; cls: string }> = {
@@ -50,24 +53,18 @@ export default function Features() {
     try { localStorage.setItem('whatsnew-seen', newest); } catch { /* private mode: the dot just stays */ }
     setSeen(newest);
   }, [tab, newest, seen]);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [ideas, setIdeas] = useState<Idea[]>([]);
-  const [votes, setVotes] = useState<Vote[]>([]);
+  // null until it has been read: an unread board isn't an empty one
+  const [board, setBoard] = useState<Board | null>(null);
+  const { comments, ideas, votes } = board ?? UNREAD;
   const [open, setOpen] = useState<string | null>(params.get('idea') ? `idea:${params.get('idea')}` : null);
   const [draft, setDraft] = useState('');
   const [idea, setIdea] = useState({ title: '', body: '' });
 
-  const load = useCallback(async () => {
-    const [c, i, v] = await Promise.all([
-      supabase.from('feature_comments').select('*').order('id'),
-      supabase.from('feature_ideas').select('*').order('id', { ascending: false }),
-      supabase.from('feature_votes').select('*'),
-    ]);
-    setComments((c.data ?? []) as Comment[]);
-    setIdeas((i.data ?? []) as Idea[]);
-    setVotes((v.data ?? []) as Vote[]);
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  const [lost, load] = useRead(() => Promise.all([
+    supabase.from('feature_comments').select('*').order('id').then(got),
+    supabase.from('feature_ideas').select('*').order('id', { ascending: false }).then(got),
+    supabase.from('feature_votes').select('*').then(got),
+  ]), ([c, i, v]) => setBoard({ comments: (c ?? []) as Comment[], ideas: (i ?? []) as Idea[], votes: (v ?? []) as Vote[] }));
 
   const byKey = useMemo(() => {
     const m = new Map<string, Comment[]>();
@@ -127,7 +124,7 @@ export default function Features() {
     const list = byKey.get(k) ?? [];
     return (
       <div className="mt-3 space-y-2 border-t border-white/[.07] pt-3">
-        {list.length === 0 && <div className="text-xs text-mute">No comments yet. Be the first.</div>}
+        {list.length === 0 && <div className="text-xs text-mute">{board ? 'No comments yet. Be the first.' : lost ? 'The comments couldn’t be loaded just now.' : 'Loading…'}</div>}
         {list.map((c) => {
           const t = team(c.team_id);
           return (
@@ -253,7 +250,8 @@ export default function Features() {
             </div>
           </form>}
 
-          {ranked.length === 0 && <div className="card p-6 text-center text-sm text-mute">No ideas yet. Yours could be the first one we build.</div>}
+          {!board ? lost ? <LoadError what="the ideas" onRetry={load} /> : <Skeleton className="h-24" />
+            : ranked.length === 0 && <div className="card p-6 text-center text-sm text-mute">No ideas yet. Yours could be the first one we build.</div>}
           <div className="space-y-3">
             {ranked.map((i) => {
               const t = team(i.team_id);

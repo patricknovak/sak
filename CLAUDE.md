@@ -58,6 +58,9 @@ Two things in one repo:
   never scrolls the window to its own top (`PagePlace` does), and what goes to a part of a page calls `goToPart(id)` (`src/lib/place.ts`). Long work is a generator that `inSlices` or `worked` runs a little at a time; a date written in a row or a
   loop comes from `src/lib/format.ts` (`dated`, `etDate`), never from `toLocaleDateString`. What is read about a player comes from `src/lib/aboutPlayer.ts`, what a pool runs from `usePoolRuns`, the events it could play from `usePoolEvents`, a
   Sports centre answer from `useFeed`. The offer in the trade builder is `useOffer` (`src/lib/useOffer.ts`), kept for the visit; an address adds to it or takes its place (`src/lib/tradeDraft.ts`).
+- A bad signal (28 December 2026, docs/DEVELOPMENT.md §9.156): a read that failed is not an answer. What a part of a page reads for itself is `useRead(read, land, about)` (`src/lib/back.ts`): it answers `[lost, again]`, joins a pull to update, and asks again by itself when there is a way through. Until it lands the part shows its shape, `lost` with
+  nothing to show is `LoadError`, and a later failure leaves what is there. Null is "not known" (`useSchedule()`, a lineup kit's `plans`), never an empty list. What is saved whole waits until it has been read this visit: a day's lineup goes through `useSave` (the days saved ahead are the kit's), the draft queue through `useDraftQueue`, an editor
+  opens on `fresh`. A live line is `.subscribe(reopened(again))`, since it never says what it missed. What can pass 1,000 rows is read with `selectAll`. Every request goes out through `src/lib/line.ts`: `cutOff(error)` means no way through, `refusal(error)` is a function's own words, and what is news is judged on what was read this visit.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with
@@ -104,7 +107,9 @@ Two things in one repo:
 - The store app (20 December 2026, docs/DEVELOPMENT.md §9.66): the same site in a Capacitor 9 shell for iPhone, iPad and
   Android (`capacitor.config.ts`, `ios/`, `android/`; `npm run app:sync`, Node 24). Inside it the page runs at
   `capacitor://localhost`, so code that reads the address to build a link, open a live room or decide whether this is the
-  product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone; native
+  product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone. An iPhone
+  zooms a page in when a text box with letters under 16 points is tapped, so the app's copy of the page can't be zoomed
+  (`heldStill` in `scripts/app-web.mjs`, §9.157), and the phone's text size is set on the body, never on `<html>`; native
   pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
   Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
   in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,

@@ -1,47 +1,41 @@
 // A day that's already been played: the lineup as it was frozen at each puck drop, every player's box-score
 // line and the league's points, and the team's total for the day. Read-only; the same numbers the standings count.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { extraTime } from '../lib/sport';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import { fmtPts } from '../lib/format';
 import { scoringLine } from './GameSheet';
-import { Headshot, Pos, slides } from './ui';
+import { Headshot, LoadError, Pos, slides } from './ui';
 import type { Game, Player, Roster } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 type Snap = { player_id: number; slot: string; game_id: number };
 type PG = { player_id: number; nhl_team: string | null; fpts: number; stats: Record<string, number> };
 const START = ['C', 'LW', 'RW', 'D', 'Util', 'G'];
 const ORDER: Record<string, number> = { C: 0, LW: 1, RW: 2, D: 3, Util: 4, G: 5, BN: 6, IR: 7 };
 
+const NOT_YET = { snaps: null, games: [] as Game[], pgs: new Map<number, PG>() };
+
 export function PastDay({ day, roster, teamId, onInfo }: { day: string; roster: { r: Roster; p: Player }[]; teamId: number; onInfo: (id: number) => void }) {
   const { players, league } = useLeague();
   const start = useSport().words.start;
   const brand = useBrand();
-  const [snaps, setSnaps] = useState<Snap[] | null>(null);
-  const [pgs, setPgs] = useState<Map<number, PG>>(new Map());
-  const [games, setGames] = useState<Game[]>([]);
-
-  useEffect(() => {
-    let alive = true;
-    setSnaps(null);
-    (async () => {
-      const [{ data: s }, { data: g }] = await Promise.all([
-        supabase.from('lineup_snapshots').select('player_id,slot,game_id').eq('team_id', teamId).eq('date', day),
-        supabase.from('games').select('*').eq('date', day),
-      ]);
-      const snapRows = (s ?? []) as Snap[];
-      const ids = [...new Set([...snapRows.map((x) => x.player_id), ...roster.map((x) => x.p.id)])];
-      const { data: p } = await supabase.from('league_games').select('player_id,nhl_team,fpts,stats').eq('date', day).in('player_id', ids);
-      if (!alive) return;
-      setSnaps(snapRows);
-      setGames((g ?? []) as Game[]);
-      setPgs(new Map(((p ?? []) as PG[]).map((r) => [r.player_id, { ...r, fpts: Number(r.fpts) }])));
-    })();
-    return () => { alive = false; };
-  }, [day, teamId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const about = `${teamId}:${day}`;
+  const [read, setRead] = useState<{ about: string; snaps: Snap[]; games: Game[]; pgs: Map<number, PG> } | null>(null);
+  const [lost, again] = useRead(async () => {
+    const [s, g] = await Promise.all([
+      supabase.from('lineup_snapshots').select('player_id,slot,game_id').eq('team_id', teamId).eq('date', day),
+      supabase.from('games').select('*').eq('date', day),
+    ]);
+    const snaps = (got(s) ?? []) as Snap[], games = (got(g) ?? []) as Game[];
+    const ids = [...new Set([...snaps.map((x) => x.player_id), ...roster.map((x) => x.p.id)])];
+    const p = (got(await supabase.from('league_games').select('player_id,nhl_team,fpts,stats').eq('date', day).in('player_id', ids)) ?? []) as PG[];
+    return { about, snaps, games, pgs: new Map(p.map((r) => [r.player_id, { ...r, fpts: Number(r.fpts) }])) };
+  }, setRead, [day, teamId]);
+  const { snaps, games, pgs } = read?.about === about ? read : NOT_YET;
 
   const rows = useMemo(() => {
     if (!snaps) return [];
@@ -73,7 +67,7 @@ export function PastDay({ day, roster, teamId, onInfo }: { day: string; roster: 
   };
   const dayName = new Date(day + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-  if (snaps === null) return <div className="card p-4 text-sm text-mute">Loading {dayName}…</div>;
+  if (snaps === null) return lost ? <LoadError what={dayName} onRetry={again} /> : <div className="card p-4 text-sm text-mute">Loading {dayName}…</div>;
   return (
     <div className="space-y-3">
       <div className="card space-y-2 p-3">

@@ -65,13 +65,15 @@ const edge = (digits: number[] | undefined, i: number, size: number) => {
   return digits.slice(i * k, i * k + k);
 };
 
-// what happened since this phone last saw the grid, told once: the last look is kept on the phone, by grid and seat
-function useMoments(gameId: number, meId: number | undefined, grid: GridNow) {
+// what happened since this phone last saw the grid, told once: the last look is kept on the phone, by grid and seat. A page
+// opens on the board this phone kept, which can be a little older than its last look: only a board read this visit counts,
+// or a win already told was told again as the fresh one landed
+function useMoments(gameId: number, meId: number | undefined, grid: GridNow, fresh: boolean) {
   const [moment, setMoment] = useState<{ m: Moment; n: number } | null>(null);
   const watched = useRef<string | null>(null);
   const sig = JSON.stringify(seenOf(grid));
   useEffect(() => {
-    if (meId == null) return;
+    if (meId == null || !fresh) return;
     const key = `sak-squares:${gameId}:${meId}`;
     let was: Seen | null = null;
     try { was = JSON.parse(localStorage.getItem(key) ?? 'null') as Seen | null; } catch { /* no storage */ }
@@ -82,7 +84,7 @@ function useMoments(gameId: number, meId: number | undefined, grid: GridNow) {
     setMoment((x) => ({ m, n: (x?.n ?? 0) + 1 }));
     haptic(m.kind === 'won' ? 'success' : 'heavy');
     if (m.kind === 'won') void import('canvas-confetti').then(({ default: confetti }) => confetti({ particleCount: 140, spread: 85, startVelocity: 42, origin: { y: 0.3 }, colors: ['#f7c548', '#ffffff', '#4cc3ff'], disableForReducedMotion: true, zIndex: 70 })).catch(() => undefined);
-  }, [gameId, meId, sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [gameId, meId, sig, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   // taking the lead is a passing thing; coins won stay up until they are put away
   useEffect(() => {
     if (moment?.m.kind !== 'lead') return;
@@ -92,7 +94,7 @@ function useMoments(gameId: number, meId: number | undefined, grid: GridNow) {
   return { moment: moment?.m ?? null, clear: () => setMoment(null) };
 }
 
-export function SquaresGame({ data, gameId, status, reload, name }: { data: SquaresData; gameId: number; status: 'open' | 'done'; reload: () => void; name: (id: number) => string }) {
+export function SquaresGame({ data, gameId, status, reload, name, fresh }: { data: SquaresData; gameId: number; status: 'open' | 'done'; reload: () => void; name: (id: number) => string; fresh: boolean }) {
   const { me, teams } = useLeague();
   const { coins, reloadCoins } = useCoins(me?.id);
   const { busy, run } = useAction();
@@ -136,7 +138,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
     drawnAt: data.draw?.at ?? null,
     pays: data.pays.map((p) => ({ key: `${p.game_no}:${p.point}`, coins: p.coins, mine: p.team_id != null && p.team_id === me?.id, at: p.at })),
     lead: !!live?.now?.team_id && live.now.team_id === me?.id,
-  });
+  }, fresh);
   // whose square the next score lands on, from the score on show
   const ahead = useMemo(() => (set && shownGame?.state === 'live' && shownGame.top_runs != null && shownGame.side_runs != null
     ? nextScores(set, size, data.claims, w, shownGame.top_runs, shownGame.side_runs) : []), [set, shownGame, size, data.claims, w]);

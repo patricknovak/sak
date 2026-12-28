@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
 import { hurt } from '../lib/lineup';
-import { realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, supabase } from '../lib/supabase';
 import type { Bet, Message, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts, ordinal, readable } from '../lib/format';
 import { Countdown, Rank, Score, Section, Skeleton, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
@@ -33,6 +33,7 @@ import { Ico, lead } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, storeBout } from '../lib/bout';
 import { part } from '../lib/part';
+import { useRead } from '../lib/back';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
 const H2HHome = part(async () => ({ default: (await import('../components/HeadToHead')).H2HHome }), <div className="card h-32 animate-pulse" />);
@@ -58,27 +59,27 @@ export default function Home() {
   const { open, sheet } = usePlayerSheet();
   // the wire, the open bets and the trades in play open on what this phone last saw (§9.87), the fresh read behind them
   // (null is not known yet, never "none")
-  const [lines, setFeed, noFeed] = useKept<Message[] | null>('home.feed', null);
+  const [lines, setFeed] = useKept<Message[] | null>('home.feed', null);
   // the four newest, without anyone this member blocked
   const { blocked } = useBlocks(league?.league_id);
   const feed = useMemo(() => lines?.filter((m) => m.kind !== 'user' || m.team_id == null || !blocked.has(m.team_id)).slice(0, 4) ?? null, [lines, blocked]);
-  const [bets, setBets, noBets] = useKept<Bet[] | null>('home.bets', null);
-  const [trades, setTrades, noTrades] = useKept<Trade[] | null>('home.trades', null);
+  const [bets, setBets] = useKept<Bet[] | null>('home.bets', null);
+  const [trades, setTrades] = useKept<Trade[] | null>('home.trades', null);
 
+  // the wire is the league talking; its moves have their own card now (League transactions), so they're left out here
+  const [noFeed, readFeed] = useRead(() => supabase.from('messages').select('*').eq('channel', 'general').order('id', { ascending: false }).limit(16).then(got),
+    (rows) => setFeed(((rows ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves'))));
+  const [noDeals, readDeals] = useRead(() => Promise.all([
+    supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(got),
+    supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(got),
+  ]), ([b, t]) => { setBets((b ?? []) as Bet[]); setTrades((t ?? []) as Trade[]); });
   useEffect(() => {
-    const load = () => {
-      // the wire is the league talking; its moves have their own card now (League transactions), so they're left out here
-      supabase.from('messages').select('*').eq('channel', 'general').order('id', { ascending: false }).limit(16)
-        .then(({ data, error }) => { if (error) noFeed([]); else setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves'))); });
-      supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data, error }) => { if (error) noBets([]); else setBets((data ?? []) as Bet[]); });
-      supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data, error }) => { if (error) noTrades([]); else setTrades((data ?? []) as Trade[]); });
-    };
-    load();
+    const load = () => { void readFeed(); void readDeals(); };
     const ch = realtimeChannel('home-feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'channel=eq.general' }, load)
-      .subscribe();
+      .subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
-  }, [setFeed, setBets, setTrades, noFeed, noBets, noTrades]);
+  }, [readFeed, readDeals]);
 
 
   // once NHL playoff games are being scored, Home follows the playoff race
@@ -269,7 +270,7 @@ export default function Home() {
       )}
 
       {/* what waits on an answer comes first, so nothing under it is drawn before it is known (§9.152) */}
-      <Held until={!!bets && !!trades}>
+      <Held until={(!!bets && !!trades) || noDeals}>
       {(myTrades.length > 0 || myBets.some((b) => b.status === 'open' && b.opponent_team === me?.id)) && (
         <div className="card divide-y divide-white/[.06]">
           {myTrades.map((t) => {
@@ -360,7 +361,7 @@ export default function Home() {
 
           <Section icon={<MessageCircle size={17} className="text-blue" />} title="League wire" right={<More to="/chat" label="Chat" />}>
             <div className="card space-y-1 p-2">
-              {!feed && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}
+              {!feed && (noFeed ? <div className="p-3 text-sm text-mute">The wire couldn’t be loaded just now. It comes back by itself.</div> : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />))}
               {feed?.length === 0 && <div className="p-3 text-sm text-mute">Quiet in here. Someone chirp somebody.</div>}
               {feed?.map((m) => (
                 <Link to={`/chat?m=${m.id}`} key={m.id} className="flex items-start gap-2.5 rounded-xl px-2 py-1 transition hover:bg-white/[.04]">

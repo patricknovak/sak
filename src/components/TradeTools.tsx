@@ -1,9 +1,9 @@
 // Trade analysis and the trade finder, used by the Trades page builder.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSticky } from '../lib/sticky';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import type { DraftPick, PickupStatus, Player } from '../lib/types';
 import { fmtPts, signed } from '../lib/format';
 import { buyPlayers, evaluateSide, findTrades, gradeSide, makeValuer, partnerFit, positionRanks, posture, sellPlayers, verdict, POS, type Sched, type Side, type SideEval, type Suggestion, type TeamCtx } from '../lib/trade';
@@ -20,15 +20,14 @@ import { useCategoryValues } from './PlayerFilters';
 import { buildModel, perGame as catPerGame, pointsScale } from '../lib/catpickup';
 import { rosPerGame } from '../lib/lineup';
 import { Ico, lead } from './Ico';
+import { useRead } from '../lib/back';
 
 // every team's free-agent pickups left, read once and shared by every trade tool on the page
 let pkCache: { at: number; rows: PickupStatus[] } | null = null;
 export function usePickupStatus() {
   const [rows, setRows] = useState<PickupStatus[]>(pkCache?.rows ?? []);
-  useEffect(() => {
-    if (pkCache && Date.now() - pkCache.at < 60_000) return;
-    supabase.from('pickup_status').select('*').then(({ data }) => { pkCache = { at: Date.now(), rows: (data ?? []) as PickupStatus[] }; setRows(pkCache.rows); });
-  }, []);
+  useRead(() => (!pkCache || Date.now() - pkCache.at > 60_000) && supabase.from('pickup_status').select('*').then(got),
+    (left) => { pkCache = { at: Date.now(), rows: (left ?? []) as PickupStatus[] }; setRows(pkCache.rows); });
   return rows;
 }
 

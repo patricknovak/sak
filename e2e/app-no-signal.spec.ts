@@ -1,0 +1,333 @@
+import { expect, type Page, test } from './fixtures';
+import { fantasy, json, open, PLAYERS, pool, seat, SEATS, USER } from './member';
+
+// The app with no way through to the server (28 December 2026, docs/DEVELOPMENT.md §9.156), with Supabase mocked: it opens
+// on what the phone last had, says in plain words what it couldn't read, never that there is nothing there, and picks up
+// by itself when the signal is back, with nobody touching it.
+
+const stand = (team_id: number, points: number, rank: number) => ({ team_id, points, today: 0, yesterday: 12.5, last7: 80, games: 120, rank, moves: 3, bench: 40, bench_today: 0, league_id: 5 });
+const season = (more: Record<string, unknown> = {}) => ({
+  ...fantasy({ phase: 'season' }),
+  teams: SEATS.map((t) => ({ ...t, user_id: t.user_id ?? `other-${t.id}`, gm_name: t.gm_name || `GM ${t.id}` })),
+  rosters: PLAYERS.slice(0, 24).map((p, i) => ({ player_id: p.id, team_id: (i % 4) + 1, slot: i < 8 ? 'C' : 'BN', acquired: 'draft', acquired_at: '2026-10-01T00:00:00Z', keeper: false, prev_fp: null, pin: null, league_id: 5 })),
+  standings: [stand(2, 512.5, 1), stand(1, 498, 2), stand(3, 401.25, 3), stand(4, 388, 4)],
+  ...more,
+});
+
+// The way through, cut and given back. `knows`: the phone can tell (a tunnel). Without it the phone thinks it is connected
+// (an arena's Wi-Fi) and nobody will say when it is over. Asked for after `open`, so it is what answers first.
+async function line(page: Page) {
+  const at = { down: false, renewed: 0 };
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => !localStorage.getItem('e2e-cut') });
+    // a sign-in is good for an hour: this one ran out while the app was closed
+    if (localStorage.getItem('e2e-ran-out')) { const s = JSON.parse(localStorage.getItem('sak-auth')!); s.expires_at = Math.floor(Date.now() / 1000) - 7200; localStorage.setItem('sak-auth', JSON.stringify(s)); }
+  });
+  await page.route(/supabase\.co\/|app\.superpoolsai\.com\/api\//, (route) => {
+    if (at.down) return route.abort('internetdisconnected');
+    if (!route.request().url().includes('/auth/v1/token')) return route.fallback();
+    at.renewed++;
+    return route.fulfill(json({ access_token: `b${at.renewed}`, refresh_token: 'r2', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer', user: USER }));
+  });
+  return {
+    at,
+    cut: async (knows = true) => { at.down = true; if (knows) await page.evaluate(() => { localStorage.setItem('e2e-cut', '1'); window.dispatchEvent(new Event('offline')); }); },
+    back: async () => { at.down = false; await page.evaluate(() => { if (!localStorage.getItem('e2e-cut')) return; localStorage.removeItem('e2e-cut'); window.dispatchEvent(new Event('online')); }); },
+  };
+}
+const kept = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
+  const req = indexedDB.open('sp-keep', 1);
+  req.onupgradeneeded = () => { req.result.createObjectStore('league'); };
+  req.onsuccess = () => { const c = req.result.transaction('league').objectStore('league').count(); c.onsuccess = () => done(c.result); c.onerror = () => done(-1); };
+  req.onerror = () => done(-1);
+}));
+
+test('opened hours later with no signal, the league is there at once, and comes up to date by itself', async ({ page }) => {
+  let points = 512.5;
+  await open(page, season({ standings: () => [stand(2, points, 1), stand(1, 498, 2), stand(3, 401.25, 3), stand(4, 388, 4)] }));
+  const signal = await line(page);
+  await page.goto('./#/');
+  await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(0);
+
+  // in a tunnel, with a sign-in that has run out: this used to stand on the opening picture for half a minute, then ask
+  // the member to sign in
+  await signal.cut();
+  await page.evaluate(() => localStorage.setItem('e2e-ran-out', '1'));
+  await page.reload();
+  await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 6000 });
+  await expect(page.getByRole('button', { name: /^Offline/ }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { name: 'Can’t reach Super Pools' })).toHaveCount(0);
+  await expect(page.getByLabel('Password')).toHaveCount(0);
+
+  // out the other side: the sign-in is renewed and the numbers move, with nobody touching anything
+  points = 530;
+  await signal.back();
+  await expect(page.getByText('530.0').first()).toBeVisible({ timeout: 20_000 });
+  expect(signal.at.renewed).toBeGreaterThan(0);
+  await expect(page.getByText('512.5')).toHaveCount(0);
+});
+
+// each page's own read lost for want of a signal: what it says then, what it must never say, and what is there once it is back
+const ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+const item = (id: number, from_team: number, to_team: number, player_id: number) => ({ id, trade_id: 31, from_team, to_team, player_id, pick_id: null, pickups: null, coins: null });
+const FULL = season({
+  trades: [{ id: 31, season: '2026-27', from_team: 2, to_team: 3, status: 'proposed', counter_of: null, note: null, review_note: null, created_at: ago(1), responded_at: null, decided_at: null, parties: null, accepted_by: [], trade_items: [item(1, 2, 3, 101), item(2, 3, 2, 102)] }],
+  bets: [{ id: 41, creator_team: 3, opponent_team: 2, title: 'Loser wears the jersey', terms: null, kind: 'custom', stake: 'A jersey', amount: null, start_date: null, end_date: null, status: 'accepted', proposed_winner: null, proposed_by: null, winner_team: null, paid: false, coins: 0, created_at: ago(9), accepted_at: ago(8), settled_at: null, subject: null, entry_close: null, result: null, push: false, odds: 1 }],
+  proposals: [{ id: 51, title: 'Two more bench spots', body: 'Everyone is hurt.', sponsor_team: 2, cosponsor_team: 3, status: 'open', created_at: ago(30) }],
+  proposal_votes: [],
+});
+const TABLE = { crown: null, games: [{ key: 'game:40', kind: 'pickem', title: 'Sunday pick’em', status: 'open', link: '/picks?g=40', members: 2, crown: true, mine: null, rows: [{ team_id: 1, score: 31, rank: 1, was: 1 }, { team_id: 2, score: 27, rank: 2, was: 2 }] }] };
+const POOL = pool([seat(1, 'Theo', 'Theo', 'mine', { is_commish: true }), seat(2, 'Jo', 'Jo', 'taken')]);
+const PAGES: { name: string; to: string; in: Record<string, unknown>; calls?: Record<string, unknown>; lost: RegExp; never: RegExp; back: RegExp }[] = [
+  { name: 'the trades', to: 'trades', in: FULL, lost: /Couldn’t load the league’s trades just now/, never: /Nothing on the table|No open trades/, back: /Casey WingerB1/ },
+  { name: 'the side bets', to: 'bets', in: FULL, lost: /Couldn’t load the side bets just now/, never: /No bets|No side bets/, back: /Loser wears the jersey/ },
+  { name: 'the rule changes', to: 'league?t=votes', in: FULL, lost: /Couldn’t load the proposals just now/, never: /Nothing has been proposed/, back: /Two more bench spots/ },
+  { name: 'a pool’s table', to: 'leaders', in: POOL, calls: { pool_scoreboard: TABLE }, lost: /Couldn’t load the table just now/, never: /Nothing to rank yet/, back: /Sunday pick’em/ },
+];
+for (const p of PAGES) {
+  test(`${p.name}: what couldn’t be read says so, and is there by itself once there is a way through`, async ({ page }) => {
+    await open(page, p.in, p.calls);
+    const signal = await line(page);
+    // straight from another page of the app, so nothing of this one is in hand
+    await page.goto('./#/profile');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+    // a Wi-Fi with nothing behind it: the phone thinks it is connected, and nobody will say when it is over
+    await signal.cut(false);
+    await page.evaluate((to) => { location.hash = `#/${to}`; }, p.to);
+    await expect(page.getByText(p.lost).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(p.never)).toHaveCount(0);
+    await signal.back();
+    await expect(page.getByText(p.back).first()).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText(p.lost)).toHaveCount(0);
+  });
+}
+
+// ---- what is saved whole is never written over what couldn't be read
+const DAY = (n: number) => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const MINE = [100, 104, 108, 112, 116, 120];
+const GAMES = Array.from({ length: 12 }, (_, i) => ({ id: 9000 + i, date: DAY(i), start_utc: `${DAY(i + 1)}T02:00:00Z`, home: 'EDM', away: 'CGY', state: 'FUT', home_score: null, away_score: null, period: null, clock: null }));
+const plan = (d: string, slots: Record<number, string>) => MINE.map((id) => ({ team_id: 1, date: d, player_id: id, slot: slots[id] ?? 'BN' }));
+
+test('a day ahead waits until what was saved for it has been read, a move keeps the rest of it, and Undo puts it back', async ({ page }) => {
+  // tomorrow has a lineup of its own, unlike today's: A0 sits and I8 starts
+  const own = { 100: 'BN', 104: 'C', 108: 'C', 112: 'BN', 116: 'BN', 120: 'BN' };
+  await open(page, season({ games: GAMES, lineup_plans: plan(DAY(1), own) }));
+  const sent: Record<string, Record<string, string>>[] = [];
+  let lost = true;
+  await page.route(/rest\/v1\/lineup_plans\b/, (route) => (lost ? route.abort('internetdisconnected') : route.fallback()));
+  await page.route(/rpc\/set_lineup_plans/, (route) => { sent.push(route.request().postDataJSON().p_plans); return route.fulfill(json(null)); });
+  await page.goto('./#/team');
+  await expect(page.getByText('The live lineup')).toBeVisible({ timeout: 30_000 });
+  const strip = page.getByRole('button', { pressed: false }).filter({ hasText: new RegExp(`${Number(DAY(1).slice(8))}`) });
+  await strip.first().click();
+
+  // it couldn't be read: the day says so, and today's lineup is not passed off as tomorrow's
+  await expect(page.getByText('Waiting for what you saved for it')).toBeVisible();
+  await expect(page.getByText(/Couldn’t load the lineups you saved just now/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /Best lineup/ })).toBeDisabled();
+
+  // back by itself, as it was saved
+  lost = false;
+  await expect(page.getByText('Its own lineup, saved')).toBeVisible({ timeout: 25_000 });
+
+  // one move: I8 out, A0 in. What goes to the server is the whole of tomorrow with that one change
+  await page.getByText('Casey WingerA0').last().click();
+  const sheet = page.locator('[data-sheet]');
+  await sheet.getByRole('button', { name: /Casey WingerI8/ }).first().click();
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  expect(sent).toEqual([{ [DAY(1)]: { ...own, 100: 'C', 108: 'BN' } }]);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual({ [DAY(1)]: own });
+
+  // a stretch set at once: the days after take tomorrow's lineup, and Undo hands each back what it had of its own, or nothing
+  await page.getByRole('button', { name: /Daily lineups/ }).first().click();
+  await page.getByLabel('Copy to how many days').selectOption('3');
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.getByText('Copied to the next 3 days')).toBeVisible();
+  expect(sent[2]).toEqual({ [DAY(2)]: own, [DAY(3)]: own, [DAY(4)]: own });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => sent.length).toBe(4);
+  expect(sent[3]).toEqual({ [DAY(2)]: {}, [DAY(3)]: {}, [DAY(4)]: {} });
+});
+
+test('the draft queue: a star before it has loaded wipes nothing, and one tapped in a tunnel is saved at the other end', async ({ page }) => {
+  // the queue as the server has it, and every write made to it
+  let there = [105, 106];
+  const wrote: string[] = [];
+  await open(page, fantasy());
+  await page.route(/rest\/v1\/draft_queue\b/, (route) => {
+    const r = route.request(), how = r.method();
+    if (how === 'GET') return route.fulfill(json(there.map((player_id, pos) => ({ player_id, pos }))));
+    wrote.push(how);
+    if (how === 'POST') { const rows = r.postDataJSON() as { player_id: number }[]; there = [...rows.map((x) => x.player_id), ...there.filter((id) => !rows.some((x) => x.player_id === id))]; }
+    if (how === 'DELETE') { const keep = /not\.in\.\(([^)]*)\)/.exec(decodeURIComponent(r.url())); there = there.filter((id) => keep?.[1].split(',').includes(String(id))); }
+    return route.fulfill(json([]));
+  });
+  const signal = await line(page);
+  // only the queue is lost to begin with: the draft room itself is there
+  let queueLost = true;
+  await page.route(/rest\/v1\/draft_queue\b/, (route) => (queueLost ? route.abort('internetdisconnected') : route.fallback()));
+  await page.goto('./#/draft');
+  const star = page.getByRole('button', { name: 'Casey WingerB1 on my queue' }).first();
+  await star.click({ timeout: 30_000 });
+  await expect(page.getByText('Your queue hasn’t loaded yet. Try again in a moment.')).toBeVisible();
+  expect(wrote).toEqual([]);
+
+  // it is there by itself
+  queueLost = false;
+  await expect(page.getByRole('button', { name: 'Queue (2)' }).first()).toBeVisible({ timeout: 25_000 });
+
+  // in a tunnel: the star stays lit, the member is told, and nothing on the server has been taken away
+  await signal.cut();
+  await star.click();
+  await expect(page.getByText('No signal. Your queue is saved as soon as there is one.')).toBeVisible();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Queue (3)' }).first()).toBeVisible();
+  expect(there).toEqual([105, 106]);
+  // the other end: saved, in its order, with nothing left out
+  await signal.back();
+  await expect.poll(() => there, { timeout: 25_000 }).toEqual([105, 106, 101]);
+  expect(wrote[0], 'what is new goes in before anything comes out').toBe('POST');
+});
+
+// ---- the live line, stood in for: it answers what joins it, can be told to pass on a row that moved, and can drop
+type Join = { topic: string; changes: { id: number; event: string; table: string }[]; say: (event: string, payload: unknown) => void };
+async function liveLine(page: Page) {
+  let up = true, ids = 0;
+  const open = new Set<{ close: () => void; joins: Join[] }>();
+  await page.routeWebSocket(/realtime/, (ws) => {
+    if (!up) { void ws.close(); return; }
+    const me = { close: () => { open.delete(me); void ws.close(); }, joins: [] as Join[] };
+    open.add(me);
+    ws.onClose(() => { open.delete(me); });
+    ws.onMessage((m) => {
+      const j = JSON.parse(String(m)), listed = Array.isArray(j);
+      const [joined, ref, topic, event, payload] = listed ? j : [j.join_ref, j.ref, j.topic, j.event, j.payload];
+      const say = (e: string, p: unknown, to = null as unknown) => ws.send(JSON.stringify(listed ? [joined, to, topic, e, p] : { join_ref: joined, ref: to, topic, event: e, payload: p }));
+      const changes = event === 'phx_join' ? ((payload?.config?.postgres_changes ?? []) as Join['changes']).map((c) => ({ ...c, id: ++ids })) : [];
+      if (event === 'phx_join') me.joins.push({ topic, changes, say });
+      say('phx_reply', { status: 'ok', response: changes.length ? { postgres_changes: changes } : {} }, ref);
+    });
+  });
+  return {
+    drop: () => { up = false; for (const c of [...open]) c.close(); },
+    back: () => { up = true; },
+    // a row of a table moved: everyone who listens to it hears
+    tell: (table: string, type: 'INSERT' | 'UPDATE', record: Record<string, unknown>) => {
+      for (const c of open) for (const j of c.joins) {
+        const heard = j.changes.filter((x) => x.table === table && (x.event === '*' || x.event === type)).map((x) => x.id);
+        if (heard.length) j.say('postgres_changes', { ids: heard, data: { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: Object.keys(record).map((name) => ({ name, type: 'text' })), record, old_record: {}, errors: null } });
+      }
+    },
+  };
+}
+const said = (id: number, team_id: number, body: string, more: Record<string, unknown> = {}) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (90 - id) * 60_000).toISOString(), ...more });
+
+test('a chat left open shows what was said while the live line was down', async ({ page }) => {
+  let posts = [said(1, 2, 'Who has the early game?'), said(2, 3, 'Not me, I am at the rink'), said(3, 2, 'I’ll brng the chips')];
+  await open(page, season({ messages: () => [...posts].reverse() }));
+  const live = await liveLine(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('I’ll brng the chips')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  // the phone sleeps, or goes through a tunnel: two are posted, one is put right, and none of it comes down the line
+  live.drop();
+  posts = [posts[0], posts[1], { ...posts[2], body: 'I’ll bring the chips', edited_at: new Date().toISOString() }, said(4, 3, 'Goal, and it is a beauty'), said(5, 2, 'Of course it is')];
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('Of course it is')).toHaveCount(0);
+  live.back();
+  await expect(page.getByText('Of course it is')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByText('Goal, and it is a beauty')).toBeVisible();
+  await expect(page.getByText('I’ll bring the chips')).toBeVisible();
+  await expect(page.getByText('I’ll brng the chips')).toHaveCount(0);
+});
+
+test('a private reply that didn’t send comes back with who it was to, and goes only to them', async ({ page }) => {
+  const sent: Record<string, unknown>[] = [];
+  await open(page, season({ messages: [said(9, 2, 'Would you move your goalie? Just between us', { channel: 'dm:1:2' }), said(8, 3, 'Morning all')] }));
+  await page.route(/rest\/v1\/messages\b/, (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const row = route.request().postDataJSON() as Record<string, unknown>;
+    sent.push(row);
+    return route.fulfill(json({ ...said(10, 1, String(row.body)), ...row }));
+  });
+  const signal = await line(page);
+  await page.goto('./#/chat');
+  await page.getByText('Would you move your goalie? Just between us').click({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Reply' }).first().click();
+  const box = page.locator('textarea'), to = page.getByRole('button', { name: 'Not a reply after all' });
+  await expect(to).toBeVisible();
+  await box.fill('For the right price');
+  await signal.cut();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Can’t reach Super Pools. Check your connection and try again.')).toBeVisible({ timeout: 25_000 });
+  // the words are back in the box, and it is still an answer to that message: sent again it doesn't go to the whole league
+  await expect(box).toHaveValue('For the right price');
+  await expect(to).toBeVisible();
+  await signal.back();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({ channel: 'dm:1:2', reply_to: 9, body: 'For the right price' });
+});
+
+test('one market moving at the Book reads that market, not the whole Book again', async ({ page }) => {
+  const market = (id: number, title: string, more: Record<string, unknown> = {}) => ({ id, league_id: 5, kind: 'custom', title, game_id: null, date: DAY(1), subject: {}, options: [{ key: 'y', label: 'Yes', odds: 2 }, { key: 'n', label: 'No', odds: 1.8 }], closes_at: `${DAY(3)}T02:00:00Z`, status: 'open', winner_key: null, result: null, created_by: 1, settled_at: null, created_at: ago(9), ...more });
+  let there = [market(1, 'A shutout on Saturday'), market(2, 'Somebody scores four')];
+  const asked: string[] = [];
+  await open(page, season({ market_bets: [{ id: 7, league_id: 5, market_id: 1, team_id: 1, pick: 'y', coins: 25, odds: 2, payout: null, created_at: ago(5) }], book_standings: [] }));
+  await page.route(/rest\/v1\/(markets|market_bets)\b/, (route) => {
+    const u = decodeURIComponent(route.request().url()), only = /id=in\.\(([^)]*)\)/.exec(u)?.[1].split(',').map(Number);
+    asked.push(u.split('/rest/v1/')[1]);
+    if (u.includes('/market_bets')) return route.fallback();
+    return route.fulfill(json(only ? there.filter((m) => only.includes(m.id)) : there));
+  });
+  const live = await liveLine(page);
+  await page.goto('./#/bets?t=book');
+  await expect(page.getByText('Somebody scores four').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('A shutout on Saturday').first()).toBeVisible();
+  await page.waitForTimeout(1200);
+  asked.length = 0;
+  // the commissioner opens another, and one is called
+  there = [there[0], market(2, 'Somebody scores four', { status: 'settled', winner_key: 'n', settled_at: new Date().toISOString() }), market(3, 'The rink runs out of hot dogs')];
+  live.tell('markets', 'UPDATE', there[1]);
+  live.tell('markets', 'INSERT', there[2]);
+  await expect(page.getByText('The rink runs out of hot dogs').first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(500);
+  expect(asked.filter((u) => u.startsWith('market_bets'))).toEqual([]);
+  expect(asked.length).toBeGreaterThan(0);
+  for (const u of asked) expect(u).toMatch(/id=in\.\((2,3|3,2)\)/);
+});
+
+test('the league’s rules are not edited before they are read, so a save can’t put an old copy over what was added since', async ({ page }) => {
+  let there = [{ title: 'Trades', items: ['No take-backs'], sort: 1 }];
+  const saved: { title: string; items: string[] }[][] = [];
+  await open(page, season({ league_rule_text: () => there }));
+  await page.route(/rpc\/commish_set_rules/, (route) => { saved.push(route.request().postDataJSON().p_sections); return route.fulfill(json(null)); });
+  let lost = true;
+  await page.route(/rest\/v1\/league_rule_text\b/, (route) => (lost ? route.abort('internetdisconnected') : route.fallback()));
+  await page.goto('./#/league?t=rules');
+  const edit = page.getByRole('button', { name: /Edit the league’s rules/ });
+  // not "write the league's rules", from a starter set, over rules that are there
+  await expect(page.getByText(/Couldn’t load the league’s own rules just now/)).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByRole('button', { name: /Write the league’s rules/ })).toHaveCount(0);
+  lost = false;
+  await expect(page.getByText('No take-backs')).toBeVisible({ timeout: 25_000 });
+  await expect(edit).toBeEnabled();
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(1);
+  await page.waitForTimeout(1500);
+
+  // a rule was added from another phone; this one opens on the copy it kept, with that read lost
+  there = [...there, { title: 'Disputes', items: ['The commissioner decides'], sort: 2 }];
+  lost = true;
+  await page.reload();
+  await expect(page.getByText('No take-backs')).toBeVisible({ timeout: 30_000 });
+  await expect(edit).toBeDisabled();
+  lost = false;
+  await expect(page.getByText('The commissioner decides')).toBeVisible({ timeout: 25_000 });
+  await edit.click();
+  await page.getByRole('button', { name: /^Save/ }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toEqual([{ title: 'Trades', items: ['No take-backs'] }, { title: 'Disputes', items: ['The commissioner decides'] }]);
+});

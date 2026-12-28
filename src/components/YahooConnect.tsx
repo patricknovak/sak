@@ -1,5 +1,5 @@
 // The Yahoo sign-in pieces shared by the Yahoo leagues page, the profile and the app shell.
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBrand } from '../lib/brand';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
@@ -7,6 +7,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { yahoo, yahooReturn, clearYahooReturn, type YStatus } from '../lib/yahoo';
 import { useAction, useToast } from './ui';
+import { useRead } from '../lib/back';
 
 export function YahooMark({ size = 18 }: { size?: number }) {
   return <span className="still inline-grid place-items-center rounded-md bg-[#6001d2] font-display font-black text-white" style={{ width: size, height: size, fontSize: size * .62 }}>Y!</span>;
@@ -26,10 +27,9 @@ export function YahooReturnHandler() {
 }
 
 export function useYahooStatus() {
-  const [st, setSt] = useState<YStatus | null | undefined>(undefined);
-  const load = useCallback(() => yahoo<YStatus>('status').then(setSt, () => setSt(null)), []);
-  useEffect(() => { load(); }, [load]);
-  return { st, reload: load };
+  const [st, setSt] = useState<YStatus | undefined>(undefined);
+  const [lost, load] = useRead(() => yahoo<YStatus>('status'), setSt);
+  return { st: st ?? (lost ? null : undefined), reload: load };   // null: it couldn't be asked, and is asked again by itself
 }
 
 export function ConnectYahoo({ st, onChange, compact }: { st: YStatus | null; onChange: () => void; compact?: boolean }) {

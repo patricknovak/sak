@@ -5,19 +5,19 @@
 // are in FanBoard.tsx. Every league's zones use the same pieces (migration 338): the provider carries the league, its
 // sport (which decides the calls) and its clubs.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { Check, LogIn, Megaphone, PencilLine, ShieldCheck, Users } from 'lucide-react';
-import { setRemember, supabase } from '../../lib/supabase';
+import { refusal, setRemember, supabase } from '../../lib/supabase';
 import {
   NHL_DIR, VERDICTS, callsFor, dirName, fanCall, fanJoin, fanPulse, fanSetMe, gradeAvg, shares, shownName, useFanMe,
   type CallDef, type CallSplit, type FanDir, type FanLeague, type FanMe, type FanPulse, type FanSport,
 } from '../../lib/fanVoice';
 import { isGuestEmail } from '../../lib/guest';
+import { useRead } from '../../lib/back';
 import { useLeague } from '../../lib/store';
 import { useLast } from '../../lib/keepState';
 import type { FanData } from '../../lib/fanZone';
 import type { SportClub, SportLeague } from '../../lib/fanSport';
-import { Sheet, Spinner, useToast } from '../ui';
+import { LoadError, Sheet, Spinner, useToast } from '../ui';
 import { ClubPlate } from './kit';
 import { thisDevice } from '../../lib/platform';
 import { signed } from '../../lib/format';
@@ -25,7 +25,7 @@ import { signed } from '../../lib/format';
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
   club: string; me: FanMe | null; signedIn: boolean; refreshMe: () => void;
-  pulse: FanPulse | null; reloadPulse: () => void;
+  pulse: FanPulse | null; lost: boolean; reloadPulse: () => void; // `lost`: the pulse couldn't be read
   call: (topic: string, choice: string | null) => void;
   ask: (why?: string) => void;
 }
@@ -37,13 +37,8 @@ export function FanVoiceProvider({ club, league = 'nhl', dir, children }: { club
   const { me, signedIn, refresh } = useFanMe();
   const toast = useToast();
   const [pulse, setPulse] = useLast<FanPulse | null>(`fan.pulse:${league}:${club}`, null);
-  const [tick, setTick] = useState(0);
   const [why, setWhy] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    fanPulse(club, undefined, league).then((p) => { if (live) setPulse(p); }, () => undefined);
-    return () => { live = false; };
-  }, [club, league, tick, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, reloadPulse] = useRead(() => fanPulse(club, undefined, league), setPulse, [club, league, signedIn]);
   const call = useCallback((topic: string, choice: string | null) => {
     if (!signedIn) { setWhy('Sign in to make your call. Just a name will do.'); return; }
     // the fan's own pick shows at once; every fan's split follows from the database
@@ -51,13 +46,13 @@ export function FanVoiceProvider({ club, league = 'nhl', dir, children }: { club
     fanCall(club, topic, choice, league).then((r) => setPulse((p) => p && {
       ...p, calls: { ...p.calls, [topic]: { total: r.total, choices: r.choices } },
       mine: Object.fromEntries(Object.entries({ ...(p.mine ?? {}), [topic]: r.mine ?? '' }).filter(([, x]) => x)),
-    }), (e) => { toast((e as Error).message, 'err'); setTick((n) => n + 1); });
-  }, [club, league, signedIn, toast, setPulse]);
+    }), (e) => { toast((e as Error).message, 'err'); void reloadPulse(); });
+  }, [club, league, signedIn, toast, setPulse, reloadPulse]);
   const value = useMemo<Voice>(() => ({
     league, sport: d.sport, board: d.board, dir: d,
-    club, me, signedIn, refreshMe: refresh, pulse, reloadPulse: () => setTick((n) => n + 1), call,
+    club, me, signedIn, refreshMe: refresh, pulse, lost, reloadPulse, call,
     ask: (w) => setWhy(w ?? 'Sign in to add your voice. Just a name will do.'),
-  }), [league, d, club, me, signedIn, refresh, pulse, call]);
+  }), [league, d, club, me, signedIn, refresh, pulse, lost, reloadPulse, call]);
   return (
     <Ctx.Provider value={value}>
       {children}
@@ -200,7 +195,7 @@ function KeepFan({ onDone }: { onDone: () => void }) {
     const login = email.trim().toLowerCase();
     const { error } = await supabase.functions.invoke('join', { body: { claim: { email: login, password: pw } } });
     if (error) {
-      const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const body = await refusal(error);
       setBusy(false); setErr(body?.error ?? 'Couldn’t save your email. Try again in a minute.');
       return;
     }
@@ -257,7 +252,7 @@ function CallCard({ def, options }: { def: CallDef; options: Option[] }) {
     <div className="card flex w-full flex-col p-3.5">
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--club)' }}>{def.short}</span>
-        <span className="flex shrink-0 items-center gap-1 text-[11px] text-mute"><Users className="h-3 w-3" />{split?.total ?? 0}</span>
+        <span className="flex shrink-0 items-center gap-1 text-[11px] text-mute"><Users className="h-3 w-3" />{v.pulse ? split?.total ?? 0 : '–'}</span>
       </div>
       <b className="mt-0.5 block leading-snug text-white">{def.title}</b>
       {chips ? (
@@ -277,7 +272,7 @@ function CallCard({ def, options }: { def: CallDef; options: Option[] }) {
         </select>
       )}
       {avg && <p className="mt-2 text-[12px] text-slate-300">The fans&apos; grade: <b className="font-display text-base text-white">{avg}</b></p>}
-      <SplitBars split={split} mine={mine} label={label} />
+      {v.pulse && <SplitBars split={split} mine={mine} label={label} />}
     </div>
   );
 }
@@ -345,9 +340,10 @@ export function FanCalls({ d, league, sport }: { d?: FanData | null; league?: Fa
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1 text-[12px]">
-        <span className="font-semibold text-slate-300">{v.signedIn ? `Your calls: ${made} of ${shown.length}` : `${shown.length} calls for the season`}</span>
+        <span className="font-semibold text-slate-300">{v.signedIn && v.pulse ? `Your calls: ${made} of ${shown.length}` : `${shown.length} calls for the season`}</span>
         <span className="text-mute sm:hidden">Swipe for them all</span>
       </div>
+      {!v.pulse && v.lost && <LoadError what="the fans’ calls" onRetry={v.reloadPulse} />}
       <div className="scroll-x flex snap-x snap-mandatory items-stretch gap-2 pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
         {shown.map((def) => <div key={def.key} className="flex w-[86%] max-w-[340px] shrink-0 snap-center sm:w-auto sm:max-w-none"><CallCard def={def} options={optionsFor(def)} /></div>)}
       </div>
@@ -384,7 +380,7 @@ export function VerdictCall({ topic, verdict }: { topic: string | undefined; ver
             <span className="ml-auto">{split.total} fan{split.total === 1 ? '' : 's'} · the numbers say {verdict}</span>
           </div>
         </>
-      ) : <p className="mt-1.5 text-[11px] text-mute">No fan has made this call yet. The numbers say {verdict}.</p>}
+      ) : <p className="mt-1.5 text-[11px] text-mute">{v.pulse ? 'No fan has made this call yet. ' : ''}The numbers say {verdict}.</p>}
     </div>
   );
 }

@@ -22,8 +22,9 @@ import { lockEt } from '../lib/bracketTell';
 import { SHEET_EVENT, sheetFor, sheetTeams, type SheetTeams } from '../lib/bracketSheet';
 import type { BracketData } from '../components/Bracket';
 import { usePoolGames } from './Picks';
-import { PageHeader, Spinner } from '../components/ui';
+import { LoadError, PageHeader, Spinner } from '../components/ui';
 import './bracketSheet.css';
+import { useRead } from '../lib/back';
 
 const W = 1010;   // the sheet's width on screen, about a landscape page's between its margins
 
@@ -95,7 +96,7 @@ export default function BracketSheet() {
   const { me, league, session } = useLeague();
   // an app's own browser prints nothing, and says nothing about it
   const app = inAppName(navigator.userAgent, isStandalone());
-  const { games, failed } = usePoolGames();
+  const { games, failed, reload } = usePoolGames();
   const own = usePoolCompetitions();
   const host = !!me?.is_commish;
   const which = games && own !== undefined ? sheetFor(games, comingFor(own)?.id) : undefined;
@@ -103,16 +104,9 @@ export default function BracketSheet() {
   const can = host && !!which && !isNativeApp();
   const [code, setCode] = useState<string | null>(null);
   const [board, setBoard] = useState<BracketData | null | undefined>(undefined);
-  const [bad, setBad] = useState(false);
-  useEffect(() => {
-    if (!can) return;
-    rpc<string>('pool_share_link').then(setCode, () => setBad(true));
-  }, [can, league?.league_id]);
-  useEffect(() => {
-    if (!can) return;
-    if (!game) { setBoard(null); return; }
-    rpc<{ bracket?: BracketData } | null>('pool_game_board', { p_game: game }).then((b) => setBoard(b?.bracket ?? null), () => setBad(true));
-  }, [can, game]);
+  const [noCode, askCode] = useRead(() => can && rpc<string>('pool_share_link'), setCode, [can, league?.league_id]);
+  const [noBoard, askBoard] = useRead(() => can && (game ? rpc<{ bracket?: BracketData } | null>('pool_game_board', { p_game: game }) : Promise.resolve(null)), (b) => setBoard(b?.bracket ?? null), [can, game]);
+  const bad = (noCode && !code) || (noBoard && board === undefined) || (failed && !games);
   const teams = useMemo(() => sheetTeams(board), [board]);
   const ready = can && !!code && board !== undefined && !bad;
   useEffect(() => {
@@ -127,7 +121,7 @@ export default function BracketSheet() {
       <PageHeader icon={<Printer className="h-6 w-6 text-gold" />} title="A sheet for the wall" sub="Your bracket with a code to join, on one page." />
       {!host ? <Say>This page is for the pool’s host.</Say>
         : isNativeApp() ? <Say>Printing works from a browser. Sign in at app.superpoolsai.com on a computer, open the Host page and choose Print the bracket.</Say>
-        : bad || failed ? <Say>Couldn’t put the sheet together. Check your connection and open this page again.</Say>
+        : bad ? <LoadError what="the sheet" onRetry={() => { void reload(); void askCode(); void askBoard(); }} />
         : which === null ? <Say>There is no NFL playoff bracket to hand out right now. The sheet is here from the weeks before the field is set until brackets lock at the first wild card game. If the field is set and your pool has no bracket yet, add it on the pool’s home first. <Link to="/host" className="font-semibold link">Back to the Host page</Link></Say>
         : !sheet ? <div className="grid h-60 place-items-center"><Spinner /></div>
         : <>

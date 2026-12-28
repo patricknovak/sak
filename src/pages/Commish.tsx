@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { HealthPanel } from '../components/HealthPanel';
 import { useLeague } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { fmtDateTime, stop } from '../lib/format';
-import { Section, TeamBadge, Toggle, useAction, PageHeader } from '../components/ui';
+import { LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { bannedTopScorers } from '../lib/keepers';
 import { fmtPts } from '../lib/format';
 import { Wrench } from 'lucide-react';
@@ -29,6 +29,7 @@ import { JumpRow } from '../components/JumpRow';
 import { Held } from '../components/Held';
 import { useKept, useLast } from '../lib/keepState';
 import { goToPart } from '../lib/place';
+import { useRead } from '../lib/back';
 
 // datetime-local <-> ISO in the viewer's zone
 const toLocal = (iso: string | null) => {
@@ -57,15 +58,13 @@ export default function Commish() {
   const [coin, setCoin] = useState({ team: '', amount: '', reason: '' });
   const [spec, setSpec] = useState({ name: '', email: '', pw: '', color: '#64748b', emoji: '🍿' });
   // the platform owner also gets the running-costs dashboard
-  const [platformAdmin, setPlatformAdmin, noAdmin] = useKept<boolean | null>('platform-admin', null);
-  useEffect(() => { rpc<boolean>('is_platform_admin').then(setPlatformAdmin, () => noAdmin(false)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [platformAdmin, setPlatformAdmin] = useKept<boolean | null>('platform-admin', null);
+  const [adminLost] = useRead(() => rpc<boolean>('is_platform_admin'), setPlatformAdmin);
   // a league still in setup (migration 242: started by its commissioner, not yet taken live) has no nightly jobs to
   // report on; the seats still open are the first thing to fill
-  const [setup, setSetup, noSetup] = useKept<Setup | null>('setup', null);
-  useEffect(() => {
-    if (!league?.league_id) return;
-    supabase.from('leagues').select('status,owner_user').eq('id', league.league_id).maybeSingle().then(({ data }) => (data ? setSetup(data as Setup) : noSetup({ status: null, owner_user: null })));
-  }, [league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [setup, setSetup] = useKept<Setup | null>('setup', null);
+  const [setupLost] = useRead(async () => league?.league_id ? got(await supabase.from('leagues').select('status,owner_user').eq('id', league.league_id).maybeSingle()) as Setup | null : null,
+    (d) => { if (league?.league_id) setSetup(d ?? { status: null, owner_user: null }); }, [league?.league_id]);
   const leagueLive = !setup?.status || setup.status === 'active';
   const openSeats = teams.filter((t) => t.role === 'gm' && !t.user_id).length;
 
@@ -116,7 +115,7 @@ export default function Commish() {
       <PageHeader icon={<Wrench size={22} className="text-gold" />} title="Commissioner" sub={`With great power comes great responsibility, ${me.gm_name}.`} />
       <JumpRow />
 
-      <Held until={platformAdmin !== null && setup !== null}>
+      <Held until={(platformAdmin !== null || adminLost) && (setup !== null || setupLost)}>
       {/* a league in setup sees its checklist first, and the GMs' invites right under it while seats are open; the
           system status (the nightly jobs) means nothing until the league is live */}
       <SetupGuide setup={setup} onLive={() => setup && setSetup({ ...setup, status: 'active' })} />
@@ -434,9 +433,8 @@ function SignInEmails() {
   const { busy, run } = useAction();
   const [rows, setRows] = useLast<Account[] | null>('commish.accounts', null);
   const [draft, setDraft] = useState<Record<number, string>>({});
-  const load = () => rpc<Account[]>('commish_accounts').then(setRows, () => setRows((was) => was ?? []));
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!rows) return <div className="card p-3 text-sm text-mute">Loading…</div>;
+  const [lost, load] = useRead(() => rpc<Account[]>('commish_accounts'), setRows);
+  if (!rows) return lost ? <LoadError what="the sign-in emails" onRetry={load} /> : <div className="card p-3 text-sm text-mute">Loading…</div>;
   const todo = rows.filter((r) => r.stand_in).length;
   return (
     <div className="space-y-2">
@@ -479,9 +477,8 @@ function Invites() {
   const { busy, run } = useAction();
   const [rows, setRows] = useLast<Invite[]>('commish.invites', []);
   const [made, setMade] = useState<string | null>(null);
-  const load = () => supabase.from('league_invites').select('code,team_id,role,created_at,expires_at,max_uses,uses,revoked').order('created_at', { ascending: false }).limit(20)
-    .then(({ data }) => { if (data) setRows(data as Invite[]); });
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [, load] = useRead(async () => got(await supabase.from('league_invites').select('code,team_id,role,created_at,expires_at,max_uses,uses,revoked').order('created_at', { ascending: false }).limit(20)) as Invite[] | null,
+    (d) => setRows(d ?? []));
   const open = teams.filter((t) => t.role === 'gm' && !t.user_id);
   const link = (code: string) => inviteLink(code);
   const live = (i: Invite) => !i.revoked && i.uses < i.max_uses && new Date(i.expires_at).getTime() > Date.now();

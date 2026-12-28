@@ -6,10 +6,10 @@
 // in the database): each function takes the league's key, the NHL's when none is given, and a league's own board is its
 // key in capitals (NHL, NFL, NBA, EPL).
 import { isNativeApp } from './platform';
-import { createContext, useCallback, useEffect, useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
-import { rpc, setRemember, supabase } from './supabase';
+import { createContext, useEffect, useState } from 'react';
+import { refusal, rpc, setRemember, supabase } from './supabase';
 import { shareOrCopy } from './share';
+import { useRead } from './back';
 import { useLeague } from './store';
 import { useLast } from './keepState';
 import { NHL_TEAMS } from './format';
@@ -71,7 +71,7 @@ export async function fanJoin(name: string, club: string | null, league = 'nhl')
   if (!mayPost(name)) throw new Error(POST_REFUSED);
   const { data, error } = await supabase.functions.invoke('join', { body: { fan: { name, club, league }, ...(await humanField()) } });
   if (error) {
-    const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    const body = await refusal(error);
     throw new Error(body?.error ?? 'Couldn’t sign you up just now. Try again in a minute.');
   }
   setRemember(true);
@@ -84,14 +84,7 @@ export function useFanMe() {
   const { session } = useLeague();
   const uid = session?.user?.id ?? null;
   const [me, setMe] = useLast<FanMe | null>('fan.me', null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!uid) { setMe(null); return; }
-    let live = true;
-    rpc<FanMe | null>('fan_me').then((m) => { if (live) setMe(m); }, () => {});
-    return () => { live = false; };
-  }, [uid, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const refresh = useCallback(() => setTick((n) => n + 1), []);
+  const [, refresh] = useRead(() => uid ? rpc<FanMe | null>('fan_me') : Promise.resolve(null), setMe, [uid]);
   return { me, signedIn: !!uid, refresh };
 }
 
@@ -124,7 +117,7 @@ export const fanLeagues = () => (leaguesP ??= Promise.resolve(supabase.from('fan
   .catch((e) => { leaguesP = null; throw e; }));
 export function useFanLeagues() {
   const [rows, setRows] = useState<FanLeagueRow[] | null>(null);
-  useEffect(() => { let live = true; fanLeagues().then((r) => { if (live) setRows(r); }, () => { if (live) setRows([]); }); return () => { live = false; }; }, []);
+  useRead(fanLeagues, setRows);
   return rows;
 }
 const dir = (league: string, name: string, sport: FanSport, clubs: DirClub[]): FanDir => ({ league, name, sport, board: league.toUpperCase(), clubs, byCode: Object.fromEntries(clubs.map((c) => [c.code, c])) });
@@ -132,6 +125,7 @@ const dir = (league: string, name: string, sport: FanSport, clubs: DirClub[]): F
 export const NHL_DIR = dir('nhl', 'NHL', 'hockey', Object.entries(NHL_TEAMS).filter(([k]) => k !== 'NHL').map(([code, short]) => ({ code, name: CLUB_NAMES[code] ?? short, short, logo: null, color: null, alt: null, conf: null, div: null }))
   .sort((a, b) => a.name.localeCompare(b.name)));
 const dirs = new Map<string, Promise<FanDir>>([['nhl', Promise.resolve(NHL_DIR)]]), known = new Map([['nhl', NHL_DIR]]);
+const NONE = 'No such league';
 export function fanDir(league: string): Promise<FanDir> {
   let p = dirs.get(league);
   if (!p) {
@@ -139,7 +133,7 @@ export function fanDir(league: string): Promise<FanDir> {
       .then(([ls, { data, error }]) => {
         if (error) throw error;
         const row = ls.find((x) => x.key === league);
-        if (!row) throw new Error('No such league');
+        if (!row) throw new Error(NONE);
         return dir(league, row.name, row.sport, ((data ?? []) as { code: string; name: string; short: string | null; logo: string | null; color: string | null; alt_color: string | null; conference: string | null; division: string | null }[])
           .map((c) => ({ code: c.code, name: c.name, short: c.short ?? c.code, logo: c.logo, color: c.color, alt: c.alt_color, conf: c.conference, div: c.division }))
           .sort((a, b) => a.name.localeCompare(b.name)));
@@ -149,21 +143,21 @@ export function fanDir(league: string): Promise<FanDir> {
   }
   return p;
 }
+// `none`: there is no such league. `lost`: it couldn't be read, and this phone never had it
 export function useFanDir(league: string) {
   const [d, setD] = useState<FanDir | null>(known.get(league) ?? null);
-  const [failed, setFailed] = useState(false);
+  const [none, setNone] = useState(false);
   useEffect(() => {
     let live = true;
-    setFailed(false);
+    setNone(false);
     setD(known.get(league) ?? null);
-    if (known.has(league)) return;
     // a league's clubs hardly ever change: the list this phone last had opens the page, and it is read again behind it
-    const kept = keptCopy<FanDir>(`fan-dir:${league}`);
-    kept.then((x) => { if (live && x) setD((now) => now ?? x); });
-    fanDir(league).then((x) => { if (live) setD(x); }, () => kept.then((x) => { if (live && !x) setFailed(true); }));
+    if (!known.has(league)) keptCopy<FanDir>(`fan-dir:${league}`).then((x) => { if (live && x) setD((now) => now ?? x); });
     return () => { live = false; };
   }, [league]);
-  return { dir: d, failed };
+  const [lost, again] = useRead(() => !known.has(league) && fanDir(league).catch((e) => { if ((e as Error).message === NONE) return null; throw e; }),
+    (x) => (x ? setD(x) : setNone(true)), [league]);
+  return { dir: d, none: none && !d, lost: lost && !d, again };
 }
 // a club's name in its league, and the league's own board's ("The NFL")
 export const dirName = (d: FanDir | null | undefined, code: string) => (!d ? code : code === d.board ? `The ${d.name}` : d.byCode[code]?.name ?? (d.league === 'nhl' ? clubName(code) : code));

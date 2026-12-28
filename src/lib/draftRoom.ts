@@ -17,6 +17,10 @@ const MOVES = /^(draft_|commish_set_pick_owner$)/;
 
 export type RoomPick = Pick<DraftPick, 'id' | 'overall' | 'round' | 'team_id' | 'player_id' | 'picked_at' | 'auto'>;
 
+// a pick is called out only when it has just been made: the app opens on what this phone last kept, and a draft that went on
+// without it, or ended days ago, would be called out with the horn and the confetti as the fresh read landed
+export const justPicked = (p: Pick<DraftPick, 'picked_at'>, now = Date.now()) => !!p.picked_at && now - Date.parse(p.picked_at) < 3 * 60_000;
+
 export function useDraftRoom(on: boolean, league: number | null, onDraft: (state: DraftState, picks: RoomPick[]) => void): boolean {
   const [live, setLive] = useState(false);
   const cb = useRef(onDraft);

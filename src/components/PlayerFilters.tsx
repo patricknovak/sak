@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import type { Player, Pos as PosT } from '../lib/types';
 import { NHL_TEAMS } from '../lib/format';
 import { isOut } from '../lib/lineup';
@@ -12,6 +12,7 @@ import { injuryBack, injuryBadge, signed } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useSticky } from '../lib/sticky';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 export interface Filter { q: string; pos: 'ALL' | PosT; tf: Timeframe; stat: string; perGame: boolean; hideInjured: boolean; nhl: string; minGp: number }
 const DEFAULT: Filter = { q: '', pos: 'ALL', tf: 'proj', stat: 'fp', perGame: false, hideInjured: false, nhl: '', minGp: 0 };
@@ -20,26 +21,27 @@ const GOALIE_COLS = ['gp', 'gs', 'fp', 'w', 'l', 'otl', 'ga', 'sa', 'sv', 'svp',
 
 // a category league's draft value per player (category_values, migration 129): its categories, not fantasy points
 const cvCache = new Map<string, Map<number, number>>();
+const cvAsked = new Map<string, Promise<Map<number, number>>>();   // asked once between the parts of a page that want it
+async function categoryValues() {
+  // a thousand rows a request (the API's cap), best first, until the last page
+  const m = new Map<number, number>();
+  for (let from = 0; ; from += 1000) {
+    const rows = (got(await supabase.rpc('category_values').range(from, from + 999)) ?? []) as { player_id: number; value: number }[];
+    for (const r of rows) m.set(r.player_id, Number(r.value));
+    if (rows.length < 1000) return m;
+  }
+}
 export function useCategoryValues() {
   const { league } = useLeague();
   const key = league?.categories?.length ? `${league.league_id}:${league.categories.join(',')}` : '';
   const [cv, setCv] = useState<Map<number, number> | null>(key ? cvCache.get(key) ?? null : null);
-  useEffect(() => {
-    if (!key) { setCv(null); return; }
-    if (cvCache.has(key)) { setCv(cvCache.get(key)!); return; }
-    // a thousand rows a request (the API's cap), best first, until the last page
-    (async () => {
-      const m = new Map<number, number>();
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await supabase.rpc('category_values').range(from, from + 999);
-        if (error) throw error;
-        const rows = (data ?? []) as { player_id: number; value: number }[];
-        for (const r of rows) m.set(r.player_id, Number(r.value));
-        if (rows.length < 1000) break;
-      }
-      cvCache.set(key, m); setCv(m);
-    })().catch(() => setCv(null));
-  }, [key]);
+  useEffect(() => { setCv(key ? cvCache.get(key) ?? null : null); }, [key]);
+  useRead(() => {
+    if (!key || cvCache.has(key)) return null;
+    const asked = cvAsked.get(key) ?? categoryValues().finally(() => cvAsked.delete(key));
+    cvAsked.set(key, asked);
+    return asked;
+  }, (m) => { cvCache.set(key, m); setCv(m); }, [key]);
   return cv;
 }
 

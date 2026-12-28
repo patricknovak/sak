@@ -50,3 +50,14 @@ export function leftOff(shown: { id: number; channel: string; team_id: number | 
   if (i <= 0) return null;
   return { id: shown[i].id, n: shown.slice(i).filter(fresh).length };
 }
+
+// What the chat shows once its newest page has been read again over what is on the screen: the phone slept or lost its
+// signal, and what was said meanwhile never came down the live line (28 December 2026, docs/DEVELOPMENT.md §9.156). The page
+// is the truth about its own stretch (a message fixed or taken down); what was read above it stays, and so does what came in
+// live behind it. When the two don't meet, more was said than one page holds: the page stands by itself, and `hole` says so,
+// because laid end to end they would hide what is missing between them. `whole` is a page that is everything there is.
+export function caughtUp<M extends { id: number }>(had: M[], page: M[], whole: boolean): { msgs: M[]; hole: boolean } {
+  if (!page.length || !had.length) return { msgs: page.length ? page : had, hole: false };
+  const first = page[0].id, last = page[page.length - 1].id, hole = !whole && had[had.length - 1].id < first;
+  return { msgs: [...(hole ? [] : had.filter((m) => m.id < first)), ...page, ...had.filter((m) => m.id > last)], hole };
+}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useKept } from './keepState';
 import { supabase } from './supabase';
 import { useLeague } from './store';
+import { useRead } from './back';
 
 // A league's past, from its own rows in the database (migration 89: league_seasons, season_results, league_all_time,
 // league_trophies, league_timeline, league_rule_text). SaK's was loaded from the old src/data/history.ts; a new
@@ -13,6 +14,9 @@ export interface Season { season: string; note?: string; peterPenalty?: number; 
 export interface AllTimeRow { teamId: number; franchise: string; points: number; credit: boolean }
 export interface History {
   loaded: boolean;
+  fresh: boolean;                             // read this visit, not only the copy this phone kept: what an editor that saves over it waits for
+  lost: boolean;                              // it couldn't be read just now
+  again: () => Promise<void>;
   seasons: Season[];                          // newest first, each season's rows in finishing order
   allTime: AllTimeRow[];                      // most points first
   baseCount: number;                          // franchises on the official all-time table the league started from
@@ -24,9 +28,10 @@ export interface History {
 }
 
 // what is kept: the past itself, with each GM's franchise as pairs
-type Past = Omit<History, 'loaded' | 'franchiseOf'> & { franchises: [gm: string, teamId: number][] };
-const EMPTY: History = { loaded: false, seasons: [], allTime: [], baseCount: 0, baseThrough: null, trophies: [], timeline: [], rules: [], franchiseOf: () => undefined };
+type Past = Omit<History, 'loaded' | 'fresh' | 'lost' | 'again' | 'franchiseOf'> & { franchises: [gm: string, teamId: number][] };
+const EMPTY: Past = { seasons: [], allTime: [], baseCount: 0, baseThrough: null, trophies: [], timeline: [], rules: [], franchises: [] };
 const cache = new Map<number, Promise<Past>>();
+const read = new Map<number, Past>();   // what each came back with
 
 const num = (v: unknown) => (v == null ? undefined : Number(v));
 
@@ -79,23 +84,22 @@ export function useHistory(): History {
     window.addEventListener(CHANGED, on);
     return () => window.removeEventListener(CHANGED, on);
   }, []);
-  useEffect(() => {
-    if (!lid) return;
-    let alive = true;
-    if (!cache.has(lid)) cache.set(lid, load().catch((e) => { cache.delete(lid); throw e; }));
-    cache.get(lid)!.then((x) => { if (alive && x !== shown.current) keep(x); }, () => {});
-    return () => { alive = false; };
-  }, [lid, v, keep]);
+  // read once for every page that shows it; one that didn't come back is forgotten, so the next ask is a new one
+  const [lost, again] = useRead(() => {
+    if (!lid) return null;
+    if (!cache.has(lid)) cache.set(lid, load().then((x) => { read.set(lid, x); return x; }, (e) => { cache.delete(lid); throw e; }));
+    return cache.get(lid)!;
+  }, (x) => { if (x !== shown.current) keep(x); }, [lid, v]);
+  const fresh = !!past && !!lid && read.get(lid) === past;
   return useMemo(() => {
-    if (!past) return EMPTY;
-    const { franchises, ...rest } = past, of = new Map(franchises);
-    return { ...rest, loaded: true, franchiseOf: (gm: string) => of.get(gm) };
-  }, [past]);
+    const { franchises, ...rest } = past ?? EMPTY, of = new Map(franchises);
+    return { ...rest, loaded: !!past, fresh, lost, again, franchiseOf: (gm: string) => of.get(gm) };
+  }, [past, fresh, lost, again]);
 }
 
 // after the commissioner writes the league's past: every page reading it fetches it again
 const CHANGED = 'sak-history-changed';
 export function historyChanged(lid: number | undefined) {
-  if (lid) cache.delete(lid);
+  if (lid) { cache.delete(lid); read.delete(lid); }
   window.dispatchEvent(new Event(CHANGED));
 }

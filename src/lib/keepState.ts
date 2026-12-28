@@ -1,7 +1,8 @@
 // State a page reads from the server, opened on the copy this phone last had (src/lib/keep.ts, docs/DEVELOPMENT.md
 // §9.87): the value starts as what the visit last saw (or, a moment later, what the phone kept), and every fresh read
 // replaces it and is kept in turn. One copy per account, league and name.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { onRefresh, useWhenBack } from './back';
 import { keepPage, keepRead, pages } from './keep';
 import { useLeague } from './store';
 
@@ -50,7 +51,8 @@ export function useLast<T>(name: string, initial: T): [T, (v: T | ((was: T) => T
 }
 
 // What is read once per thing (a player): kept for the visit only, never written to the phone, so opened again it is there at
-// once and read again behind it (28 December 2026, docs/DEVELOPMENT.md §9.152). `read` answers null when it didn't come back.
+// once and read again behind it (28 December 2026, docs/DEVELOPMENT.md §9.152). `read` answers null when it didn't come back,
+// and is asked again by itself once there is a way through (back.ts).
 // [what was read, whether it didn't come back and there is nothing to show]; `name` null reads nothing.
 export function useForVisit<T>(name: string | null, read: () => Promise<T | null>): [T | null, boolean] {
   const { session, league } = useLeague();
@@ -58,14 +60,17 @@ export function useForVisit<T>(name: string | null, read: () => Promise<T | null
   const [got, setGot] = useState<{ key: string; is: T | null } | null>(null);
   const how = useRef(read);
   how.current = read;
+  const [n, again] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
     if (!key) return;
     let on = true;
     const done = (is: T | null) => { if (is != null) pages.set(key, is); if (on) setGot({ key, is }); };
     how.current().then(done, () => done(null));
     return () => { on = false; };
-  }, [key]);
+  }, [key, n]);
   const mine = got && got.key === key ? got : null;
+  useWhenBack(!!mine && mine.is == null, again);
+  useEffect(() => onRefresh(again), []);
   const is = mine?.is ?? (key ? (pages.get(key) as T | undefined) : undefined) ?? null;
   return [is, !!mine && is == null];
 }

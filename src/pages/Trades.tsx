@@ -3,11 +3,12 @@ import { useSticky } from '../lib/sticky';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
-import { rpc, realtimeChannel, supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, realtimeChannel, reopened, rpc, supabase } from '../lib/supabase';
 import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
-import { Empty, Facts, Section, TeamBadge, TeamName, useAction, PageHeader, Coin } from '../components/ui';
+import { Empty, Facts, LoadError, Section, TeamBadge, TeamName, useAction, PageHeader, Coin } from '../components/ui';
 import { FutureConsiderations, FutureConsiderationsField, useFutureConsiderationsOn } from '../components/FutureConsiderations';
 import { AfterNo, TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from '../components/TradeScout';
@@ -62,7 +63,7 @@ export default function Trades() {
   const now = useNow(30_000);
   const [params, setParams] = useSearchParams();
   const { busy, run } = useAction();
-  const [known, setTrades, notRead] = useKept<Trade[] | null>('trades', null);
+  const [known, setTrades] = useKept<Trade[] | null>('trades', null);
   const trades = known ?? NO_TRADES;
   // the offer in the builder, kept until it is sent (src/lib/tradeDraft.ts)
   const { partner, mode, setMode, offer, change, clear } = useOffer();
@@ -73,9 +74,8 @@ export default function Trades() {
   // unused free-agent pickups and the league's coins can go in a deal too
   const pkStatus = usePickupStatus();
   const [coinFree, setCoinFree] = useLast<Map<number, number>>('trades.coins', new Map());
-  useEffect(() => {
-    supabase.from('coin_balances').select('team_id,balance,escrow').then(({ data }) => { if (data) setCoinFree(new Map(data.map((c: { team_id: number; balance: number; escrow: number }) => [c.team_id, Number(c.balance) - Number(c.escrow)]))); });
-  }, []);
+  useRead(async () => got(await supabase.from('coin_balances').select('team_id,balance,escrow')) as { team_id: number; balance: number; escrow: number }[] | null,
+    (d) => setCoinFree(new Map((d ?? []).map((c) => [c.team_id, Number(c.balance) - Number(c.escrow)]))));
   const pkLeft = (t: number) => pkStatus.find((x) => x.team_id === t)?.remaining ?? 0;
   const { v: valuer, rosterMax, sched, irOf, irCap, irAny } = useTradeValuer();
   const extrasN = extras.givePk + extras.getPk + extras.giveCoins + extras.getCoins;
@@ -89,19 +89,14 @@ export default function Trades() {
   // the builder can show one position (or only picks) at a time
   const [posFilter, setPosFilter] = useSticky<string>('trades:pos', 'all');
 
-  const load = () => supabase.from('trades').select('*, trade_items(*)').order('id', { ascending: false }).limit(60)
-    .then(({ data }) => (data ? setTrades(data as Trade[]) : notRead([])));
+  const [lost, load] = useRead(async () => got(await supabase.from('trades').select('*, trade_items(*)').order('id', { ascending: false }).limit(60)) as Trade[] | null, (d) => setTrades(d ?? []));
   // each trade's lines in the chat (the offer, the agreement, the deal done) and how many comments they have: the card
   // links to the talk
   const [talk, setTalk] = useLast<Map<number, { line: number; n: number }>>('trades.talk', new Map());
   const talked = trades.map((t) => t.id).join(',');
-  useEffect(() => {
-    if (!talked) return;
-    (async () => {
-      const { data: lines } = await supabase.from('messages').select('id, meta').eq('kind', 'system').eq('channel', 'general').in('meta->>trade', talked.split(','));
-      if (!lines) return;
-      const ls = lines as { id: number; meta: { trade?: number } }[];
-      const { data: cs } = ls.length ? await supabase.from('messages').select('reply_to').eq('deleted', false).in('reply_to', ls.map((l) => l.id)) : { data: [] };
+  useRead(() => !!talked && (async () => {
+      const ls = (got(await supabase.from('messages').select('id, meta').eq('kind', 'system').eq('channel', 'general').in('meta->>trade', talked.split(','))) ?? []) as { id: number; meta: { trade?: number } }[];
+      const cs = ls.length ? got(await supabase.from('messages').select('reply_to').eq('deleted', false).in('reply_to', ls.map((l) => l.id))) : [];
       const n = new Map<number, number>();
       for (const c of (cs ?? []) as { reply_to: number }[]) n.set(c.reply_to, (n.get(c.reply_to) ?? 0) + 1);
       const m = new Map<number, { line: number; n: number }>();
@@ -110,14 +105,12 @@ export default function Trades() {
         const t = Number(l.meta?.trade);
         m.set(t, { line: l.id, n: (m.get(t)?.n ?? 0) + (n.get(l.id) ?? 0) });
       }
-      setTalk(m);
-    })();
-  }, [talked]);
+      return m;
+  })(), setTalk, [talked]);
   useEffect(() => {
-    load();
-    const ch = realtimeChannel('trades-page').on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, load).subscribe();
+    const ch = realtimeChannel('trades-page').on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, load).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const assets = (tid: number) => ({
     players: rosters.filter((r) => r.team_id === tid).map((r) => players.get(r.player_id)!).filter(Boolean).sort((a, b) => b.proj - a.proj),
@@ -137,6 +130,8 @@ export default function Trades() {
   // the offer being countered, if any: sending the counter closes it as countered and links the two (migration 101)
   const countering = params.get('counter') ? trades.find((t) => t.id === Number(params.get('counter')) && t.status === 'proposed') : undefined;
   const propose = () => run(async () => {
+    // sent as a new offer, the one it answers would stay open beside it
+    if (params.get('counter') && !known) throw new Error('The offer you are answering hasn’t loaded yet. Try again in a moment.');
     await rpc('propose_trade', { p_to: partner, p_give: [...give], p_get: [...get], p_give_picks: [...givePicks], p_get_picks: [...getPicks], p_note: note || null,
       p_give_pickups: extras.givePk, p_get_pickups: extras.getPk, p_give_coins: extras.giveCoins, p_get_coins: extras.getCoins, p_drops: needDrops > 0 ? [...myDrops] : [],
       ...(countering && countering.from_team === partner ? { p_counter: countering.id } : {}), ...fcArg() });
@@ -456,7 +451,7 @@ export default function Trades() {
           </button>
         )} />
 
-      <Held until={known !== null}>
+      <Held until={known !== null || lost}>
       {groups.incoming.length > 0 && (
         <Section title="Offers for you">
           <div className="space-y-2">{groups.incoming.map((t) => (
@@ -657,6 +652,7 @@ export default function Trades() {
         {/* one list with a filter, open first: a league's old declined and withdrawn offers soon outnumber the live ones,
             and a GM who wants to see what's on the table shouldn't have to scroll past them. The choice sticks for the
             visit (useSticky), so stepping into a player's card and back keeps it. */}
+        {!known ? (lost ? <LoadError what="the league’s trades" onRetry={load} /> : <div className="card h-24 animate-pulse" />) : <>
         <div role="tablist" aria-label="Which trades" className="mb-2.5 flex gap-1 rounded-full border border-white/[.07] bg-white/[.04] p-1 tight:rounded-3xl">
           {LIST_VIEWS.map((v) => {
             const n = lists[v.key].length, on = listView === v.key;
@@ -687,6 +683,7 @@ export default function Trades() {
               : <span className="text-xs text-mute">You accepted. Waiting on {partiesOf(t).filter((p) => !(t.accepted_by ?? []).includes(p)).map((p) => team(p)?.gm_name).join(', ')}.</span>}
           </> : afterNo(t))}</Fragment>)}</div>
         )}
+        </>}
       </Section>
       </Held>
     </div>

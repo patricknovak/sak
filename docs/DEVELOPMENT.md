@@ -3046,6 +3046,7 @@ and the windows are thousands of rows), longer on a bad one, and nothing at all 
   chip tells the truth meanwhile: its age is the copy's until a clean read lands (`sync.at`).
 - **No connection:** a member with a copy opens on it with the chip saying Offline, instead of the door from §9.84;
   the door is now only for a phone that has nothing kept. The store still reads again the moment the phone is back.
+  (With a sign-in more than an hour old it did neither until 28 December: §9.156.)
 - **A page's own data too** (`useKept`, `src/lib/keepState.ts`): a pool's questions, positions, calls and drops
   (`usePool`), its table (`usePoolScoreboard`) and what's ahead (`usePoolAhead`) open on what the visit last had (held
   in memory, so going back to a page draws at once with no grey boxes) or on the phone's copy, and each fresh read
@@ -4147,7 +4148,7 @@ function asks the old check, and links last as they did.
   (`signInWaiting` in `Join.tsx`), rather than failing and being tapped again.
 - **The same limit covers renewing a sign-in** (23 December, after review): a phone coming back after an hour renews, and Auth's
   client throws the sign-in away when it is told 429, which for a name-only seat was the end of it, the cookie's copy too.
-  `lib/supabase.ts` hands a renewal's 429 on as busy (503), so the sign-in is kept and asked for again. **Keep that wrapper.**
+  `lib/line.ts` hands a renewal's 429 on as busy (503), so the sign-in is kept and asked for again (§9.156). **Keep that.**
 - **A signed-in person joins a pool under a name** (same day): the page shows theirs, to keep or change, and goes through the
   join function. `accept_invite` has no name to give, and the pool showed the front of their address, or `guest-` and
   letters. Someone who signs in on the invite and is in already lands in that pool, not the one they had open last.
@@ -4743,3 +4744,48 @@ can't be read says so where it had shimmered for good. A headline's picture has 
 story stands beside its picture, which had filled the screen.
 
 **Held** by `trade-draft.test.mjs`, a journey that builds half an offer, goes to look at two players and comes back, and two that go back to a GM's and a host's fullest pages with every read slow; the three fail on the version before.
+
+### 9.156 The app on a bad signal (28 December 2026)
+
+Opened with no signal on a sign-in more than an hour old, which is most mornings, the app stood on its opening picture for half a minute and then asked the member to sign in. Out of the tunnel again it could say they were in no pool. A page that couldn't be read said there was nothing there; and where something is saved
+whole, a save made then took the place of what was really there. Gone through page by page with the signal cut, on a phone that knows it and on one that doesn't (an arena's Wi-Fi, where the phone thinks it is connected).
+
+**One line to the server** (`src/lib/line.ts`, the database client's `fetch`). Left to itself the client renews a run-out sign-in before anything else, tries that for half a minute with every read waiting behind it, and then reads as a stranger for a minute, which the database answers with nothing at all. Now a sign-in that can't be renewed is lent two minutes, so
+reads go out at once and say for themselves that there is no way through. A stranger's read is never sent while this browser holds a sign-in. A request turned down because its sign-in ran out is sent again on a new one. What has had no answer in twenty seconds is given up on. And what a page is handed is one of three sentences in our own words (`NO_LINE`,
+`BUSY`, `NO_ANSWER`), never the browser's; `cutOff(error)` says whether something failed for want of a way through or the server said no, and `refusal(error)` (`src/lib/supabase.ts`) reads a function's own words when it did.
+
+**A read that failed is not an answer.** `useRead(read, land, about)` (`src/lib/back.ts`) is how a part of a page reads something for itself: when it is drawn, when what it is about changes, with everything else when it is all read again (a pull, the chip, a phone back from a sleep), and by itself once there is a way through. It answers `[lost, again]`: until it has
+landed the part shows its shape, `lost` with nothing to show is `LoadError`, and "there is nothing here" is said only after an answer. A later read that fails leaves what is on the screen. What waits asks the smallest question there is every ten seconds, and everything at once when it is answered (`src/lib/waiting.ts`), because a phone on a dead Wi-Fi is never told that it is over.
+The Android app now asks to be told whether the phone has a connection, without which its page always hears yes. The season's schedule and the projections are `{ is, lost, again }`: a schedule nobody has read is not a season without games.
+
+**What is saved whole waits until it has been read this visit.** A lineup for a day ahead, the draft queue, the league's rules, its past seasons, the voice's briefing and the fund's settings each go over what is there.
+- *Days ahead.* The lineups saved for them are one copy in the kit (`plans`, `knows`, `missed` in `src/lib/lineupKit.ts`; the rules in `src/lib/savedDays.ts`) for every tab of My Team, where each had read its own. A day drawn before they are in looked like today's, and one move then replaced the real one; now the day waits (`daysAheadWait`), and every save goes through `useSave`, which refuses
+  in words until they are read. A week or a month set at once has an Undo that gives each day back what it had of its own, or nothing.
+- *The draft queue* (`src/lib/draftQueue.ts`) puts the new list in before it takes the old one out: the other way round there was a moment with nothing queued, and a line lost there left it empty with the clock running. One changed with no signal is saved when there is one.
+- *The editors* open on `fresh`, not on the copy the phone kept.
+
+**More than a thousand.** The server answers a thousand rows at most, whatever is asked for. In a pool the NHL's weeks stopped at 24 February and the NBA's at 13 March, the thousandth game of each, and the Book's oldest tickets were about to go. What can grow past it pages through with `selectAll`. The Book (`src/lib/book.ts`, `bookShelf.ts`) reads only the markets and tickets the live line says have moved: each had brought back over
+half a megabyte.
+
+**The live line drops, and says nothing of what it missed.** It opens again by itself, but what was sent meanwhile never comes. `reopened(again)` (`src/lib/supabase.ts`) goes to every `.subscribe(...)` and reads again each time it does. The chat lays its newest page over what is on the screen (`caughtUp`, `src/lib/chatSince.ts`): a message put right or taken down reads as it does now, and
+where more was said than a page holds it never joins the two ends over the gap. A message that didn't send comes back with who it answered: a reply on a private line would have gone to the whole league the second time.
+
+**Told once.** A page opens on what the phone kept, which can be older than its last look: a squares win already told was told again as the fresh board landed, and draft night could call out the last pick of a draft that ended days ago. What is news is judged on what was read this visit. And a sheet is in the list of what stands in front (`bringFront`) from the moment it is drawn, a layout effect:
+on a slow phone Escape or Android's Back in between went to nothing.
+
+**Held** by `line.test.mjs`, `waiting.test.mjs`, `saved-days.test.mjs`, `book-shelf.test.mjs`, `left-off.test.mjs`, and `e2e/app-no-signal.spec.ts`: the league opened in a tunnel, four pages read on a dead Wi-Fi, a day ahead, a queue, a reply and the league's rules saved through one, the chat after a break, and one market moving. All eleven of its journeys fail on the version before.
+
+### 9.157 The app ran off the screen (28 December 2026)
+
+On Patrick's iPhone 17 Pro Max (build 11) every page was cut off on the right and could be dragged sideways, with the dock below the foot of the screen. Measured from his pictures, it was our ordinary page drawn 1.111 times its size.
+
+**An iPhone draws a web page larger when a text box with letters under 16 points takes the keyboard**, by 16 over their size, and leaves it so after. His phone's text is set small, so the app's words are at 90% and a 16 point box was 14.4: 16 / 14.4 is 1.111. In a browser two fingers put the page back. Inside the app nothing could: Capacitor switches the pinch off the
+moment a zoom begins. Seen in a simulator (iPhone 17 Pro Max, iOS 27.2) by tapping into the chat's box and going back to Home: 1.111 with the phone's text at small, 1.064 at medium. By the same rule a box of smaller letters (the chat's search, a new poll) does it at any text size. Every build up to 11 has it.
+
+- **The app's page can't be zoomed** (`heldStill` in `scripts/app-web.mjs`): its copy says `maximum-scale=1`, and a page it can't be written into stops the build. The website's page doesn't say it, since people zoom in to read there.
+- **The words' size goes on the body, never on `<html>`** (`src/lib/textSize.ts`). There an iPhone counts a rem by the resized letters too, so every gap, row and column went up and down with the words, and a column that already grows with them (`fits-8`) grew twice. Now the words change and the page around them keeps its size, which is what §9.151 was measured with.
+- After both, the same walk leaves the page at exactly the width of the screen at the four sizes tried, small to the largest, and every page was measured again at 440, 402, 390 and 360 points and on an iPad.
+
+**To see it again:** `xcrun simctl ui <device> content_size small`, focus a text box, and read `visualViewport.scale`, which should stay 1. Chromium never does this, so no journey can show it.
+
+**Held** by `app-page.test.mjs` (the app's copy and the site's) and the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open).

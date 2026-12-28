@@ -1,9 +1,8 @@
 // Keep your seat: a guest (joined with just a name, migration 332) adds an email and a password to the same account, so
 // every pick and coin stays and they can sign in on any phone. Shown only to a guest; gone once the email is saved.
 import { useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { ShieldCheck } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { refusal, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { isGuestEmail } from '../lib/guest';
 import { Spinner } from './ui';
@@ -39,7 +38,7 @@ export function KeepSeat({ host = false }: { host?: boolean }) {
     const login = email.trim().toLowerCase();
     const { error } = await supabase.functions.invoke('join', { body: { claim: { email: login, password: pw } } });
     if (error) {
-      const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const body = await refusal(error);
       setBusy(false); setErr(body?.error ?? 'Couldn’t save your email. Try again in a minute.');
       return;
     }

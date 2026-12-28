@@ -1,52 +1,54 @@
 // The commissioner shapes the league's voice: a briefing he reads before every post (the league's history,
 // trophies, who's who, running jokes, what to leave alone), facts handed to him by name, the file he has built
 // from the chat (anything can be struck), his current voice notes, and buttons to make him learn or rewrite now.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
 import { useBrand } from '../lib/brand';
-import { rpc, supabase } from '../lib/supabase';
+import { got, refusal, rpc, supabase } from '../lib/supabase';
 import { fmtDateTime } from '../lib/format';
 import { askAi } from '../lib/aiAllowed';
-import { useAction } from './ui';
+import { LoadError, Skeleton, useAction } from './ui';
 import type { GarryMemory } from '../lib/types';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 type State = { briefing: string | null; briefing_updated_at: string | null; persona: string | null; persona_updated_at: string | null; learned_at: string | null };
+
+const NEW: State = { briefing: null, briefing_updated_at: null, persona: null, persona_updated_at: null, learned_at: null };
 
 export function GarryShaper() {
   const { teams, team } = useLeague();
   const brand = useBrand();
   const { busy, run } = useAction();
-  const [st, setSt] = useLast<State | null>('commish.voice', null);
+  const [st, setSt] = useLast<State | null | undefined>('commish.voice', undefined);   // undefined until it is read; null is a league with no row yet
   const [brief, setBrief] = useState(st?.briefing ?? '');
-  const [file, setFile] = useLast<GarryMemory[]>('commish.voice-file', []);
+  const [file, setFile] = useLast<GarryMemory[] | null>('commish.voice-file', null);
   const [fact, setFact] = useState({ team: '', text: '' });
   const [showFile, setShowFile] = useState(false);
   const name = brand.bot.name;
 
-  const load = (saved = false) => {
-    supabase.from('garry_state').select('briefing,briefing_updated_at,persona,persona_updated_at,learned_at').limit(1).maybeSingle()
-      .then(({ data, error }) => {
-        if (error) return;
-        const now = data as State | null;
-        setSt(now);
-        setBrief((was) => (saved || was === (st?.briefing ?? '') ? now?.briefing ?? '' : was));   // what is being typed stays
-      });
-    supabase.from('garry_memory').select('*').order('weight', { ascending: false }).order('created_at', { ascending: false }).limit(200)
-      .then(({ data }) => { if (data) setFile(data as GarryMemory[]); });
-  };
-  useEffect(() => load(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, load] = useRead(() => Promise.all([
+    supabase.from('garry_state').select('briefing,briefing_updated_at,persona,persona_updated_at,learned_at').limit(1).maybeSingle().then(got),
+    supabase.from('garry_memory').select('*').order('weight', { ascending: false }).order('created_at', { ascending: false }).limit(200).then(got),
+  ]), ([row, kept]) => {
+    const now = row as State | null, was = st?.briefing ?? '';
+    setSt(now); setFile((kept ?? []) as GarryMemory[]);
+    setBrief((typed) => (typed === was ? now?.briefing ?? '' : typed));   // what is being typed stays
+  });
 
   // the edge function, as the commissioner: it works out the league from the session
   const ask = (task: 'learn' | 'evolve') => run(async () => {
     const { data, error } = await supabase.functions.invoke(`garry?task=${task}`, { method: 'POST', body: {} });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error((await refusal(error))?.error ?? `${name} didn’t answer. Try again in a minute.`);
     if (data && data.ok === false) throw new Error(data.error ?? `${name} didn’t answer`);
     load();
   }, task === 'learn' ? `${name} read the chat` : `${name} rewrote the voice notes`);
 
   const dirty = brief !== (st?.briefing ?? '');
+  // The briefing is saved whole. With the box open before the one on file had come back, a league's history could be written
+  // over by the first line typed into what looked like an empty one
+  if (st === undefined || !file) return lost ? <LoadError what={`what ${name} knows`} onRetry={load} /> : <Skeleton className="h-64" />;
   return (
     <div className="space-y-3">
       <div className="card space-y-2 p-3">
@@ -54,7 +56,7 @@ export function GarryShaper() {
         <p className="text-xs text-mute">Read before every post, every answer and every memory pass: the league’s history and trophies, who’s who, the traditions and running jokes, the lines not to cross. Plain sentences, up to 4,000 characters.</p>
         <textarea className="input min-h-[160px] text-sm" value={brief} maxLength={4000} onChange={(e) => setBrief(e.target.value)} placeholder={`Example: The league started in 2013. The champion wins ${brand.trophy}; last place holds ${brand.booby}. Robin won back to back…`} />
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={async () => { if (await askAi()) run(async () => { await rpc('garry_brief', { p_text: brief }); load(true); }, `${name} has been briefed`); }}>Save briefing</button>
+          <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={async () => { if (await askAi()) run(async () => { await rpc('garry_brief', { p_text: brief }); setSt({ ...(st ?? NEW), briefing: brief, briefing_updated_at: new Date().toISOString() }); void load(); }, `${name} has been briefed`); }}>Save briefing</button>
           <span className="text-[11px] text-mute">{brief.length}/4000{st?.briefing_updated_at ? ` · last saved ${fmtDateTime(st.briefing_updated_at)}` : ''}</span>
         </div>
       </div>

@@ -1,11 +1,13 @@
 // Leave the pool you are in, near the foot of Profile (migration 412, docs/DEVELOPMENT.md §9.135). The seat leaves the
 // tables and keeps its picks and coins, so nobody else's score moves, and the pool's link brings you back to it. Whoever
 // runs the pool is told what to do instead. Nothing shows in a fantasy league, or until the database has the functions.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { Section, useAction } from './ui';
+import { useRead } from '../lib/back';
+import { cutOff } from '../lib/line';
 
 export function LeavePool() {
   const { league, kind } = useLeague();
@@ -13,11 +15,9 @@ export function LeavePool() {
   const [may, setMay] = useState<{ can: boolean; why?: 'host' | 'cohost' } | null>(null);
   const [gone, setGone] = useState(false);
   const lid = league?.league_id;
-  useEffect(() => {
-    setMay(null);
-    if (kind !== 'predict' || lid == null) return;
-    rpc<typeof may>('pool_leave_check').then((r) => setMay(typeof r?.can === 'boolean' ? r : null), () => setMay(null));
-  }, [kind, lid]);
+  // a database without the functions says no, and nothing shows; a phone with no connection hasn't been told, and asks again
+  useRead(() => kind === 'predict' && lid != null && rpc<typeof may>('pool_leave_check').catch((e: unknown) => { if (cutOff(e)) throw e; return null; }),
+    (r) => setMay(typeof r?.can === 'boolean' ? r : null), [kind, lid]);
   if (!may || !league) return null;
   const leave = () => {
     if (!confirm(`Leave ${league.name}? You can’t open it any more and its alerts stop. Your picks and coins are kept, and nobody else’s score changes. The pool’s invite link brings you back to the same seat.`)) return;

@@ -9,9 +9,9 @@ import { rpc } from '../lib/supabase';
 import { etToday, fmtPts, signed } from '../lib/format';
 import { gamesOf, rosPerGame, dressRate } from '../lib/lineup';
 import { forecastTeam, type FPlayer } from '../lib/forecast';
-import { useProjDetails, useSeasonGames, toneCls, toneIcon } from '../lib/projections';
+import { toneCls, toneIcon, useProjDetails, useSchedule } from '../lib/projections';
 import type { Player } from '../lib/types';
-import { Headshot, Pos, TeamBadge, useAction } from './ui';
+import { Headshot, LoadError, Pos, TeamBadge, useAction } from './ui';
 import { PlayerSheet } from './PlayerCard';
 import { useCategoryValues } from './PlayerFilters';
 import { useRoto } from './RotoStandings';
@@ -40,7 +40,7 @@ const gpOf = (p: Player) => (p.proj_gp && p.proj_gp > 0 ? p.proj_gp : p.pos === 
 
 export function PickupAdvisor() {
   const { me, league, players, rosters, owner, refresh, season, games: tonight, leagueDay } = useLeague();
-  const games = useSeasonGames();
+  const { is: games, lost, again } = useSchedule();
   const details = useProjDetails();
   const pointsValue = usePlayerValue();
   // a category league weighs a move by what it does for the categories the team trails in, not by fantasy points
@@ -143,7 +143,8 @@ export function PickupAdvisor() {
           {['All', ...positionKeys(sport)].map((x) => <button aria-pressed={pos === x} key={x} onClick={() => setPos(x)} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${pos === x ? 'bg-white/15 text-white' : 'text-mute'}`}>{x}</button>)}
         </div>
       </div>
-      {!ideas ? <div className="card p-6 text-center text-sm text-mute">Playing out {span} with every free agent…</div>
+      {!games && lost ? <LoadError what="the schedule" onRetry={again} />
+        : !ideas ? <div className="card p-6 text-center text-sm text-mute">Playing out {span} with every free agent…</div>
         : ideas.length === 0 ? <div className="card p-4 text-sm text-mute">No free agent{pos === 'All' ? '' : ` at ${pos}`} makes your lineup better over {span}. Your roster is in good shape; check back after injuries or a hot streak.</div>
         : (
           <div className="card divide-y divide-white/[.06]">

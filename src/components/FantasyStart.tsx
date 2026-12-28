@@ -8,8 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { funnelHit } from '../lib/funnel';
-import { FunctionsHttpError } from '@supabase/supabase-js';
-import { rpc, setRemember, supabase } from '../lib/supabase';
+import { refusal, rpc, setRemember, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { signOut } from '../lib/guest';
 import { attributionFields, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
@@ -106,7 +105,7 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
     const login = String(body.email);
     const { data, error } = await supabase.functions.invoke('join', { body });
     if (error) {
-      const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const b = await refusal(error);
       if (b?.signIn) { setHaveAccount(true); setPw(''); setErr('That email already has an account. Type its password and the league starts on it.'); setBusy(false); return; }
       if (b?.notYet) setNotYet(true);
       setErr(b?.error ?? 'Couldn’t start the league right now. Try again in a minute.');

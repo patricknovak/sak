@@ -2,14 +2,15 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { useLeague, useNow } from '../lib/store';
 import { appLink } from '../lib/host';
 import { isNativeApp } from '../lib/platform';
-import { realtimeChannel, supabase } from '../lib/supabase';
+import { realtimeChannel, reopened, supabase } from '../lib/supabase';
+import { onRefresh, useWhenBack } from '../lib/back';
 import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
 import { ago, bubble, etDate, readable } from '../lib/format';
-import { TeamBadge, useToast } from './ui';
+import { LoadError, TeamBadge, useToast } from './ui';
 import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
-import { clearSince, leftOff, useMarks, useSince } from '../lib/chatSince';
+import { caughtUp, clearSince, leftOff, useMarks, useSince } from '../lib/chatSince';
 import { CatchUpCard, worthCatchingUp } from './CatchUp';
 import { PollCard, PollComposer } from './PollCard';
 import { Link } from 'react-router-dom';
@@ -27,6 +28,7 @@ import { useHint } from '../lib/hint';
 import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
 
+const same = (a: Reaction) => (b: Reaction) => a.message_id === b.message_id && a.team_id === b.team_id && a.emoji === b.emoji;
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
 // a prediction pool has no lineups, draft or keepers to ask about
@@ -166,6 +168,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const muted = !can('chat') || (postTo.startsWith('dm:') && !can('dm'));
   const now = useNow(30_000);
   const toast = useToast();
+  const said = (why: string | null) => { if (why) toast(why, 'err'); };
   const [read, setMsgs] = useState<Message[]>([]);
   // a pool's own lines in a pool's words (co-host, never co-commissioner)
   const msgs = useMemo(() => (kind === 'predict' ? read.map(poolWords) : read), [read, kind]);
@@ -223,10 +226,16 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const q = supabase.from('messages').select('*');
     return feed ? q.not('channel', 'like', 'game:%') : all ? q.neq('channel', 'draft').not('channel', 'like', 'game:%') : q.eq('channel', channel);
   }, [channel, all, feed]);
-  const reactionsTo = async (rows: Message[]): Promise<Reaction[]> => {
+  // null when they couldn't be read: the ones on the screen stay
+  const reactionsTo = async (rows: Message[]): Promise<Reaction[] | null> => {
     if (!rows.length) return [];
-    const { data } = await supabase.from('reactions').select('message_id,team_id,emoji').in('message_id', rows.map((r) => r.id));
-    return (data ?? []) as Reaction[];
+    const { data, error } = await supabase.from('reactions').select('message_id,team_id,emoji').in('message_id', rows.map((r) => r.id));
+    return error ? null : (data ?? []) as Reaction[];
+  };
+  const layReactions = (rows: Message[], rx: Reaction[] | null) => {
+    if (!rx) return;
+    const ids = new Set(rows.map((m) => m.id));
+    setReactions((r) => [...r.filter((x) => !ids.has(x.message_id)), ...rx]);
   };
   // the newest page as this phone last read it (src/lib/keep.ts, docs/DEVELOPMENT.md §9.87): the chat opens on it and
   // the read below lands over it
@@ -236,47 +245,59 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // whether the chat has been read since it opened: until then an empty screen means nothing yet, and it never says there are no messages
   const [readYet, setReadYet] = useState<'no' | 'yes' | 'lost'>('no');
   // whether there is anything on the screen yet, and what arrived live while the newest page was being read
-  const bare = useRef(true), arrived = useRef<Message[]>([]);
+  const bare = useRef(true), arrived = useRef<Message[]>([]), here = useRef<Message[]>([]);
   bare.current = !read.length;
-  const load = useCallback(async (before?: number) => {
+  here.current = read;
+  // how far what is being read stands from the foot of the chat, when older messages are about to go in above it
+  const foot = useRef<number | null>(null);
+  // answers why it didn't come back, or null
+  const load = useCallback(async (before?: number): Promise<string | null> => {
     loading.current = true;
     if (!before) arrived.current = [];
     let q = base().order('id', { ascending: false }).limit(page);
     if (before) q = q.lt('id', before);
     const { data, error } = await q;
     // a read that didn't come back leaves what's on screen (the kept copy, most often) alone
-    if (error) { loading.current = false; if (!before) setReadYet('lost'); return; }
+    if (error) { loading.current = false; if (!before) setReadYet('lost'); return error.message; }
     const rows = ((data ?? []) as Message[]).reverse(), asked = reactionsTo(rows);
-    // from nothing, the messages come on with their reactions: a row of them landing a moment later makes its bubble
-    // taller and moves every line on the screen (docs/DEVELOPMENT.md §9.152)
-    if (bare.current && !before) await asked;
+    // from nothing, or above what is being read, the messages come on with their reactions: a row of them landing a moment
+    // later makes its bubble taller and moves every line on the screen (docs/DEVELOPMENT.md §9.152)
+    if (bare.current || before) await asked;
     loading.current = false;
     if (rows.length < page) setOlder(false);
     if (!before) { setGap(false); setBelow(0); landed.current = true; setReadYet('yes'); }
-    const last = rows[rows.length - 1]?.id ?? 0;
+    const last = rows[rows.length - 1]?.id ?? 0, el = scroller.current;
+    foot.current = before && el ? el.scrollHeight - el.scrollTop : null;
     setMsgs((m) => (before ? [...rows, ...m] : [...rows, ...arrived.current.filter((n) => n.id > last)]));
     const rx = await asked;
-    setReactions((r) => [...(before ? r : []), ...rx]);
-    if (!before && keptKey) keepPage(keptKey, { msgs: rows, reactions: rx });
+    layReactions(rows, rx);
+    if (!before && keptKey && rx) keepPage(keptKey, { msgs: rows, reactions: rx });
+    return null;
   }, [base, page, keptKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // open the chat at one message: the 60 before it and what came after (up to 200; more than that leaves a gap)
   const loadAround = useCallback(async (id: number) => {
     loading.current = true;
-    const [{ data: b, error }, { data: a }] = await Promise.all([
+    const [{ data: b, error: up }, { data: a, error: down }] = await Promise.all([
       base().lte('id', id).order('id', { ascending: false }).limit(60),
       base().gt('id', id).order('id', { ascending: true }).limit(200),
     ]);
-    const rows = [...((b ?? []) as Message[]).reverse(), ...((a ?? []) as Message[])];
     loading.current = false;
-    setReadYet(error ? 'lost' : 'yes');
+    const no = up ?? down;
+    // not to be had: the chat on the screen stays as it is, and one that was opened at this message waits for it
+    if (no) { if (bare.current) setReadYet('lost'); else { target.current = null; toast(no.message, 'err'); } return; }
+    const rows = [...((b ?? []) as Message[]).reverse(), ...((a ?? []) as Message[])];
+    setReadYet('yes');
     stick.current = false;
     setOlder((b ?? []).length >= 60);
     setGap((a ?? []).length >= 200);
     setMsgs(rows);
     setLit(id);
-    setReactions(await reactionsTo(rows));
+    layReactions(rows, await reactionsTo(rows));
   }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
+  // what the chat was opened for, asked for again: the message it was opened at, or the newest
+  const open = useCallback(() => { if (!loading.current) void (target.current ? loadAround(target.current) : load()); }, [load, loadAround]);
+  useWhenBack(readYet === 'lost', open);
 
   const gapRef = useRef(false);
   gapRef.current = gap;
@@ -291,6 +312,46 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const target = useRef<number | null>(null);
   // whether a new message would show under the filter, for the "new" count (kept current below)
   const showRef = useRef<(m: Message) => boolean>(() => true);
+  // What was said while the phone slept, in a tunnel, or on another network never came down the live line: the newest page is
+  // read again and laid over what is here (28 December 2026, docs/DEVELOPMENT.md §9.156)
+  const catching = useRef(false), [owed, setOwed] = useState(false);
+  const catchUp = async () => {
+    // looking at an older stretch: the way back to the latest reads it anyway
+    if (catching.current || gapRef.current) return;
+    if (bare.current || !(landed.current || target.current)) { open(); return; }
+    catching.current = true;
+    const { data, error } = await base().order('id', { ascending: false }).limit(page);
+    const rows = ((data ?? []) as Message[]).reverse(), rx = error ? null : await reactionsTo(rows);
+    catching.current = false;
+    setOwed(!!error);
+    if (error || gapRef.current || !rows.length) return;
+    const whole = rows.length < page, newest = here.current[here.current.length - 1]?.id ?? 0;
+    const fresh = rows.filter((m) => m.id > newest && m.team_id !== me?.id && showRef.current(m)).length;
+    // more was said than one page holds: read from the foot, the page stands alone with the rest to load above it; further
+    // up, what is being read stays, and the way to the latest is there
+    const { hole } = caughtUp(here.current, rows, whole);
+    if (!stick.current && fresh) setBelow((x) => x + fresh);
+    if (hole && !stick.current) { setGap(true); return; }
+    if (hole) setOlder(true);
+    // the line goes above the first of what is new now
+    if (fresh) placed.current = false;
+    setMsgs((m) => caughtUp(m, rows, whole).msgs);
+    layReactions(rows, rx);
+    if (keptKey && rx) keepPage(keptKey, { msgs: rows, reactions: rx });
+  };
+  const catchNow = useRef(catchUp);
+  catchNow.current = catchUp;
+  useWhenBack(owed, catchUp);
+  useEffect(() => {
+    let left = 0;
+    const turned = () => {
+      if (document.visibilityState === 'hidden') left = Date.now();
+      else if (left && Date.now() - left > 3000) void catchNow.current();
+    };
+    document.addEventListener('visibilitychange', turned);
+    const off = onRefresh(() => void catchNow.current());
+    return () => { document.removeEventListener('visibilitychange', turned); off(); };
+  }, []);
   useEffect(() => {
     let alive = true;
     landed.current = false;
@@ -304,8 +365,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         setMsgs(k.data.msgs ?? []); setReactions(k.data.reactions ?? []);
       });
     }
-    if (target.current) loadAround(target.current);
-    else if (!jump) load();
+    if (target.current) void loadAround(target.current);
+    else if (!jump) void load();
     const ch = realtimeChannel(`chat-${channel}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', ...(all ? {} : { filter: `channel=eq.${channel}` }) }, (p) => {
         const n = p.new as Message;
@@ -318,16 +379,18 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', ...(all ? {} : { filter: `channel=eq.${channel}` }) }, (p) => {
         if (theirs(p.new as Message)) return;
-        setMsgs((m) => m.map((x) => (x.id === (p.new as Message).id ? (p.new as Message) : x)));
+        // laid over the one held: a long field that didn't change isn't sent
+        setMsgs((m) => m.map((x) => (x.id === (p.new as Message).id ? { ...x, ...(p.new as Message) } : x)));
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, (p) => {
-        if (p.eventType === 'INSERT' && !theirs(p.new as Reaction)) setReactions((r) => [...r, p.new as Reaction]);
+        // your own is on the screen from the tap: it comes down the line too, and counts once
+        if (p.eventType === 'INSERT' && !theirs(p.new as Reaction)) setReactions((r) => (r.some(same(p.new as Reaction)) ? r : [...r, p.new as Reaction]));
         if (p.eventType === 'DELETE') {
           const o = p.old as Reaction;
-          setReactions((r) => r.filter((x) => !(x.message_id === o.message_id && x.team_id === o.team_id && x.emoji === o.emoji)));
+          setReactions((r) => r.filter((x) => !same(o)(x)));
         }
       })
-      .subscribe();
+      .subscribe(reopened(() => catchNow.current()));
     return () => { alive = false; supabase.removeChannel(ch); };
   }, [channel, load, lid]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -337,7 +400,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     target.current = jump;
     const el = document.getElementById(`msg-${jump}`);
     if (el && msgs.some((m) => m.id === jump)) { stick.current = false; setLit(jump); }
-    else loadAround(jump);
+    else void loadAround(jump);
     onJumped?.();
   }, [jump]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
@@ -349,8 +412,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
   // keep pinned to the bottom unless the user scrolled up
   useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el && stick.current && lit == null) el.scrollTop = el.scrollHeight;
+    const el = scroller.current, from = foot.current;
+    foot.current = null;
+    if (!el || lit != null) return;
+    if (stick.current) el.scrollTop = el.scrollHeight;
+    // older messages went in above what is being read: it stays where it was
+    else if (from != null) el.scrollTop = el.scrollHeight - from;
   }, [msgs]); // eslint-disable-line react-hooks/exhaustive-deps
   // the feed gets shorter when the keyboard opens and taller when it closes: the message at its foot stays there, as in
   // the phone's own messages, rather than the newest ones going under the composer
@@ -369,8 +436,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const toBottom = () => {
     setBelow(0);
     target.current = null;
-    if (gap) { stick.current = true; load(); return; }
     stick.current = true;
+    if (gap) { void load().then(said); return; }
     const el = scroller.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   };
@@ -438,31 +505,36 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       catch (e) { toast((e as Error).message || 'The photo didn’t go up', 'err'); setSending(false); return; }
       if (!body) body = IMAGE_BODY;
     }
+    const answered = replyTo;
     setText(''); setReplyTo(null); setTray(null); stick.current = true;
     const { data, error } = await supabase.from('messages').insert({ channel: dest, team_id: me.id, body, reply_to: replyTo?.id ?? null, ...(meta ? { meta } : {}) }).select().single();
     setSending(false);
-    if (error) { toast(error.message, 'err'); setText(raw); return; }
+    // not sent: the words go back in the box, and with them what they answered. Without it a reply to a private message
+    // would go to the whole league the second time
+    if (error) { toast(error.message, 'err'); setText((t) => (t.trim() ? `${raw}\n${t}` : raw)); setReplyTo(answered); return; }
     dropPhoto();
-    if (gap) { load(); return; }
+    if (gap) { void load(); return; }
     setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data as Message]));
   };
 
   const react = async (m: Message, emoji: string) => {
     setPicker(null);
     if (!me || muted) return;
-    const mine = reactions.some((r) => r.message_id === m.id && r.team_id === me.id && r.emoji === emoji);
-    if (mine) {
-      setReactions((r) => r.filter((x) => !(x.message_id === m.id && x.team_id === me.id && x.emoji === emoji)));
-      await supabase.from('reactions').delete().match({ message_id: m.id, team_id: me.id, emoji });
-    } else {
-      setReactions((r) => [...r, { message_id: m.id, team_id: me.id, emoji }]);
-      await supabase.from('reactions').insert({ message_id: m.id, team_id: me.id, emoji });
-    }
+    const row = { message_id: m.id, team_id: me.id, emoji }, is = same(row), mine = reactions.some(is);
+    const put = () => setReactions((r) => (r.some(is) ? r : [...r, row])), take = () => setReactions((r) => r.filter((x) => !is(x)));
+    if (mine) take(); else put();
+    const { error } = mine ? await supabase.from('reactions').delete().match(row) : await supabase.from('reactions').insert(row);
+    // it didn't get there: back as it was, and said (one already there, from another of their screens, is there)
+    if (error && error.code !== '23505') { if (mine) put(); else take(); toast(error.message, 'err'); }
   };
 
   const remove = async (m: Message) => {
     setPicker(null);
-    if (confirm('Delete this message?')) await supabase.from('messages').update({ deleted: true, body: '(deleted)' }).eq('id', m.id);
+    if (!confirm('Delete this message?')) return;
+    const gone = { deleted: true, body: '(deleted)' };
+    const { error } = await supabase.from('messages').update(gone).eq('id', m.id);
+    if (error) toast(error.message, 'err');
+    else setMsgs((list) => list.map((x) => (x.id === m.id ? { ...x, ...gone } : x)));
   };
 
   // a message out of the league, to a group chat or a friend: who said it, what, and a link back to it here
@@ -496,7 +568,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     requestAnimationFrame(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; });
   }, [feed, what, gm?.id, mentions]);
   // Escape closes a photo, and Android's Back
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!viewer) return;
     const me = { close: () => setViewer(null) }, away = bringFront(me);
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && inFront(me)) setViewer(null); };
@@ -511,11 +583,14 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const seen = useMemo(() => (blocks.blocked.size ? msgs.filter((m) => m.kind !== 'user' || m.team_id == null || !blocks.blocked.has(m.team_id)) : msgs), [msgs, blocks.blocked]);
   const shown = useMemo(() => (feed && (what !== 'all' || gm) ? seen.filter((m) => chatMatch(m, what, gm, mentions, (id) => byId.get(id))) : seen), [seen, feed, what, gm, mentions, byId]);
   showRef.current = (m) => !(feed && (what !== 'all' || gm)) || chatMatch(m, what, gm, mentions, (id) => byId.get(id));
+  const [stuck, setStuck] = useState(false), sparse = feed && shown.length < 30 && older;
+  const further = () => { const first = here.current[0]; if (first && !loading.current) void load(first.id).then((no) => setStuck(!!no)); };
   useEffect(() => {
-    if (!feed || shown.length >= 30 || !older || !msgs.length || loading.current) return;
+    if (!sparse || !msgs.length || loading.current) return;
     stick.current = shown.length === 0;
-    load(msgs[0].id);
-  }, [feed, shown.length, older, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    further();
+  }, [sparse, shown.length, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useWhenBack(sparse && stuck, further);
   useLayoutEffect(() => {
     if (placed.current || !landed.current || !me || !marksNow || target.current || jump) return;
     placed.current = true;
@@ -662,7 +737,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       <div ref={scroller} className="relative min-h-0 flex-1 space-y-1 overflow-y-auto px-2 py-3"
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (stick.current && !gap) setBelow(0); }}>
         {older && msgs.length > 0 && (
-          <button className="btn-ghost btn-sm mx-auto mb-2 flex" onClick={() => { stick.current = false; load(msgs[0]?.id); }}>Load older</button>
+          <button className="btn-ghost btn-sm mx-auto mb-2 flex" onClick={() => { stick.current = false; void load(msgs[0]?.id).then(said); }}>Load older</button>
         )}
         {chirp && (
           <button type="button" onClick={() => { stick.current = false; setLit(chirp.m.id); }}
@@ -676,15 +751,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           </button>
         )}
         {unread && <OnTheirWay />}
-        {lost && (
-          <div className="py-10 text-center text-sm text-mute">The chat can’t be read right now.
-            <button type="button" className="btn-ghost btn-sm mx-auto mt-3 flex" onClick={() => { setReadYet('no'); void load(); }}>Try again</button>
-          </div>
-        )}
+        {lost && <LoadError what="the chat" onRetry={open} />}
         {none && !isGarry && (!feed || (what === 'all' && !gm)) && <div className="py-10 text-center text-sm text-mute">{kind === 'predict' ? 'No messages yet. Say something about your first call.' : <>No messages yet. Fire the first shot. <Ico e="🏒" /></>}</div>}
-        {feed && none && !isGarry && (what !== 'all' || gm) && (
+        {feed && none && !isGarry && (what !== 'all' || gm) && (older && stuck ? <LoadError what="older messages" onRetry={further} /> : (
           <div className="py-10 text-center text-sm text-mute">{older ? 'Looking further back…' : `Nothing here yet${gm ? ` from ${gm.gm_name}` : ''}.${gm && !mentions ? ' Turn on “and mentions” to see the league’s lines about them.' : ' Try another filter.'}`}</div>
-        )}
+        ))}
         {isGarry && none && (
           <div className="px-3 py-8 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e="🎙️" /></div>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLeague, useNow } from '../lib/store';
 import { buzzer, horn, setSounds, sting, soundsOn, tick, unlockAudio } from '../lib/sounds';
 import { Volume2, VolumeX } from 'lucide-react';
+import { justPicked } from '../lib/draftRoom';
 
 export function useDraftSounds(on: boolean, opts: { everyone?: boolean } = {}) {
   const { me, picks, draft } = useLeague();
@@ -19,7 +20,7 @@ export function useDraftSounds(on: boolean, opts: { everyone?: boolean } = {}) {
   useEffect(() => {
     if (made > lastMade.current && on) {
       const latest = [...picks].filter((p) => p.player_id && p.season === draft?.season).sort((a, b) => b.overall! - a.overall!)[0];
-      if (latest?.team_id === me?.id || opts.everyone) horn(latest?.overall === 1); else sting();
+      if (latest && justPicked(latest)) { if (latest.team_id === me?.id || opts.everyone) horn(latest.overall === 1); else sting(); }
     }
     lastMade.current = made;
   }, [made]); // eslint-disable-line react-hooks/exhaustive-deps

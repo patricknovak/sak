@@ -51,7 +51,9 @@ export function followTextSize() {
     const px = sample ? parseFloat(getComputedStyle(sample).fontSize) : 0;
     if (!px) return;
     scale = ios ? Math.round(Math.min(1.3, Math.max(0.9, px / 17)) * 100) / 100 : Math.round((px / 17) * 100) / 100;
-    if (ios) document.documentElement.style.setProperty('-webkit-text-size-adjust', `${Math.round(scale * 100)}%`);
+    // on the body and never on <html>: there an iPhone counts a rem by the resized letters too, so every gap, row and
+    // column went up and down with the words, and a column that already grows with them (`fits-8`) grew twice (§9.157)
+    if (ios) document.body.style.setProperty('-webkit-text-size-adjust', `${Math.round(scale * 100)}%`);
     fit();
   };
   read();

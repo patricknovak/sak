@@ -1,7 +1,7 @@
 // The pool's week (pool_week, migration 402, docs/DEVELOPMENT.md §9.95): who leads, who climbed, the call that paid
 // most, the one that cost most, who made the most calls and the chirp everyone reacted to. One read tells it and one
 // rule (`weekStory`) turns it into lines, so the home's card and the picture a member shares say the same thing.
-import { useCallback } from 'react';
+import { useRead } from './back';
 import { useKept } from './keepState';
 import { usePoll } from './poll';
 import { rpc } from './supabase';
@@ -19,15 +19,15 @@ export interface PoolWeek {
   settled: number; calls: number;
 }
 
-// Until the database has the function the read fails and the week stays null: the home shows no card.
+// Not known yet, or never read: the home shows no card.
 export function usePoolWeek() {
-  const [week, setWeek, noWeek] = useKept<PoolWeek | null | undefined>('pool.week', undefined);
-  const load = useCallback(() => rpc<PoolWeek | null>('pool_week').then((w) => setWeek(w ? {
+  const [week, setWeek] = useKept<PoolWeek | null | undefined>('pool.week', undefined);
+  const [, load] = useRead(() => rpc<PoolWeek | null>('pool_week'), (w) => setWeek(w ? {
     ...w,
     game: w.game ? { ...w.game, rows: (w.game.rows ?? []).map((r) => ({ ...r, score: Number(r.score), then_score: r.then_score == null ? null : Number(r.then_score) })) } : null,
     best: w.best ? { ...w.best, won: Number(w.best.won), staked: Number(w.best.staked) } : null,
     miss: w.miss ? { ...w.miss, lost: Number(w.miss.lost) } : null,
-  } : null), () => noWeek(null)), [setWeek, noWeek]);
+  } : null));
   // a week moves slowly: look again every ten minutes while the page is on screen
   usePoll(load, 600_000, true, [load]);
   return week;

@@ -4,7 +4,7 @@
 // slides away rather than vanishing. While the keyboard is up inside the iPhone app it ends above it (--kb).
 // Read aloud or worked from a keyboard it is a dialog (§9.151): the reading and the Tab key move into it as it opens, stay
 // in it, and go back to what opened it when it closes.
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { haptic } from '../lib/native';
 import { bringFront, inFront } from '../lib/inFront';
@@ -28,6 +28,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   const panel = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const thrown = useRef(false);   // already on its way out under the finger: no second slide
+  const opener = useRef<HTMLElement | null>(null);   // what had the keyboard as it opened
   const titleId = useId();
 
   useEffect(() => {
@@ -46,12 +47,15 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
 
   const close = useRef(onClose), isOpen = useRef(open);
   close.current = onClose; isOpen.current = open;
-  useEffect(() => {
+  // the moment it is drawn, and not once the page has had time for it: on a busy phone Escape or Android's Back in between
+  // went to nothing, or to the page underneath
+  useLayoutEffect(() => {
     if (!open) return;
     const me = { close: () => close.current() }, away = bringFront(me);
     if (!held++) { pageWas = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     const p = panel.current;
     const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    opener.current = from;
     // a box inside that takes the keyboard as the sheet opens keeps it
     if (p && !p.contains(from)) p.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -71,7 +75,15 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
       away();
       if (!--held) document.body.style.overflow = pageWas;
       window.removeEventListener('keydown', onKey);
-      const at = document.activeElement;
+    };
+  }, [open]);
+  // and the keyboard goes back once the page has been drawn without it: given back during a drawing it is lost, since React
+  // puts it where it was before that drawing, in the sheet that is sliding away
+  useEffect(() => {
+    if (!open) return;
+    const p = panel.current;
+    return () => {
+      const at = document.activeElement, from = opener.current;
       if (from?.isConnected && (!at || at === document.body || p?.contains(at))) from.focus({ preventScroll: true });
     };
   }, [open]);

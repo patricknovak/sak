@@ -10,7 +10,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useLeague, useNow, useSport } from '../lib/store';
 import { bestBall } from '../lib/features';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
 import type { Player, Roster, Slot, Transaction } from '../lib/types';
 import { ago, etToday, fmtDateTime, fmtPts, fmtTime, ordinal, signed, stop } from '../lib/format';
 import { moveMark, moveWords } from '../lib/moves';
@@ -22,7 +23,7 @@ import { Headshot, LiveDot, Score, Section, TeamBadge, TeamName, useAction } fro
 import { irOk } from '../lib/lineup';
 import { useLineupKit, useDayPoints, useLines, useForm, addDays, hurt, longDay, monthDay, weekday, type Kit } from '../lib/lineupKit';
 import { FormCard, FormChip } from '../components/lineup/FormCard';
-import { GameLine, SaveProvider, SlotPill, diffMoves, fmt1, useSave } from '../components/lineup/bits';
+import { GameLine, SaveProvider, SlotPill, daysAheadWait, diffMoves, fmt1, useSave } from '../components/lineup/bits';
 import { OptimizeSheet } from '../components/lineup/OptimizeSheet';
 import { MoveSheet, type MoveGroup, type MoveOption } from '../components/lineup/MoveSheet';
 import { SitStart, useSitStart, type Swap } from '../components/SitStart';
@@ -58,7 +59,7 @@ type Row = { r: Roster; p: Player };
 // the lineup kit (tonight's games, expected points, every team's lineups a month ahead) and saving with an undo wrap
 // the whole page, so every view saves the same way
 export default function MyTeam() {
-  const kit = useLineupKit(30);
+  const kit = useLineupKit();
   useAhead(VIEWS);
   return <SaveProvider kit={kit}><TeamPage kit={kit} /></SaveProvider>;
 }
@@ -103,9 +104,10 @@ function TeamPage({ kit }: { kit: Kit }) {
     nextView.current = v;
     nav(tid === me?.id ? '/team' : `/team/${tid}`);
   };
-  const [tx, setTx] = useState<Transaction[]>([]);
+  const [tx, setTx] = useState<Transaction[] | null>(null);   // null until they're read
   const [pk, setPk] = useState<{ used: number; allowed: number } | null>(null);
-  useEffect(() => { if (teamId) supabase.from('pickup_status').select('used,allowed').eq('team_id', teamId).maybeSingle().then(({ data }) => setPk(data as { used: number; allowed: number } | null)); }, [teamId, rosters]);
+  useEffect(() => { setTx(null); setPk(null); }, [teamId]);
+  useRead(() => !!teamId && supabase.from('pickup_status').select('used,allowed').eq('team_id', teamId).maybeSingle().then(got), (d) => setPk(d as { used: number; allowed: number } | null), [teamId, rosters]);
   // the stat line under each player in the lineup
   const liveOk = windows.size > 0;
   const [tf, setTf] = useSticky<Timeframe>('myteam:tf', league?.phase === 'season' ? 'season' : 'last');
@@ -133,11 +135,13 @@ function TeamPage({ kit }: { kit: Kit }) {
   // on a day ahead, the lineup saved for it: its own plan, else the last plan before it, else today's (IR stays as it is)
   const savedNow = useMemo(() => new Map(saved0.map((x) => [x.p.id, x.r.slot as string])), [saved0]);
   const savedAhead = useMemo(() => (ahead && teamId ? kit.lineupOf(teamId, lday) : null), [ahead, teamId, lday, kit.lineupOf]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a day ahead isn't drawn, and nothing on it moves, until what was saved for it has been read (null once it has)
+  const aheadWait = ahead && teamId ? daysAheadWait(kit, [teamId], 'the lineups you saved') : null;
   const saved = savedAhead?.slots ?? savedNow;
   const shown = trial ?? (savedAhead ? saved : null);
   const roster = useMemo(() => (shown ? saved0.map((x) => ({ r: { ...x.r, slot: (shown.get(x.p.id) ?? x.r.slot) as Slot }, p: x.p })) : saved0), [saved0, shown]);
   const slots = trial ?? saved;
-  const { save, busy: saving } = useSave();
+  const { save, saveDays, busy: saving } = useSave();
 
   const PIN_NEXT: Record<string, 'start' | 'bench' | null> = { none: 'start', start: 'bench', bench: null };
   const cyclePin = (x: Row) => {
@@ -184,8 +188,8 @@ function TeamPage({ kit }: { kit: Kit }) {
   }, [cur]);
   // the lineups ahead: the team on screen always, every team's once the league board or a comparison is open
   const gmIds = teams.filter((x) => x.role !== 'spectator').map((x) => x.id);
-  useEffect(() => { if (teamId) kit.loadPlans([teamId]); }, [teamId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cur === 'league' || cur === 'compare' || ahead) kit.loadPlans(gmIds); }, [cur, gmIds.length, ahead]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (teamId) kit.loadPlans([teamId]); }, [teamId, kit.today]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cur === 'league' || cur === 'compare' || ahead) kit.loadPlans(gmIds); }, [cur, gmIds.length, ahead, kit.today]); // eslint-disable-line react-hooks/exhaustive-deps
   // trial moves belong to the day they were tried on
   useEffect(() => { setTrial(null); setSel(null); setFill(null); }, [lday]);
   // the comparison opens against the team just above in the standings (the one to catch), else the next one down
@@ -199,10 +203,8 @@ function TeamPage({ kit }: { kit: Kit }) {
   // a day picked on the week grid or in the insights: today is the lineup, a day ahead its daily lineup
   const openDay = (d: string) => { if (d <= kit.today) setView('lineup'); else { setPlanDay(d); setView('plan'); } };
 
-  useEffect(() => {
-    if (!teamId) return;
-    supabase.from('transactions').select('*').eq('team_id', teamId).order('id', { ascending: false }).limit(15).then(({ data }) => setTx((data ?? []) as Transaction[]));
-  }, [teamId, rosters.length]);
+  const [txLost] = useRead(() => !!teamId && supabase.from('transactions').select('*').eq('team_id', teamId).order('id', { ascending: false }).limit(15).then(got),
+    (rows) => setTx((rows ?? []) as Transaction[]), [teamId, rosters.length]);
 
   // games left this week (through Sunday, Eastern) for position planning
   const weekEnd = (() => { const d = new Date(etToday() + 'T12:00:00'); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); return d.toISOString().slice(0, 10); })();
@@ -278,7 +280,7 @@ function TeamPage({ kit }: { kit: Kit }) {
   };
   const tap = (slot: Slot, x?: Row) => {
     if (!mine || league?.phase === 'keepers') { if (x) setInfo(x.p.id); return; }
-    if (working) return;
+    if (working || aheadWait) return;
     if (selected) {
       if (x?.p.id === selected.p.id) { setSel(null); return; }
       if (canTarget(slot, x)) { doMove(selected, slot, x); return; }
@@ -323,7 +325,8 @@ function TeamPage({ kit }: { kit: Kit }) {
   const anyStarted = rows.some((r) => r.x && locked(r.x.p));
   const nightRank = (() => {
     const gms = teams.filter((x) => x.role === 'gm');
-    if (!gms.length || !teamId) return null;
+    // a place for a day ahead stands on what every GM saved for it
+    if (!gms.length || !teamId || !gms.every((x) => kit.knows(x.id, lday))) return null;
     const mineExp = kit.dayStats(teamId, lday, slots).pts;
     return { rank: gms.filter((x) => x.id !== teamId && kit.dayStats(x.id, lday).pts > mineExp + 1e-9).length + 1, of: gms.length };
   })();
@@ -439,7 +442,7 @@ function TeamPage({ kit }: { kit: Kit }) {
   // is expected to score and whether it has a lineup of its own
   const stripDays = useMemo(() => Array.from({ length: 15 }, (_, i) => addDays(kit.today, i)).filter((d) => !league?.season_end || d <= league.season_end), [kit.today, league?.season_end]);
   const dayStrip = useRef<HTMLDivElement>(null);
-  const clearDay = () => run(async () => { await rpc('clear_lineup_plans', { p_dates: [lday] }); if (teamId) await kit.loadPlans([teamId]); }, `${weekday(lday)} ${monthDay(lday)} carries forward again`);
+  const clearDay = () => { void saveDays([{ d: lday, next: null, cur: saved }], `${weekday(lday)} ${monthDay(lday)} carries forward again`); };
 
   const Row = ({ slot, x }: { slot: Slot; x?: Row }) => {
     const isSel = x && x.p.id === sel;
@@ -547,10 +550,10 @@ function TeamPage({ kit }: { kit: Kit }) {
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-black uppercase tracking-[.2em] text-[var(--gold-hi)]">{ahead ? 'Setting a day ahead' : 'Tonight'}</div>
               <div className="h-display text-[clamp(17px,calc(5.2*var(--vw)),26px)] uppercase leading-tight text-white"><span className="sm:hidden">{weekday(lday)}, {monthDay(lday)}</span><span className="hidden sm:inline">{longDay(lday)}</span></div>
-              <div className="text-xs text-white/85">{trial ? 'What if: trying moves, nothing saved yet' : !ahead ? 'The live lineup' : savedAhead?.source === 'own' ? 'Its own lineup, saved' : savedAhead?.source === 'carried' ? 'Carried from your last saved day' : 'Carried from today'} · {kit.nightSize(lday)} {sport.words.league ?? 'NHL'} {kit.nightSize(lday) === 1 ? 'game' : 'games'}{kit.light(lday) ? ' · a light night' : ''}</div>
+              <div className="text-xs text-white/85">{trial ? 'What if: trying moves, nothing saved yet' : !ahead ? 'The live lineup' : aheadWait ? 'Waiting for what you saved for it' : savedAhead?.source === 'own' ? 'Its own lineup, saved' : savedAhead?.source === 'carried' ? 'Carried from your last saved day' : 'Carried from today'} · {kit.nightSize(lday)} {sport.words.league ?? 'NHL'} {kit.nightSize(lday) === 1 ? 'game' : 'games'}{kit.light(lday) ? ' · a light night' : ''}</div>
             </div>
             <div className="shrink-0 text-right">
-              <div className="num font-display text-4xl font-extrabold leading-none text-white">{anyStarted ? fmtPts(todayTotal) : fmt1(expTonight)}</div>
+              <div className="num font-display text-4xl font-extrabold leading-none text-white">{aheadWait ? '–' : anyStarted ? fmtPts(todayTotal) : fmt1(expTonight)}</div>
               <div className="text-[11px] text-white/60">{anyStarted ? 'points tonight' : 'expected pts'}</div>
             </div>
           </div>
@@ -559,7 +562,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           <div ref={dayStrip} className="scroll-x relative -mx-1 mt-3 flex gap-1.5 px-1 pb-0.5">
             {stripDays.map((d) => {
               const on = d === lday;
-              const st0 = teamId ? kit.dayStats(teamId, d, d === lday ? slots : undefined) : null;
+              const st0 = teamId && kit.knows(teamId, d) ? kit.dayStats(teamId, d, d === lday ? slots : undefined) : null;
               const own = d > kit.today && !!teamId && kit.plans.get(teamId)?.has(d);
               const n = kit.nightSize(d);
               return (
@@ -573,9 +576,10 @@ function TeamPage({ kit }: { kit: Kit }) {
               );
             })}
           </div>
+          {aheadWait && <div className="relative mt-3">{aheadWait}</div>}
           {/* the starting slots, lit for each starter who plays tonight; the chip ranks the night on expected points (the
               League tab's board) and says so, since the number beside it turns into the night's real points */}
-          <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          {!aheadWait && <><div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-white/80"><b className={`num ${playingStarters < starterSlots && benchPlaying.length ? 'text-amber-300' : 'text-emerald-300'}`}>{playingStarters}</b> of {starterSlots} starters play{gameDayStarters === 0 ? ' · a quiet night for your roster' : ''}</span>
             {nightRank && <button type="button" onClick={() => setView('league')} className="chip border-gold/40 bg-gold/10 text-gold"><Ico e="🏆" /> Projected {ordinal(nightRank.rank)} of {nightRank.of} {ahead ? `on ${weekday(lday)}` : 'tonight'}</button>}
           </div>
@@ -622,11 +626,12 @@ function TeamPage({ kit }: { kit: Kit }) {
               {!trial && <button type="button" onClick={() => setOpt(true)} className="shrink-0 rounded-full bg-amber-300 px-3 py-1 text-xs font-black text-[#0b1220]">Fix</button>}
             </div>
           )}
+          </>}
           {/* the two rows share their width by their words, so "Daily lineups" stays on one line on the narrowest phone */}
           <div className="relative mt-3 space-y-2 [&_button]:whitespace-nowrap [&>div]:flex [&>div]:flex-wrap [&>div]:gap-2">
             {!trial && <div>
-              <button className="btn-gold flex-[2_1_auto] px-2" disabled={working} onClick={() => setOpt(true)}><Ico e="✨" /> Best lineup {ahead ? weekday(lday) : 'tonight'}</button>
-              <button className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 px-2" disabled={working} title="Try moves without saving them" onClick={() => { setTrial(new Map(saved)); setSel(null); }}><FlaskConical className="h-4 w-4 shrink-0" /> What if</button>
+              <button className="btn-gold flex-[2_1_auto] px-2" disabled={working || !!aheadWait} onClick={() => setOpt(true)}><Ico e="✨" /> Best lineup {ahead ? weekday(lday) : 'tonight'}</button>
+              <button className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 px-2" disabled={working || !!aheadWait} title="Try moves without saving them" onClick={() => { setTrial(new Map(saved)); setSel(null); }}><FlaskConical className="h-4 w-4 shrink-0" /> What if</button>
             </div>}
             <div>
             {ahead
@@ -657,7 +662,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           <span className="text-mute">›</span>
         </button>
       )}
-      {mine && <LineupTools open={tools} onClose={() => setTools(false)} roster={saved0} />}
+      {mine && <LineupTools kit={kit} open={tools} onClose={() => setTools(false)} roster={saved0} />}
       {mine && inSeason && <OptimizeSheet kit={kit} teamId={t.id} day={lday} open={opt} onClose={() => setOpt(false)} />}
       {/* What if: the trial's moves and what they're worth, then save them all (with an undo) or throw them away */}
       {/* a move in two taps without the scroll between them: the bench is a long way under the starters on a phone, so
@@ -707,7 +712,7 @@ function TeamPage({ kit }: { kit: Kit }) {
         </div>
       )}
       {cur === 'stats' ? <TeamStats teamId={t.id} />
-        : cur === 'plan' ? <LineupPlanner roster={saved0} teamId={t.id} initialDay={planDay} />
+        : cur === 'plan' ? <LineupPlanner kit={kit} roster={saved0} teamId={t.id} initialDay={planDay} />
         : cur === 'week' ? <WeekView kit={kit} teamId={t.id} from={kit.today} readOnly={!mine} onDay={openDay} onInfo={setInfo} />
         : cur === 'league' ? <LeagueView kit={kit} day={kit.today} onView={(tid) => goTeam(tid, 'lineup')}
             onCompare={(tid) => { setOther(tid); goTeam(me && me.role !== 'spectator' ? me.id : t.id, 'compare'); }} />
@@ -715,7 +720,7 @@ function TeamPage({ kit }: { kit: Kit }) {
         : cur === 'insights' ? <InsightsView kit={kit} teamId={t.id} onDay={openDay} onInfo={setInfo} />
         : cur === 'scout' ? <TeamScout teamId={t.id} />
         : <>
-      <div className="grid gap-4 lg:grid-cols-2">
+      {!aheadWait && <div className="grid gap-4 lg:grid-cols-2">
         {(!offseason || anyStarter) && (
           <Section title="Starters" className="min-w-0" right={!offseason ? <span className="text-xs text-mute"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-400" />{playingStarters} of {starterSlots} play {night}</span> : undefined}>
             {mine && !offseason && <p className="mb-1.5 px-1 text-[11px] text-mute">{trial ? 'What if: tap a player to see where he can go. Nothing saves until you tap Save.' : ahead ? `Setting ${weekday(lday)}, ${monthDay(lday)}: tap a player to see where he can go. It saves for that day. IR moves are made on today.` : 'Tap any player to see every place he can go, best first. Tap an empty slot to see who can fill it. Green bar: his club plays tonight. Grey: no game.'}</p>}
@@ -785,8 +790,8 @@ function TeamPage({ kit }: { kit: Kit }) {
           )}
           <Section title="Transactions">
             <div className="card divide-y divide-white/[.06]">
-              {tx.length === 0 && <div className="p-3 text-sm text-mute">None yet.</div>}
-              {tx.map((x) => (
+              {tx ? tx.length === 0 && <div className="p-3 text-sm text-mute">None yet.</div> : <div className="p-3 text-sm text-mute">{txLost ? 'Couldn’t load them just now.' : 'Loading…'}</div>}
+              {tx?.map((x) => (
                 <div key={x.id} className="flex items-start gap-2.5 px-3 py-2 text-sm leading-snug">
                   <span className="w-4 shrink-0 text-center">{lead(moveMark(x.type))}</span>
                   <span className="min-w-0 flex-1"><Link className="font-semibold hover:underline" to={`/player/${x.player_id}`}>{players.get(x.player_id ?? 0)?.name ?? `Player #${x.player_id}`}</Link> <span className="text-mute">{moveWords(x)}{x.other_team ? ` with ${team(x.other_team)?.name}` : ''}</span></span>
@@ -796,7 +801,7 @@ function TeamPage({ kit }: { kit: Kit }) {
             </div>
           </Section>
         </div>
-      </div>
+      </div>}
       {(league?.phase === 'season' || league?.phase === 'offseason') && (
         <Section title="The long view" right={<span className="text-xs text-mute">full-year forecast</span>}>
           <TeamForecastCard teamId={t.id} />

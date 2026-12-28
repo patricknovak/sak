@@ -43,7 +43,7 @@ export default function SportFanZone() {
   const framed = useContext(PublicFrame);
   const { search } = useLocation();
   const post = Number(new URLSearchParams(search).get('post')) || null;
-  const { dir, failed: dirFailed } = useFanDir(league);
+  const { dir, none, lost, again } = useFanDir(league);
   const L = useSportLeague(league);
   const C = useSportClub(league, club);
   const H = useSportHistory(league);
@@ -61,7 +61,8 @@ export default function SportFanZone() {
 
   // the NHL has its own zones; a club that isn't one has the league's page; a page that isn't one has the overview
   if (league === 'nhl') return <Navigate to={`/fans/${club}${tab ? `/${tab}` : ''}`} replace />;
-  if (dirFailed) return <Navigate to="/fans" replace />;
+  if (none) return <Navigate to="/fans" replace />;
+  if (lost) return <LoadError what="the fan zone" onRetry={again} />;
   if (!dir) return <div className="flex justify-center py-20"><Spinner /></div>;
   if (!dc) return <Navigate to={zonePath(league)} replace />;
   if (tab && !TABS.some(([k]) => k === tab)) return <Navigate to={zonePath(league, club)} replace />;

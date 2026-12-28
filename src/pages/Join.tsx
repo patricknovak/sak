@@ -1,8 +1,7 @@
 import { OAuthButtons } from '../components/OAuthButtons';
 import { oauthFailure, providerName } from '../lib/oauth';
 import { useEffect, useRef, useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
-import { rpc, setLeagueHeader, setRemember, supabase } from '../lib/supabase';
+import { refusal, rpc, setLeagueHeader, setRemember, supabase } from '../lib/supabase';
 import { signOut } from '../lib/guest';
 import { useLeague } from '../lib/store';
 import { Spinner } from '../components/ui';
@@ -169,7 +168,7 @@ export default function Join({ code }: { code: string }) {
     const { data, error } = await supabase.functions.invoke('join', { body: { code, name: name.trim(), guest: true, key: joinKey(code), ...(await humanField()) } });
     const made = data as { league?: number; email?: string; password?: string } | null;
     if (error || !made?.email || !made.password) {
-      const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const body = await refusal(error);
       setBusy(false);
       setErr(body?.error ?? 'Couldn’t join right now. Try again in a minute.');
       if (body?.needEmail) { setWithEmail(true); setForced(true); }
@@ -203,7 +202,7 @@ export default function Join({ code }: { code: string }) {
     const login = String(body.email);
     const { data, error } = await supabase.functions.invoke('join', { body });
     if (error) {
-      const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const b = await refusal(error);
       if (/already in this league/i.test(b?.error ?? '')) { goHome(code, await rpc<number | null>('invite_seat', { p_code: code }).catch(() => null)); return; }
       setBusy(false);
       setErr(b?.error ?? 'Couldn’t join right now. Try again in a minute.');

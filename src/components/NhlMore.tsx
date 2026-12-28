@@ -7,7 +7,7 @@ import { type ClubGoalie, type ClubPerson, type ClubSkater, type Leaders, type N
 import { useKeptHub } from '../lib/hubKeep';
 import { ago, fmtPts, fmtTime, injuryBack, injuryBadge, INJURY_LIST, NHL_COLORS, NHL_TEAMS } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Facts, Section, Sheet, TeamBadge, TeamName, NhlLogo, slides } from './ui';
+import { Facts, LoadError, NhlLogo, Section, Sheet, slides, TeamBadge, TeamName } from './ui';
 import { PlayerRow } from './PlayerCard';
 import { Held, Shimmer } from './Held';
 import { ExternalLink, Flame } from 'lucide-react';
@@ -17,8 +17,6 @@ const SKATER_CATS: [string, string][] = [['points', 'Points'], ['goals', 'Goals'
 const GOALIE_CATS: [string, string][] = [['wins', 'Wins'], ['savePctg', 'Save %'], ['goalsAgainstAverage', 'GAA'], ['shutouts', 'Shutouts']];
 
 const NO_STORIES: NewsStory[] = [];
-// a tab whose feed gave nothing, and nothing kept from before to show in its place
-const NotIn = ({ what }: { what: string }) => <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">{what} didn’t load. Pull down to try again.</div>;
 
 function useOwner() {
   const { owner, team, players } = useLeague();
@@ -47,7 +45,7 @@ export function NewsTab() {
         {([['all', 'All'], ...(kind === 'predict' ? [] : [['mine', '⭐ My players']]), ['trades', '🔄 Moves & signings'], ['NHL.com', 'NHL.com'], ['Sportsnet', 'Sportsnet'], ['ESPN', 'ESPN']] as [typeof filter, string][]).map(([k, l]) => <button aria-pressed={filter === k} key={k} className={chip(filter === k)} onClick={() => setFilter(k)}>{lead(l)}</button>)}
         <Link to="/news" className="ml-auto shrink-0 text-xs text-sky-300">Injury report ›</Link>
       </div>
-      {!items && (stories.failed ? <NotIn what="The news" /> : <Shimmer />)}
+      {!items && (stories.failed ? <LoadError what="the news" onRetry={stories.retry} /> : <Shimmer />)}
       {items && list.length === 0 && <div className="card p-6 text-center text-sm text-mute">Nothing in this filter right now.</div>}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {list.map(({ s, ids }) => (
@@ -99,7 +97,7 @@ export function LeadersTab() {
   );
   return (
     <Held className="space-y-4" until={!!data || read.failed}>
-      {!data && <NotIn what="The leaders" />}
+      {!data && (read.failed ? <LoadError what="the leaders" onRetry={read.retry} /> : <Shimmer />)}
       {league?.phase === 'season' && hot.length > 0 && (
         <Section icon={<Flame size={16} className="text-live" />} title={`Hottest in the ${brand.short} pool · last 7 days`}>
           <div className="card divide-y divide-white/[.05]">
@@ -168,7 +166,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
       <p className="px-1 text-[11px] text-mute">Tap a club for its roster, this week’s games and every player’s season stats.{!pool && ` “${brand.short}” counts the club’s players on league rosters; badges are GMs’ favourite teams.`}</p>
 
       <Sheet open={!!open} onClose={() => setOpen(null)} wide title={open ? <span className="flex items-center gap-2"><NhlLogo abbr={open} light size={28} className="h-7 w-7" />{NHL_TEAMS[open]} <span className="text-xs font-normal text-mute">{open}</span></span> : ''}>
-        {!club && (read.failed ? <NotIn what="The club" /> : <Shimmer />)}
+        {!club && (read.failed ? <LoadError what="the club" onRetry={read.retry} /> : <Shimmer />)}
         {club && (
           <div className="space-y-4">
             {club.week && (

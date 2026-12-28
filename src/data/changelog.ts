@@ -6,6 +6,12 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '📶', tag: 'everyone', title: 'It opens with no signal', to: '/',
+    body: 'In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it. A page it can\'t reach says so in plain words, and everything brings itself up to date when the signal is back, with nothing to tap. The chat catches up on what was said while your phone slept, and a message that didn\'t send goes back in the box, still an answer to whoever it was for.' },
+  { date: '2026-12-28', icon: '🗓️', tag: 'everyone', title: 'Undo a whole week of lineups', to: '/team',
+    body: 'Set your best lineup for the next week or month and change your mind: one tap puts every day back the way it was. A lineup you saved for a later day, and your draft queue, are also safe from a bad connection now. Nothing is saved over them until your phone has read what was there.' },
+  { date: '2026-12-28', icon: '🏒', tag: 'everyone', title: 'The NHL and NBA, to the last night', to: '/',
+    body: 'In a pool on the NHL or the NBA, the week by week schedule now runs to the end of the season. It used to stop about a month short. The league\'s own standings are beside it.' },
   { date: '2026-12-28', icon: '🔁', tag: 'everyone', title: 'A trade offer waits for you', to: '/trades',
     body: 'Halfway through an offer and want to look at a player first? Go look. The trade builder now keeps what you had put in it: the players, the picks, the coins and your message, one offer for each GM. Come back and it is as you left it, add a player from his own page and he joins it, and Start over clears it. It is gone once you send it. Going back to any page is steadier too: everything on it is there as you arrive, so nothing moves under your thumb.' },
   { date: '2026-12-28', icon: '🎯', tag: 'everyone', title: 'A new mark for Super Pools', to: '/',

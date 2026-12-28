@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { configured, selectAll, realtimeChannel, RT_PRIVATE, supabase } from './supabase';
+import { configured, got, selectAll, realtimeChannel, RT_PRIVATE, signInHeld, signInStored, supabase } from './supabase';
+import { cutOff } from './line';
+import { isBack, REFRESH_EVENT, whenBack } from './back';
 import type {
   DraftPick, DraftState, Game, League, Notification, Player, PlayerSeason, PlayerStatus, PlayerWindow, Roster, Standing, Team,
 } from './types';
@@ -12,8 +14,6 @@ import { hostLeague, tabLeague, type HostLeague } from './host';
 import { keepClear, keepRead, keepWrite } from './keep';
 import { setIconBadge } from './webBadge';
 import { useDraftRoom } from './draftRoom';
-
-const NET_DOWN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
 
 interface Store {
   ready: boolean;
@@ -64,7 +64,7 @@ interface Store {
   // the realtime line is open, whether the phone is online, and when the app last read the server without an error
   sync: Sync;
   // read everything again now (pull to refresh, the header's chip): every table this sign-in has loaded, and the pages'
-  // own data through the 'sak:refresh' event (onRefresh, below). Resolves true when every read came back
+  // own data through the 'sak:refresh' event (onRefresh in back.ts). Resolves true when every read came back
   refreshAll: () => Promise<boolean>;
 }
 
@@ -96,19 +96,6 @@ const writeKind = (k: string, v: Kind) => { try { localStorage.setItem(k, v); } 
 
 const Ctx = createContext<Store | null>(null);
 
-// a read that came back with an error throws, so the refresh that made it says it failed rather than leaving the old
-// numbers on screen as if they were current
-function got<T>(r: { data: T | null; error: unknown }): T | null {
-  if (r.error) throw r.error;
-  return r.data;
-}
-// a page's own data (a feed, a page-only table) joins a full refresh through this event
-export const REFRESH_EVENT = 'sak:refresh';
-export function onRefresh(fn: () => void) {
-  window.addEventListener(REFRESH_EVENT, fn);
-  return () => window.removeEventListener(REFRESH_EVENT, fn);
-}
-
 // what the phone keeps of a league between visits (src/lib/keep.ts)
 interface KeptLeague {
   league: League; brand: Brand; kind: Kind; sport: SportConfig; allTeams: Team[]; players: Map<number, Player>; rosters: Roster[];
@@ -118,8 +105,10 @@ interface KeptLeague {
 }
 
 export function LeagueProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authReady, setAuthReady] = useState(!configured);
+  // Opened on the sign-in this browser holds, before anyone is asked to renew it (they last an hour, so most visits begin
+  // with one that has run out): the league as it was last seen is on screen at once, and with no signal at all
+  const [session, setSession] = useState<Session | null>(() => (configured ? signInHeld() : null));
+  const [authReady, setAuthReady] = useState(!configured || !!session);
   const [league, setLeague] = useState<League | null>(null);
   const [brand, setBrand] = useState<Brand>(SAK_BRAND);
   const [kind, setKind] = useState<'fantasy' | 'predict'>('fantasy');
@@ -169,9 +158,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!configured) return;
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true); });
+    // nobody signed in, while this browser still holds a sign-in, is one that couldn't be renewed just now: it stands
+    const signedIn = (s: Session | null) => { if (s || !signInStored()) setSession(s); };
+    supabase.auth.getSession().then(({ data }) => { signedIn(data.session); setAuthReady(true); });
     // signing out (or a deleted account) takes the copy kept on this phone with it
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') { keepKey.current = null; void keepClear(); setIconBadge(0); } setSession(s); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === 'SIGNED_OUT') { keepKey.current = null; void keepClear(); setIconBadge(0); setSession(null); } else signedIn(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -305,37 +296,51 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   // the tables loaded at least once since sign-in, and whether the hockey tables wait to be asked for (a pool)
   const requested = useRef(new Set<Table>());
-  // a read that never reached the server (the browser's own words for it), as against one the server refused
+  // A read that never got through, as against one the server refused: everything is read again, by itself, once there is a
+  // way (back.ts), until all of it has come back
   const netDown = useRef(false);
+  const waiting = useRef<(() => void) | null>(null);
+  const catchUp = useRef(() => {});
+  const lost = useCallback((e: unknown) => {
+    if (!cutOff(e)) return;
+    netDown.current = true;
+    waiting.current ??= whenBack(() => catchUp.current());
+  }, []);
+  const whole = useCallback(() => { waiting.current?.(); waiting.current = null; }, []);
+  useEffect(() => whole, [whole]);
   const onDemand = useRef(false);
   const refresh = useCallback(async (what?: Table[]): Promise<boolean> => {
     // in a pool, a hockey table nothing has read yet stays unloaded: the first read loads it fresh (need, below)
     const keys = (what ?? (Object.keys(loaders) as Table[])).filter((k) => !(onDemand.current && ON_DEMAND.includes(k) && !requested.current.has(k)));
     for (const k of keys) requested.current.add(k);
     let ok = true;
-    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; if (NET_DOWN.test(String((e as Error)?.message ?? e))) netDown.current = true; console.warn('load', k, e); })));
+    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; lost(e); console.warn('load', k, e); })));
     // every read came back: what's on screen matches the server as of now
     if (ok && keys.length) patchSync({ at: Date.now() });
     return ok;
-  }, [loaders, patchSync]);
+  }, [loaders, lost, patchSync]);
   // everything again, now: every table this sign-in has read, then the pages' own data
   const allBusy = useRef<Promise<boolean> | null>(null);
+  const firstOver = useRef(false);   // the first load has been through its tables, whether or not they all came back
   const refreshAll = useCallback(() => {
     if (allBusy.current) return allBusy.current;
     patchSync({ busy: true });
     const p = refresh([...requested.current]).then((ok) => {
       window.dispatchEvent(new Event(REFRESH_EVENT));
       patchSync({ busy: false, failed: !ok, online: navigator.onLine !== false || ok });
+      if (ok) whole();
+      // opened with no signal, and whole now: worth keeping
+      if (ok && firstOver.current && !keepOk.current) { keepOk.current = true; window.setTimeout(keepNow, 1500); }
       return ok;
     }).finally(() => { allBusy.current = null; });
     allBusy.current = p;
     return p;
-  }, [refresh, patchSync]);
+  }, [refresh, patchSync, keepNow, whole]);
   // a page read one of the hockey tables in a pool: load it now (once; refreshes keep it current from then on)
   const need = (t: Table) => {
     if (!onDemand.current || requested.current.has(t)) return;
     requested.current.add(t);
-    loaders[t]().catch((e) => console.warn('load', t, e));
+    loaders[t]().catch((e) => { lost(e); console.warn('load', t, e); });
   };
 
   // initial load once signed in. Keyed on who is signed in, not the session object: Supabase hands out a new session
@@ -344,10 +349,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const uid = session?.user.id ?? null;
   useEffect(() => {
     if (!session || !hostReady) { setLoaded(false); return; }
-    let alive = true;
+    let alive = true, opened = false;
     onDemand.current = false;
     requested.current.clear();
     netDown.current = false;
+    firstOver.current = false;
     // The first load. Everything but the hockey tables starts at once; they follow the league row, which says whether
     // this is a fantasy league (all of them, before the first page shows, as always) or a pool (none of them until a
     // page reads one). When the address or the last visit says it's a fantasy league, they start at once too.
@@ -370,6 +376,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         // the chip says how old these are until the fresh read lands
         patchSync({ at: kept!.at });
         setLoaded(true);
+        opened = true;
       }
       const rest = (Object.keys(loaders) as Table[]).filter((k) => k !== 'league' && !HOCKEY.includes(k));
       const base = refresh(rest);
@@ -385,10 +392,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       return first && (await Promise.all([base, early ?? refresh(HOCKEY)])).every(Boolean);
     })().then((ok) => {
       if (!alive) return;
-      setLoadFailed(!ok && (netDown.current || navigator.onLine === false));
+      firstOver.current = true;
+      // with a copy on screen there is nothing to open: what didn't come back is read again behind it
+      setLoadFailed(!ok && !opened && (netDown.current || navigator.onLine === false));
+      patchSync({ failed: !ok });
       setLoaded(true);
       // a whole first read: keep it (after the render that holds it)
-      if (ok) { keepOk.current = true; window.setTimeout(keepNow, 1500); }
+      if (ok) { whole(); keepOk.current = true; window.setTimeout(keepNow, 1500); }
     });
     // measure clock skew against the database so every phone shows the same pick clock
     const t0 = Date.now();
@@ -400,11 +410,6 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
     return () => { alive = false; };
   }, [uid, hostReady, refresh, loadTry]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!loadFailed) return;
-    window.addEventListener('online', retryLoad);
-    return () => window.removeEventListener('online', retryLoad);
-  }, [loadFailed, retryLoad]);
 
   // realtime: refetch the affected table (debounced) whenever the database changes. A league's own tables are heard
   // for this league only (inserts and updates carry league_id, so the filter holds them back at the server); deletes
@@ -414,9 +419,20 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   // phone put to sleep can look open while nothing comes down it, and whatever moved in the meantime was never heard
   const [rtEpoch, setRtEpoch] = useState(0);
   const rtRetry = useRef(0);
+  const rtLive = useRef(false);
+  const door = useRef(false);
+  door.current = loadFailed;
+  // There is a way through again: a league on screen is read again, with a fresh live line unless this one is open, and a
+  // phone still at the door is let in
+  catchUp.current = () => {
+    if (door.current) { retryLoad(); return; }
+    void refreshAll();
+    if (!rtLive.current) setRtEpoch((e) => e + 1);
+  };
   useEffect(() => {
     if (!session) return;
     let closing = false, retry = 0;
+    rtLive.current = false;
     const timers = new Map<Table, number>();
     const bump = (t: Table, delay = 250) => {
       clearTimeout(timers.get(t));
@@ -459,11 +475,17 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       if (closing) return;
       if (status === 'SUBSCRIBED') {
         patchSync({ rt: 'live' });
-        // back after a drop: read what moved while nothing was heard (a line reopened after a sleep follows a full read)
-        if (rtRetry.current > 0) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
+        rtLive.current = true;
+        // back after a drop: read what moved while nothing was heard (a line reopened after a sleep follows a full read),
+        // or everything, when something couldn't be read meanwhile
+        if (rtRetry.current > 0) {
+          if (!waiting.current) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
+          isBack();
+        }
         rtRetry.current = 0;
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         patchSync({ rt: 'down' });
+        rtLive.current = false;
         // try again on a widening wait (5 s, 10 s, 20 s... a minute at most); the minute tick keeps the numbers coming meanwhile
         if (!retry) {
           const wait = Math.min(60_000, 5_000 * 2 ** rtRetry.current);
@@ -500,7 +522,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVis);
     // the connection: gone says so at once; back reads everything and opens a fresh line
     const onOff = () => patchSync({ online: false });
-    const onOn = () => { patchSync({ online: true }); refreshAll(); setRtEpoch((e) => e + 1); };
+    const onOn = () => { patchSync({ online: true }); if (door.current) return; refreshAll(); setRtEpoch((e) => e + 1); };
     window.addEventListener('offline', onOff);
     window.addEventListener('online', onOn);
     return () => {

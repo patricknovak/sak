@@ -3,7 +3,8 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, Shuffle, ListChecks, Lock, ListOrdered, Minus, Plus, Swords, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { usePoll } from '../lib/poll';
-import { rpc, supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
 import { HoldInstall } from '../lib/install';
 import { Facts, Fit, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction, slides } from '../components/ui';
@@ -76,10 +77,8 @@ export function usePoolGames() {
   const [games, setGames] = useKept<PoolGame[] | null>('pool.games', null);
   // a list that didn't load is `failed`, not an empty pool (the Picks page offers Try again); a refresh that fails keeps
   // what's showing
-  const [failed, setFailed] = useState(false);
-  const load = useCallback(() => rpc<PoolGame[]>('pool_games_list').then((g) => { setFailed(false); setGames(g ?? []); }, () => setFailed(true)), [setGames]);
-  useEffect(() => { if (me) load(); }, [me?.id, league?.league_id, load]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { games, reload: load, failed };
+  const [failed, reload] = useRead(() => !!me && rpc<PoolGame[]>('pool_games_list'), (g) => setGames(g ?? []), [me?.id, league?.league_id]);
+  return { games, reload, failed };
 }
 
 const ordinal = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]); };
@@ -571,15 +570,11 @@ export function PoolGameCards({ games }: { games: PoolGame[] | null }) {
 // "make my picks" said to Siri lands there (docs/DEVELOPMENT.md §9.149)
 function PlayedElsewhere() {
   const [to, setTo] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    supabase.from('pool_games').select('kind').in('kind', ['survivor', 'score']).then(({ data }) => data ?? [], () => []).then((d) => {
-      const has = (k: string) => d.some((r) => (r as { kind: string }).kind === k);
-      if (live) setTo(has('survivor') ? '/survivor' : has('score') ? '/predictor' : '/questions');
-    });
-    return () => { live = false; };
-  }, []);
-  return to ? <Navigate to={to} replace /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  const [lost, again] = useRead(async () => got(await supabase.from('pool_games').select('kind').in('kind', ['survivor', 'score'])) as { kind: string }[] | null, (d) => {
+    const has = (k: string) => !!d?.some((r) => r.kind === k);
+    setTo(has('survivor') ? '/survivor' : has('score') ? '/predictor' : '/questions');
+  });
+  return to ? <Navigate to={to} replace /> : lost ? <LoadError what="the picks" onRetry={again} /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
 }
 
 export default function Picks() {
@@ -665,7 +660,7 @@ export default function Picks() {
         </div>
       )}
       {pk ? <PickemGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} first={pk} fresh={fresh === board.id} status={board.status} name={name} reload={load} actAs={actAs ?? undefined} />
-        : sq ? <SquaresGame data={sq} gameId={board.id} status={board.status} reload={load} name={name} />
+        : sq ? <SquaresGame data={sq} gameId={board.id} status={board.status} reload={load} name={name} fresh={fresh === board.id} />
         : board.kind === 'bracket' && board.bracket ? <BracketGame key={`${board.id}-${actAs?.team ?? 'me'}-${fresh === board.id}`} gameId={board.id} data={board.bracket} words={wordsOf(board)} status={board.status} reload={load} actAs={actAs ?? undefined} />
         : board.kind === 'props' && board.props ? <PropSheetGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} data={board.props} status={board.status} reload={load} actAs={actAs ?? undefined}
             scoreWord={wordsOf(board).score} cap={wordsOf(board).cap} />
@@ -850,10 +845,9 @@ export function HostGames() {
   const elsewhere = everyEvent.length - mine.length;
   // the events the pool opens a sheet on every game of, by itself (migration 223)
   const [autos, setAutos] = useKept<string[] | null>('pool.auto', null), auto = useMemo(() => new Set(autos ?? []), [autos]);
-  const loadAuto = () => supabase.from('pool_auto_sheets').select('competition').then(({ data }) => { if (data) setAutos(data.map((x: { competition: string }) => x.competition)); }, () => {});
-  useEffect(() => { loadAuto(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [, loadAuto] = useRead(async () => got(await supabase.from('pool_auto_sheets').select('competition')) as { competition: string }[] | null, (d) => setAutos((d ?? []).map((x) => x.competition)));
   useHolding(!games || !listed || !autos || own === undefined || survivor === undefined || predictor === undefined);
-  const offers = events.flatMap((e) => e.kinds.filter((k) => k in KINDS && k !== 'props' && !(k === 'survivor' && survivor?.status === 'open') && !(k === 'score' && predictor?.status === 'open')
+  const offers = events.flatMap((e) => e.kinds.filter((k) => k in KINDS && k !== 'props' && !(k === 'survivor' && (survivor === undefined || survivor?.status === 'open')) && !(k === 'score' && (predictor === undefined || predictor?.status === 'open'))
     // a bracket that has locked leaves room for a second chance from a later round (migration 211)
     && !games?.some((g) => g.competition === e.competition && g.kind === k && g.status === 'open' && !(k === 'bracket' && g.locked && (g.from_round ?? 0) < e.open_round))).map((k) => ({ e, k })));
   const second = (e: PoolEvent, k: string) => k === 'bracket' && !!games?.some((g) => g.competition === e.competition && g.kind === 'bracket' && (g.from_round ?? 0) < e.open_round);

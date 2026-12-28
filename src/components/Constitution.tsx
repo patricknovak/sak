@@ -2,12 +2,12 @@ import { AddLeagueDates } from './AddToCalendar';
 import { useEffect, useState } from 'react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
-import { useHistory } from '../lib/history';
+import { historyChanged, useHistory } from '../lib/history';
 import { useBrand } from '../lib/brand';
 import { namesSum, showsFeature, withoutSums } from '../lib/features';
 import { fmtDateTime, fmtMoney } from '../lib/format';
 import { prizes } from '../lib/prizes';
-import { Sheet, useAction } from './ui';
+import { LoadError, Sheet, Skeleton, useAction } from './ui';
 import { Ico } from './Ico';
 
 // The league's constitution on the League page. The rules that are settings (teams, roster, keepers, the draft, trades,
@@ -27,7 +27,7 @@ const STARTER: RuleSection[] = [
 export function Constitution() {
   const { league, teams, me } = useLeague();
   const brand = useBrand();
-  const { rules, loaded } = useHistory();
+  const { rules, loaded, fresh, lost, again } = useHistory();
   const { busy, run } = useAction();
   const [mine, setMine] = useState<RuleSection[] | null>(null);   // the sections as just saved here
   const [edit, setEdit] = useState<RuleSection[] | null>(null);
@@ -61,7 +61,7 @@ export function Constitution() {
   const save = () => edit && run(async () => {
     const clean = edit.map((x) => ({ title: x.title.trim(), items: x.items.map((i) => i.trim()).filter(Boolean) })).filter((x) => x.title || x.items.length);
     await rpc('commish_set_rules', { p_sections: clean });
-    setMine(clean); setEdit(null);
+    setMine(clean); setEdit(null); historyChanged(league.league_id);   // every page reads them again: left and opened once more, this one showed the old rules, and saved over the new ones
   }, 'The rules are saved');
 
   const move = (i: number, d: number) => { if (!edit) return; const n = [...edit]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; setEdit(n); };
@@ -84,7 +84,8 @@ export function Constitution() {
         </div>
       </div>
 
-      {loaded && (
+      {!loaded && !mine && (lost ? <LoadError what="the league’s own rules" onRetry={again} /> : <Skeleton className="h-32" />)}
+      {(loaded || mine) && (
         <div className="space-y-3">
           {sections.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -100,7 +101,8 @@ export function Constitution() {
             <div className="card p-4 text-sm text-mute">{me?.is_commish ? 'The league’s own rules go here: how you play, trades, disputes, changing the rules. Start from a few sensible ones and make them yours.' : 'The commissioner hasn’t written the league’s own rules yet. The ones that are settings are above.'}</div>
           )}
           {me?.is_commish && (
-            <button className="btn-ghost w-full" onClick={() => setEdit(sections.length ? sections.map((x) => ({ ...x, items: [...x.items] })) : STARTER.map((x) => ({ ...x, items: [...x.items] })))}>
+            /* the rules are saved whole, over what is there: not before what is there has been read this visit */
+            <button className="btn-ghost w-full" disabled={!fresh && !mine} onClick={() => setEdit(sections.length ? sections.map((x) => ({ ...x, items: [...x.items] })) : STARTER.map((x) => ({ ...x, items: [...x.items] })))}>
               <Ico e="✏️" /> {sections.length ? 'Edit the league’s rules' : 'Write the league’s rules'}
             </button>
           )}

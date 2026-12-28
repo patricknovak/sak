@@ -9,11 +9,12 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, GripVertical, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
-import { supabase } from '../lib/supabase';
+import { got, supabase } from '../lib/supabase';
 import { yahoo, openYahoo, SCORING, type YLeague } from '../lib/yahoo';
-import { Empty, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
+import { Empty, LoadError, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
 import { ConnectYahoo, YahooMark, useYahooStatus } from '../components/YahooConnect';
 import { Ico } from '../components/Ico';
+import { useRead, useWhenBack } from '../lib/back';
 
 interface PoolLink { id: number; team_id: number; label: string; url: string; provider: string | null; sort: number }
 
@@ -43,14 +44,13 @@ export default function Yahoo() {
   const standalone = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
   const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
 
-  const load = useCallback(() => { supabase.from('pool_links').select('*').order('sort').order('id').then(({ data }) => setLinks((was) => (data as PoolLink[] | null) ?? was ?? [])); }, [setLinks]);
-  useEffect(() => { load(); }, [load]);
+  const [lost, load] = useRead(() => supabase.from('pool_links').select('*').order('sort').order('id').then(got), (d) => setLinks((d ?? []) as PoolLink[]));
 
   const save = () => run(async () => {
     const url = (editing?.url ?? '').trim().replace(/^(?!https?:\/\/)/, 'https://');
     const label = (editing?.label ?? '').trim() || hostOf(url);
     if (editing?.id) await supabase.from('pool_links').update({ label, url, provider: providerOf(url) }).eq('id', editing.id).throwOnError();
-    else await supabase.from('pool_links').insert({ team_id: me!.id, label, url, provider: providerOf(url), sort: (links?.length ?? 0) + 1 }).throwOnError();
+    else await supabase.from('pool_links').insert({ team_id: me!.id, label, url, provider: providerOf(url), sort: Math.max(0, ...(links ?? []).map((l) => l.sort)) + 1 }).throwOnError();
     setEditing(null); load();
   }, 'Saved');
   const remove = (l: PoolLink) => confirm(`Remove “${l.label}”?`) && run(async () => { await supabase.from('pool_links').delete().eq('id', l.id).throwOnError(); load(); }, 'Removed');
@@ -58,7 +58,7 @@ export default function Yahoo() {
     const list = [...(links ?? [])]; const i = list.findIndex((x) => x.id === l.id); const j = i + dir;
     if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j], list[i]];
-    await Promise.all(list.map((x, k) => supabase.from('pool_links').update({ sort: k + 1 }).eq('id', x.id)));
+    await Promise.all(list.map((x, k) => supabase.from('pool_links').update({ sort: k + 1 }).eq('id', x.id).throwOnError()));
     load();
   });
   const grouped = useMemo(() => (links ?? []), [links]);
@@ -66,7 +66,7 @@ export default function Yahoo() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<span className="text-2xl"><Ico e="🏒" /></span>} title="My pools" sub={`Every other pool you play in, one tap from ${brand.short}`}
-        right={<button className="btn-primary btn-sm" onClick={() => setEditing({ label: '', url: '' })}><Plus size={14} /> Add a pool</button>} />
+        right={<button className="btn-primary btn-sm" disabled={!links} onClick={() => setEditing({ label: '', url: '' })}><Plus size={14} /> Add a pool</button>} />
 
       <Section title="Quick open">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -83,7 +83,7 @@ export default function Yahoo() {
       </Section>
 
       <Section title="Saved pools" right={<span className="text-xs text-mute">Only you see these</span>}>
-        {links === null && <div className="grid place-items-center py-6"><Spinner /></div>}
+        {links === null && (lost ? <LoadError what="your saved pools" onRetry={load} /> : <div className="grid place-items-center py-6"><Spinner /></div>)}
         {links && links.length === 0 && <div className="card"><Empty icon="📌" title="No saved pools yet">Add the link to any league you’re in (the page you land on after signing in) and it’s one tap from here, every time.<div className="mt-3"><button className="btn-primary btn-sm" onClick={() => setEditing({ label: '', url: '' })}><Plus size={14} /> Add a pool</button></div></Empty></div>}
         {links && links.length > 0 && (
           <div className="card divide-y divide-white/[.06]">
@@ -137,6 +137,7 @@ function YahooApi() {
   }, []);
   useEffect(() => { if (st?.connected && (open || true)) load(); }, [st?.connected, open, load]);
   useEffect(() => { if (st?.connected) setOpen(true); }, [st?.connected]);
+  useWhenBack(!!err, load);
   return (
     <Section icon={<YahooMark size={18} />} title={`Yahoo inside ${brand.short} (optional)`} right={st?.connected ? <button className="btn btn-sm" onClick={load} disabled={busy} aria-label="Refresh"><RefreshCw size={14} className={busy ? 'animate-spin' : ''} /></button> : <button className="text-xs text-sky-300" onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>}>
       {!open && !st?.connected && <p className="px-1 text-xs text-mute">Sign in with Yahoo and your Yahoo leagues show up here with standings, matchups and rosters read straight from Yahoo. Managing (lineups, pickups, trades) still happens in the Yahoo window above.</p>}

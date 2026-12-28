@@ -5,9 +5,10 @@ import { useSince } from './chatSince';
 import { addDays } from './perf';
 import type { Day } from './perf';
 import { useLeague } from './store';
-import { rpc, supabase } from './supabase';
+import { got, rpc, supabase } from './supabase';
 import { AWAY_HOURS, awayStory, poolAwayStory } from './awayCalc';
 import type { PoolMarket, PoolPosition } from './pool';
+import { useRead } from './back';
 
 const seenKey = (user: string, league: number) => `sp-seen:${user}:${league}`;
 const heldKey = (user: string, league: number) => `sp-away:${user}:${league}`;
@@ -100,23 +101,17 @@ export function useAway(on: boolean) {
   const [read, setRead] = useState<Read | null>(null);
   const inPlayoffs = playoffs.some((t) => Number(t.points) !== 0);
   const points = !league?.categories?.length;   // a categories league has no night's points to add up
-  useEffect(() => {
-    if (!since || !leagueDay) return;
-    let live = true;
+  useRead(() => {
+    if (!since || !leagueDay) return null;
     // the nights from the day they left to last night (tonight isn't over), a month back at most
     const to = addDays(leagueDay, -1);
     const from = [etDate(since), addDays(leagueDay, -30)].sort()[1];
-    Promise.all([
-      from <= to && points ? rpc<Day[]>('performance_days', { p_from: from, p_to: to }).catch(() => [] as Day[]) : Promise.resolve([] as Day[]),
-      supabase.from('transactions').select('type,team_id,note').gt('created_at', since).in('type', ['add', 'drop', 'trade', 'commish']).limit(300)
-        .then(({ data }) => (data ?? []) as Read['moves'], () => [] as Read['moves']),
-    ]).then(([days, moves]) => {
-      if (!live) return;
-      const type = inPlayoffs ? 3 : 2;
-      setRead({ since, moves, days: (days ?? []).filter((d) => d.game_type === type).map((d) => ({ team_id: d.team_id, date: d.date, points: Number(d.points) })) });
-    });
-    return () => { live = false; };
-  }, [since, leagueDay, inPlayoffs, points]);
+    return Promise.all([
+      from <= to && points ? rpc<Day[]>('performance_days', { p_from: from, p_to: to }) : [],
+      supabase.from('transactions').select('type,team_id,note').gt('created_at', since).in('type', ['add', 'drop', 'trade', 'commish']).limit(300).then(got),
+    ]).then(([days, moves]): Read => ({ since, moves: (moves ?? []) as Read['moves'],
+      days: (days ?? []).filter((d) => d.game_type === (inPlayoffs ? 3 : 2)).map((d) => ({ team_id: d.team_id, date: d.date, points: Number(d.points) })) }));
+  }, setRead, [since, leagueDay, inPlayoffs, points]);
   const story = useMemo(() => {
     if (!since || !read || read.since !== since || seat == null) return null;
     const left = etDate(since);

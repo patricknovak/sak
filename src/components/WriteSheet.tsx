@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { Camera, Check, Clock, RefreshCw, Sparkles, X } from 'lucide-react';
 import { sheetPhoto } from '../lib/sheetPhoto';
-import { rpc, supabase } from '../lib/supabase';
+import { refusal, rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
@@ -72,7 +71,7 @@ async function draftFor(league: number | undefined, about: string, image: string
   const { data, error } = await supabase.functions.invoke(`garry?task=write${league ? `&league=${league}` : ''}`, { method: 'POST', body: image ? { about, image } : { about } });
   if (error) {
     // the function's own words (the limit for today, hosts only) ride in the body of a refused call
-    const said = error instanceof FunctionsHttpError ? await error.context.json().then((j: { error?: string }) => j?.error, () => null) : null;
+    const said = (await refusal(error))?.error;
     throw new Error(said || 'The writer didn’t answer. Try again in a moment.');
   }
   if (!data?.ok) throw new Error(data?.error ?? 'The writer didn’t answer. Try again in a moment.');

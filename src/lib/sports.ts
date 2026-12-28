@@ -4,10 +4,10 @@
 // the "My sports" page puts together (today's games and the headlines of every league followed).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { hub } from './nhlhub';
-import { onRefresh } from './store';
 import { clubGlow } from './format';
 import { hueOf } from './clubOf';
 import type { ClubGame, ClubRow, Moment, RosterMan, SportEvent, Week } from '../../supabase/functions/_shared/sportsDesk';
+import { onRefresh } from './back';
 export type * from '../../supabase/functions/_shared/sportsDesk';
 export * from './sportsBoard';
 

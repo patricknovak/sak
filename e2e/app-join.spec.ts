@@ -326,7 +326,7 @@ test.describe('an invite opened on a phone', () => {
     await page.goto('./#/join/e2ecode1');
     await page.getByLabel('Your name').fill('Sam');
     await page.getByRole('button', { name: 'Join the pool' }).click();
-    await expect(page.getByText(/Couldn’t join right now/)).toBeVisible();
+    await expect(page.getByText(/Can’t reach Super Pools/)).toBeVisible();
     await page.reload();
     await page.getByLabel('Your name').fill('Sam');
     await page.getByRole('button', { name: 'Join the pool' }).click();

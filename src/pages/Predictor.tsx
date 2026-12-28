@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Minus, Plus, Star, Target } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useHolding } from '../components/Held';
 import { useKept } from '../lib/keepState';
+import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
-import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
+import { Empty, LoadError, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { HostResult, useOverrides } from '../components/HostResult';
 import { Ico } from '../components/Ico';
@@ -28,17 +29,13 @@ interface Round { competition: string; name: string; short: string; gameweek: nu
 
 export function usePredictor(gw?: number) {
   // the matchweek on now opens on what the phone last had; one stepped to shows once it is in, over the one before it
-  const [current, setCurrent, noneNow] = useKept<Board | null | undefined>('pool.predictor', undefined);
+  const [current, setCurrent] = useKept<Board | null | undefined>('pool.predictor', undefined);
   const [other, setOther] = useState<Board | null>(null);
-  const load = useCallback(async () => {
-    try {
-      const id = await rpc<number | null>('predictor_current');
-      const b = id ? await rpc<Board>('predictor_board', { p_predictor: id, p_gameweek: gw ?? null }) : null;
-      if (gw == null) setCurrent(b); else setOther(b);
-    } catch { noneNow(null); }
-  }, [gw, setCurrent, noneNow]);
-  useEffect(() => { load(); }, [load]);
-  return { board: gw != null && other ? other : current, reload: load };
+  const [lost, reload] = useRead(async () => {
+    const id = await rpc<number | null>('predictor_current');
+    return id ? await rpc<Board>('predictor_board', { p_predictor: id, p_gameweek: gw ?? null }) : null;
+  }, (b) => { if (gw == null) setCurrent(b); else setOther(b); }, [gw]);
+  return { board: gw != null && other ? other : current, lost, reload };
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -72,7 +69,7 @@ function Goals({ value, onChange, disabled, label }: { value: number | null; onC
 export function PredictorStart({ onStarted }: { onStarted: () => void }) {
   const [rounds, setRounds] = useState<Round[]>([]);
   const { busy, run } = useAction();
-  useEffect(() => { rpc<Round[]>('soccer_rounds').then(setRounds, () => setRounds([])); }, []);
+  useRead(() => rpc<Round[]>('soccer_rounds'), setRounds);
   if (!rounds.length) return null;
   return (
     <Section title="Call the score">
@@ -120,7 +117,7 @@ export default function Predictor() {
   const { me, teams } = useLeague();
   const now = useNow(30000);
   const [gw, setGw] = useState<number | undefined>(undefined);
-  const { board, reload } = usePredictor(gw);
+  const { board, lost, reload } = usePredictor(gw);
   const { busy, run } = useAction();
   // calls being typed, by fixture, until saved
   const [draft, setDraft] = useState<Record<number, { home: number | null; away: number | null }>>({});
@@ -137,11 +134,11 @@ export default function Predictor() {
     return d.home != null && d.away != null && (d.home !== f?.mine?.home || d.away !== f?.mine?.away);
   }) || (banker != null && banker !== savedBanker)), [board, draft, banker, savedBanker]);
 
-  if (board === undefined) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (board === undefined && !lost) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   if (!board) return (
     <div className="space-y-5">
       <PageHeader icon={<Target className="h-6 w-6 text-gold" />} title="Call the score" sub="Call every match. The exact score is worth the most." />
-      {me?.is_commish ? <PredictorStart onStarted={reload} /> : <Empty icon="🎯" title="Not started yet">The host starts it from a soccer matchweek.</Empty>}
+      {board === undefined ? <LoadError what="the calls" onRetry={reload} /> : me?.is_commish ? <PredictorStart onStarted={reload} /> : <Empty icon="🎯" title="Not started yet">The host starts it from a soccer matchweek.</Empty>}
     </div>
   );
 

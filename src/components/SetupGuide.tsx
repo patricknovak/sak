@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLeague } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { useAction } from './ui';
 import { useBrand } from '../lib/brand';
 import { fmtDateTime } from '../lib/format';
 import { goToPart } from '../lib/place';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 // The commissioner's season setup, in the order it happens: the league's look, the GMs, the rules, draft night, the
 // order, the platform switching the league on (or, for a league its commissioner started, migration 242, the
@@ -22,14 +23,11 @@ export function SetupGuide({ setup, onLive }: { setup: Setup | null; onLive: () 
   const brand = useBrand();
   const { busy, run } = useAction();
   const status = setup?.status ?? null, mine = !!session?.user?.id && setup?.owner_user === session.user.id;
-  const [weeks, setWeeks] = useState(0);
+  const [weeks, setWeeks] = useState<number | null>(null);   // null until it is read
   const h2h = league?.format === 'h2h';
   const goLive = () => run(async () => { await rpc('commish_go_live'); onLive(); }, `${league?.name ?? 'The league'} is live`);
   // a head-to-head league plays a schedule (migration 118), made before the season
-  useEffect(() => {
-    if (!h2h) return;
-    supabase.from('matchups').select('week').order('week', { ascending: false }).limit(1).then(({ data }) => setWeeks(Number(data?.[0]?.week ?? 0)));
-  }, [h2h, league?.updated_at]);
+  const [lost] = useRead(() => h2h && supabase.from('matchups').select('week').order('week', { ascending: false }).limit(1).then(got), (d) => setWeeks(Number(d?.[0]?.week ?? 0)), [h2h, league?.updated_at]);
   if (!league || !draft || draft.status === 'done' || league.phase === 'season' || league.phase === 'offseason') return null;
 
   const seats = teams.length, filled = teams.filter((t) => t.user_id).length;
@@ -41,7 +39,7 @@ export function SetupGuide({ setup, onLive }: { setup: Setup | null; onLive: () 
     // a league that played elsewhere brings its past, its scoring and its rosters from the other site's link (item 9 of
     // the product plan): the step is done once any team has players before the draft
     { key: 'bring', title: 'Bring what you had', detail: rosters.length ? `${rosters.length} players are in from before.` : 'Played on Yahoo, ESPN or Fantrax? Every team’s roster comes in; from Fantrax, the scoring and past seasons too.', done: rosters.length > 0, to: 'roster', optional: true },
-    ...(h2h ? [{ key: 'schedule', title: 'Make the schedule', detail: weeks ? `${weeks} weeks of matchups${(league.h2h_playoffs ?? 0) >= 2 ? `, then playoffs for the top ${league.h2h_playoffs}` : ''}.` : 'Head-to-head plays a weekly schedule: pick the playoff spots and make it.', done: weeks > 0, to: 'scoring' }] : []),
+    ...(h2h ? [{ key: 'schedule', title: 'Make the schedule', detail: weeks == null ? (lost ? 'Couldn’t check the schedule just now.' : 'Checking the schedule…') : weeks ? `${weeks} weeks of matchups${(league.h2h_playoffs ?? 0) >= 2 ? `, then playoffs for the top ${league.h2h_playoffs}` : ''}.` : 'Head-to-head plays a weekly schedule: pick the playoff spots and make it.', done: !!weeks, to: 'scoring' }] : []),
     ...(keepers ? [{ key: 'keepers', title: 'Keepers', detail: `${teams.filter((t) => t.keepers_submitted).length} of ${seats} GMs have saved theirs. Finalize to open the draft pool.`, done: false, to: 'keepers' }] : []),
     { key: 'when', title: 'Set draft night', detail: league.draft_at ? `${fmtDateTime(league.draft_at)} · ${league.pick_seconds}s a pick · ${league.draft_rounds} rounds` : 'Pick the date, the pick clock and the rounds.', done: !!league.draft_at, to: 'settings' },
     { key: 'order', title: 'Draw the order', detail: draft.order_set ? 'The order is set.' : 'Randomize it, or set it by hand.', done: draft.order_set, to: 'draft' },

@@ -9,6 +9,7 @@ import { useNow } from '../lib/store';
 import { Ico } from './Ico';
 import { useHolding } from './Held';
 import { useKept } from '../lib/keepState';
+import { useWhenBack } from '../lib/back';
 
 interface Job { job: string; schedule: string; last: string | null; status: string | null }
 interface Health { jobs: Job[]; issues: string[]; phase: string; db_time: string; checked_at: string; scores_ok_at?: string | null; daily_ok_at?: string | null; errors_30m?: number; last_error?: string | null; last_score_row?: string | null; last_bot_post?: string | null; games_today?: number }
@@ -30,6 +31,7 @@ export function HealthPanel() {
     try { setH(await rpc<Health>('commish_health')); setErr(null); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   useEffect(() => { load(); }, []);
+  useWhenBack(!!err, load);
   useHolding(!h && !err);
   const when = (iso?: string | null) => (iso ? ago(iso, now) : 'never');
   const ok = h && h.issues.length === 0;

@@ -15,7 +15,7 @@ import { TopTab } from '../components/NhlTop';
 import { countryOf, playerFor, verdict } from '../lib/watch';
 import { WATCH_GUIDE } from '../lib/watchGuide';
 import { moneyShown, withoutSums } from '../lib/features';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { isStart } from '../lib/lineupKit';
 import { DONE, LIVE, NET, openTab } from '../components/LiveWatch';
 import { fmtDay, status, useOverlay, type HubGame as Game, type Scores } from '../lib/nhlGame';
@@ -24,6 +24,7 @@ import { useGameSheet } from '../components/GameSheet';
 import { useThreadCounts } from '../components/GameThread';
 import type { Player } from '../lib/types';
 import { Ico, lead } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 type Row = { abbrev: string; name: string; common: string; logo: string | null; conf: string; confAbbrev: string; div: string; divAbbrev: string; gp: number; w: number; l: number; otl: number; pts: number; pct: number; row: number; rw: number; gf: number; ga: number; diff: number; home: string; away: string; l10: string; streak: string; clinch: string | null; divRank: number; confRank: number; leagueRank: number; wildcard: number };
 
@@ -90,15 +91,10 @@ export default function NHL() {
   const favOf = (abbrev: string) => teams.filter((t) => t.fav_nhl === abbrev);
 
   // fantasy points for the day on screen: tonight's are the store's (the same every page shows), another day's read once
-  const [oldFp, setOldFp] = useState<Map<number, number>>(new Map());
-  useEffect(() => {
-    if (tab !== 'scores' || date === pointsDay) return;
-    let alive = true;
-    supabase.from('league_games').select('player_id,fpts').eq('date', date).limit(2000)
-      .then(({ data }) => { if (alive) setOldFp(new Map((data ?? []).map((r) => [r.player_id as number, Number(r.fpts)]))); });
-    return () => { alive = false; };
-  }, [tab, date, pointsDay]);
-  const fp = useMemo(() => (date === pointsDay ? new Map([...dayPoints].map(([id, x]) => [id, x.fpts])) : oldFp), [date, pointsDay, dayPoints, oldFp]);
+  const [oldFp, setOldFp] = useState<{ date: string; is: Map<number, number> } | null>(null);
+  useRead(() => tab === 'scores' && date !== pointsDay && supabase.from('league_games').select('player_id,fpts').eq('date', date).then(got),
+    (d) => setOldFp({ date, is: new Map((d ?? []).map((r) => [r.player_id as number, Number(r.fpts)])) }), [tab, date, pointsDay]);
+  const fp = useMemo(() => (date === pointsDay ? new Map([...dayPoints].map(([id, x]) => [id, x.fpts])) : oldFp?.date === date ? oldFp.is : new Map<number, number>()), [date, pointsDay, dayPoints, oldFp]);
   const threads = useThreadCounts(tab === 'scores' ? scores?.games.map((g) => g.id) ?? [] : []);
 
   // the night as Watch live had it: on now, then still to come by how much of your team is in it, then the finals

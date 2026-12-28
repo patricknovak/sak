@@ -3,13 +3,15 @@
 // seat stays in the table as "Former member", a pool you host passes to another member (or goes, when nobody else is
 // in it). The join function's `delete_account` door does it: the database part as you, the chat photos, then the
 // sign-in. Until the migration is live the preview call fails and the card keeps the old way: write to us.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowRight, Crown, Shield, Trash2, UserX } from 'lucide-react';
-import { rpc, supabase } from '../lib/supabase';
-import { Section, Sheet, Spinner, useToast } from './ui';
+import { refusal, rpc, supabase } from '../lib/supabase';
+import { LoadError, Section, Sheet, Spinner, useToast } from './ui';
 import { blockCount, unblockEveryone } from '../lib/blocks';
 import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
+import { cutOff } from '../lib/line';
 
 export type SeatPlan = {
   league_id: number; league: string; kind: string; team: string; role: string; hosts: boolean;
@@ -30,16 +32,23 @@ export function seatLine(s: SeatPlan): string {
   }
 }
 
+// what deleting would do: null when the database has no such thing to say, undefined until it has been asked. A phone with no
+// connection hasn't been told no: it asks again by itself, and nobody is sent to write an email over it
+function usePlan(): [DeletePreview | null | undefined, boolean, () => void] {
+  const [plan, setPlan] = useState<DeletePreview | null | undefined>(undefined);
+  const [lost, again] = useRead(() => rpc<DeletePreview>('account_delete_preview').catch((e: unknown) => { if (cutOff(e)) throw e; return null; }), setPlan);
+  return [plan, lost, again];
+}
+
 export function DeleteAccount() {
   const brand = useBrand();
-  const [plan, setPlan] = useState<DeletePreview | null | undefined>(undefined);
+  const [plan, lost, again] = usePlan();
   const [open, setOpen] = useState(false);
-  useEffect(() => { rpc<DeletePreview>('account_delete_preview').then(setPlan, () => setPlan(null)); }, []);
   return (
     <Section title="Delete your account">
       <div className="card space-y-3 p-3.5">
         <p className="text-sm leading-snug text-slate-300">Close your account for good: your sign-in, your chat posts and photos, your alerts and everything we keep about you. Your teams and calls stay, without your name, so nobody else’s standings move.</p>
-        {plan === null ? (
+        {plan === undefined && lost ? <LoadError what="your account" onRetry={again} /> : plan === null ? (
           <p className="text-xs text-mute">To delete it, write to <a className="underline decoration-white/20 underline-offset-2" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> from the address you signed up with. It’s done within a week.</p>
         ) : (
           <button type="button" disabled={!plan} onClick={() => setOpen(true)}
@@ -58,13 +67,10 @@ export function DeleteAccount() {
 export function AccountFoot() {
   const brand = useBrand();
   const toast = useToast();
-  const [plan, setPlan] = useState<DeletePreview | null | undefined>(undefined);
+  const [plan] = usePlan();
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState(0);
-  useEffect(() => {
-    rpc<DeletePreview>('account_delete_preview').then(setPlan, () => setPlan(null));
-    blockCount().then((n) => setBlocked(n ?? 0), () => {});
-  }, []);
+  useRead(blockCount, (n) => setBlocked(n ?? 0));
   return (
     <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-mute">
       {blocked > 0 && <button type="button" className="reach underline" onClick={() => unblockEveryone().then(() => { setBlocked(0); toast('Unblocked'); }, () => toast('Couldn’t do that just now', 'err'))}>Unblock everyone ({blocked})</button>}
@@ -88,7 +94,7 @@ export function DeleteAccountSheet({ plan, bot, open, onClose }: { plan: DeleteP
     if (error || !data?.ok) {
       let msg = (data as { error?: string } | null)?.error;
       // a refusal comes back as a non-2xx: its words are in the response body
-      if (!msg && error && 'context' in error) msg = await (error as { context: Response }).context.json().then((j: { error?: string }) => j.error, () => undefined);
+      if (!msg && error) msg = (await refusal(error))?.error;
       setErr(msg || 'Couldn’t delete it just now. Try again in a minute.');
       setBusy(false);
       return;

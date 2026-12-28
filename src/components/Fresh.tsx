@@ -2,6 +2,7 @@
 // sport's desk). Green while it's as fresh as it should be, a red pulse while games are on, amber once it's older than it
 // should be or the server said the source was down and this is its last good copy. `err`: the last read didn't come back.
 import { RefreshCw } from 'lucide-react';
+import { useWhenBack } from '../lib/back';
 import { useNow } from '../lib/store';
 
 export const ago = (t: number | null, now: number) => {
@@ -12,6 +13,7 @@ export const ago = (t: number | null, now: number) => {
 
 export function Fresh({ at, busy, live, stale, err, every, onRefresh, source = 'ESPN' }: { at: number | null; busy: boolean; live?: boolean; stale?: boolean; err?: boolean; every: number; onRefresh: () => void; source?: string }) {
   const now = useNow(15_000);
+  useWhenBack(!!err, onRefresh);
   const old = stale || err || (at != null && now - at > every * 3 + 60_000);
   const dot = old ? 'bg-amber-400' : live ? 'bg-red-400' : 'bg-emerald-400';
   return (

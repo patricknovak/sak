@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Wallet } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
-import { realtimeChannel, rpc, selectAll, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, rpc, selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtMoney } from '../lib/format';
 import { PLACES, potsOf, prizes, type PotKey } from '../lib/prizes';
 import { bare, useBrand } from '../lib/brand';
@@ -14,11 +14,13 @@ import type { FundLine, FundStatus, LedgerLine, MoneyBalance, PickupStatus, Stan
 import { MoneySettings } from '../components/MoneySettings';
 import { moneyShown, showsFeature } from '../lib/features';
 import { Sparkline } from '../components/charts';
-import { PageHeader, Section, Sheet, TeamBadge, useAction } from '../components/ui';
+import { LoadError, PageHeader, Section, Sheet, TeamBadge, useAction } from '../components/ui';
 import { useHistory } from '../lib/history';
 import { useH2H } from '../components/HeadToHead';
 import { useRoto } from '../components/RotoStandings';
 import { Ico, lead } from '../components/Ico';
+import { useRead } from '../lib/back';
+import { Held } from '../components/Held';
 
 const abs = (n: number) => fmtMoney(Math.abs(Math.round(n * 100) / 100));
 const KIND: Record<string, string> = { entry: 'Entry', payout: 'Winnings', peter: 'Peter Punishment', acq_fee: 'Extra pickup', fine: 'Fine', adjust: 'Adjustment', credit: 'Credit' };
@@ -32,8 +34,9 @@ export default function Money() {
   const POTS = potsOf(brand);
   const peter = `${bare(brand.booby)} Punishment`;
   const { busy, run } = useAction();
-  const [lines, setLines] = useLast<LedgerLine[]>('money.lines', []);
-  const [bal, setBal] = useLast<MoneyBalance[]>('money.balances', []);
+  // null is not known yet, never "nobody owes anything"
+  const [lines, setLines] = useLast<LedgerLine[] | null>('money.lines', null);
+  const [bal, setBal] = useLast<MoneyBalance[] | null>('money.balances', null);
   const [fund, setFund] = useLast<FundStatus | null>('money.fund', null);
   const [fundRead, setFundRead] = useLast('money.fund.in', false);   // the fund's row came back (or there is none): stop the skeleton
   const [fundLines, setFundLines] = useLast<FundLine[]>('money.fund.lines', []);
@@ -42,31 +45,35 @@ export default function Money() {
   const [open, setOpen] = useLast<number | null>('money.open', me?.id ?? null);
   const [sheet, setSheet] = useState<null | 'line' | 'fund' | 'price' | 'settings' | 'pay'>(null);
   const commish = !!me?.is_commish;
+  const useMoney = showsFeature(league, 'money'), useFund = showsFeature(league, 'fund');
 
-  // a read that doesn't come back leaves the page as it stands
-  const load = () => {
-    selectAll<LedgerLine>('ledger', '*', 1000, ['id']).then((r) => setLines(r.map((l) => ({ ...l, amount: Number(l.amount) })).sort((a, b) => b.id - a.id)), () => {});
-    supabase.from('money_balances').select('*').then(({ data }) => { if (data) setBal((data as MoneyBalance[]).map((b) => ({ ...b, balance: Number(b.balance), owes: Number(b.owes), owed: Number(b.owed), paid_in: Number(b.paid_in), paid_out: Number(b.paid_out) }))); });
-    supabase.from('fund_status').select('*').maybeSingle().then(({ data, error }) => { if (error) return; setFundRead(true); setFund(data ? { ...(data as FundStatus), shares: Number(data.shares), cash: Number(data.cash), stock_cad: Number(data.stock_cad), net_cad: Number(data.net_cad), owed_back: Number(data.owed_back), price_usd: data.price_usd == null ? null : Number(data.price_usd), fx_usdcad: data.fx_usdcad == null ? null : Number(data.fx_usdcad) } : null); });
-    supabase.from('fund_ledger').select('*').order('date', { ascending: false }).order('id', { ascending: false }).then(({ data }) => { if (data) setFundLines((data as FundLine[]).map((l) => ({ ...l, cash: Number(l.cash), shares: Number(l.shares) }))); });
-    supabase.from('fund_prices').select('date,value_cad').order('date').then(({ data }) => { if (data) setPrices((data as { date: string; value_cad: number }[]).map((p) => ({ ...p, value_cad: Number(p.value_cad) }))); });
-    supabase.from('pickup_status').select('*').then(({ data }) => { if (data) setPickups(data as PickupStatus[]); });
-  };
+  // a read that doesn't come back leaves the page as it stands. What is owed and the lines behind it land together
+  const [noLines, readLines] = useRead(() => useMoney && Promise.all([selectAll<LedgerLine>('ledger', '*', 1000, ['id']), supabase.from('money_balances').select('*').then(got)]), ([l, b]) => {
+    setLines(l.map((x) => ({ ...x, amount: Number(x.amount) })).sort((x, y) => y.id - x.id));
+    setBal(((b ?? []) as MoneyBalance[]).map((x) => ({ ...x, balance: Number(x.balance), owes: Number(x.owes), owed: Number(x.owed), paid_in: Number(x.paid_in), paid_out: Number(x.paid_out) })));
+  }, [useMoney]);
+  const [noFund, readFund] = useRead(() => useFund && Promise.all([supabase.from('fund_status').select('*').maybeSingle().then(got), selectAll<FundLine>('fund_ledger', '*', 1000, ['date', 'id']), selectAll<{ date: string; value_cad: number }>('fund_prices', 'date,value_cad', 1000, ['date'])]), ([f, moves, p]) => {
+    setFundRead(true);
+    setFund(f ? { ...(f as FundStatus), shares: Number(f.shares), cash: Number(f.cash), stock_cad: Number(f.stock_cad), net_cad: Number(f.net_cad), owed_back: Number(f.owed_back), price_usd: f.price_usd == null ? null : Number(f.price_usd), fx_usdcad: f.fx_usdcad == null ? null : Number(f.fx_usdcad) } : null);
+    setFundLines(moves.reverse().map((l) => ({ ...l, cash: Number(l.cash), shares: Number(l.shares) })));
+    setPrices(p.map((x) => ({ ...x, value_cad: Number(x.value_cad) })));
+  }, [useFund]);
+  const [, readPickups] = useRead(() => supabase.from('pickup_status').select('*').then(got), (p) => setPickups((p ?? []) as PickupStatus[]));
+  const load = () => { void readLines(); void readFund(); void readPickups(); };
   useEffect(() => {
-    load();
-    const ch = realtimeChannel('money').on('postgres_changes', { event: '*', schema: 'public', table: 'ledger' }, load).subscribe();
+    const ch = realtimeChannel('money').on('postgres_changes', { event: '*', schema: 'public', table: 'ledger' }, load).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const money = prizes(league, teams.length);
-  const balOf = (id: number) => bal.find((b) => b.team_id === id);
-  const toCollect = bal.filter((b) => b.balance > 0);
-  const toPay = bal.filter((b) => b.balance < 0);
+  const balOf = (id: number) => bal?.find((b) => b.team_id === id);
+  const toCollect = (bal ?? []).filter((b) => b.balance > 0);
+  const toPay = (bal ?? []).filter((b) => b.balance < 0);
   const collectTotal = toCollect.reduce((s, b) => s + b.balance, 0);
   const payTotal = -toPay.reduce((s, b) => s + b.balance, 0);
   const perGm = fund && fund.members ? fund.net_cad / fund.members : 0;
   const mine = me ? balOf(me.id) : undefined;
-  const myLines = lines.filter((l) => l.team_id === me?.id && !l.paid);
+  const myLines = (lines ?? []).filter((l) => l.team_id === me?.id && !l.paid);
   const payNote = (league?.info?.pay_note as string | undefined) ?? 'Send an Interac e-Transfer to the commissioner. Winnings are sent the same way.';
   const tables: Record<PotKey, Standing[]> = { regular: standings, playoffs, cup };
   // who's in line for each pot, by the table the league plays for (migration 124): a head-to-head league's regular pot
@@ -88,10 +95,9 @@ export default function Money() {
     const lead = [...tables[k]].sort((a, b) => a.rank - b.rank);
     return { ids: lead.map((r) => r.team_id), scored: lead.some((r) => Number(r.points) !== 0) };
   };
-  const useMoney = showsFeature(league, 'money'), useFund = showsFeature(league, 'fund');
 
   return (
-    <div className="space-y-5">
+    <Held className="space-y-5" until={(!useMoney || !!lines || noLines) && (!useFund || fundRead || noFund)}>
       <PageHeader icon={<Wallet size={22} className="text-gold" />} title={moneyShown() ? 'Money' : 'Pickups'} sub={`${league?.season ?? ''} · ${[useMoney && 'prize pools, who owes what', useFund && `the ${brand.fund}`].filter(Boolean).join(', and ') || (moneyShown() ? 'pickups' : 'who has moves left')}.${useMoney || useFund ? ' Everyone sees every dollar.' : ''}`}
         right={commish && useMoney ? <button className="btn-ghost btn-sm" onClick={() => setSheet('line')}>+ Add a line</button> : undefined} />
 
@@ -160,6 +166,7 @@ export default function Money() {
         {/* balances */}
         {useMoney && (
         <Section className="min-w-0" title="Who owes what" right={<span className="text-xs text-mute">every unpaid line, every season</span>}>
+          {!lines || !bal ? (noLines ? <LoadError what="who owes what" onRetry={readLines} /> : <div className="card h-64 animate-pulse" />) : <>
           <div className="card overflow-hidden">
             <div className="grid grid-cols-3 gap-2 border-b border-white/[.06] p-3 text-center">
               <div><div className="text-[10px] uppercase tracking-wider text-mute">To collect</div><div className="num text-xl font-bold text-red-200">{fmtMoney(collectTotal)}</div><div className="text-[10px] text-mute">from {toCollect.length} GM{toCollect.length === 1 ? '' : 's'}</div></div>
@@ -196,6 +203,7 @@ export default function Money() {
             </div>
           </div>
           <p className="mt-1 px-1 text-xs text-mute">Positive lines are money a GM owes (entry, {peter}, fines); negative lines are winnings owed to them. Last season's winnings and this season's entry net out, so one e-Transfer settles each GM.</p>
+          </>}
         </Section>
         )}
 
@@ -204,10 +212,11 @@ export default function Money() {
           {useFund && (
           <Section title={`🏦 The ${brand.fund}`}>
             {/* the commissioner's tools sit under the title, so a long fund name and three buttons both fit a phone */}
-            {commish && <div className="mb-2 flex flex-wrap justify-end gap-1"><button className="btn-ghost btn-sm" onClick={() => setSheet('fund')}>+ Entry</button><button className="btn-ghost btn-sm" onClick={() => setSheet('price')}>Price</button><button className="btn-ghost btn-sm" onClick={() => setSheet('settings')}>Settings</button></div>}
+            {/* (not before the fund is read: its settings are saved whole, and blank ones would take the place of the real ones) */}
+            {commish && fundRead && <div className="mb-2 flex flex-wrap justify-end gap-1"><button className="btn-ghost btn-sm" onClick={() => setSheet('fund')}>+ Entry</button><button className="btn-ghost btn-sm" onClick={() => setSheet('price')}>Price</button><button className="btn-ghost btn-sm" onClick={() => setSheet('settings')}>Settings</button></div>}
             {!fund ? (fundRead
               ? <div className="card flex items-center gap-3 p-4 text-sm text-mute"><span className="text-2xl"><Ico e="🏦" /></span><span>Nothing in the {brand.fund} yet.{commish ? ' Record its first contribution with + Entry.' : ' The commissioner records each contribution here as it goes in.'}</span></div>
-              : <div className="card h-40 animate-pulse" />) : (
+              : noFund ? <LoadError what={`the ${brand.fund}`} onRetry={readFund} /> : <div className="card h-40 animate-pulse" />) : (
               <div className="card space-y-3 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
@@ -302,7 +311,7 @@ export default function Money() {
       <FundPrice open={sheet === 'price'} onClose={() => setSheet(null)} onDone={load} fund={fund} />
       <FundSettings open={sheet === 'settings'} onClose={() => setSheet(null)} onDone={load} fund={fund} />
       <PayNote open={sheet === 'pay'} onClose={() => setSheet(null)} note={payNote} />
-    </div>
+    </Held>
   );
 }
 

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { andList } from '../lib/format';
+import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
-import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
+import { Empty, LoadError, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { usePoolEvents } from '../lib/poolOwn';
 import { useHolding } from '../components/Held';
@@ -32,15 +33,12 @@ export interface Board {
 
 export function useSurvivor() {
   // most pools have none, and one that has opens on what the phone last had
-  const [board, setBoard, noBoard] = useKept<Board | null | undefined>('pool.survivor', undefined);
-  const load = useCallback(async () => {
-    try {
-      const id = await rpc<number | null>('survivor_current');
-      setBoard(id ? await rpc<Board>('survivor_board', { p_survivor: id }) : null);
-    } catch { noBoard(null); }
-  }, [setBoard, noBoard]);
-  useEffect(() => { load(); }, [load]);
-  return { board, reload: load };
+  const [board, setBoard] = useKept<Board | null | undefined>('pool.survivor', undefined);
+  const [lost, reload] = useRead(async () => {
+    const id = await rpc<number | null>('survivor_current');
+    return id ? await rpc<Board>('survivor_board', { p_survivor: id }) : null;
+  }, setBoard);
+  return { board, lost, reload };
 }
 
 // the sport's words for a board
@@ -106,18 +104,18 @@ export function SurvivorCard() {
 export default function Survivor() {
   const { me, teams } = useLeague();
   const now = useNow(30000);
-  const { board, reload } = useSurvivor();
+  const { board, lost, reload } = useSurvivor();
   const { busy, run } = useAction();
   // the host entering this round's pick for a player who asked
   const [actAs, setActAs] = useState<number | null>(null);
   const { overrides, reload: reloadOverrides } = useOverrides((board?.fixtures ?? []).map((f) => f.id));
   // the market's chance for each side: last one standing is a hunt for the safest pick you haven't used
   const market = useMarket((board?.fixtures ?? []).map((f) => f.id));
-  if (board === undefined) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (board === undefined && !lost) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   if (!board) return (
     <div className="space-y-5">
       <PageHeader icon={<Shield className="h-6 w-6 text-gold" />} title="Last one standing" sub="Pick a winner every round. Lose once and you're out." />
-      {me?.is_commish ? <SurvivorStart onStarted={reload} /> : <Empty icon="🛡️" title="Not started yet">The host starts it on a competition played in rounds: soccer&apos;s matchweeks, the NFL&apos;s weeks, or a tournament&apos;s rounds as the Eliminator.</Empty>}
+      {board === undefined ? <LoadError what="the picks" onRetry={reload} /> : me?.is_commish ? <SurvivorStart onStarted={reload} /> : <Empty icon="🛡️" title="Not started yet">The host starts it on a competition played in rounds: soccer&apos;s matchweeks, the NFL&apos;s weeks, or a tournament&apos;s rounds as the Eliminator.</Empty>}
     </div>
   );
   const { W, w, short, club, match, draws } = words(board);

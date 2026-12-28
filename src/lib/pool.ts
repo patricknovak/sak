@@ -2,8 +2,9 @@
 // quote for a stake are worked out here the same way the database does (LMSR), so the buy sheet answers "what do I get
 // for 100?" as the slider moves; the database does it again when the trade is made, and its numbers are the ones kept.
 import { useKept } from './keepState';
-import { useCallback, useEffect } from 'react';
-import { realtimeChannel, supabase } from './supabase';
+import { useEffect } from 'react';
+import { got, realtimeChannel, reopened, selectAll, supabase } from './supabase';
+import { useRead } from './back';
 
 export interface PoolOutcome { key: string; label: string }
 export interface PoolMarket {
@@ -59,38 +60,36 @@ export function usePool() {
   const [positions, setPositions] = useKept<PoolPosition[]>('pool.positions', EMPTY as PoolPosition[]);
   const [trades, setTrades] = useKept<PoolTrade[]>('pool.trades', EMPTY as PoolTrade[]);
   const [drops, setDrops] = useKept<PoolDrop[]>('pool.drops', EMPTY as PoolDrop[]);
-  const load = useCallback(async () => {
-    const [m, p, t, d] = await Promise.all([
-      supabase.from('pool_markets').select('*').order('sort').order('closes_at'),
-      supabase.from('pool_positions').select('market_id,team_id,outcome,shares,cost,paid'),
-      supabase.from('pool_trades').select('*').order('created_at', { ascending: false }).limit(400),
-      supabase.from('pool_drops').select('id,at,amount,note').order('at'),
-    ]);
-    if (!m.error) setMarkets((m.data ?? []) as PoolMarket[]);
-    if (!p.error) setPositions(((p.data ?? []) as PoolPosition[]).map((x) => ({ ...x, shares: Number(x.shares), cost: Number(x.cost) })));
-    if (!t.error) setTrades(((t.data ?? []) as PoolTrade[]).map((x) => ({ ...x, shares: Number(x.shares) })));
-    if (!d.error) setDrops((d.data ?? []) as PoolDrop[]);
-  }, [setMarkets, setPositions, setTrades, setDrops]);
+  const [lost, load] = useRead(() => Promise.all([
+    supabase.from('pool_markets').select('*').order('sort').order('closes_at').then(got),
+    // every one: the server answers a thousand rows at a time, and forty members on thirty questions are past that
+    selectAll<PoolPosition>('pool_positions', 'market_id,team_id,outcome,shares,cost,paid', 1000, ['market_id', 'team_id', 'outcome']),
+    supabase.from('pool_trades').select('*').order('created_at', { ascending: false }).limit(400).then(got),
+    supabase.from('pool_drops').select('id,at,amount,note').order('at').then(got),
+  ]), ([m, p, t, d]) => {
+    setMarkets((m ?? []) as PoolMarket[]);
+    setPositions(p.map((x) => ({ ...x, shares: Number(x.shares), cost: Number(x.cost) })));
+    setTrades(((t ?? []) as PoolTrade[]).map((x) => ({ ...x, shares: Number(x.shares) })));
+    setDrops((d ?? []) as PoolDrop[]);
+  });
   useEffect(() => {
-    load();
+    // a call moves its question and lands as a trade in the same breath: read once for both
+    let soon = 0;
+    const moved = () => { if (!soon) soon = window.setTimeout(() => { soon = 0; void load(); }, 400); };
     const ch = realtimeChannel('pool')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_markets' }, () => load())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pool_trades' }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_markets' }, moved)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pool_trades' }, moved)
+      .subscribe(reopened(load));
+    return () => { window.clearTimeout(soon); supabase.removeChannel(ch); };
   }, [load]);
-  return { markets, positions, trades, drops, reload: load };
+  return { markets, positions, trades, drops, lost, reload: load };
 }
 
 // a member's coins to spend (the ledger less what open side bets hold): what this phone last had while the count is read,
 // null before there is one or with no seat yet, so the home never flashes "0" before the opening balance is in.
 export function useCoins(teamId: number | undefined) {
   const [had, setHad] = useKept<{ team: number; coins: number } | null>('pool.coins', null);
-  const load = useCallback(async () => {
-    if (!teamId) return;
-    const { data, error } = await supabase.from('coin_balances').select('balance,escrow').eq('team_id', teamId).maybeSingle();
-    if (!error) setHad({ team: teamId, coins: data ? Number(data.balance) - Number(data.escrow) : 0 });
-  }, [teamId, setHad]);
-  useEffect(() => { load(); }, [load]);
+  const [, load] = useRead(() => !!teamId && supabase.from('coin_balances').select('balance,escrow').eq('team_id', teamId).maybeSingle().then(got),
+    (row) => setHad({ team: teamId!, coins: row ? Number(row.balance) - Number(row.escrow) : 0 }), [teamId]);
   return { coins: teamId && had?.team === teamId ? had.coins : null, reloadCoins: load };
 }

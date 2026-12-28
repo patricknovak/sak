@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Check, Mail } from 'lucide-react';
 import { rpc } from '../lib/supabase';
-import { Sheet, Spinner, useAction } from './ui';
+import { LoadError, Sheet, Spinner, useAction } from './ui';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 // Invite people to this pool by name (migration 163): the people you already play with in your other pools and leagues,
 // and anyone by email. Each one with an account finds the invitation on My pools, with an alert in each of their
@@ -18,8 +19,8 @@ export function InvitePeople({ open, onClose, pool }: { open: boolean; onClose: 
   useEffect(() => {
     if (!open) return;
     setSent(false); setPicked(new Set()); setEmails('');
-    rpc<Candidate[]>('pool_invite_candidates').then((d) => setPeople(d ?? []), () => setPeople([]));
   }, [open]);
+  const [lost, again] = useRead(() => open && rpc<Candidate[]>('pool_invite_candidates'), (d) => setPeople(d ?? []), [open]);
   const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
   const toggle = (a: string) => setPicked((s) => { const n = new Set(s); if (n.has(a)) n.delete(a); else n.add(a); return n; });
   const send = () => run(async () => {
@@ -39,7 +40,7 @@ export function InvitePeople({ open, onClose, pool }: { open: boolean; onClose: 
         <div className="space-y-4">
           <div>
             <span className="label">People you play with</span>
-            {people === null ? <div className="flex justify-center py-4"><Spinner /></div>
+            {people === null ? (lost ? <div className="mt-2"><LoadError what="the people you play with" onRetry={again} /></div> : <div className="flex justify-center py-4"><Spinner /></div>)
               : !people.length ? <p className="mt-1 text-sm text-mute">Nobody from your other pools yet. Invite by email below, or share the link.</p>
               : (
                 <div className="mt-2 max-h-72 space-y-1.5 overflow-y-auto pr-1">

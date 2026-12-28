@@ -4,12 +4,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
-import { rpc, realtimeChannel, supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, realtimeChannel, reopened, rpc, supabase } from '../lib/supabase';
 import type { Player, TradeBlock as TB } from '../lib/types';
 import { ago, fmtPts } from '../lib/format';
 import { evaluateSide, findTrades, type Suggestion } from '../lib/trade';
 import { SuggestionRow, useTradeValuer, type BuildSpec } from './TradeTools';
-import { Headshot, Pos, TeamBadge, useAction } from './ui';
+import { Headshot, LoadError, Pos, TeamBadge, useAction } from './ui';
 import { Megaphone } from 'lucide-react';
 import { useHolding } from './Held';
 import { useKept } from '../lib/keepState';
@@ -21,15 +22,14 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
   const POS = positionKeys(useSport());
   const { v, rosterMax, rosterOf, sched } = useTradeValuer();
   const { busy, run } = useAction();
-  const [known, setRows, notRead] = useKept<TB[] | null>('trade-block', null);
+  const [known, setRows] = useKept<TB[] | null>('trade-block', null);
   const rows = known ?? [];
-  useHolding(!known);
-  const load = () => supabase.from('trade_block').select('*').order('updated_at', { ascending: false }).then(({ data }) => (data ? setRows(data as TB[]) : notRead([])));
+  const [lost, load] = useRead(async () => got(await supabase.from('trade_block').select('*').order('updated_at', { ascending: false })) as TB[] | null, (d) => setRows(d ?? []));
+  useHolding(!known && !lost);
   useEffect(() => {
-    load();
-    const ch = realtimeChannel('trade-block').on('postgres_changes', { event: '*', schema: 'public', table: 'trade_block' }, load).subscribe();
+    const ch = realtimeChannel('trade-block').on('postgres_changes', { event: '*', schema: 'public', table: 'trade_block' }, load).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const mineRow = rows.find((r) => r.team_id === me?.id);
   const others = rows.filter((r) => r.team_id !== me?.id && teams.some((t) => t.id === r.team_id));
   const my = me ? rosterOf(me.id).sort((a, b) => v.player(b) - v.player(a)) : [];
@@ -62,6 +62,8 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
 
   const flip = <T,>(s: Set<T>, set: (x: Set<T>) => void, x: T) => { const n = new Set(s); n.has(x) ? n.delete(x) : n.add(x); set(n); };
 
+  // your own post isn't known either: an editor opened on nothing would be saved over it
+  if (!known) return lost ? <LoadError what="the trade block" onRetry={load} /> : <div className="card h-24 animate-pulse" />;
   return (
     <div className="space-y-2">
       {/* your post */}

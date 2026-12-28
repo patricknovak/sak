@@ -19,12 +19,10 @@ Eastern.
 
 ## Before App Store Connect
 
-**1. One thing in the database.** 416 (blocking whoever wrote a fan post) waits for your go. The notes for the reviewer say Block is there,
-and the button shows only once 416 has run.
-
-**2. The build is 1.0.1 (11).** Uploaded on 28 December 2026 from `39e56ab`, with everything merged up to then: someone in no pool can delete their
-account, and whoever wrote a fan post can be blocked (after step 1). Builds 5 to 10 are not for Apple. If the words or the photos under "For you to decide"
-change, it takes one more build, 12. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+**2. The build is 1.0.1 (12).** The page still says 11, whose pages could be zoomed off the screen by tapping a text box (docs/DEVELOPMENT.md §9.157).
+12 has the fix and everything else merged by then. Once it is in TestFlight and has been tried (step 3), take 11 off under **Build** on the version page and
+add 12. Builds 5 to 11 are not for Apple. If the words or the photos under "For you to decide" change, it takes one more build, 13. On the Mac, on an up to
+date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -47,6 +45,7 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
+- Tap into the chat's box, then go back to Home. The page is still exactly as wide as the screen, with the dock at its foot.
 - Close the app fully. In Messages, tap an invite to a pool you are already in. The app opens that pool and stays there.
 - In a pool on this season's NFL games, the home page says when the playoff bracket opens. "Remind me from my calendar" opens the
   phone's share sheet.
@@ -80,7 +79,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. The page is filled in, except the demo account.** On 28 December 2026 the version was set to 1.0.1 and the pictures, the header, the texts below
-and the notes for the reviewer went in and were read back. Check that **Build** says 11 (or 12, step 2). The sign-in is step 9.
+and the notes for the reviewer went in and were read back. Check that **Build** says 12 (step 2). The sign-in is step 9.
 
 **8. The texts**, for the next time one changes. Pictures can also be changed from the Mac: `node scripts/store-pictures.mjs <folder> --header <picture>`
 says what would take the place of what, and the same line with ` --send` does it.

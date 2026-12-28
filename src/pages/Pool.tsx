@@ -14,11 +14,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { poolTitle, useBrand } from '../lib/brand';
+import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
 import { ago, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
-import { Empty, Fit, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
+import { Coin, Empty, Fit, LoadError, PageHeader, Section, TeamBadge, useAction, useToast } from '../components/ui';
 import { useEffect } from 'react';
 import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
@@ -74,10 +75,9 @@ const LOCK_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: '
 
 function useLeaders() {
   // opens on what the phone last had (keepState.ts); a read that fails leaves it
-  const [rows, setRows, noRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
-  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => noRows([]));
-  useEffect(() => { load(); }, []);
-  return { leaders: rows, reloadLeaders: load };
+  const [rows, setRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
+  const [, reloadLeaders] = useRead(() => rpc<PoolLeader[]>('pool_leaders'), (r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))));
+  return { leaders: rows, reloadLeaders };
 }
 
 // the host's soccer desk: each competition's next matchweek, added as questions in one tap (migration 148). Hidden
@@ -86,8 +86,7 @@ interface SoccerRound { competition: string; name: string; short: string; gamewe
 function SoccerRounds({ onAdded }: { onAdded: () => void }) {
   const [rows, setRows] = useState<SoccerRound[]>([]);
   const { busy, run } = useAction();
-  const load = () => rpc<SoccerRound[]>('soccer_rounds').then(setRows, () => setRows([]));
-  useEffect(() => { load(); }, []);
+  const [, load] = useRead(() => rpc<SoccerRound[]>('soccer_rounds'), setRows);
   // the feed's list carries every league, the NFL's weeks too, so the desk keeps to soccer's competitions
   const events = usePoolEvents(), soccer = new Set((events ?? []).filter((e) => e.sport === 'soccer').map((e) => e.competition));
   // a pool's own soccer leagues; a pool that follows nothing yet sees them all, the way Add a game offers every event
@@ -123,7 +122,7 @@ export function PoolHome() {
   const { me, league, teams, session } = useLeague();
   const brand = useBrand();
   const now = useNow(1000);
-  const { markets, positions, trades, drops, reload: reloadPool } = usePool();
+  const { markets, positions, trades, drops, reload: reloadPool, lost: poolLost } = usePool();
   const { coins } = useCoins(me?.id);
   const { leaders } = useLeaders();
   const nextDrop = drops.find((d) => new Date(d.at).getTime() > now);
@@ -225,7 +224,7 @@ export function PoolHome() {
   const wantInvite = inviteParams.get('invite') === '1' && !!me?.is_commish;
   useEffect(() => { if (wantInvite) toInvite(); }, [wantInvite]);
   // what the hero and the cards under it are drawn from is in: until then the home is held, so nothing on it moves
-  const ready = markets !== null && games !== null && board !== undefined && ahead !== undefined && !(main && myChanceTells(main) && chances === undefined);
+  const ready = (markets !== null || poolLost) && games !== null && board !== undefined && ahead !== undefined && !(main && myChanceTells(main) && chances === undefined);
   return (
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
     <div className={chatBeside ? 'min-w-0 flex-1' : undefined}>
@@ -351,7 +350,7 @@ export function PoolHome() {
         </Link>
       )}
 
-      {gamesOnly || blank ? null : markets === null ? <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" /> : !markets.length ? (
+      {gamesOnly || blank ? null : markets === null ? (poolLost ? <LoadError what="the questions" onRetry={reloadPool} /> : <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />) : !markets.length ? (
         <Empty icon="🔮" title="No questions yet">{me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Ask the first one</Link> : 'The host is writing them. Check back soon.'}</Empty>
       ) : (
         <>
@@ -669,7 +668,7 @@ function DropCard() {
 
 // ───────────── the board ─────────────
 export function Questions() {
-  const { markets, positions, trades } = usePool();
+  const { markets, positions, trades, reload, lost } = usePool();
   const now = useNow(30000);
   // the tab can come from the address (#/questions?tab=settled), so a bell or a card can open the one it means
   const [params] = useSearchParams();
@@ -700,7 +699,7 @@ export function Questions() {
         ))}
       </div>
       {tab === 'settled' && drop && <DropCard />}
-      {markets === null ? <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />
+      {markets === null ? (lost ? <LoadError what="the questions" onRetry={reload} /> : <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />)
         : !list.length ? <Empty icon="🔮" title={tab === 'mine' ? 'No calls yet' : tab === 'settled' ? 'Nothing settled yet' : markets.length ? 'Nothing open' : 'No questions yet'}>{tab === 'mine' ? 'Pick a question and call it.' : tab === 'open' && !markets.length ? (me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Ask the first one</Link> : 'The host is writing them. Check back soon.') : null}</Empty>
         : groups.map(([g, ms]) => (
           <Section key={g} title={g}>
@@ -719,12 +718,12 @@ export function Question() {
   const brand = useBrand();
   const now = useNow(1000);
   const nav = useNavigate();
-  const { markets, positions, trades, reload } = usePool();
+  const { markets, positions, trades, reload, lost } = usePool();
   const { coins, reloadCoins } = useCoins(me?.id);
   const [trade, setTrade] = useState<{ key: string; side: 'buy' | 'sell' } | null>(null);
   const cardBrand = useCardBrand();
   const m = markets?.find((x) => x.id === Number(id));
-  if (markets === null) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (markets === null) return lost ? <LoadError what="the question" onRetry={reload} /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   if (!m) return <Empty icon="🔮" title="That question isn’t here"><Link to="/questions" className="text-sky-300">Back to the questions</Link></Empty>;
   const p = prices(m.q, Number(m.b));
   const open = isOpen(m, now);
@@ -957,7 +956,7 @@ export function PoolLeaders() {
   const cardBrand = useCardBrand();
   const { leaders } = useLeaders();
   const { markets, positions } = usePool();
-  const { board } = usePoolScoreboard();
+  const { board, lost, reload } = usePoolScoreboard();
   const [params, setParams] = useSearchParams();
   const best = useMemo(() => bestCall(markets ?? [], positions), [markets, positions]);
   const games = board?.games ?? [];
@@ -971,7 +970,7 @@ export function PoolLeaders() {
     <div className="space-y-5">
       <PageHeader icon={<Crown className="h-6 w-6 text-gold" />} title="Table" sub={games.length > 1 ? 'Every game in the pool, ranked. The arrows show today’s moves.' : 'Where everyone stands. The arrows show today’s moves.'} />
       {/* the chances are played out a moment after the table is read, and stand above it: the page waits for both */}
-      <Held until={board !== undefined}>{!g ? (
+      <Held until={board !== undefined || lost}>{board === undefined && lost ? <LoadError what="the table" onRetry={reload} /> : !g ? board !== undefined && (
         <Empty icon="🏁" title="Nothing to rank yet">{me?.is_commish ? <>The table starts with the first question or game.<Link to="/host" className="btn-gold mx-auto mt-3 block w-fit">Add the first one</Link></> : 'The host is setting the pool up. Check back soon.'}</Empty>
       ) : (
         <>
@@ -1036,7 +1035,7 @@ export function PoolHost() {
   const [deleting, setDeleting] = useState(false);
   const brand = useBrand();
   const now = useNow(30000);
-  const { markets, drops, reload } = usePool();
+  const { markets, drops, reload, lost } = usePool();
   const { busy, run } = useAction();
   const [door, setDoor] = useState(0);
   const [drop, setDrop] = useState({ amount: '250', note: '', at: '' });
@@ -1056,7 +1055,7 @@ export function PoolHost() {
     ...(waiting.length ? [{ icon: '⚖️', text: `${waiting.length === 1 ? 'One question has closed and waits on you: settle it' : `${waiting.length} questions have closed and wait on you: settle each`} ${show ? 'from what aired, ' : ''}by its rule.`, to: `/q/${waiting[0].id}` }] : []),
     ...(nextDrop ? [{ icon: '🪙', text: `${nextDrop.amount} ${brand.coin.name.toLowerCase()} for everyone in ${countdown(new Date(nextDrop.at).getTime() - now)} (${nextDrop.note}).` }] : []),
     ...(show ? [] : [{ icon: '✨', text: 'Have questions written for you: say what’s coming up and read the draft before the pool sees it.', act: () => setWriting(true) }]),
-    !markets?.length
+    markets && !markets.length
       ? { icon: '✍️', text: 'Ask your first question. A yes or no, a who, or a how many; it closes when you say.', act: () => setOpen(true) }
       : about === 'couples'
         ? { icon: '✍️', text: 'Something to ask? Once the cast is known, the couple questions are ready under Ask, One for each.', act: () => setOpen(true) }
@@ -1065,7 +1064,8 @@ export function PoolHost() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Wand2 className="h-6 w-6 text-gold" />} title="Host" sub={show ? 'Ask the questions, settle them from what airs, and keep the coins flowing.' : 'Ask the questions, settle them once the answer is known, and keep the coins flowing.'} right={<button type="button" className="btn-gold inline-flex items-center gap-1.5" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Ask</button>} />
-      <Held until={markets !== null}>
+      <Held until={markets !== null || lost}>
+      {markets === null && lost && <LoadError what="the questions" onRetry={reload} />}
       <div className="card divide-y divide-white/[.05] p-1">
         <div className="label px-3 pb-1 pt-2">What’s next</div>
         {next.map((n, i) => {

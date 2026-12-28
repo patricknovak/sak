@@ -1,6 +1,7 @@
 // Client for the nhl-hub edge function (a caching proxy in front of the NHL's public API).
 import { supabase } from './supabase';
 import { APP_URL, isNativeApp, siteHostname } from './platform';
+import { NO_LINE } from './line';
 
 // On the product's addresses the app's own Worker answers /api/hub from Cloudflare's edge cache (worker/hub.ts): one
 // call to the function per refresh window per location instead of one per person. Anywhere else (the GitHub Pages copy,
@@ -9,16 +10,22 @@ import { APP_URL, isNativeApp, siteHostname } from './platform';
 const EDGE = /(^|\.)superpools?ai\.com$/.test(siteHostname());
 const HUB = isNativeApp() ? `${APP_URL}api/hub` : '/api/hub';
 
+// How long an answer is waited for. A dead Wi-Fi says nothing at all, and a page would stand there for as long as the browser
+// cared to wait; one that is being made from scratch goes on being made, and is there when it is asked for again.
+const PATIENCE = 45_000;
+
 // `direct` skips the edge: a page asking again for the copy the function was rebuilding while it answered (src/lib/hubKeep.ts)
 export async function hub<T>(task: string, q: Record<string, string> = {}, o: { direct?: boolean } = {}): Promise<T> {
   const qs = new URLSearchParams({ task, ...q }).toString();
   if (EDGE && !o.direct) {
-    const r = await fetch(`${HUB}?${qs}`).catch(() => null);
+    const late = AbortSignal.timeout(PATIENCE);
+    const r = await fetch(`${HUB}?${qs}`, { signal: late }).catch(() => null);
     const body = r ? await r.json().catch(() => null) : null;
     if (r?.ok && body && !body.error) return body as T;
+    if (late.aborted) throw new Error(NO_LINE);
     // the edge had nothing to give: ask the function itself
   }
-  const { data, error } = await supabase.functions.invoke(`nhl-hub?${qs}`, { method: 'GET' });
+  const { data, error } = await supabase.functions.invoke(`nhl-hub?${qs}`, { method: 'GET', timeout: PATIENCE });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
   return data as T;

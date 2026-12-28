@@ -1,11 +1,12 @@
 // A match's result by hand (migrations 172 and 177): what the host settled for this pool, shown to everyone with the
 // reason, and for the host, Settle by hand on a match that has kicked off, a side, a draw, void or a score, for every
 // game the pool runs on it. Handing it back lets the feed decide again.
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PenLine } from 'lucide-react';
 import { useLeague } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { useAction } from './ui';
+import { useRead } from '../lib/back';
 
 export interface Override { fixture_id: number; outcome: 'H' | 'D' | 'A' | 'void'; home: number | null; away: number | null; reason: string }
 interface Side { name: string; short?: string | null }
@@ -14,13 +15,9 @@ interface Side { name: string; short?: string | null }
 export function useOverrides(ids: number[]) {
   const [map, setMap] = useState<Map<number, Override>>(new Map());
   const key = ids.join(',');
-  const load = useCallback(async () => {
-    if (!ids.length) { setMap(new Map()); return; }
-    const { data } = await supabase.from('pool_result_overrides').select('fixture_id,outcome,home,away,reason').in('fixture_id', ids);
-    setMap(new Map(((data ?? []) as Override[]).map((o) => [o.fixture_id, o])));
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [load]);
-  return { overrides: map, reload: load };
+  const [, reload] = useRead(() => ids.length > 0 && supabase.from('pool_result_overrides').select('fixture_id,outcome,home,away,reason').in('fixture_id', ids).then(got),
+    (d) => setMap(new Map(((d ?? []) as Override[]).map((o) => [o.fixture_id, o]))), [key]);
+  return { overrides: map, reload };
 }
 
 const said = (o: Override, home: Side, away: Side) => o.outcome === 'void' ? 'void, it counts for nobody'

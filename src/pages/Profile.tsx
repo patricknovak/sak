@@ -4,7 +4,7 @@ import { signOut } from '../lib/guest';
 import { useLeague } from '../lib/store';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Layers } from 'lucide-react';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { colorWord, fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { Facts, Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
@@ -27,6 +27,8 @@ import { LeavePool } from '../components/LeavePool';
 import { moneyShown } from '../lib/features';
 import { Ico } from '../components/Ico';
 import { useRinkOn } from '../lib/rink/net';
+import { useRead } from '../lib/back';
+import { useLast } from '../lib/keepState';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
 // a prediction pool can be about anything, so its badges are too
@@ -47,11 +49,11 @@ export default function Profile() {
   const [pw, setPw] = useState({ a: '', b: '' });
   const yst = useYahooStatus();
   const [platform, setPlatform] = useState(false);
-  useEffect(() => { rpc<boolean>('is_platform_admin').then((a) => setPlatform(!!a), () => {}); }, []);
-  const [file, setFile] = useState<GarryMemory[]>([]);
+  useRead(() => rpc<boolean>('is_platform_admin'), (a) => setPlatform(!!a));
+  const [file, setFile] = useLast<GarryMemory[] | null>('profile.file', null);
   const [mood, setMood] = useState<string | null>(null);
-  const loadFile = () => { if (!me) return; supabase.from('garry_memory').select('*').eq('team_id', me.id).order('created_at', { ascending: false }).then(({ data }) => setFile((data ?? []) as GarryMemory[])); supabase.from('garry_state').select('persona').limit(1).maybeSingle().then(({ data }) => setMood(data?.persona ?? null)); };
-  useEffect(loadFile, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [fileLost, loadFile] = useRead(async () => me ? got(await supabase.from('garry_memory').select('*').eq('team_id', me.id).order('created_at', { ascending: false })) as GarryMemory[] | null : null, (d) => { if (me) setFile(d ?? []); }, [me?.id]);
+  useRead(async () => me ? got(await supabase.from('garry_state').select('persona').limit(1).maybeSingle()) as { persona: string | null } | null : null, (d) => setMood(d?.persona ?? null), [me?.id]);
   useEffect(() => { if (me) setF(me); }, [me?.id]);
   const history = useHistory();
   if (!me) return null;
@@ -141,8 +143,9 @@ export default function Profile() {
         <AiRow account={me?.user_id} />
         <div className="card space-y-2 p-3">
           <p className="text-xs text-mute">{brand.bot.name} remembers what gets said in the chat (never DMs) and brings it up later. This is everything kept on you: delete anything you’d rather was forgotten.</p>
-          {file.length === 0 && <div className="text-sm text-mute">Nothing yet. Say something memorable.</div>}
-          {file.map((m) => (
+          {!file && (fileLost ? <p className="text-sm text-amber-100">Couldn’t load it just now. <button type="button" className="link font-semibold" onClick={loadFile}>Try again</button></p> : <div className="h-5 w-2/3 animate-pulse rounded bg-white/[.05]" />)}
+          {file?.length === 0 && <div className="text-sm text-mute">Nothing yet. Say something memorable.</div>}
+          {file?.map((m) => (
             <div key={m.id} className="flex items-start gap-2 text-sm">
               <span className="chip shrink-0">{m.kind === 'gag' ? <><Ico e="🔁" /> gag</> : m.kind === 'lesson' ? <Ico e="📚" /> : <Ico e="🧠" />}</span>
               <span className="min-w-0 flex-1">{m.content}</span>

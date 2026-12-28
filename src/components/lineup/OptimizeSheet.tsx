@@ -4,11 +4,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useLeague } from '../../lib/store';
-import { rpc } from '../../lib/supabase';
 import { optimize, type Basis, type LContext } from '../../lib/lineup';
 import { addDays, hurt, isStart, longDay, monthDay, type Kit } from '../../lib/lineupKit';
 import { Headshot, Sheet } from '../ui';
-import { diffMoves, fmt1, SlotPill, useSave } from './bits';
+import { daysAheadWait, diffMoves, fmt1, SlotPill, useSave } from './bits';
 import type { Player } from '../../lib/types';
 
 // the best lineup for a day from where it stands, as the auto-pilot works it out (pins respected)
@@ -37,11 +36,9 @@ function reason(kit: Kit, p: Player, d: string, starting: boolean) {
 
 export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: { kit: Kit; teamId: number; day: string; open: boolean; onClose: () => void; initial?: number }) {
   const best = useBest(kit);
-  const { save } = useSave();
-  const { refresh } = useLeague();
+  const { saveDays, busy } = useSave();
   const [scope, setScope] = useState(initial);
   useEffect(() => { if (open) setScope(initial); }, [open, initial]);
-  const [busy, setBusy] = useState(false);
   const days = useMemo(() => Array.from({ length: scope }, (_, i) => addDays(day, i)).filter((d) => d >= kit.today), [scope, day, kit.today]);
   // each day built on the one before, the way the planner's autofill does
   const plan = useMemo(() => {
@@ -60,22 +57,12 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
   // the moves worth reading: a player who plays that day. The rest only make room, and are counted, not listed
   const plays = (id: number, d: string) => !!kit.gameFor(kit.players.get(id)?.nhl_team ?? '', d);
   const real = changes.reduce((t, x) => t + x.moves.filter((m) => plays(m.id, x.d)).length, 0);
+  // whether it took or not, the page says so where the sheet was, with an undo
   const apply = async () => {
-    setBusy(true);
-    try {
-      if (plan.length === 1) {
-        const x = plan[0];
-        await save(x.d, x.next, x.cur, `Best lineup set for ${x.d === kit.today ? 'today' : monthDay(x.d)}`);
-      } else {
-        const today = plan.find((x) => x.d === kit.today && x.moves.length);
-        if (today) await rpc('set_lineup', { p_slots: Object.fromEntries(today.moves.map((m) => [m.id, m.to])) });
-        const later = plan.filter((x) => x.d > kit.today);
-        if (later.length) await rpc('set_lineup_plans', { p_plans: Object.fromEntries(later.map((x) => [x.d, Object.fromEntries(x.next)])) });
-        await Promise.all([refresh(['rosters', 'teams']), kit.loadPlans([teamId])]);
-      }
-      onClose();
-    } finally { setBusy(false); }
+    await saveDays(plan, `Best lineup set for ${plan.length > 1 ? `${plan.length} days` : plan[0].d === kit.today ? 'today' : monthDay(plan[0].d)}`);
+    onClose();
   };
+  const wait = days.every((d) => kit.knows(teamId, d)) ? null : daysAheadWait(kit, [teamId], 'the lineups you saved for later days');
   return (
     <Sheet open={open} onClose={onClose} title="The best lineup">
       <div className="space-y-4">
@@ -84,7 +71,7 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
             <button aria-pressed={scope === n} key={n} type="button" onClick={() => setScope(n as number)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${scope === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{l}</button>
           ))}
         </div>
-        <div className="rounded-2xl bg-gradient-to-br from-emerald-400/15 to-transparent p-4 ring-1 ring-emerald-400/25">
+        {wait ?? <><div className="rounded-2xl bg-gradient-to-br from-emerald-400/15 to-transparent p-4 ring-1 ring-emerald-400/25">
           <div className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-200">Projected gain</div>
           <div className="num font-display text-3xl font-extrabold text-white">+{fmt1(total)} <span className="text-base text-white/60">pts</span></div>
           <div className="text-xs text-white/60">{changes.length ? `${real} ${real === 1 ? 'move' : 'moves'}${scope > 1 ? ` over ${changes.length} ${changes.length === 1 ? 'day' : 'days'}` : ''}. Pins are respected; started games stay put.` : 'Already the best lineup for every day here.'}</div>
@@ -112,8 +99,8 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
               </div>
             </div>
           ))}
-        </div>
-        <button type="button" className="btn-gold w-full py-3" disabled={busy || !changes.length} onClick={apply}>{busy ? 'Setting…' : !changes.length ? 'Nothing to change' : changes.length === 1 ? 'Set this lineup' : `Set ${changes.length} days`}</button>
+        </div></>}
+        <button type="button" className="btn-gold w-full py-3" disabled={busy || !!wait || !changes.length} onClick={apply}>{busy ? 'Setting…' : !changes.length ? 'Nothing to change' : changes.length === 1 ? 'Set this lineup' : `Set ${changes.length} days`}</button>
       </div>
     </Sheet>
   );

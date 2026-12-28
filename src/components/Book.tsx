@@ -14,7 +14,7 @@ import { capFirst, isFinal, isLive } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { BookRequest, Game, Market, MarketBet, MarketKind, MarketOption } from '../lib/types';
 import { ago, etToday, fmtDate, fmtTime, NHL_TEAMS, gmOf } from '../lib/format';
-import { Coin, Empty, Section, Sheet, TeamBadge, useAction, NhlLogo } from './ui';
+import { Coin, Empty, LoadError, Section, Sheet, TeamBadge, useAction, NhlLogo } from './ui';
 import { BookOpen, Plus, Sparkles } from 'lucide-react';
 import { AskBook } from './AskBook';
 import { BookChat } from './BookChat';
@@ -72,8 +72,8 @@ export function BookTab() {
   const brand = useBrand();
   const now = useNow(30_000);
   const { busy, run } = useAction();
-  const { markets, tickets, standings, loaded, reload } = useBook();
-  useHolding(!loaded);
+  const { markets, tickets, standings, loaded, lost, reload } = useBook();
+  useHolding(!loaded && !lost);
   const liveOdds = useLiveOdds(markets, games);
   // the options as priced right now (the stored ones are the opening odds)
   const liveOpts = (m: Market): MarketOption[] => (m.status === 'open' && liveOdds[String(m.id)]) || m.options;
@@ -96,8 +96,9 @@ export function BookTab() {
   useEffect(() => {
     if (!propIds.length) return;
     let alive = true;
+    // a read that didn't come back leaves the points as they were: none at all would price a live prop as if he had nothing yet
     const load = () => supabase.from('league_games').select('player_id,date,fpts').in('player_id', propIds).gte('date', etToday())
-      .then(({ data }) => { if (alive) setPropPts(new Map((data ?? []).map((r) => [`${r.player_id}|${r.date}`, Number(r.fpts)]))); });
+      .then(({ data }) => { if (alive && data) setPropPts(new Map(data.map((r) => [`${r.player_id}|${r.date}`, Number(r.fpts)]))); });
     load();
     const i = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60_000);
     return () => { alive = false; window.clearInterval(i); };
@@ -251,7 +252,8 @@ export function BookTab() {
         </div>
       )}
 
-      {open.length === 0 && (
+      {lost && <LoadError what="the Book" onRetry={reload} />}
+      {loaded && open.length === 0 && (
         <div className="card"><Empty icon="📖" title="The Book is closed">{markets.length ? `Everything has gone to ${sport.words.start}. Results land as the games go final.` : 'It opens at 9:35 ET on the next game day with moneylines, totals, overtime and player props.'}{can('bets') && me?.role !== 'spectator' ? ' Or ask it for a market on a game later in the week, a player race or an NHL race.' : ''}</Empty></div>
       )}
       {groups.map((g) => (
@@ -389,14 +391,18 @@ function NewMarket({ onDone }: { onDone: () => void }) {
 // the Book's leaderboard, for the Leaders tab
 export function BookLeaders() {
   const { team, me } = useLeague();
-  const { standings, tickets, markets } = useBook();
+  const { standings, tickets, markets, loaded, lost, reload } = useBook();
+  useHolding(!loaded && !lost);
+  const marketOf = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
   const rows = [...standings].filter((s) => s.bets > 0 || s.open_coins > 0).sort((a, b) => b.net - a.net);
+  if (lost) return <LoadError what="the Book" onRetry={reload} />;
+  if (!loaded) return <div className="card h-40 animate-pulse" />;
   if (rows.length === 0) return <div className="card p-4 text-sm text-mute">Nobody has placed a ticket at the Book yet. Opening night is the first slate.</div>;
   // streaks from settled tickets, newest first
   const streak = (t: number) => {
     let n = 0, dir: 'W' | 'L' | null = null;
     for (const x of tickets.filter((b) => b.team_id === t)) {
-      const m = markets.find((mm) => mm.id === x.market_id);
+      const m = marketOf.get(x.market_id);
       if (!m || m.status !== 'settled') continue;
       const w = m.winner_key === x.pick ? 'W' : 'L';
       if (!dir) dir = w;
@@ -488,7 +494,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
   const brand = useBrand();
   const now = useNow(15_000);
   const { busy, run } = useAction();
-  const { markets, tickets, reload } = useBook();
+  const { markets, tickets, loaded, lost, reload } = useBook();
   const liveOdds = useLiveOdds(markets, games);
   const [pick, setPick] = useState<{ m: Market; o: MarketOption } | null>(null);
   const [stake, setStake] = useState(25);
@@ -568,10 +574,12 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
 
   const label = (t: string) => <div className="mb-1 text-[11px] font-bold uppercase tracking-[.16em] text-mute">{t}</div>;
 
+  if (lost) return <LoadError what="the Book’s lines" onRetry={reload} />;
+  if (!loaded) return <div className="card h-28 animate-pulse" />;
   if (!ms.length && !mineOn.length) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[.03] p-3 text-center text-xs text-mute">
-        {brand.bot.name}’s Book has no lines on this game yet; they go up the morning of the game. <Link to="/bets" className="text-sky-300 underline">The Book</Link>
+        {settled.length ? `${brand.bot.name}’s Book has settled its lines on this game, and you had no ticket on it.` : `${brand.bot.name}’s Book has no lines on this game${g && isFinal(sport, g.state) ? '' : ' yet; they go up the morning of the game'}.`} <Link to="/bets" className="text-sky-300 underline">The Book</Link>
       </div>
     );
   }
