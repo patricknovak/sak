@@ -6,7 +6,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Fresh } from './Fresh';
 import { ExternalLink, HeartPulse, ListOrdered, Newspaper, TrendingUp } from 'lucide-react';
 import { hub } from '../lib/nhlhub';
-import { clubLogosShown } from '../lib/features';
+import { Crest } from './Crest';
+import { StoryCard } from './sports/StoryCard';
+import type { Table } from '../../supabase/functions/_shared/sportsDesk';
+import type { Story } from '../lib/sports';
+import { Link } from 'react-router-dom';
 import { onRefresh, useNow } from '../lib/store';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
@@ -42,7 +46,7 @@ function useDesk<T extends { at?: string; stale?: boolean }>(task: string, sport
   // pull to update reads the tab again too
   useEffect(() => onRefresh(() => load(true)), [load]);
   const at = data?.at ? new Date(data.at).getTime() : got;
-  return { data, err, fresh: { at, busy, stale: !!data?.stale, every: SPAN[task] ?? 600_000, onRefresh: () => load(true) } };
+  return { data, err, fresh: { at, busy, stale: !!data?.stale || (!!err && !!data), every: SPAN[task] ?? 600_000, onRefresh: () => load(true) } };
 }
 // how often each tab is read again from ESPN (nhl-hub's SPORT_TASKS)
 const SPAN: Record<string, number> = { 'sport-news': 600_000, 'sport-standings': 1_800_000, 'sport-injuries': 3_600_000, 'sport-leaders': 3_600_000 };
@@ -50,11 +54,6 @@ const SPAN: Record<string, number> = { 'sport-news': 600_000, 'sport-standings':
 // whether a club the pool follows is this one, however each feed names it ("Guardians", "Cleveland Guardians")
 const isClub = (follow: string[], name: string, short?: string | null) => follow.some((f) => f === name || f === short || name.endsWith(` ${f}`) || (!!short && f.endsWith(` ${short}`)));
 
-const ago = (iso: string | null, now: number) => {
-  if (!iso) return '';
-  const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
-  return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-};
 const Loading = () => <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>;
 const Failed = ({ what, err }: { what: string; err: string }) => <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The {what} didn’t load: {err}</div>;
 // a picture that won't load goes rather than leave a broken frame
@@ -62,7 +61,6 @@ const hide = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.st
 const Nothing = ({ children }: { children: React.ReactNode }) => <div className="card p-6 text-center text-sm text-mute">{children}</div>;
 
 // ── News: the sport's headlines, newest first; a chip narrows them to one club the story names
-interface Story { id: string; headline: string; blurb: string | null; image: string | null; link: string | null; at: string | null; premium: boolean; tags: string[] }
 export function DeskNews({ sport, follow = [] }: { sport: string; follow?: string[] }) {
   const { data, err, fresh } = useDesk<{ items: Story[] } & { at?: string; stale?: boolean }>('sport-news', sport);
   const now = useNow(60_000);
@@ -70,7 +68,7 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
   // the clubs the pool follows that the news names, to filter by
   const named = useMemo(() => follow.filter((c) => (data?.items ?? []).some((s) => s.tags.includes(c) || s.headline.includes(c))), [data, follow]);
   const list = (data?.items ?? []).filter((s) => !only || s.tags.includes(only) || s.headline.includes(only));
-  if (err) return <Failed what="news" err={err} />;
+  if (err && !data) return <Failed what="news" err={err} />;
   if (!data) return <Loading />;
   if (!data.items.length) return <Nothing>No headlines right now.</Nothing>;
   const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${on ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`;
@@ -84,49 +82,44 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
         </div>
       )}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((s, i) => (
-          <a key={s.id} href={s.link ?? undefined} target="_blank" rel="noreferrer" className={`card flex flex-col overflow-hidden transition active:scale-[.99] ${i === 0 && !only ? 'sm:col-span-2' : ''}`}>
-            {s.image && <img src={s.image} alt="" className="aspect-video w-full object-cover" loading="lazy" onError={hide} />}
-            <div className="flex flex-1 flex-col gap-1 p-3">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-mute"><span className="font-bold text-red-300">ESPN</span><span>{ago(s.at, now)}</span>{s.premium && <span className="rounded bg-white/10 px-1 text-[9px] font-bold text-slate-200">ESPN+</span>}</div>
-              <div className={`font-semibold leading-snug text-white ${i === 0 && !only ? 'text-lg' : ''}`}>{s.headline}</div>
-              {s.blurb && s.blurb !== s.headline && <div className="line-clamp-3 text-xs text-slate-400">{s.blurb}</div>}
-              {s.tags.length > 0 && <div className="mt-auto flex flex-wrap gap-1 pt-1">{s.tags.map((t) => <span key={t} className="rounded-full bg-white/[.06] px-2 py-0.5 text-[11px] text-slate-200">{t}</span>)}</div>}
-            </div>
-          </a>
-        ))}
+        {list.map((s, i) => <div key={s.id} className={`grid ${i === 0 && !only ? 'sm:col-span-2 lg:row-span-2' : ''}`}><StoryCard s={s} lead={i === 0 && !only} now={now} path={sport} /></div>)}
       </div>
-      <p className="px-1 text-[11px] text-mute">Headlines from ESPN, refreshed every ten minutes. <ExternalLink size={10} className="inline" /> Each opens the story on ESPN.</p>
+      <p className="px-1 text-[11px] text-mute">Headlines from ESPN, refreshed every ten minutes. <ExternalLink size={10} className="inline" /> A story opens on ESPN, a game’s own on its page here.</p>
     </div>
   );
 }
 
 // ── Standings: each group's table in the sport's own columns, the places that mean something marked down the side
-interface StRow { abbrev: string | null; name: string; short: string | null; logo: string | null; seed: number | null; cells: string[]; note: { text: string; color: string | null } | null }
-export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: string[] }) {
-  const { data, err, fresh } = useDesk<{ season: string | null; cols: string[]; groups: { name: string; rows: StRow[] }[] } & { at?: string; stale?: boolean }>('sport-standings', sport);
-  if (err) return <Failed what="standings" err={err} />;
+// By conference, by division or the whole league where the sport has them; `club` is where a club's name leads, when the
+// page around it has club pages (the Sports centre).
+export function DeskStandings({ sport, follow = [], club }: { sport: string; follow?: string[]; club?: (id: string) => string }) {
+  const { data, err, fresh } = useDesk<Table & { at?: string; stale?: boolean }>('sport-standings', sport);
+  const [view, setView] = useState<'groups' | 'divisions' | 'overall'>('groups');
+  if (err && !data) return <Failed what="standings" err={err} />;
   if (!data) return <Loading />;
-  if (!data.groups.length) return <Nothing>No table yet this season.</Nothing>;
+  if (!data.groups?.length) return <Nothing>No table yet this season.</Nothing>;
+  const groups = data[view] ?? data.groups;
+  const views = ([['groups', 'Conference'], ['divisions', 'Division'], ['overall', 'League']] as const).filter(([k]) => data[k]);
   const marks = new Map<string, string>();
-  for (const g of data.groups) for (const r of g.rows) if (r.note) marks.set(r.note.text, r.note.color ?? '#94a3b8');
+  for (const g of groups) for (const r of g.rows) if (r.note) marks.set(r.note.text, r.note.color ?? '#94a3b8');
   return (
     <div className="space-y-4">
       <Fresh {...fresh} />
-      {data.groups.map((g) => (
+      {views.length > 1 && <div className="flex gap-1 rounded-full bg-white/[.04] p-1">{views.map(([k, l]) => <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={`flex-1 rounded-full px-3 py-2 text-xs font-bold ${view === k ? 'bg-white text-[#0b1220]' : 'text-white/75'}`}>{sport.startsWith('baseball/') && k === 'groups' ? 'League' : k === 'overall' ? 'All' : l}</button>)}</div>}
+      {groups.map((g) => (
         <div key={g.name} className="card overflow-hidden">
           <div className="border-b border-white/[.06] px-3 py-2 text-[10px] font-black uppercase tracking-[.16em] text-mute">{g.name}</div>
           <div className="scroll-x">
             <table className="num w-full min-w-[320px] text-[12px]">
-              <thead><tr className="text-[10px] uppercase tracking-wider text-mute"><th className="w-7 py-1.5 pl-2 text-left font-semibold">#</th><th className="py-1.5 text-left font-semibold">Team</th>{data.cols.map((c) => <th key={c} className="px-1.5 py-1.5 text-right font-semibold">{c}</th>)}</tr></thead>
+              <thead><tr className="text-[10px] uppercase tracking-wider text-mute"><th className="sticky left-0 z-10 bg-rink py-1.5 pl-2 text-left font-semibold"><span className="inline-block w-6">#</span>{sport.startsWith('racing/') ? 'Name' : 'Team'}</th>{data.cols.map((c) => <th key={c} className="px-1.5 py-1.5 text-right font-semibold">{c}</th>)}</tr></thead>
               <tbody>
                 {g.rows.map((r, i) => {
                   const mine = isClub(follow, r.name, r.short);
+                  const name = <><span className="w-4 shrink-0 font-bold text-slate-300">{r.seed ?? i + 1}</span>{r.id ? <Crest c={{ name: r.name, short: r.abbrev, logo: r.logo, color: r.color }} size={20} /> : null}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></>;
                   return (
                     <tr key={r.name} className={`border-t border-white/[.04] ${mine ? 'bg-gold/[.07]' : ''}`}>
-                      <td className="py-2 pl-2 text-left font-bold text-slate-300" style={r.note ? { boxShadow: `inset 3px 0 0 ${r.note.color ?? '#94a3b8'}` } : undefined}>{r.seed ?? i + 1}</td>
-                      <td className="py-2"><span className="flex items-center gap-2">{!clubLogosShown() ? null : r.logo ? <img src={r.logo} alt="" className="h-5 w-5 shrink-0 object-contain" loading="lazy" onError={hide} /> : <span className="h-5 w-5 shrink-0" />}<span className="font-semibold text-white"><span className="sm:hidden">{r.short ?? r.name}</span><span className="hidden sm:inline">{r.name}</span></span></span></td>
-                      {r.cells.map((c, k) => <td key={k} className={`px-1.5 py-2 text-right ${k === r.cells.length - 1 && /Pts/.test(data.cols[k]) ? 'font-black text-white' : 'text-slate-300'}`}>{c}</td>)}
+                      <td className="sticky left-0 z-10 bg-rink py-2 pl-2 pr-1 text-left" style={r.note ? { boxShadow: `inset 3px 0 0 ${r.note.color ?? '#94a3b8'}` } : undefined}>{club && r.id ? <Link to={club(r.id)} className="flex items-center gap-2">{name}</Link> : <span className="flex items-center gap-2">{name}</span>}</td>
+                      {r.cells.map((c, k) => <td key={k} className={`whitespace-nowrap px-1.5 py-2 text-right ${data.cols[k] === 'Pts' ? 'font-black text-white' : 'text-slate-300'}`}>{c}</td>)}
                     </tr>
                   );
                 })}
@@ -136,7 +129,7 @@ export function DeskStandings({ sport, follow = [] }: { sport: string; follow?: 
         </div>
       ))}
       {marks.size > 0 && <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] text-mute">{[...marks].map(([t, c]) => <span key={t} className="inline-flex items-center gap-1.5"><span className="h-2.5 w-1 rounded-full" style={{ background: c }} />{t}</span>)}</div>}
-      <p className="px-1 text-[11px] text-mute">{data.season ? `${data.season}, from` : 'From'} ESPN, refreshed every half hour.{follow.length ? ' The clubs in your pool are highlighted.' : ''}</p>
+      <p className="px-1 text-[11px] text-mute">{data.season ? `${data.season}, from` : 'From'} ESPN, refreshed every half hour.{follow.length ? ' The clubs you follow are highlighted.' : ''}</p>
     </div>
   );
 }
@@ -147,7 +140,7 @@ const tone = (s: string) => /out|injured reserve|-il|60-day|suspend/i.test(s) ? 
 export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: string[] }) {
   const { data, err, fresh } = useDesk<{ teams: { team: string; rows: Inj[] }[] } & { at?: string; stale?: boolean }>('sport-injuries', sport);
   const [q, setQ] = useState('');
-  if (err) return <Failed what="injury report" err={err} />;
+  if (err && !data) return <Failed what="injury report" err={err} />;
   if (!data) return <Loading />;
   if (!data.teams.length) return <Nothing>Nobody on the injury report right now.</Nothing>;
   // the pool's clubs first, then everyone else alphabetically
@@ -179,7 +172,7 @@ export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: s
           </div>
         </details>
       ))}
-      <p className="px-1 text-[11px] text-mute">The injury report from ESPN, refreshed every hour.{follow.length ? ' The clubs in your pool come first.' : ''}</p>
+      <p className="px-1 text-[11px] text-mute">The injury report from ESPN, refreshed every hour.{follow.length ? ' The clubs you follow come first.' : ''}</p>
     </div>
   );
 }
@@ -189,7 +182,7 @@ interface Lead { name: string; team: string | null; pos: string | null; headshot
 export function DeskLeaders({ sport }: { sport: string }) {
   const { data, err, fresh } = useDesk<{ cats: { name: string; rows: Lead[] }[] } & { at?: string; stale?: boolean }>('sport-leaders', sport);
   const [cat, setCat] = useState(0);
-  if (err) return <Failed what="leaders" err={err} />;
+  if (err && !data) return <Failed what="leaders" err={err} />;
   if (!data) return <Loading />;
   if (!data.cats.length || !data.cats.some((c) => c.rows.length)) return <Nothing>No leaders yet this season.</Nothing>;
   const c = data.cats[Math.min(cat, data.cats.length - 1)];
@@ -239,7 +232,7 @@ export function CentreTabs<T extends string>({ tab, setTab, tabs, live }: { tab:
   );
 }
 
-export function SportDesk({ tab, sport, follow }: { tab: DeskTab; sport: string; follow?: string[] }) {
-  return tab === 'news' ? <DeskNews sport={sport} follow={follow} /> : tab === 'standings' ? <DeskStandings sport={sport} follow={follow} />
+export function SportDesk({ tab, sport, follow, club }: { tab: DeskTab; sport: string; follow?: string[]; club?: (id: string) => string }) {
+  return tab === 'news' ? <DeskNews sport={sport} follow={follow} /> : tab === 'standings' ? <DeskStandings sport={sport} follow={follow} club={club} />
     : tab === 'injuries' ? <DeskInjuries sport={sport} follow={follow} /> : <DeskLeaders sport={sport} />;
 }

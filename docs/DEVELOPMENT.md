@@ -4351,3 +4351,38 @@ Instagram on an iPhone, Facebook on Android and Chrome on Android. Tags a messen
   calendar up to date, beside the first, already goes out as an address.
 - **Held by** `e2e/app-sheet-walk.spec.ts`, `worker/test/calendar.test.mjs`, `calendar.test.mjs` and
   `invite-share.test.mjs`. Not seen on a real phone. No migration, nothing sent.
+
+### 9.143 The Sports centre, deeper (28 December 2026)
+
+Patrick: "review sports centre in detail and improve the content of it on all fronts". What the review found, on the code
+and on the copies of ESPN's answers kept in `hub_cache`:
+
+- **Hockey's table was wrong**: it had basketball's columns, so no overtime losses, no points and a "Pct" of dashes.
+- **"Today" wasn't always today**: ESPN's "now" is a football week or a soccer matchday, and the page showed all of it under
+  Today with only a time of day on each game.
+- **A game stopped at its line score** and sent the reader to ESPN, which is what the page was built to avoid.
+- **Only leagues could be followed**, not clubs. Golf, F1, tennis and the UFC weren't there; nor were polls or moves.
+- Football's leaders listed kickoff yards and a passer rating off a few throws; a headline's picture was often ESPN's stitched card of two club logos, which the store app may not show.
+
+What it has now:
+
+- **A game's page** (`#/sports/<league>/game/<id>`, `GameView`): the score and line score, the last few plays, how the scoring
+  went, each side's chance through the game, top performers, team numbers, box score or lineups, form, who's hurt, ESPN's
+  headline and clips. nhl-hub's `sport-game` (20 seconds while it's on, six hours once a day old). A game's own headline opens here.
+- **Clubs** (`#/sports/<league>/team/<id>`, `ClubView`; `sport-team`, `sport-teams`): record, form, next game, the season,
+  roster, injuries, news, and the fan zone where there is one. A member follows up to ten, kept on the phone
+  (`sp_sports_clubs`, `useClubs`): they lead My sports, and their stories have a filter.
+- **Boards that say their day** (`byDay`, `boardDay` in `src/lib/sportsBoard.ts`); football goes by week (`readWeeks`;
+  `sport-scores` takes `date=<season>-<part>-<week>`, since ESPN refuses a range of days for football). A card carries soccer's scorers, baseball's starters and how it was won.
+- **Tables** in each sport's own columns with form, home and away, by conference, division or everyone (`readTable`).
+- **Golf, F1, tennis and the UFC** (`EventView`, `sport-event`); more soccer and women's college basketball; Top 25 and tennis
+  rankings (`sport-rankings`; the UFC's on this feed are years old, so it has none); trades and signings (`sport-moves`).
+
+The readers are pure functions in `supabase/functions/_shared/sportsDesk.ts`: a part ESPN leaves out is left off the page, never
+filled in. The pool centres use the same `SportDesk`, so their tables and news gain too. No migration. Every club is
+drawn by `Crest`. Held by `supabase/tests/sports-desk.test.mjs` and `e2e/app-sports-centre.spec.ts`.
+
+Read against ESPN's own answers on 28 December 2026 (`site.api.espn.com` is on this environment's network list now): boards,
+tables, schedules, rosters, rankings, and games before, during and after, in seven sports.
+
+Next: the CFL (ESPN's data stops at 2022) and the PWHL (a source to find for both), and an alert when a followed club starts or finishes (needs the list on the server).

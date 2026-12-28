@@ -212,6 +212,7 @@ function App() {
           {/* every other sport, without leaving the app (6 December 2026) */}
           <Route path="/sports" element={<Sports />} />
           <Route path="/sports/:league" element={<Sports />} />
+          <Route path="/sports/:league/:kind/:id" element={<Sports />} />
           <Route path="/centre/:competition" element={<RoundCentre />} />
           <Route path="/host" element={<PoolHost />} />
           <Route path="/bracket-sheet" element={<BracketSheet />} />
