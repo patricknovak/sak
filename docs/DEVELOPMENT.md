@@ -4597,7 +4597,7 @@ meant to scroll the page).
 
 **Read aloud, and from a keyboard.** Every page has a title of its own (an `h1`, out of sight where the design has none), and a page that opens says it (`PageSaid`): a tap used to change the page and leave a reader where it was. A row that opens
 something is one button named in words, `say` on a player's row or a team's badge that stands by itself; anywhere else a badge stands beside the name and is passed over. A lit button says it is lit (`aria-pressed`), one that opens
-something whether it is open. A table wider than the phone spreads `slides('what it is')`, which names it and lets the arrow keys move it. A colour on offer is said in a word (`colorWord`).
+something whether it is open. A table wider than the phone spreads `slides('what it is')`, which names it and lets the arrow keys move it. A colour on offer is said in a word (`colorWord`). What is hidden from sight inside something that scrolls needs that thing to be `relative`: a message's own button for a screen reader was laid out as far down the window as the feed is long, and for its first hour live the chat page could be pushed up off the screen, composer and all.
 
 **What stands in front.** A sheet takes the keyboard in with it, keeps it, and hands it back to what opened it. Everything that covers the page (a sheet, the finder, a photo from the chat) registers with `bringFront` (`src/lib/inFront.ts`), one list for
 three things: Escape and Android's Back close the one on top (Back had turned the page behind an open sheet, and on Home left the app from under it), and an alert tapped with a sheet open closes it and shows its page (the page had changed where
