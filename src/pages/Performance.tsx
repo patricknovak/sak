@@ -2,15 +2,16 @@
 // stretch of the season for their own team or the whole league, category by category, and reads what the
 // numbers say: where the team is strong, where it leaks, how steady it is and what was left on the bench.
 // Everything here comes from the puck-drop freeze-frames and the box scores, the same rows the standings count.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSticky } from '../lib/sticky';
 import { Link } from 'react-router-dom';
 import { useLeague, useSport } from '../lib/store';
 import { useLast } from '../lib/keepState';
 import { isLive } from '../lib/sport';
+import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
 import { fmtDate, fmtPts, readable } from '../lib/format';
-import { Headshot, PageHeader, Pos, Section, Stat, TeamBadge } from '../components/ui';
+import { Headshot, LoadError, PageHeader, Pos, Section, Stat, TeamBadge } from '../components/ui';
 import { PointsRace, Sparkline } from '../components/charts';
 import { statDef } from '../lib/playerstats';
 import { categoryOf } from '../lib/categories';
@@ -31,7 +32,7 @@ export default function Performance() {
   const { me, teams, team, players, league, leagueDay, games } = useLeague();
   const sport = useSport();
   const [rows, setRows] = useLast<Day[] | null>('perf.days', null);
-  const [pps, setPps] = useLast<PP[]>('perf.players', []);
+  const [byPlayer, setByPlayer] = useLast<{ about: string; rows: PP[] }>('perf.players', { about: '', rows: [] });
   const [effRows, setEffRows] = useLast<Eff[]>('perf.lineups', []);
   const [range, setRange] = useSticky<RangeKey>('perf:range', 'last');
   const [custom, setCustom] = useLast<{ from: string; to: string }>('perf.custom', { from: addDays(leagueDay, -6), to: leagueDay });
@@ -43,12 +44,9 @@ export default function Performance() {
   const gmTeams = useMemo(() => teams.filter((t) => t.role === 'gm'), [teams]);
 
   // the whole season once; ranges are sliced here
-  useEffect(() => {
-    rpc<Day[]>('performance_days', { p_from: null, p_to: leagueDay })
-      .then((d) => setRows(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench), goalie_points: Number(r.goalie_points) }))), () => setRows((was) => was ?? []));
-    rpc<Eff[]>('lineup_efficiency', { p_from: null, p_to: leagueDay })
-      .then((d) => setEffRows(d.map((r) => ({ ...r, points: Number(r.points), best: Number(r.best) }))), () => undefined);
-  }, [leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, again] = useRead(() => rpc<Day[]>('performance_days', { p_from: null, p_to: leagueDay }),
+    (d) => setRows(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench), goalie_points: Number(r.goalie_points) }))), [leagueDay]);
+  useRead(() => rpc<Eff[]>('lineup_efficiency', { p_from: null, p_to: leagueDay }), (d) => setEffRows(d.map((r) => ({ ...r, points: Number(r.points), best: Number(r.best) }))), [leagueDay]);
   const playoffsToo = useMemo(() => (rows ?? []).some((r) => r.game_type === 3), [rows]);
   const scored = useMemo(() => (rows ?? []).filter((r) => r.game_type === phase), [rows, phase]);
   const allDates = useMemo(() => [...new Set(scored.map((r) => r.date))].sort(), [scored]);
@@ -64,11 +62,10 @@ export default function Performance() {
   const inRange = useMemo(() => scored.filter((r) => r.date >= from && r.date <= to), [scored, from, to]);
   const dates = useMemo(() => [...new Set(inRange.map((r) => r.date))].sort(), [inRange]);
 
-  useEffect(() => {
-    if (!rows) return;
-    rpc<PP[]>('performance_players', { p_from: from, p_to: to, p_team: null })
-      .then((d) => setPps(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) }))), () => undefined);
-  }, [rows, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const about = `${from} ${to}`;
+  const [lostPlayers, againPlayers] = useRead(() => !!rows && rpc<PP[]>('performance_players', { p_from: from, p_to: to, p_team: null }), (d) => setByPlayer({ about, rows: d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) })) }), [rows, from, to]);
+  // the stretch before stands while this one is on its way, and never once it is known not to be coming
+  const pps = useMemo(() => (lostPlayers && byPlayer.about !== about ? [] : byPlayer.rows), [lostPlayers, byPlayer, about]);
 
   const w = league?.scoring;
   // a category league (rotisserie or head-to-head categories) reads its own categories, ranked team against team over
@@ -190,6 +187,7 @@ export default function Performance() {
     <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} aria-sort={sortKey === k ? 'descending' : undefined} onClick={() => setSortKey(k)}><button type="button" className="[text-transform:inherit]">{lead(label)}{sortKey === k ? ' ▾' : ''}</button></th>
   );
 
+  const loading = lost ? <LoadError what="the season" onRetry={again} /> : <div className="card p-4 text-sm text-mute">Loading the season…</div>;
   return (
     <div className="space-y-4">
       <PageHeader icon={<BarChart3 size={22} className="text-gold" />} title="Performance" sub="Every point that counted, by day and by category, for your team and everyone else’s." />
@@ -200,7 +198,7 @@ export default function Performance() {
         {view === 'week' && playoffsToo && <button className={`tab ml-auto shrink-0 px-3 py-1.5 ${phase === 3 ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPhase(phase === 3 ? 2 : 3)}>{phase === 3 ? 'Playoffs' : 'Regular season'}</button>}
       </div>
 
-      {view === 'week' ? (rows === null ? <div className="card p-4 text-sm text-mute">Loading the season…</div> : <WeeklyReview rows={rows} effRows={effRows} phase={phase} catMode={catMode} cats={cats} isLow={isLow} />) : <>
+      {view === 'week' ? (rows === null ? loading : <WeeklyReview rows={rows} effRows={effRows} phase={phase} catMode={catMode} cats={cats} isLow={isLow} />) : <>
       <div className="card space-y-2 p-3">
         <div className="scroll-x flex gap-1">
           {RANGES.map((r) => <button aria-pressed={range === r.k} key={r.k} className={`tab shrink-0 px-3 py-1.5 ${range === r.k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setRange(r.k)}>{r.label}</button>)}
@@ -224,7 +222,7 @@ export default function Performance() {
         <div className="text-xs text-mute">{rangeLabel}{dates.length > 1 ? ` · ${dates.length} game days` : ''}{rows && !inRange.length ? ' · nothing scored yet in this range' : ''}</div>
       </div>
 
-      {rows === null ? <div className="card p-4 text-sm text-mute">Loading the season…</div> : (
+      {rows === null ? loading : (
         <>
           <Section title="League table" right={<span className="text-xs text-mute">tap a column to sort</span>}>
             <div className="card overflow-hidden">
@@ -375,6 +373,7 @@ export default function Performance() {
             </Section>
           )}
 
+          {lostPlayers && !pps.length && <LoadError what="the players" onRetry={againPlayers} />}
           {!catMode && sel === 'all' && topLeague.length > 0 && (
             <Section title="Top performers in the league">
               <div className="card divide-y divide-white/[.05]">

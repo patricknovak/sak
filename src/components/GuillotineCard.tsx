@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, supabase } from '../lib/supabase';
 import { fmtPts } from '../lib/format';
-import { TeamBadge, TeamName } from './ui';
+import { LoadError, TeamBadge, TeamName } from './ui';
 import { Ico } from './Ico';
 
 // The guillotine (migration 278): every Monday, once Sunday's games are final, the team with the fewest points that
@@ -22,23 +23,20 @@ export function GuillotineCard() {
   const [cuts, setCuts] = useState<Cut[] | null>(null);
   const [week, setWeek] = useState<Map<number, number>>(new Map());
   const start = monday(leagueDay);
-  useEffect(() => {
-    let live = true;
-    supabase.from('guillotine_cuts').select('team_id,week_start,week_end,points,alive').order('week_start')
-      .then(({ data }) => { if (live) setCuts((data ?? []) as Cut[]); }, () => { if (live) setCuts([]); });
-    supabase.from('team_daily').select('team_id,points').gte('date', start).lte('date', leagueDay)
-      .then(({ data }) => {
-        if (!live) return;
-        const m = new Map<number, number>();
-        for (const r of (data ?? []) as { team_id: number; points: number }[]) m.set(r.team_id, (m.get(r.team_id) ?? 0) + Number(r.points));
-        setWeek(m);
-      }, () => {});
-    return () => { live = false; };
+  // both or neither: who is on the block is worked out from the two together
+  const [lost, again] = useRead(() => Promise.all([
+    supabase.from('guillotine_cuts').select('team_id,week_start,week_end,points,alive').order('week_start'),
+    supabase.from('team_daily').select('team_id,points').gte('date', start).lte('date', leagueDay),
+  ]).then(([c, d]) => ({ cuts: got(c) as Cut[] | null, days: got(d) as { team_id: number; points: number }[] | null })), ({ cuts, days }) => {
+    const m = new Map<number, number>();
+    for (const r of days ?? []) m.set(r.team_id, (m.get(r.team_id) ?? 0) + Number(r.points));
+    setWeek(m);
+    setCuts(cuts ?? []);
   }, [league?.league_id, start, leagueDay]);
   const cutIds = useMemo(() => new Set((cuts ?? []).map((c) => c.team_id)), [cuts]);
   const alive = teams.filter((t) => t.role === 'gm' && !cutIds.has(t.id))
     .map((t) => ({ t, pts: week.get(t.id) ?? 0 })).sort((a, b) => a.pts - b.pts || b.t.id - a.t.id);
-  if (!cuts) return <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (!cuts) return lost ? <LoadError what="the guillotine" onRetry={again} /> : <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />;
   const winner = alive.length === 1 ? alive[0].t : null;
   // switched on midweek, this week isn't judged (migrations 281 and 282): the first is the next full week
   const from = league?.info?.guillotine_from as string | undefined;

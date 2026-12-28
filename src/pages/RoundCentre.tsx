@@ -4,14 +4,16 @@
 // The table is worked out from the results the feed keeps (points for soccer, the record for the NFL). It reads the
 // shared tables soccer-sync fills (fixtures, clubs), every minute while a match is on. Beside them, the sport's news,
 // injury report and leaders (SportDesk), like NHL centre. In a pool, the switcher lists the pool's own competitions only.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BarChart3, CalendarDays, ListOrdered, MessageCircle, Tv } from 'lucide-react';
 import { fixtureThread, ThreadSheet, useChannelCounts } from '../components/GameThread';
 import { EspnBox } from '../components/EspnBox';
 import { useLeague, useNow } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
-import { Empty, PageHeader } from '../components/ui';
+import { useRead } from '../lib/back';
+import { got, rpc, supabase } from '../lib/supabase';
+import { useKept } from '../lib/keepState';
+import { Empty, LoadError, PageHeader } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { usePoolGames, type Club } from './Picks';
 import type { PickemData, PkFixture } from '../components/Pickem';
@@ -48,28 +50,27 @@ const dayLabel = (iso: string, tz: string) => new Date(iso).toLocaleDateString(u
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const done = (f: Fixture) => f.state === 'final' || f.state === 'postponed' || f.state === 'cancelled';
 
+interface Event { comp: Competition | null; clubs: Map<number, Club>; fixtures: Fixture[] }
+const NONE: Event = { comp: null, clubs: new Map(), fixtures: [] };
+
+async function readEvent(id: string): Promise<Event> {
+  const comp = (got(await supabase.from('competitions').select('id,name,short,sport,tz,detail,ext_id').eq('id', id).limit(1)) as Competition[] | null)?.[0];
+  if (!comp) return NONE;
+  const [cl, fx] = await Promise.all([
+    supabase.from('clubs').select('id,name,short,logo,color').eq('sport', comp.sport),
+    supabase.from('fixtures').select('id,ext_id,kickoff,date,state,status,minute,gameweek,round,home_club,away_club,home_score,away_score,venue,detail')
+      .eq('competition', id).not('gameweek', 'is', null).order('kickoff').limit(2000),
+  ]);
+  return { comp, clubs: new Map((got(cl) as Club[] | null ?? []).map((x) => [x.id, x])), fixtures: got(fx) as Fixture[] | null ?? [] };
+}
+
+// opened on what this phone last had of it, and left as it is by a read that doesn't come back
 function useCompetition(id: string) {
-  const [comp, setComp] = useState<Competition | null | undefined>(undefined);
-  const [clubs, setClubs] = useState<Map<number, Club>>(new Map());
-  const [fixtures, setFixtures] = useState<Fixture[]>([]);
-  const load = useCallback(async () => {
-    const { data: cs } = await supabase.from('competitions').select('id,name,short,sport,tz,detail,ext_id').eq('id', id).limit(1);
-    const c = (cs?.[0] as Competition | undefined) ?? null;
-    setComp(c);
-    if (!c) return;
-    const [{ data: cl }, { data: fx }] = await Promise.all([
-      supabase.from('clubs').select('id,name,short,logo,color').eq('sport', c.sport),
-      supabase.from('fixtures').select('id,ext_id,kickoff,date,state,status,minute,gameweek,round,home_club,away_club,home_score,away_score,venue,detail')
-        .eq('competition', id).not('gameweek', 'is', null).order('kickoff').limit(2000),
-    ]);
-    setClubs(new Map(((cl ?? []) as Club[]).map((x) => [x.id, x])));
-    setFixtures((fx ?? []) as Fixture[]);
-  }, [id]);
-  useEffect(() => { load(); }, [load]);
-  const live = fixtures.some((f) => f.state === 'live');
+  const [event, setEvent] = useKept<Event | null>(`event:${id}`, null);
+  const live = !!event?.fixtures.some((f) => f.state === 'live');
   const now = useNow(live ? 60000 : 600000);
-  useEffect(() => { load(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { comp, clubs, fixtures, live };
+  const [lost, again] = useRead(() => readEvent(id), setEvent, [id, now]);
+  return { ...(event ?? NONE), ready: !!event, lost: lost && !event, live, again };
 }
 
 // the pool's pick'em on this competition, for the round shown: your pick and the split on each match
@@ -78,18 +79,15 @@ function usePoolRound(competition: string, round: number | null) {
   const { games } = usePoolGames();
   const g = games?.find((x) => x.kind === 'pickem' && x.competition === competition);
   const [board, setBoard] = useState<PickemData | null>(null);
-  useEffect(() => {
-    if (kind !== 'predict' || !g || round == null) { setBoard(null); return; }
-    rpc<PickemData>('pool_pickem_board', { p_game: g.id, p_round: round }).then(setBoard, () => setBoard(null));
-  }, [g?.id, round, kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const byFixture = new Map((board?.round === round ? board.fixtures : []).map((f) => [f.id, f]));
+  useRead(() => kind === 'predict' && !!g && round != null && rpc<PickemData>('pool_pickem_board', { p_game: g.id, p_round: round }), setBoard, [g?.id, round, kind]);
+  const byFixture = new Map((g && board?.round === round ? board.fixtures : []).map((f) => [f.id, f]));
   // the pool's games on one match: a prop sheet (migration 216) or a grid of squares (217), by match
   const onMatch = new Map<number, OnMatch[]>();
   for (const x of games ?? []) {
     if ((x.kind !== 'props' && x.kind !== 'squares') || x.competition !== competition || !x.fixture) continue;
     onMatch.set(x.fixture, [...(onMatch.get(x.fixture) ?? []), { id: x.id, kind: x.kind, open: x.status === 'open', mine: !x.to_pick }]);
   }
-  return { gameId: g?.id, byFixture, onMatch, inGame: board != null && round != null && round >= board.from_round && round <= board.to_round };
+  return { gameId: g?.id, byFixture, onMatch, inGame: !!g && board != null && round != null && round >= board.from_round && round <= board.to_round };
 }
 
 interface OnMatch { id: number; kind: 'props' | 'squares'; open: boolean; mine: boolean }
@@ -265,7 +263,7 @@ function StandingsCard({ name, rows, clubs, sp, cols, lead }: { name: string | n
 export default function RoundCentre() {
   const { competition = 'nfl' } = useParams();
   const nav = useNavigate();
-  const { comp, clubs, fixtures, live } = useCompetition(competition);
+  const { comp, clubs, fixtures, live, ready, lost, again } = useCompetition(competition);
   const sp = SPORTS[comp?.sport ?? ''] ?? SPORTS.soccer;
   const [saved, setTab] = useSticky<'scores' | 'table' | DeskTab>(`centre:${competition}:tab`, 'scores');
   const espn = espnPath(comp);
@@ -279,7 +277,7 @@ export default function RoundCentre() {
   const round = picked ?? current;
   const { gameId, byFixture, onMatch } = usePoolRound(competition, round);
   const [all, setOthers] = useState<Competition[]>([]);
-  useEffect(() => { supabase.from('competitions').select('id,name,short,sport,tz').eq('active', true).eq('format', 'rounds').in('sport', Object.keys(SPORTS)).order('sort').then(({ data }) => setOthers((data ?? []) as Competition[])); }, []);
+  useEffect(() => { supabase.from('competitions').select('id,name,short,sport,tz').eq('active', true).eq('format', 'rounds').in('sport', Object.keys(SPORTS)).order('sort').then(({ data }) => { if (data) setOthers(data as Competition[]); }); }, []);
   // a pool's centre switches between its own competitions only (an NFL pool has no use for the Premier League)
   const own = usePoolCompetitions();
   const others = all.filter((c) => follows(own, c.id));
@@ -293,7 +291,8 @@ export default function RoundCentre() {
   const tf = fixtures.find((f) => f.id === thread);
   const days = [...new Set(matches.map((f) => dayLabel(f.kickoff, tz)))];
 
-  if (comp === undefined) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (lost) return <div className="space-y-4"><PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title="Scores" /><LoadError what="the scores" onRetry={again} /></div>;
+  if (!ready) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   if (!comp) return <Empty icon="📺" title="No such competition">It may have finished, or the link is old.</Empty>;
   return (
     <div className="space-y-4 pb-10">

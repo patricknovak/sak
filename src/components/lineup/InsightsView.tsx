@@ -1,11 +1,12 @@
 // My Team's Insights tab, the read: how well the team's lineups have done against the best they could have been, and what the next
 // two weeks hold (light nights, days with more players than places, who plays most, the goalies' back-to-backs, who is
 // hot and who is cold). Each one ends in a tap to the day it is about.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarClock, Flame, Gauge, Shield, Snowflake, Users } from 'lucide-react';
+import { useRead } from '../../lib/back';
 import { rpc } from '../../lib/supabase';
 import { addDays, hurt, isStart, monthDay, useForm, weekday, type Form, type Kit } from '../../lib/lineupKit';
-import { Headshot } from '../ui';
+import { Headshot, LoadError } from '../ui';
 import { GameStatusChip } from '../GameStatus';
 import { fmt1 } from './bits';
 import { lead } from '../Ico';
@@ -27,10 +28,8 @@ function Card({ icon, title, sub, children }: { icon: React.ReactNode; title: st
 export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId: number; onDay: (d: string) => void; onInfo: (id: number) => void }) {
   const formOf = useForm();
   const [eff, setEff] = useState<Eff[] | null>(null);
-  useEffect(() => {
-    rpc<Eff[]>('lineup_efficiency', { p_from: addDays(kit.today, -7), p_to: addDays(kit.today, -1) })
-      .then((x) => setEff((x ?? []).filter((r) => r.team_id === teamId).sort((a, b) => a.date.localeCompare(b.date))), () => setEff([]));
-  }, [teamId, kit.today]);
+  const [lost, again] = useRead(() => rpc<Eff[]>('lineup_efficiency', { p_from: addDays(kit.today, -7), p_to: addDays(kit.today, -1) }),
+    (x) => setEff((x ?? []).filter((r) => r.team_id === teamId).sort((a, b) => a.date.localeCompare(b.date))), [teamId, kit.today]);
   const roster = kit.rosterOf(teamId);
   const next7 = Array.from({ length: 7 }, (_, i) => addDays(kit.today, i));
   const next14 = Array.from({ length: 14 }, (_, i) => addDays(kit.today, i));
@@ -68,7 +67,7 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
   return (
     <div className="space-y-3">
       <Card icon={<Gauge className="h-5 w-5" />} title="The last seven days" sub="Points scored against the best lineup the same players allowed, in hindsight">
-        {eff === null ? <div className="h-20 animate-pulse rounded-xl bg-white/[.04]" /> : !eff.length ? <div className="text-sm text-mute">No scored days in the last week.</div> : (
+        {eff === null ? (lost ? <LoadError what="the last week" onRetry={again} /> : <div className="h-20 animate-pulse rounded-xl bg-white/[.04]" />) : !eff.length ? <div className="text-sm text-mute">No scored days in the last week.</div> : (
           <>
             <div className="mb-3 flex items-end gap-4">
               <div><div className="num font-display text-3xl font-extrabold text-white">{pct}%</div><div className="text-[11px] text-mute">of the best possible</div></div>

@@ -9,13 +9,14 @@
 //   * The auto-pilot: each lineup it sets, what it expected the starters to score against what they did (migration 132).
 //   * Head-to-head win chances: the chance each morning gave the home side, against how often it won (migration 137).
 //   * Pickup advice: the lineup points the advisor promised for a pickup, against what the swap brought (migration 138).
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Target } from 'lucide-react';
 import { useBrand } from '../lib/brand';
-import { supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, supabase } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
-import { PageHeader, Section, Spinner } from '../components/ui';
+import { LoadError, PageHeader, Section, Spinner } from '../components/ui';
 import { Ico } from '../components/Ico';
 
 interface Acc { kind: string; week: string; basis: string | null; n: number; avg_predicted: number; avg_outcome: number; bias: number; avg_miss: number }
@@ -51,26 +52,24 @@ export default function Calibration() {
   const [open, setOpen] = useState<Open[]>([]);
   const [crowd, setCrowd] = useState<Crowd[]>([]);
   const [chances, setChances] = useState<Chance[]>([]);
-  useEffect(() => {
-    Promise.all([
-      // every week (a few rows a week per kind): the summaries cover the season, the tables show the latest weeks
-      supabase.from('prediction_accuracy').select('*').order('week', { ascending: false }).limit(1000),
-      supabase.from('book_calibration').select('*').order('kind').order('bucket'),
-      // counted in the database (migration 136): the rows themselves run to thousands
-      supabase.from('prediction_status').select('kind,status,n'),
-      // every pool's for a platform admin, the pool's own for anyone else
-      supabase.rpc('crowd_calibration'),
-      supabase.from('chance_calibration').select('*').order('kind').order('bucket'),
-    ]).then(([a, c, p, cr, ch]) => {
-      setChances(((ch.data ?? []) as Chance[]).map((r) => ({ ...r, bucket: Number(r.bucket), n: Number(r.n), expected: Number(r.expected), happened: Number(r.happened), brier: Number(r.brier) })));
-      setCrowd(((cr.data ?? []) as Crowd[]).map((r) => ({ ...r, bucket: Number(r.bucket), n: Number(r.n), said: Number(r.said), right_share: Number(r.right_share),
-        market: r.market == null ? null : Number(r.market), priced: Number(r.priced ?? 0) })));
-      setAcc((a.data ?? []) as Acc[]);
-      setCal((c.data ?? []) as Cal[]);
-      setOpen(((p.data ?? []) as Open[]).map((r) => ({ ...r, n: Number(r.n) })));
-    });
-  }, []);
-  if (!acc) return <div className="flex justify-center py-16"><Spinner /></div>;
+  const [lost, again] = useRead(async () => (await Promise.all([
+    // every week (a few rows a week per kind): the summaries cover the season, the tables show the latest weeks
+    supabase.from('prediction_accuracy').select('*').order('week', { ascending: false }).limit(1000),
+    supabase.from('book_calibration').select('*').order('kind').order('bucket'),
+    // counted in the database (migration 136): the rows themselves run to thousands
+    supabase.from('prediction_status').select('kind,status,n'),
+    // every pool's for a platform admin, the pool's own for anyone else
+    supabase.rpc('crowd_calibration'),
+    supabase.from('chance_calibration').select('*').order('kind').order('bucket'),
+  ])).map((r) => got(r as { data: unknown; error: unknown }) ?? []), ([a, c, p, cr, ch]) => {
+    setChances((ch as Chance[]).map((r) => ({ ...r, bucket: Number(r.bucket), n: Number(r.n), expected: Number(r.expected), happened: Number(r.happened), brier: Number(r.brier) })));
+    setCrowd((cr as Crowd[]).map((r) => ({ ...r, bucket: Number(r.bucket), n: Number(r.n), said: Number(r.said), right_share: Number(r.right_share),
+      market: r.market == null ? null : Number(r.market), priced: Number(r.priced ?? 0) })));
+    setAcc(a as Acc[]);
+    setCal(c as Cal[]);
+    setOpen((p as Open[]).map((r) => ({ ...r, n: Number(r.n) })));
+  });
+  if (!acc) return lost ? <LoadError what="the record" onRetry={again} /> : <div className="flex justify-center py-16"><Spinner /></div>;
 
   const nights = acc.filter((r) => r.kind === 'player_night');
   const total = nights.reduce((s, r) => s + Number(r.n), 0);

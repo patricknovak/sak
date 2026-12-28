@@ -14,11 +14,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { poolTitle, useBrand } from '../lib/brand';
+import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
 import { ago, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
-import { Empty, Fit, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
+import { Empty, Fit, LoadError, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
 import { useEffect } from 'react';
 import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
@@ -74,10 +75,9 @@ const LOCK_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: '
 
 function useLeaders() {
   // opens on what the phone last had (keepState.ts); a read that fails leaves it
-  const [rows, setRows, noRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
-  const load = () => rpc<PoolLeader[]>('pool_leaders').then((r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))), () => noRows([]));
-  useEffect(() => { load(); }, []);
-  return { leaders: rows, reloadLeaders: load };
+  const [rows, setRows] = useKept<PoolLeader[] | null>('pool.leaders', null);
+  const [, reloadLeaders] = useRead(() => rpc<PoolLeader[]>('pool_leaders'), (r) => setRows(r.map((x) => ({ ...x, holdings: Number(x.holdings), worth: Number(x.worth) }))));
+  return { leaders: rows, reloadLeaders };
 }
 
 // the host's soccer desk: each competition's next matchweek, added as questions in one tap (migration 148). Hidden
@@ -86,8 +86,7 @@ interface SoccerRound { competition: string; name: string; short: string; gamewe
 function SoccerRounds({ onAdded }: { onAdded: () => void }) {
   const [rows, setRows] = useState<SoccerRound[]>([]);
   const { busy, run } = useAction();
-  const load = () => rpc<SoccerRound[]>('soccer_rounds').then(setRows, () => setRows([]));
-  useEffect(() => { load(); }, []);
+  const [, load] = useRead(() => rpc<SoccerRound[]>('soccer_rounds'), setRows);
   // the feed's list carries every league, the NFL's weeks too, so the desk keeps to soccer's competitions
   const events = usePoolEvents(), soccer = new Set((events ?? []).filter((e) => e.sport === 'soccer').map((e) => e.competition));
   // a pool's own soccer leagues; a pool that follows nothing yet sees them all, the way Add a game offers every event
@@ -957,7 +956,7 @@ export function PoolLeaders() {
   const cardBrand = useCardBrand();
   const { leaders } = useLeaders();
   const { markets, positions } = usePool();
-  const { board } = usePoolScoreboard();
+  const { board, lost, reload } = usePoolScoreboard();
   const [params, setParams] = useSearchParams();
   const best = useMemo(() => bestCall(markets ?? [], positions), [markets, positions]);
   const games = board?.games ?? [];
@@ -971,7 +970,7 @@ export function PoolLeaders() {
     <div className="space-y-5">
       <PageHeader icon={<Crown className="h-6 w-6 text-gold" />} title="Table" sub={games.length > 1 ? 'Every game in the pool, ranked. The arrows show today’s moves.' : 'Where everyone stands. The arrows show today’s moves.'} />
       {/* the chances are played out a moment after the table is read, and stand above it: the page waits for both */}
-      <Held until={board !== undefined}>{!g ? (
+      <Held until={board !== undefined || lost}>{board === undefined && lost ? <LoadError what="the table" onRetry={reload} /> : !g ? board !== undefined && (
         <Empty icon="🏁" title="Nothing to rank yet">{me?.is_commish ? <>The table starts with the first question or game.<Link to="/host" className="btn-gold mx-auto mt-3 block w-fit">Add the first one</Link></> : 'The host is setting the pool up. Check back soon.'}</Empty>
       ) : (
         <>

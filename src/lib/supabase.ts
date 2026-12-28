@@ -1,4 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
+import { line } from './line';
 import { OAUTH_FAILED, OAUTH_SAYS, takeOAuthFragment } from './oauthReturn';
 import { mayCall, POST_REFUSED } from './postGuard';
 
@@ -23,6 +24,13 @@ const authStorage = {
 const AUTH_KEY = 'sak-auth';
 // whether this browser holds a sign-in of its own, even one that can't be renewed this minute (seatKeep.ts)
 export const signInStored = () => authStorage.getItem(AUTH_KEY) !== null;
+// and the sign-in itself, as it was last written: whose it is, before anyone has been asked to renew it
+export function signInHeld(): Session | null {
+  try {
+    const s = JSON.parse(authStorage.getItem(AUTH_KEY) ?? 'null') as Session | null;
+    return s?.access_token && s.refresh_token && s.user?.id ? s : null;
+  } catch { return null; }
+}
 
 // The league this tab shows, when the address names one (sak.superpoolsai.com, a league's own domain) or the GM switched
 // leagues in this tab. Every database request carries it as x-league; the database honours it only for a member of that
@@ -30,29 +38,28 @@ export const signInStored = () => authStorage.getItem(AUTH_KEY) !== null;
 // functions don't list the header for their browsers, and work out the league themselves.
 let leagueHeader: string | null = null;
 export const setLeagueHeader = (id: number | null) => { leagueHeader = id ? String(id) : null; };
-// Auth renews so many sign-ins a minute from one connection and tells the rest to slow down (429). Its client takes that
-// for a sign-in that is over and throws it away, and a name-only seat has no other way back in: a bar full of phones
-// opening the pool at kick-off lost seats for good. Handed on as "busy" (503) the sign-in is kept and asked for again
-// (docs/DEVELOPMENT.md §9.133).
-const busyNotOver = (r: Response) => (r.status !== 429 ? r
-  : new Response(JSON.stringify({ code: 503, error_code: 'over_request_rate_limit', msg: 'Sign-ins are busy' }), { status: 503, headers: { 'content-type': 'application/json' } }));
-const withLeague: typeof fetch = (input, init) => {
-  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-  if (url.includes('/auth/v1/token?grant_type=refresh_token')) return fetch(input, init).then(busyNotOver);
-  if (!leagueHeader || !url.includes('/rest/v1/')) return fetch(input, init);
-  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-  headers.set('x-league', leagueHeader);
-  return fetch(input, { ...init, headers });
-};
+
+// written on the sign-in this browser holds when it has run out, whatever its date says: whoever asks for it next has it
+// renewed first
+const runOut = () => { const s = signInHeld(); if (s) authStorage.setItem(AUTH_KEY, JSON.stringify({ ...s, expires_at: 1 })); };
+// one lent time while nothing got through (line.ts) is called in as soon as there is a way through again (back.ts), before a
+// read or the live line goes out on it
+let lent = false;
+export const callInLent = () => { if (lent) { lent = false; runOut(); } };
 
 // a return from Google or Apple, taken out of the address before the client below can read it (oauthReturn.ts)
 const oauthBack = typeof window === 'undefined' ? null : takeOAuthFragment();
 
-export const supabase = createClient(SUPABASE_URL || 'http://localhost', import.meta.env.VITE_SUPABASE_ANON_KEY || 'x', {
+const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'x';
+export const supabase = createClient(SUPABASE_URL || 'http://localhost', KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY, storage: authStorage },
   realtime: { params: { eventsPerSecond: 20 } },
-  global: { fetch: withLeague },
+  global: { fetch: line({ key: KEY, league: () => leagueHeader, held: signInHeld, runOut, token, lent: () => { lent = true; } }) },
 });
+async function token(): Promise<string | null> { return (await supabase.auth.getSession()).data.session?.access_token ?? null; }
+
+// whether anything gets through to the database at all, asked with the smallest question there is (back.ts)
+export const getsThrough = () => fetch(`${SUPABASE_URL}/rest/v1/team_directory?select=id&limit=1`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(8000) }).then(() => true, () => false);
 
 if (oauthBack) {
   void supabase.auth.setSession(oauthBack).then(({ error }) => {
@@ -72,6 +79,12 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
 // passes it to every phone at once
 const afterRpc = new Set<(fn: string) => void>();
 export const onRpc = (f: (fn: string) => void) => { afterRpc.add(f); return () => { afterRpc.delete(f); }; };
+
+// a read's rows; one that didn't come back throws, so whoever asked says so rather than take it for an empty list
+export function got<T>(r: { data: T | null; error: unknown } | null): T | null {
+  if (r?.error) throw r.error;
+  return r?.data ?? null;
+}
 
 // fetch every row of a table/view (PostgREST caps responses at 1000 rows). The first page also asks how many rows there
 // are; the rest are then read a few at a time side by side instead of one after another, and put back in order. The

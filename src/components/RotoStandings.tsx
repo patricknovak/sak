@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { categoryOf, fmtCat } from '../lib/categories';
-import { Rank, TeamBadge } from './ui';
+import { useRead } from '../lib/back';
+import { LoadError, Rank, TeamBadge } from './ui';
 
 // A rotisserie league's table (category_standings): every team's season totals in the league's categories, ranked
 // team against team; first in a category earns as many points as there are teams, last earns one, ties share. A card
@@ -10,22 +11,21 @@ import { Rank, TeamBadge } from './ui';
 // sideways scroll.
 export interface RotoRow { team_id: number; total: number; rank: number; cats: Record<string, { value: number | null; pts: number }> }
 
-export function useRoto() {
+// [the table, null until it is in; whether the last read of it was lost; ask again]
+export function useRotoRead(): [RotoRow[] | null, boolean, () => void] {
   const { league, standings } = useLeague();
   const [rows, setRows] = useState<RotoRow[] | null>(null);
   const on = !!league?.categories?.length;
-  useEffect(() => {
-    if (!on) { setRows(null); return; }
-    rpc<RotoRow[]>('category_standings').then((r) => setRows([...(r ?? [])].sort((a, b) => a.rank - b.rank || b.total - a.total)), () => setRows([]));
-  }, [on, league?.updated_at, standings]);
-  return rows;
+  const [lost, again] = useRead(() => on && rpc<RotoRow[]>('category_standings'), (r) => setRows([...(r ?? [])].sort((a, b) => a.rank - b.rank || b.total - a.total)), [on, league?.updated_at, standings]);
+  return [on ? rows : null, lost, again];
 }
+export const useRoto = () => useRotoRead()[0];
 
 export function RotoStandings() {
   const { league, team, me } = useLeague();
-  const rows = useRoto();
+  const [rows, lost, again] = useRotoRead();
   const cats = league?.categories ?? [];
-  if (!rows) return <div className="card h-48 animate-pulse" />;
+  if (!rows) return lost ? <LoadError what="the standings" onRetry={again} /> : <div className="card h-48 animate-pulse" />;
   const n = rows.length;
   const best = (k: string) => Math.max(...rows.map((r) => Number(r.cats[k]?.pts ?? 0)));
   return (
@@ -67,8 +67,8 @@ export function RotoStandings() {
 // the short version, for Home: rank, team, roto points
 export function RotoMini() {
   const { team } = useLeague();
-  const rows = useRoto();
-  if (!rows) return <div className="card h-32 animate-pulse" />;
+  const [rows, lost, again] = useRotoRead();
+  if (!rows) return lost ? <LoadError what="the standings" onRetry={again} /> : <div className="card h-32 animate-pulse" />;
   return (
     <div className="card divide-y divide-white/[.06] overflow-hidden">
       {rows.map((r) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
@@ -11,7 +11,8 @@ import { forecastFromTonight, forecastTeam, winChance, type FPlayer } from '../l
 import { gamesOf, rosPerGame } from '../lib/lineup';
 import { useSeasonGames } from '../lib/projections';
 import type { Player } from '../lib/types';
-import { Headshot, Pos, Rank, Section, Sheet, TeamBadge } from './ui';
+import { useRead } from '../lib/back';
+import { Headshot, LoadError, Pos, Rank, Section, Sheet, TeamBadge } from './ui';
 import { Ico, lead } from './Ico';
 
 // A head-to-head league (migration 118): each week every team meets one other and the higher started-player points
@@ -43,18 +44,14 @@ export function useH2H() {
   const [bracket, setBracket] = useState<BracketGame[]>([]);
   const on = league?.format === 'h2h';
   const spots = on ? league?.h2h_playoffs ?? 0 : 0;
-  useEffect(() => {
-    if (!on) return;
-    rpc<Matchup[]>('h2h_scores').then((x) => setM(x ?? []), () => setM([]));
-    rpc<H2HRow[]>('h2h_standings').then((x) => setRows([...(x ?? [])].sort((a, b) => (a.seed ?? a.rank) - (b.seed ?? b.rank))), () => setRows([]));
-    if (spots >= 2) rpc<BracketGame[]>('h2h_bracket').then((x) => setBracket(x ?? []), () => setBracket([]));
-    else setBracket([]);
-  }, [on, spots, league?.updated_at, standings]);
+  const [lost, again] = useRead(() => on && Promise.all([rpc<Matchup[]>('h2h_scores'), rpc<H2HRow[]>('h2h_standings'), spots >= 2 ? rpc<BracketGame[]>('h2h_bracket') : []]),
+    ([games, table, tree]) => { setM(games ?? []); setRows([...(table ?? [])].sort((a, b) => (a.seed ?? a.rank) - (b.seed ?? b.rank))); setBracket(tree ?? []); },
+    [on, spots, league?.updated_at, standings]);
   // the week on now, or the next one, or the last one played
   const current = m && (m.find((x) => x.status === 'live')?.week ?? m.find((x) => x.status === 'upcoming')?.week ?? m[m.length - 1]?.week);
   // the playoffs are on once the regular season is over (the seeds hold)
   const playoffsOn = bracket.length > 0 && bracket[0].seeded;
-  return { matchups: m, rows, week: current ?? null, bracket, spots, playoffsOn };
+  return { matchups: m, rows, week: current ?? null, bracket, spots, playoffsOn, lost, again };
 }
 
 // the round's name, counted back from the final
@@ -143,7 +140,7 @@ function MatchupPlayers({ x, onClose }: { x: Matchup; onClose: () => void }) {
   const { team, players, me } = useLeague();
   const { cat, score } = useScore();
   const [rows, setRows] = useState<{ team_id: number; player_id: number; pts: number; games: number }[] | null>(null);
-  useEffect(() => { rpc<typeof rows>('h2h_matchup_players', { p_matchup: x.id }).then((r) => setRows(r ?? []), () => setRows([])); }, [x.id]);
+  const [lost, again] = useRead(() => rpc<typeof rows>('h2h_matchup_players', { p_matchup: x.id }), (r) => setRows(r ?? []), [x.id]);
   const col = (id: number, total: number | null) => {
     const t = team(id);
     const mine = (rows ?? []).filter((r) => r.team_id === id).sort((a, b) => Number(b.pts) - Number(a.pts));
@@ -176,7 +173,7 @@ function MatchupPlayers({ x, onClose }: { x: Matchup; onClose: () => void }) {
   };
   return (
     <Sheet open onClose={onClose} title={`Week ${x.week} · ${day(x.starts)} – ${day(x.ends)}`}>
-      {!rows ? <div className="card h-40 animate-pulse" /> : (
+      {!rows ? (lost ? <LoadError what="the players" onRetry={again} /> : <div className="card h-40 animate-pulse" />) : (
         <>
           <div className="grid grid-cols-2 gap-2">{col(x.home_team, x.home_pts)}{x.away_team != null && col(x.away_team, x.away_pts)}</div>
           <p className="mt-3 text-[11px] text-mute">{cat ? 'Games each started player has played this week; the categories decide it.' : 'Fantasy points from each player while he was in the lineup this week; the bench and IR never count.'}</p>
@@ -326,10 +323,7 @@ function useMaxPf(matchups?: Matchup[] | null) {
   const { league, leagueDay } = useLeague();
   const on = !!matchups?.length && !league?.categories?.length;
   const [eff, setEff] = useState<{ team_id: number; date: string; game_type: number; best: number }[] | null>(null);
-  useEffect(() => {
-    if (!on) { setEff(null); return; }
-    rpc<{ team_id: number; date: string; game_type: number; best: number }[]>('lineup_efficiency', { p_from: null, p_to: leagueDay }).then((x) => setEff(x ?? []), () => setEff([]));
-  }, [on, leagueDay]);
+  useRead(() => on && rpc<{ team_id: number; date: string; game_type: number; best: number }[]>('lineup_efficiency', { p_from: null, p_to: leagueDay }), setEff, [on, leagueDay]);
   return useMemo(() => {
     if (!on || !eff?.length) return null;
     const out = new Map<number, number>();
@@ -376,11 +370,11 @@ export function H2HTable({ rows, cut = 0, matchups }: { rows: H2HRow[]; cut?: nu
 }
 
 export function HeadToHeadStandings() {
-  const { matchups, rows, week, bracket, spots, playoffsOn } = useH2H();
+  const { matchups, rows, week, bracket, spots, playoffsOn, lost, again } = useH2H();
   const { me } = useLeague();
   const { cat } = useScore();
   const [showAll, setShowAll] = useState(false);
-  if (!matchups || !rows) return <div className="card h-48 animate-pulse" />;
+  if (!matchups || !rows) return lost ? <LoadError what="the matchups" onRetry={again} /> : <div className="card h-48 animate-pulse" />;
   if (!matchups.length) return <H2HPreseason />;
   const thisWeek = matchups.filter((x) => x.week === week);
   const mine = matchups.filter((x) => x.status === 'final' && (x.home_team === me?.id || x.away_team === me?.id));
@@ -454,9 +448,9 @@ function H2HPreseason() {
 
 // Home: my matchup this week, then the table
 export function H2HHome() {
-  const { matchups, rows, week, bracket, spots, playoffsOn } = useH2H();
+  const { matchups, rows, week, bracket, spots, playoffsOn, lost, again } = useH2H();
   const { me } = useLeague();
-  if (!matchups || !rows) return <div className="card h-32 animate-pulse" />;
+  if (!matchups || !rows) return lost ? <LoadError what="the matchups" onRetry={again} /> : <div className="card h-32 animate-pulse" />;
   const mine = matchups.find((x) => x.week === week && (x.home_team === me?.id || x.away_team === me?.id));
   if (playoffsOn) {
     // the playoffs: my latest meeting, or the round being played if I'm out

@@ -5,12 +5,14 @@
 // shared event tables mlb-sync fills (series, fixtures, fixture_periods), every minute while a game is on. In a pool it
 // opens on the pool's own event of the sport. Beside the scores and the bracket, the sport's news, standings, injury
 // report and leaders (SportDesk), like NHL centre.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, Trophy, Tv } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
-import { Empty, PageHeader } from '../components/ui';
+import { useRead } from '../lib/back';
+import { got, rpc, supabase } from '../lib/supabase';
+import { useKept } from '../lib/keepState';
+import { Empty, LoadError, PageHeader } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { usePoolGames, type Club, type GameBoard } from './Picks';
 import { hueOf } from '../lib/clubOf';
@@ -35,45 +37,37 @@ const dayLabel = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(un
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const ord = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]); };
 
-// everything the centre shows for a competition, refreshed every minute while a game is on
+interface Event { comp: Competition | null; clubs: Map<number, Club>; series: Series[]; fixtures: Fixture[]; periods: Map<number, Period[]> }
+const NONE: Event = { comp: null, clubs: new Map(), series: [], fixtures: [], periods: new Map() };
+
+// the sport's postseason, played in series (migration 187: the NFL's season in weeks has its own centre): the pool's own
+// when it plays one, else the sport's first running
+async function readEvent(sport: string, pref: string | null): Promise<Event> {
+  const q = supabase.from('competitions').select('id,name,sport,tz,ext_id');
+  const comp = (got(await (pref ? q.eq('id', pref) : q.eq('sport', sport).eq('active', true).eq('format', 'series').order('sort')).limit(1)) as Competition[] | null)?.[0];
+  if (!comp) return NONE;
+  const [cl, se, fx] = await Promise.all([
+    supabase.from('clubs').select('id,name,short,logo,color').eq('sport', sport),
+    supabase.from('series').select('*').eq('competition', comp.id),
+    supabase.from('fixtures').select('id,kickoff,date,state,status,home_club,away_club,home_score,away_score,series_id,game_no,venue,detail').eq('competition', comp.id).order('kickoff'),
+  ]);
+  const clubs = new Map((got(cl) as Club[] | null ?? []).map((x) => [x.id, x])), series = got(se) as Series[] | null ?? [], fixtures = got(fx) as Fixture[] | null ?? [];
+  const ids = fixtures.filter((x) => x.state !== 'scheduled').map((x) => x.id);
+  const byGame = got(ids.length ? await supabase.from('fixture_periods').select('fixture_id,n,home,away').in('fixture_id', ids).limit(5000) : null) as Period[] | null;
+  const periods = new Map<number, Period[]>();
+  for (const p of byGame ?? []) periods.set(p.fixture_id, [...(periods.get(p.fixture_id) ?? []), p]);
+  for (const v of periods.values()) v.sort((a, b) => a.n - b.n);
+  return { comp, clubs, series, fixtures, periods };
+}
+
+// everything the centre shows for a competition, read again every minute while a game is on: opened on what this phone last
+// had of it, and left as it is by a read that doesn't come back. `pref` is undefined until the pool's own events are known
 function useEvent(sport: string, pref: string | null | undefined) {
-  const [comp, setComp] = useState<Competition | null | undefined>(undefined);
-  const [clubs, setClubs] = useState<Map<number, Club>>(new Map());
-  const [series, setSeries] = useState<Series[]>([]);
-  const [fixtures, setFixtures] = useState<Fixture[]>([]);
-  const [periods, setPeriods] = useState<Map<number, Period[]>>(new Map());
-  const load = useCallback(async () => {
-    // the sport's postseason, played in series (migration 187: the NFL's season in weeks has its own centre): the
-    // pool's own when it plays one, else the sport's first running; nothing until the pool's list is in
-    if (pref === undefined) return;
-    const q = supabase.from('competitions').select('id,name,sport,tz,ext_id');
-    const { data: cs } = await (pref ? q.eq('id', pref) : q.eq('sport', sport).eq('active', true).eq('format', 'series').order('sort')).limit(1);
-    const c = (cs?.[0] as Competition | undefined) ?? null;
-    setComp(c);
-    if (!c) return;
-    const [{ data: cl }, { data: se }, { data: fx }] = await Promise.all([
-      supabase.from('clubs').select('id,name,short,logo,color').eq('sport', sport),
-      supabase.from('series').select('*').eq('competition', c.id),
-      supabase.from('fixtures').select('id,kickoff,date,state,status,home_club,away_club,home_score,away_score,series_id,game_no,venue,detail').eq('competition', c.id).order('kickoff'),
-    ]);
-    setClubs(new Map(((cl ?? []) as Club[]).map((x) => [x.id, x])));
-    setSeries((se ?? []) as Series[]);
-    const f = (fx ?? []) as Fixture[];
-    setFixtures(f);
-    const ids = f.filter((x) => x.state !== 'scheduled').map((x) => x.id);
-    if (ids.length) {
-      const { data: pe } = await supabase.from('fixture_periods').select('fixture_id,n,home,away').in('fixture_id', ids).limit(5000);
-      const m = new Map<number, Period[]>();
-      for (const p of (pe ?? []) as Period[]) m.set(p.fixture_id, [...(m.get(p.fixture_id) ?? []), p]);
-      for (const v of m.values()) v.sort((a, b) => a.n - b.n);
-      setPeriods(m);
-    }
-  }, [sport, pref]);
-  useEffect(() => { load(); }, [load]);
-  const live = fixtures.some((f) => f.state === 'live');
+  const [event, setEvent] = useKept<Event | null>(`event:${pref === undefined ? '' : pref ?? sport}`, null);
+  const live = !!event?.fixtures.some((f) => f.state === 'live');
   const now = useNow(live ? 60000 : 600000);
-  useEffect(() => { load(); }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { comp, clubs, series, fixtures, periods, live };
+  const [lost, again] = useRead(() => pref !== undefined && readEvent(sport, pref), setEvent, [sport, pref, now]);
+  return { ...(event ?? NONE), ready: !!event, lost: lost && !event, live, again };
 }
 
 // the pool's own picks on this event's series, when it runs Pick the series on it
@@ -82,7 +76,7 @@ function usePoolPicks(competition: string | undefined) {
   const { games } = usePoolGames();
   const [board, setBoard] = useState<GameBoard | null>(null);
   const g = games?.find((x) => x.kind === 'series' && x.competition === competition);
-  useEffect(() => { if (kind === 'predict' && g) rpc<GameBoard>('pool_game_board', { p_game: g.id }).then(setBoard, () => setBoard(null)); }, [g?.id, kind]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => kind === 'predict' && !!g && rpc<GameBoard>('pool_game_board', { p_game: g.id }), setBoard, [g?.id, kind]);
   return { board, gameId: g?.id };
 }
 
@@ -188,7 +182,7 @@ export default function SportCentre() {
   const { sport = 'mlb' } = useParams();
   const own = usePoolCompetitions();
   const pref = own === undefined ? undefined : own?.find((c) => c.sport === sport && c.format === 'series')?.id ?? null;
-  const { comp, clubs, series, fixtures: everyGame, periods, live } = useEvent(sport, pref);
+  const { comp, clubs, series, fixtures: everyGame, periods, live, ready, lost, again } = useEvent(sport, pref);
   // a series over before its "if needed" games: MLB keeps them on the schedule, never to be played, so they go
   const over = useMemo(() => new Set(series.filter((s) => s.state === 'final').map((s) => s.id)), [series]);
   const fixtures = useMemo(() => everyGame.filter((f) => !(f.state === 'scheduled' && f.series_id && over.has(f.series_id))), [everyGame, over]);
@@ -227,7 +221,8 @@ export default function SportCentre() {
   const cur = all.find((r) => series.some((s) => s.round === r && s.state !== 'final')) ?? all[all.length - 1];
   const rounds = [...all.filter((r) => r >= cur), ...all.filter((r) => r < cur).reverse()];
 
-  if (comp === undefined) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (lost) return <div className="space-y-4"><PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title={NAMES[sport] ?? `${sport.toUpperCase()} centre`} /><LoadError what="the scores" onRetry={again} /></div>;
+  if (!ready) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   if (!comp) return <Empty icon="📺" title="Nothing on yet">This sport has no event running right now.</Empty>;
   return (
     <div className="space-y-4 pb-10">

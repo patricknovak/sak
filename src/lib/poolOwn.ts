@@ -2,7 +2,7 @@
 // event its question pack rides with. A pool's pages keep to them: the centres' switcher, the host's desk, the sport
 // centre a link opens. A pool that follows nothing yet sees every event, to choose from; outside a pool, nothing to
 // keep to (null); undefined while the list loads.
-import { useEffect } from 'react';
+import { useRead } from './back';
 import { useKept } from './keepState';
 import type { PoolEvent } from './poolGames';
 import { rpc } from './supabase';
@@ -10,13 +10,13 @@ import { useLeague } from './store';
 
 export interface OwnComp { id: string; name: string; short: string | null; sport: string; format: string; ext_id: string | null }
 
+const NOTHING: OwnComp[] = [];
 export function usePoolCompetitions(): OwnComp[] | null | undefined {
   const { kind, league } = useLeague();
-  const [rows, setRows, noRows] = useKept<OwnComp[] | undefined>('pool.own', undefined);
-  useEffect(() => {
-    if (kind === 'predict') rpc<OwnComp[]>('pool_competitions').then((r) => setRows(r ?? []), () => noRows([]));
-  }, [kind, league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
-  return kind === 'predict' ? rows : null;
+  const [rows, setRows] = useKept<OwnComp[] | undefined>('pool.own', undefined);
+  // one that can't be read leaves every event to choose from, as in a pool that follows nothing yet, until it can be
+  const [lost] = useRead(() => kind === 'predict' && rpc<OwnComp[]>('pool_competitions'), (r) => setRows(r ?? []), [kind, league?.league_id]);
+  return kind === 'predict' ? rows ?? (lost ? NOTHING : undefined) : null;
 }
 
 // every event a pool can be played on, as pool_event_list has them; null until it is in. Several cards on a page want it:
@@ -24,13 +24,16 @@ export function usePoolCompetitions(): OwnComp[] | null | undefined {
 let asked: { league: number; at: number; list: Promise<PoolEvent[]> } | null = null;
 export function usePoolEvents(on = true): PoolEvent[] | null {
   const { league } = useLeague();
-  const [events, setEvents, noEvents] = useKept<PoolEvent[] | null>('pool.events', null);
-  useEffect(() => {
-    if (!on) return;
+  const [events, setEvents] = useKept<PoolEvent[] | null>('pool.events', null);
+  useRead(() => {
+    if (!on) return null;
     const lid = league?.league_id ?? 0;
-    if (!asked || asked.league !== lid || Date.now() - asked.at > 10_000) asked = { league: lid, at: Date.now(), list: Promise.resolve(rpc<PoolEvent[]>('pool_event_list')).then((e) => e ?? []) };
-    asked.list.then(setEvents, () => { asked = null; noEvents([]); });
-  }, [on, league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!asked || asked.league !== lid || Date.now() - asked.at > 10_000) {
+      asked = { league: lid, at: Date.now(), list: Promise.resolve(rpc<PoolEvent[]>('pool_event_list')).then((e) => e ?? []) };
+      asked.list.catch(() => { asked = null; });
+    }
+    return asked.list;
+  }, setEvents, [on, league?.league_id]);
   return events;
 }
 // whether a pool's page shows this event: always outside a pool, and in a pool following nothing yet; not while the

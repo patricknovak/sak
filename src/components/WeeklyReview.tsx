@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Crown, TrendingUp, Armchair, ClipboardCheck } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
 import { useSticky } from '../lib/sticky';
+import { useRead } from '../lib/back';
 import { rpc, supabase } from '../lib/supabase';
 import { etToday, fmtDate, fmtPts, injuryBack, ordinal, readable, signed } from '../lib/format';
 import { calledOff } from '../lib/sport';
@@ -114,26 +115,17 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
   const label = (w: Week) => (w.live ? 'This week so far' : `${w.n ? `Week ${w.n} · ` : ''}${span(w.from, w.to)}`);
 
   // the week's player lines, puck-drop snapshots and who played, loaded when the week changes
-  const [wk, setWk] = useState<{ key: string; pp: PP[]; snaps: Snap[] | null; played: Set<string> | null } | null>(null);
-  useEffect(() => {
-    if (!week) return;
-    let on = true;
-    const { key, from, to } = week;
-    (async () => {
-      const pp = await rpc<PP[]>('performance_players', { p_from: from, p_to: to, p_team: null })
-        .then((d) => d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) })), () => [] as PP[]);
-      let snaps: Snap[] | null = null, played: Set<string> | null = null;
-      try {
-        snaps = (await allPages<Snap>((a, b) => supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id,date').gte('date', from).lte('date', to).order('game_id').order('team_id').order('player_id').range(a, b)))
-          .filter((s) => s.date >= from && s.date <= to);
-        const gameIds = [...new Set(snaps.map((s) => s.game_id))], who = [...new Set(snaps.map((s) => s.player_id))];
-        const lg = gameIds.length ? await allPages<{ player_id: number; game_id: number }>((a, b) => supabase.from('league_games').select('player_id,game_id').in('game_id', gameIds).in('player_id', who).order('game_id').order('player_id').range(a, b)) : [];
-        played = new Set(lg.map((r) => `${r.player_id}:${r.game_id}`));
-      } catch { snaps = null; played = null; }
-      if (on) setWk({ key, pp, snaps, played });
-    })();
-    return () => { on = false; };
-  }, [week?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [wk, setWk] = useState<{ key: string; pp: PP[]; snaps: Snap[]; played: Set<string> } | null>(null);
+  useRead(() => week && (async ({ key, from, to }: Week) => {
+    const [d, all] = await Promise.all([
+      rpc<PP[]>('performance_players', { p_from: from, p_to: to, p_team: null }),
+      allPages<Snap>((a, b) => supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id,date').gte('date', from).lte('date', to).order('game_id').order('team_id').order('player_id').range(a, b)),
+    ]);
+    const snaps = all.filter((s) => s.date >= from && s.date <= to);
+    const gameIds = [...new Set(snaps.map((s) => s.game_id))], who = [...new Set(snaps.map((s) => s.player_id))];
+    const lg = gameIds.length ? await allPages<{ player_id: number; game_id: number }>((a, b) => supabase.from('league_games').select('player_id,game_id').in('game_id', gameIds).in('player_id', who).order('game_id').order('player_id').range(a, b)) : [];
+    return { key, pp: d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) })), snaps, played: new Set(lg.map((r) => `${r.player_id}:${r.game_id}`)) };
+  })(week), setWk, [week?.key]);
   const wkData = wk && week && wk.key === week.key ? wk : null;
 
   // ---- the week, team by team ----
@@ -161,7 +153,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
     const lgPct = pcts.length ? pcts.reduce((t, x) => t + x, 0) / pcts.length : null;
     // starts possible: every night, the non-IR players who played, fitted into the starting slots
     const possible = new Map<number, number>();
-    if (wkData?.snaps && wkData.played) {
+    if (wkData) {
       const nights = new Map<string, Player[]>();
       for (const s of wkData.snaps) {
         if (s.slot === 'IR' || !wkData.played.has(`${s.player_id}:${s.game_id}`)) continue;
