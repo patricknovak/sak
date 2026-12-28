@@ -2114,7 +2114,7 @@ Found and left: `book_live` (the odds board's prices) averages 1.5 s and has pea
 limit; `health_check` itself averages 2 s; ten `mlb-post-2026` games that were never needed still read `scheduled`;
 league 2 holds 124 `player_night` forecasts open since 27 October (no job runs for it); `top_scorer(team)` and
 `_acq_used(team)` answer for any team id, another league's included (a player id and a count); pg_net lives in the
-`public` schema (Supabase's advisor); the push function's test line still says "See you on draft night".
+`public` schema (Supabase's advisor); the push function's test line still says "See you on draft night" (mended 28 December 2026).
 
 ### 9.46 The bug hunt's second pass, 24 November 2026
 
@@ -4436,4 +4436,11 @@ answered badly blanked the whole app: each now has `SheetBoundary`, and the root
 among them. "7:30 p.m.." where a Canadian phone's time ended a sentence (`stop`). Best lineup listed players with no game that night as moves.
 The newest iPhones are 402 and 440 points wide, where a zone's four tiles in a row cut "Playoffs" off: a row of four starts at 480 (check 402 and 440 too, not only 360 and 390).
 
-Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`.
+**The website's own icon.** The store app has worn the Super Pools mark since §9.66, but the site's one icon was still SaK's crest: a
+stranger who put a pool on a Home Screen got it over the words Super Pools, and so did the tab, the install card and every web alert. They
+are the mark now (`public/app*`, drawn from `landing/icon.svg` by `scripts/app-icons.mjs`; one safe to cut to any shape, and a plain white one
+for Android's status bar), and SaK has its crest back while it is the league open (`src/lib/homeIcon.ts`; the push function names it on
+SaK's alerts). An installed copy on Android has the mark in every league, since its manifest is one file. Held by `supabase/tests/home-icon.test.mjs`.
+
+Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
+at 05:19 UTC, has all of it.

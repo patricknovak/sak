@@ -66,6 +66,9 @@ test.describe('Trades: the league list opens on the open offers', () => {
     await expect(list.getByRole('button', { name: 'Withdraw' })).toBeVisible();
     await expect(list.getByText('declined')).toHaveCount(0);
     await expect(list.getByText('cancelled')).toHaveCount(0);
+    // league 1 is the founding league: its crest is on the tab and goes onto a Home Screen (src/lib/homeIcon.ts)
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', './icon-192.png');
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', './icon.svg');
     if (process.env.SHOT) { await list.evaluate((el) => el.scrollIntoView({ block: 'start' })); await page.screenshot({ path: `${process.env.SHOT}-open.png` }); }
 
     await list.getByRole('tab', { name: /Done deals/ }).click();

@@ -201,6 +201,9 @@ README has the files and how to change them, `docs/CLAIMS-AUDIT-2026-11-04.md` w
 - `landing/icon.svg`, and the share cards `landing/og.png` (home, the commissioner's, pricing, the sport pages),
   `landing/og-together.png` (the show pages) and `landing/og-love-is-blind.png`: each card is rendered from its `og*.html`
   with the pre-installed headless Chromium (`landing/README.md` has the command); re-bake it after changing its HTML.
+- `public/app.svg` and its sizes (`app-180.png`, `app-192.png`, `app-512.png`, `app-maskable-512.png`, `alert-96.png`): the mark on the
+  app's tab, on a Home Screen and on an alert, drawn from `landing/icon.svg` by `node scripts/app-icons.mjs`, which draws the store app's too.
+  `public/icon.svg` and `icon-*.png` are SaK's crest, for SaK alone (`src/lib/homeIcon.ts`).
 - `src/lib/brand.ts`, `PRODUCT`: name, tagline, domain, URL. Shown in the app footer and anywhere the product
   (not the league) is named.
 - Emails from hello@superpoolsai.com: Patrick's own voice and sign-off; the product voice above applies to
