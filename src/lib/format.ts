@@ -15,9 +15,8 @@ const NUMBERS = new Map<string, Intl.NumberFormat>();
 const numbered = (v: number, least: number, most: number) => {
   const k = `${least}-${most}`;
   let f = NUMBERS.get(k);
-  // 'negative': a hair below nothing is written 0, never "-0"
-  if (!f) NUMBERS.set(k, f = new Intl.NumberFormat(undefined, { minimumFractionDigits: least, maximumFractionDigits: most, signDisplay: 'negative' }));
-  return f.format(v);
+  if (!f) NUMBERS.set(k, f = new Intl.NumberFormat(undefined, { minimumFractionDigits: least, maximumFractionDigits: most }));
+  return f.format(Math.abs(v) < 0.5 / 10 ** most ? 0 : v);   // a hair below nothing is written 0, never "-0"
 };
 
 // a moment's day in the league's own time zone, and the day and the hour it is there now
