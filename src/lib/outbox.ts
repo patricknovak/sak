@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWhenBack } from './back';
 import { BUSY, cutOff } from './line';
+import { isNativeApp } from './platform';
 import { supabase } from './supabase';
 import type { Message } from './types';
-import { since, isIt, tooOld, unsentQueue, type News, type Unsent } from './unsent';
+import { since, isIt, oneTab, tooOld, unsentQueue, type News, type Unsent } from './unsent';
 
 const UNSENT = 'sp-unsent:';
 // storage switched off, or full: kept as long as the page is open
@@ -14,6 +15,8 @@ const held = new Map<number, Unsent>();
 // what is half written in the chat, by the place it is going (ChatPanel, §9.112)
 export const draftKey = (league: number, team: number, channel: string) => `sp-chat-draft:${league}:${team}:${channel}`;
 export const under = (words: string, more: string | null | undefined) => (more?.trim() ? `${words}\n${more}` : words);
+// two tabs of a browser share what is kept here; the app has only the one page
+const alone = oneTab(isNativeApp() ? undefined : navigator.locks);
 let toast: (words: string, kind: 'err') => void = () => {};
 
 const queue = unsentQueue({
@@ -45,12 +48,7 @@ const queue = unsentQueue({
   },
   cutOff,
   unplugged: () => navigator.onLine === false,
-  // two tabs share what is kept here; where a browser has no locks to give (the app, which has no second tab) it just goes
-  async alone(name, fn) {
-    let mine = false;
-    try { return await navigator.locks.request(UNSENT + name, { ifAvailable: true }, (lock) => { if (!lock) return undefined; mine = true; return fn(); }); }
-    catch (e) { if (mine) throw e; return fn(); }
-  },
+  alone: (name, fn) => alone(UNSENT + name, fn),
   // turned down with the chat closed: its words are in the box the next time that place is written to
   nobody(x, why) {
     const k = draftKey(x.league, x.team, x.channel);

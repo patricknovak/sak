@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { cutOff, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
-import { BLIPS, inChat, isIt, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
+import { BLIPS, inChat, isIt, LOCKS, oneTab, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
 
 mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-28T20:00:00Z') });
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -193,6 +193,29 @@ const left = (q) => q.list().map((x) => x.body);
   awake.say(words('Anybody there'));
   await pass(TURN * TURNS + 1000);
   assert.deepEqual([w.said().at(-1), left(awake)], ['Anybody there', ['Still in hand']]);
+}
+
+// ───────── the browser's locks, and the browsers that have none, lose one, or never say ─────────
+{
+  let went = 0;
+  const fn = async () => { went++; return 'settled'; };
+  const tried = async (locks) => { went = 0; let got = 'nothing yet'; oneTab(locks)('a', fn).then((x) => { got = x; }); await settle(); return [got, went]; };
+  let held = null;
+  const well = (free) => ({ request: async (_, __, f) => { held = f(free ? {} : null); return held; } });
+  assert.deepEqual(await tried(well(true)), ['settled', 1]);
+  assert.ok(held instanceof Promise, 'the lock is held for as long as the message is in hand');
+  assert.deepEqual(await tried(well(false)), [undefined, 0], 'another tab has it');
+  assert.deepEqual(await tried(undefined), ['settled', 1]);
+  assert.deepEqual(await tried({ request: () => Promise.reject(new Error('no locks here')) }), ['settled', 1]);
+  assert.deepEqual(await tried({ request: () => { throw new Error('nor here'); } }), ['settled', 1]);
+  // one that never says is waited for this long, and let go of at once if it speaks up after
+  let late, got = 'nothing yet';
+  went = 0;
+  oneTab({ request: (_, __, f) => { late = f; return new Promise(() => {}); } })('a', fn).then((x) => { got = x; });
+  await pass(LOCKS - 500);
+  assert.deepEqual([got, went], ['nothing yet', 0]);
+  await pass(500);
+  assert.deepEqual([got, went, late({}), went], ['settled', 1, undefined, 1]);
 }
 
 mock.timers.reset();

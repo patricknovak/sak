@@ -355,8 +355,7 @@ test('two tabs of one browser: each message goes once, in the order they were sa
   const chat = chatServer([said(1, 2, 'Who has the early game?')]);
   const other = await page.context().newPage(), signals: Awaited<ReturnType<typeof line>>[] = [];
   for (const p of [page, other]) {
-    await open(p, season());
-    await aiAllowed(p);
+    await open(p, season(), {}, false); // the website: the app has only the one page
     await chat.on(p);
     signals.push(await line(p));
     await p.goto('./#/chat');

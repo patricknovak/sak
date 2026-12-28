@@ -4902,7 +4902,9 @@ later on a bad one. With no signal the words went back in the box, and it was th
 - **It never goes twice.** A line lost while a message is on its way doesn't say whether it arrived. So one that has gone out before is
   looked for first: the same words, from the same seat, in the same room, with a higher number than the newest message this phone knew of
   when it was said. The words themselves are compared on the phone and never put in an address. Two tabs share what is kept, and a lock
-  between them gives each message to one of them; the other waits its turn, so the order holds there too.
+  between them gives each message to one of them; the other waits its turn, so the order holds there too. The app has one page and asks
+  for none, and a browser that never answers for its locks is waited for two seconds: a lock lost while a phone slept can't hold a
+  message up.
 - **Said while reading something from weeks ago**, it takes the chat to its newest, where it will be.
 - **Turned down**, its words go back in the box, with why. With the chat closed they wait there as a half-written message (§9.112), under
   the place they were going, so what was private stays private.
@@ -4914,6 +4916,9 @@ did, since it has to be up before its message can be sent, and so do the lounges
 
 The question about the AI (§9.130) asks the phone who is signed in now, where it asked the client, which first renews a sign-in that has
 run out: a message said in a tunnel waited on that.
+
+The browser tests no longer open the live project's line (`e2e/fixtures.ts`): GitHub's own runs knocked on it as strangers, and what it
+said to them sat in its logs beside what matters.
 
 Held by `unsent.test.mjs` and seven journeys in `e2e/app-no-signal.spec.ts` (a slow answer with the live line ahead of it, a tunnel with
 the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private reply).

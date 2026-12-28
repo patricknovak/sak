@@ -47,6 +47,27 @@ export const BLIPS = [1000, 3000];
 // this in all, since a browser puts a tab nobody looks at to sleep
 export const TURN = 500, TURNS = 60;
 
+// One tab at a time, by the browser's own locks: undefined when another has it. A browser with none to give, or one that never
+// says (some lose track of a lock while they sleep), isn't waited for: what was said goes all the same, looked for first
+export const LOCKS = 2000;
+type Locks = { request: (name: string, how: { ifAvailable: true }, fn: (lock: unknown) => unknown) => Promise<unknown> };
+export const oneTab = (locks: Locks | undefined) => <T>(name: string, fn: () => Promise<T>) => new Promise<T | undefined>((done, fail) => {
+  let answered = false;
+  const first = () => { if (answered) return false; answered = true; clearTimeout(t); return true; };
+  const go = () => { if (first()) fn().then(done, fail); };
+  const t = setTimeout(go, LOCKS);
+  if (!locks) return go();
+  try {
+    locks.request(name, { ifAvailable: true }, (lock) => {
+      if (!first()) return undefined;
+      if (!lock) return done(undefined);
+      const ours = fn();
+      ours.then(done, fail);
+      return ours.catch(() => {}); // held until it is over, whichever way
+    }).catch(go);
+  } catch { go(); }
+});
+
 export function unsentQueue({ all, put, drop, send, look, cutOff, alone, nobody = () => {}, unplugged = () => false, now = Date.now }: {
   // the phone's storage, the messages in it in any order
   all: () => Unsent[]; put: (x: Unsent) => void; drop: (id: number) => void;
