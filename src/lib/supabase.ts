@@ -149,3 +149,15 @@ export const RT_PRIVATE = (() => {
 // already-subscribed channel throws. Give every mount its own topic so two components (or a
 // remount racing the old unsubscribe) never share one.
 export const realtimeChannel = (name: string) => supabase.channel(`${name}:${Math.random().toString(36).slice(2, 10)}`, { config: { private: RT_PRIVATE } });
+// Handed to `subscribe`: what moved while the line was shut (the phone asleep, a tunnel, another network) never comes down it,
+// so `again` reads it each time it opens again, and the first time too when it was slow to open (28 December 2026,
+// docs/DEVELOPMENT.md §9.156).
+export const reopened = (again: () => unknown) => {
+  const from = Date.now();
+  let open = false;
+  return (status: string) => {
+    if (status !== 'SUBSCRIBED') return;
+    if (open || Date.now() - from > 3000) void again();
+    open = true;
+  };
+};

@@ -85,8 +85,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
 
       <div ref={box} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
         className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        {msgs === null ? <div className="flex justify-center py-10"><Spinner /></div>
-          : failed ? <LoadError what="the lounge" onRetry={reload} />
+        {msgs === null ? (failed ? <LoadError what="the lounge" onRetry={reload} /> : <div className="flex justify-center py-10"><Spinner /></div>)
           : shown.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <div className="text-4xl">{lead(lounge.emoji)}</div>
@@ -98,7 +97,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
               <div className="flex items-center justify-center gap-1.5 pb-1 text-center text-[11px] text-mute">
                 <span>{lead(lounge.emoji)}</span><span><b className="font-semibold text-slate-300">The {lounge.name} lounge</b> · everyone on Super Pools following {following(lounge.name)}</span>
               </div>
-              {more && !onlyMine && <button type="button" onClick={earlier} className="mx-auto block rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-slate-300 hover:bg-white/[.06]">Earlier posts</button>}
+              {more && !onlyMine && <button type="button" onClick={() => { pinned.current = false; earlier().catch((err) => toast((err as Error).message, 'err')); }} className="mx-auto block rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-slate-300 hover:bg-white/[.06]">Earlier posts</button>}
               {shown.map((m) => {
                 const own = mine.has(m.id);
                 const pool = m.from_league === here ? 'Your pool' : myPools.get(m.from_league) ?? null;

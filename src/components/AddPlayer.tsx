@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLeague } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import type { Player } from '../lib/types';
 import { fmtPts, injuryBack } from '../lib/format';
 import { PlayerTag } from './PlayerCard';
 import { Headshot, Pos, useAction } from './ui';
 import { scoutNums, useScoutCtx } from './TradeScout';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 // Adding a free agent: the player coming in at the top with his numbers, then your roster with the same numbers,
 // weakest first, so you can see who he'd replace. With room on the roster dropping is optional (a GM may still want
@@ -18,11 +19,8 @@ export function AddPlayerPanel({ p, onCancel, onDone }: { p: Player; onCancel: (
   const { busy, run } = useAction();
   const [drop, setDrop] = useState<number | null>(null);
   const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => {
-    if (!me) return;
-    supabase.from('pickup_status').select('remaining').eq('team_id', me.id).maybeSingle()
-      .then(({ data }) => setLeft(data ? Number((data as { remaining: number }).remaining) : null));
-  }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => !!me && supabase.from('pickup_status').select('remaining').eq('team_id', me.id).maybeSingle().then(got),
+    (d) => setLeft(d ? Number((d as { remaining: number }).remaining) : null), [me?.id]);
 
   const cap = Object.entries(league?.roster ?? {}).filter(([k]) => k !== 'IR').reduce((t, [, v]) => t + v, 0);
   const mine = rosters.filter((x) => x.team_id === me?.id && x.slot !== 'IR');

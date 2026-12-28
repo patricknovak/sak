@@ -7,7 +7,7 @@ import { useLeague, useSport } from './store';
 import { calledOff, hasStarted, isLive } from './sport';
 import { hub } from './nhlhub';
 import { selectAll, supabase } from './supabase';
-import { useWhenBack } from './back';
+import { onRefresh, useWhenBack } from './back';
 import { dayAhead, laidOver, type SavedDays } from './lineupplan';
 import { dated, etToday } from './format';
 import { availability, gamesOf, hurt, slotOk } from './lineup';
@@ -95,6 +95,11 @@ export function useLineupKit() {
     setMissed((was) => [...was.filter((id) => !now.some((x) => x.id === id)), ...now.filter((x) => !x.days).map((x) => x.id)]);
   }, [today]);
   useWhenBack(missed.length > 0, () => loadPlans(missed));
+  // and with everything else when it is all read again: a week set on another device last night is on this one when it wakes,
+  // instead of the days it went to sleep with, which a single move here would have been saved over
+  const held = useRef(plans);
+  held.current = plans;
+  useEffect(() => onRefresh(() => { void loadPlans([...held.current.keys()]); }), [loadPlans]);
   // what has just been saved is on the page at once, and asked for again behind it
   const layPlans = useCallback((teamId: number, days: Map<string, Map<number, string> | null>) => {
     asking.current.delete(teamId);

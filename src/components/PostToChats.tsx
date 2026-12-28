@@ -1,11 +1,12 @@
 // Post the pool in another chat you're in (migration 311, pool_announce): one button per league or pool, each posting
 // a card the others there join with one tap. Host and admins only (migration 327); the Invite card hides this for
 // everyone else. The first measured week said the league's own GMs are the people most likely to play.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Megaphone } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { useAction } from './ui';
 import { track } from '../lib/analytics';
+import { useRead } from '../lib/back';
 
 type Other = { league_id: number; name: string; kind: 'fantasy' | 'predict'; here: boolean };
 
@@ -13,7 +14,7 @@ export function PostToChats() {
   const [others, setOthers] = useState<Other[]>([]);
   const [done, setDone] = useState<Set<number>>(new Set());
   const { busy, run } = useAction();
-  useEffect(() => { rpc<Other[]>('my_pools').then((d) => setOthers((d ?? []).filter((p) => !p.here)), () => setOthers([])); }, []);
+  useRead(() => rpc<Other[]>('my_pools'), (d) => setOthers((d ?? []).filter((p) => !p.here)));
   if (!others.length) return null;
   // a fantasy league first: that's where the crowd that talks every day is
   const list = [...others].sort((a, b) => Number(a.kind === 'predict') - Number(b.kind === 'predict')).slice(0, 4);

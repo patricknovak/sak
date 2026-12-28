@@ -18,7 +18,7 @@ import { ClubView, YourClubs } from '../components/sports/ClubView';
 import { EventBoard, EventTile } from '../components/sports/EventView';
 import { LeagueClubs, LeagueMoves, LeagueRankings } from '../components/sports/MoreDesk';
 import { StoryCard } from '../components/sports/StoryCard';
-import { onRefresh, useNow } from '../lib/store';
+import { useNow } from '../lib/store';
 import { hub } from '../lib/nhlhub';
 import {
   SPORTS_LEAGUES, boardDay, byDay, dayName, etDate, keepAnswer, lastAnswer, leagueByKey, shiftDate, useClubs, useFeed, useFollowed,
@@ -26,7 +26,7 @@ import {
 } from '../lib/sports';
 import { Ico } from '../components/Ico';
 import { thisDevice } from '../lib/platform';
-import { useRead } from '../lib/back';
+import { onRefresh, useRead } from '../lib/back';
 
 // ── A league's scores, day by day
 function LeagueScores({ league }: { league: SportsLeague }) {
@@ -168,7 +168,6 @@ function MyHeadlines({ leagues }: { leagues: SportsLeague[] }) {
     if (leagues.length && all.every((s) => s === null)) throw new Error('no league answered');
     return oneList(all.map((s) => s ?? []));
   }, (list) => { keepAnswer('my-news', { keys }, list); setItems(list); }, [keys]);
-  useEffect(() => onRefresh(again), [again]);
   if (lost && !items?.length) return <LoadError what="the headlines" onRetry={again} />;
   if (!items) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>;
   if (!items.length) return <div className="card p-6 text-center text-sm text-mute">No headlines right now.</div>;

@@ -4,10 +4,10 @@
 // tap into each), and the best few events starting soon, each a tap into the start page with the event and its pool
 // already chosen (#/new?comp=…, the way the landing page's board does it). "Not now" puts it away for two weeks. And the
 // pools the league's GMs posted in its chat (migration 311) that you're not in yet, each a tap from joining.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { poolCardOf, type PoolCardMeta } from './PoolInviteCard';
 import { Facts, TeamBadge } from './ui';
 import { badgeLetters } from '../lib/badge';
@@ -17,6 +17,7 @@ import { usePoolEvents } from '../lib/poolOwn';
 import { useLeague } from '../lib/store';
 import { isNativeApp } from '../lib/platform';
 import { Ico, lead } from './Ico';
+import { useRead } from '../lib/back';
 
 type Mine = { league_id: number; slug: string; name: string; short: string | null; kind: 'fantasy' | 'predict'; here: boolean; role: string; brand: { colors?: { gold?: string } }; summary?: { rank?: number; of?: number; open?: number; closing?: number } };
 
@@ -43,16 +44,12 @@ export function OtherCrews() {
   const [inPools, setInPools] = useState<Set<number> | null>(null);
   // pools the league's own GMs posted in this chat in the last month (migration 311): only what they chose to share here
   const [shared, setShared] = useState<{ card: PoolCardMeta; by: number | null; msg: number }[]>([]);
-  useEffect(() => {
-    if (hidden || !me) return;
-    rpc<Mine[]>('my_pools').then((d) => { setMine((d ?? []).filter((p) => !p.here && p.league_id !== lid)); setInPools(new Set((d ?? []).map((p) => p.league_id))); }, () => { setMine([]); setInPools(new Set()); });
-    supabase.from('messages').select('id,team_id,meta').eq('deleted', false).not('meta->pool_card', 'is', null).gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
-      .order('id', { ascending: false }).limit(30)
-      .then(({ data }) => {
-        const seen = new Set<number>();
-        setShared((data ?? []).map((m) => ({ card: poolCardOf(m.meta as Record<string, unknown>), by: m.team_id as number | null, msg: m.id as number }))
-          .filter((x): x is { card: PoolCardMeta; by: number | null; msg: number } => !!x.card && !seen.has(x.card.league_id) && !!seen.add(x.card.league_id)));
-      }, () => setShared([]));
+  useRead(() => !hidden && !!me && rpc<Mine[]>('my_pools'), (d) => { setMine((d ?? []).filter((p) => !p.here && p.league_id !== lid)); setInPools(new Set((d ?? []).map((p) => p.league_id))); }, [hidden, me?.id, lid]);
+  useRead(() => !hidden && !!me && supabase.from('messages').select('id,team_id,meta').eq('deleted', false).not('meta->pool_card', 'is', null).gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
+    .order('id', { ascending: false }).limit(30).then(got), (d) => {
+    const seen = new Set<number>();
+    setShared((d ?? []).map((m) => ({ card: poolCardOf(m.meta as Record<string, unknown>), by: m.team_id as number | null, msg: m.id as number }))
+      .filter((x): x is { card: PoolCardMeta; by: number | null; msg: number } => !!x.card && !seen.has(x.card.league_id) && !!seen.add(x.card.league_id)));
   }, [hidden, me?.id, lid]);
   const toJoin = inPools ? shared.filter((x) => !inPools.has(x.card.league_id)).slice(0, 3) : [];
 

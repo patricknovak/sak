@@ -28,9 +28,9 @@ export function useDraftQueue(made: number, tell: (words: string) => void) {
   const [unsaved, setUnsaved] = useState(false);   // changed here, and not saved for want of a signal
   const changes = useRef(0), saving = useRef(false), next = useRef<number[] | null>(null);
   const [lost, again] = useRead(async () => {
-    const at = changes.current;
+    const at = saving.current ? -1 : changes.current;
     return { at, rows: team ? got(await supabase.from('draft_queue').select('player_id,pos').order('pos').order('player_id')) : null };
-    // an answer from before the last change here is an older list
+    // an answer from before the last change here is an older list, and one asked for while a list is being saved is half of one
   }, ({ at, rows }) => { if (rows && at === changes.current && !unsaved) setQueue(rows.map((r) => r.player_id)); }, [team, made]);
 
   const save = async (ids: number[]) => {

@@ -7,10 +7,11 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Shield }
 import { hub } from '../lib/nhlhub';
 import { useLeague } from '../lib/store';
 import { yahoo, nhlAbbr, openYahoo, BENCH, SCORING, type YLeagueFull, type YMatchup, type YPlayer, type YRoster, type YTeam, type YTransaction, type YTransactions } from '../lib/yahoo';
-import { Empty, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
+import { Empty, LoadError, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
 import { YahooMark, useYahooStatus } from '../components/YahooConnect';
 import { YahooRosters } from '../components/YahooRosters';
 import { Ico, lead } from '../components/Ico';
+import { useRead, useWhenBack } from '../lib/back';
 
 type Tab = 'standings' | 'matchups' | 'team' | 'players' | 'moves' | 'manage' | 'more';
 const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -33,7 +34,7 @@ export default function YahooLeague() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (L && !L.matchups && tab === 'matchups') setTab('standings'); }, [L, tab]);
 
-  if (err) return <div className="space-y-3"><Link to="/yahoo" className="btn btn-sm w-fit"><ArrowLeft size={14} /> Yahoo leagues</Link><div className="card border-red-400/30 bg-red-500/10 p-3 text-sm">{err}</div></div>;
+  if (err) return <div className="space-y-3"><Link to="/yahoo" className="btn btn-sm w-fit"><ArrowLeft size={14} /> Yahoo leagues</Link><Said err={err} again={load} /></div>;
   if (!L) return <div className="grid place-items-center py-16"><Spinner /></div>;
   const me = L.me;
   const tabs: [Tab, string][] = [['standings', '🏆 Standings'], ...(L.matchups ? [['matchups', '⚔️ Matchups'] as [Tab, string]] : []), ...(me ? [['team', '🧩 My team'] as [Tab, string], ['players', '🔍 Players'] as [Tab, string], ['moves', '🔄 Moves'] as [Tab, string]] : []), ['manage', '🖥️ Manage on Yahoo'], ['more', '⚙️ More']];
@@ -135,16 +136,24 @@ function StandingsTab({ L }: { L: YLeagueFull }) {
   );
 }
 
+// Yahoo's own words for what went wrong, with a way to ask again; it asks by itself once there is a way through
+function Said({ err, again }: { err: string; again: () => void }) {
+  useWhenBack(true, again);
+  return (
+    <div className="card flex flex-col items-center gap-3 border-red-400/30 bg-red-500/10 p-4 text-center text-sm" role="alert">
+      {err}
+      <button type="button" className="btn-primary w-full sm:w-auto" onClick={again}>Try again</button>
+    </div>
+  );
+}
+
 // ───────────── matchups ─────────────
 function MatchupsTab({ L }: { L: YLeagueFull }) {
   const [week, setWeek] = useState(L.week ?? 1);
-  const [m, setM] = useState<YMatchup[] | null>(L.matchups);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (week === L.week) { setM(L.matchups); return; }
-    setBusy(true); setM(null);
-    yahoo<{ matchups: YMatchup[] }>('scoreboard', { league_key: L.key, week }).then((r) => setM(r.matchups), () => setM([])).finally(() => setBusy(false));
-  }, [week, L]);
+  // this week's came with the league; another week's is asked for
+  const [other, setOther] = useState<{ week: number; m: YMatchup[] } | null>(null);
+  const [lost, again] = useRead(() => week !== L.week && yahoo<{ matchups: YMatchup[] }>('scoreboard', { league_key: L.key, week }), (r) => setOther({ week, m: r.matchups }), [week, L]);
+  const m = week === L.week ? L.matchups : other?.week === week ? other.m : null;
   const cat = (id: number | null) => L.settings.stats.find((s) => s.id === id)?.name ?? '';
   return (
     <div className="space-y-2">
@@ -153,8 +162,8 @@ function MatchupsTab({ L }: { L: YLeagueFull }) {
         <div className="font-semibold">Week {week}{m?.[0]?.start ? <span className="ml-1 text-xs text-mute">{fmtDay(m[0].start)} – {m[0].end ? fmtDay(m[0].end) : ''}</span> : null}</div>
         <button className="btn btn-sm" disabled={week >= (L.endWeek ?? 30)} onClick={() => setWeek(week + 1)}><ChevronRight size={14} /></button>
       </div>
-      {busy && <div className="grid place-items-center py-8"><Spinner /></div>}
-      {m && m.length === 0 && !busy && <Empty title="No matchups that week" />}
+      {!m && (lost ? <LoadError what="that week’s matchups" onRetry={again} /> : <div className="grid place-items-center py-8"><Spinner /></div>)}
+      {m && m.length === 0 && <Empty title="No matchups that week" />}
       {m?.map((x, i) => (
         <div key={i} className={`card p-3 ${x.teams.some((t) => t.mine) ? 'ring-1 ring-sky-400/40' : ''}`}>
           <div className="mb-1 flex items-center justify-between text-[11px] text-mute"><span>{x.playoffs ? <><Ico e="🏆" /> Playoffs</> : x.consolation ? 'Consolation' : ''}</span><span>{x.status === 'postevent' ? 'Final' : x.status === 'midevent' ? 'Live' : 'Upcoming'}</span></div>
@@ -237,7 +246,7 @@ function TeamTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk: b
         <div className="text-center"><div className="font-semibold">{fmtDay(date)}</div>{date !== leagueDay && <button className="text-[11px] text-sky-300" onClick={() => setDate(leagueDay)}>Today</button>}</div>
         <button className="btn btn-sm" onClick={() => setDate(shift(date, 1))}><ChevronRight size={14} /></button>
       </div>
-      {err && <div className="card border-red-400/30 bg-red-500/10 p-3 text-sm">{err}</div>}
+      {err && <Said err={err} again={load} />}
       {!R && !err && <div className="grid place-items-center py-8"><Spinner /></div>}
       {R && (
         <>
@@ -282,15 +291,17 @@ function PlayersTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [adding, setAdding] = useState<YPlayer | null>(null);
+  const [asked, setAsked] = useState(0);
   const positions = useMemo(() => [...new Set(L.settings.positions.filter((x) => x.starting && x.pos !== 'Util').map((x) => x.pos))], [L]);
   useEffect(() => {
+    let live = true;   // an answer to what was typed before is nobody's list any more
     const t = setTimeout(() => {
       setErr(null);
       yahoo<{ players: YPlayer[]; more: boolean }>('players', { league_key: L.key, status, position: pos || undefined, search: q || undefined, sort, start })
-        .then((r) => { setList((old) => (start ? [...(old ?? []), ...r.players] : r.players)); setMore(r.more); }, (e: Error) => setErr(e.message));
+        .then((r) => { if (live) { setList((old) => (start ? [...(old ?? []), ...r.players] : r.players)); setMore(r.more); } }, (e: Error) => { if (live) setErr(e.message); });
     }, q ? 350 : 0);
-    return () => clearTimeout(t);
-  }, [L.key, status, pos, q, sort, start]);
+    return () => { live = false; clearTimeout(t); };
+  }, [L.key, status, pos, q, sort, start, asked]);
   const reset = () => { setStart(0); setList(null); };
   return (
     <div className="space-y-2">
@@ -303,7 +314,7 @@ function PlayersTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk
         <select className="input ml-auto w-auto shrink-0 py-1 text-xs" value={sort} onChange={(e) => { setSort(e.target.value as 'AR'); reset(); }} aria-label="Sort"><option value="AR">Yahoo rank</option><option value="OR">Overall rank</option><option value="PTS">Fantasy points</option></select>
       </div>
       {writeOk === false && <ReadOnly url={L.url ? `${L.url.replace(/\/$/, '')}/players` : null} what="adding and dropping" />}
-      {err && <div className="card border-red-400/30 bg-red-500/10 p-3 text-sm">{err}</div>}
+      {err && <Said err={err} again={() => setAsked((n) => n + 1)} />}
       {!list && !err && <div className="grid place-items-center py-8"><Spinner /></div>}
       {list && list.length === 0 && <Empty title="Nobody matches" />}
       {list && list.length > 0 && (
@@ -322,7 +333,8 @@ function AddSheet({ L, team, p, onClose, onDone }: { L: YLeagueFull; team: YTeam
   const [drop, setDrop] = useState('');
   const [faab, setFaab] = useState('');
   const { busy, run } = useAction();
-  useEffect(() => { if (p) { setRoster(null); setDrop(''); setFaab(''); yahoo<YRoster>('roster', { team_key: team.key }).then((r) => setRoster(r.players), () => setRoster([])); } }, [p, team.key]);
+  useEffect(() => { if (p) { setRoster(null); setDrop(''); setFaab(''); } }, [p, team.key]);
+  const [lost, again] = useRead(() => p && yahoo<YRoster>('roster', { team_key: team.key }), (r) => setRoster(r.players), [p, team.key]);
   const waiver = p?.owner?.type === 'waivers';
   return (
     <Sheet open={!!p} onClose={onClose} title={p ? `${waiver ? 'Claim' : 'Add'} ${p.name}` : ''}>
@@ -331,7 +343,7 @@ function AddSheet({ L, team, p, onClose, onDone }: { L: YLeagueFull; team: YTeam
           <PlayerRow p={p} />
           <div>
             <div className="label mb-1">Drop someone? {roster && roster.length >= L.settings.positions.reduce((a, x) => a + x.count, 0) ? <span className="text-amber-200">(roster is full)</span> : <span className="text-mute">(optional)</span>}</div>
-            {!roster && <Spinner />}
+            {!roster && (lost ? <LoadError what="your Yahoo roster" onRetry={again} /> : <Spinner />)}
             {roster && (
               <select aria-label="Who to drop" className="input" value={drop} onChange={(e) => setDrop(e.target.value)}>
                 <option value="">Nobody, just add</option>
@@ -399,7 +411,7 @@ function MovesTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk: 
     <div className="space-y-3">
       <div className="flex items-center justify-between"><div className="text-sm text-mute">{L.settings.tradeRatify === 'commish' ? 'Trades need the commissioner’s approval.' : L.settings.tradeRatify === 'vote' ? 'Trades can be voted down by the league.' : 'Trades go through automatically.'}{L.settings.tradeEnd ? ` Deadline ${L.settings.tradeEnd}.` : ''}</div><button className="btn-blue btn-sm shrink-0" onClick={() => (writeOk === false && team.url ? openYahoo(team.url) : setPropose(true))}>Propose trade</button></div>
       {writeOk === false && <ReadOnly url={L.url ? `${L.url.replace(/\/$/, '')}/transactions` : null} what="accepting, rejecting and approving trades" />}
-      {err && <div className="card border-red-400/30 bg-red-500/10 p-3 text-sm">{err}</div>}
+      {err && <Said err={err} again={load} />}
       {!T && !err && <div className="grid place-items-center py-8"><Spinner /></div>}
       {T && (
         <>
@@ -427,18 +439,20 @@ function ProposeSheet({ L, me, open, onClose, onDone }: { L: YLeagueFull; me: YT
   const [get, setGet] = useState<Set<string>>(new Set());
   const [note, setNote] = useState('');
   const { busy, run } = useAction();
-  useEffect(() => { if (open) { yahoo<YRoster>('roster', { team_key: me.key }).then((r) => setMine(r.players), () => setMine([])); setGive(new Set()); setGet(new Set()); setNote(''); } }, [open, me.key]);
-  useEffect(() => { setTheirs(null); setGet(new Set()); if (partner) yahoo<YRoster>('roster', { team_key: partner }).then((r) => setTheirs(r.players), () => setTheirs([])); }, [partner]);
+  useEffect(() => { if (open) { setGive(new Set()); setGet(new Set()); setNote(''); } }, [open, me.key]);
+  useEffect(() => { setTheirs(null); setGet(new Set()); }, [partner]);
+  const [mineLost, mineAgain] = useRead(() => open && yahoo<YRoster>('roster', { team_key: me.key }), (r) => setMine(r.players), [open, me.key]);
+  const [theirsLost, theirsAgain] = useRead(() => !!partner && yahoo<YRoster>('roster', { team_key: partner }), (r) => setTheirs(r.players), [partner]);
   const toggle = (s: Set<string>, k: string, set: (v: Set<string>) => void) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); set(n); };
-  const pick = (list: YPlayer[] | null, sel: Set<string>, set: (v: Set<string>) => void) => (
-    !list ? <Spinner /> : <div className="max-h-56 overflow-y-auto rounded-xl border border-white/[.08] px-2">{list.map((p) => <label key={p.key} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" className="h-4 w-4 accent-sky-400" checked={sel.has(p.key)} onChange={() => toggle(sel, p.key, set)} /><span className="truncate">{p.name} <span className="text-mute">{p.team} {p.pos}{p.status ? ` · ${p.status}` : ''}</span></span></label>)}</div>
+  const pick = (list: YPlayer[] | null, sel: Set<string>, set: (v: Set<string>) => void, lost: boolean, again: () => void) => (
+    !list ? (lost ? <LoadError what="that roster" onRetry={again} /> : <Spinner />) : <div className="max-h-56 overflow-y-auto rounded-xl border border-white/[.08] px-2">{list.map((p) => <label key={p.key} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" className="h-4 w-4 accent-sky-400" checked={sel.has(p.key)} onChange={() => toggle(sel, p.key, set)} /><span className="truncate">{p.name} <span className="text-mute">{p.team} {p.pos}{p.status ? ` · ${p.status}` : ''}</span></span></label>)}</div>
   );
   return (
     <Sheet open={open} onClose={onClose} title="Propose a trade on Yahoo">
       <div className="space-y-3 p-1">
         <select aria-label="Trade with" className="input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Trade with…</option>{others.map((t) => <option key={t.key} value={t.key}>{t.name}{t.managers[0] ? ` (${t.managers[0]})` : ''}</option>)}</select>
-        <div><div className="label mb-1">You give</div>{pick(mine, give, setGive)}</div>
-        {partner && <div><div className="label mb-1">You get</div>{pick(theirs, get, setGet)}</div>}
+        <div><div className="label mb-1">You give</div>{pick(mine, give, setGive, mineLost, mineAgain)}</div>
+        {partner && <div><div className="label mb-1">You get</div>{pick(theirs, get, setGet, theirsLost, theirsAgain)}</div>}
         <input className="input" placeholder="Note to the other GM (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
         <button className="btn-primary w-full" disabled={busy || !partner || (give.size === 0 && get.size === 0)} onClick={() => run(async () => {
           await yahoo('propose_trade', { league_key: L.key, trader_team_key: me.key, tradee_team_key: partner, note: note || undefined, players: [...[...give].map((k) => ({ player_key: k, from: me.key, to: partner })), ...[...get].map((k) => ({ player_key: k, from: partner, to: me.key }))] });

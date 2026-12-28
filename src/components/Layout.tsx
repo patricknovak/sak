@@ -12,7 +12,7 @@ import { signOut } from '../lib/guest';
 import { useLeague, useNow } from '../lib/store';
 import { showsFeature } from '../lib/features';
 import { noteMarks, noteSince } from '../lib/chatSince';
-import { realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS, seatLine } from '../lib/format';
 import { currentSubscription } from '../lib/push';
 import { Dock } from './Dock';
@@ -33,6 +33,7 @@ import {
   Bell, ClipboardList, Dices, Home, Landmark, Lightbulb, LogOut, MessageCircle, Radio, Repeat2, Search, Shield, Target,
   Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick, Globe2 } from 'lucide-react';
 import { Ico, lead } from './Ico';
+import { useRead } from '../lib/back';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
 // Find anything (⌘K, docs/DEVELOPMENT.md §9.111), a file of its own
@@ -51,23 +52,25 @@ export function useUnread() {
   // the marks are handed to the chat (its "New" line) only once they have been read: the empty start isn't "nothing read"
   const marked = useRef<number | null>(null);
   useEffect(() => { if (lid != null && marked.current === lid) noteMarks(lid, reads); }, [lid, reads]);
+  useEffect(() => { setReads({}); setLatest({}); setRecent([]); }, [me?.id, lid]);
+  // both or neither: marks without the messages would call nothing new, and messages without the marks everything
+  const [, load] = useRead(() => !!me && Promise.all([
+    supabase.from('chat_reads').select('channel,last_read_id').then(got),
+    supabase.from('messages').select('id,channel,team_id').order('id', { ascending: false }).limit(200).then(got),
+  ]), ([r, m]) => {
+    const marks: Record<string, number> = Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])), msgs = (m ?? []) as { id: number; channel: string; team_id: number | null }[];
+    marked.current = lid;
+    // a mark only moves forward: the chat may have read further while this was on its way
+    setReads((had) => ({ ...marks, ...Object.fromEntries(Object.entries(had).filter(([c, id]) => id > (marks[c] ?? 0))) }));
+    setRecent(msgs);
+    // where the member had read to as the app opened, for the chat's "What did I miss?"
+    if (lid != null && me) noteSince(lid, me.id, marks, msgs);
+    const l: Record<string, number> = {};
+    for (const x of msgs) l[x.channel] = Math.max(l[x.channel] ?? 0, x.id);
+    setLatest(l);
+  }, [me?.id, lid]);
   useEffect(() => {
     if (!me) return;
-    const load = async () => {
-      const [{ data: r }, { data: m }] = await Promise.all([
-        supabase.from('chat_reads').select('channel,last_read_id'),
-        supabase.from('messages').select('id,channel,team_id').order('id', { ascending: false }).limit(200),
-      ]);
-      if (r) marked.current = lid;
-      setReads(Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])));
-      setRecent((m ?? []) as { id: number; channel: string; team_id: number | null }[]);
-      // where the member had read to as the app opened, for the chat's "What did I miss?"
-      if (lid != null) noteSince(lid, me.id, Object.fromEntries((r ?? []).map((x) => [x.channel, x.last_read_id])), (m ?? []) as { id: number; channel: string; team_id: number | null }[]);
-      const l: Record<string, number> = {};
-      for (const x of m ?? []) l[x.channel] = Math.max(l[x.channel] ?? 0, x.id);
-      setLatest(l);
-    };
-    load();
     const ch = realtimeChannel('unread')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => {
         const m = p.new as { id: number; channel: string; team_id: number | null; league_id?: number | null };
@@ -81,7 +84,7 @@ export function useUnread() {
         if (lid != null && r?.league_id != null && r.league_id !== lid) return;
         if (r?.channel) setReads((x) => ({ ...x, [r.channel]: r.last_read_id }));
       })
-      .subscribe();
+      .subscribe(reopened(load));
     // the chat panel announces what it just marked read, so the badge clears without waiting on the server
     const onRead = (e: Event) => { const { channel, id } = (e as CustomEvent<{ channel: string; id: number }>).detail; setReads((r) => ({ ...r, [channel]: Math.max(r[channel] ?? 0, id) })); };
     window.addEventListener('sak:read', onRead);
@@ -89,7 +92,7 @@ export function useUnread() {
     const onWake = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onWake);
     return () => { supabase.removeChannel(ch); window.removeEventListener('sak:read', onRead); document.removeEventListener('visibilitychange', onWake); };
-  }, [me?.id, lid]);
+  }, [me?.id, lid, load]); // eslint-disable-line react-hooks/exhaustive-deps
   const unread = (c: string) => (latest[c] ?? 0) > (reads[c] ?? 0);
   // the chat tab's badge leaves out the draft room and the game threads, which show their own on the scoreboard
   const own = (c: string) => c === 'draft' || c.startsWith('game:');

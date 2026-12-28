@@ -3,32 +3,29 @@
 // else's score moves. The open link would let them straight back in, so the host is offered to cancel that too.
 // Nothing shows until the database has the functions. Its owner can also name a co-host (commish_set_cocommish, migration
 // 109): someone who can add the bracket or settle a question when they're away, with every power on this page.
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { UserMinus } from 'lucide-react';
 import { cancelOpenLinks } from '../lib/poolDoor';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { useKept } from '../lib/keepState';
 import { Section, TeamBadge, useAction } from './ui';
+import { useRead } from '../lib/back';
 
 interface Out { team_id: number; name: string; at: string }
 
 export function PoolSeats({ onLink }: { onLink: () => void }) {
   const { me, teams, league, refresh, session } = useLeague();
   const { busy, run } = useAction();
-  const [out, setOut, noOut] = useKept<Out[] | null>('pool.removed', null);
+  const [out, setOut] = useKept<Out[] | null>('pool.removed', null);
   const [just, setJust] = useState<string | null>(null);
-  const load = useCallback(async () => { const r = await rpc<Out[] | null>('pool_removed_seats'); setOut(Array.isArray(r) ? r : null); }, [setOut]);
-  useEffect(() => { load().catch(() => noOut(null)); }, [load, noOut]);
+  const [, load] = useRead(() => rpc<Out[] | null>('pool_removed_seats'), (r) => setOut(Array.isArray(r) ? r : null));
   // only the person the pool belongs to names a co-host or takes the role back; a co-host can step down. A pool set up
   // for someone (its owner has no host's seat in it) is run by whoever hosts it.
   const uid = session?.user?.id;
   const [owner, setOwner] = useState<string | null | undefined>(undefined);
   const lid = league?.league_id;
-  useEffect(() => {
-    if (lid == null) return;
-    supabase.from('leagues').select('owner_user').eq('id', lid).maybeSingle().then(({ data, error }) => { if (!error) setOwner((data as { owner_user?: string | null } | null)?.owner_user ?? null); });
-  }, [lid]);
+  useRead(() => lid != null && supabase.from('leagues').select('owner_user').eq('id', lid).maybeSingle().then(got), (d) => setOwner((d as { owner_user?: string | null } | null)?.owner_user ?? null), [lid]);
   if (!out) return null;
   const ownerHosts = teams.some((t) => t.is_commish && !!t.user_id && t.user_id === owner);
   const mine = owner !== undefined && (ownerHosts ? owner === uid : !!me?.is_commish);

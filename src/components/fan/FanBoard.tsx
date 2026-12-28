@@ -141,10 +141,11 @@ export function FanBoard({ post }: { post?: number | null }) {
   const [compose, setCompose] = useState<FanKind | null>(null);
   const { posts, more, lost, again, loadMore, change, gone } = usePosts(v.club, kind === 'all' ? null : kind, sort, 12, tick, v.league);
   const [shared, setShared] = useState<FanPost | null>(null);
-  // a shared link (?post=12) opens on its post, wherever it sits on the board
+  // a shared link (?post=12) opens on its post, wherever it sits on the board; the page is only taken there once
+  const went = useRef<number | null>(null);
   useRead(async () => post ? got(await supabase.from('fan_posts').select('*').eq('id', post).maybeSingle()) as (FanPost & { created_at: string }) | null : null, (d) => {
     setShared(d && { ...d, at: d.created_at });
-    if (d) goToPart(`post-${post}`, { block: 'center' });
+    if (d && post && went.current !== post) { went.current = post; goToPart(`post-${post}`, { block: 'center' }); }
   }, [post]);
   const add = (k: FanKind) => (v.signedIn ? setCompose(k) : v.ask('Sign in to post. Just a name will do.'));
   const here = kind === 'all' ? 'idea' : kind;

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { configured, got, selectAll, realtimeChannel, RT_PRIVATE, signInHeld, signInStored, supabase } from './supabase';
 import { cutOff } from './line';
-import { isBack, whenBack } from './back';
+import { isBack, REFRESH_EVENT, whenBack } from './back';
 import type {
   DraftPick, DraftState, Game, League, Notification, Player, PlayerSeason, PlayerStatus, PlayerWindow, Roster, Standing, Team,
 } from './types';
@@ -64,7 +64,7 @@ interface Store {
   // the realtime line is open, whether the phone is online, and when the app last read the server without an error
   sync: Sync;
   // read everything again now (pull to refresh, the header's chip): every table this sign-in has loaded, and the pages'
-  // own data through the 'sak:refresh' event (onRefresh, below). Resolves true when every read came back
+  // own data through the 'sak:refresh' event (onRefresh in back.ts). Resolves true when every read came back
   refreshAll: () => Promise<boolean>;
 }
 
@@ -95,13 +95,6 @@ const readKind = (k: string): Kind | null => { try { const v = localStorage.getI
 const writeKind = (k: string, v: Kind) => { try { localStorage.setItem(k, v); } catch { /* private window: no guess next time */ } };
 
 const Ctx = createContext<Store | null>(null);
-
-// a page's own data (a feed, a page-only table) joins a full refresh through this event
-export const REFRESH_EVENT = 'sak:refresh';
-export function onRefresh(fn: () => void) {
-  window.addEventListener(REFRESH_EVENT, fn);
-  return () => window.removeEventListener(REFRESH_EVENT, fn);
-}
 
 // what the phone keeps of a league between visits (src/lib/keep.ts)
 interface KeptLeague {

@@ -1,16 +1,17 @@
-import { Fragment, useCallback, useEffect, useMemo } from 'react';
+import { Fragment, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftRight } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
-import { realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, supabase } from '../lib/supabase';
 import { useLast } from '../lib/keepState';
 import { ago } from '../lib/format';
 import type { Player, Transaction } from '../lib/types';
 import { PlayerTag } from './PlayerCard';
 import { GmPicker } from './GmPicker';
-import { Section, TeamBadge } from './ui';
+import { LoadError, Section, TeamBadge, useToast } from './ui';
 import { Ico, lead } from './Ico';
 import { moveMark, moveWords } from '../lib/moves';
+import { useRead } from '../lib/back';
 
 // Every move in the league in one place (14 October 2026, Patrick: "a global transactions on the homepage that lets you
 // see all transactions and trades"): adds and drops, trades, the draft and the keepers, filtered by kind and by GM.
@@ -56,30 +57,27 @@ export function LeagueTransactions() {
   const rows = shelf?.rows ?? null, more = !!shelf?.more;
   const types = KINDS.find((k) => k.k === kind)!.types;
 
-  const load = useCallback(async (before?: number) => {
+  const toast = useToast();
+  const ask = async (before?: number) => {
     let q = supabase.from('transactions').select('*').order('id', { ascending: false }).limit(PAGE);
     if (types) q = q.in('type', types);
     if (gm) q = q.or(`team_id.eq.${gm},other_team.eq.${gm}`);
     if (before) q = q.lt('id', before);
-    const { data } = await q;
-    const got = (data ?? []) as Transaction[], full = got.length === PAGE;
-    setShelf((was) => {
-      if (before) return { rows: [...(was?.rows ?? []), ...got], more: full };
-      if (!data) return was ?? { rows: [], more: false };
-      // read afresh: the newest page lands over what was here, and what had been opened out under it stays
-      const under = (was?.rows ?? []).filter((r) => r.id < (got[got.length - 1]?.id ?? 0));
-      return { rows: [...got, ...under], more: under.length ? was!.more : full };
-    });
-  }, [types?.join(), gm, setShelf]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => { load(); }, [load]);
+    return (got(await q) ?? []) as Transaction[];
+  };
+  // read afresh: the newest page lands over what was here, and what had been opened out under it stays
+  const [lost, load] = useRead(() => ask(), (page) => setShelf((was) => {
+    const under = (was?.rows ?? []).filter((r) => r.id < (page[page.length - 1]?.id ?? 0));
+    return { rows: [...page, ...under], more: under.length ? was!.more : page.length === PAGE };
+  }), [types?.join(), gm]);
+  const further = () => rows && ask(rows[rows.length - 1].id).then((page) => setShelf((was) => ({ rows: [...(was?.rows ?? []), ...page], more: page.length === PAGE })), (e) => toast((e as Error).message, 'err'));
   // a move made anywhere in the league lands here as it happens
   useEffect(() => {
     const ch = realtimeChannel('league-tx').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'transactions' }, (p) => {
       const n = p.new as Transaction & { league_id?: number };
       if (league?.league_id != null && n.league_id != null && n.league_id !== league.league_id) return;
       load();
-    }).subscribe();
+    }).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
   }, [load, league?.league_id]);
 
@@ -102,7 +100,8 @@ export function LeagueTransactions() {
           </div>
         </div>
         <div className="divide-y divide-white/[.06]">
-          {rows === null && [0, 1, 2].map((i) => <div key={i} className="m-2 h-11 animate-pulse rounded-xl bg-white/[.04]" />)}
+          {rows === null && lost && <LoadError what="the league’s moves" onRetry={load} />}
+          {rows === null && !lost && [0, 1, 2].map((i) => <div key={i} className="m-2 h-11 animate-pulse rounded-xl bg-white/[.04]" />)}
           {rows && entries.length === 0 && <div className="p-4 text-sm text-mute">Nothing {gm ? `for ${team(gm)?.gm_name}` : 'yet'} under {KINDS.find((k) => k.k === kind)!.label.toLowerCase()}.</div>}
           {entries.map((e) => {
             if (e.kind === 'trade') {
@@ -147,7 +146,7 @@ export function LeagueTransactions() {
           })}
         </div>
         {more && rows && (
-          <button onClick={() => load(rows[rows.length - 1].id)} className="w-full border-t border-white/[.06] py-2.5 text-sm font-semibold text-sky-300 hover:bg-white/[.03]">Show more</button>
+          <button onClick={further} className="w-full border-t border-white/[.06] py-2.5 text-sm font-semibold text-sky-300 hover:bg-white/[.03]">Show more</button>
         )}
       </div>
     </Section>

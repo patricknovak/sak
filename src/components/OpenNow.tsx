@@ -2,11 +2,12 @@
 // app.superpoolsai.com found a sign-in form and one small link. Three events open this minute, from the same list the
 // start page reads (pool_event_list, open to anyone), the one reaching its final first, each a tap into the start page
 // with it chosen. A league's own address (SaK's) keeps its sign-in as it is.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { finalName, finalSoon, inFinal, type PoolEvent } from '../lib/poolGames';
 import { lead } from './Ico';
+import { useRead } from '../lib/back';
 
 const EMOJI: Record<string, string> = { mlb: '⚾', nhl: '🏒', soccer: '⚽', nfl: '🏈', nba: '🏀', ncaab: '🏀' };
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -15,7 +16,7 @@ const title = (e: PoolEvent) => (inFinal(e) ? finalName(e) : e.name.replace(/\s+
 
 export function OpenNow() {
   const [events, setEvents] = useState<PoolEvent[] | null>(null);
-  useEffect(() => { rpc<PoolEvent[]>('pool_event_list').then((e) => setEvents(e ?? []), () => setEvents([])); }, []);
+  useRead(() => rpc<PoolEvent[]>('pool_event_list'), (e) => setEvents(e ?? []));
   // one a sport, the final that can't wait first, then the soonest lock
   const best = new Map<string, PoolEvent>();
   for (const e of (events ?? []).filter((x) => x.next_lock && Date.parse(x.next_lock) > Date.now())) {

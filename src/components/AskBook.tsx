@@ -5,11 +5,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { useBrand } from '../lib/brand';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import type { BookPreview, BookRequest, BookSuggestion, BookTemplate, ClubRace, Game, MarketOption, Player } from '../lib/types';
 import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS, stop } from '../lib/format';
-import { Coin, Headshot, Spinner, useAction } from './ui';
+import { Coin, Headshot, LoadError, Spinner, useAction } from './ui';
 import { Ico, lead } from './Ico';
+import { useRead } from '../lib/back';
 
 const TEMPLATES: { key: BookTemplate; icon: string; label: string; blurb: string }[] = [
   { key: 'game', icon: '🏒', label: 'A game', blurb: 'Moneyline, total or overtime on a game later in the week. Settles from the final like tonight’s.' },
@@ -53,10 +54,8 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
   const [suggestions, setSuggestions] = useState<BookSuggestion[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
 
-  useEffect(() => {
-    rpc<BookSuggestion[]>('book_suggestions').then((s) => setSuggestions(s ?? [])).catch(() => setSuggestions([]));
-    if (me) supabase.from('coin_balances').select('balance,escrow').eq('team_id', me.id).maybeSingle().then(({ data }) => setBalance(data ? data.balance - data.escrow : null));
-  }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => rpc<BookSuggestion[]>('book_suggestions'), (s) => setSuggestions(s ?? []));
+  useRead(() => me && supabase.from('coin_balances').select('balance,escrow').eq('team_id', me.id).maybeSingle().then(got), (d) => setBalance(d ? d.balance - d.escrow : null), [me?.id]);
 
   // price the request as it changes, a beat after the last edit
   const key = JSON.stringify(req);
@@ -184,10 +183,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
 function GamePicker({ req, set, today }: { req: BookRequest; set: (p: Partial<BookRequest>) => void; today: string }) {
   const [games, setGames] = useState<Game[] | null>(null);
   const scheduled = useSport().states.scheduled;
-  useEffect(() => {
-    supabase.from('games').select('*').gt('date', today).lte('date', addDays(today, 14)).in('state', scheduled).order('start_utc')
-      .then(({ data }) => setGames((data ?? []) as Game[]));
-  }, [today, scheduled]);
+  const [lost, again] = useRead(() => supabase.from('games').select('*').gt('date', today).lte('date', addDays(today, 14)).in('state', scheduled).order('start_utc').then(got), (d) => setGames((d ?? []) as Game[]), [today, scheduled]);
   const days = useMemo(() => { const m = new Map<string, Game[]>(); for (const g of games ?? []) { if (!m.has(g.date)) m.set(g.date, []); m.get(g.date)!.push(g); } return [...m.entries()]; }, [games]);
   const [day, setDay] = useState<string | null>(null);
   const cur = day ?? days[0]?.[0] ?? null;
@@ -196,7 +192,7 @@ function GamePicker({ req, set, today }: { req: BookRequest; set: (p: Partial<Bo
       <div className="flex gap-1.5">
         {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button aria-pressed={req.bet === k} key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
       </div>
-      {!games && <div className="flex items-center gap-2 text-sm text-mute"><Spinner /> Loading the schedule…</div>}
+      {!games && (lost ? <LoadError what="the schedule" onRetry={again} /> : <div className="flex items-center gap-2 text-sm text-mute"><Spinner /> Loading the schedule…</div>)}
       {games && days.length === 0 && <div className="text-sm text-mute">No games on the schedule in the next two weeks.</div>}
       {days.length > 0 && (
         <>

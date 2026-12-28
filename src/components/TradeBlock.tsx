@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
 import { useRead } from '../lib/back';
-import { got, rpc, realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, rpc, supabase } from '../lib/supabase';
 import type { Player, TradeBlock as TB } from '../lib/types';
 import { ago, fmtPts } from '../lib/format';
 import { evaluateSide, findTrades, type Suggestion } from '../lib/trade';
@@ -27,7 +27,7 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
   const [lost, load] = useRead(async () => got(await supabase.from('trade_block').select('*').order('updated_at', { ascending: false })) as TB[] | null, (d) => setRows(d ?? []));
   useHolding(!known && !lost);
   useEffect(() => {
-    const ch = realtimeChannel('trade-block').on('postgres_changes', { event: '*', schema: 'public', table: 'trade_block' }, load).subscribe();
+    const ch = realtimeChannel('trade-block').on('postgres_changes', { event: '*', schema: 'public', table: 'trade_block' }, load).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const mineRow = rows.find((r) => r.team_id === me?.id);

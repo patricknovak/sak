@@ -5,13 +5,14 @@
 // player in the game and what he has tonight, and the live room's swings for this game.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLeague } from '../lib/store';
-import { supabase, realtimeChannel } from '../lib/supabase';
+import { realtimeChannel, reopened, selectAll, supabase } from '../lib/supabase';
 import { swingWords, useLiveRoom } from '../lib/liveRoom';
 import { fmtPts, fmtTime } from '../lib/format';
 import { Sheet, TeamBadge, slides } from './ui';
 import { ChatPanel } from './ChatPanel';
 import type { Game } from '../lib/types';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 export const threadOf = (gameId: number) => `game:${gameId}`;
 // a pool's match on the shared fixtures (soccer, the NFL, baseball's postseason...): its own namespace beside the NHL's
@@ -24,23 +25,22 @@ export function useChannelCounts(channels: string[]) {
   const lid = league?.league_id ?? null;
   const key = channels.slice().sort().join(',');
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  useEffect(() => { if (!channels.length) setCounts(new Map()); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [, again] = useRead(() => channels.length > 0 && selectAll<{ channel: string }>('messages', 'id,channel', 1000, ['id'], (q) => q.in('channel', channels)), (rows) => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.channel, (m.get(r.channel) ?? 0) + 1);
+    setCounts(m);
+  }, [key, lid]);
   useEffect(() => {
-    if (!channels.length) { setCounts(new Map()); return; }
-    let alive = true;
-    supabase.from('messages').select('channel').in('channel', channels).limit(2000).then(({ data }) => {
-      if (!alive) return;
-      const m = new Map<string, number>();
-      for (const r of data ?? []) m.set(String(r.channel), (m.get(String(r.channel)) ?? 0) + 1);
-      setCounts(m);
-    });
+    if (!channels.length) return;
     const wanted = new Set(channels);
     const ch = realtimeChannel('game-threads').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => {
       const n = p.new as { channel: string; league_id?: number | null };
       if (!wanted.has(n.channel) || (lid != null && n.league_id != null && n.league_id !== lid)) return;
       setCounts((c) => new Map(c).set(n.channel, (c.get(n.channel) ?? 0) + 1));
-    }).subscribe();
-    return () => { alive = false; supabase.removeChannel(ch); };
-  }, [key, lid]); // eslint-disable-line react-hooks/exhaustive-deps
+    }).subscribe(reopened(again));
+    return () => { supabase.removeChannel(ch); };
+  }, [key, lid, again]); // eslint-disable-line react-hooks/exhaustive-deps
   return counts;
 }
 

@@ -8,13 +8,14 @@ import { useNavigate } from 'react-router-dom';
 import { Flame, Layers, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { bringFront, inFront } from '../lib/inFront';
 import { NHL_TEAMS } from '../lib/format';
 import { asksVoice, indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
 import { Headshot, TeamBadge } from './ui';
 import { lead } from './Ico';
+import { useRead } from '../lib/back';
 
 export type FindPage = { to: string; label: string; icon: LucideIcon; group?: string };
 type Pool = { league_id: number; slug: string; name: string; kind: string; here: boolean };
@@ -58,24 +59,13 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
   }, [open, onClose, league?.league_id]);
 
   // the member's other leagues and pools, asked for once, the first time the box opens
-  useEffect(() => {
-    if (!open || pools || !me) return;
-    let live = true;
-    rpc<Partial<Pool>[]>('my_pools').then((d) => {
-      if (live) setPools((d ?? []).flatMap((p) => (p.slug && p.name && p.league_id ? [{ league_id: p.league_id, slug: p.slug, name: p.name, kind: p.kind ?? 'predict', here: !!p.here }] : [])));
-    }, () => { if (live) setPools([]); });
-    return () => { live = false; };
-  }, [open, pools, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => open && !pools && !!me && rpc<Partial<Pool>[]>('my_pools'),
+    (d) => setPools((d ?? []).flatMap((p) => (p.slug && p.name && p.league_id ? [{ league_id: p.league_id, slug: p.slug, name: p.name, kind: p.kind ?? 'predict', here: !!p.here }] : []))), [open, me?.id]);
 
   // the pool's questions, read each time the box opens (a host may have asked one since); row-level security keeps
   // them to this league
-  useEffect(() => {
-    if (!open || !questions || !me) return;
-    let live = true;
-    supabase.from('pool_markets').select('id,title,category,status,closes_at').order('closes_at', { ascending: false }).limit(400)
-      .then(({ data }) => { if (live) setAsked((data ?? []) as Asked[]); }, () => { if (live) setAsked([]); });
-    return () => { live = false; };
-  }, [open, questions, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRead(() => open && questions && !!me && supabase.from('pool_markets').select('id,title,category,status,closes_at').order('closes_at', { ascending: false }).limit(400).then(got),
+    (d) => setAsked((d ?? []) as Asked[]), [open, questions, me?.id]);
 
   const index = useMemo(() => {
     if (!open) return [];

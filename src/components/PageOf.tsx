@@ -12,7 +12,8 @@ import { mayTry, opened, withPage, type LeagueKind, type MyLeague } from '../lib
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { PoolCrest } from './PoolCrest';
-import { PageHeader, Spinner } from './ui';
+import { LoadError, PageHeader, Spinner } from './ui';
+import { useRead } from '../lib/back';
 
 // `home`: where the open league keeps the nearest thing to this page; `own`: the page is about the member's own team
 export function PageOf({ kind, home = '/', own, children }: { kind: LeagueKind; home?: string; own?: boolean; children: ReactNode }) {
@@ -25,17 +26,15 @@ function Elsewhere({ kind, home, own }: { kind: LeagueKind; home: string; own?: 
   const { pathname, search } = useLocation();
   const path = `${pathname}${search}`;
   const [to, setTo] = useState<'home' | MyLeague[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    rpc<MyLeague[]>('my_pools').then((d) => withPage(d ?? [], kind, own), () => []).then((has) => {
-      if (!live) return;
-      if (has.length > 1) setTo(has);
-      else if (has.length && mayTry(has[0].league_id)) void openPool(has[0], path);
-      else setTo('home');
-    });
-    return () => { live = false; };
+  // couldn't be asked is not "none of them has it": sent home then, the lineup an alert was about never opened
+  const [lost, again] = useRead(() => rpc<MyLeague[]>('my_pools'), (d) => {
+    const has = withPage(d ?? [], kind, own);
+    if (has.length > 1) setTo(has);
+    else if (has.length && mayTry(has[0].league_id)) void openPool(has[0], path);
+    else setTo('home');
   }, [kind, own, path]);
   if (to === 'home') return <Navigate to={home} replace />;
+  if (!to && lost) return <LoadError what="your leagues" onRetry={again} />;
   if (!to) return <div className="grid min-h-[50dvh] place-items-center"><Spinner className="h-8 w-8" /></div>;
   const word = kind === 'fantasy' ? 'league' : 'pool';
   return (

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useLeague } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
 import type { Proposal, Vote } from '../lib/types';
 import { fmtMoney, fmtPts, ordinal, STAT_LABELS } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { bare, useBrand } from '../lib/brand';
-import { Section, Sheet, useAction, PageHeader, slides } from '../components/ui';
+import { LoadError, PageHeader, Section, Sheet, Skeleton, slides, useAction } from '../components/ui';
 import { Landmark } from 'lucide-react';
 import { PromoVideo } from '../components/PromoVideo';
 import { commishAction } from '../lib/commishLog';
@@ -14,8 +14,9 @@ import { moneyShown, showsFeature, withoutSums } from '../lib/features';
 import { Constitution } from '../components/Constitution';
 import { HistoryEditor } from '../components/HistoryEditor';
 import { Ico, lead } from '../components/Ico';
-import { Held } from '../components/Held';
+import { Held, Shimmer } from '../components/Held';
 import { useKept } from '../lib/keepState';
+import { useRead } from '../lib/back';
 
 type Tab = 'history' | 'rules' | 'money' | 'votes' | 'log';   // money moved to its own page (/money)
 
@@ -24,7 +25,7 @@ export default function LeaguePage() {
   const tab = (params.get('t') as Tab) ?? 'history';
   const { league } = useLeague();
   const brand = useBrand();
-  const { seasons, loaded } = useHistory();
+  const { seasons, loaded, lost, again } = useHistory();
   if (tab === 'money') return <Navigate to="/money" replace />;
   // SaK's header and its season films are its own; every other league reads its name, its line and its count of seasons
   const sak = league?.league_id === 1;
@@ -41,7 +42,7 @@ export default function LeaguePage() {
         ))}
       </div>
       {tab === 'history' && <HistoryEditor />}
-      {tab === 'history' && <Held until={loaded}><History /></Held>}
+      {tab === 'history' && <Held until={loaded || lost}>{loaded ? <History /> : lost ? <LoadError what="the league’s history" onRetry={again} /> : <Shimmer />}</Held>}
       {tab === 'rules' && <Rules />}
       {tab === 'votes' && <Votes />}
       {tab === 'log' && <CommishLog />}
@@ -206,12 +207,9 @@ function Votes() {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: '', body: '' });
   const { busy, run } = useAction();
-  const load = async () => {
-    const [p, v] = await Promise.all([supabase.from('proposals').select('*').order('id', { ascending: false }), supabase.from('proposal_votes').select('*')]);
-    // a read that didn't get through leaves what's on the screen
-    if (!p.error && !v.error) keep({ props: p.data as Proposal[], votes: v.data as Vote[] });
-  };
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // a read that didn't get through leaves what's on the screen
+  const [lost, load] = useRead(() => Promise.all([supabase.from('proposals').select('*').order('id', { ascending: false }).then(got), supabase.from('proposal_votes').select('*').then(got)]),
+    ([p, v]) => keep({ props: (p ?? []) as Proposal[], votes: (v ?? []) as Vote[] }));
   const rookie = me?.joined_season === league?.season;
   return (
     <div className="space-y-3">
@@ -219,6 +217,8 @@ function Votes() {
         <p className="text-sm text-mute">Proposals need a co-sponsor to go to a vote. Simple majority; the commish has veto.</p>
         <button className="btn-primary shrink-0" onClick={() => setOpen(true)}>+ Propose</button>
       </div>
+      {!kept && (lost ? <LoadError what="the proposals" onRetry={load} /> : <Skeleton className="h-32" />)}
+      {kept && !props.length && <div className="card p-5 text-center text-sm text-mute">Nothing has been proposed yet. Any GM can put a rule change to the league.</div>}
       {props.map((p) => {
         const v = votes.filter((x) => x.proposal_id === p.id);
         const yes = v.filter((x) => x.vote === 'yes').length, no = v.filter((x) => x.vote === 'no').length;
@@ -307,11 +307,8 @@ interface LogRow { id: number; team_id: number | null; action: string; at: strin
 function CommishLog() {
   const { team } = useLeague();
   const [rows, setRows] = useKept<LogRow[] | null>('commish.log', null);
-  useEffect(() => {
-    supabase.from('commish_log').select('id,team_id,action,at').order('at', { ascending: false }).limit(200)
-      .then(({ data }) => { if (data) setRows(data as LogRow[]); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!rows) return <div className="card h-40 animate-pulse" />;
+  const [lost, again] = useRead(() => supabase.from('commish_log').select('id,team_id,action,at').order('at', { ascending: false }).limit(200).then(got), (d) => setRows((d ?? []) as LogRow[]));
+  if (!rows) return lost ? <LoadError what="the commissioner’s log" onRetry={again} /> : <div className="card h-40 animate-pulse" />;
   // grouped by day, the way a GM looks back ("what happened Tuesday?")
   const days = new Map<string, LogRow[]>();
   for (const r of rows) {

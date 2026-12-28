@@ -2,16 +2,17 @@
 // goals, goals against, form and trend, the league's records, and a card per member with everything (lib/rink/stats.ts
 // works it all out from the kept games). Rink Duel's are rink_games (migration 352); Rod Hockey's are rod_games
 // (migration 354), with shots on goal, so its cards add shooting and save percentages.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Flame, Sparkles, Target, Timer, Trophy, Zap } from 'lucide-react';
 import { signed } from '../../lib/format';
-import { supabase } from '../../lib/supabase';
+import { selectAll } from '../../lib/supabase';
 import type { Team } from '../../lib/types';
-import { Section, Sheet, Skeleton, TeamBadge } from '../ui';
+import { LoadError, Section, Sheet, Skeleton, TeamBadge } from '../ui';
 import { rinkStats, savePct, shootPct, type LeagueRecords, type PlayerStats, type RinkGameRow, type RinkLevel } from '../../lib/rink/stats';
 import { LEVELS as AIR_LEVELS } from '../../lib/rink/ai';
 import { LEVELS as ROD_LEVELS } from '../../lib/rod/ai';
 import { Ico, lead } from '../Ico';
+import { useRead } from '../../lib/back';
 
 export type TableGame = 'air' | 'rod';
 const levelsOf = (game: TableGame) => (game === 'rod' ? ROD_LEVELS : AIR_LEVELS);
@@ -24,37 +25,26 @@ const dayS = (at: number) => new Date(at).toLocaleDateString(undefined, { month:
 
 export function useRinkGames(refresh: number, game: TableGame = 'air') {
   const [rows, setRows] = useState<RinkGameRow[] | null>(null);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => {
-    let live = true;
-    const base = 'id,match_id,home,away,level,home_goals,away_goals,home_own,away_own,home_best,away_best,secs,played_at';
-    supabase.from(game === 'rod' ? 'rod_games' : 'rink_games').select(game === 'rod' ? `${base},home_shots,away_shots` : `${base},rally`)
-      .order('played_at', { ascending: false }).limit(3000)
-      .then(({ data, error }) => {
-        if (!live) return;
-        // the table arrives with migration 352; before it, the standings simply wait
-        if (error) { setMissing(true); setRows([]); return; }
-        setRows((data ?? []) as unknown as RinkGameRow[]);
-      });
-    return () => { live = false; };
-  }, [refresh, game]);
-  return { rows, missing };
+  const base = 'id,match_id,home,away,level,home_goals,away_goals,home_own,away_own,home_best,away_best,secs,played_at';
+  // every game, a thousand at a time, and the newest first
+  const [lost, again] = useRead(() => selectAll<RinkGameRow>(game === 'rod' ? 'rod_games' : 'rink_games', game === 'rod' ? `${base},home_shots,away_shots` : `${base},rally`, 1000, ['played_at', 'id']), (all) => setRows(all.reverse()), [refresh, game]);
+  return { rows, lost, again };
 }
 
 export function RinkStats({ teams, me, refresh, game = 'air' }: { teams: Team[]; me: Team; refresh: number; game?: TableGame }) {
-  const { rows, missing } = useRinkGames(refresh, game);
+  const { rows, lost, again } = useRinkGames(refresh, game);
   const { players, records } = useMemo(() => rinkStats(rows ?? [], Date.now(), winAtOf(game)), [rows, game]);
   const [open, setOpen] = useState<number | null>(null);
   const team = (id: number | null) => teams.find((t) => t.id === id);
   const pick = players.find((p) => p.team === open) ?? null;
 
-  if (rows == null) return <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
-  if (missing || !players.length) {
+  if (rows == null) return lost ? <LoadError what="the standings" onRetry={again} /> : <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-16" /><Skeleton className="h-16" /></div>;
+  if (!players.length) {
     return (
       <div className="card p-6 text-center">
         <div className="text-4xl"><Ico e="📊" /></div>
-        <div className="mt-2 font-display text-xl font-extrabold uppercase">{missing ? 'The standings are on their way' : 'No games on the board yet'}</div>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-mute">{missing ? 'Every game played from here on will count. Check back soon.' : 'Finish a game against the computer or a member and it lands here: goals, own goals, goals against, the lot.'}</p>
+        <div className="mt-2 font-display text-xl font-extrabold uppercase">No games on the board yet</div>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-mute">Finish a game against the computer or a member and it lands here: goals, own goals, goals against, the lot.</p>
       </div>
     );
   }

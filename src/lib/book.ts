@@ -4,11 +4,10 @@
 // only those are read again (28 December 2026: each one used to bring back over half a megabyte, 937 tickets and the
 // thousand markets they were on, and the oldest tickets were about to drop off at the thousandth).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useWhenBack } from './back';
+import { onRefresh, useWhenBack } from './back';
 import { completed, laidOver, withMarkets, type Shelf } from './bookShelf';
 import { useKept } from './keepState';
-import { onRefresh } from './store';
-import { got, realtimeChannel, selectAll, supabase } from './supabase';
+import { got, realtimeChannel, reopened, selectAll, supabase } from './supabase';
 import type { BookStanding, Market, MarketBet } from './types';
 
 const EMPTY: Shelf = { markets: [], tickets: [], standings: [] };
@@ -90,7 +89,7 @@ export function useBook() {
     const ch = realtimeChannel('book')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'markets' }, heard('markets'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'market_bets' }, heard('tickets'))
-      .subscribe();
+      .subscribe(reopened(reload));
     const off = onRefresh(reload);
     return () => { d.on = false; window.clearTimeout(soon); off(); supabase.removeChannel(ch); };
   }, [read, reload]);

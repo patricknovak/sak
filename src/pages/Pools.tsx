@@ -18,6 +18,7 @@ import { DeletePool } from '../components/DeletePool';
 import { PoolCrest, poolHex as hex, poolRgb as rgb } from '../components/PoolCrest';
 import { trackJoinGroup } from '../lib/analytics';
 import { Ico } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 interface PoolSummary {
   rank?: number | null; of?: number; points?: number; today?: number; back?: number; record?: string;
@@ -154,13 +155,12 @@ export default function Pools() {
   // opens on the list this phone last had (keepState.ts)
   const [rows, setRows] = useKept<MyPool[] | null>('my.pools', null);
   const [deleting, setDeleting] = useState<MyPool | null>(null);
-  const [invites, setInvites, noInvites] = useKept<Invite[] | null>('my.invites', null);
-  const loadInvites = () => rpc<Invite[]>('my_invites').then((d) => setInvites(d ?? []), () => noInvites([]));
+  const [invites, setInvites] = useKept<Invite[] | null>('my.invites', null);
+  const [noInvites, loadInvites] = useRead(() => rpc<Invite[]>('my_invites'), (d) => setInvites(d ?? []));
   // a load that didn't get through says so, rather than "no pools yet"; a refresh that fails keeps what's showing
-  const [failed, setFailed] = useState(false);
-  const load = () => { rpc<MyPool[]>('my_pools').then((d) => { setFailed(false); setRows(d ?? []); }, () => setFailed(true)); loadInvites(); };
+  const [failed, loadPools] = useRead(() => rpc<MyPool[]>('my_pools'), (d) => setRows(d ?? []));
+  const load = () => { void loadPools(); void loadInvites(); };
   useEffect(() => {
-    load();
     // back on the page after a while in another app: fresh numbers
     const onFocus = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onFocus);
@@ -173,7 +173,7 @@ export default function Pools() {
       <PageHeader icon={<Layers className="h-6 w-6 text-gold" />} title="My pools"
         sub={rows ? `${rows.length} ${rows.length === 1 ? 'pool' : 'pools'} on one account${waiting ? ` · ${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : ''}` : 'Every pool you’re in, on one account'}
         right={<a href="#/new" className="btn-gold inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Start a pool</a>} />
-      <Held until={(!!rows || failed) && !!invites}>
+      <Held until={(!!rows || failed) && (!!invites || noInvites)}>
       <Invitations list={invites ?? []} reload={loadInvites} />
       {!rows && failed ? <LoadError what="your pools" onRetry={load} />
         : !rows ? <div className="grid gap-3 lg:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>

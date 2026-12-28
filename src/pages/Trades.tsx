@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
 import { useRead } from '../lib/back';
-import { got, rpc, realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, rpc, supabase } from '../lib/supabase';
 import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
@@ -94,13 +94,9 @@ export default function Trades() {
   // links to the talk
   const [talk, setTalk] = useLast<Map<number, { line: number; n: number }>>('trades.talk', new Map());
   const talked = trades.map((t) => t.id).join(',');
-  useEffect(() => {
-    if (!talked) return;
-    (async () => {
-      const { data: lines } = await supabase.from('messages').select('id, meta').eq('kind', 'system').eq('channel', 'general').in('meta->>trade', talked.split(','));
-      if (!lines) return;
-      const ls = lines as { id: number; meta: { trade?: number } }[];
-      const { data: cs } = ls.length ? await supabase.from('messages').select('reply_to').eq('deleted', false).in('reply_to', ls.map((l) => l.id)) : { data: [] };
+  useRead(() => !!talked && (async () => {
+      const ls = (got(await supabase.from('messages').select('id, meta').eq('kind', 'system').eq('channel', 'general').in('meta->>trade', talked.split(','))) ?? []) as { id: number; meta: { trade?: number } }[];
+      const cs = ls.length ? got(await supabase.from('messages').select('reply_to').eq('deleted', false).in('reply_to', ls.map((l) => l.id))) : [];
       const n = new Map<number, number>();
       for (const c of (cs ?? []) as { reply_to: number }[]) n.set(c.reply_to, (n.get(c.reply_to) ?? 0) + 1);
       const m = new Map<number, { line: number; n: number }>();
@@ -109,11 +105,10 @@ export default function Trades() {
         const t = Number(l.meta?.trade);
         m.set(t, { line: l.id, n: (m.get(t)?.n ?? 0) + (n.get(l.id) ?? 0) });
       }
-      setTalk(m);
-    })();
-  }, [talked]);
+      return m;
+  })(), setTalk, [talked]);
   useEffect(() => {
-    const ch = realtimeChannel('trades-page').on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, load).subscribe();
+    const ch = realtimeChannel('trades-page').on('postgres_changes', { event: '*', schema: 'public', table: 'trades' }, load).subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

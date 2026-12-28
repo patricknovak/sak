@@ -2,10 +2,10 @@ import { StandingsTable } from '../components/StandingsTable';
 import { RotoMini } from '../components/RotoStandings';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { onRefresh, useLeague, useNow, useSport } from '../lib/store';
+import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
 import { hurt } from '../lib/lineup';
-import { got, realtimeChannel, supabase } from '../lib/supabase';
+import { got, realtimeChannel, reopened, supabase } from '../lib/supabase';
 import type { Bet, Message, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts, ordinal, readable } from '../lib/format';
 import { Countdown, Rank, Score, Section, Skeleton, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
@@ -75,11 +75,10 @@ export default function Home() {
   ]), ([b, t]) => { setBets((b ?? []) as Bet[]); setTrades((t ?? []) as Trade[]); });
   useEffect(() => {
     const load = () => { void readFeed(); void readDeals(); };
-    const off = onRefresh(load);
     const ch = realtimeChannel('home-feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'channel=eq.general' }, load)
-      .subscribe();
-    return () => { off(); supabase.removeChannel(ch); };
+      .subscribe(reopened(load));
+    return () => { supabase.removeChannel(ch); };
   }, [readFeed, readDeals]);
 
 

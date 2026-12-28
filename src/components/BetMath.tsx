@@ -3,18 +3,19 @@
 // odds are worked out, and the bet's road from posted to settled. Nothing here decides anything: the bet is settled by
 // the database (settle_due_bets, from bet_progress) and this sheet reads the same rows that function sums, then
 // recounts them in the open, so a GM can check the number to the hundredth and see at once if the two ever disagree.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useLeague, useNow, useSport } from '../lib/store';
-import { rpc, selectAll, supabase } from '../lib/supabase';
+import { got, rpc, selectAll, supabase } from '../lib/supabase';
 import { useBrand } from '../lib/brand';
 import { useSeasonGames } from '../lib/projections';
 import { fmtDate, fmtPts, settleTime } from '../lib/format';
 import { calledOff, extraTime, hasStarted, isFinal, isLive, notStarted, periodShort } from '../lib/sport';
 import { betGameType, gameTypeOf, phi, type WinDetail, type Rest } from '../lib/betodds';
 import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } from '../lib/types';
-import { Coin, TeamBadge } from './ui';
+import { Coin, LoadError, TeamBadge } from './ui';
 import { Ico } from './Ico';
+import { useRead } from '../lib/back';
 
 type GameRow = Pick<Game, 'id' | 'date' | 'home' | 'away' | 'home_score' | 'away_score' | 'state' | 'period' | 'clock' | 'start_utc'> & { game_type?: number | null };
 type PLine = { game_id: number; player_id: number; date: string; nhl_team: string | null; stats: Record<string, number>; fpts: number };
@@ -75,35 +76,29 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
   const [tlines, setTlines] = useState<TLine[] | null>(null);
   const [gameMap, setGameMap] = useState<Map<number, GameRow>>(new Map());
   const [coins, setCoins] = useState<CoinEntry[]>([]);
-  const [err, setErr] = useState<string | null>(null);
   const tick = live ? Math.floor(now / 60_000) : 0;
   const dp = stat === 'fpts' || ['h2h', 'season', 'team_ou', 'pool_team'].includes(b.kind) ? 2 : 0;   // decimals: points to the hundredth, counts whole
-  useEffect(() => {
-    let dead = false;
-    (async () => {
-      try {
-        const pIds = [...new Set(subjects.filter((s) => s.kind === 'player').map((s) => s.id))];
-        const tIds = [...new Set(subjects.filter((s) => s.kind === 'team').map((s) => s.id))];
-        const [srv, pl, tl, cl] = await Promise.all([
-          rpc<BetProgress>('bet_progress', { p_bet: b.id }),
-          pIds.length && start && end ? selectAll<PLine>('league_games', 'game_id,player_id,date,nhl_team,stats,fpts', 1000, ['date', 'game_id', 'player_id'], (q) => q.in('player_id', pIds).gte('date', start).lte('date', end)) : Promise.resolve([] as PLine[]),
-          tIds.length && start && end ? selectAll<TLine>('team_daily_all', 'team_id,date,points,games', 1000, ['date', 'team_id'], (q) => q.in('team_id', tIds).eq('game_type', type).gte('date', start).lte('date', end)) : Promise.resolve([] as TLine[]),
-          supabase.from('coin_ledger').select('*').eq('bet_id', b.id).order('id').then(({ data }) => (data ?? []) as CoinEntry[]),
-        ]);
-        const gIds = [...new Set(pl.map((l) => l.game_id))];
-        const gmap = new Map<number, GameRow>();
-        for (let i = 0; i < gIds.length; i += 150) {
-          const { data } = await supabase.from('games').select('id,date,start_utc,home,away,home_score,away_score,state,period,clock,game_type').in('id', gIds.slice(i, i + 150));
-          for (const g of (data ?? []) as GameRow[]) gmap.set(g.id, g);
-        }
-        if (dead) return;
-        // a bet counts one kind of game (the regular season, or the playoffs): the other kind's lines are left out, as the settlement leaves them
-        setServer(srv ?? {}); setPlines(pl.filter((l) => (gmap.get(l.game_id)?.game_type ?? gameTypeOf(l.game_id)) === type).map((l) => ({ ...l, fpts: Number(l.fpts), stats: l.stats ?? {} }))); setTlines(tl.map((t) => ({ ...t, points: Number(t.points), games: Number(t.games) })));
-        setGameMap(gmap); setCoins(cl); setErr(null);
-      } catch (e) { if (!dead) setErr(e instanceof Error ? e.message : String(e)); }
-    })();
-    return () => { dead = true; };
-  }, [b.id, subjects.map((s) => s.key + s.id).join(), start, end, type, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [lost, again] = useRead(async () => {
+    const pIds = [...new Set(subjects.filter((s) => s.kind === 'player').map((s) => s.id))];
+    const tIds = [...new Set(subjects.filter((s) => s.kind === 'team').map((s) => s.id))];
+    const [srv, pl, tl, cl] = await Promise.all([
+      rpc<BetProgress>('bet_progress', { p_bet: b.id }),
+      pIds.length && start && end ? selectAll<PLine>('league_games', 'game_id,player_id,date,nhl_team,stats,fpts', 1000, ['date', 'game_id', 'player_id'], (q) => q.in('player_id', pIds).gte('date', start).lte('date', end)) : Promise.resolve([] as PLine[]),
+      tIds.length && start && end ? selectAll<TLine>('team_daily_all', 'team_id,date,points,games', 1000, ['date', 'team_id'], (q) => q.in('team_id', tIds).eq('game_type', type).gte('date', start).lte('date', end)) : Promise.resolve([] as TLine[]),
+      supabase.from('coin_ledger').select('*').eq('bet_id', b.id).order('id').then(got),
+    ]);
+    const gIds = [...new Set(pl.map((l) => l.game_id))];
+    const gmap = new Map<number, GameRow>();
+    for (let i = 0; i < gIds.length; i += 150) {
+      const rows = got(await supabase.from('games').select('id,date,start_utc,home,away,home_score,away_score,state,period,clock,game_type').in('id', gIds.slice(i, i + 150)));
+      for (const g of (rows ?? []) as GameRow[]) gmap.set(g.id, g);
+    }
+    return { srv, pl, tl, cl: (cl ?? []) as CoinEntry[], gmap };
+  }, ({ srv, pl, tl, cl, gmap }) => {
+    // a bet counts one kind of game (the regular season, or the playoffs): the other kind's lines are left out, as the settlement leaves them
+    setServer(srv ?? {}); setPlines(pl.filter((l) => (gmap.get(l.game_id)?.game_type ?? gameTypeOf(l.game_id)) === type).map((l) => ({ ...l, fpts: Number(l.fpts), stats: l.stats ?? {} }))); setTlines(tl.map((t) => ({ ...t, points: Number(t.points), games: Number(t.games) })));
+    setGameMap(gmap); setCoins(cl);
+  }, [b.id, subjects.map((s) => s.key + s.id).join(), start, end, type, tick]);
 
   // tonight's games carry the live clock in the store; prefer them over the copy read above
   const gameOf = (id: number): GameRow | undefined => (tonight.find((g) => g.id === id) as GameRow | undefined) ?? gameMap.get(id);
@@ -312,8 +307,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
       {/* where it stands */}
       <div className="rounded-2xl border border-white/[.08] bg-black/25 p-3">
         <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-wide text-mute"><span>{b.status === 'settled' ? 'The final count' : 'Where it stands'}</span><span>{live ? 'live · refreshed every minute' : b.status}</span></div>
-        {!loaded && !err && <div className="text-xs text-mute">Reading the box scores…</div>}
-        {err && <div className="text-xs text-red-300">Couldn't read the numbers: {err}</div>}
+        {!loaded && (lost ? <LoadError what="the numbers" onRetry={again} /> : <div className="text-xs text-mute">Reading the box scores…</div>)}
         {loaded && pool && (
           // a pool can have every GM in it: one tight ranked row each
           <div className="divide-y divide-white/[.06]">
@@ -469,24 +463,19 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
 function NightDetail({ teamId, day, total, type = 2 }: { teamId: number; day: string; total: number; type?: number }) {
   const { players, league } = useLeague();
   const [rows, setRows] = useState<{ p?: Player; slot: string; fpts: number; stats: Record<string, number>; gameType: number | null; played: boolean }[] | null>(null);
-  useEffect(() => {
-    let dead = false;
-    (async () => {
-      const { data: s } = await supabase.from('lineup_snapshots').select('player_id,slot,game_id').eq('team_id', teamId).eq('date', day);
-      const snaps = ((s ?? []) as { player_id: number; slot: string; game_id: number }[]).filter((x) => x.slot !== 'BN' && x.slot !== 'IR');
-      const [{ data: pg }, { data: g }] = await Promise.all([
-        supabase.from('league_games').select('player_id,game_id,fpts,stats').eq('date', day).in('player_id', snaps.map((x) => x.player_id)),
-        supabase.from('games').select('id,game_type').eq('date', day),
-      ]);
-      if (dead) return;
-      const types = new Map(((g ?? []) as { id: number; game_type: number | null }[]).map((x) => [x.id, x.game_type]));
-      const lines = new Map(((pg ?? []) as { player_id: number; game_id: number; fpts: number; stats: Record<string, number> }[]).map((x) => [`${x.player_id}|${x.game_id}`, x]));
-      setRows(snaps.map((x) => { const l = lines.get(`${x.player_id}|${x.game_id}`); return { p: players.get(x.player_id), slot: x.slot, fpts: Number(l?.fpts ?? 0), stats: l?.stats ?? {}, gameType: types.get(x.game_id) ?? null, played: !!l }; })
-        .filter((r) => r.played).sort((a, c) => c.fpts - a.fpts));
-    })();
-    return () => { dead = true; };
-  }, [teamId, day]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!rows) return <div className="bg-black/20 px-3 py-2 text-[11px] text-mute">Reading the lineup…</div>;
+  const [lost, again] = useRead(async () => {
+    const s = got(await supabase.from('lineup_snapshots').select('player_id,slot,game_id').eq('team_id', teamId).eq('date', day));
+    const snaps = ((s ?? []) as { player_id: number; slot: string; game_id: number }[]).filter((x) => x.slot !== 'BN' && x.slot !== 'IR');
+    const [pg, g] = await Promise.all([
+      supabase.from('league_games').select('player_id,game_id,fpts,stats').eq('date', day).in('player_id', snaps.map((x) => x.player_id)).then(got),
+      supabase.from('games').select('id,game_type').eq('date', day).then(got),
+    ]);
+    const types = new Map(((g ?? []) as { id: number; game_type: number | null }[]).map((x) => [x.id, x.game_type]));
+    const lines = new Map(((pg ?? []) as { player_id: number; game_id: number; fpts: number; stats: Record<string, number> }[]).map((x) => [`${x.player_id}|${x.game_id}`, x]));
+    return snaps.map((x) => { const l = lines.get(`${x.player_id}|${x.game_id}`); return { p: players.get(x.player_id), slot: x.slot, fpts: Number(l?.fpts ?? 0), stats: l?.stats ?? {}, gameType: types.get(x.game_id) ?? null, played: !!l }; })
+      .filter((r) => r.played).sort((a, c) => c.fpts - a.fpts);
+  }, setRows, [teamId, day]);
+  if (!rows) return <div className="bg-black/20 px-3 py-2 text-[11px] text-mute">{lost ? <>Couldn’t read that night just now. <button type="button" className="link reach" onClick={again}>Try again</button></> : 'Reading the lineup…'}</div>;
   // a bet counts one kind of game (the regular season, like the standings, or the playoffs); the other kind on the
   // same night is shown but not counted
   const counted = rows.filter((r) => (r.gameType ?? 2) === type);

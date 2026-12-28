@@ -2,16 +2,16 @@
 // final standings, a player over/under, player vs player, your team over/under) and pools everyone buys into
 // (the league's top team of the week, pick a player). Tracked bets show live numbers and settle themselves from the box
 // scores every morning; cash bets keep a tab of who owes whom.
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookTab, BookLeaders } from '../components/Book';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, notStarted } from '../lib/sport';
-import { rpc, realtimeChannel, supabase, selectAll } from '../lib/supabase';
+import { got, realtimeChannel, reopened, rpc, selectAll, supabase } from '../lib/supabase';
 import type { Bet, BetEntry, BetKind, BetProgress, BetStat, CoinBalance, CoinEntry, CoinRace, Player, Team } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { ago, fmtDate, fmtMoney, fmtPts, gmOf, settleTime } from '../lib/format';
-import { Empty, Facts, Section, Sheet, TeamBadge, TeamName, useAction, PageHeader, Coin, Rank } from '../components/ui';
+import { Coin, Empty, Facts, LoadError, PageHeader, Rank, Section, Sheet, TeamBadge, TeamName, useAction } from '../components/ui';
 import { BookOpen, Dices, Lightbulb, Sparkles, Trophy } from 'lucide-react';
 import { useSeasonGames } from '../lib/projections';
 import { betWinDetail, type OddsCtx, type WinDetail } from '../lib/betodds';
@@ -21,6 +21,8 @@ import { moneyShown } from '../lib/features';
 import { Ico, lead } from '../components/Ico';
 import { Held } from '../components/Held';
 import { useKept } from '../lib/keepState';
+import { useRead } from '../lib/back';
+import { cutOff } from '../lib/line';
 
 // cash side bets (a dollar amount, the cash tab) stay on the web: the store apps show coins and stakes only
 const CASH = moneyShown();
@@ -82,7 +84,7 @@ export default function Bets() {
   const now = useNow(30_000);
   const { busy, run } = useAction();
   // the bets, the pools' entries, the bank, the races and my own coins, read together and opened on what this phone last had
-  const [kept, keep, noBets] = useKept<Slips | null>('bets', null);
+  const [kept, keep] = useKept<Slips | null>('bets', null);
   const { bets, entries, bank, races, coins: myCoins } = kept ?? NO_SLIPS;
   const [counted, setCounted] = useKept<Record<number, BetProgress> | null>('bets.progress', null), progress = counted ?? NO_PROGRESS;
   const [daily, setDaily] = useState<Daily[]>([]);
@@ -107,36 +109,26 @@ export default function Bets() {
   const gms = useMemo(() => sides.filter((t) => t.user_id), [sides]);
   const wins = useMemo(() => windows(league?.season_start ?? null, league?.season_end ?? null, tonightStarted, leagueDay), [league?.season_start, league?.season_end, tonightStarted, leagueDay]);
 
-  const asked = useRef(0);
-  const load = async () => {
-    const mine = ++asked.current;
-    const got = await Promise.all([
-      supabase.from('bets').select('*').order('id', { ascending: false }), supabase.from('bet_entries').select('*'),
-      supabase.from('coin_balances').select('*'), supabase.from('coin_races').select('*'),
-      me ? supabase.from('coin_ledger').select('*').eq('team_id', me.id).order('id', { ascending: false }).limit(30) : { data: [], error: null },
-    ]);
-    // a read that didn't get through leaves what's on the screen; of several asked at once, the last is the one shown
-    if (got.some((x) => x.error)) return noBets(NO_SLIPS);
-    const [b, e, c, r, l] = got;
-    if (mine === asked.current) keep({ bets: b.data as Bet[], entries: e.data as BetEntry[], bank: c.data as CoinBalance[], races: r.data as CoinRace[], coins: l.data as CoinEntry[] });
-  };
+  // a read that didn't get through leaves what's on the screen; of several asked at once, the last is the one shown
+  const [lost, load] = useRead(() => Promise.all([
+    supabase.from('bets').select('*').order('id', { ascending: false }).then(got), supabase.from('bet_entries').select('*').then(got),
+    supabase.from('coin_balances').select('*').then(got), supabase.from('coin_races').select('*').then(got),
+    me ? supabase.from('coin_ledger').select('*').eq('team_id', me.id).order('id', { ascending: false }).limit(30).then(got) : null,
+  ]), ([b, e, c, r, l]) => keep({ bets: (b ?? []) as Bet[], entries: (e ?? []) as BetEntry[], bank: (c ?? []) as CoinBalance[], races: (r ?? []) as CoinRace[], coins: (l ?? []) as CoinEntry[] }), [me?.id]);
+  useRead(() => selectAll<Daily>('team_daily', 'team_id,date,points', 1000, ['date', 'team_id']), setDaily);
   useEffect(() => {
-    load();
-    selectAll<Daily>('team_daily', 'team_id,date,points', 1000, ['date', 'team_id']).then(setDaily, () => {});
     const ch = realtimeChannel('bets-page')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bets' }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bet_entries' }, load)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'coin_ledger' }, load)
-      .subscribe();
+      .subscribe(reopened(load));
     return () => { supabase.removeChannel(ch); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // live numbers for every tracked bet that's on (refreshed with the page's clock)
   const liveTracked = useMemo(() => bets.filter((b) => (TRACKED.has(b.kind) || (b.kind === 'season' && !!b.opponent_team)) && (b.status === 'accepted' || (isPool(b.kind) && b.status === 'open'))), [bets]);
-  useEffect(() => {
-    let dead = false;
-    Promise.all(liveTracked.map((b) => rpc<BetProgress>('bet_progress', { p_bet: b.id }).then((p) => [b.id, p] as const, () => [b.id, {}] as const))).then((rows) => { if (!dead && rows.length) setCounted(Object.fromEntries(rows)); });
-    return () => { dead = true; };
-  }, [liveTracked.map((b) => b.id).join(), Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (one the database can't work out is left blank; with no way through, the ones on the screen stand)
+  useRead(() => liveTracked.length > 0 && Promise.all(liveTracked.map((b) => rpc<BetProgress>('bet_progress', { p_bet: b.id }).then((p) => [b.id, p] as const, (e) => { if (cutOff(e)) throw e; return [b.id, {}] as const; }))),
+    (rows) => setCounted(Object.fromEntries(rows)), [liveTracked.map((b) => b.id).join(), Math.floor(now / 60_000)]);
 
   // live odds of winning for every tracked bet: what's banked so far plus what's still to come
   const oddsCtx = useMemo<OddsCtx | null>(() => {
@@ -428,9 +420,10 @@ export default function Bets() {
         ))}
       </div>
       {/* a bet that's on is as tall as its numbers and its odds, so the page waits for them too */}
-      <Held key={tab} until={tab === 'book' || (!!kept && (!liveTracked.length || (!!counted && !!seasonGames)))}>
+      <Held key={tab} until={tab === 'book' || (kept ? !liveTracked.length || (!!counted && !!seasonGames) : lost)}>
       {tab === 'book' && <BookTab />}
-      {tab === 'leaders' && (
+      {tab !== 'book' && !kept && lost && <LoadError what="the side bets" onRetry={load} />}
+      {tab === 'leaders' && kept && (
         <>
           <Section icon={<Coin size={20} />} title={brand.bank} right={<button className="text-xs text-sky-300" onClick={() => setShowLedger(!showLedger)}>{showLedger ? 'Hide' : 'My coin history'}</button>}>
             <Leader />
@@ -488,7 +481,7 @@ export default function Bets() {
           )}
         </>
       )}
-      {tab === 'side' && <>
+      {tab === 'side' && kept && <>
 
       <div className="card flex items-center gap-3 px-3 py-2 text-sm">
         <Coin size={18} /><span className="num text-gold-shine font-display text-lg font-extrabold">{(myBank?.balance ?? 0).toLocaleString()}</span>

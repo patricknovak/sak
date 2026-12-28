@@ -23,7 +23,7 @@ const pastSeasons = (current: string, n = 25) => {
 export function HistoryEditor() {
   const { me, league, teams } = useLeague();
   const brand = useBrand();
-  const { seasons } = useHistory();
+  const { seasons, fresh, lost } = useHistory();
   const { busy, run } = useAction();
   const [season, setSeason] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -31,6 +31,8 @@ export function HistoryEditor() {
   const [paste, setPaste] = useState<string | null>(null);
   const options = useMemo(() => pastSeasons(league?.season ?? ''), [league?.season]);
   if (!me?.is_commish || !league) return null;
+  // A season is saved whole, over what is there: until the past has been read this visit, a season opened here could be blank
+  // when the real one isn't, and saving it would take the real one's place
   const have = new Set(seasons.filter((s) => s.rows.length).map((s) => s.season));
 
   const open = (s: string) => {
@@ -60,11 +62,12 @@ export function HistoryEditor() {
           <div className="font-semibold text-slate-100">The league’s past</div>
           <div className="text-xs text-mute">Played before {league.season}? Write in each season’s final table and the banners, titles and last places fill in.</div>
         </div>
-        <select className="input w-auto shrink-0 py-2 text-sm" value="" onChange={(e) => e.target.value && open(e.target.value)} aria-label="Pick a season to write in">
+        <select className="input w-auto shrink-0 py-2 text-sm disabled:opacity-50" value="" disabled={!fresh} onChange={(e) => e.target.value && open(e.target.value)} aria-label="Pick a season to write in">
           <option value="">A past season…</option>
           {options.map((s) => <option key={s} value={s}>{s}{have.has(s) ? ' ✓' : ''}</option>)}
         </select>
-        <div className="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-3"><YahooHistory have={have} /><EspnHistory have={have} /><FantraxHistory have={have} /></div>
+        {lost && !fresh && <p className="w-full text-xs text-amber-200" role="status">Couldn’t check which seasons are in already. Check your connection; this opens by itself once they’re read.</p>}
+        <fieldset disabled={!fresh} className="grid w-full min-w-0 gap-2 disabled:opacity-50 sm:grid-cols-2 xl:grid-cols-3"><YahooHistory have={have} /><EspnHistory have={have} /><FantraxHistory have={have} /></fieldset>
       </div>
 
       <Sheet open={!!season} onClose={() => setSeason(null)} title={`${season ?? ''} final table`} wide>

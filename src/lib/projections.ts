@@ -1,7 +1,7 @@
 // Loaders for the heavier projection data, fetched only on the pages that need it and cached for the visit:
 // every player's projected stat line, range and factors, and the rest of the season's NHL schedule.
 import { useEffect, useSyncExternalStore } from 'react';
-import { useWhenBack } from './back';
+import { onRefresh, useWhenBack } from './back';
 import { got, selectAll, supabase } from './supabase';
 import type { Game, NhlTeam, ProjDetail } from './types';
 import { etToday } from './format';
@@ -26,6 +26,7 @@ function shared<T>(read: () => PromiseLike<T>) {
   return function useShared(): Shared<T> & { again: () => Promise<void> } {
     const { is, lost } = useSyncExternalStore(watch, () => now);
     useEffect(() => { void again(); }, []);
+    useEffect(() => onRefresh(() => { void again(); }), []);   // an app left open overnight: the schedule it holds is yesterday's
     useWhenBack(lost, again);
     return { is, lost, again };
   };
