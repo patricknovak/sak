@@ -39,7 +39,7 @@ import { PoolSeats } from '../components/PoolSeats';
 import { InvitePeople } from '../components/InvitePeople';
 import { PostToChats } from '../components/PostToChats';
 import { AddToCalendar, KeepCalendar } from '../components/AddToCalendar';
-import { poolGlance, useGlance } from '../lib/glance';
+import { poolGlance, poolUnit, useGlance } from '../lib/glance';
 import { lockNightHere, useLockNight } from '../lib/liveNight';
 import { etDate, etToday } from '../lib/format';
 import { Held, useHolding } from '../components/Held';
@@ -178,7 +178,7 @@ export function PoolHome() {
   const soonest = open.slice().sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
   useGlance(!league || !me || board === undefined || ahead === undefined || markets === null ? undefined : poolGlance({
     league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score, level,
-    unit: main?.kind === 'questions' ? brand.coin.name.toLowerCase() : 'pts',
+    unit: main ? poolUnit(main.kind, main.mine?.score, brand.coin.name) : 'pts',
     lock: lock ? { round: lock.round, at: lock.at, route: lockLink(lock) } : null,
     closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null, lockMissing }), league?.league_id);
   // the pool's game day on the iPhone's Lock Screen (the store app only, src/lib/liveNight.ts, §9.83): the main game's

@@ -82,10 +82,10 @@ export default function Profile() {
       </div>
 
       <div className="space-y-5 xl:columns-2 xl:gap-5 xl:space-y-0 [&>*]:break-inside-avoid xl:[&>*]:mb-5">
-      {/* a pool goes by the person's own name, never a team's, so neither a team name nor a motto is asked for there */}
+      {/* in a pool the name is the person's own, what the table and the chat call them (update_my_team, migration 414) */}
       <Section title={pool ? 'You in this pool' : 'Team identity'}>
         <div className="card space-y-3 p-3">
-          {!pool && <label className="block text-xs text-mute">Team name<input className="input mt-1" value={f.name ?? ''} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
+          <label className="block text-xs text-mute">{pool ? 'Your name' : 'Team name'}<input className="input mt-1" value={f.name ?? ''} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           {!pool && <label className="block text-xs text-mute">Motto / trash-talk tagline<input className="input mt-1" value={f.motto ?? ''} maxLength={120} onChange={(e) => setF({ ...f, motto: e.target.value })} /></label>}
           <div>
             <div className="label mb-1">{pool ? 'Badge' : 'Logo'}</div>

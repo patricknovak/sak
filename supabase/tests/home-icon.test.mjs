@@ -2,7 +2,7 @@
 // and a web alert open on the Super Pools mark, and only the founding league swaps in its crest. Every file named is
 // there, at the size it says it is. After changing the mark: node scripts/app-icons.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { homeIcon, PRODUCT_ICON } from '../../src/lib/homeIcon.ts';
 
 const pub = (f) => readFileSync(new URL(`../../public/${f}`, import.meta.url));
@@ -32,4 +32,12 @@ for (const id of [2, 14, null, undefined]) assert.equal(homeIcon(id), PRODUCT_IC
 // the push function names that same crest for that same league, and no other
 const push = readFileSync(new URL('../functions/push/index.ts', import.meta.url), 'utf8');
 assert.match(push, new RegExp(`l\\?\\.id === 1 \\? \\{ icon: '${homeIcon(1).home.replaceAll('.', '\\.')}' \\} : \\{\\}`));
+// the iPhone's layered icon is the same mark at sixteen times the size, and has every layer it names
+const inApp = (f) => new URL(`../../ios/App/App/AppIcon.icon/${f}`, import.meta.url), mark = pub(PRODUCT_ICON.tab).toString();
+const named = JSON.parse(readFileSync(inApp('icon.json'), 'utf8')).groups.flatMap((g) => g.layers.map((l) => l['image-name']));
+assert.deepEqual([...named].sort(), readdirSync(inApp('Assets')).sort());
+const layer = (n) => readFileSync(inApp(`Assets/${named.find((f) => f.includes(n))}`), 'utf8');
+const [, r, wide] = mark.match(/r="([\d.]+)" fill="none" stroke="url\(#gold\)" stroke-width="([\d.]+)"/).map(Number), dot = Number(mark.match(/r="([\d.]+)" fill="url\(#gold\)"/)[1]);
+for (const radius of [r + wide / 2, r - wide / 2]) assert.match(layer('ring'), new RegExp(`a${radius * 16} ${radius * 16} `), `the ring at ${radius}`);
+assert.match(layer('puck'), new RegExp(`a${dot * 16} ${dot * 16} `));
 console.log('home-icon: ok');

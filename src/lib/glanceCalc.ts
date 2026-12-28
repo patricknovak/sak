@@ -2,6 +2,8 @@
 // `alert` is the one thing tonight needs from the member (a starter who is out, picks not in), `alertRoute` the page that
 // fixes it and `alertUntil` when it stops being true by itself; `feed` is the seat's own address the widget reads to
 // keep itself right between visits (migration 403).
+import { kindOf } from './boardKinds.ts';
+
 export type GlanceIn = { league: string; color: string; place: string; of: string; score: string; next: string; nextAt?: number; route: string;
   alert?: string; alertRoute?: string; alertUntil?: number; feed?: string };
 
@@ -29,6 +31,9 @@ export function fantasyGlance(a: { league: string; color: string; table: boolean
       ...(Number.isFinite(until) ? { alertUntil: until } : {}) } : {}) };
 }
 
+// what a score counts, in the game's own words (weeks survived, calls right); coins by the pool's own name for them
+export const poolUnit = (kind: string, score: number | null | undefined, coin: string) => { const k = kindOf(kind); return k.coins ? coin.toLowerCase() : k.unit(score ?? 0); };
+
 // a pool: the place in its main game, and the soonest lock or closing question. `level`: nobody is ahead of anybody,
 // which coins can't show by themselves (everyone starts with the same thousand)
 export function poolGlance(a: { league: string; color: string; rank?: number; members?: number; score?: number; unit: string; level?: boolean;
@@ -50,11 +55,12 @@ export function poolGlance(a: { league: string; color: string; rank?: number; me
 // The widget's own address, answered (worker/glance.ts): what glance_feed sends, put into the same words the app uses.
 export type GlanceFeed = { kind: string; league: string; color: string } & Partial<{
   table: boolean; rank: number | null; points: number | null; teams: number; next_game: string | null; out: number; out_until: string | null;
-  members: number | null; score: number | null; unit: string; lock_missing: boolean;
+  members: number | null; score: number | null; unit: string; game: string | null; lock_missing: boolean;
   lock: { game: number; kind?: string; round: string; at: string } | null; closing: { at: string; n: number } | null }>;
 export function feedGlance(f: GlanceFeed, lockPath: (l: { game: number; kind?: string }) => string, now = Date.now()): GlanceIn {
   if (f.kind === 'predict') {
-    return poolGlance({ league: f.league, color: f.color, rank: f.rank ?? undefined, members: f.members ?? undefined, score: f.score ?? undefined, unit: f.unit ?? 'pts',
+    return poolGlance({ league: f.league, color: f.color, rank: f.rank ?? undefined, members: f.members ?? undefined, score: f.score ?? undefined,
+      unit: f.game ? poolUnit(f.game, f.score, f.unit ?? 'coins') : f.unit ?? 'pts',
       lock: f.lock ? { round: f.lock.round, at: f.lock.at, route: lockPath(f.lock) } : null, closing: f.closing ?? null, lockMissing: !!f.lock_missing }, now);
   }
   return fantasyGlance({ league: f.league, color: f.color, table: !!f.table, rank: f.rank ?? undefined, points: f.points ?? undefined, teams: f.teams ?? 0,

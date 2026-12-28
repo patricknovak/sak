@@ -2586,7 +2586,7 @@ store accounts in Planetterrian Ventures' name. Phase 1, this change, with no mi
   iPhone portrait, iPad every way round, iOS 16 and up, Xcode 27) and `android/` (API 26 and up, target 37). One app for
   every pool and league, SaK included. `npm run app:sync` builds the site, copies it to `dist-app/` without the promo
   films (`scripts/app-web.mjs`, 5 MB instead of 22) and runs `cap sync`; Capacitor 9's command line needs Node 24. The
-  icon and launch screen are the faceoff dot (`scripts/app-icons.mjs` into `assets/`, then `@capacitor/assets`).
+  icon and launch screen are the faceoff dot (`scripts/app-icons.mjs`, §9.150).
 - **The site inside it** (`src/lib/platform.ts`, no imports): `isNativeApp()`; the page runs at `capacitor://localhost`
   or `https://localhost`, so whatever read the address now asks `siteHostname()`, which answers app.superpoolsai.com in
   the app. Links a member shares (`appBase`, invites) are the real ones, the live rooms connect to
@@ -4469,8 +4469,8 @@ invented pools, league, clubs and players in `scripts/store/world.mjs` and the f
 them showed four small things, fixed in the app: a pool member's name was written twice in the sidebar and on Profile (`seatLine`, `src/lib/format.ts`: it
 says Host or Member now), the scoreboard, My Team and the menu wrote "NHL" for any sport's league (`sport.words.league`), and a question the AI drafted
 had an empty line under a short title. And in a pool Profile asked for a team name and a motto no page of a pool shows, a favourite NHL
-club and the channels hockey is on, even in one about awards night: there it is a badge and a colour now, and the hockey questions come only where there
-is hockey (`useRinkOn`).
+club and the channels hockey is on, even in one about awards night: there it is the member's own name (§9.146), a badge and a colour now, and the hockey
+questions come only where there is hockey (`useRinkOn`).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
 at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).
@@ -4514,6 +4514,15 @@ draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Ca
 same key a build is signed with (§9.128). Apple moved these calls to its App Asset Library in autumn 2026. A test runs it against a stand-in
 that keeps Apple's rules (docs/APP-STORE.md §5).
 
+### 9.146 A pool member's own name (28 December 2026)
+
+A pool's seat goes by the person's name: the table, the chat, the reminders and the alerts all say `teams.gm_name`. The one name box
+on Profile wrote `teams.name`, which no page of a pool shows, so a name typed wrong while joining stayed wrong, while the chat announced
+the new one. In a pool the box is Your name now, and migration 414's `update_my_team` writes both columns. Two people in one pool can't go
+by one name (the rule someone joining already meets, in the same words), and a fantasy league's team name leaves its GM's name alone, as before.
+The site calls the same function with the same arguments. Held by "a pool member's own name" in `supabase/tests/flow.sql` and a journey in
+`e2e/app-store-review.spec.ts`. Live since 28 December 2026.
+
 ### 9.147 The first hour, looked at (28 December 2026)
 
 The redesign (§9.144) was drawn on a league in full season. This is the same look at what someone new sees: the welcome, a pool a minute old, a friend who has
@@ -4545,12 +4554,26 @@ belongs to, or the place you came from.
 
 **Read aloud.** Every page of a league and a pool was swept for a button or a box with no name; eleven switches had none (`Toggle`'s `name`, where the words stand beside it).
 
-**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. Still in the database, for a later migration: a new league that keeps
-nobody drafts 18 rounds for 24 places (the roster editor offers the right number meanwhile), a joiner has the drops a host is paid an hour later, and My pools counts places by coins.
+**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. What the same look found in the database is §9.148.
+
+### 9.148 The first day, in the database (28 December 2026, migration 415)
+
+Three things a new league or pool was given wrong, found by the same look (§9.147).
+
+**A draft that fills the roster.** A new league took SaK's 18 rounds, which are 24 places less its six keepers, whatever it keeps itself: the sample league drafted 18 for 24. `_draft_rounds` is the one
+rule now: a round for every place on the roster, IR aside, less the keepers once a team has anybody to keep. A keeper league's first draft fills the roster, since nobody is on a team yet; bringing
+rosters over from another site takes the keepers' rounds off again. The roster editor works it out the same way (`src/lib/draftRounds.ts`) and says when the league's own number differs.
+
+**A host's coins.** Everyone who joins a pool is given, at the door, the coins its pack has already handed out. The host waited for the hourly job, so a host with 1,000 looked up at friends with 1,300. `_pool_open`
+pays them as the pool opens.
+
+**One place for a member in each pool.** My pools ranked every pool by coins, in the order people joined while everyone was level: a host was "1st of 4" in a pick'em nobody had picked. `_pool_place` is the one answer: the place in the
+pool's main game (the crown its table opens on), shared by everyone level on it, and none while nobody is ahead of anybody. My pools and the widget's own address (§9.99) both read it, so new code that says a member's
+place on one line asks it too. The address names the game as well, and a score is said in that game's words: "3 weeks", not "3 pts" (`src/lib/boardKinds.ts`, which the Worker reads too).
 
 ### 9.149 The right page, on every screen (28 December 2026)
 
-The same look again on an iPad, and on what a pool shares with a fantasy league. (§9.146 and §9.148 belong to migrations 414 and 415, written and waiting.)
+The same look again on an iPad, and on what a pool shares with a fantasy league.
 
 **What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
 calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.
@@ -4580,9 +4603,22 @@ the chat box's hint is the longest that box shows whole (`useHint`, `src/lib/hin
 
 **Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.
 
+### 9.150 A mark that isn't a wristwatch (28 December 2026)
+
+Seen on a phone among other icons, the Super Pools mark was a watch: a gold ring with a dot in it and two straps above and two below. The four hash marks are inside the ring now, beside the dot, where the ice has them, on a pool of blue
+(docs/BRAND.md §6). Patrick chose it from a picture of the two.
+
+- **One drawing.** `landing/icon.svg`. `node scripts/app-icons.mjs` draws every flat file there is from it in three seconds: the website's, the asset catalog's, Android's and both launch screens (it no longer goes through `assets/` and `@capacitor/assets`).
+  The small flat ones in the landing's pages, `ProductMark` (`src/components/Brand.tsx`) and `mark` (`worker/preview.ts`) are the same shapes in plain colours.
+- **The iPhone's, in layers.** `ios/App/App/AppIcon.icon` is Apple's format for iOS 26 and later: `icon.json` and four SVGs, drawn and checked in Icon Composer's six looks (default, dark, clear and tinted) at 60 to 1024 pixels. Xcode builds it in place of
+  the asset catalog's icon, for older versions of iOS too. A gradient there runs across the layer's own shape and takes two colours.
+- **Android** gets a background that fills its layer (it stopped short of the edge, which showed when a launcher slid it about) and a one-colour layer, so a themed Home Screen can paint it.
+
+`home-icon.test.mjs` holds the layers to the same measurements as `landing/icon.svg`.
+
 ### 9.151 An app anyone can read, hear and tap (28 December 2026)
 
-(§9.150 belongs to the proposed icon, which waits on an answer.) Until now a page was looked at. This time each was measured: how faint every word is against what is really behind it, how large everything a thumb presses is, what a phone that
+Until now a page was looked at. This time each was measured: how faint every word is against what is really behind it, how large everything a thumb presses is, what a phone that
 reads the screen aloud says, and what is cut off with the words set larger. Forty-nine pages of a hockey league and a pool, the sheets that open over them, the fan zones, the Sports centre, the games, and what somebody signed out sees.
 
 **Words that read.** A team picks any colour, and a name in deep red, purple or royal blue was a name in the dark. `readable` (`src/lib/format.ts`) keeps the hue and lifts it only until it reads at 4.5 to 1 on the lightest card there is; a
@@ -4660,7 +4696,12 @@ still reading its numbers left you at its top, since the browser tries only once
 never scrolls the window to its own top. A tap on the place in the dock you are already on does, as in the phone's own apps. What goes to a part of a page calls `goToPart(id)`, which waits for a page still held and stays on the part while the last of the page comes in: a link to an invite, to a step of the commissioner's
 setup or to a fan's post had gone by a guessed pause.
 
+**The page behind a swipe.** An iPhone draws the page you are swiping back to from a picture it took as you left, and only if the browser may put that page back in its place itself (`history.scrollRestoration` is `auto`). The first version of `PagePlace` said `manual` for good, so for the
+hours it was live a swipe back in Safari pulled an empty dark sheet across, which stayed for half a second after the finger lifted; the real gesture in the simulator showed it, and nothing in this container's Chromium could. So on Apple's browsers every step is left on `auto`, and taken off it for the one moment the browser
+would make its own try, which comes straight after `popstate`: the picture is there, and the old page still never moves before the new one is drawn. Nothing else sets `scrollRestoration`. What stands over a page has to match its picture too, so the dock keeps whether its names were
+folded away at each step and is that way from the page's first moment (`useFolded` in `src/components/Dock.tsx`); its names had shown for a sixth of a second as the page landed.
+
 **One question where there were twelve.** The frame asked the server a dozen counts each time a pool opened, to know which places belong in its menu, and kept none of them, so a pool's dock said Questions for a moment before it said Picks. `usePoolRuns` (`src/lib/poolRuns.ts`) is one small read shared by everyone who
 wants to know, and kept: the pool's games, the events they are on, and whether it has asked a question. The events a pool could be played on are `usePoolEvents`. The Sports centre's last answer to each question stays for the visit with its age on it, so going back to a board shows it at once (`useFeed`).
 
-**Held** by the same two tests: a second opening at its top and a return in its place, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.
+**Held** by the same two tests: a second opening at its top and a return in its place, each step left the way an iPhone wants it, the dock as it was left, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.

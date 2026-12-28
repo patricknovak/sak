@@ -7,6 +7,7 @@ import { dockLit, onPage } from '../../src/lib/dockLit.ts';
 import { bright, brandShades, contrast } from '../../src/lib/shades.ts';
 import { placeAt } from '../../src/lib/places.ts';
 import { agoSaid, draftOf } from '../../src/lib/format.ts';
+import { draftRounds, rosterOpen, rosterSize } from '../../src/lib/draftRounds.ts';
 
 // ---- a pool's games
 const game = (id, kind, to_pick, next_lock, more = {}) => ({ id, kind, title: `Game ${id}`, status: 'open', to_pick, next_lock, ...more });
@@ -83,5 +84,12 @@ assert.equal(draftOf(on(20, 20), noon), 'the draft', 'one that has gone by');
 assert.equal(agoSaid(new Date(noon - 20_000).toISOString(), noon), 'just now');
 assert.equal(agoSaid(new Date(noon - 4 * 60_000).toISOString(), noon), '4m ago');
 assert.match(agoSaid(new Date(noon - 20 * 86_400_000).toISOString(), noon), /^on /, 'a date is "on" its day, never "Dec 8 ago"');
+
+// ---- how long a league's first draft is (the database's `_draft_rounds`, migration 415)
+const ROSTER = { C: 2, D: 3, G: 2, BN: 12, IR: 2, LW: 2, RW: 2, Util: 1 };
+assert.equal(rosterSize(ROSTER), 24, 'IR is no place to draft for');
+assert.deepEqual([draftRounds(ROSTER, 0, false), draftRounds(ROSTER, 6, false), draftRounds(ROSTER, 6, true)], [24, 24, 18], 'nobody is kept until somebody is on a team');
+const D = (status, order_set = false) => ({ status, order_set });
+assert.deepEqual([rosterOpen('predraft', D('scheduled')), rosterOpen('predraft', null), rosterOpen('predraft', D('scheduled', true)), rosterOpen('draft', D('live')), rosterOpen('season', D('done'))], [true, true, false, false, false]);
 
 console.log('new person: what the first screens say, places, tabs and a league’s colour all hold');

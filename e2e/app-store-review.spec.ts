@@ -194,6 +194,22 @@ test('a pool with a game on the NHL still asks for a club and where you watch', 
   await expect(page.getByText('Where you watch')).toBeVisible();
 });
 
+test('a pool member puts their own name right, and a name is held to the same rule as a post', async ({ page }) => {
+  await open(page, true);
+  const saved: string[] = [];
+  await page.route('**/rest/v1/rpc/update_my_team', (route) => { saved.push((route.request().postDataJSON() as { p_name: string }).p_name); return route.fulfill(json(null)); });
+  await page.goto('./#/profile');
+  const name = page.getByLabel('Your name');
+  await name.fill(`the ${slur}`, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('nobody may post in Super Pools')).toBeVisible();
+  expect(saved).toEqual([]);
+  await name.fill('Alexandra');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Profile saved')).toBeVisible();
+  expect(saved).toEqual(['Alexandra']);
+});
+
 test('a reported message says who was told', async ({ page }) => {
   await open(page, true);
   let host = false;

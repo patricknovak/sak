@@ -11,7 +11,7 @@ import { rpc } from './supabase';
 import type { GlanceIn } from './glanceCalc';
 
 export type { GlanceIn };
-export { fantasyGlance, poolGlance, ordinal } from './glanceCalc';
+export { fantasyGlance, poolGlance, poolUnit, ordinal } from './glanceCalc';
 
 type Sender = { glance: (g: GlanceIn | Record<string, never>) => Promise<unknown> };
 const android = () => isNativeApp() && nativePlatform() === 'android';

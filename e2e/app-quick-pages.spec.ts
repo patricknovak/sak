@@ -117,6 +117,64 @@ test('a page loaded again comes back to its place, however long its numbers take
   expect(Math.abs(await top(page) - at)).toBeLessThan(4);
 });
 
+test('an iPhone has a picture of the page behind a swipe back, and its own try at the place never moves a page', async ({ page }) => {
+  // the phone draws one only of a step the browser may put back itself, so that is how each is left; the try comes straight
+  // after popstate and is called off there
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' });
+    (window as unknown as { popped: string[] }).popped = [];
+  });
+  await open(page, season());
+  await page.goto('./#/players');
+  await expect(FIRST(page)).toBeVisible({ timeout: 30_000 });
+  // heard after the app's own
+  await page.evaluate(() => window.addEventListener('popstate', () => { (window as unknown as { popped: string[] }).popped.push(history.scrollRestoration); }));
+  const left = () => page.evaluate(() => history.scrollRestoration);
+  await page.evaluate(() => window.scrollTo(0, 1400));
+  await expect.poll(() => top(page)).toBe(1400);
+  expect(await left(), 'the page about to be left').toBe('auto');
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
+  expect(await left(), 'the page about to be swiped away').toBe('auto');
+  await page.goBack();
+  await expect(FIRST(page)).toBeAttached();
+  await expect.poll(() => top(page)).toBe(1400);
+  expect(await page.evaluate(() => (window as unknown as { popped: string[] }).popped)).toEqual(['manual']);
+  await expect.poll(left, { message: 'and left to the phone again, for the next swipe' }).toBe('auto');
+});
+
+test('the dock comes back the way it was left, from the page’s first moment', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, season());
+  await page.goto('./#/players');
+  await expect(FIRST(page)).toBeVisible({ timeout: 30_000 });
+  const dock = page.locator('[data-dock]'), away = page.locator('[data-dock][data-folded]');
+  await expect(dock.getByText('Home')).toBeVisible();
+  // reading down folds its names away
+  await page.mouse.move(200, 500);
+  await page.mouse.wheel(0, 1200);
+  await expect(away).toHaveCount(1);
+  await expect.poll(() => top(page)).toBe(1200);
+  await dock.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
+  await expect(away, 'a page opened at its top has them').toHaveCount(0);
+  // every state the dock is in once the page gone back to is there
+  await page.evaluate(() => {
+    const w = window as unknown as { docks: string[] };
+    w.docks = [];
+    const note = () => { if (document.querySelector('main')?.textContent?.includes('Casey Winger')) w.docks.push(document.querySelector('[data-dock]')!.hasAttribute('data-folded') ? 'away' : 'there'); };
+    new MutationObserver(note).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-folded'] });
+  });
+  await page.goBack();
+  await expect(away).toHaveCount(1);
+  await expect.poll(() => top(page)).toBe(1200);
+  await page.waitForTimeout(400);
+  expect(new Set(await page.evaluate(() => (window as unknown as { docks: string[] }).docks))).toEqual(new Set(['away']));
+  // and a finger moving up still brings them back
+  await page.mouse.wheel(0, -200);
+  await expect(away).toHaveCount(0);
+});
+
 const file = (page: Page, name: string) => page.evaluate((n) => performance.getEntriesByType('resource').some((e) => new RegExp(`/assets/${n}-`).test(e.name)), name);
 
 test('the places in the dock open with no connection once the home has settled', async ({ page }) => {

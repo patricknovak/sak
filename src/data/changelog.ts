@@ -6,6 +6,12 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '🎯', tag: 'everyone', title: 'A new mark for Super Pools', to: '/',
+    body: 'The mark is a faceoff circle now, drawn the way the ice has it: a gold ring, the dot, and its four hash marks beside it on blue ice. It is on the app, the website and every link you share. If you added Super Pools to your Home Screen from a browser, your phone keeps the picture it has until you add it again.' },
+  { date: '2026-12-28', icon: '✍️', tag: 'everyone', title: 'Put your own name right in a pool', to: '/profile',
+    body: 'Typed your name wrong when you joined? Open Profile, fix it under Your name, and the table, the chat and the reminders all follow. Two people in one pool can\'t go by the same name, so friends can always tell who is who.' },
+  { date: '2026-12-28', icon: '🏆', tag: 'everyone', title: 'My pools says where you really stand', to: '/pools',
+    body: 'Each pool in My pools, and on the Home Screen widget, now shows your place in the pool\'s main game, counted in that game\'s own words. While everyone is level nobody is called first. A host also starts with the same coins as everyone who joins, and a new fantasy league\'s draft fills every place on the roster.' },
   { date: '2026-12-28', icon: '⚡', tag: 'everyone', title: 'Pages open whole and stay put', to: '/',
     body: 'A page now arrives in one piece, where its parts used to come in one by one and move what you were reading. What you are about to tap is still there when your thumb lands. The pages in the bar at the bottom are ready before you tap them. Go back and you are where you were on the page you left, and tapping the place you are already on takes you to its top. If the chat or a page of scores can\'t be reached, it says so and has a button to try again.' },
   { date: '2026-12-28', icon: '👓', tag: 'everyone', title: 'Easier to read, easier to tap', to: '/',

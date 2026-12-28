@@ -91,8 +91,8 @@ const WEST = new Set(['Telus', 'Shaw', 'SaskTel']);
 export type Verdict = { state: 'yes' | 'free' | 'maybe' | 'no' | 'none'; line: string; best?: { name: string; url: string } };
 // can this GM watch this game, and where: on a service they have, on their TV provider's player (a national channel),
 // (or free over the air), on a regional feed that may be blacked out where they live, or only with a service they don't have
-export function verdict(tv: { network: string; market?: string; country?: string }[], prefs: TvPrefs | null | undefined): Verdict {
-  const home = countryOf(prefs);
+export function verdict(listed: { network: string; market?: string; country?: string }[] | null | undefined, prefs: TvPrefs | null | undefined): Verdict {
+  const home = countryOf(prefs), tv = listed ?? [];   // an answer without the list reads as nobody listed yet, not a broken page
   const mine = tv.filter((b) => (b.country ?? '').toUpperCase() === home);
   const feeds = mine.length ? mine : tv;
   if (!feeds.length) return { state: 'none', line: 'No broadcast listed yet' };

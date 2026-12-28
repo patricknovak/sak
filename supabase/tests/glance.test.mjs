@@ -1,6 +1,6 @@
 // The widget's numbers (src/lib/glanceCalc.ts)
 import assert from 'node:assert/strict';
-import { fantasyGlance, poolGlance, feedGlance, ordinal } from '../../src/lib/glanceCalc.ts';
+import { fantasyGlance, poolGlance, poolUnit, feedGlance, ordinal } from '../../src/lib/glanceCalc.ts';
 
 assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '111th']);
 const now = Date.UTC(2026, 11, 20, 20);
@@ -44,5 +44,10 @@ const path = (l) => (l.kind === 'survivor' ? '/survivor' : `/picks?g=${l.game}`)
 assert.deepEqual(feedGlance({ kind: 'fantasy', league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 1412.46, teams: 8, next_game: '2026-12-20T23:00:00Z', out: 0 }, path, now), f);
 assert.deepEqual(feedGlance({ kind: 'predict', league: 'Pod Squad', color: '#fb7185', rank: 2, members: 6, score: 41, unit: 'pts', lock_missing: false,
   lock: { game: 3, kind: 'pickem', round: 'week 16', at: '2026-12-21T18:00:00Z' }, closing: { at: '2026-12-22T00:00:00Z', n: 2 } }, path, now), p);
+// a score in its own game's words, the same from the app and from the address (which names the game since migration 415)
+const feed = (a) => feedGlance({ kind: 'predict', league: 'x', color: '#fff', members: 4, rank: 2, ...a }, path, now);
+assert.deepEqual([poolUnit('survivor', 1, 'Coins'), poolUnit('survivor', 3, 'Coins'), poolUnit('questions', 1300, 'Goblets'), poolUnit('squares', 50, 'Coins'), poolUnit('pickem', 1, 'Coins')], ['week', 'weeks', 'goblets', 'coins', 'pt']);
+assert.deepEqual([feed({ game: 'survivor', unit: 'pts', score: 3 }).score, feed({ game: 'squares', unit: 'goblets', score: 50 }).score, feed({ unit: 'pts', score: 3 }).score], ['3 weeks', '50 goblets', '3 pts']);
+assert.equal(feed({ game: 'questions', unit: 'coins', rank: null, score: 1000 }).place, '', 'everyone level');
 assert.equal(feedGlance({ kind: 'fantasy', league: 'H2H', color: '#fff', table: false, rank: null, points: null, teams: 8, next_game: null }, path, now).place, '');
 console.log('glance: ok');

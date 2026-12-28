@@ -34,6 +34,11 @@ function entryKey(key: string): string {
   return mine;
 }
 
+// the step of the visit an address belongs to, for what is kept beside its place (the dock's names)
+export const stepOf = (key: string) => (key !== 'default' ? key : (history.state as { key?: string } | null)?.key ?? key);
+// the page is being put in its place, so its scrolling is not the reader's
+export const placing = () => stop !== null;
+
 // To a spot on the page as soon as the page has it (`put` says whether it did), and held there while the page's last parts
 // come in. A finger, a wheel or a key says the reader has taken over.
 const TAKEN = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;
@@ -80,6 +85,14 @@ export function goToPart(id: string, { block = 'start', smooth = true }: { block
   });
 }
 
+// Whose try it is to put a page back. The browser's own comes before the page has anything on it, so it is called off. But an
+// iPhone draws the page behind a swipe back from a picture it took of it, and only of a page the browser may put back itself:
+// any other is an empty sheet, while the finger moves and for half a second after (WebKit's ViewGestureController). So on
+// Apple's browsers every step of the visit is left to the browser, and taken from it for the one moment it would act, which
+// is straight after popstate.
+const PICTURES = typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple');
+const restores = (who: ScrollRestoration) => { if ('scrollRestoration' in history) history.scrollRestoration = who; };
+
 export function PagePlace() {
   const loc = useLocation();
   const page = useRef<string | null>(null);
@@ -96,8 +109,9 @@ export function PagePlace() {
     places.set(id, window.scrollY);
   }, [loc]);
   useEffect(() => {
-    // the browser's own try comes before the page has anything on it
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    restores(PICTURES ? 'auto' : 'manual');
+    const popped = () => { restores('manual'); window.setTimeout(() => restores('auto')); };
+    if (PICTURES) window.addEventListener('popstate', popped);
     const moved = () => { if (!stop) places.set(here, window.scrollY); };
     const away = () => { if (document.visibilityState === 'hidden') keep(); };
     // asked for by hand (the chip in the top bar, a pull): the page is drawn again, in the same place
@@ -107,6 +121,7 @@ export function PagePlace() {
     window.addEventListener('pagehide', keep);
     document.addEventListener('visibilitychange', away);
     return () => {
+      window.removeEventListener('popstate', popped);
       window.removeEventListener('scroll', moved);
       window.removeEventListener('sak:remount', again);
       window.removeEventListener('pagehide', keep);
