@@ -7,7 +7,7 @@ import { Sparkles } from 'lucide-react';
 import { useLeague } from '../../lib/store';
 import { START, addDays, hurt, isStart, monthDay, weekday, type Kit } from '../../lib/lineupKit';
 import { Fit, Headshot } from '../ui';
-import { fmt1, useSave } from './bits';
+import { daysAheadWait, fmt1, useSave } from './bits';
 import { OptimizeSheet } from './OptimizeSheet';
 import type { Player } from '../../lib/types';
 
@@ -51,6 +51,8 @@ export function WeekView({ kit, teamId, from, readOnly, onDay, onInfo }: { kit: 
 
   const foot = days.map((d) => kit.dayStats(teamId, d, lineups.get(d)));
   const games = days.map((d) => roster.filter((x) => isStart(lineups.get(d)?.get(x.p.id)) && kit.gameFor(x.p.nhl_team, d)).length);
+  const wait = daysAheadWait(kit, [teamId]);
+  if (wait) return wait;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2">

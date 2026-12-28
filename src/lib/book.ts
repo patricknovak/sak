@@ -1,46 +1,98 @@
-// The Book's markets, every ticket and the bettors' table, kept current by realtime: read by the Book itself
-// (components/Book) and by the home page's cards, which shouldn't have to load the whole Book to show a ticket.
-import { useEffect, useRef } from 'react';
+// The Book's markets, every ticket and the bettors' table: read by the Book itself (components/Book) and by the home
+// page's cards, which shouldn't have to load the whole Book to show a ticket. It is read whole once, on opening, and the
+// live line then says which rows moved: a morning's markets opening or a night's settling is dozens of them at a time, and
+// only those are read again (28 December 2026: each one used to bring back over half a megabyte, 937 tickets and the
+// thousand markets they were on, and the oldest tickets were about to drop off at the thousandth).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWhenBack } from './back';
+import { completed, laidOver, withMarkets, type Shelf } from './bookShelf';
 import { useKept } from './keepState';
-import { realtimeChannel, supabase } from './supabase';
+import { onRefresh } from './store';
+import { got, realtimeChannel, selectAll, supabase } from './supabase';
 import type { BookStanding, Market, MarketBet } from './types';
 
-interface Shelf { markets: Market[]; tickets: MarketBet[]; standings: BookStanding[] }
 const EMPTY: Shelf = { markets: [], tickets: [], standings: [] };
-// opens on what this phone last had (keepState.ts); `loaded` once there is something to show, so a page never says the Book
-// is closed before it has asked
+const bettors = async () => got(await supabase.from('book_standings').select('*')) as BookStanding[];
+async function byId<T>(table: string, ids: number[]): Promise<T[]> {
+  const some: number[][] = [];
+  for (let i = 0; i < ids.length; i += 200) some.push(ids.slice(i, i + 200));
+  return (await Promise.all(some.map(async (part) => got(await supabase.from(table).select('*').in('id', part)) as T[]))).flat();
+}
+
+// the whole Book: what is open and the last few days', every ticket, and the older markets those were on
+async function readWhole(held: () => Shelf | null): Promise<Shelf> {
+  const since = new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10);
+  const [markets, tickets, standings] = await Promise.all([
+    selectAll<Market>('markets', '*', 1000, ['id'], (q) => q.or(`status.eq.open,date.gte.${since}`)),
+    selectAll<MarketBet>('market_bets', '*', 1000, ['id']),
+    bettors(),
+  ]);
+  const { shelf, missing } = completed({ markets, tickets, standings }, held());
+  return withMarkets(shelf, await byId<Market>('markets', missing));
+}
+// and only what moved
+interface Moved { markets: number[]; tickets: number[] }
+async function readMoved(held: Shelf, ids: Moved): Promise<Shelf> {
+  const [markets, tickets, standings] = await Promise.all([byId<Market>('markets', ids.markets), byId<MarketBet>('market_bets', ids.tickets), bettors()]);
+  const { shelf, missing } = completed(laidOver(held, ids, { markets, tickets, standings }), held);
+  return withMarkets(shelf, await byId<Market>('markets', missing));
+}
+
+// Opens on what this phone last had (keepState.ts). `loaded` once there is something to show, so a page never says the Book is
+// closed before it has asked; `lost` while it couldn't be asked and there is nothing to show
 export function useBook() {
-  const [kept, keep, nothing] = useKept<Shelf | null>('book', null);
-  const { markets, tickets, standings } = kept ?? EMPTY;
-  const asked = useRef(0);
-  const load = async () => {
-    const mine = ++asked.current;
-    const since = new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10);
-    const [ms, ts, st] = await Promise.all([
-      supabase.from('markets').select('*').or(`status.eq.open,date.gte.${since}`).order('closes_at'),
-      supabase.from('market_bets').select('*').order('id', { ascending: false }).limit(1000),
-      supabase.from('book_standings').select('*'),
-    ]);
-    // a read that didn't get through leaves what's on the screen
-    if (ms.error || ts.error || st.error) return nothing(EMPTY);
-    const list = ms.data as Market[], tix = ts.data as MarketBet[];
-    // older markets that tickets were placed on, so every ticket's result can be shown
-    const have = new Set(list.map((m) => m.id));
-    const missing = [...new Set(tix.map((t) => t.market_id).filter((id) => !have.has(id)))];
-    for (let i = 0; i < missing.length; i += 200) {
-      const { data } = await supabase.from('markets').select('*').in('id', missing.slice(i, i + 200));
-      list.push(...((data ?? []) as Market[]));
+  const [kept, keep] = useKept<Shelf | null>('book', null);
+  const [failed, setFailed] = useState(false);
+  const held = useRef(kept);
+  held.current = kept;
+  const due = useRef({ whole: true, markets: new Set<number>(), tickets: new Set<number>(), asking: false, on: true });
+
+  // One reading at a time: what moves while it is on its way is read after it, so an older answer never lands over a newer one
+  const read = useCallback(async () => {
+    const d = due.current;
+    if (d.asking) return;
+    d.asking = true;
+    while (d.on && (d.whole || d.markets.size || d.tickets.size)) {
+      const whole = d.whole || !held.current, ids = { markets: [...d.markets], tickets: [...d.tickets] };
+      d.whole = false; d.markets.clear(); d.tickets.clear();
+      try {
+        const next = whole ? await readWhole(() => held.current) : await readMoved(held.current!, ids);
+        if (!d.on) break;
+        held.current = next;
+        keep(next);
+        setFailed(false);
+      } catch (e) {
+        console.warn('book', e);
+        // what is on the screen stays, and all of it is still to be asked for
+        d.whole = true;
+        setFailed(true);
+        break;
+      }
     }
-    // several things change the Book at once: the last question asked is the one answered
-    if (mine === asked.current) keep({ markets: list.sort((a, b) => a.closes_at.localeCompare(b.closes_at)), tickets: tix, standings: st.data as BookStanding[] });
-  };
+    d.asking = false;
+  }, [keep]);
+  const reload = useCallback(() => { due.current.whole = true; return read(); }, [read]);
+  useWhenBack(failed, reload);
+
   useEffect(() => {
-    load();
+    const d = due.current;
+    d.on = true;
+    void read();
+    // what moves in the same breath is read together
+    let soon = 0;
+    const heard = (which: 'markets' | 'tickets') => (p: { new: { id?: number }; old: { id?: number } }) => {
+      const id = p.new?.id ?? p.old?.id;
+      // a row taken away is heard from every league
+      if (id == null || (p.new?.id == null && !held.current?.[which].some((x) => x.id === id))) return;
+      d[which].add(id);
+      if (!soon) soon = window.setTimeout(() => { soon = 0; void read(); }, 800);
+    };
     const ch = realtimeChannel('book')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'markets' }, load)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'market_bets' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'markets' }, heard('markets'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'market_bets' }, heard('tickets'))
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return { markets, tickets, standings, loaded: kept !== null, reload: load };
+    const off = onRefresh(reload);
+    return () => { d.on = false; window.clearTimeout(soon); off(); supabase.removeChannel(ch); };
+  }, [read, reload]);
+  return { ...(kept ?? EMPTY), loaded: kept !== null, lost: failed && kept === null, reload };
 }

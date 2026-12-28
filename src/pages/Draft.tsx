@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { bannedTopScorers } from '../lib/keepers';
 import { projectedKeepers } from '../lib/grades';
 import { fitClass, fitLabel, fitOf, needsOf } from '../lib/draftsim';
 import { NeedsStrip, RosterNeeds } from '../components/RosterNeeds';
 import { useLeague, useNow } from '../lib/store';
-import { rpc, supabase } from '../lib/supabase';
+import { rpc } from '../lib/supabase';
+import { useDraftQueue } from '../lib/draftQueue';
 import type { DraftPick, Player } from '../lib/types';
 import { countdown, draftOf, fmtDateTime, fmtPts, readable } from '../lib/format';
 import { ChatPanel } from '../components/ChatPanel';
 import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { PlayerFilterBar, useCategoryValues, useDraftValue, usePlayerFilter } from '../components/PlayerFilters';
-import { Countdown, Headshot, Sheet, Pos, TeamBadge, TeamName, TeamStack, Toggle, useAction, useToast } from '../components/ui';
+import { Countdown, Headshot, LoadError, Sheet, Pos, TeamBadge, TeamName, TeamStack, Toggle, useAction, useToast } from '../components/ui';
 import { ClockRing, POS_BG, celebrate, useWide } from '../components/draftkit';
 import { PushCard } from '../components/PushCard';
 import { DraftReport } from '../components/DraftReport';
@@ -34,7 +35,6 @@ export default function Draft() {
   const [report, setReport] = useState(false);
   const [showCall, setShowCall] = useState(false);
   const pf = usePlayerFilter({ tf: 'proj' }, 'draft');
-  const [queue, setQueue] = useState<number[]>([]);
   const [detail, setDetail] = useState<number | null>(null);
   const [flash, setFlash] = useState<DraftPick | null>(null);
 
@@ -59,31 +59,8 @@ export default function Draft() {
   const made = board.filter((p) => p.player_id).length;
 
   // my queue
-  const loadQueue = useCallback(async () => {
-    const { data } = await supabase.from('draft_queue').select('player_id,pos').order('pos');
-    setQueue((data ?? []).map((r) => r.player_id));
-  }, []);
-  useEffect(() => { loadQueue(); }, [loadQueue, made]);
-  // quick taps would race delete+insert, so saves run one at a time and always write the latest queue
-  const pendingQueue = useRef<number[] | null>(null);
-  const savingQueue = useRef(false);
-  const saveQueue = async (ids: number[]) => {
-    setQueue(ids);
-    if (!me) return;
-    pendingQueue.current = ids;
-    if (savingQueue.current) return;
-    savingQueue.current = true;
-    try {
-      while (pendingQueue.current) {
-        const next = pendingQueue.current;
-        pendingQueue.current = null;
-        const del = await supabase.from('draft_queue').delete().eq('team_id', me.id);
-        const ins = next.length ? await supabase.from('draft_queue').insert(next.map((player_id, i) => ({ team_id: me.id, player_id, pos: i }))) : { error: null };
-        if (del.error || ins.error) toast('Couldn’t save your queue. Try again.', 'err');
-      }
-    } finally { savingQueue.current = false; }
-  };
-  const toggleQueue = (id: number) => saveQueue(queue.includes(id) ? queue.filter((x) => x !== id) : [...queue, id]);
+  const { queue: lined, lost: queueLost, again: queueAgain, save: saveQueue, toggle: toggleQueue } = useDraftQueue(made, (words) => toast(words, 'err'));
+  const queue = lined ?? [];
 
   // pick announcement
   const lastSeen = useRef<number>(made);
@@ -250,7 +227,8 @@ export default function Draft() {
         <div className="text-sm"><div className="font-semibold">Autodraft</div><div className="text-xs text-mute">If on (or your clock runs out) the site picks from your queue, then best available.</div></div>
         <Toggle name="Autodraft" on={!!me?.autodraft} onChange={(v) => run(async () => { await rpc('set_autodraft', { p_on: v }); await refresh(['teams']); }, v ? 'Autodraft on 🤖' : 'Autodraft off')} />
       </div>
-      {queue.length === 0 && <div className="p-6 text-center text-sm text-mute">Star (☆) players to line them up here. Your queue is private.</div>}
+      {!lined ? (queueLost ? <LoadError what="your queue" onRetry={() => { void queueAgain(); }} /> : <div aria-hidden className="card h-24 animate-pulse" />)
+        : queue.length === 0 && <div className="p-6 text-center text-sm text-mute">Star (☆) players to line them up here. Your queue is private.</div>}
       <div className="card divide-y divide-white/[.06]">
         {queue.map((id, i) => {
           const p = players.get(id);

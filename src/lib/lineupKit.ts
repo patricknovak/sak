@@ -2,11 +2,13 @@
 // lineup a team has for a day (today's live one, else its own plan, else the last plan before it, else today's,
 // carried forward the way the planner and the morning apply do), who plays that night, how busy the night is, and
 // each player's expected points. Shared by the lineup, the week grid, the league board, the comparison and the insights.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLeague, useSport } from './store';
 import { calledOff, hasStarted, isLive } from './sport';
 import { hub } from './nhlhub';
-import { supabase } from './supabase';
+import { selectAll, supabase } from './supabase';
+import { useWhenBack } from './back';
+import { dayAhead, laidOver, type SavedDays } from './lineupplan';
 import { dated, etToday } from './format';
 import { availability, gamesOf, hurt, slotOk } from './lineup';
 import { useSeasonGames } from './projections';
@@ -27,7 +29,18 @@ export { hurt };
 // a light night: five games or fewer on the NHL slate, when a starter is likelier to be the one playing (Dobber's rule)
 export const LIGHT = 5;
 
-export function useLineupKit(span = 14) {
+// A team's saved lineups after a day, every row of them (a copy to sixty days ahead is more than one answer holds). It
+// throws when they can't be read: a day drawn without its own lineup looks like today's, and one move saved on that would
+// write over the real one (§9.156).
+async function savedDays(teamId: number, after: string): Promise<SavedDays> {
+  const rows = await selectAll<{ date: string; player_id: number; slot: string }>('lineup_plans', 'date,player_id,slot', 1000, ['date', 'player_id'],
+    (q) => q.eq('team_id', teamId).gt('date', after));
+  const out: SavedDays = new Map();
+  for (const r of rows) { const day = out.get(r.date) ?? new Map<number, string>(); day.set(r.player_id, r.slot); out.set(r.date, day); }
+  return out;
+}
+
+export function useLineupKit() {
   const { league, players, rosters, serverOffset, teams, me, games: live } = useLeague();
   const sport = useSport();
   const season = useSeasonGames();
@@ -42,7 +55,6 @@ export function useLineupKit(span = 14) {
   }, [season, live]);
   const today = etToday();
   const caps = (league?.roster ?? {}) as Record<string, number>;
-  const last = addDays(today, span);
 
   const gamesOn = useMemo(() => {
     const m = new Map<string, Game[]>();
@@ -61,34 +73,44 @@ export function useLineupKit(span = 14) {
   const rosterOf = useCallback((teamId: number): Row[] =>
     rosters.filter((r) => r.team_id === teamId).map((r) => ({ r, p: players.get(r.player_id)! })).filter((x) => x.p), [rosters, players]);
 
-  // the plans of the teams asked for, from tomorrow to the end of the window (plans are readable league-wide)
-  const [plans, setPlans] = useState<Map<number, Map<string, Map<number, string>>>>(new Map());
+  // The lineups saved for the days ahead, team by team (every GM can read them), one copy for every view of the page. A team
+  // that isn't here hasn't been read yet, and nobody knows its days ahead: `knows` says so, and `missed` names the teams
+  // whose last reading failed, read again by itself once there is a way through.
+  const [plans, setPlans] = useState<Map<number, SavedDays>>(new Map());
+  const [missed, setMissed] = useState<number[]>([]);
+  // each team is asked once at a time. A save lets go of an answer still on its way: it is from before it
+  const asking = useRef(new Map<number, Promise<SavedDays | null>>());
   const loadPlans = useCallback(async (ids: number[]) => {
-    const want = ids.filter((x) => x);
-    if (!want.length) return;
-    const got = new Map<number, Map<string, Map<number, string>>>();
-    await Promise.all(want.map(async (tid) => {
-      const { data } = await supabase.from('lineup_plans').select('date,player_id,slot').eq('team_id', tid).gt('date', today).lte('date', last).limit(5000);
-      const m = new Map<string, Map<number, string>>();
-      for (const r of data ?? []) { const x = m.get(r.date) ?? new Map(); x.set(r.player_id, r.slot); m.set(r.date, x); }
-      got.set(tid, m);
-    }));
-    setPlans((p) => { const n = new Map(p); for (const [k, v] of got) n.set(k, v); return n; });
-  }, [today, last]);
+    const asked = [...new Set(ids.filter(Boolean))].map((id) => {
+      const p = asking.current.get(id) ?? savedDays(id, today).catch((e) => { console.warn('saved lineups', e); return null; });
+      asking.current.set(id, p);
+      return { id, p };
+    });
+    const came = await Promise.all(asked.map(async ({ id, p }) => ({ id, p, days: await p })));
+    const now = came.filter((x) => asking.current.get(x.id) === x.p);
+    if (!now.length) return;
+    for (const x of now) asking.current.delete(x.id);
+    const read = now.filter((x): x is typeof x & { days: SavedDays } => !!x.days);
+    if (read.length) setPlans((was) => { const next = new Map(was); for (const x of read) next.set(x.id, x.days); return next; });
+    setMissed((was) => [...was.filter((id) => !now.some((x) => x.id === id)), ...now.filter((x) => !x.days).map((x) => x.id)]);
+  }, [today]);
+  useWhenBack(missed.length > 0, () => loadPlans(missed));
+  // what has just been saved is on the page at once, and asked for again behind it
+  const layPlans = useCallback((teamId: number, days: Map<string, Map<number, string> | null>) => {
+    asking.current.delete(teamId);
+    setPlans((was) => { const have = was.get(teamId); return have ? new Map(was).set(teamId, laidOver(have, days)) : was; });
+    void loadPlans([teamId]);
+  }, [loadPlans]);
+  const knows = useCallback((teamId: number, d: string) => d <= today || plans.has(teamId), [plans, today]);
 
-  // a team's lineup for a day: today's live one; a later day's own plan, else the last plan before it, else today's.
-  // IR is set by hand on the team page: an IR player stays there, and a plan never puts anyone on it.
-  const lineupOf = useCallback((teamId: number, d: string): { slots: Map<number, string>; source: 'live' | 'own' | 'carried' | 'today' } => {
-    const roster = rosterOf(teamId);
-    const live = new Map(roster.map((x) => [x.p.id, x.r.slot as string]));
-    if (d <= today) return { slots: live, source: 'live' };
-    const tp = plans.get(teamId);
-    let from: string | null = null;
-    for (const k of tp?.keys() ?? []) if (k <= d && (!from || k > from)) from = k;
-    const base = from ? tp!.get(from)! : live;
-    const slots = new Map<number, string>();
-    for (const x of roster) { const b = base.get(x.p.id); slots.set(x.p.id, x.r.slot === 'IR' ? 'IR' : !b || b === 'IR' ? 'BN' : b); }
-    return { slots, source: from === d ? 'own' : from ? 'carried' : 'today' };
+  // a team's lineup for a day: today's live one, or a day ahead's (dayAhead). `unknown`: what was saved for it hasn't been
+  // read, and the places are only today's
+  const lineupOf = useCallback((teamId: number, d: string): { slots: Map<number, string>; source: 'live' | 'own' | 'carried' | 'today' | 'unknown' } => {
+    const rows = rosterOf(teamId).map((x) => ({ player_id: x.p.id, slot: x.r.slot as string }));
+    if (d <= today) return { slots: new Map(rows.map((r) => [r.player_id, r.slot])), source: 'live' };
+    const saved = plans.get(teamId);
+    const { slots, from } = dayAhead(rows, saved ?? new Map(), d);
+    return { slots, source: !saved ? 'unknown' : from === d ? 'own' : from ? 'carried' : 'today' };
   }, [rosterOf, plans, today]);
 
   const nowMs = Date.now() + serverOffset;
@@ -117,7 +139,7 @@ export function useLineupKit(span = 14) {
 
   const canPlay = (p: Player, slot: string) => slotOk(p, slot);
 
-  return { today, caps, games, gamesOn, gameFor, nightSize, light, expPts, perGame, chance, avail, rosterOf, plans, loadPlans, lineupOf,
+  return { today, caps, games, gamesOn, gameFor, nightSize, light, expPts, perGame, chance, avail, rosterOf, plans, missed, loadPlans, layPlans, knows, lineupOf,
     lockedOn, dayStats, canPlay, teams, me, players, sport, nowMs };
 }
 export type Kit = ReturnType<typeof useLineupKit>;

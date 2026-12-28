@@ -98,7 +98,7 @@ export function got<T>(r: { data: T | null; error: unknown } | null): T | null {
 // are; the rest are then read a few at a time side by side instead of one after another, and put back in order. The
 // result is what reading them one by one gave: every page in turn up to the first short one, and if the count came up
 // short (rows added while reading), on a page at a time until one is.
-type Select = ReturnType<ReturnType<typeof supabase.from>['select']>;
+export type Select = ReturnType<ReturnType<typeof supabase.from>['select']>;
 const PAGES_AT_ONCE = 4;
 export async function selectAll<T>(table: string, columns = '*', page = 1000, order: string[] = [], where?: (q: Select) => Select): Promise<T[]> {
   const read = async (from: number, count = false) => {

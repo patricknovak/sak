@@ -2,7 +2,7 @@
 // the NFL's weeks, beside baseball's bracket centre. Round by round: every match with its score, the minute or the
 // quarter while it is on, and, in a pool that runs a pick'em on it, your pick and the pool's split once it kicks off.
 // The table is worked out from the results the feed keeps (points for soccer, the record for the NFL). It reads the
-// shared tables soccer-sync fills (fixtures, clubs), every minute while a match is on. Beside them, the sport's news,
+// shared tables soccer-sync fills (fixtures, clubs), the matches around now every minute while one is on. Beside them, the sport's news,
 // injury report and leaders (SportDesk), like NHL centre. In a pool, the switcher lists the pool's own competitions only.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { fixtureThread, ThreadSheet, useChannelCounts } from '../components/Game
 import { EspnBox } from '../components/EspnBox';
 import { useLeague, useNow } from '../lib/store';
 import { useRead } from '../lib/back';
-import { got, rpc, supabase } from '../lib/supabase';
+import { got, rpc, selectAll, supabase, type Select } from '../lib/supabase';
 import { useKept } from '../lib/keepState';
 import { Empty, LoadError, PageHeader } from '../components/ui';
 import { Crest } from '../components/Crest';
@@ -37,13 +37,13 @@ interface Group { name: string; parent?: string; clubs: string[] }
 type Side = 'H' | 'D' | 'A';
 
 // what each sport calls things here; soccer's are the default
-const SPORTS: Record<string, { centre: string; round: string; game: string; draws: boolean; awayFirst: boolean }> = {
-  soccer: { centre: 'Match centre', round: 'Matchweek', game: 'match', draws: true, awayFirst: false },
-  nfl: { centre: 'NFL centre', round: 'Week', game: 'game', draws: false, awayFirst: true },
+const SPORTS: Record<string, { centre: string; round: string; game: string; draws: boolean; awayFirst: boolean; table: boolean }> = {
+  soccer: { centre: 'Match centre', round: 'Matchweek', game: 'match', draws: true, awayFirst: false, table: true },
+  nfl: { centre: 'NFL centre', round: 'Week', game: 'game', draws: false, awayFirst: true, table: true },
   // the NHL and NBA regular seasons in weeks (migration 274); "NHL centre" is the league's own page, so hockey's weeks
   // have a name of their own
-  nhl: { centre: 'NHL weeks', round: 'Week', game: 'game', draws: false, awayFirst: true },
-  nba: { centre: 'NBA centre', round: 'Week', game: 'game', draws: false, awayFirst: true },
+  nhl: { centre: 'NHL weeks', round: 'Week', game: 'game', draws: false, awayFirst: true, table: false },
+  nba: { centre: 'NBA centre', round: 'Week', game: 'game', draws: false, awayFirst: true, table: false },
 };
 const QUARTER: Record<string, string> = { '1Q': 'Q1', '2Q': 'Q2', '3Q': 'Q3', '4Q': 'Q4', HT: 'Half', OT: 'OT', '1H': 'Q1', '2H': 'Q3', BT: 'Break', LIVE: 'Live' };
 const dayLabel = (iso: string, tz: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone: tz });
@@ -53,23 +53,39 @@ const done = (f: Fixture) => f.state === 'final' || f.state === 'postponed' || f
 interface Event { comp: Competition | null; clubs: Map<number, Club>; fixtures: Fixture[] }
 const NONE: Event = { comp: null, clubs: new Map(), fixtures: [] };
 
+// An event's matches, every one of them: an NHL season is 1,344 and an NBA one 1,230, and one answer stops at a thousand,
+// which left out the last weeks of both
+const matchesOf = (id: string, some: (q: Select) => Select = (q) => q) => selectAll<Fixture>('fixtures',
+  'id,ext_id,kickoff,date,state,status,minute,gameweek,round,home_club,away_club,home_score,away_score,venue,detail',
+  1000, ['kickoff', 'id'], (q) => some(q.eq('competition', id).not('gameweek', 'is', null)));
+// the ones that can have moved since a moment ago: yesterday's late finals to tomorrow's
+const HOUR = 3_600_000;
+const aroundNow = (id: string) => matchesOf(id, (q) => q.gte('kickoff', new Date(Date.now() - 30 * HOUR).toISOString()).lte('kickoff', new Date(Date.now() + 30 * HOUR).toISOString()));
+
 async function readEvent(id: string): Promise<Event> {
   const comp = (got(await supabase.from('competitions').select('id,name,short,sport,tz,detail,ext_id').eq('id', id).limit(1)) as Competition[] | null)?.[0];
   if (!comp) return NONE;
   const [cl, fx] = await Promise.all([
     supabase.from('clubs').select('id,name,short,logo,color').eq('sport', comp.sport),
-    supabase.from('fixtures').select('id,ext_id,kickoff,date,state,status,minute,gameweek,round,home_club,away_club,home_score,away_score,venue,detail')
-      .eq('competition', id).not('gameweek', 'is', null).order('kickoff').limit(2000),
+    matchesOf(id),
   ]);
-  return { comp, clubs: new Map((got(cl) as Club[] | null ?? []).map((x) => [x.id, x])), fixtures: got(fx) as Fixture[] | null ?? [] };
+  return { comp, clubs: new Map((got(cl) as Club[] | null ?? []).map((x) => [x.id, x])), fixtures: fx };
 }
 
 // opened on what this phone last had of it, and left as it is by a read that doesn't come back
 function useCompetition(id: string) {
   const [event, setEvent] = useKept<Event | null>(`event:${id}`, null);
   const live = !!event?.fixtures.some((f) => f.state === 'live');
-  const now = useNow(live ? 60000 : 600000);
-  const [lost, again] = useRead(() => readEvent(id), setEvent, [id, now]);
+  const [lost, again] = useRead(() => readEvent(id), setEvent, [id, useNow(600_000)]);
+  // while a match is on, or due on, the ones around now are read each minute and laid over the rest
+  const minute = useNow(60_000);
+  const due = !!event?.fixtures.some((f) => f.state === 'scheduled' && new Date(f.kickoff).getTime() <= minute && new Date(f.kickoff).getTime() > minute - 6 * HOUR);
+  const opened = useRef(minute);
+  useRead(() => (live || due) && minute !== opened.current && aroundNow(id), (near) => {
+    if (!event || !near.length) return;
+    const fresh = new Map(near.map((f) => [f.id, f]));
+    setEvent({ ...event, fixtures: event.fixtures.map((f) => fresh.get(f.id) ?? f) });
+  }, [id, minute]);
   return { ...(event ?? NONE), ready: !!event, lost: lost && !event, live, again };
 }
 
@@ -267,9 +283,12 @@ export default function RoundCentre() {
   const sp = SPORTS[comp?.sport ?? ''] ?? SPORTS.soccer;
   const [saved, setTab] = useSticky<'scores' | 'table' | DeskTab>(`centre:${competition}:tab`, 'scores');
   const espn = espnPath(comp);
-  const desk = deskTabs(espn, { standings: false });
+  // The table worked out here is points for soccer and the record for the NFL. The NHL ranks on points with one for a loss in
+  // overtime, which a final score doesn't say, and the NBA by conference: theirs are the leagues' own standings
+  const ours = !!sp.table;
+  const desk = deskTabs(espn, { standings: !ours });
   // a tab remembered from another competition this one doesn't have (soccer keeps no injury report) opens on the scores
-  const tab = saved === 'scores' || saved === 'table' || desk.some(([k]) => k === saved) ? saved : 'scores';
+  const tab = saved === 'scores' || (saved === 'table' && ours) || desk.some(([k]) => k === saved) ? saved : 'scores';
   const rounds = useMemo(() => [...new Set(fixtures.map((f) => f.gameweek!))].sort((a, b) => a - b), [fixtures]);
   // open on the round being played: the first with a match not yet done
   const current = rounds.find((r) => fixtures.some((f) => f.gameweek === r && !done(f))) ?? rounds[rounds.length - 1] ?? null;
@@ -306,7 +325,7 @@ export default function RoundCentre() {
           ))}
         </div>
       )}
-      <CentreTabs tab={tab} setTab={setTab} live={live} tabs={[['scores', 'Scores', CalendarDays], ['table', 'Table', ListOrdered], ...desk]} />
+      <CentreTabs tab={tab} setTab={setTab} live={live} tabs={[['scores', 'Scores', CalendarDays], ...(ours ? [['table', 'Table', ListOrdered] as ['table', string, typeof Tv]] : []), ...desk]} />
       {espn && tab !== 'scores' && tab !== 'table' && <SportDesk tab={tab} sport={espn} />}
 
       {tab === 'scores' && (
@@ -338,7 +357,7 @@ export default function RoundCentre() {
       )}
 
       {tab === 'table' && comp && <Table fixtures={fixtures} clubs={clubs} sp={sp} comp={comp} />}
-      {(tab === 'scores' || tab === 'table') && <p className="px-1 text-[11px] text-mute">From the {sp.round === 'Week' ? 'NFL' : 'league'}&apos;s public scoreboard, every minute while {sp.game}s are on.{tab === 'table' ? ` Worked out from the results here${sp.draws ? '' : '; the NFL breaks ties by more than the record'}.` : ''}</p>}
+      {(tab === 'scores' || tab === 'table') && <p className="px-1 text-[11px] text-mute">From the {sp.round === 'Week' ? comp.sport.toUpperCase() : 'league'}&apos;s public scoreboard, every minute while {sp.game}s are on.{tab === 'table' ? ` Worked out from the results here${sp.draws ? '' : '; the NFL breaks ties by more than the record'}.` : ''}</p>}
       <ThreadSheet channel={tf ? fixtureThread(tf.id) : null} onClose={() => setThread(null)}
         title={tf ? (sp.awayFirst ? `${clubs.get(tf.away_club)?.short ?? ''} @ ${clubs.get(tf.home_club)?.short ?? ''}` : `${clubs.get(tf.home_club)?.short ?? ''} v ${clubs.get(tf.away_club)?.short ?? ''}`) : ''}
         head={tf && (

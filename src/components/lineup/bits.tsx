@@ -1,6 +1,6 @@
 // The small pieces My Team's lineup tabs are drawn with: the slot pill, the game line, expected points, and saving a day's lineup
 // (today straight to the live lineup, a later day as that day's plan) with an undo.
-import { NhlLogo } from '../ui';
+import { LoadError, NhlLogo } from '../ui';
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { Undo2 } from 'lucide-react';
 import { rpc } from '../../lib/supabase';
@@ -49,8 +49,16 @@ export function GameLine({ p, g, compact }: { p: Player; g: Game | undefined; co
 export const fmt1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 // ───────────── saving with an undo ─────────────
-interface UndoState { label: string; day: string; prev: Map<number, string> }
-const UndoCtx = createContext<{ save: (day: string, next: Map<number, string>, prev: Map<number, string>, label: string) => Promise<boolean>; busy: boolean } | null>(null);
+// A day to save: the lineup it is to have, and the one it has now. A later day with no `next` goes back to having none of its
+// own, and carries the last saved one forward.
+export interface DaySave { d: string; next: Map<number, string> | null; cur: Map<number, string> }
+interface UndoState { label: string; days: DaySave[] }
+interface Saving {
+  save: (day: string, next: Map<number, string>, prev: Map<number, string>, label: string) => Promise<boolean>;
+  saveDays: (days: DaySave[], label: string) => Promise<boolean>;
+  busy: boolean;
+}
+const UndoCtx = createContext<Saving | null>(null);
 
 export function SaveProvider({ kit, children }: { kit: Kit; children: ReactNode }) {
   const { me, refresh } = useLeague();
@@ -58,39 +66,46 @@ export function SaveProvider({ kit, children }: { kit: Kit; children: ReactNode 
   const [undo, setUndo] = useState<UndoState | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const write = useCallback(async (day: string, next: Map<number, string>, prev: Map<number, string>) => {
-    if (day === kit.today) {
-      const moves = Object.fromEntries([...next].filter(([id, s]) => prev.get(id) !== s));
-      if (!Object.keys(moves).length) return;
-      await rpc('set_lineup', { p_slots: moves });
-      await refresh(['rosters', 'teams']);
-    } else {
-      await rpc('set_lineup_plans', { p_plans: { [day]: Object.fromEntries(next) } });
-      await kit.loadPlans([me!.id]);
+  const write = useCallback(async (days: DaySave[]) => {
+    const now = days.find((x) => x.d === kit.today), later = days.filter((x) => x.d > kit.today);
+    // a later day is saved whole. On one that hasn't been read, what the GM had saved for it would go with the move
+    if (later.some((x) => !kit.knows(me!.id, x.d))) {
+      void kit.loadPlans([me!.id]);
+      throw new Error('The lineups you saved for later days haven’t loaded yet, so nothing was changed. Try again in a moment.');
     }
+    const moves = Object.fromEntries([...(now?.next ?? [])].filter(([id, s]) => now!.cur.get(id) !== s));
+    const moved = Object.keys(moves).length > 0;
+    if (moved) { await rpc('set_lineup', { p_slots: moves }); await refresh(['rosters', 'teams']); }
+    if (!later.length) return;
+    try { await rpc('set_lineup_plans', { p_plans: Object.fromEntries(later.map((x) => [x.d, x.next ? Object.fromEntries(x.next) : {}])) }); }
+    catch (e) { throw moved ? new Error(`Today’s lineup is saved. The days after it aren’t: ${(e as Error).message}`) : e; }
+    kit.layPlans(me!.id, new Map(later.map((x) => [x.d, x.next])));
   }, [kit, me, refresh]);
-  const save = useCallback(async (day: string, next: Map<number, string>, prev: Map<number, string>, label: string) => {
+  const say = (e: unknown) => {
+    setErr((e as Error).message || 'Couldn’t save that. Nothing changed.');
+    window.setTimeout(() => setErr(null), 6000);
+  };
+  const saveDays = useCallback(async (days: DaySave[], label: string) => {
     setBusy(true); setErr(null);
+    const own = kit.plans.get(me!.id);
     try {
-      await write(day, next, prev);
+      await write(days);
       haptic('success');
       window.clearTimeout(timer.current);
-      setUndo({ label, day, prev });
-      timer.current = window.setTimeout(() => setUndo(null), 7000);
+      // undone, today goes back to where it stood and a later day to the lineup it had of its own, or to having none
+      setUndo({ label, days: days.map((x) => ({ d: x.d, next: x.d === kit.today ? x.cur : own?.get(x.d) ?? null, cur: x.next ?? x.cur })) });
+      timer.current = window.setTimeout(() => setUndo(null), days.length > 1 ? 12_000 : 7000);
       return true;
-    } catch (e) {
-      setErr((e as Error).message || 'Couldn’t save that. Nothing changed.');
-      window.setTimeout(() => setErr(null), 6000);
-      return false;
-    } finally { setBusy(false); }
-  }, [write]);
+    } catch (e) { say(e); return false; } finally { setBusy(false); }
+  }, [write, kit, me]);
+  const save = useCallback((day: string, next: Map<number, string>, prev: Map<number, string>, label: string) => saveDays([{ d: day, next, cur: prev }], label), [saveDays]);
   const doUndo = async () => {
     if (!undo) return;
     const u = undo; setUndo(null); setBusy(true);
-    try { await write(u.day, u.prev, kit.lineupOf(me!.id, u.day).slots); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { await write(u.days); } catch (e) { say(e); } finally { setBusy(false); }
   };
   return (
-    <UndoCtx.Provider value={{ save, busy }}>
+    <UndoCtx.Provider value={{ save, saveDays, busy }}>
       {children}
       {(undo || err) && (
         <div className="above-dock fixed inset-x-0 z-40 px-4">
@@ -104,6 +119,14 @@ export function SaveProvider({ kit, children }: { kit: Kit; children: ReactNode 
   );
 }
 export const useSave = () => useContext(UndoCtx)!;
+
+// What stands on the lineups saved for the days ahead: nothing is drawn of them until they are read, or it says they
+// couldn't be. Null once every one of these teams' is here.
+export function daysAheadWait(kit: Kit, teams: number[], what = 'the lineups saved for the days ahead') {
+  const out = teams.filter((id) => !kit.plans.has(id));
+  if (!out.length) return null;
+  return out.some((id) => kit.missed.includes(id)) ? <LoadError what={what} onRetry={() => { void kit.loadPlans(out); }} /> : <div aria-hidden className="card h-72 animate-pulse" />;
+}
 
 // the moves between two lineups, for the optimizer's list
 export function diffMoves(prev: Map<number, string>, next: Map<number, string>) {

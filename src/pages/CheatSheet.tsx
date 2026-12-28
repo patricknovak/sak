@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, RefreshCw, Star } from 'lucide-react';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { useDraftQueue } from '../lib/draftQueue';
 import type { Player } from '../lib/types';
 import { signed } from '../lib/format';
 import { projectedKeepers } from '../lib/grades';
@@ -26,7 +26,6 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
   const [outlook, setOutlook] = useState<Outlook | null>(null);
   const [simming, setSimming] = useState(false);
   const [detail, setDetail] = useState<number | null>(null);
-  const [queue, setQueue] = useState<Set<number>>(new Set());
 
   // the draft as it stands: order, traded picks, and every pick already made
   const board = useMemo<SimPick[]>(() => picks.filter((p) => p.season === draft?.season && p.overall).sort((a, b) => a.overall! - b.overall!)
@@ -63,15 +62,13 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
   };
   useEffect(() => { runOdds(); }, [made, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    supabase.from('draft_queue').select('player_id').then(({ data }) => setQueue(new Set((data ?? []).map((r) => r.player_id))));
-  }, [made]);
-  const star = async (p: Player) => {
-    if (!me || queue.has(p.id)) return;
-    const { error } = await supabase.from('draft_queue').insert({ team_id: me.id, player_id: p.id, pos: queue.size });
-    if (error) { toast(error.message, 'err'); return; }
-    setQueue(new Set([...queue, p.id]));
-    toast(`${p.name} added to your queue`);
+  const { queue: lined, toggle } = useDraftQueue(made, (words) => toast(words, 'err'));
+  const queue = useMemo(() => new Set(lined), [lined]);
+  // a star here puts him on the queue; he comes off it in the draft room
+  const star = (p: Player) => {
+    if (queue.has(p.id)) return;
+    toggle(p.id);
+    if (lined) toast(`${p.name} added to your queue`);
   };
 
   const listFor = (slot: StartSlot) => pool.filter((p) => (slot === 'G' ? p.pos === 'G' : p.pos !== 'G' && (slot === 'Util' || p.elig.includes(slot)))).slice(0, 10);

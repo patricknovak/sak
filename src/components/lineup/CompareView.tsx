@@ -6,7 +6,7 @@ import { Swords } from 'lucide-react';
 import { START, addDays, isStart, monthDay, weekday, useDayPoints, type Kit, type Row } from '../../lib/lineupKit';
 import { readable } from '../../lib/format';
 import { Headshot, TeamBadge } from '../ui';
-import { fmt1, GameLine } from './bits';
+import { daysAheadWait, fmt1, GameLine } from './bits';
 import type { Team } from '../../lib/types';
 
 export function CompareView({ kit, teamId, other, setOther, day, onInfo }: { kit: Kit; teamId: number; other: number | null; setOther: (id: number) => void; day: string; onInfo: (id: number) => void }) {
@@ -28,7 +28,7 @@ export function CompareView({ kit, teamId, other, setOther, day, onInfo }: { kit
         {(['day', 'week'] as const).map((m) => <button aria-pressed={mode === m} key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (day === kit.today ? 'Tonight' : monthDay(day)) : 'Next 7 days'}</button>)}
       </div>
       {!a || !b ? <div className="card p-4 text-sm text-mute">Pick a team to compare with.</div>
-        : mode === 'day' ? <DayCompare kit={kit} a={a} b={b} day={day < kit.today ? kit.today : day} onInfo={onInfo} /> : <WeekCompare kit={kit} a={a} b={b} from={day < kit.today ? kit.today : day} />}
+        : mode === 'day' ? <DayCompare kit={kit} a={a} b={b} day={day < kit.today ? kit.today : day} onInfo={onInfo} /> : daysAheadWait(kit, [a.id, b.id]) ?? <WeekCompare kit={kit} a={a} b={b} from={day < kit.today ? kit.today : day} />}
     </div>
   );
 }

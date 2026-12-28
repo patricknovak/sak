@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { calledOff } from '../lib/sport';
 import { rpc } from '../lib/supabase';
 import { etToday, fmtPts } from '../lib/format';
 import { optimize, weekEndOf, gamesLeftThisWeek, locked as isLocked, type Basis, type LContext, type Mode, type Plan } from '../lib/lineup';
-import { addDays, planDays, type DayPlan } from '../lib/lineupplan';
+import { addDays, dayAhead, planDays, type DayPlan } from '../lib/lineupplan';
+import type { Kit } from '../lib/lineupKit';
 import { useSeasonGames } from '../lib/projections';
-import { supabase } from '../lib/supabase';
 import type { Player, Roster } from '../lib/types';
-import { Pos, Sheet, useAction, slides } from './ui';
+import { LoadError, Pos, Sheet, useAction, slides } from './ui';
+import { useSave } from './lineup/bits';
 import { Ico } from './Ico';
 
 type Row = { r: Roster; p: Player };
@@ -38,33 +39,28 @@ export function useLineupContext(): LContext {
   }, [league, games, season, serverOffset]);
 }
 
-// one-tap "optimize today" used by the lineup card
-export function useOptimizer(roster: Row[]) {
-  const { players, me, refresh, gameStatus } = useLeague();
+// the best lineup for today from where it stands
+function useOptimizer(roster: Row[]) {
+  const { players, me, gameStatus } = useLeague();
   const ctx = useLineupContext();
-  const { busy, run } = useAction();
   // tonight's starting goalies, scratches and injury calls count toward today's lineup
   const withStatus = () => {
     const m = new Map(players);
     for (const x of roster) { const s = gameStatus(x.p.id); if (s) m.set(x.p.id, { ...x.p, gs: s.status } as typeof x.p); }
     return m;
   };
-  const plan = (mode: Mode, basis: Basis = me?.auto_basis ?? 'proj') =>
+  return (mode: Mode, basis: Basis = me?.auto_basis ?? 'proj'): Plan =>
     optimize(roster.map((x) => x.r), mode === 'day' ? withStatus() : players, mode, basis, { ...ctx, now: Date.now() });
-  const apply = (p: Plan, label: string) => run(async () => {
-    if (!p.moves.length) return;
-    await rpc('set_lineup', { p_slots: Object.fromEntries(p.moves.map((m) => [m.player_id, m.to])) });
-    await refresh(['rosters', 'teams']);
-  }, p.moves.length ? `Lineup set for ${label}: ${p.moves.length} move${p.moves.length > 1 ? 's' : ''} ✨` : 'Already optimal. Look at you.');
-  return { plan, apply, busy };
 }
 
-export function LineupTools({ open, onClose, roster }: { open: boolean; onClose: () => void; roster: Row[] }) {
+export function LineupTools({ kit, open, onClose, roster }: { kit: Kit; open: boolean; onClose: () => void; roster: Row[] }) {
   const { me, league, players, refresh } = useLeague();
   const sport = useSport();
   const ctx = useLineupContext();
-  const { plan, apply, busy } = useOptimizer(roster);
-  const { run } = useAction();
+  const plan = useOptimizer(roster);
+  const { busy: acting, run } = useAction();
+  const { saveDays, busy: saving } = useSave();
+  const busy = acting || saving;
   const [period, setPeriod] = useState<Period>('today');
   const [basis, setBasis] = useState<Basis>(me?.auto_basis ?? 'proj');
   const inSeason = league?.phase === 'season';
@@ -74,35 +70,19 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
   const preview = useMemo(() => (open && inSeason ? plan('day', basis) : null), [open, inSeason, basis, roster, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
   // a stretch of days, each optimized on its own
   const spanDays = period === 'week' ? Math.max(1, Math.round((new Date(ctx.weekEnd).getTime() - new Date(ctx.today).getTime()) / 86400000) + 1) : 30;
-  // lineups already saved for future days: "before" is what each day really is now
-  const [plans, setPlans] = useState<Map<string, Map<number, string>> | null>(null);
-  useEffect(() => {
-    if (!open || !me) return;
-    supabase.from('lineup_plans').select('date,player_id,slot').eq('team_id', me.id).gt('date', ctx.today).then(({ data }) => {
-      const m = new Map<string, Map<number, string>>();
-      for (const r of data ?? []) { const x = m.get(r.date) ?? new Map(); x.set(r.player_id, r.slot); m.set(r.date, x); }
-      setPlans(m);
-    });
-  }, [open, me?.id, ctx.today]); // eslint-disable-line react-hooks/exhaustive-deps
+  // lineups already saved for the days ahead (the page's one copy, null until it's read): "before" is what each day really is now
+  const plans = (me && kit.plans.get(me.id)) ?? null;
+  const baseline = (d: string) => (d === ctx.today ? new Map(roster.map((x) => [x.p.id, x.r.slot as string])) : dayAhead(roster.map((x) => ({ player_id: x.p.id, slot: x.r.slot })), plans ?? new Map(), d).slots);
   const span: DayPlan[] | null = useMemo(() => {
     if (!open || !inSeason || period === 'today' || !seasonGames || !plans) return null;
-    const live = new Map(roster.map((x) => [x.p.id, x.r.slot as string]));
-    const baseline = (d: string) => {
-      if (d === ctx.today) return live;
-      let from: string | null = null;
-      for (const k of plans.keys()) if (k <= d && (!from || k > from)) from = k;
-      const src = from ? plans.get(from)! : live;
-      return new Map(roster.map((x) => { const b = src.get(x.p.id); return [x.p.id, x.r.slot === 'IR' ? 'IR' : !b || b === 'IR' ? 'BN' : b]; }));
-    };
     return planDays({ rows: roster.map((x) => x.r), players, games: seasonGames, season, caps: ctx.caps, basis, from: ctx.today, days: spanDays, now: Date.now() + serverOffset, today: ctx.today, baseline });
   }, [open, inSeason, period, seasonGames, plans, roster, players, season, basis, spanDays]); // eslint-disable-line react-hooks/exhaustive-deps
-  const applySpan = (days: DayPlan[]) => run(async () => {
-    const [first, ...rest] = days;
-    const moves = Object.fromEntries([...first.slots].filter(([id, s]) => roster.find((x) => x.p.id === id)?.r.slot !== s));
-    if (Object.keys(moves).length) await rpc('set_lineup', { p_slots: moves });
-    if (rest.length) await rpc('set_lineup_plans', { p_plans: Object.fromEntries(rest.map((d) => [d.date, Object.fromEntries(d.slots)])) });
-    await refresh(['rosters', 'teams']);
-  }, `Best lineup set for every day through ${new Date(addDays(ctx.today, days.length - 1) + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })} ✨`);
+  // set, the sheet goes and the page says so under it, with an undo
+  const apply = async (days: { date: string; slots: Map<number, string> }[], label: string) => {
+    await saveDays(days.map((x) => ({ d: x.date, next: x.slots, cur: baseline(x.date) })), label);
+    onClose();
+  };
+  const applySpan = (days: DayPlan[]) => apply(days, `Best lineup set for every day through ${new Date(addDays(ctx.today, days.length - 1) + 'T12:00:00Z').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`);
 
   const savePrefs = (m: Mode | 'off' | null, b: Basis | null) => run(async () => {
     await rpc('set_lineup_prefs', { p_mode: m, p_basis: b });
@@ -172,13 +152,13 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
                         </li>
                       ))}
                     </ul>
-                    <button className="btn-blue mt-3 w-full" disabled={busy} onClick={() => apply(preview, 'today')}>Apply {preview.moves.length} move{preview.moves.length > 1 ? 's' : ''}</button>
+                    <button className="btn-blue mt-3 w-full" disabled={busy} onClick={() => apply([{ date: ctx.today, slots: preview.slots }], `Best lineup set for today: ${preview.moves.length} ${preview.moves.length === 1 ? 'move' : 'moves'}`)}>Apply {preview.moves.length} move{preview.moves.length > 1 ? 's' : ''}</button>
                   </>}
               </div>
             )}
             {period !== 'today' && (
               <div className="mt-2 rounded-xl border border-white/[.07] bg-white/[.03] p-3">
-                {!span ? <div className="text-sm text-mute">Working it out day by day…</div> : (() => {
+                {!span ? (me && !plans && kit.missed.includes(me.id) ? <LoadError what="the lineups you saved" onRetry={() => { void kit.loadPlans([me.id]); }} /> : <div className="text-sm text-mute">Working it out day by day…</div>) : (() => {
                   const after = span.reduce((t, d) => t + d.value, 0), before = span.reduce((t, d) => t + d.before, 0);
                   const better = (d: DayPlan) => d.moves > 0 && d.value - d.before > 0.05;
                   const changed = span.filter(better).length;

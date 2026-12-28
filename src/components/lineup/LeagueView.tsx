@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Columns2, Eye, Radio } from 'lucide-react';
 import { addDays, isStart, monthDay, weekday, useDayPoints, type Kit } from '../../lib/lineupKit';
 import { TeamBadge } from '../ui';
-import { fmt1 } from './bits';
+import { daysAheadWait, fmt1 } from './bits';
 
 const ord = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]); };
 
@@ -30,11 +30,14 @@ export function LeagueView({ kit, day, onView, onCompare }: { kit: Kit; day: str
   const top = Math.max(0.01, ...rows.map((r) => (mode === 'week' ? r.wPts : Math.max(r.st.pts, r.scored))));
   const mine = sorted.findIndex((r) => r.t.id === kit.me?.id);
   const maxDay = Math.max(0.01, ...rows.flatMap((r) => r.week.map((w) => w.pts)));
+  // the week stands on every team's days ahead
+  const wait = mode === 'week' ? daysAheadWait(kit, teams.map((t) => t.id)) : null;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
         {(['day', 'week'] as const).map((m) => <button aria-pressed={mode === m} key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (d === kit.today ? 'Tonight' : monthDay(d)) : `${monthDay(d)} to ${monthDay(addDays(d, 6))}`}</button>)}
       </div>
+      {wait ?? <>
       {mine >= 0 && (
         <div className="card-hero p-4">
           <div className="relative flex items-center gap-3">
@@ -99,6 +102,7 @@ export function LeagueView({ kit, day, onView, onCompare }: { kit: Kit; day: str
         })}
       </div>
       <p className="px-1 text-[11px] text-mute">Expected points: each starter with a game, projected points a game times the chance he plays. Lineups ahead are each GM&apos;s saved plans, else what carries forward.</p>
+      </>}
     </div>
   );
 }

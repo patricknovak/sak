@@ -8,13 +8,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Copy, Eye, Save, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
 import { calledOff, hasStarted, plays, positionKeys } from '../lib/sport';
-import { rpc, supabase } from '../lib/supabase';
+import { got, rpc, supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
 import { etToday, fmtPts, injuryBack } from '../lib/format';
 import { optimize, slotOk as canPlay, gamesOf, availability, type Basis, type LContext } from '../lib/lineup';
 import { lineFor, minSample, rosPoints, statValue, fmtStat, TIMEFRAMES, type Timeframe } from '../lib/playerstats';
 import { useProjDetails, useSeasonGames } from '../lib/projections';
+import { dayAhead } from '../lib/lineupplan';
+import type { Kit } from '../lib/lineupKit';
 import type { Game, Player, Roster, Slot } from '../lib/types';
 import { Headshot, TeamName, useAction, slides } from './ui';
+import { daysAheadWait, useSave, type DaySave } from './lineup/bits';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { GameStatusChip, NewsDot } from './GameStatus';
 import { PastDay } from './PastDay';
@@ -39,8 +43,9 @@ const SK = ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'pim', 'gwg
 const GO = ['gp', 'gs', 'w', 'l', 'otl', 'sv', 'ga', 'svp', 'gaa', 'sho'];
 type Filter = string;   // All, a position (the sport's), Starting, Bench or Playing
 
-// initialDay: open on that day rather than today (My Team's week grid and insights send a GM to the day they tapped)
-export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; teamId?: number; initialDay?: string }) {
+// initialDay: open on that day rather than today (My Team's week grid and insights send a GM to the day they tapped). The
+// saved lineups are the page's one copy of them (the kit's), and every save goes the page's one way, with its undo
+export function LineupPlanner({ kit, roster, teamId, initialDay }: { kit: Kit; roster: Row[]; teamId?: number; initialDay?: string }) {
   const { me, teams, league, players, windows, season, refresh, serverOffset } = useLeague();
   // whose lineups these are: the caller's own, or another team's to look at
   const owner = (teamId != null ? teams.find((x) => x.id === teamId) : null) ?? me;
@@ -49,7 +54,9 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
   const FILTERS = ['All', ...positionKeys(sport), 'Starting', 'Bench', 'Playing'];
   const games = useSeasonGames();
   const details = useProjDetails();
-  const { busy, run } = useAction();
+  const { busy: acting, run } = useAction();
+  const { saveDays, busy: saving } = useSave();
+  const busy = acting || saving;
   const today = etToday();
   const caps = (league?.roster ?? {}) as Record<string, number>;
   const end = league?.season_end && league.season_end < addDays(today, 60) ? league.season_end : addDays(today, 60);
@@ -58,13 +65,15 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
   const days = useMemo(() => { const out: string[] = []; for (let d = start; d <= end; d = addDays(d, 1)) out.push(d); return out; }, [start, end]);
   const [day, setDay] = useState(initialDay && initialDay >= start ? initialDay : today);
   useEffect(() => { if (initialDay && initialDay >= start) setDay(initialDay); }, [initialDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [past, setPast] = useState<Map<string, { points: number; games: number }>>(new Map());
+  // how each played day went; null until it's read
+  const [past, setPast] = useState<Map<string, { points: number; games: number }> | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   const todayBtn = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (owner && start < today) supabase.from('team_daily').select('date,points,games').eq('team_id', owner.id).lt('date', today).then(({ data }) => setPast(new Map((data ?? []).map((r) => [r.date, { points: Number(r.points), games: r.games }])))); }, [owner?.id, start, today]);
+  useRead(() => !!owner && start < today && supabase.from('team_daily').select('date,points,games').eq('team_id', owner.id).lt('date', today).then(got),
+    (rows) => setPast(new Map((rows ?? []).map((r) => [r.date, { points: Number(r.points), games: r.games }]))), [owner?.id, start, today]);
   // open on today (or the day asked for), with a couple of days before it peeking in from the left
   useEffect(() => { const el = strip.current, b = todayBtn.current; if (el && b) el.scrollLeft = Math.max(0, b.offsetLeft - el.offsetLeft - 124); }, [days.length, initialDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [plans, setPlans] = useState<Map<string, Map<number, string>>>(new Map());
+  const plans = (owner && kit.plans.get(owner.id)) ?? null;   // null until they're read
   const [draft, setDraft] = useState<Map<number, string> | null>(null);   // unsaved edits for the selected day
   // a player's card opens over the planner (lib/playerInfo): injury, tonight's status, news, numbers
   const openInfo = usePlayerInfo();
@@ -77,26 +86,21 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
   const [copyTo, setCopyTo] = useState(7);
   const [span, setSpan] = useState(7);   // days across in the by-date table
 
-  const loadPlans = () => { if (owner) supabase.from('lineup_plans').select('date,player_id,slot').eq('team_id', owner.id).gt('date', today).then(({ data }) => {
-    const m = new Map<string, Map<number, string>>();
-    for (const r of data ?? []) { const x = m.get(r.date) ?? new Map(); x.set(r.player_id, r.slot); m.set(r.date, x); }
-    setPlans(m);
-  }); };
-  useEffect(loadPlans, [owner?.id, today]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setDraft(null); }, [day]);
+  // edits belong to the day and the team they were made on
+  useEffect(() => { setDraft(null); }, [day, owner?.id]);
+  useEffect(() => { setPast(null); }, [owner?.id]);
 
   const liveSlots = useMemo(() => new Map(roster.map((x) => [x.p.id, x.r.slot as string])), [roster]);
   // what a day looks like before any edits: its own plan, else the last plan before it, else today's lineup
   const effective = (d: string): { slots: Map<number, string>; source: string | null } => {
     if (d === today) return { slots: liveSlots, source: null };
-    let from: string | null = null;
-    for (const k of plans.keys()) if (k <= d && (!from || k > from)) from = k;
-    const base = from ? plans.get(from)! : liveSlots;
-    const slots = new Map<number, string>();
-    // IR is set by hand (activate below, or My Team): IR players stay there, and a plan never puts anyone on it
-    for (const x of roster) { const b = base.get(x.p.id); slots.set(x.p.id, x.r.slot === 'IR' ? 'IR' : !b || b === 'IR' ? 'BN' : b); }
+    const { slots, from } = dayAhead(roster.map((x) => ({ player_id: x.p.id, slot: x.r.slot })), plans ?? new Map(), d);
     return { slots, source: from === d ? 'own' : from };
   };
+  // a day ahead isn't drawn until what was saved for it has been read: it would look like today's, and saving it would
+  // write over the real one
+  const saidAs = readOnly ? 'the lineups they saved' : 'the lineups you saved';
+  const wait = day > today && owner ? daysAheadWait(kit, [owner.id], saidAs) : null;
   const eff = effective(day);
   const slots = draft ?? eff.slots;
   const dirty = !!draft && [...draft].some(([id, s]) => eff.slots.get(id) !== s);
@@ -170,39 +174,26 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
     return optimize(rows, players, 'day', basis, ctxFor(d)).slots;
   };
 
-  const save = () => run(async () => {
-    if (!draft) return;
-    if (day === today) {
-      const moves = Object.fromEntries([...draft].filter(([id, s]) => liveSlots.get(id) !== s).map(([id, s]) => [id, s]));
-      await rpc('set_lineup', { p_slots: moves });
-      await refresh(['rosters', 'teams']);
-    } else {
-      await rpc('set_lineup_plans', { p_plans: { [day]: Object.fromEntries(draft) } });
-      loadPlans();
-    }
-    setDraft(null);
-  }, day === today ? 'Today’s lineup saved' : `Lineup saved for ${monthDay(day)} ✅`);
+  // saved, the edits are the lineup; turned down, they stay to try again
+  const keep = async (saves: DaySave[], label: string) => { if (saves.length && await saveDays(saves, label)) setDraft(null); };
+  const save = () => { if (draft) void keep([{ d: day, next: draft, cur: eff.slots }], day === today ? 'Today’s lineup saved' : `Lineup saved for ${monthDay(day)}`); };
 
-  const copyAhead = () => run(async () => {
-    const base = slots;
+  // the lineup on screen for the days after it; edits to it that aren't saved yet are saved with them
+  const copyAhead = () => {
     const targets = days.filter((d) => d > day && d > today).slice(0, copyTo);
-    if (!targets.length) return;
-    await rpc('set_lineup_plans', { p_plans: Object.fromEntries(targets.map((d) => [d, Object.fromEntries(base)])) });
-    if (draft && day !== today) await rpc('set_lineup_plans', { p_plans: { [day]: Object.fromEntries(draft) } });
-    loadPlans(); setDraft(null);
-  }, `Copied to the next ${Math.min(copyTo, days.filter((d) => d > day).length)} days`);
+    if (targets.length) void keep([...(draft ? [{ d: day, next: draft, cur: eff.slots }] : []), ...targets.map((d) => ({ d, next: slots, cur: effective(d).slots }))],
+      targets.length === 1 ? 'Copied to the next day' : `Copied to the next ${targets.length} days`);
+  };
 
   // the best lineup for every day in a stretch, each day built on the one before
-  const optimizeAhead = (n: number) => run(async () => {
+  const optimizeAhead = (n: number) => {
     const targets = days.filter((d) => d > today).slice(0, n);
     let prev = effective(targets[0] ?? today).slots;
-    const out: Record<string, Record<number, string>> = {};
-    for (const d of targets) { const s = optimizeDay(d, prev); out[d] = Object.fromEntries(s); prev = s; }
-    await rpc('set_lineup_plans', { p_plans: out });
-    loadPlans(); setDraft(null);
-  }, `Best lineup set for the next ${n} days ✨ (pins respected)`);
+    void keep(targets.map((d) => { prev = optimizeDay(d, prev); return { d, next: prev, cur: effective(d).slots }; }),
+      `Best lineup set for the next ${targets.length} days, pins respected`);
+  };
 
-  const clearDay = () => run(async () => { await rpc('clear_lineup_plans', { p_dates: [day] }); loadPlans(); setDraft(null); }, 'Plan cleared: this day carries forward again');
+  const clearDay = () => { void keep([{ d: day, next: null, cur: eff.slots }], `${dayLabel(day)} ${monthDay(day)} carries forward again`); };
 
   // stats for the grid
   const tfOk: Timeframe = !windows.size && TIMEFRAMES.find((x) => x.k === tf)?.live ? 'last' : tf;
@@ -326,16 +317,18 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
         <div ref={strip} className="scroll-x flex gap-1 pb-1">
           {days.map((d) => {
             const gone = d < today;
-            const s = !gone && games ? summary(d) : null;
-            const pd = gone ? past.get(d) : undefined;
-            const own = plans.has(d);
+            const known = d <= today || !!plans;
+            const s = !gone && games && known ? summary(d) : null;
+            const pd = gone ? past?.get(d) : undefined;
+            const own = !!plans?.has(d);
             const on = d === day;
             return (
               <button aria-pressed={on} key={d} ref={d === (initialDay && initialDay >= start ? initialDay : today) ? todayBtn : undefined} onClick={() => setDay(d)} className={`relative flex w-[58px] shrink-0 flex-col items-center rounded-xl border px-1 py-1.5 text-center transition ${on ? 'border-gold bg-gold/15' : gone ? 'border-white/[.05] bg-black/20 hover:bg-white/[.05]' : 'border-white/[.07] bg-white/[.03] hover:bg-white/[.07]'}`}>
                 <span className="text-[10px] font-semibold uppercase text-mute">{d === today ? 'Today' : dayLabel(d)}</span>
                 <span className={`text-sm font-bold ${gone ? 'text-slate-300' : ''}`}>{monthDay(d).replace(/^\w+ /, '')}</span>
                 <span className="text-[9px] text-mute">{monthDay(d).split(' ')[0]}</span>
-                {gone && <span className={`num mt-0.5 rounded-full px-1.5 text-[10px] font-bold ${pd ? 'bg-gold/15 text-gold' : 'bg-white/[.05] text-mute'}`} title={pd ? `${fmtPts(pd.points, 2)} points that day` : 'No points that day'}>{pd ? fmtPts(pd.points, 1) : '–'}</span>}
+                {gone && <span className={`num mt-0.5 rounded-full px-1.5 text-[10px] font-bold ${pd ? 'bg-gold/15 text-gold' : 'bg-white/[.05] text-mute'}`} title={pd ? `${fmtPts(pd.points, 2)} points that day` : past ? 'No points that day' : undefined}>{pd ? fmtPts(pd.points, 1) : '–'}</span>}
+                {!gone && !known && <span aria-hidden className="mt-0.5 rounded-full bg-white/[.05] px-1.5 text-[10px] font-bold text-mute">–</span>}
                 {s && <span className={`num mt-0.5 rounded-full px-1.5 text-[10px] font-bold ${s.benched > 0 ? 'bg-amber-500/20 text-amber-200' : s.playing ? 'bg-emerald-500/20 text-emerald-200' : 'bg-white/[.05] text-mute'}`} title={`${s.playing} starters playing${s.benched ? `, ${s.benched} benched with a game` : ''}`}>{s.playing}{s.benched ? `+${s.benched}` : ''}</span>}
                 {own && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-sky-400" title="Lineup set for this day" />}
               </button>
@@ -352,7 +345,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
 
 
       {day < today && owner && <PastDay day={day} roster={roster} teamId={owner.id} onInfo={setInfo} />}
-      {day >= today && <>
+      {day >= today && (wait ?? <>
       {/* the day */}
       <div className="card space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -394,12 +387,12 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
             <select aria-label="Copy to how many days" className="rounded-lg border border-white/10 bg-black/30 px-1.5 py-1 text-xs" value={copyTo} onChange={(e) => setCopyTo(Number(e.target.value))}>
               {[3, 7, 14, 30, 60].map((n) => <option key={n} value={n}>next {n} days</option>)}
             </select>
-            <button className="btn-ghost btn-sm" disabled={busy || over.length > 0} onClick={copyAhead} title="Use this lineup for the following days"><Copy size={14} /> Copy</button>
+            <button className="btn-ghost btn-sm" disabled={busy || !plans || over.length > 0} onClick={copyAhead} title="Use this lineup for the following days"><Copy size={14} /> Copy</button>
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[.06] pt-2 text-xs">
           <span className="text-mute">Autofill the best lineup day by day:</span>
-          {[7, 14, 30].map((n) => <button key={n} className="btn-ghost btn-sm" disabled={busy || !games} onClick={() => confirm(`Set the best lineup for each of the next ${n} days? It replaces any lineup you already saved for those days. Pins are respected.`) && optimizeAhead(n)}>Next {n} days</button>)}
+          {[7, 14, 30].map((n) => <button key={n} className="btn-ghost btn-sm" disabled={busy || !games || !plans} onClick={() => confirm(`Set the best lineup for each of the next ${n} days? It replaces any lineup you already saved for those days. Pins are respected.`) && optimizeAhead(n)}>Next {n} days</button>)}
         </div>
         </>}
       </div>
@@ -546,10 +539,11 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
           {view === 'points' ? 'Fantasy points each category produced under the league’s scoring. Tap a column to sort.' : view === 'proj' ? 'The projection for the full season (goalies: GP = starts, G = wins, A = saves, P = shutouts). Range = the gap between a bad year and a great year.' : view === 'fantasy' ? 'FP = total fantasy points over the timeframe above. Proj/G = projected fantasy points per game. ROS = rest of season. Games = NHL games from the selected day.' : 'FP = total fantasy points over the timeframe above. Tap a column to sort. Per game divides by games played.'}
         </div>
       </div>
-      </>}
+      </>)}
 
       {/* by date, at the foot of the page: every player down the side, the days ahead across, and where he plays each day */}
-      {games && (() => {
+      {games && !plans && owner && !wait && daysAheadWait(kit, [owner.id], saidAs)}
+      {games && plans && (() => {
         const cols = days.filter((d) => d >= today).slice(0, span);
         const byDay = new Map(cols.map((d) => [d, effective(d).slots]));
         const order = [...roster].sort((a, b) => ORDER[liveSlots.get(a.p.id) ?? 'BN'] - ORDER[liveSlots.get(b.p.id) ?? 'BN'] || b.p.proj - a.p.proj);
