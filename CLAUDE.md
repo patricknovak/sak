@@ -335,6 +335,7 @@ npm run test:db            # full database flow test against a local Postgres (s
 npm run test:nhl           # scoring/stat parsing tests
 npm run test:live          # the live room (worker/live.ts) under wrangler dev against a stand-in database
 npx vite preview --port 4174 --strictPort   # serve dist/ for browser checks
+node scripts/app-demo.mjs ios POND "/,/team"   # after app:sync: the store app in a simulator on a made-up league, nobody signed in
 ```
 
 Local database for `test:db`: a plain Postgres 16 on a Unix socket, `PGHOST=/tmp PGPORT=5433

@@ -229,6 +229,10 @@ Two of our own emblems in other colours, no club, no price, none of Apple's prod
 the iOS 27.1 SDK or later, which ours is; sent sooner, they put a "made for iPhone Duo" badge on the page
 ([Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)).
 
+**The app itself with the made-up world in it**, for a look in a simulator or a picture from one, with nobody signed in: `npm run app:sync`, then
+`node scripts/app-demo.mjs ios POND "/,/team,/scoreboard" 8` (a world, its pages, seconds on each), then build and run in Xcode. Its answers are the
+pictures' own (`scripts/store/answers.mjs`). It changes only the packed pages, which git ignores and every store build writes afresh.
+
 App Store Connect keeps all of these in its App Asset Library since autumn 2026. A script that sends them uses `appAssetLibraryImages` and
 `appAssetLibraryPlacements`; the older `appScreenshots` calls are on their way out.
 

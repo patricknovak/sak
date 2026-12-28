@@ -7,7 +7,8 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { poster, SIZE } from './store/poster.mjs';
-import { AWARDS, clubArt, NOW, POND, SUNDAY, SUNDAY_OPEN, USER } from './store/world.mjs';
+import { answer, heard, kept, range } from './store/answers.mjs';
+import { AWARDS, clubArt, NOW, POND, SUNDAY, SUNDAY_OPEN } from './store/world.mjs';
 
 const OUT = process.argv[2] ?? '/tmp/store', ONLY = process.argv[3]?.split(',');
 const write = async (page) => {
@@ -40,46 +41,24 @@ const DEVICES = {
 // ---- the answers ----
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', json: 'application/json', webmanifest: 'application/manifest+json', jpg: 'image/jpeg' };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
-const json = (data) => { const n = Array.isArray(data) ? data.length : 1; return { status: 200, contentType: 'application/json', headers: { ...CORS, 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data ?? null) }; };
 const svg = (code) => { const body = clubArt(code); return body ? { status: 200, contentType: TYPE.svg, headers: CORS, body } : { status: 404 }; };
-// a function that answers a list answers an empty one when the world has nothing for it
-const LISTS = /list|rows|leaders|competitions|rounds|my_|days|efficiency|players|standings|readiness|suggestions|chances|candidates/;
-function answer(pool, req) {
-  const u = new URL(req.url());
+const said = (pool, req) => {
   if (req.method() === 'OPTIONS') return { status: 200, headers: CORS };
-  if (u.pathname.endsWith('/auth/v1/user')) return json(USER);
-  if (u.pathname.includes('/auth/v1/')) return json({});
-  if (u.pathname.includes('/functions/v1/')) return json(pool.fn?.[u.pathname.split('/').pop()] ?? {});
-  const what = u.pathname.split('/rest/v1/')[1] ?? '';
   let body; try { body = req.postDataJSON(); } catch { /* a read */ }
-  if (what.startsWith('rpc/')) { const name = what.slice(4), f = pool.rpc?.[name]; return json(typeof f === 'function' ? f(body) : f ?? (LISTS.test(name) ? [] : null)); }
-  if (req.method() !== 'GET' && req.method() !== 'HEAD') return json([]);
-  if (what === 'teams') return json(pool.seats);
-  if (what === 'leagues') return json(pool.row);
-  if (what === 'league') return json(pool.league);
-  if (what === 'draft_state') return json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null });
-  if (what === 'coin_balances') return json(u.searchParams.has('team_id') ? { balance: 980, escrow: 0, team_id: 1 } : pool.seats.map((t, i) => ({ team_id: t.id, balance: 1010 - i * 30, escrow: 0 })));
-  const rows = pool.tables?.[what] ?? [];
-  return json(what === 'messages' && /desc/.test(u.searchParams.get('order') ?? '') ? [...rows].reverse() : rows);
-}
+  const data = answer(pool, { method: req.method(), url: req.url(), body });
+  return { status: 200, contentType: TYPE.json, headers: { ...CORS, 'content-range': range(data) }, body: JSON.stringify(data ?? null) };
+};
 const serve = (pool) => (route) => {
   const req = route.request(), u = new URL(req.url());
-  if (u.hostname.endsWith('.supabase.co')) return route.fulfill(answer(pool, req));
+  if (u.hostname.endsWith('.supabase.co')) return route.fulfill(said(pool, req));
   if (u.hostname === 'assets.nhle.com') return route.fulfill(svg(u.pathname.split('/').pop().split('_')[0]));
   if (u.hostname !== 'app.superpoolsai.com') return u.protocol.startsWith('http') ? route.abort() : route.continue();
   if (u.pathname.startsWith('/made-up/')) return route.fulfill(svg(u.pathname.slice(9, -4)));
-  if (u.pathname.startsWith('/api/')) return route.fulfill(json(pool.hub?.[u.searchParams.get('task')] ?? {}));
+  if (u.pathname.startsWith('/api/')) return route.fulfill(said(pool, req));
   const file = `dist${u.pathname === '/' ? '/index.html' : u.pathname}`;
   return existsSync(file) ? route.fulfill({ status: 200, contentType: TYPE[file.split('.').pop()] ?? 'application/octet-stream', body: readFileSync(file) }) : route.fulfill({ status: 404 });
 };
-// realtime says yes to everything and sends nothing; a pool's live room sends its night
-const socket = (pool) => (ws) => ws.onMessage((m) => {
-  const say = JSON.parse(String(m));
-  if (!/api\/live/.test(ws.url())) return ws.send(JSON.stringify(Array.isArray(say) ? [say[0], say[1], say[2], 'phx_reply', { status: 'ok', response: {} }] : { ...say, event: 'phx_reply', payload: { status: 'ok', response: {} } }));
-  if (say.t !== 'hello' || !pool.room) return;
-  ws.send(JSON.stringify({ t: 'pool', me: 1, at: NOW.getTime(), ...pool.room }));
-  ws.send(JSON.stringify({ t: 'who', teams: pool.watching }));
-});
+const socket = (pool) => (ws) => ws.onMessage((m) => { for (const a of heard(pool, ws.url(), m)) ws.send(JSON.stringify(a)); });
 
 // ---- one screen, then its picture ----
 const url = (png) => `data:image/png;base64,${png.toString('base64')}`;
@@ -89,10 +68,7 @@ async function screen(browser, name, s) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: d.insets });
   await page.clock.setFixedTime(NOW);
-  await page.addInitScript(([user, now, id]) => {
-    const put = { 'sak-remember': '1', 'sak-auth': JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_in: 36000, expires_at: Math.floor(now / 1000) + 36000, token_type: 'bearer', user }), sp_analytics_consent: 'denied', sp_ads_consent: 'denied', 'sp-install-seen': '1', [`pool-howto-${id}`]: '1' };
-    for (const [k, v] of Object.entries(put)) localStorage.setItem(k, v);
-  }, [USER, NOW.getTime(), s.pool.id]);
+  await page.addInitScript((put) => { for (const [k, v] of Object.entries(put)) localStorage.setItem(k, v); }, kept(s.pool));
   await ctx.routeWebSocket(/./, socket(s.pool));
   await page.route('**/*', serve(s.pool));
   page.on('pageerror', (e) => console.log(name, s.key, 'error on the page:', e.message.slice(0, 200)));
