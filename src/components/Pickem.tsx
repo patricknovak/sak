@@ -210,7 +210,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
           <span className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider ${st.live ? 'text-red-200' : 'text-slate-300'}`}>{st.live && <LiveDot />}{st.text}</span>
           {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-slate-300" aria-label="Locked" />}
           <span className="ml-auto text-slate-300">{f.picked} picked</span>
-          <button type="button" onClick={() => setThread(f.id)} aria-label={`This ${one}'s thread`} className={`-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ring-1 ${talk.get(fixtureThread(f.id)) ? 'bg-sky-400/15 text-sky-200 ring-sky-400/30' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><MessageCircle className="h-3 w-3" />{talk.get(fixtureThread(f.id)) || 'Talk'}</button>
+          <button type="button" onClick={() => setThread(f.id)} aria-label={talk.get(fixtureThread(f.id)) ? `Talk about this ${one}: ${talk.get(fixtureThread(f.id))} messages` : `Talk about this ${one}`} className={`-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ring-1 ${talk.get(fixtureThread(f.id)) ? 'bg-sky-400/15 text-sky-200 ring-sky-400/30' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><MessageCircle className="h-3 w-3" />{talk.get(fixtureThread(f.id)) || 'Talk'}</button>
         </div>
         {/* the match: crests, names and the score once it's on */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3 pt-2">
@@ -228,7 +228,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
               const on = p?.pick === s.k;
               const won = done && res === s.k;
               return (
-                <button key={s.k} type="button" disabled={f.locked || !canPick} onClick={() => choose(f, s.k)}
+                <button aria-pressed={on} key={s.k} type="button" disabled={f.locked || !canPick} onClick={() => choose(f, s.k)}
                   className={`flex min-h-10 items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold ring-1 transition ${on ? (done && res != null && res !== 'P' ? (won ? 'bg-emerald-400 text-[#0b1220] ring-emerald-300' : 'bg-red-400/25 text-red-100 ring-red-400/40') : done ? 'bg-white/[.12] text-white ring-white/25' : 'bg-gold text-[#0b1220] ring-gold') : won ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : 'bg-white/[.04] text-slate-200 ring-white/10 enabled:hover:bg-white/[.08]'} disabled:cursor-default`}>
                   {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{s.label}
                   {/* what the market gave this side before kick-off */}
@@ -267,7 +267,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
             <div className="text-[11px] font-bold uppercase tracking-[.14em] text-mute">Settle it for this pool</div>
             <div className={`grid gap-1.5 ${data.draws ? 'grid-cols-4' : 'grid-cols-3'}`}>
               {[...sides.map((x) => ({ k: x.k as Side | 'void', label: x.k === 'D' ? 'Draw' : `${x.label} win` })), { k: 'void' as const, label: 'Void' }].map((x) => (
-                <button key={x.k} type="button" onClick={() => setSettle({ ...settle, side: x.k })}
+                <button aria-pressed={settle.side === x.k} key={x.k} type="button" onClick={() => setSettle({ ...settle, side: x.k })}
                   className={`rounded-xl px-2 py-2 text-xs font-bold ring-1 ${settle.side === x.k ? 'bg-amber-300 text-[#0b1220] ring-amber-200' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{x.label}</button>
               ))}
             </div>

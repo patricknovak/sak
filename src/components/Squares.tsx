@@ -267,7 +267,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
           {data.draw.sets.map((_, i) => {
             const g = data.games.find((x) => x.game_no === i + 1);
             return (
-              <button key={i} type="button" onClick={() => setGameNo(i + 1)} className={`tab inline-flex shrink-0 items-center gap-1.5 ${shown === i + 1 ? 'tab-on' : 'bg-white/[.05]'}`}>
+              <button aria-pressed={shown === i + 1} key={i} type="button" onClick={() => setGameNo(i + 1)} className={`tab inline-flex shrink-0 items-center gap-1.5 ${shown === i + 1 ? 'tab-on' : 'bg-white/[.05]'}`}>
                 Game {i + 1}{g?.state === 'live' && <span className="h-1.5 w-1.5 rounded-full bg-red-400" />}{g?.state === 'final' && <span className="text-[10px] text-mute">F</span>}
               </button>
             );
@@ -278,12 +278,12 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
       {/* the grid */}
       <div className="card p-2.5 sm:p-3">
         <div className="mb-1.5 flex items-center gap-1.5 pl-7 text-[11px] font-black uppercase tracking-[.14em]" style={{ color: clubInk(top) }}>
-          {top && <Crest c={top} size={18} />} {topName} <span className="text-white/40">{w.score} →</span>
+          {top && <Crest c={top} size={18} />} {topName} <span className="text-white/65">{w.score} →</span>
         </div>
         <div className="flex gap-1">
           <div className="flex w-6 shrink-0 items-center justify-center">
             <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase tracking-[.14em] [writing-mode:vertical-rl] rotate-180" style={{ color: clubInk(side) }}>
-              {sideName} <span className="text-white/40">{w.score} →</span>
+              {sideName} <span className="text-white/65">{w.score} →</span>
             </span>
           </div>
           <div className="grid min-w-0 flex-1 gap-[3px]" style={{ gridTemplateColumns: `minmax(1.4rem, .7fr) repeat(${size}, minmax(0, 1fr))` }}>
@@ -506,7 +506,7 @@ function Square({ t, mine, sel, giving, hit, lead, free, tappable, textSize, per
 }) {
   const bg = t ? `color-mix(in srgb, ${t.color} ${hit ? 70 : 34}%, #0b1220)` : undefined;
   return (
-    <button type="button" aria-label={label} onClick={onTap} disabled={!tappable}
+    <button aria-pressed={free ? sel : undefined} type="button" aria-label={label} onClick={onTap} disabled={!tappable}
       className={`relative grid aspect-square min-w-0 place-items-center rounded-md transition ${textSize}
         ${free ? (sel ? 'bg-gold/25 outline-dashed outline-2 -outline-offset-2 outline-gold' : 'bg-white/[.035] ring-1 ring-white/[.06]') : ''}
         ${mine && !giving ? 'ring-2 ring-gold' : ''} ${giving ? 'opacity-50 ring-2 ring-rose-400' : ''}

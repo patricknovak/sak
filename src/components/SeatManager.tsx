@@ -35,7 +35,7 @@ export function SeatManager() {
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-mute">
                   {t.user_id ? t.gm_name : 'Open seat'}
                   {t.is_commish && <span className="rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-gold"><Ico e="🛡️" /> Commissioner</span>}
-                  {mine && <span className="text-[10px] uppercase tracking-wide text-white/40">you</span>}
+                  {mine && <span className="text-[10px] uppercase tracking-wide text-mute">you</span>}
                 </div>
               </div>
               {t.user_id && (

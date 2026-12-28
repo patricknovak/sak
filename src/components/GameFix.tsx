@@ -86,7 +86,7 @@ function FixForm({ g, done }: { g: Game; done: () => Promise<void> }) {
         ))}
       </div>
       <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1">
-        {STATES.map(([k, l]) => <button key={k} type="button" onClick={() => setState(k)} className={`rounded-xl px-2 py-1.5 text-xs font-bold transition ${state === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
+        {STATES.map(([k, l]) => <button aria-pressed={state === k} key={k} type="button" onClick={() => setState(k)} className={`rounded-xl px-2 py-1.5 text-xs font-bold transition ${state === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
       </div>
       <input className="input w-full text-sm" placeholder="Why (for the record)" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
       {badLine && <p className="text-[11px] text-amber-200">Periods are whole numbers, separated by commas.</p>}

@@ -72,7 +72,7 @@ export function RosterImport({ source }: { source: RosterSource }) {
   return (
     <>
       <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-sky-400/30 bg-sky-500/[.06] p-3 text-left transition hover:bg-sky-500/10" onClick={() => { setOpen(true); setErr(null); }}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-[10px] font-black tracking-tight text-sky-100">{source.mark}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 still text-[10px] font-black tracking-tight text-sky-100">{source.mark}</span>
         <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Bring the rosters from {source.title}</span><span className="block text-xs text-mute">{source.blurb}</span></span>
       </button>
 

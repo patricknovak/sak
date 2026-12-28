@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* tight: a line holds fewer words than on the narrowest phone the pages are drawn for, because the member set their words
+   larger or zoomed the whole screen (src/lib/textSize.ts, docs/DEVELOPMENT.md §9.151) */
+@custom-variant tight (&:where(html[data-tight] *));
+
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Barlow Condensed', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -7,8 +11,12 @@
   --color-rink: #0e1527;
   --color-boards: #182240;
   --color-line: #233052;
-  --color-mute: #8391b3;
+  /* the quiet grey reads at 4.5 to 1 on every card, the lit row of a table included (28 December 2026, §9.151) */
+  --color-mute: #8f9dbe;
+  /* goal red is a light and a line; words in it are `live`, and a count in white sits on `badge` */
   --color-goal: #ef2a4f;
+  --color-live: #ff4f6d;
+  --color-badge: #d6183e;
   --color-blue: #4cc3ff;
   --color-gold: #f7c548;
   --color-win: #2bd67b;
@@ -63,9 +71,11 @@ body::after {
    bar's own colour run the whole width. On an ordinary phone held upright both are nothing. */
 :root {
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  /* how large the words are set, 1 as a phone comes (src/lib/textSize.ts) */
+  --tz: 1;
   /* a hundredth of the room a page has, for a number sized to its tile: the same as 1vw on every phone but that one, where
-     the screen is a fifth wider than the page and a date ran out of its box */
-  --vw: calc((100vw - var(--sal) - var(--sar)) / 100);
+     the screen is a fifth wider than the page and a date ran out of its box. Set larger, the words take it already grown */
+  --vw: calc((100vw - var(--sal) - var(--sar)) / 100 / var(--tz));
 }
 #root { min-height: 100dvh; overflow-x: clip; padding-left: var(--sal); padding-right: var(--sar); }
 .fixed.inset-x-0 { left: var(--sal); right: var(--sar); }
@@ -192,7 +202,7 @@ html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linea
   box-shadow: inset 0 1px 0 rgba(255,255,255,var(--pri-edge, .45)), 0 8px 22px -10px rgb(var(--pri-rgb, var(--gold-rgb)) / .9);
   &:hover { filter: brightness(1.08); }
 }
-:root[data-founding] { --pri-hi: #ff4b6b; --pri-lo: #d9163c; --pri-ink: #fff; --pri-edge: .25; --pri-rgb: 239 42 79; }
+:root[data-founding] { --pri-hi: #e5294c; --pri-lo: #c91337; --pri-ink: #fff; --pri-edge: .25; --pri-rgb: 239 42 79; }
 @utility btn-blue {
   @apply btn text-ice;
   background: linear-gradient(180deg, #7dd7ff, #2fb2f2);
@@ -211,8 +221,8 @@ html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linea
 }
 /* one floating over the page (a Save bar still waiting for a pick) has a ground of its own, so nothing reads through it */
 .above-dock :is(.btn-primary, .btn-blue, .btn-gold, .btn-club):disabled { background: #1a2338; color: rgba(226,232,240,.68); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 12px 28px -12px rgba(0,0,0,.8); }
-/* a fan zone's own button, in the club's colour (the page sets --club-rgb and --club-ink, src/data/clubColors.ts) */
-@utility btn-club { @apply btn; background: rgb(var(--club-rgb)); color: var(--club-ink, #fff); box-shadow: 0 8px 22px -12px rgb(var(--club-rgb) / .9), inset 0 1px 0 rgba(255,255,255,.28); }
+/* a fan zone's own button, in the club's colour (the page sets --club-fill and --club-ink, src/data/clubColors.ts) */
+@utility btn-club { @apply btn; background: rgb(var(--club-fill)); color: var(--club-ink, #fff); box-shadow: 0 8px 22px -12px rgb(var(--club-fill) / .9), inset 0 1px 0 rgba(255,255,255,.28); }
 @utility btn-sm { @apply px-2.5! py-1! text-xs! rounded-lg! min-h-8 min-w-8; }
 @utility input { @apply w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[16px] text-white outline-none transition placeholder:text-mute focus:border-sky-400/70 focus:bg-black/40 focus:ring-4 focus:ring-sky-400/10; }
 /* a drop-down in the app's own dress: every browser draws its arrow another way, and an iPhone's is hardly there */
@@ -237,9 +247,20 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 /* a chip that does something keeps its look and gains a thumb's tap area around it (23 October 2026: the window and
    filter chips were 21 px tall). In the components layer, so a chip's own position classes still win. */
 @layer components {
-  :where(button, a).chip { position: relative; }
+  :where(button, a).chip { position: relative; min-height: 24px; }
   :where(button, a).chip::after { content: ''; position: absolute; inset: -7px -3px; }
+  /* the same for every pill in a row of them, and for the small link at the right of a section's heading (§9.151) */
+  :where(button.rounded-full, button.tab, .section-head > a, .section-head > button) { position: relative; }
+  :where(button.rounded-full, button.tab)::after { content: ''; position: absolute; inset: -6px -2px; }
+  :where(.section-head > a, .section-head > button)::after { content: ''; position: absolute; inset: -12px -8px; }
 }
+/* a short link or a small button keeps its look and answers a thumb a little way around it, as a chip does */
+@utility reach { position: relative; &::after { content: ''; position: absolute; inset: -9px -6px; } }
+/* the mark of what lost, is used up or is out: a crest or a face gone grey. Its words go to text-mute, which still reads;
+   a whole row is never made see-through */
+@utility faded { opacity: .5; filter: grayscale(1); }
+/* a link in the middle of a sentence: its colour alone isn't enough to find it by */
+@utility link { @apply text-sky-300; text-decoration: underline 1px rgb(125 211 252 / .5); text-underline-offset: 3px; }
 /* short facts in a row, a dot between each two and none left hanging where the row wraps: every fact carries its dot in
    front of it, and the first on a line has it cut off at the row's own edge */
 @utility dots {
@@ -256,6 +277,12 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 @utility tab { @apply shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold text-mute transition hover:text-slate-200; }
 @utility tab-on { @apply text-ice hover:text-ice; background: linear-gradient(180deg, var(--gold-soft), var(--color-gold)); box-shadow: 0 6px 18px -8px rgb(var(--gold-rgb) / .8), inset 0 1px 0 rgba(255,255,255,.6); }
 @utility num { font-variant-numeric: tabular-nums; }
+/* a column of figures keeps its width and its edge at every text size: fits-8 is w-8 grown by the reader's own scale, and
+   a figure longer than its column is given the room it needs, never drawn over what stands beside it */
+@utility fits-* { width: calc(--spacing(--value(integer)) * var(--tz)); }
+@layer components { .num:not(input, select) { min-width: min-content; } }
+/* letters that are a picture, a site's mark in its little square: drawn at one size, whatever the reader's text is */
+@utility still { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* the interface's icons (src/components/Ico.tsx): as tall as the words, on their line, the shapes with an inside lightly
    filled, each in the colour of what it is; on a button, a tab, a chip or a pill it takes the words' own colour */
 @layer components {
@@ -282,7 +309,9 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
-.scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+/* sideways only: a pill's tap area reaches past the row, and a row that could move by those few points took the finger
+   that meant to scroll the page */
+.scroll-x { overflow: auto hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scroll-x::-webkit-scrollbar { display: none; }
 /* the glow under a lit pill has no room in a row that slides: cut off at its foot, it was a pale box at the pill's corners */
 .scroll-x .tab-on { box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }

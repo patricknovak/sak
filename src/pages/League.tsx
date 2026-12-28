@@ -6,7 +6,7 @@ import type { Proposal, Vote } from '../lib/types';
 import { fmtMoney, fmtPts, ordinal, STAT_LABELS } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { bare, useBrand } from '../lib/brand';
-import { Section, Sheet, useAction, PageHeader } from '../components/ui';
+import { Section, Sheet, useAction, PageHeader, slides } from '../components/ui';
 import { Landmark } from 'lucide-react';
 import { PromoVideo } from '../components/PromoVideo';
 import { commishAction } from '../lib/commishLog';
@@ -35,7 +35,7 @@ export default function LeaguePage() {
       {tab === 'history' && sak && <PromoVideo />}
       <div className="scroll-x flex gap-1">
         {([['history', '📜 History'], ['rules', '📘 Rules'], ['votes', '🗳️ Proposals'], ['log', '🛡️ Commish log']] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: k })}>{lead(l)}</button>
+          <button aria-pressed={tab === k} key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: k })}>{lead(l)}</button>
         ))}
       </div>
       {tab === 'history' && <HistoryEditor />}
@@ -74,7 +74,7 @@ function History() {
       {/* championship banners in the rafters */}
       <div className="card overflow-hidden p-0">
         <div className="label flex items-center gap-1.5 px-3 pt-3 text-white/70"><Ico e="🏟️" /> Raised to the rafters</div>
-        <div className="scroll-x flex gap-2.5 px-3 pb-4 pt-3">
+        <div {...slides('Every season')} className="scroll-x flex gap-2.5 px-3 pb-4 pt-3">
           {SEASONS.filter((s) => s.rows.length).map((s) => {
             const w = s.rows[0]; const c = gmColor(w.gm);
             return (
@@ -83,9 +83,9 @@ function History() {
                 <div className="relative -mt-1 flex h-36 flex-col items-center px-1.5 pt-3 text-center shadow-[0_18px_30px_-16px_rgba(0,0,0,.9)]"
                   style={{ background: `linear-gradient(180deg, ${c}, color-mix(in oklab, ${c} 55%, black))`, clipPath: 'polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%)' }}>
                   <div className="text-lg"><Ico e="🏆" /></div>
-                  <div className="h-display text-[11px] leading-tight text-white/80">Champions</div>
-                  <div className="mt-1 line-clamp-2 text-[11px] font-bold leading-tight text-white">{w.team}</div>
-                  <div className="text-[10px] text-white/70">{w.gm}</div>
+                  <div className="h-display text-[11px] leading-tight text-white/95">Champions</div>
+                  <div className="mt-1 line-clamp-3 text-[11px] font-bold leading-tight text-white">{w.team}</div>
+                  <div className="text-[10px] text-white/90">{w.gm}</div>
                   <div className="h-display mt-auto pb-5 text-base text-white">{s.season}</div>
                 </div>
               </div>
@@ -111,7 +111,7 @@ function History() {
           <div className="card divide-y divide-white/[.06]">{champs.c.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span className="flex gap-0.5" role="img" aria-label={`${n} ${n === 1 ? 'title' : 'titles'}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🏆" />)}</span></div>)}</div>
         </Section>
         <Section title={league?.league_id === 1 ? '🪣 Peters' : `🥄 ${bare(brand.booby)}`}>
-          <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span className="flex flex-wrap justify-end gap-0.5 text-base" aria-label={`${n}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🪣" />)}</span></div>)}</div>
+          <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span role="img" className="flex flex-wrap justify-end gap-0.5 text-base" aria-label={`${n} ${n === 1 ? 'time' : 'times'}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🪣" />)}</span></div>)}</div>
         </Section>
         {showsFeature(league, 'money') && <Section title="💵 Career winnings">
           <div className="card divide-y divide-white/[.06]">{champs.money.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span className="font-semibold">{fmtMoney(n)}</span></div>)}</div>
@@ -137,7 +137,7 @@ function History() {
             <div key={s.season} className="card overflow-hidden">
               <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left" onClick={() => setOpen(open === s.season ? null : s.season)}>
                 <span className="h-display w-16 text-lg">{s.season}</span>
-                <span className="flex-1 truncate text-sm"><Ico e="🏆" /> {s.rows[0].team} <span className="text-mute">({s.rows[0].gm})</span></span>
+                <span className="min-w-0 flex-1 break-words text-sm leading-snug"><Ico e="🏆" /> {s.rows[0].team} <span className="text-mute">({s.rows[0].gm})</span></span>
                 <span className="text-mute">{open === s.season ? '▾' : '▸'}</span>
               </button>
               {open === s.season && (
@@ -146,9 +146,9 @@ function History() {
                   {s.rows.map((r, i) => (
                     <div key={r.team} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                       <span className="w-5 text-mute">{i + 1}</span>
-                      <span className="flex-1 truncate">{r.team} <span className="text-mute">· {r.gm}</span> {r.peter && <Ico e="🪣" />}</span>
+                      <span className="min-w-0 flex-1 break-words leading-snug">{r.team} <span className="text-mute">· {r.gm}</span> {r.peter && <Ico e="🪣" />}</span>
                       {moneyShown() && r.prize && <span className="text-xs text-gold">{fmtMoney(r.prize)}</span>}
-                      <span className="w-16 text-right font-semibold">{fmtPts(r.points, 1)}</span>
+                      <span className="num fits-16 text-right font-semibold">{fmtPts(r.points, 1)}</span>
                     </div>
                   ))}
                   {moneyShown() && s.peterPenalty && <p className="px-3 pb-2 text-xs text-mute">{bare(brand.booby)} Punishment paid to the {brand.fund}: {fmtMoney(s.peterPenalty)}</p>}
@@ -240,13 +240,13 @@ function Votes() {
             )}
             <div className="mt-2 flex flex-wrap gap-2">
               {live && !rookie && (['yes', 'no', 'abstain'] as const).map((x) => (
-                <button key={x} className={`btn-sm ${my === x ? 'btn-primary' : 'btn-ghost'}`} disabled={busy} onClick={() => run(async () => { await rpc('vote_proposal', { p_id: p.id, p_vote: x }); load(); }, 'Vote recorded')}>{x === 'yes' ? <><Ico e="👍" /> Yes</> : x === 'no' ? <><Ico e="👎" /> No</> : 'Abstain'}</button>
+                <button aria-pressed={my === x} key={x} className={`btn-sm ${my === x ? 'btn-primary' : 'btn-ghost'}`} disabled={busy} onClick={() => run(async () => { await rpc('vote_proposal', { p_id: p.id, p_vote: x }); load(); }, 'Vote recorded')}>{x === 'yes' ? <><Ico e="👍" /> Yes</> : x === 'no' ? <><Ico e="👎" /> No</> : 'Abstain'}</button>
               ))}
               {p.status === 'open' && !p.cosponsor_team && p.sponsor_team !== me?.id && (
                 <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('cosponsor_proposal', { p_id: p.id }); load(); }, 'Co-sponsored. Voting is open!')}><Ico e="🤝" /> Co-sponsor</button>
               )}
               {me?.is_commish && (
-                <select className="ml-auto rounded-lg border border-line bg-boards px-2 py-1 text-xs" value="" onChange={(e) => e.target.value && run(async () => { await rpc('close_proposal', { p_id: p.id, p_status: e.target.value }); load(); })}>
+                <select aria-label="Mark this proposal" className="ml-auto rounded-lg border border-line bg-boards px-2 py-1 text-xs" value="" onChange={(e) => e.target.value && run(async () => { await rpc('close_proposal', { p_id: p.id, p_status: e.target.value }); load(); })}>
                   <option value="">Commish…</option>
                   {['open', 'passed', 'failed', 'vetoed', 'tabled'].map((s) => <option key={s} value={s}>Mark {s}</option>)}
                 </select>

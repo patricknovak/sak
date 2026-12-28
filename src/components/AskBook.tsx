@@ -104,7 +104,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       )}
 
       <div className="scroll-x flex gap-1">
-        {TEMPLATES.map((t) => <button key={t.key} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${req.template === t.key ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => choose(t.key)}>{lead(t.icon)} {t.label}</button>)}
+        {TEMPLATES.map((t) => <button aria-pressed={req.template === t.key} key={t.key} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${req.template === t.key ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => choose(t.key)}>{lead(t.icon)} {t.label}</button>)}
       </div>
       <p className="text-xs text-mute">{tpl.blurb}</p>
 
@@ -126,7 +126,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       )}
       {req.template === 'club_race' && (
         <>
-          <select className="input" value={req.what} onChange={(e) => set({ what: e.target.value as ClubRace, clubs: [] })}>{RACES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select aria-label="Which race" className="input" value={req.what} onChange={(e) => set({ what: e.target.value as ClubRace, clubs: [] })}>{RACES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           <ClubPicker clubs={req.clubs ?? []} max={req.what === 'playoffs' ? 1 : 8} onChange={(clubs) => set({ clubs })} hint={req.what === 'playoffs' ? 'Pick the club' : req.what === 'points' ? 'Two to eight clubs' : 'One club against the field, or up to eight; the rest of the group is “the field”'} />
           {req.what === 'points' && <WindowPicker req={req} set={set} today={today} seasonEnd={league?.season_end ?? null} />}
         </>
@@ -150,8 +150,8 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
               <div className="text-sm font-semibold">{preview.title}</div>
               <div className={preview.options.length > 3 ? 'grid grid-cols-2 gap-1.5' : 'flex gap-1.5'}>
                 {preview.options.map((o) => (
-                  <button key={o.key} className={`flex min-w-0 flex-1 flex-col items-center rounded-xl border px-2 py-2 text-center ${pick?.key === o.key ? 'border-sky-400/60 bg-sky-500/15' : 'border-white/[.08] bg-white/[.03]'}`} onClick={() => setPick(o)}>
-                    <span className="w-full truncate text-sm font-semibold">{o.label}</span>
+                  <button aria-pressed={pick?.key === o.key} key={o.key} className={`flex min-w-0 flex-1 flex-col items-center rounded-xl border px-2 py-2 text-center ${pick?.key === o.key ? 'border-sky-400/60 bg-sky-500/15' : 'border-white/[.08] bg-white/[.03]'}`} onClick={() => setPick(o)}>
+                    <span className="w-full break-words text-sm font-semibold leading-snug">{o.label}</span>
                     <span className="num font-display text-lg font-extrabold text-gold">{Number(o.odds).toFixed(2)} <span className="text-[10px] font-normal text-mute">{american(Number(o.odds))}</span></span>
                   </button>
                 ))}
@@ -167,7 +167,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
           <div>
             <div className="label mb-1">Your first ticket{balance != null ? ` (you have ${balance} ${brand.coin.emoji} available)` : ''}</div>
             <div className="flex flex-wrap gap-1.5">
-              {STAKES.map((s) => <button key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
+              {STAKES.map((s) => <button aria-pressed={stake === s && !custom} key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
               <input className="input w-24 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
             </div>
           </div>
@@ -194,16 +194,16 @@ function GamePicker({ req, set, today }: { req: BookRequest; set: (p: Partial<Bo
   return (
     <div className="space-y-2">
       <div className="flex gap-1.5">
-        {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
+        {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button aria-pressed={req.bet === k} key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
       </div>
       {!games && <div className="flex items-center gap-2 text-sm text-mute"><Spinner /> Loading the schedule…</div>}
       {games && days.length === 0 && <div className="text-sm text-mute">No games on the schedule in the next two weeks.</div>}
       {days.length > 0 && (
         <>
-          <div className="scroll-x flex gap-1">{days.map(([d, gs]) => <button key={d} className={`chip shrink-0 py-1 ${cur === d ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setDay(d)}>{fmtDate(d)} <span className="text-[10px] opacity-70">{gs.length}</span></button>)}</div>
+          <div className="scroll-x flex gap-1">{days.map(([d, gs]) => <button aria-pressed={cur === d} key={d} className={`chip shrink-0 py-1 ${cur === d ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setDay(d)}>{fmtDate(d)} <span className="text-[10px] opacity-70">{gs.length}</span></button>)}</div>
           <div className="max-h-56 overflow-y-auto rounded-xl border border-white/[.08] divide-y divide-white/[.06]">
             {(days.find(([d]) => d === cur)?.[1] ?? []).map((g) => (
-              <button key={g.id} className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${req.game_id === g.id ? 'bg-sky-500/15' : 'hover:bg-white/[.04]'}`} onClick={() => set({ game_id: g.id })}>
+              <button aria-pressed={req.game_id === g.id} key={g.id} className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${req.game_id === g.id ? 'bg-sky-500/15' : 'hover:bg-white/[.04]'}`} onClick={() => set({ game_id: g.id })}>
                 <span className="flex-1"><b>{g.away}</b> <span className="text-mute">@</span> <b>{g.home}</b> <span className="text-xs text-mute">{NHL_TEAMS[g.away] ?? ''} at {NHL_TEAMS[g.home] ?? ''}</span></span>
                 <span className="text-xs text-mute">{fmtTime(g.start_utc)}</span>
               </button>
@@ -261,7 +261,7 @@ function StatPicker({ req, set, players }: { req: BookRequest; set: (p: Partial<
   const goalie = first ? players.get(first)?.pos === 'G' : false;
   const stats = goalie ? GOALIE_STATS : SKATER_STATS;
   useEffect(() => { if (!stats.some(([k]) => k === req.stat)) set({ stat: stats[0][0] }); }, [goalie]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="scroll-x flex gap-1">{stats.map(([k, l]) => <button key={k} className={`chip shrink-0 py-1 ${req.stat === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ stat: k })}>{lead(l)}</button>)}</div>;
+  return <div className="scroll-x flex gap-1">{stats.map(([k, l]) => <button aria-pressed={req.stat === k} key={k} className={`chip shrink-0 py-1 ${req.stat === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ stat: k })}>{lead(l)}</button>)}</div>;
 }
 
 // the window a race runs over: presets, or any two dates
@@ -272,13 +272,13 @@ function WindowPicker({ req, set, today, seasonEnd }: { req: BookRequest; set: (
   return (
     <div className="space-y-1.5">
       <div className="scroll-x flex gap-1">
-        {presets.map((p) => <button key={p[0]} className={`chip shrink-0 py-1 ${on(p) ? 'bg-sky-500 text-ice' : ''}`} onClick={() => { setCustom(false); set({ from: p[1], to: p[2] }); }}>{p[0]}</button>)}
-        <button className={`chip shrink-0 py-1 ${custom ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setCustom(true)}>Pick dates</button>
+        {presets.map((p) => <button aria-pressed={on(p)} key={p[0]} className={`chip shrink-0 py-1 ${on(p) ? 'bg-sky-500 text-ice' : ''}`} onClick={() => { setCustom(false); set({ from: p[1], to: p[2] }); }}>{p[0]}</button>)}
+        <button aria-pressed={custom} className={`chip shrink-0 py-1 ${custom ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setCustom(true)}>Pick dates</button>
       </div>
       {custom && (
         <div className="flex items-center gap-2 text-xs text-mute">
-          <input type="date" className="input py-1" value={req.from ?? today} min={today} onChange={(e) => set({ from: e.target.value })} /> to
-          <input type="date" className="input py-1" value={req.to ?? ''} min={req.from ?? today} onChange={(e) => set({ to: e.target.value })} />
+          <input aria-label="From" type="date" className="input py-1" value={req.from ?? today} min={today} onChange={(e) => set({ from: e.target.value })} /> to
+          <input aria-label="To" type="date" className="input py-1" value={req.to ?? ''} min={req.from ?? today} onChange={(e) => set({ to: e.target.value })} />
         </div>
       )}
       {!custom && req.from && req.to && <div className="text-[11px] text-mute">{fmtDate(req.from)} to {fmtDate(req.to)}</div>}
@@ -292,7 +292,7 @@ function ClubPicker({ clubs, max, onChange, hint }: { clubs: string[]; max: numb
     <div>
       <div className="mb-1 text-[11px] text-mute">{hint}{clubs.length ? `: ${clubs.map((c) => NHL_TEAMS[c] ?? c).join(', ')}` : ''}</div>
       <div className="grid grid-cols-8 gap-1">
-        {CLUBS.map((c) => <button key={c} className={`rounded-md py-1 text-[11px] font-semibold ${clubs.includes(c) ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-slate-300'}`} onClick={() => toggle(c)}>{c}</button>)}
+        {CLUBS.map((c) => <button aria-pressed={clubs.includes(c)} key={c} className={`rounded-md py-1 text-[11px] font-semibold ${clubs.includes(c) ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-slate-300'}`} onClick={() => toggle(c)}>{c}</button>)}
       </div>
     </div>
   );

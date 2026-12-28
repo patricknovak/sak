@@ -319,7 +319,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
           <div className="divide-y divide-white/[.06]">
             {[...checks].sort((x, y) => y.mine - x.mine).map((c, i) => (
               <div key={c.s.key} className="flex items-center gap-2 py-1.5">
-                <span className="num w-4 text-[11px] text-mute">{i + 1}</span><TeamBadge team={team(c.s.owner)} size={18} />
+                <span className="num fits-4 text-[11px] text-mute">{i + 1}</span><TeamBadge team={team(c.s.owner)} size={18} />
                 <span className="min-w-0 flex-1 truncate text-sm">{c.s.label} <span className="text-xs text-mute">· {gm(c.s.owner)}</span></span>
                 <span className="num font-display text-lg font-extrabold text-white">{fmtPts(c.mine, dp)}</span>
                 <span className={`w-4 text-center text-xs ${c.srv == null || near(c.mine, c.srv) ? 'text-emerald-300' : 'text-amber-300'}`} title={c.srv == null ? '' : near(c.mine, c.srv) ? 'matches the settlement count' : `settlement count says ${fmtPts(c.srv, 2)}`}>{c.srv == null ? '' : near(c.mine, c.srv) ? '✓' : <Ico e="⚠" />}</span>
@@ -451,7 +451,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
             {d.kind === 'pool' && (
               <>
                 {[...d.parts].sort((x, y) => y.chance - x.chance).map((p) => (
-                  <div key={p.team} className="flex items-center gap-2"><TeamBadge team={team(p.team)} size={16} /><span className="min-w-0 flex-1 truncate">{b.kind === 'pool_team' ? team(p.pick)?.name : pname(p.pick)}: {fmtPts(p.banked, 1)} + {fmtPts(p.rest.mean, 1)} ± {fmtPts(p.sd, 1)}</span><b className="num text-white">{pct(p.chance)}</b></div>
+                  <div key={p.team} className="flex items-center gap-2"><TeamBadge team={team(p.team)} size={16} /><span className="min-w-0 flex-1 break-words leading-snug">{b.kind === 'pool_team' ? team(p.pick)?.name : pname(p.pick)}: {fmtPts(p.banked, 1)} + {fmtPts(p.rest.mean, 1)} ± {fmtPts(p.sd, 1)}</span><b className="num text-white">{pct(p.chance)}</b></div>
                 ))}
                 <div className="text-mute">Each pick's finish drawn {d.runs.toLocaleString()} times from its bell curve; the share of draws it tops (ties split) is its chance.</div>
               </>

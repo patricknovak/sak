@@ -75,7 +75,7 @@ export default function Start() {
                   <div><div className="label text-white/70">Teams</div><div className="text-xs text-white/50">Including yours</div></div>
                   <div className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 p-1">
                     <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold disabled:opacity-30" disabled={f.teams <= 2} onClick={() => setF({ ...f, teams: f.teams - 1 })} aria-label="One team fewer">−</button>
-                    <span className="num w-8 text-center font-display text-2xl font-extrabold">{f.teams}</span>
+                    <span className="num fits-8 text-center font-display text-2xl font-extrabold">{f.teams}</span>
                     <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold disabled:opacity-30" disabled={f.teams >= 20} onClick={() => setF({ ...f, teams: f.teams + 1 })} aria-label="One team more">+</button>
                   </div>
                 </div>
@@ -83,7 +83,7 @@ export default function Start() {
                   <div className="label text-white/70">Where you play now</div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {PLAYS.map(([k, l]) => (
-                      <button key={k} type="button" onClick={() => setF({ ...f, plays: f.plays === k ? '' : k })}
+                      <button aria-pressed={f.plays === k} key={k} type="button" onClick={() => setF({ ...f, plays: f.plays === k ? '' : k })}
                         className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${f.plays === k ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.05] text-slate-200 hover:bg-white/[.09]'}`}>{lead(l)}</button>
                     ))}
                   </div>

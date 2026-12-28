@@ -17,13 +17,13 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { Activity, ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Lightbulb, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useKeptHub } from '../lib/hubKeep';
-import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS } from '../lib/format';
+import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS, signed } from '../lib/format';
 import { assess, fmtToi, GROUPS, rankWord, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
 import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlook, players, priceMoves, splits, trackingRead, truth, type FanHistory } from '../lib/fanDeep';
 import { CLUB_LORE } from '../data/clubHistory';
 import { LoadError, NhlLogo, Spinner, TeamBadge } from '../components/ui';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Chips, ClubPlate, Head } from '../components/fan/kit';
+import { Chips, ClubPicker, ClubPlate, Head } from '../components/fan/kit';
 import { FanForm, FanOutlook } from '../components/fan/FanOutlook';
 import { FanSplits, FanStyle } from '../components/fan/FanSplits';
 import { CreaseDeep, LuckWatch, Milestones, PlayerTable, Usage } from '../components/fan/FanPlayersDeep';
@@ -93,7 +93,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
   // a new page opens at its top
   useEffect(() => { window.scrollTo(0, 0); }, [club, tab]);
   const lore = CLUB_LORE[club];
-  const colors = lore?.colors ?? clubTheme(club);
+  const colors = clubTheme(club, lore?.colors);
   const a = useMemo(() => (data ? assess(data) : null), [data]);
   // the deeper reads, worked out once per answer (the simulation is the heavy one: a few thousand seasons)
   // the simulation runs a moment after the page has drawn, and a fresh copy of the same club keeps the last odds on screen
@@ -154,10 +154,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
             {data && <Freshness at={data.at} updating={D.updating} />}
           </div>
           {!framed && (
-            <select aria-label="Pick a club" value={club} onChange={(e) => nav(`/fans/${e.target.value}${tab ? `/${tab}` : ''}`)}
-              className="relative h-9 max-w-[7.5rem] shrink-0 rounded-full border border-white/15 bg-black/30 px-2 text-xs font-semibold text-white">
-              {Object.entries(NHL_TEAMS).sort((x, y) => x[1].localeCompare(y[1])).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            <ClubPicker value={club} onPick={(c) => nav(`/fans/${c}${tab ? `/${tab}` : ''}`)} clubs={Object.entries(NHL_TEAMS).sort((x, y) => x[1].localeCompare(y[1]))} />
           )}
         </div>
         {data?.standing && a && (
@@ -169,9 +166,9 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
               ['Last 10', data.standing.l10, data.standing.streak ? `streak ${data.standing.streak}` : ''],
             ].map(([k, v, sub], i) => (
               <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
-                <div className="label truncate">{k}</div>
+                <div className="label leading-tight">{k}</div>
                 <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: colors.primary } : undefined}>{v}</div>
-                <div className="truncate text-[10px] text-mute">{sub}</div>
+                <div className="text-[10px] leading-tight text-mute">{sub}</div>
               </div>
             ))}
           </div>
@@ -295,13 +292,13 @@ function Chances({ out, club }: { out: NonNullable<ReturnType<typeof outlook>>; 
   const fav = [...out.odds].sort((a, b) => b.cup - a.cup)[0];
   return (
     <section className="space-y-3">
-      <Head id="chances" title="The chances" sub={`The rest of the season played ${out.sims.toLocaleString()} times, the spring too.`} right={<Link to={`/fans/${club}/outlook`} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
+      <Head id="chances" title="The chances" sub={`The rest of the season played ${out.sims.toLocaleString()} times, the spring too.`} right={<Link to={`/fans/${club}/outlook`} className="reach flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
       <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
         {([['Playoffs', out.playoffs, `~${out.projected.mid} pts`], ['Win the division', out.division, out.seeds[0] ? `${pctWord(out.seeds[0].chance)} first` : ''], ['Reach the Final', out.rounds.final, `conference ${pctWord(out.rounds.conf)}`], ['Stanley Cup', out.rounds.cup, fav ? `favourite ${fav.abbrev} ${pctWord(fav.cup)}` : '']] as const).map(([k, v, sub], i) => (
           <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
-            <div className="label truncate">{k}</div>
+            <div className="label leading-tight">{k}</div>
             <div className="num font-display text-[clamp(20px,calc(6*var(--vw)),26px)] font-extrabold leading-tight" style={{ color: i === 3 ? 'rgb(252 211 77)' : v >= 0.5 ? 'var(--club)' : 'white' }}>{pctWord(v)}</div>
-            <div className="truncate text-[10px] text-mute">{sub}</div>
+            <div className="text-[10px] leading-tight text-mute">{sub}</div>
             <div className="mt-1 h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: i === 3 ? 'rgb(252 211 77)' : 'rgb(var(--club-rgb))' }} /></div>
           </div>
         ))}
@@ -400,12 +397,12 @@ function Verdict({ a, recs, compact, club, share }: { a: ReturnType<typeof asses
       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${good ? 'bg-emerald-400/15 text-emerald-300' : 'bg-red-400/15 text-red-300'}`}>{good ? '+' : '−'}</span>
       <span className="min-w-0 flex-1 text-slate-200">{r.label}</span>
       <span className="num font-semibold text-white">{r.fmt(r.value)}</span>
-      <span className={`num w-12 shrink-0 text-right text-xs font-bold ${good ? 'text-emerald-300' : 'text-red-300'}`}>{rankWord(r.rank)}</span>
+      <span className={`num fits-12 shrink-0 text-right text-xs font-bold ${good ? 'text-emerald-300' : 'text-red-300'}`}>{rankWord(r.rank)}</span>
     </li>
   );
   return (
     <section className="space-y-3">
-      <Head id="verdict" title="The verdict" sub="A read of the season from every club's numbers: what's real, what's luck, and what to do about it." share={share} right={compact && club ? <Link to={`/fans/${club}/analysis`} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The analysis<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
+      <Head id="verdict" title="The verdict" sub="A read of the season from every club's numbers: what's real, what's luck, and what to do about it." share={share} right={compact && club ? <Link to={`/fans/${club}/analysis`} className="reach flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The analysis<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
       <div className="card p-4">
         <div className="flex items-start gap-3">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-2xl font-extrabold text-white" style={{ background: 'rgb(var(--club-rgb) / .22)', boxShadow: 'inset 0 0 0 1px rgb(var(--club-rgb) / .5)' }}>{a.grade}</span>
@@ -421,7 +418,7 @@ function Verdict({ a, recs, compact, club, share }: { a: ReturnType<typeof asses
             {a.weaknesses.length ? <ul className="divide-y divide-white/[.05]">{(more ? a.weaknesses : a.weaknesses.slice(0, cut)).map((r) => line(r, false))}</ul> : <p className="py-1.5 text-sm text-mute">Nothing in the league&apos;s bottom third.</p>}
           </div>
         </div>
-        {(a.strengths.length > cut || a.weaknesses.length > cut) && <button type="button" onClick={() => setMore(!more)} className="mt-1 text-sm font-semibold text-sky-300">{more ? `The top ${compact ? 'three' : 'six'} of each` : `All ${a.strengths.length} strengths and ${a.weaknesses.length} weaknesses`}</button>}
+        {(a.strengths.length > cut || a.weaknesses.length > cut) && <button type="button" onClick={() => setMore(!more)} className="reach mt-1 text-sm font-semibold text-sky-300">{more ? `The top ${compact ? 'three' : 'six'} of each` : `All ${a.strengths.length + a.weaknesses.length} strengths and weaknesses`}</button>}
         {a.luck && (
           <div className={`mt-3 flex items-start gap-2.5 rounded-2xl px-3 py-2.5 text-sm leading-snug ring-1 ${a.luck.tone === 'hot' ? 'bg-amber-500/10 text-amber-100 ring-amber-400/25' : a.luck.tone === 'cold' ? 'bg-sky-500/10 text-sky-100 ring-sky-400/25' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>
             {a.luck.tone === 'hot' ? <Flame className="mt-0.5 h-4 w-4 shrink-0" /> : a.luck.tone === 'cold' ? <Snowflake className="mt-0.5 h-4 w-4 shrink-0" /> : <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -431,7 +428,7 @@ function Verdict({ a, recs, compact, club, share }: { a: ReturnType<typeof asses
       </div>
       {recs.length > 0 && (
         <div className="card p-4">
-          <div className="font-display text-lg font-extrabold text-white">What management and the coaches should consider</div>
+          <div className="font-display text-lg font-extrabold leading-tight text-white">What management and the coaches should consider</div>
           <p className="text-xs text-mute">{recs.length} calls from the numbers, the most pressing first{compact && recs.length > 3 ? `; the first three here` : ''}.</p>
           <ol className="mt-2 space-y-3">
             {shownRecs.map((r, i) => (
@@ -448,7 +445,7 @@ function Verdict({ a, recs, compact, club, share }: { a: ReturnType<typeof asses
               </li>
             ))}
           </ol>
-          {compact && club && recs.length > 3 && <Link to={`/fans/${club}/analysis`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">All {recs.length} calls, with the numbers behind them<ArrowRight className="h-3.5 w-3.5" /></Link>}
+          {compact && club && recs.length > 3 && <Link to={`/fans/${club}/analysis`} className="reach mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">All {recs.length} calls, with the numbers behind them<ArrowRight className="h-3.5 w-3.5" /></Link>}
         </div>
       )}
     </section>
@@ -474,7 +471,7 @@ function Numbers({ ranks, prevSeason }: { ranks: Ranked[]; prevSeason: number })
               <div className="flex items-baseline gap-2 text-sm">
                 <span className="min-w-0 flex-1 text-slate-200">{r.label}</span>
                 <span className="num font-bold text-white">{r.fmt(r.value)}</span>
-                <span className={`num w-11 text-right text-xs font-bold ${tone}`}>{rankWord(r.rank)}</span>
+                <span className={`num fits-11 text-right text-xs font-bold ${tone}`}>{rankWord(r.rank)}</span>
               </div>
               <div className="relative mt-1.5 h-2 rounded-full bg-white/[.06]">
                 <div className="h-2 rounded-full" style={{ width: `${Math.max(4, filled * 100)}%`, background: 'linear-gradient(90deg, rgb(var(--club-rgb) / .55), rgb(var(--club-rgb)))' }} />
@@ -503,12 +500,12 @@ function DevRow({ p, owner }: { p: Development; owner: React.ReactNode }) {
     <button type="button" onClick={() => info?.(p.id)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left hover:bg-white/[.03]">
       {p.headshot ? <img src={p.headshot} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-white/[.06] object-cover" /> : <span className="h-10 w-10 shrink-0 rounded-full bg-white/[.06]" />}
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5"><b className="truncate text-sm text-white">{p.name}</b>{owner}</span>
+        <span className="flex items-center gap-1.5"><b className="break-words leading-tight text-sm text-white">{p.name}</b>{owner}</span>
         <span className="block text-[11px] text-mute">{p.pos}{p.age != null ? ` · ${p.age}` : ''} · {p.gp} GP · {p.pts} pts · TOI {fmtToi(p.toi)}{p.toiDelta != null && Math.abs(p.toiDelta) >= 30 ? ` (${p.toiDelta > 0 ? '+' : '−'}${fmtToi(Math.abs(p.toiDelta))})` : ''}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="num block text-sm font-bold text-white">{p.ppg.toFixed(2)}</span>
-        <span className={`num block text-[11px] ${p.delta == null ? 'text-mute' : up ? 'text-emerald-300' : 'text-red-300'}`}>{p.prevPpg == null ? 'new' : `${up ? '+' : ''}${p.delta!.toFixed(2)} vs last`}</span>
+        <span className={`num block text-[11px] ${p.delta == null ? 'text-mute' : up ? 'text-emerald-300' : 'text-red-300'}`}>{p.prevPpg == null ? 'new' : `${signed(p.delta!, 2)} vs last`}</span>
       </span>
     </button>
   );
@@ -517,7 +514,7 @@ function DevRow({ p, owner }: { p: Development; owner: React.ReactNode }) {
 type Deep = { pl: ReturnType<typeof players>; cr: ReturnType<typeof crease> };
 function Players({ d, a, deep, creaseLater }: { d: FanData; a: ReturnType<typeof assess>; deep: Deep; creaseLater: boolean }) {
   const { owner, team } = useLeague();
-  const ownerOf = (id: number) => { const o = owner.get(id); const t = o ? team(o.team_id) : undefined; return t ? <TeamBadge team={t} size={16} /> : null; };
+  const ownerOf = (id: number) => { const o = owner.get(id); const t = o ? team(o.team_id) : undefined; return t ? <TeamBadge team={t} size={16} say={`${t.gm_name}'s player`} /> : null; };
   const groups: [Development['verdict'], string, React.ReactNode][] = [
     ['rising', 'Rising', <TrendingUp key="u" className="h-4 w-4 text-emerald-300" />],
     ['fading', 'Fading', <TrendingDown key="d" className="h-4 w-4 text-red-300" />],
@@ -567,7 +564,7 @@ function Players({ d, a, deep, creaseLater }: { d: FanData; a: ReturnType<typeof
                 {ages.map((p) => (
                   <div key={p.id} className="flex items-center gap-2 rounded-xl bg-white/[.03] px-2.5 py-1.5 text-sm">
                     <span className="rounded-md bg-white/[.06] px-1.5 text-[10px] font-bold text-slate-300">{p.pos}</span>
-                    <span className="min-w-0 flex-1 truncate text-slate-100">{p.name}</span>
+                    <span className="min-w-0 flex-1 break-words leading-tight text-slate-100">{p.name}</span>
                     <span className="shrink-0 text-[11px] text-mute">{p.age ?? '–'} · {p.country}</span>
                   </div>
                 ))}
@@ -585,7 +582,7 @@ function Players({ d, a, deep, creaseLater }: { d: FanData; a: ReturnType<typeof
 function OwnerBadge({ id }: { id: number }) {
   const { owner, team } = useLeague();
   const o = owner.get(id); const t = o ? team(o.team_id) : undefined;
-  return t ? <TeamBadge team={t} size={16} /> : null;
+  return t ? <TeamBadge team={t} size={16} say={`${t.gm_name}'s player`} /> : null;
 }
 
 // the league's own stake in the club: which GMs own its players, and what they're worth to them this season
@@ -600,7 +597,7 @@ function SakOwners({ d }: { d: FanData }) {
         {rows.map(({ p, o, fp }) => { const t = team(o!.team_id); return (
           <div key={p.id} className="flex items-center gap-2 py-1.5 text-sm">
             {t && <TeamBadge team={t} size={22} />}
-            <span className="min-w-0 flex-1 truncate"><b className="text-white">{p.name}</b> <span className="text-mute">· {t?.gm_name}</span></span>
+            <span className="min-w-0 flex-1 break-words leading-snug"><b className="text-white">{p.name}</b> <span className="text-mute">· {t?.gm_name}</span></span>
             {fp != null && <span className="num font-semibold text-white">{fmtPts(fp)}</span>}
           </div>
         ); })}

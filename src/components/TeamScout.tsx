@@ -109,11 +109,11 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
               <div key={p.id} className={`px-3 py-2 transition ${on ? 'bg-sky-400/[.12] shadow-[inset_3px_0_0_#4cc3ff]' : ''}`}>
                 <div className="flex items-center gap-2">
                   {!mine && tradeOpen && me?.role !== 'spectator' && (
-                    <button aria-label={on ? 'Remove from trade' : 'Ask for in a trade'} onClick={() => flip(want, setWant, p.id)}
-                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg border text-xs font-bold ${on ? 'border-sky-300 bg-sky-400 text-ice' : 'border-white/20'}`}>{on ? '✓' : ''}</button>
+                    <button type="button" aria-label={`Ask for ${p.name} in a trade`} aria-pressed={on} onClick={() => flip(want, setWant, p.id)}
+                      className={`relative grid h-6 w-6 shrink-0 place-items-center after:absolute after:-inset-2.5 after:content-[''] rounded-lg border text-xs font-bold ${on ? 'border-sky-300 bg-sky-400 text-ice' : 'border-white/20'}`}>{on ? '✓' : ''}</button>
                   )}
                   <div className="min-w-0 flex-1"><PlayerRow p={p} onClick={() => nav(`/player/${p.id}`)} /></div>
-                  <button type="button" title="Every number, past and future" aria-label="More numbers" onClick={() => setPeek(peek === p.id ? null : p.id)}
+                  <button aria-expanded={peek === p.id} type="button" title="Every number, past and future" aria-label={`More numbers: ${p.name}`} onClick={() => setPeek(peek === p.id ? null : p.id)}
                     className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-xs ${peek === p.id ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 text-mute'}`}>{peek === p.id ? '▴' : '▾'}</button>
                 </div>
                 <div className="mt-1 flex justify-end"><StatStrip p={p} s={scout} c={sctx} /></div>
@@ -138,7 +138,7 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
                     const on = wantPicks.has(k.id);
                     const early = k.round <= 3;
                     return !mine && tradeOpen ? (
-                      <button key={k.id} onClick={() => flip(wantPicks, setWantPicks, k.id)}
+                      <button aria-pressed={on} key={k.id} onClick={() => flip(wantPicks, setWantPicks, k.id)}
                         className={`chip py-1 ${on ? 'border-sky-300 bg-sky-400 text-ice' : early ? 'border-gold/30 text-gold' : ''}`}>{on ? '✓ ' : ''}{pickLabel(k)}</button>
                     ) : <span key={k.id} className={`chip py-1 ${early ? 'border-gold/30 text-gold' : ''}`}>{pickLabel(k)}</span>;
                   })}

@@ -8,7 +8,7 @@ import { useLeague } from '../lib/store';
 import { supabase, realtimeChannel } from '../lib/supabase';
 import { swingWords, useLiveRoom } from '../lib/liveRoom';
 import { fmtPts, fmtTime } from '../lib/format';
-import { Sheet, TeamBadge } from './ui';
+import { Sheet, TeamBadge, slides } from './ui';
 import { ChatPanel } from './ChatPanel';
 import type { Game } from '../lib/types';
 import { Ico } from './Ico';
@@ -80,7 +80,7 @@ export function LeagueInGame({ lines }: { lines: Line[] | null }) {
   return (
     <div>
       <div className="mb-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-mute">Your league in this game</div>
-      <div className="scroll-x flex gap-1.5 pb-0.5">
+      <div {...slides('Your league in this game')} className="scroll-x flex gap-1.5 pb-0.5">
         {ours.map((x) => {
           const t = team(x.r!.team_id);
           return (
@@ -104,13 +104,13 @@ export function GameSwings({ gameId }: { gameId: number }) {
   if (!swings.length) return null;
   return (
     <div className="rounded-2xl border border-goal/25 bg-goal/[.05] px-3 py-2">
-      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-goal"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" />Swings in this game</div>
+      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-live"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" />Swings in this game</div>
       {swings.map((s) => {
         const w = swingWords(s.what);
         return (
           <div key={s.id} className="flex items-center gap-2 py-0.5 text-xs">
             <TeamBadge team={team(s.team)} size={18} />
-            <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-slate-100">{players.get(s.player!)?.last_name ?? 'Player'}</span> <span className="text-mute">{w.head.toLowerCase()} · {fmtTime(s.at)}</span></span>
+            <span className="min-w-0 flex-1 break-words leading-snug"><span className="font-semibold text-slate-100">{players.get(s.player!)?.last_name ?? 'Player'}</span> <span className="text-mute">{w.head.toLowerCase()} · {fmtTime(s.at)}</span></span>
             <span className={`num font-bold ${(s.d ?? 0) >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{(s.d ?? 0) >= 0 ? '+' : ''}{fmtPts(s.d)}</span>
           </div>
         );

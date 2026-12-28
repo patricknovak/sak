@@ -24,13 +24,15 @@ export function GameStatusChip({ id, date, onClick }: { id: number; date?: strin
 }
 
 export function NewsDot({ id, onClick }: { id: number; onClick?: () => void }) {
-  const { freshNews } = useLeague();
+  const { freshNews, players } = useLeague();
   const n = freshNews.get(id);
   if (!n) return null;
+  const title = `${n} news update${n > 1 ? 's' : ''} in the last 48 hours`;
+  const mark = <><Ico e="📰" /><span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-sky-400" /></>;
+  if (!onClick) return <span role="img" aria-label={title} title={title} className="relative -m-2 shrink-0 p-2 text-[11px] leading-none">{mark}</span>;
   return (
-    <button type="button" aria-label="Recent news" title={`${n} news update${n > 1 ? 's' : ''} in the last 48 hours`}
-      onClick={(e) => { if (onClick) { e.stopPropagation(); onClick(); } }}
-      className={`relative -m-1 shrink-0 p-1 text-[11px] leading-none ${onClick ? 'cursor-pointer rounded-md hover:bg-white/10' : ''}`}><Ico e="📰" /><span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-sky-400" /></button>
+    <button type="button" aria-label={`News about ${players.get(id)?.name ?? 'him'}`} title={title} onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className="relative -m-2 shrink-0 cursor-pointer rounded-lg p-2 text-[11px] leading-none hover:bg-white/10">{mark}</button>
   );
 }
 

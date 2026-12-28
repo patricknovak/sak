@@ -15,7 +15,7 @@ export function PoolCrest({ p, size = 52 }: { p: CrestOf; size?: number }) {
     <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[28%] border border-white/10"
       style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 30%, #1a2747, #070b16 75%)', boxShadow: `0 10px 24px -12px rgb(${poolRgb(c)} / .7)` }}>
       <span className="absolute inset-[9%] rounded-full" style={{ boxShadow: `inset 0 0 0 2.5px ${c}, inset 0 0 14px rgb(${poolRgb(c)} / .35)` }} />
-      <span className="h-display relative italic leading-none" style={{ color: c, fontSize: size * (s.length > 3 ? 0.2 : s.length > 2 ? 0.26 : 0.32), paddingRight: size * 0.03 }}>{s}</span>
+      <span className="still h-display relative italic leading-none" style={{ color: c, fontSize: size * (s.length > 3 ? 0.2 : s.length > 2 ? 0.26 : 0.32), paddingRight: size * 0.03 }}>{s}</span>
     </span>
   );
 }

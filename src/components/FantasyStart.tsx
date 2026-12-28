@@ -14,6 +14,7 @@ import { openPool } from '../lib/host';
 import { signOut } from '../lib/guest';
 import { attributionFields, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { CATEGORIES, STANDARD_CATEGORIES } from '../lib/categories';
+import { colorWord } from '../lib/format';
 import { Spinner } from './ui';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from './EmailCode';
@@ -34,7 +35,7 @@ function Field({ title, children, note }: { title: string; children: React.React
 function Seg<T extends string | number>({ value, set, options }: { value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
     <div className="grid gap-1.5 rounded-2xl bg-black/25 p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      {options.map(([k, l]) => <button key={String(k)} type="button" onClick={() => set(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${value === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
+      {options.map(([k, l]) => <button aria-pressed={value === k} key={String(k)} type="button" onClick={() => set(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${value === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
     </div>
   );
 }
@@ -155,7 +156,7 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
           <span className="text-sm text-white/70">Including yours</span>
           <div className="flex shrink-0 items-center gap-1">
             <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold text-white disabled:opacity-30" disabled={teams <= 4} onClick={() => setTeams(teams - 1)} aria-label="One team fewer">−</button>
-            <span className="num w-8 text-center font-display text-2xl font-extrabold text-white">{teams}</span>
+            <span className="num fits-8 text-center font-display text-2xl font-extrabold text-white">{teams}</span>
             <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold text-white disabled:opacity-30" disabled={teams >= 20} onClick={() => setTeams(teams + 1)} aria-label="One team more">+</button>
           </div>
         </div>
@@ -171,8 +172,8 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
           <div className="mt-2 flex flex-wrap gap-1.5">
             {CATEGORIES.map((c) => {
               const on = cats.includes(c.key);
-              return <button key={c.key} type="button" onClick={() => toggleCat(c.key)} title={c.label}
-                className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 transition ${on ? 'text-[#0b1220]' : 'bg-white/[.04] text-white/70 ring-white/15'}`}
+              return <button aria-pressed={on} key={c.key} type="button" onClick={() => toggleCat(c.key)} title={c.label}
+                className={`rounded-full px-2.5 py-1.5 text-xs font-bold ring-1 transition ${on ? 'text-[#0b1220]' : 'bg-white/[.04] text-white/70 ring-white/15'}`}
                 style={on ? { background: color, borderColor: color, ['--tw-ring-color' as string]: color } : undefined}>{c.short}</button>;
             })}
           </div>
@@ -187,7 +188,7 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
         <input className="input w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="The Beer League" />
         <div className="mt-3 flex flex-wrap gap-2.5">
           {swatches.map((s) => (
-            <button key={s} type="button" aria-label={`Colour ${s}`} onClick={() => setColor(s)} className="grid h-10 w-10 place-items-center rounded-full ring-2 transition"
+            <button aria-pressed={color === s} key={s} type="button" aria-label={`Colour: ${colorWord(s)}`} onClick={() => setColor(s)} className="grid h-10 w-10 place-items-center rounded-full ring-2 transition"
               style={{ background: s, boxShadow: color === s ? `0 0 18px ${s}` : undefined, ['--tw-ring-color' as string]: color === s ? '#fff' : 'transparent' }}>
               {color === s && <Check size={18} className="text-[#0b1220]" strokeWidth={3} />}
             </button>

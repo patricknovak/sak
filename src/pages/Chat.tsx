@@ -103,6 +103,7 @@ export default function Chat() {
 
   return (
     <div data-chat className="chat-col -mx-3 -my-3 flex flex-col sm:-mx-5 lg:m-0">
+      <h1 className="sr-only">{room ? `The ${room.name} lounge` : 'Chat'}</h1>
       {room ? (
         <div className="relative flex min-h-0 flex-1 flex-col lg:card lg:overflow-hidden"><LoungePanel key={room.key} lounge={room} picker={<RoomPicker lounges={lounges ?? []} room={room} onChange={goRoom} />} /></div>
       ) : (<>
@@ -117,7 +118,7 @@ export default function Chat() {
           {/* what: one kind of message */}
           <div ref={chips} className={`scroll-x min-w-0 flex-1 gap-1.5 ${searching ? 'hidden' : 'flex'}`}>
             {kinds.map((k) => (
-              <button key={k.k} data-on={what === k.k ? '1' : undefined} onClick={() => set(k.k, gm?.id ?? null, mentions)}
+              <button aria-pressed={what === k.k} key={k.k} data-on={what === k.k ? '1' : undefined} onClick={() => set(k.k, gm?.id ?? null, mentions)}
                 className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${what === k.k ? 'bg-white text-ice' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>
                 {k.k === 'garry' ? <Ico e={brand.bot.emoji} /> : k.icon ? <Ico e={k.icon} /> : null}{k.label.replace('{bot}', brand.bot.name)}
               </button>
@@ -141,7 +142,7 @@ export default function Chat() {
             </span>
             {gm && what !== 'private' && (
               <button onClick={() => set(what, gm.id, !mentions)} aria-pressed={mentions}
-                className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-semibold transition ${mentions ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-400/40' : 'border border-white/10 text-slate-300 hover:bg-white/[.06]'}`}>
+                className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-semibold transition ${mentions ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-400/40' : 'border border-white/10 text-slate-300 hover:bg-white/[.06]'}`}>
                 {mentions ? '✓ ' : '+ '}and mentions
               </button>
             )}

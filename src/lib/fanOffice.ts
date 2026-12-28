@@ -13,6 +13,7 @@
 //                 pipeline, the identity
 import { rankWord, type Assessment, type FanData, type Recommendation } from './fanZone.ts';
 import type { Ahead, FanHistory, Outlook } from './fanDeep.ts';
+import { signed } from './format.ts';
 
 // ── the payload
 export interface EdgeStat { value: number | null; pct: number | null; avg: number | null }
@@ -44,7 +45,6 @@ const GOALS_PER_WIN = 6;   // about six goals is a win in today's NHL, so a goal
 const pct0 = (v: number) => `${Math.round(v * 100)}%`;
 const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
 const sv = (v: number | null | undefined) => (v == null ? '–' : v.toFixed(3).replace(/^0/, ''));
-const signed = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
 const ageOn = (born: string | null | undefined, at: Date) => {
   if (!born) return null;
   const b = new Date(`${born}T12:00:00Z`);

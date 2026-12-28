@@ -63,7 +63,7 @@ export function YahooHistory({ have }: { have: Set<string> }) {
   return (
     <>
       <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-violet-400/30 bg-violet-500/[.06] p-3 text-left transition hover:bg-violet-500/10" onClick={start}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-500/20 text-lg font-black text-violet-200">Y!</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-500/20 still text-lg font-black text-violet-200">Y!</span>
         <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Bring it from Yahoo</span><span className="block text-xs text-mute">Every season your Yahoo league kept, champions to last place, in one go.</span></span>
       </button>
 
@@ -85,7 +85,7 @@ export function YahooHistory({ have }: { have: Set<string> }) {
                   <p className="text-xs text-mute">Which league is this one? Pick its latest season; the years before come with it.</p>
                   {leagues.map((l) => (
                     <button key={l.key} type="button" className="card flex w-full items-center gap-3 p-3 text-left transition active:scale-[.98]" onClick={() => pick(l)}>
-                      {l.logo ? <img src={l.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-500/20 font-black text-violet-200">Y!</span>}
+                      {l.logo ? <img src={l.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="still grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet-500/20 font-black text-violet-200">Y!</span>}
                       <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{l.name}</span><span className="block text-xs text-mute">{l.season} · {l.teams} teams{l.me ? ` · you: ${l.me.name}` : ''}</span></span>
                     </button>
                   ))}

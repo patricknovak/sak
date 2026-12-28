@@ -10,6 +10,7 @@ import { useLeague } from '../lib/store';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { rpc, supabase } from '../lib/supabase';
 import { openPool } from '../lib/host';
+import { bringFront, inFront } from '../lib/inFront';
 import { NHL_TEAMS } from '../lib/format';
 import { asksVoice, indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
 import { Headshot, TeamBadge } from './ui';
@@ -47,12 +48,13 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
   useEffect(() => {
     if (!open) return;
     setQ(''); setAt(0); setRecent(readRecent(league?.league_id));
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const me = { close: onClose }, away = bringFront(me);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && inFront(me)) onClose(); };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const t = setTimeout(() => box.current?.focus(), 30);
-    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => { away(); clearTimeout(t); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [open, onClose, league?.league_id]);
 
   // the member's other leagues and pools, asked for once, the first time the box opens

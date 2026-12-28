@@ -9,7 +9,7 @@ import { yahoo, yahooReturn, clearYahooReturn, type YStatus } from '../lib/yahoo
 import { useAction, useToast } from './ui';
 
 export function YahooMark({ size = 18 }: { size?: number }) {
-  return <span className="inline-grid place-items-center rounded-md bg-[#6001d2] font-display font-black text-white" style={{ width: size, height: size, fontSize: size * .62 }}>Y!</span>;
+  return <span className="still inline-grid place-items-center rounded-md bg-[#6001d2] font-display font-black text-white" style={{ width: size, height: size, fontSize: size * .62 }}>Y!</span>;
 }
 
 // Yahoo sends the GM back to the site root with ?code&state; this finishes the sign-in wherever they land.

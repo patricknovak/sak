@@ -6,12 +6,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, HeartPulse, LogIn, LogOut, Shield } from 'lucide-react';
 import { usePlayerInfo } from '../../lib/playerInfo';
+import { signed } from '../../lib/format';
 import { pctWord } from '../../lib/share';
 import type { MoveGoalie } from '../../lib/fanZone';
 import type { MoveItem, MovePrice, Outlook } from '../../lib/fanDeep';
 import { Head, pctStr } from './kit';
 
-const signed = (v: number, d = 2) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}`;
 const toneOf = (g: number) => (g >= 0.03 ? 'text-emerald-300' : g <= -0.03 ? 'text-red-300' : 'text-slate-300');
 const ICON = { arrival: LogIn, gone: LogOut, hurt: HeartPulse, goalie: Shield } as const;
 const KIND = { arrival: 'Arrival', gone: 'Gone', hurt: 'Injury', goalie: 'Crease' } as const;
@@ -24,18 +24,18 @@ export function FanMoves({ price, out, base, club, compact }: { price: MovePrice
   return (
     <section className="space-y-3">
       <Head id="moves" title="The moves" sub="Trades, claims, call-ups and the injury list as the NHL lists the roster today, and what each does to the chances."
-        right={compact ? <Link to={`/fans/${club}/analysis`} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>All the moves<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
+        right={compact ? <Link to={`/fans/${club}/analysis`} className="reach flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>All the moves<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
       {items.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {([
-            ['Goals', signed(price.goals), 'a game, from here', toneOf(price.goals)],
+            ['Goals', signed(price.goals, 2), 'a game, from here', toneOf(price.goals)],
             ['Points', signed(price.pts, 0), `over ${price.left} games left`, toneOf(price.goals)],
             ['Playoffs', out ? (base && Math.abs(base.playoffs - out.playoffs) >= 0.005 ? `${pctWord(base.playoffs)} → ${pctWord(out.playoffs)}` : pctWord(out.playoffs)) : '–', base && out ? 'before → after' : 'as it stands', 'text-white'],
           ] as const).map(([k, v, sub, tone]) => (
             <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
-              <div className="label truncate">{k}</div>
+              <div className="label leading-tight">{k}</div>
               <div className={`num font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold leading-tight ${tone}`}>{v}</div>
-              <div className="truncate text-[10px] text-mute">{sub}</div>
+              <div className="text-[10px] leading-tight text-mute">{sub}</div>
             </div>
           ))}
         </div>
@@ -62,20 +62,20 @@ function MoveRow({ it }: { it: MoveItem }) {
   const initials = it.name.split(' ').map((w) => w[0]).slice(0, 2).join('');
   return (
     <div className="flex items-start gap-3 p-3.5">
-      <button type="button" onClick={() => it.id && info?.(it.id)} className="relative shrink-0" aria-label={it.name}>
+      <button type="button" onClick={() => it.id && info?.(it.id)} className="relative shrink-0" tabIndex={-1} aria-hidden>
         {it.headshot ? <img src={it.headshot} alt="" loading="lazy" className="h-12 w-12 rounded-full bg-white/[.06] object-cover ring-2" style={{ '--tw-ring-color': 'rgb(var(--club-rgb) / .5)' } as React.CSSProperties} />
           : <span className="grid h-12 w-12 place-items-center rounded-full bg-white/[.06] font-display text-base font-extrabold text-slate-200 ring-2" style={{ '--tw-ring-color': 'rgb(var(--club-rgb) / .5)' } as React.CSSProperties}>{initials}</span>}
         <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-[#0b1020] ring-1 ring-white/15"><Icon className="h-3 w-3" style={{ color: 'var(--club)' }} /></span>
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          <button type="button" onClick={() => it.id && info?.(it.id)} className="font-semibold text-white">{it.name}</button>
+          <button type="button" onClick={() => it.id && info?.(it.id)} className="reach font-semibold text-white">{it.name}</button>
           <span className="text-[11px] font-bold uppercase tracking-wide text-mute">{it.pos} · {KIND[it.kind]}</span>
         </div>
         <p className="mt-0.5 text-[13px] leading-snug text-slate-300">{it.text}</p>
       </div>
       <div className="shrink-0 text-right">
-        <div className={`num font-display text-lg font-extrabold leading-none ${toneOf(it.goals)}`}>{Math.abs(it.goals) < 0.005 ? '·' : signed(it.goals)}</div>
+        <div className={`num font-display text-lg font-extrabold leading-none ${toneOf(it.goals)}`}>{Math.abs(it.goals) < 0.005 ? '·' : signed(it.goals, 2)}</div>
         <div className="text-[10px] text-mute">goals a game</div>
       </div>
     </div>
@@ -108,7 +108,7 @@ export function CreaseArrival({ g, price, seasons, lgSvp }: { g: MoveGoalie; pri
                 <div key={s.season} className="rounded-xl bg-black/25 px-1.5 py-1.5 text-center ring-1 ring-white/10">
                   <div className="text-[10px] text-mute">{label(s.season)}{s.team ? ` ${s.team}` : ''}</div>
                   <div className="num text-sm font-bold text-white">{pctStr(s.svp ?? 0)}</div>
-                  <div className={`num text-[10px] font-semibold ${delta == null ? 'text-mute' : delta >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{delta == null ? `${s.gp} gp` : `${delta >= 0 ? '+' : '−'}${Math.abs(delta * 1000).toFixed(0)}`}</div>
+                  <div className={`num text-[10px] font-semibold ${delta == null ? 'text-mute' : delta >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{delta == null ? `${s.gp} gp` : signed(delta * 1000, 0)}</div>
                 </div>
               );
             })}

@@ -15,6 +15,7 @@ import { newBrain, think, type LevelInfo } from '../../lib/rink/ai';
 import { muted, setMuted, sfx, wake } from '../../lib/rink/sound';
 import { newMatchId, type MatchMsg, type StateMsg } from '../../lib/rink/net';
 import { Ico, lead } from '../Ico';
+import { bringFront } from '../../lib/inFront';
 
 export type RinkMode =
   | { kind: 'cpu'; level: LevelInfo }
@@ -476,6 +477,9 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
   }, [banner]);
 
   const quit = () => { ctl.current?.quit(); onExit(); };
+  // Android's Back leaves the game for its lobby, not the page
+  const out = useRef(quit); out.current = quit;
+  useEffect(() => bringFront({ close: () => out.current() }), []);
   const myScore = sc[mySide], theirScore = sc[theirSide];
   const sub = mode.kind === 'cpu' ? `${mode.level.emoji} ${mode.level.name}` : opp ? `GM ${opp.gm_name}` : 'Waiting…';
 
@@ -497,7 +501,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
               {heat >= HEAT_AT ? <><Ico e="🔥" /> HOT</> : `Rally ${heat}`}
             </span>
           )}
-          <div className="num w-10 text-right font-display text-4xl font-extrabold tabular-nums text-rose-300 drop-shadow-[0_0_12px_rgba(255,59,92,.6)]">{theirScore}</div>
+          <div className="num fits-10 text-right font-display text-4xl font-extrabold tabular-nums text-rose-300 drop-shadow-[0_0_12px_rgba(255,59,92,.6)]">{theirScore}</div>
         </div>
       </div>
 
@@ -572,7 +576,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
             <div className="truncate text-sm font-bold">{me.name}</div>
             <div className="truncate text-[11px] text-white/55">You · first to {WIN_AT}</div>
           </div>
-          <div className="num w-10 font-display text-4xl font-extrabold tabular-nums text-gold drop-shadow-[0_0_12px_rgb(var(--gold-rgb)/.6)]">{myScore}</div>
+          <div className="num fits-10 font-display text-4xl font-extrabold tabular-nums text-gold drop-shadow-[0_0_12px_rgb(var(--gold-rgb)/.6)]">{myScore}</div>
           <button className="grid h-10 w-10 place-items-center rounded-full bg-white/[.07] ring-1 ring-white/10" aria-label={mute ? 'Sound on' : 'Sound off'} onClick={() => { setMuted(!mute); setMute(!mute); }}>
             {mute ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </button>

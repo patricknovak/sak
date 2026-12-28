@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { NhlLogo } from '../ui';
-import { fmtDate } from '../../lib/format';
+import { fmtDate, signed } from '../../lib/format';
 import type { Blame, GoaliePlan, GoalieRead, MarketGoalie } from '../../lib/fanOffice';
 import { Head, ShareBar, pctStr } from './kit';
 import { CreaseArrival } from './FanMoves';
@@ -13,7 +13,6 @@ import type { MoveGoalie } from '../../lib/fanZone';
 import type { MovePrice } from '../../lib/fanDeep';
 
 const sv = (v: number | null | undefined) => (v == null ? '–' : pctStr(v));
-const signed = (v: number, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
 const ord = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 const TONE = { good: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30', ok: 'bg-white/[.06] text-slate-200 ring-white/15', bad: 'bg-red-500/15 text-red-200 ring-red-400/30' } as const;
 
@@ -35,7 +34,7 @@ export function FanCrease({ reads, blame, plan, market, owner, moves }: { reads:
           <b className="text-white">The plan in goal</b>
           <div className="mt-2 flex h-8 overflow-hidden rounded-xl ring-1 ring-white/10">
             {priced.after.who.map((w, i) => (
-              <div key={w.id} className={`grid place-items-center px-2 text-xs font-bold ${i === 0 ? 'text-white' : 'bg-white/[.08] text-slate-200'}`} style={{ width: `${w.share * 100}%`, background: i === 0 ? 'rgb(var(--club-rgb))' : undefined }}>{w.name.split(' ').slice(-1)[0]} {Math.round(w.share * 100)}%</div>
+              <div key={w.id} className={`grid place-items-center px-2 text-xs font-bold ${i === 0 ? '' : 'bg-white/[.08] text-slate-200'}`} style={{ width: `${w.share * 100}%`, ...(i === 0 && { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }) }}>{w.name.split(' ').slice(-1)[0]} {Math.round(w.share * 100)}%</div>
             ))}
           </div>
           <p className="mt-2 text-sm leading-snug text-slate-300">The roster as it stands: {priced.after.who.map((w) => `${w.name} ${Math.round(w.share * 100)}%${w.arrived ? ' (new)' : ''}`).join(', ')}. Expected save percentage {pctStr(priced.after.svp)} from here against {pctStr(priced.before.svp)} from the crease that played the games so far: {signed(priced.goals, 2)} goals a game, priced into the outlook.</p>
@@ -45,7 +44,7 @@ export function FanCrease({ reads, blame, plan, market, owner, moves }: { reads:
         <div className="card overflow-hidden p-4" style={{ background: 'linear-gradient(160deg, rgb(var(--club-rgb) / .14), transparent 60%)' }}>
           <b className="text-white">The plan in goal</b>
           <div className="mt-2 flex h-8 overflow-hidden rounded-xl ring-1 ring-white/10">
-            <div className="grid place-items-center px-2 text-xs font-bold text-white" style={{ width: `${plan.split * 100}%`, background: 'rgb(var(--club-rgb))' }}>{plan.starter.name.split(' ').slice(-1)[0]} {Math.round(plan.split * 100)}%</div>
+            <div className="grid place-items-center px-2 text-xs font-bold" style={{ width: `${plan.split * 100}%`, background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{plan.starter.name.split(' ').slice(-1)[0]} {Math.round(plan.split * 100)}%</div>
             {plan.backup && <div className="grid flex-1 place-items-center bg-white/[.08] px-2 text-xs font-bold text-slate-200">{plan.backup.name.split(' ').slice(-1)[0]} {Math.round((1 - plan.split) * 100)}%</div>}
           </div>
           <p className="mt-2 text-sm leading-snug text-slate-300">{plan.text}</p>
@@ -71,7 +70,7 @@ function BlameCard({ b }: { b: Blame }) {
               <span className="absolute left-1/2 top-[-3px] h-[18px] w-px bg-white/30" />
               <div className="absolute top-0 h-3 rounded-full" style={{ left: v >= 0 ? '50%' : `${50 - (Math.abs(v) / max) * 50}%`, width: `${(Math.abs(v) / max) * 50}%`, background: v > 0.5 ? 'rgb(248 113 113 / .85)' : v < -0.5 ? 'rgb(52 211 153 / .85)' : 'rgb(148 163 184 / .7)' }} />
             </div>
-            <span className={`num w-11 shrink-0 text-right font-bold ${v > 0.5 ? 'text-red-300' : v < -0.5 ? 'text-emerald-300' : 'text-slate-300'}`}>{signed(v)}</span>
+            <span className={`num fits-11 shrink-0 text-right font-bold ${v > 0.5 ? 'text-red-300' : v < -0.5 ? 'text-emerald-300' : 'text-slate-300'}`}>{signed(v)}</span>
           </div>
         ))}
       </div>
@@ -118,7 +117,7 @@ function GoalieCard({ r, owner, gone }: { r: GoalieRead; owner: (id: number) => 
             <div className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 text-slate-200">{x.label} <span className="text-[11px] text-mute">· {x.sa} shots ({Math.round(x.share * 100)}%)</span></span>
               <span className={`num font-bold ${x.svp != null && x.lg != null ? (x.svp >= x.lg ? 'text-emerald-300' : 'text-red-300') : 'text-white'}`}>{sv(x.svp)}</span>
-              <span className="num w-12 text-right text-[11px] text-mute">lg {sv(x.lg)}</span>
+              <span className="num fits-12 text-right text-[11px] text-mute">lg {sv(x.lg)}</span>
             </div>
             {x.pct != null && <div className="mt-1"><ShareBar value={x.pct} mark={0.5} tone={x.pct >= 0.6 ? 'good' : x.pct < 0.35 ? 'bad' : 'club'} h="h-1.5" /></div>}
           </div>
@@ -162,7 +161,7 @@ function GoalieCard({ r, owner, gone }: { r: GoalieRead; owner: (id: number) => 
             <div className="text-sm">
               <div className="label">Workload</div>
               {[['No rest (back-to-back)', r.rest.b2b], ['Rested', r.rest.rested], ['30 shots or more', r.volume.heavy], ['Under 30 shots', r.volume.light]].map(([k, x]) => x && typeof x === 'object' ? (
-                <div key={k as string} className="flex items-baseline gap-2 py-0.5"><span className="min-w-0 flex-1 text-slate-300">{k as string}</span><span className="num text-[11px] text-mute">{x.gs} starts</span><span className="num w-12 text-right font-semibold text-white">{sv(x.svp)}</span></div>
+                <div key={k as string} className="flex items-baseline gap-2 py-0.5"><span className="min-w-0 flex-1 text-slate-300">{k as string}</span><span className="num text-[11px] text-mute">{x.gs} starts</span><span className="num fits-12 text-right font-semibold text-white">{sv(x.svp)}</span></div>
               ) : null)}
             </div>
           )}
@@ -192,14 +191,14 @@ function SeasonTrend({ r }: { r: GoalieRead }) {
       <div className="mt-1 space-y-1">
         {rows.map((s) => (
           <div key={s.season} className="flex items-center gap-2">
-            <span className="num w-14 shrink-0 text-[11px] text-slate-300">{String(s.season).slice(0, 4)}-{String(s.season).slice(6)}</span>
+            <span className="num fits-14 shrink-0 text-[11px] text-slate-300">{String(s.season).slice(0, 4)}-{String(s.season).slice(6)}</span>
             <NhlLogo abbr={s.team} size={14} alone />
             <div className="relative h-2.5 min-w-0 flex-1 rounded-full bg-white/[.05]">
               <span className="absolute left-1/2 top-[-2px] h-[14px] w-px bg-white/30" />
               <div className="absolute top-0 h-2.5 rounded-full" style={{ left: s.delta! >= 0 ? '50%' : `${50 - (Math.abs(s.delta!) / max) * 50}%`, width: `${(Math.abs(s.delta!) / max) * 50}%`, background: s.delta! >= 0 ? 'rgb(52 211 153 / .85)' : 'rgb(248 113 113 / .85)' }} />
             </div>
-            <span className="num w-12 shrink-0 text-right text-[11px] text-white">{sv(s.svp)}</span>
-            <span className="num w-8 shrink-0 text-right text-[10px] text-mute">{s.gp}gp</span>
+            <span className="num fits-12 shrink-0 text-right text-[11px] text-white">{sv(s.svp)}</span>
+            <span className="num fits-8 shrink-0 text-right text-[10px] text-mute">{s.gp}gp</span>
           </div>
         ))}
       </div>

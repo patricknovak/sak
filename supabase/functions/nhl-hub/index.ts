@@ -36,6 +36,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { NHL } from '../_shared/nhl.ts';
 import { blurb, gameOf, isEventSport, leaderCat, newsImage, noTime, readClub, readEvents, readGame, readMoments, readMoves, readRankings, readRoster, readSchedule, readTable, readTeams, readWeeks, sportOk, webLink } from '../_shared/sportsDesk.ts';
+import { rightSeason } from '../_shared/sportSeasons.ts';
 import { addGames, clubLines as tableLines, fromClubPages, gently, pastSeason, reportReader, seasonGames, teamShots, type GoalieLine, type Named, type SkaterLine, type TeamShots } from '../_shared/nhlSeasons.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -1562,8 +1563,9 @@ async function fanSportLeague(league: string) {
 // every club's seasons since then are read from them: the record, the points, the division or the place in the table,
 // the seed, and how the spring went (the round reached, from the postseason wins and losses: the NFL's champion is the one
 // club without a loss, the NBA's the one with sixteen wins, soccer's the top of the table). A season that is over never
-// changes, so each is kept in hub_cache for good once read; the whole history is put together every twelve hours. The
-// titles before the data are settled history in the site (src/data/leagueTitles.ts).
+// changes, so each is kept in hub_cache for good once read, as ESPN gave it; the whole history is put together every
+// twelve hours, each season put right on the way (rightSeason, _shared/sportSeasons.ts). The titles before the data are
+// settled history in the site (src/data/leagueTitles.ts).
 //   fan-sport-history&league=nfl: { league, sport, from, to, clubs: { KC: [season...] }, champions: [{ year, champ, runner }], at }
 interface HistRow { year: number; team: string; name: string; w: number; l: number; d: number; pf: number; pa: number; pts: number | null; rank: number | null; seed: number | null; div: string | null; divRank: number | null; conf: string | null; po: { w: number; l: number; round: number; won: boolean } | null; note: string | null }
 const FIRST_SEASON: Record<string, number> = { football: 2002, basketball: 2003, soccer: 2003 };
@@ -1600,8 +1602,7 @@ async function fanSportSeasonBuild(row: FanSportRow, year: number): Promise<{ ye
     const games = new Map<string, { w: number; l: number }>();
     if (po) for (const g of stdGroups(po)) for (const e of g.entries) { const w = val(e, 'wins') ?? 0, l = val(e, 'losses') ?? 0; if (w + l > 0) games.set(String(e.team?.id ?? ''), { w, l }); }
     if (football) {
-      // the Super Bowl, from the last week of the postseason that holds it, names both finalists; the byes (one a
-      // conference since 2020, two before) went to the division winners with the best records
+      // the Super Bowl, from the last week of the postseason that holds it, names both finalists
       const weeks = await espn(`${CORE(row.espn)}/seasons/${year}/types/3/weeks`).catch(() => null);
       const n = Number(weeks?.count ?? 0);
       let final: { winner: string | null; loser: string | null } | null = null;
@@ -1617,17 +1618,10 @@ async function fanSportSeasonBuild(row: FanSportRow, year: number): Promise<{ ye
         }
         if (final) break;
       }
-      const byes = new Set<string>();
-      for (const conf of new Set(rows.map((r) => r.conf))) {
-        const winners = rows.filter((r) => r.conf === conf && r.divRank === 1).sort((a, b) => (b.w + b.d / 2) / Math.max(1, b.w + b.l + b.d) - (a.w + a.d / 2) / Math.max(1, a.w + a.l + a.d) || (b.pf - b.pa) - (a.pf - a.pa));
-        winners.slice(0, year >= 2020 ? 1 : 2).forEach((r) => byes.add(r.team));
-      }
+      // the round is worked out on the way out, with the byes (rightSeason)
       for (const r of rows) {
         const g = games.get(r.team);
-        if (!g) continue;
-        const won = final?.winner === r.team;
-        const round = won ? 5 : final?.loser === r.team ? 4 : (byes.has(r.team) ? 2 : 1) + g.w;
-        r.po = { w: g.w, l: g.l, round, won };
+        if (g) r.po = { w: g.w, l: g.l, round: 0, won: final?.winner === r.team };
       }
       champ = final?.winner ?? rows.find((r) => r.po && r.po.l === 0 && r.po.w > 0)?.team ?? null;
       runner = final?.loser ?? null;
@@ -1657,7 +1651,7 @@ async function fanSportHistoryBuild(row: FanSportRow) {
   const seasons = await inBatches(years, 4, (y) => cached(`fan-sport-season:${row.key}:${y}`, y >= to - 1 ? 7 * 86_400_000 : 400 * 86_400_000, async () => (await fanSportSeasonBuild(row, y)) ?? { year: y, rows: [], champ: null, runner: null, none: true }) as unknown as Promise<{ year: number; rows: HistRow[]; champ: string | null; runner: string | null; none?: boolean }>);
   for (const s of seasons) {
     if (!s || s.none || !s.rows?.length) continue;
-    for (const r of s.rows) { const code = codeOf.get(r.team); if (code) clubs[code].push(r); }
+    for (const r of rightSeason(row.sport, s.year, s.rows, s.champ, s.runner, (t) => codeOf.get(t))) { const code = codeOf.get(r.team); if (code) clubs[code].push(r); }
     const name = s.rows.find((r) => r.team === s.champ)?.name ?? null;
     champions.push({ year: s.year, champ: s.champ ? codeOf.get(s.champ) ?? null : null, runner: s.runner ? codeOf.get(s.runner) ?? null : null, champName: name });
   }

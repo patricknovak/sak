@@ -74,11 +74,11 @@ export function BracketCard({ g, all }: { g: BracketGame; all: BracketGame[] }) 
     const won = g.status === 'final' && g.winner != null && g.winner === id;
     const lost = g.status === 'final' && g.winner != null && id != null && g.winner !== id;
     return (
-      <div className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${won ? 'bg-gold/10 ring-1 ring-gold/40' : ''} ${lost ? 'opacity-45' : ''}`}>
-        <span className="num w-5 shrink-0 text-center text-[11px] font-bold text-mute">{seed ?? ''}</span>
-        {t ? <TeamBadge team={t} size={26} /> : <span className="h-[26px] w-[26px] shrink-0 rounded-full border border-dashed border-white/20" />}
-        <span className={`min-w-0 flex-1 break-words text-sm font-bold leading-tight ${t ? (t.id === me?.id ? 'text-gold' : 'text-slate-100') : 'font-medium text-mute'}`}>{t?.name ?? fallback}</span>
-        {(g.status === 'live' || g.status === 'final') && <span className={`num font-display text-lg font-extrabold leading-none ${won ? 'text-gold' : 'text-white'}`}>{score(pts)}</span>}
+      <div className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${won ? 'bg-gold/10 ring-1 ring-gold/40' : ''}`}>
+        <span className="num fits-5 shrink-0 text-center text-[11px] font-bold text-mute">{seed ?? ''}</span>
+        {t ? <span className={`shrink-0 ${lost ? 'faded' : ''}`}><TeamBadge team={t} size={26} /></span> : <span className="h-[26px] w-[26px] shrink-0 rounded-full border border-dashed border-white/20" />}
+        <span className={`min-w-0 flex-1 break-words text-sm font-bold leading-tight ${lost || !t ? 'font-medium text-mute' : t.id === me?.id ? 'text-gold' : 'text-slate-100'}`}>{t?.name ?? fallback}</span>
+        {(g.status === 'live' || g.status === 'final') && <span className={`num font-display text-lg font-extrabold leading-none ${won ? 'text-gold' : lost ? 'text-mute' : 'text-white'}`}>{score(pts)}</span>}
         {won && <span className="text-xs" aria-label="through">✓</span>}
       </div>
     );
@@ -366,7 +366,7 @@ export function H2HTable({ rows, cut = 0, matchups }: { rows: H2HRow[]; cut?: nu
             <Rank n={r.rank} />
             <span className="flex min-w-0 items-center gap-2">{t && <TeamBadge team={t} size={26} />}<span className="min-w-0 break-words text-sm font-bold">{t?.name}</span></span>
             <span className="num text-right font-display text-lg font-extrabold">{r.w}-{r.l}-{r.t}</span>
-            <span className="num w-14 text-right text-sm text-slate-300">{score(r.pf)}{maxPf?.has(r.team_id) && <span className="block text-[10px] leading-tight text-mute">of {fmtPts(maxPf.get(r.team_id)!, 0)}</span>}</span>
+            <span className="num fits-14 text-right text-sm text-slate-300">{score(r.pf)}{maxPf?.has(r.team_id) && <span className="block text-[10px] leading-tight text-mute">of {fmtPts(maxPf.get(r.team_id)!, 0)}</span>}</span>
           </div>
           </div>
         );

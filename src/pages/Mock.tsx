@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FlaskConical, RotateCcw, Share2, FastForward, Flag } from 'lucide-react';
+import { ArrowLeft, FlaskConical, RotateCcw, Share2, FastForward, Flag } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import type { Player } from '../lib/types';
@@ -10,7 +10,7 @@ import { availabilityOdds, botChoose, fitClass, fitLabel, fitOf, needsOf, simula
 import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { PlayerFilterBar, useDraftValue, usePlayerFilter, useSimValue } from '../components/PlayerFilters';
 import { NeedsStrip, RosterNeeds } from '../components/RosterNeeds';
-import { Headshot, PageHeader, Pos, Section, TeamBadge, TeamName, useToast } from '../components/ui';
+import { Headshot, PageHeader, Pos, Section, TeamBadge, TeamName, useToast, slides } from '../components/ui';
 import { ClockRing, POS_BG, celebrate } from '../components/draftkit';
 import { Ico, lead } from '../components/Ico';
 
@@ -179,8 +179,8 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             <div className="relative">
               <div className="label mb-1.5 text-white/70">What to run</div>
               <div className="flex flex-wrap gap-1.5">
-                <button className={`tab ${mode === 'real' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('real')}><Ico e="🎯" /> Dress rehearsal: the real draft</button>
-                <button className={`tab ${mode === 'custom' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('custom')}><Ico e="🧪" /> Custom mock</button>
+                <button aria-pressed={mode === 'real'} className={`tab ${mode === 'real' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('real')}><Ico e="🎯" /> Dress rehearsal: the real draft</button>
+                <button aria-pressed={mode === 'custom'} className={`tab ${mode === 'custom' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('custom')}><Ico e="🧪" /> Custom mock</button>
               </div>
               {mode === 'real' && <p className="mt-1.5 text-xs text-white/60">The real order, {league?.draft_rounds} rounds, {league?.snake ? 'snake' : 'straight'}, traded picks where they landed, and everyone’s keepers as saved today ({keptCount} of {teams.length} GMs locked in). Your picks: {myRealPicks.slice(0, 6).map((b) => `#${b.overall}`).join(', ')}{myRealPicks.length > 6 ? '…' : ''}.</p>}
             </div>
@@ -209,7 +209,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
         {mode === 'real' && realReady && (
           <Section title="🔮 Who’ll be there at your picks" right={<button className="btn btn-sm" disabled={simming || !poolReady} onClick={runOutlook}>{simming ? 'Simulating…' : outlook ? 'Run again' : 'Run 25 simulations'}</button>}>
             {!outlook ? <div className="card p-3 text-sm text-mute">Runs the whole draft 25 times with every GM on bot logic and counts how often each player is still on the board when your picks come up. Takes a second.</div> : (
-              <div className="card overflow-x-auto">
+              <div {...slides('Who’ll be there at your picks')} className="card overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-[11px] uppercase tracking-wider text-mute"><tr><th className="px-3 py-2 text-left">Player</th><th className="text-right">Proj</th>{outlook.picks.map((ov) => <th key={ov} className="px-2 text-right">at #{ov}</th>)}</tr></thead>
                   <tbody className="divide-y divide-white/[.06]">
@@ -227,7 +227,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             )}
           </Section>
         )}
-        <Link to="/draft" className="block text-center text-sm text-sky-300">← Back to the real draft room</Link>
+        <Link to="/draft" className="reach mx-auto flex w-fit items-center gap-1 text-sm text-sky-300"><ArrowLeft className="h-4 w-4" />Back to the real draft room</Link>
         <PlayerSheet id={detail} onClose={() => setDetail(null)} />
       </div>
     );
@@ -262,7 +262,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
           <div className="card divide-y divide-white/[.06]">
             {table.map((g) => (
               <div key={g.team} className={`flex items-center gap-3 px-3 py-2.5 ${g.team === me.id ? 'bg-white/[.05]' : ''}`}>
-                <span className="num w-5 text-center font-display text-lg text-mute">{g.rank}</span>
+                <span className="num fits-5 text-center font-display text-lg text-mute">{g.rank}</span>
                 <TeamBadge team={team(g.team)} size={30} />
                 <div className="min-w-0 flex-1"><TeamName team={team(g.team)} className="block truncate text-sm" /><div className="text-[11px] text-mute">{fmtPts(g.starterPts, 0)} proj starters · {needsOf(teamPlayers(g.team), caps).gaps.join(', ') || 'starters full'}</div></div>
                 <div className={`h-display text-3xl ${gradeColor(g.grade)}`}>{g.grade}</div>
@@ -307,8 +307,8 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
         </div>
       </div>
 
-      <div className="flex gap-1">
-        {([['avail', 'Available'], ['board', 'Board'], ['team', 'My team']] as const).map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
+      <div className="flex flex-wrap gap-1">
+        {([['avail', 'Available'], ['board', 'Board'], ['team', 'My team']] as const).map(([k, l]) => <button aria-pressed={tab === k} key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
         <button className="tab ml-auto bg-white/[.05]" onClick={() => confirm('Quit this mock?') && setPhase('setup')}>Quit</button>
       </div>
 
@@ -358,7 +358,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
                     return (
                       <td key={t}><div className={`h-11 w-24 rounded-lg border px-1.5 py-1 ${isNow ? 'pulse-ring border-goal bg-goal/20' : pl ? 'border-white/10' : 'border-dashed border-white/10'} ${pk?.team === me.id && !pl ? 'border-sky-400/60' : ''}`} style={pl ? { background: POS_BG[pl.pos], boxShadow: traded ? `inset 3px 0 0 ${readable(team(pk!.team)?.color ?? '#888')}` : undefined } : undefined}>
                         <div className="flex justify-between text-[10px] text-mute"><span>#{pk?.overall}</span>{traded && <span>→{team(pk!.team)?.abbrev}</span>}</div>
-                        {pl ? <div className="truncate font-semibold">{pl.last_name}</div> : isNow ? <div className="font-semibold text-goal">On clock</div> : null}
+                        {pl ? <div className="truncate font-semibold">{pl.last_name}</div> : isNow ? <div className="font-semibold text-live">On clock</div> : null}
                       </div></td>
                     );
                   })}
@@ -398,5 +398,5 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
 // a row of choices for the mock's setup (kept out of the page so the 250 ms clock doesn't rebuild the buttons under
 // a GM's finger)
 function Opt<T extends number>({ v, set, opts, fmt }: { v: T; set: (x: T) => void; opts: T[]; fmt: (x: T) => string }) {
-  return <div className="flex flex-wrap gap-1.5">{opts.map((o) => <button key={o} className={`tab ${v === o ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => set(o)}>{fmt(o)}</button>)}</div>;
+  return <div className="flex flex-wrap gap-1.5">{opts.map((o) => <button aria-pressed={v === o} key={o} className={`tab ${v === o ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => set(o)}>{fmt(o)}</button>)}</div>;
 }

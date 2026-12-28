@@ -5,9 +5,11 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLeague, useNow } from '../lib/store';
 import { rpc } from '../lib/supabase';
-import { countdown, ago } from '../lib/format';
+import { ago, agoSaid, countdown, fmtDateTime } from '../lib/format';
 import { useBrand } from '../lib/brand';
+import { useWidth } from '../lib/useWidth';
 import { answerColor, isOpen, pct, prices, quoteBuy, quoteSell, type PoolMarket, type PoolPosition, type PoolTrade } from '../lib/pool';
+import { Scrub } from './Scrub';
 import { Sheet, TeamBadge, useAction, Coin } from './ui';
 import { trackFirstCall } from '../lib/analytics';
 
@@ -74,8 +76,11 @@ export function MarketCard({ m, positions, trades, compact }: { m: PoolMarket; p
   );
 }
 
-// the price of every answer over time, from the trades (each trade records every price after it)
-export function PriceChart({ m, trades, height = 150 }: { m: PoolMarket; trades: PoolTrade[]; height?: number }) {
+// the price of every answer over time, from the trades (each trade records every price after it), under its legend: slide
+// a finger along the line and the legend reads the chances as they stood then
+export function PriceChart({ m, trades, now, height = 150 }: { m: PoolMarket; trades: PoolTrade[]; now: Record<string, number>; height?: number }) {
+  const [at, setAt] = useState<number | null>(null);
+  const [box, W] = useWidth();
   const series = useMemo(() => {
     const ts = trades.filter((t) => t.market_id === m.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const even = Object.fromEntries(m.outcomes.map((o) => [o.key, 1 / m.outcomes.length]));
@@ -84,27 +89,41 @@ export function PriceChart({ m, trades, height = 150 }: { m: PoolMarket; trades:
     pts.push({ t: Math.max(end, pts[pts.length - 1].t), p: pts[pts.length - 1].p });
     return pts;
   }, [m, trades]);
-  const W = 340, H = height, pad = 6;
+  const H = height, pad = 6, calls = series.length - 2;
   const t0 = series[0].t, t1 = Math.max(series[series.length - 1].t, t0 + 1);
   const x = (t: number) => pad + ((t - t0) / (t1 - t0)) * (W - pad * 2);
   const y = (p: number) => pad + (1 - p) * (H - pad * 2);
+  const spot = at != null ? series[at] : series[series.length - 1], p = at != null ? spot.p : now;
+  const when = (i: number) => (i === 0 ? 'As it opened' : fmtDateTime(new Date(series[i].t).toISOString()));
+  const say = (i: number) => `${when(i)}: ${m.outcomes.map((o) => `${o.label} ${pct(series[i].p[o.key])}`).join(', ')}`;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="How the chances moved">
-      {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,.07)" strokeDasharray="3 5" />)}
-      <text x={pad + 2} y={y(0.5) - 4} fontSize="9" fill="rgba(148,163,184,.7)">50%</text>
-      {m.outcomes.map((o) => {
-        const c = answerColor(m, o.key);
-        // a step line: the price holds until the next trade moves it
-        const d = series.map((s, i) => `${i === 0 ? 'M' : 'H'}${x(s.t).toFixed(1)}${i === 0 ? ` ${y(s.p[o.key] ?? 0).toFixed(1)}` : ` V${y(s.p[o.key] ?? 0).toFixed(1)}`}`).join(' ');
-        const last = series[series.length - 1];
-        return (
-          <g key={o.key}>
-            <path d={d} fill="none" stroke={c} strokeWidth="2.2" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 4px ${c}88)` }} />
-            <circle cx={x(last.t)} cy={y(last.p[o.key] ?? 0)} r="3.5" fill={c} stroke="#0b1222" strokeWidth="1.5" />
-          </g>
-        );
-      })}
-    </svg>
+    <>
+      <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1">
+        {m.outcomes.map((o) => <span key={o.key} className="flex items-center gap-1.5 text-xs font-semibold"><span className="h-2 w-2 rounded-full" style={{ background: answerColor(m, o.key) }} />{o.label} <b className="num" style={{ color: answerColor(m, o.key) }}>{pct(p[o.key])}</b></span>)}
+      </div>
+      <div ref={box}>
+        <Scrub n={series.length} at={at} onAt={setAt} label="How the chances moved" say={say}
+          where={(share) => { const t = t0 + ((share * W - pad) / (W - pad * 2)) * (t1 - t0); let i = series.length - 1; while (i > 0 && series[i].t > t) i--; return i; }}>
+          <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" aria-hidden>
+            {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={pad} x2={W - pad} y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,.07)" strokeDasharray="3 5" />)}
+            <text x={pad + 2} y={y(0.5) - 5} fontSize="11" fill="rgba(163,176,205,.9)">50%</text>
+            {at != null && <line x1={x(spot.t)} x2={x(spot.t)} y1={pad} y2={H - pad} stroke="rgba(255,255,255,.5)" />}
+            {m.outcomes.map((o) => {
+              const c = answerColor(m, o.key);
+              // a step line: the price holds until the next trade moves it
+              const d = series.map((s, i) => `${i === 0 ? 'M' : 'H'}${x(s.t).toFixed(1)}${i === 0 ? ` ${y(s.p[o.key] ?? 0).toFixed(1)}` : ` V${y(s.p[o.key] ?? 0).toFixed(1)}`}`).join(' ');
+              return (
+                <g key={o.key}>
+                  <path d={d} fill="none" stroke={c} strokeWidth="2.2" strokeLinejoin="round" style={{ filter: `drop-shadow(0 0 4px ${c}88)` }} />
+                  <circle cx={x(spot.t)} cy={y(spot.p[o.key] ?? 0)} r="3.5" fill={c} stroke="#0b1222" strokeWidth="1.5" />
+                </g>
+              );
+            })}
+          </svg>
+        </Scrub>
+      </div>
+      <div className="mt-1 text-right text-[11px] text-mute">{at != null ? when(at) : `${calls} call${calls === 1 ? '' : 's'} · opened ${agoSaid(m.created_at)}`}</div>
+    </>
   );
 }
 
@@ -138,7 +157,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[.05] p-1">
           {(['buy', 'sell'] as const).map((s) => (
-            <button key={s} type="button" onClick={() => setSide(s)} disabled={s === 'sell' && !Object.values(held).some((h) => h.shares > 0.0001)}
+            <button aria-pressed={side === s} key={s} type="button" onClick={() => setSide(s)} disabled={s === 'sell' && !Object.values(held).some((h) => h.shares > 0.0001)}
               className={`rounded-xl py-2 text-sm font-bold transition disabled:opacity-40 ${side === s ? 'bg-white/[.12] text-white shadow' : 'text-mute'}`}>
               {s === 'buy' ? 'Call it' : 'Sell back'}
             </button>
@@ -148,7 +167,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
           {m.outcomes.filter((o) => side === 'buy' || (held[o.key]?.shares ?? 0) > 0.0001).map((o) => {
             const c = answerColor(m, o.key), on = o.key === key;
             return (
-              <button key={o.key} type="button" onClick={() => setKey(o.key)}
+              <button aria-pressed={on} key={o.key} type="button" onClick={() => setKey(o.key)}
                 className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition ${on ? 'bg-white/[.08]' : 'border-white/[.06] bg-white/[.02]'}`}
                 style={on ? { borderColor: c, boxShadow: `0 0 0 1px ${c}55, 0 8px 24px -14px ${c}` } : undefined}>
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: c }} />

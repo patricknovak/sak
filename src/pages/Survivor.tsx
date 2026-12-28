@@ -178,11 +178,11 @@ export default function Survivor() {
                 const on = current?.club_id === c.id, gone = used.has(c.id);
                 const mk = market.get(f.id), p = mk ? (where === 'Home' ? mk.home : mk.away) : null;
                 return (
-                  <button type="button" disabled={!canPick || locked || gone || busy} onClick={() => pickClub(c)}
+                  <button aria-pressed={on} type="button" disabled={!canPick || locked || gone || busy} onClick={() => pickClub(c)}
                     className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition disabled:cursor-default
-                      ${on ? 'border-gold bg-gold/15 shadow-[0_0_18px_rgb(var(--gold-rgb)/.25)]' : gone ? 'border-white/[.04] opacity-40' : locked ? 'border-white/[.06] opacity-60' : 'border-white/10 bg-white/[.03] enabled:hover:bg-white/[.07]'}`}>
-                    <Crest c={c} size={34} />
-                    <span className="text-balance text-sm font-semibold leading-tight text-white">{c.name}</span>
+                      ${on ? 'border-gold bg-gold/15 shadow-[0_0_18px_rgb(var(--gold-rgb)/.25)]' : gone || locked ? 'border-white/[.05]' : 'border-white/10 bg-white/[.03] enabled:hover:bg-white/[.07]'}`}>
+                    <span className={gone ? 'faded' : ''}><Crest c={c} size={34} /></span>
+                    <span className={`text-balance text-sm font-semibold leading-tight ${gone ? 'text-mute' : 'text-white'}`}>{c.name}</span>
                     <span className={`text-[10px] font-bold uppercase tracking-wider ${on ? 'text-gold' : 'text-mute'}`}>{on ? (proxy ? 'Their pick' : 'Your pick') : gone ? 'Used' : where}</span>
                     {p != null && !gone && <span className={`num text-[11px] font-semibold ${p >= 0.7 ? 'text-emerald-300' : 'text-slate-300'}`}>{chance(p)} to win</span>}
                   </button>
@@ -212,7 +212,7 @@ export default function Survivor() {
           {board.players.map((p) => {
             const t = teams.find((x) => x.id === p.team_id);
             return (
-              <div key={p.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${p.team_id === me?.id ? 'bg-gold/[.06]' : ''} ${p.alive ? '' : 'opacity-60'}`}>
+              <div key={p.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${p.team_id === me?.id ? 'bg-gold/[.06]' : ''} ${p.alive ? '' : 'opacity-85'}`}>
                 <TeamBadge team={t} size={32} />
                 <div className="min-w-0 flex-1">
                   <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>

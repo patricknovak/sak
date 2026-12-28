@@ -96,7 +96,7 @@ export function StreakGameView({ gameId, data, status, reload, actAs }: {
       {data.days.length > 0 && (
         <div className="scroll-x flex gap-1.5">
           {data.days.map((d) => (
-            <button key={d.day} type="button" onClick={() => setDayKey(d.day)} className={`tab inline-flex shrink-0 items-center gap-1.5 ${d.day === day?.day ? 'tab-on' : 'bg-white/[.05]'}`}>
+            <button aria-pressed={d.day === day?.day} key={d.day} type="button" onClick={() => setDayKey(d.day)} className={`tab inline-flex shrink-0 items-center gap-1.5 ${d.day === day?.day ? 'tab-on' : 'bg-white/[.05]'}`}>
               {dayName(d.day, today)}
               {!actAs && (d.mine ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : d.games.some((g) => !g.locked) && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />)}
             </button>
@@ -135,7 +135,7 @@ export function StreakGameView({ gameId, data, status, reload, actAs }: {
                       const won = g.result != null && g.result === s;
                       const score = s === 'H' ? g.home_score : s === 'A' ? g.away_score : null;
                       return (
-                        <button key={s} type="button" disabled={!can} onClick={() => pick(g, s)}
+                        <button aria-pressed={on} key={s} type="button" disabled={!can} onClick={() => pick(g, s)}
                           className={`flex min-w-0 items-center gap-2 rounded-2xl px-3 py-2.5 text-left ring-1 transition ${on ? (g.result == null || g.void ? 'bg-gold/15 ring-gold' : won ? 'bg-emerald-400/15 ring-emerald-400/60' : 'bg-rose-500/15 ring-rose-400/50') : won ? 'bg-white/[.06] ring-white/20' : 'bg-white/[.03] ring-white/10'} ${can ? 'hover:ring-gold/60 active:scale-[.98]' : !g.locked ? 'opacity-50' : ''} ${s === 'D' ? 'justify-center' : ''}`}>
                           {c ? <Crest c={c} size={30} /> : null}
                           <span className="min-w-0 flex-1">

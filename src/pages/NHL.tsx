@@ -8,7 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useLeague, useSport } from '../lib/store';
 import { hub } from '../lib/nhlhub';
 import { fmtPts, fmtTime } from '../lib/format';
-import { PageHeader, Section, TeamBadge, NhlLogo } from '../components/ui';
+import { PageHeader, Section, TeamBadge, NhlLogo, slides } from '../components/ui';
 import { ExternalLink, Radio, Settings2, Tv, Users } from 'lucide-react';
 import { InjuriesTab, LeadersTab, NewsTab, TeamsTab } from '../components/NhlMore';
 import { TopTab } from '../components/NhlTop';
@@ -131,11 +131,11 @@ export default function NHL() {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={<Radio size={22} className="text-goal" />} title={sport.words.centre ?? 'NHL centre'} sub="Scores, news, injuries, tables and leaders" />
+      <PageHeader icon={<Radio size={22} className="text-live" />} title={sport.words.centre ?? 'NHL centre'} sub="Scores, news, injuries, tables and leaders" />
       <div className="scroll-x flex gap-1">
         {/* the league's own night first: the scoreboard, lit while a game is on */}
         {!pool && <Link to="/scoreboard" className={`tab flex shrink-0 items-center gap-1.5 ${gamesLive ? 'bg-goal/15 text-white ring-1 ring-goal/40' : 'bg-white/[.05]'}`}>{gamesLive ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" /> : <Ico e="📡" />} {brand.short} tonight</Link>}
-        {([['top', '🔥 Top'], ['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
+        {([['top', '🔥 Top'], ['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <button aria-pressed={tab === k} key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
         {/* every other sport's scores and news, without leaving the app (the Sports centre, 6 December 2026) */}
         <Link to="/sports" className="tab shrink-0 bg-white/[.05]"><Ico e="🌎" /> Other sports</Link>
       </div>
@@ -180,7 +180,7 @@ export default function NHL() {
                   );
                 })}
               </div>
-              <p className="mt-1.5 px-1 text-[11px] text-mute">Starters each GM has in the games still to finish. Tap a game for its thread, or <Link to="/chat" className="text-sky-300">talk in chat →</Link></p>
+              <p className="mt-1.5 px-1 text-[11px] text-mute">Starters each GM has in the games still to finish. Tap a game for its thread, or <Link to="/chat" className="link">talk in chat →</Link></p>
             </Section>
           )}
           {scores && <WatchGuide country={countryOf(me?.tv)} />}
@@ -190,13 +190,13 @@ export default function NHL() {
       {tab === 'standings' && (
         <>
           <div className="scroll-x flex items-center gap-1">
-            {([['div', 'Division'], ['conf', 'Conference'], ['wc', 'Wild card'], ['league', 'League']] as const).map(([k, l]) => <button key={k} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${view === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
+            {([['div', 'Division'], ['conf', 'Conference'], ['wc', 'Wild card'], ['league', 'League']] as const).map(([k, l]) => <button aria-pressed={view === k} key={k} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${view === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
             {standings && <span className="ml-auto shrink-0 text-[11px] text-mute">{standings.asOf === 'now' ? 'Live' : `Final, ${standings.asOf}`}</span>}
           </div>
           {!standings && !err && <div className="p-6 text-center text-sm text-mute">Loading…</div>}
           {standingsView.map((grp) => (
             <Section key={grp.title} title={grp.title}>
-              <div className="card overflow-x-auto">
+              <div {...slides(`${grp.title} standings`)} className="card overflow-x-auto">
                 {/* a record never breaks at its dashes (three lines a row), and the club stays put while the rest slides under it */}
                 <table className="w-full whitespace-nowrap text-xs [&_td]:px-1.5 [&_td]:py-2 [&_th]:px-1.5 [&_th]:py-1.5 sm:[&_td]:px-2 sm:[&_th]:px-2">
                   <thead className="text-mute"><tr>{['#', 'Team', 'GP', 'W', 'L', 'OTL', 'PTS', 'P%', 'ROW', 'GF', 'GA', 'DIFF', 'Home', 'Away', 'L10', 'Strk'].map((h, i) => <th key={h} className={`font-semibold ${i === 1 ? 'sticky left-0 z-10 bg-[#172033] text-left' : 'text-right'}`}>{h}</th>)}</tr></thead>
@@ -207,7 +207,7 @@ export default function NHL() {
                       return (
                         <tr key={r.abbrev}>
                           <td className="num relative text-right text-mute">{inside && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-emerald-400" />}{view === 'league' ? r.leagueRank : view === 'conf' ? r.confRank : view === 'wc' && r.wildcard ? `WC${r.wildcard}` : r.divRank}</td>
-                          <td className="sticky left-0 z-10 bg-[#121b2e]"><div className="flex items-center gap-1.5"><NhlLogo abbr={r.abbrev} src={r.logo} size={22} /><span className="font-semibold">{r.name}</span>{r.clinch && <span className="rounded bg-white/10 px-1 text-[10px]">{r.clinch}</span>}{favs.map((t) => <span key={t.id} title={`${t.gm_name}'s team`}><TeamBadge team={t} size={14} /></span>)}</div></td>
+                          <td className="sticky left-0 z-10 bg-[#121b2e]"><div className="flex items-center gap-1.5"><NhlLogo abbr={r.abbrev} src={r.logo} size={22} /><span className="font-semibold">{r.name}</span>{r.clinch && <span className="rounded bg-white/10 px-1 text-[10px]">{r.clinch}</span>}{favs.map((t) => <span key={t.id} title={`${t.gm_name}'s team`}><TeamBadge team={t} size={14} say={`${t.gm_name}'s team`} /></span>)}</div></td>
                           {[r.gp, r.w, r.l, r.otl].map((v, k) => <td key={k} className="num text-right">{v}</td>)}
                           <td className="num text-right text-[13px] font-extrabold text-white">{r.pts}</td>
                           <td className="num text-right">{r.pct.toFixed(3).replace(/^0/, '')}</td>
@@ -242,7 +242,7 @@ export default function NHL() {
                     const gms = gmsIn(g);
                     return (
                       <button key={g.id} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]" onClick={() => sheet.open(g.id, { hint: { ...g, date: d.date } })}>
-                        <span className="num w-16 shrink-0 text-xs text-mute">{DONE.has(g.state) || LIVE.has(g.state) ? status(g) : fmtTime(g.start)}</span>
+                        <span className="num fits-16 shrink-0 text-xs text-mute">{DONE.has(g.state) || LIVE.has(g.state) ? status(g) : fmtTime(g.start)}</span>
                         <NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.away.abbrev}</span>
                         <span className="text-mute">@</span>
                         <NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={20} className="h-5 w-5" /><span className="font-semibold">{g.home.abbrev}</span>
@@ -305,7 +305,7 @@ function WatchHero({ rows, fp, pool, live, saving, onAll }: { rows: WatchRow[]; 
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           {me && <button type="button" disabled={saving} onClick={() => onAll(!me.tv?.all)} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ring-1 ${me.tv?.all ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : 'bg-gold text-[#0b1220] ring-gold'}`}>{me.tv?.all ? '✓ I have them all' : 'I have them all'}</button>}
-          <Link to="/profile" className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-white ring-1 ring-white/15"><Settings2 className="h-3.5 w-3.5" /> {setup ? 'Change' : 'Set up'}</Link>
+          <Link to="/profile" className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 font-semibold text-white ring-1 ring-white/15"><Settings2 className="h-3.5 w-3.5" /> {setup ? 'Change' : 'Set up'}</Link>
         </div>
       </div>
     </div>
@@ -323,7 +323,7 @@ function WatchGuide({ country }: { country: 'CA' | 'US' }) {
     <details className="card group overflow-hidden">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-white"><Tv className="h-4 w-4 text-gold" /> How to see every game <span className="ml-auto text-xs font-normal text-sky-300 group-open:hidden">Open</span></summary>
       <div className="space-y-2 border-t border-white/[.06] p-3">
-        <div className="flex gap-1">{(['CA', 'US'] as const).map((k) => <button key={k} type="button" onClick={() => setC(k)} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${c === k ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{k === 'CA' ? '🇨🇦 Canada' : '🇺🇸 US'}</button>)}</div>
+        <div className="flex gap-1">{(['CA', 'US'] as const).map((k) => <button aria-pressed={c === k} key={k} type="button" onClick={() => setC(k)} className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${c === k ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{k === 'CA' ? '🇨🇦 Canada' : '🇺🇸 US'}</button>)}</div>
         <p className="px-1 text-xs leading-snug text-slate-300">{g.intro}</p>
         {g.options.map((o) => (
           <div key={o.name} className="rounded-2xl bg-white/[.03] p-3 ring-1 ring-white/[.06]">

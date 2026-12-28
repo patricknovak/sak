@@ -48,11 +48,11 @@ function CheerAlert({ cheer, f, clubs, onOpen, onDone }: { cheer: Cheer; f: Pool
           <span className="relative"><Badge {...mine} size={36} /></span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal"><Ico e="🚨" /> Your pick just scored</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-live"><Ico e="🚨" /> Your pick just scored</span>
           <span className="block break-words text-sm font-bold leading-tight text-white">{mine.c?.name ?? mine.abbr ?? 'Your side'}</span>
           <span className="block text-[11px] text-mute">against {them.c?.short ?? them.c?.name ?? them.abbr ?? 'them'} · tap for the thread</span>
         </span>
-        <span className="num shrink-0 rounded-xl bg-goal/15 px-2 py-1 font-display text-lg font-extrabold text-goal">{cheer.side === 'H' ? `${h}–${a}` : `${a}–${h}`}</span>
+        <span className="num shrink-0 rounded-xl bg-goal/15 px-2 py-1 font-display text-lg font-extrabold text-live">{cheer.side === 'H' ? `${h}–${a}` : `${a}–${h}`}</span>
       </button>
     </div>
   );
@@ -86,7 +86,7 @@ export function PoolRoomCard({ room }: { room: PoolRoom }) {
         </div>
         {watching.length > 0 && (
           <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => t!.gm_name).join(', ')}>
-            <div className="flex -space-x-2">{watching.slice(0, 5).map((t) => <span key={t!.id} className="rounded-full ring-2 ring-[#0d1628]"><TeamBadge team={t} size={22} /></span>)}</div>
+            <div role="img" aria-label={watching.map((t) => t!.gm_name).join(', ')} className="flex -space-x-2">{watching.slice(0, 5).map((t) => <span key={t!.id} className="rounded-full ring-2 ring-[#0d1628]"><TeamBadge team={t} size={22} /></span>)}</div>
             <span className="num text-[11px] font-semibold text-slate-200">{watching.length}<span className="font-normal text-mute"> watching</span></span>
           </div>
         )}
@@ -114,7 +114,7 @@ export function PoolRoomCard({ room }: { room: PoolRoom }) {
             const done = DONE(s.state ?? '');
             return (
               <li key={s.id} className="flex cursor-pointer items-center gap-2 px-3 py-2 text-xs hover:bg-white/[.03]" onClick={() => setOpen(f.id)} title="Open this game's thread">
-                <span className="w-12 shrink-0 text-[10px] font-bold uppercase tracking-wider text-mute">{done ? 'Final' : a == null ? 'Start' : 'Score'}</span>
+                <button type="button" aria-label={`${done ? 'Final' : a == null ? 'Start' : 'Score'}: open this game’s talk`} className="w-12 shrink-0 text-left text-[10px] font-bold uppercase tracking-wider text-mute">{done ? 'Final' : a == null ? 'Start' : 'Score'}</button>
                 <span className="min-w-0 flex-1">
                   <span className="inline-flex flex-wrap items-center gap-1.5"><Club {...side(f, room.clubs, false)} /><span className="num font-extrabold text-white">{a ?? ''}</span><span className="text-mute">–</span><span className="num font-extrabold text-white">{h ?? ''}</span><Club {...side(f, room.clubs, true)} /></span>
                   <span className="block text-[11px] text-mute">{s.minute ? `${s.minute} · ` : ''}{fmtTime(s.at)}</span>

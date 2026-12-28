@@ -275,7 +275,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                           {Array.from({ length: s.best_of - need + 1 }, (_, i) => need + i).map((n) => {
                             const on = len === n, hit = on && went === n && s.winner === mine;
                             return (
-                              <button key={n} type="button" disabled={!open || busy} onClick={() => setLensDraft({ ...lens, [String(s.id)]: n })}
+                              <button aria-pressed={on} key={n} type="button" disabled={!open || busy} onClick={() => setLensDraft({ ...lens, [String(s.id)]: n })}
                                 className={`num h-7 min-w-7 rounded-lg px-1.5 text-[12px] font-bold ring-1 transition disabled:cursor-default
                                   ${hit ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : on && went != null ? 'bg-red-500/10 text-red-200/80 ring-red-400/30' : on ? 'bg-gold/15 text-white ring-gold' : 'bg-white/[.03] text-slate-300 ring-white/10'}`}>{n}</button>
                             );
@@ -334,7 +334,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
             {data.champions.map((c) => {
               const t = teams.find((x) => x.id === c.team_id), club = clubs.get(c.club);
               return (
-                <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2 ${out.has(c.club) ? 'opacity-55' : ''}`}>
+                <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2 ${out.has(c.club) ? 'opacity-70' : ''}`}>
                   <TeamBadge team={t} size={28} />
                   <span className="min-w-0 flex-1 break-words text-sm font-semibold text-white">{t?.gm_name ?? t?.name}</span>
                   {club && <span className="flex shrink-0 items-center gap-1.5 text-sm text-slate-200"><Crest c={club} size={20} />{club.short ?? club.name}{!out.has(c.club) && <Crown className="h-3.5 w-3.5 text-gold" />}</span>}

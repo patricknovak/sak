@@ -74,16 +74,24 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
               <div><div className="num font-display text-3xl font-extrabold text-white">{pct}%</div><div className="text-[11px] text-mute">of the best possible</div></div>
               <div><div className="num text-xl font-black text-amber-200">{fmt1(best - scored)}</div><div className="text-[11px] text-mute">left on the bench</div></div>
             </div>
-            <div className="flex h-24 items-end gap-1.5">
-              {eff.map((r) => (
-                <button key={r.date + r.game_type} type="button" onClick={() => onDay(r.date)} className="flex flex-1 flex-col items-center gap-1" title={`${monthDay(r.date)}: ${fmt1(Number(r.points))} of ${fmt1(Number(r.best))}`}>
-                  <span className="relative w-full flex-1">
-                    <span className="absolute inset-x-0 bottom-0 rounded-t bg-white/10" style={{ height: `${(Number(r.best) / maxBest) * 100}%` }} />
-                    <span className="absolute inset-x-0 bottom-0 rounded-t bg-gold" style={{ height: `${(Number(r.points) / maxBest) * 100}%` }} />
-                  </span>
-                  <span className="text-[9px] font-bold uppercase text-mute">{weekday(r.date)}</span>
-                </button>
-              ))}
+            {/* each night as tall as the row: lined up at the foot instead, a column was as tall as its two words and its bars
+                had no height at all (28 December 2026) */}
+            <div className="flex h-32 gap-2">
+              {eff.map((r) => {
+                const says = `${monthDay(r.date)}: ${fmt1(Number(r.points))} of ${fmt1(Number(r.best))}`;
+                return (
+                  <button key={r.date + r.game_type} type="button" onClick={() => onDay(r.date)} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1" title={says}>
+                    <span className="num text-[11px] font-bold leading-none text-white">{fmt1(Number(r.points))}</span>
+                    <span className="sr-only"> of a best {fmt1(Number(r.best))} on </span>
+                    <span className="relative w-full max-w-14 flex-1">
+                      <span className="absolute inset-x-0 bottom-0 rounded-t-md bg-white/15" style={{ height: `${(Number(r.best) / maxBest) * 100}%` }} />
+                      <span className="absolute inset-x-0 bottom-0 rounded-t-md bg-gradient-to-t from-gold/55 to-gold" style={{ height: `${(Number(r.points) / maxBest) * 100}%` }} />
+                    </span>
+                    <span className="text-[10px] font-bold uppercase leading-none text-mute">{weekday(r.date)}</span>
+                    <span className="sr-only">, {monthDay(r.date)}. Open the day</span>
+                  </button>
+                );
+              })}
             </div>
             <p className="mt-2 text-[11px] text-mute">Gold is what scored, grey the best the same players could have. A night can look worse in hindsight than it was when the lineup was set.</p>
           </>
@@ -125,7 +133,7 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
               <Headshot p={x.p} size={24} />
               <span className="w-28 shrink-0 break-words text-xs font-semibold text-white">{x.p.last_name ?? x.p.name}</span>
               <span className="flex flex-1 gap-0.5">{Array.from({ length: 7 }, (_, i) => <span key={i} className={`h-2.5 flex-1 rounded-sm ${i < n ? (i < l ? 'bg-sky-400' : 'bg-emerald-400/70') : 'bg-white/[.06]'}`} />)}</span>
-              <span className="num w-6 shrink-0 text-right text-xs font-black text-white">{n}</span>
+              <span className="num fits-6 shrink-0 text-right text-xs font-black text-white">{n}</span>
             </button>
           ))}
         </div>
@@ -143,7 +151,7 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
                   <div className="mt-1 flex flex-wrap gap-1">
                     {next7.map((d) => {
                       const has = ds.includes(d), b2b = has && ds.includes(addDays(d, -1));
-                      return <span key={d} className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${!has ? 'bg-white/[.03] text-white/25' : b2b ? 'bg-amber-400/15 text-amber-200' : 'bg-emerald-400/15 text-emerald-200'}`}>{weekday(d)}{b2b ? ' B2B' : ''}</span>;
+                      return <span key={d} className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${!has ? 'bg-white/[.03] text-white/50' : b2b ? 'bg-amber-400/15 text-amber-200' : 'bg-emerald-400/15 text-emerald-200'}`}>{weekday(d)}{b2b ? ' B2B' : ''}</span>;
                     })}
                   </div>
                 </div>

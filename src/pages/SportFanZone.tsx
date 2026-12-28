@@ -9,7 +9,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowRight, BookOpen, CalendarClock, ExternalLink, Flame, HeartPulse, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
-import { ago, agoSaid } from '../lib/format';
+import { ago, agoSaid, signed } from '../lib/format';
 import {
   MEASURES, SPORTS, assess, chance, rankWord, type Chances, type MeasureGroup, type Ranked, type SportClub, type SportLeague, type SportRead,
 } from '../lib/fanSport';
@@ -21,7 +21,7 @@ import { JumpRow } from '../components/JumpRow';
 import { sportOptions } from '../components/fan/zoneShare';
 import { sportTheme, sportVars } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
-import { Chips, ClubMark, ClubPlate, Head, ShowMore } from '../components/fan/kit';
+import { Chips, ClubMark, ClubPicker, ClubPlate, Head, ShowMore } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider, VerdictCall, useVoice } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton, ShareIcon } from '../components/fan/FanShare';
@@ -89,10 +89,7 @@ export default function SportFanZone() {
               {row && <div className="mt-1 text-sm text-slate-300">{sport === 'soccer' ? `${row.pts ?? 0} pts · ${rankWord(row.seed ?? 0)} in the table` : `${recordOfRow(sport, row)}${c?.standing ? ` · ${c.standing}` : row.div ? ` · ${row.div}` : ''}`}</div>}
             </div>
             {!framed && (
-              <select aria-label="Pick a club" value={club} onChange={(e) => nav(zonePath(league, e.target.value, (tab || undefined) as ZonePage | undefined))}
-                className="relative h-9 max-w-[7.5rem] shrink-0 rounded-full border border-white/15 bg-black/30 px-2 text-xs font-semibold text-white">
-                {dir.clubs.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
-              </select>
+              <ClubPicker value={club} onPick={(c) => nav(zonePath(league, c, (tab || undefined) as ZonePage | undefined))} clubs={dir.clubs.map((x) => [x.code, x.name])} />
             )}
           </div>
           {row && a && (
@@ -104,9 +101,9 @@ export default function SportFanZone() {
                 ['Form', a.form ? formLine(a.form, sport) : '–', a.form ? `last ${a.form.games.length}` : ''],
               ].map(([k, v, sub], i) => (
                 <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
-                  <div className="label truncate">{k}</div>
+                  <div className="label leading-tight">{k}</div>
                   <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: theme.primary } : undefined}>{v}</div>
-                  <div className="truncate text-[10px] text-mute">{sub}</div>
+                  <div className="text-[10px] leading-tight text-mute">{sub}</div>
                 </div>
               ))}
             </div>
@@ -151,7 +148,7 @@ export default function SportFanZone() {
             <Verdict a={a} compact to={zonePath(league, club, 'analysis')} />
             {trend && <FanTrend t={trend} scores={sport === 'soccer' ? 'goals' : 'points'} />}
             <section className="space-y-3">
-              <Head id="chances" title="The chances" sub={`The rest of the season played out ${out ? out.sims.toLocaleString() : 'a few thousand'} times${sport === 'soccer' ? ', the table drawn from where they finish' : ', the spring too'}.`} right={<Link to={zonePath(league, club, 'outlook')} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
+              <Head id="chances" title="The chances" sub={`The rest of the season played out ${out ? out.sims.toLocaleString() : 'a few thousand'} times${sport === 'soccer' ? ', the table drawn from where they finish' : ', the spring too'}.`} right={<Link to={zonePath(league, club, 'outlook')} className="reach flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
               <ChanceTiles sport={l.sport} c={ch} />
               {ch && <OutlookLine l={l} ch={ch} dir={dir} />}
             </section>
@@ -243,12 +240,12 @@ function Verdict({ a, compact, to, share }: { a: SportRead; compact?: boolean; t
       <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-black ${good ? 'bg-emerald-400/15 text-emerald-300' : 'bg-red-400/15 text-red-300'}`}>{good ? '+' : '−'}</span>
       <span className="min-w-0 flex-1 text-slate-200">{r.label}</span>
       <span className="num font-semibold text-white">{r.fmt(r.value)}</span>
-      <span className={`num w-12 shrink-0 text-right text-xs font-bold ${good ? 'text-emerald-300' : 'text-red-300'}`}>{rankWord(r.rank)}</span>
+      <span className={`num fits-12 shrink-0 text-right text-xs font-bold ${good ? 'text-emerald-300' : 'text-red-300'}`}>{rankWord(r.rank)}</span>
     </li>
   );
   return (
     <section className="space-y-3">
-      <Head id="verdict" title="The verdict" sub="A read of the season from every club's numbers: what's real, what's luck, and what to do about it." share={share} right={compact && to ? <Link to={to} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The analysis<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
+      <Head id="verdict" title="The verdict" sub="A read of the season from every club's numbers: what's real, what's luck, and what to do about it." share={share} right={compact && to ? <Link to={to} className="reach flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The analysis<ArrowRight className="h-3.5 w-3.5" /></Link> : undefined} />
       <div className="card p-4">
         <div className="flex items-start gap-3">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-2xl font-extrabold text-white" style={{ background: 'rgb(var(--club-rgb) / .22)', boxShadow: 'inset 0 0 0 1px rgb(var(--club-rgb) / .5)' }}>{a.grade}</span>
@@ -264,7 +261,7 @@ function Verdict({ a, compact, to, share }: { a: SportRead; compact?: boolean; t
             {a.weaknesses.length ? <ul className="divide-y divide-white/[.05]">{(more ? a.weaknesses : a.weaknesses.slice(0, cut)).map((r) => line(r, false))}</ul> : <p className="py-1.5 text-sm text-mute">Nothing in the league&apos;s bottom third.</p>}
           </div>
         </div>
-        {(a.strengths.length > cut || a.weaknesses.length > cut) && <button type="button" onClick={() => setMore(!more)} className="mt-1 text-sm font-semibold text-sky-300">{more ? `The top ${compact ? 'three' : 'five'} of each` : `All ${a.strengths.length} strengths and ${a.weaknesses.length} weaknesses`}</button>}
+        {(a.strengths.length > cut || a.weaknesses.length > cut) && <button type="button" onClick={() => setMore(!more)} className="reach mt-1 text-sm font-semibold text-sky-300">{more ? `The top ${compact ? 'three' : 'five'} of each` : `All ${a.strengths.length + a.weaknesses.length} strengths and weaknesses`}</button>}
         {a.luck && (
           <div className={`mt-3 flex items-start gap-2.5 rounded-2xl px-3 py-2.5 text-sm leading-snug ring-1 ${a.luck.tone === 'hot' ? 'bg-amber-500/10 text-amber-100 ring-amber-400/25' : a.luck.tone === 'cold' ? 'bg-sky-500/10 text-sky-100 ring-sky-400/25' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>
             {a.luck.tone === 'hot' ? <Flame className="mt-0.5 h-4 w-4 shrink-0" /> : a.luck.tone === 'cold' ? <Snowflake className="mt-0.5 h-4 w-4 shrink-0" /> : <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />}
@@ -327,10 +324,10 @@ function Outlook({ l, club, a, out, tb, dir, share }: { l: SportLeague; club: st
                 <div key={i} className="flex items-center gap-2 text-sm">
                   <span className="w-20 shrink-0 text-slate-200">{rankWord(i + 1)} seed</span>
                   <span className="min-w-0 flex-1"><div className="h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full" style={{ width: `${Math.max(2, Math.min(100, p * 100))}%`, background: l.sport === 'basketball' && i >= 6 ? 'rgb(148 163 184 / .6)' : 'rgb(var(--club-rgb))' }} /></div></span>
-                  <span className="num w-11 shrink-0 text-right font-semibold text-white">{chance(p)}</span>
+                  <span className="num fits-11 shrink-0 text-right font-semibold text-white">{chance(p)}</span>
                 </div>
               ))}
-              <div className="flex items-center gap-2 text-sm"><span className="w-20 shrink-0 text-mute">Out</span><span className="min-w-0 flex-1"><div className="h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full bg-red-400/70" style={{ width: `${Math.max(2, (1 - ch.seeds.reduce((t, v) => t + v, 0)) * 100)}%` }} /></div></span><span className="num w-11 shrink-0 text-right font-semibold text-white">{chance(1 - ch.seeds.reduce((t, v) => t + v, 0))}</span></div>
+              <div className="flex items-center gap-2 text-sm"><span className="w-20 shrink-0 text-mute">Out</span><span className="min-w-0 flex-1"><div className="h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full bg-red-400/70" style={{ width: `${Math.max(2, (1 - ch.seeds.reduce((t, v) => t + v, 0)) * 100)}%` }} /></div></span><span className="num fits-11 shrink-0 text-right font-semibold text-white">{chance(1 - ch.seeds.reduce((t, v) => t + v, 0))}</span></div>
             </div>
           </div>
           <div className="card p-4">
@@ -341,8 +338,8 @@ function Outlook({ l, club, a, out, tb, dir, share }: { l: SportLeague; club: st
                 {Object.entries(ch.opponents).map(([code, p]) => (
                   <div key={code} className="flex items-center gap-2 text-sm">
                     {code === 'bye' ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[9px] font-black text-white">BYE</span> : <ClubMark league={l.league} code={code} logo={dir.byCode[code]?.logo} name={dir.byCode[code]?.name} size={20} />}
-                    <span className="min-w-0 flex-1 truncate text-slate-200">{code === 'bye' ? 'A bye (the top seed rests)' : dir.byCode[code]?.name ?? code}</span>
-                    <span className="num w-11 shrink-0 text-right font-semibold text-white">{chance(p)}</span>
+                    <span className="min-w-0 flex-1 break-words leading-tight text-slate-200">{code === 'bye' ? 'A bye (the top seed rests)' : dir.byCode[code]?.name ?? code}</span>
+                    <span className="num fits-11 shrink-0 text-right font-semibold text-white">{chance(p)}</span>
                   </div>
                 ))}
               </div>
@@ -392,7 +389,7 @@ function Numbers({ a, sport, of }: { a: SportRead; sport: SportLeague['sport']; 
               <div className="flex items-baseline gap-2 text-sm">
                 <span className="min-w-0 flex-1 text-slate-200">{r.label}</span>
                 <span className="num font-semibold text-white">{r.fmt(r.value)}</span>
-                <span className={`num w-12 shrink-0 text-right text-xs font-bold ${tone}`}>{r.style ? '' : rankWord(r.rank)}</span>
+                <span className={`num fits-12 shrink-0 text-right text-xs font-bold ${tone}`}>{r.style ? '' : rankWord(r.rank)}</span>
               </div>
               {!r.style && <div className="mt-1 h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full" style={{ width: `${Math.max(3, filled * 100)}%`, background: tone.includes('emerald') ? 'rgb(52 211 153)' : tone.includes('red') ? 'rgb(248 113 113)' : 'rgb(var(--club-rgb))' }} /></div>}
               {open === r.key && <p className="mt-1.5 text-[12px] leading-snug text-mute">{r.what[0].toUpperCase() + r.what.slice(1)}. League average {r.fmt(r.avg)}; best {r.fmt(r.best)}, worst {r.fmt(r.worst)}.{r.style ? ' A style, not a grade.' : ''}</p>}
@@ -416,7 +413,7 @@ function Games({ l, a }: { l: SportLeague; a: SportRead }) {
         <div className="card p-3">
           <div className="flex items-baseline justify-between gap-2">
             <b className="text-white">Form</b>
-            <span className="flex items-center gap-1 text-[12px] text-mute">{f.trend === 'up' ? <TrendingUp className="h-3.5 w-3.5 text-emerald-300" /> : f.trend === 'down' ? <TrendingDown className="h-3.5 w-3.5 text-red-300" /> : null}{(soccer ? 'goal' : 'point')} margin {f.margin >= 0 ? '+' : '−'}{Math.abs(f.margin).toFixed(1)} a {SPORTS[l.sport].noun}, season {f.seasonMargin >= 0 ? '+' : '−'}{Math.abs(f.seasonMargin).toFixed(1)}</span>
+            <span className="flex items-center gap-1 text-[12px] text-mute">{f.trend === 'up' ? <TrendingUp className="h-3.5 w-3.5 text-emerald-300" /> : f.trend === 'down' ? <TrendingDown className="h-3.5 w-3.5 text-red-300" /> : null}{(soccer ? 'goal' : 'point')} margin {signed(f.margin)} a {SPORTS[l.sport].noun}, season {signed(f.seasonMargin)}</span>
           </div>
           <div className="scroll-x mt-2 flex gap-1.5">
             {[...f.games].reverse().map((g) => (
@@ -440,7 +437,7 @@ function Games({ l, a }: { l: SportLeague; a: SportRead }) {
               <div key={g.at} className="flex items-center gap-2.5 px-3 py-2">
                 <ClubMark league={l.league} code={g.opp} logo={o?.logo} name={o?.name} size={26} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm text-white">{g.home ? 'vs' : '@'} {o?.short ?? g.opp}</div>
+                  <div className="break-words leading-tight text-sm text-white">{g.home ? 'vs' : '@'} {o?.short ?? g.opp}</div>
                   <div className="text-[11px] text-mute">{kickoff(g.at)}{g.market ? ' · the market' : ''}</div>
                 </div>
                 <div className="w-28 shrink-0">
@@ -481,7 +478,7 @@ function Players({ l, c, a }: { l: SportLeague; c: SportClub; a: SportRead }) {
                     <div className="num font-display text-xl font-extrabold leading-tight" style={{ color: 'var(--club)' }}>{top.display}</div>
                   </div>
                 </div>
-                {x.rows.slice(1).map((r) => <div key={r.id} className="mt-1 flex justify-between gap-2 text-[11px] text-mute"><span className="truncate">{r.name}</span><span className="num shrink-0">{r.display}</span></div>)}
+                {x.rows.slice(1).map((r) => <div key={r.id} className="mt-1 flex justify-between gap-2 text-[11px] text-mute"><span className="break-words leading-tight">{r.name}</span><span className="num shrink-0">{r.display}</span></div>)}
               </div>
             );
           })}
@@ -498,7 +495,7 @@ function Players({ l, c, a }: { l: SportLeague; c: SportClub; a: SportRead }) {
               <tbody className="divide-y divide-white/[.05]">
                 {(all ? p.table : p.table.slice(0, 12)).map((r) => (
                   <tr key={r.player.id}>
-                    <td className="sticky left-0 max-w-[150px] truncate bg-[#0e1527] px-3 py-1.5 text-slate-200">{r.player.name}<span className="text-mute"> {r.player.pos}</span></td>
+                    <td className="sticky left-0 max-w-[150px] break-words leading-tight bg-[#0e1527] px-3 py-1.5 text-slate-200">{r.player.name}<span className="text-mute"> {r.player.pos}</span></td>
                     {p.cols.map((x) => <td key={x.key} className="num px-2 py-1.5 text-right text-white">{r.cells[x.key] == null ? '–' : x.fmt(r.cells[x.key]!)}</td>)}
                   </tr>
                 ))}
@@ -523,7 +520,7 @@ function Players({ l, c, a }: { l: SportLeague; c: SportClub; a: SportRead }) {
             <ul className="mt-1.5 space-y-1">
               {p.hurt.slice(0, 8).map((x) => (
                 <li key={x.id} className="flex items-center gap-2 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate text-slate-200">{x.name}<span className="text-mute"> {x.pos}</span></span>
+                  <span className="min-w-0 flex-1 break-words leading-tight text-slate-200">{x.name}<span className="text-mute"> {x.pos}</span></span>
                   <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ring-1 ${/out|injured|reserve/i.test(x.injury!.status) ? 'bg-red-500/15 text-red-200 ring-red-400/30' : 'bg-amber-500/15 text-amber-200 ring-amber-400/30'}`}>{x.injury!.status}</span>
                 </li>
               ))}

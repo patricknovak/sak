@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <p className="mt-2 text-sm text-mute">
             {isChunkError(this.state.error) ? 'A new version of the site is out. Reload to get it.' : 'This screen hit an error. Reloading usually fixes it.'}
           </p>
-          <p className="mt-2 break-words font-mono text-[11px] text-slate-500">{String(this.state.error.message || this.state.error).slice(0, 200)}</p>
+          <p className="mt-2 break-words font-mono text-[11px] text-slate-400">{String(this.state.error.message || this.state.error).slice(0, 200)}</p>
           <button className="btn-primary mt-4 w-full" onClick={() => window.location.reload()}>Reload</button>
           <button className="btn-ghost mt-2 w-full" onClick={() => { this.setState({ error: null }); window.location.hash = '#/'; }}>Go home</button>
         </div>

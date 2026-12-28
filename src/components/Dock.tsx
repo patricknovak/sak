@@ -38,12 +38,13 @@ export function Dock({ items, onMore, more }: { items: DockItem[]; onMore: () =>
   const folded = useFolded() && !strip;
   const n = items.length + 1, at = items.findIndex((i) => i.active);
   const here = at >= 0 ? at : more ? n - 1 : -1;
-  const name = (on: boolean) => `whitespace-nowrap font-bold leading-[12px] transition-all duration-300 ${strip ? 'text-[9.5px]' : 'text-[10px] tracking-wide'} ${folded ? 'max-h-0 opacity-0' : 'max-h-3 opacity-100'} ${on ? 'text-white' : 'text-[#94a2c4]'}`;
+  // five or six names side by side grow a tenth and stop there, as the names under Apple's own tabs do
+  const name = (on: boolean) => `whitespace-nowrap font-bold leading-[12px] transition-all duration-300 ${strip ? 'text-[length:calc(9.5px*min(1,1.1/var(--tz)))]' : 'text-[length:calc(10px*min(1,1.1/var(--tz)))] tracking-wide tight:tracking-normal'} ${folded ? 'max-h-0 opacity-0' : 'max-h-3 opacity-100'} ${on ? 'text-white' : 'text-[#94a2c4]'}`;
   const cell = 'relative z-10 flex min-w-0 flex-col items-center justify-center gap-[3px] transition-transform duration-150 active:scale-90';
   return (
     <>
       <div aria-hidden className="dock-shade pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden" />
-      <nav data-dock data-folded={folded || undefined} className={`dock fixed z-40 lg:hidden ${strip ? '' : 'pb-safe inset-x-0 bottom-0 px-3'}`}>
+      <nav aria-label="Main pages" data-dock data-folded={folded || undefined} className={`dock fixed z-40 lg:hidden ${strip ? '' : 'pb-safe inset-x-0 bottom-0 px-3'}`}>
         <div style={strip ? { gridAutoRows: '56px' } : { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
           className={`relative mx-auto grid border border-white/[.13] bg-[#0f1930]/82 shadow-[0_18px_44px_-12px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ease-[cubic-bezier(.3,.8,.3,1)] ${strip ? 'w-[70px] rounded-[28px]' : `mb-2 max-w-[34rem] rounded-[26px] ${folded ? 'h-[50px]' : 'h-16'}`}`}>
           {here >= 0 && (
@@ -54,12 +55,12 @@ export function Dock({ items, onMore, more }: { items: DockItem[]; onMore: () =>
           )}
           {items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => haptic('light')} className={cell}>
-              <i.icon size={22} strokeWidth={i.active ? 2.4 : 2} className={`shrink-0 transition-colors ${i.active ? 'text-gold' : i.live ? 'text-goal' : 'text-slate-300'}`} />
+              <i.icon size={22} strokeWidth={i.active ? 2.4 : 2} className={`shrink-0 transition-colors ${i.active ? 'text-gold' : i.live ? 'text-live' : 'text-slate-300'}`} />
               <span className={name(i.active)}>{i.label}</span>
               {i.badge}
             </NavLink>
           ))}
-          <button type="button" onClick={() => { haptic('light'); onMore(); }} className={cell}>
+          <button type="button" aria-haspopup="dialog" onClick={() => { haptic('light'); onMore(); }} className={cell}>
             <Menu size={22} className={`shrink-0 ${here === n - 1 ? 'text-gold' : 'text-slate-300'}`} />
             <span className={name(here === n - 1)}>More</span>
           </button>

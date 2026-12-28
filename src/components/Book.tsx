@@ -143,7 +143,7 @@ export function BookTab() {
       <button disabled={!bettable(m) || !can('bets') || me?.role === 'spectator'}
         className={`flex min-w-0 flex-1 flex-col items-center rounded-xl border px-2 py-2 text-center transition active:scale-[.98] disabled:active:scale-100 ${won ? 'border-emerald-400/60 bg-emerald-500/15' : yours ? 'border-sky-400/60 bg-sky-500/15' : 'border-white/[.08] bg-white/[.03] hover:bg-white/[.06]'}`}
         onClick={() => { setBetting({ m, o }); setStake(25); setCustom(''); }}>
-        <span className="w-full truncate text-sm font-semibold">{o.label}</span>
+        <span className="w-full break-words text-sm font-semibold leading-snug">{o.label}</span>
         <span className="num font-display text-lg font-extrabold text-gold">{price.toFixed(2)} <span className="text-[10px] font-normal text-mute">{american(price)}</span></span>
         {moved && <span className="text-[10px] text-mute">opened {Number(o.odds).toFixed(2)} {price < Number(o.odds) ? '▼' : '▲'}</span>}
         {(() => { const c = chanceOf(m)?.[o.key]; return c != null && m.status === 'open' ? <span className="text-[10px] text-slate-300">{Math.round(c * 100)}% to hit{new Date(m.closes_at).getTime() <= now ? ' · live' : ''}</span> : null; })()}
@@ -155,10 +155,10 @@ export function BookTab() {
 
   const MarketRow = ({ m }: { m: Market }) => (
     <div className="px-3 py-2">
-      <div className="mb-1.5 flex items-center gap-2 text-xs text-mute">
+      <div className="mb-1.5 flex items-center gap-x-2 text-xs text-mute tight:flex-wrap">
         <span>{lead(KIND[m.kind].icon)} {KIND[m.kind].label}</span>
-        <span className="min-w-0 flex-1 truncate font-medium text-white">{m.kind === 'prop' || ((m.kind === 'season_prop' || m.subject.template === 'player_line') && m.subject.player_id) ? <Link to={`/player/${m.subject.player_id}`} className="hover:underline">{m.kind === 'prop' ? pname(m.subject.player_id) : m.title}</Link> : m.title}{m.kind === 'prop' && m.subject.owner ? <span className="text-mute"> · {team(m.subject.owner)?.abbrev}</span> : null}</span>
-        {m.status === 'open' && <span className="shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? <><Ico e="🔴" /> in play</> : 'no more bets') : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
+        <span className="min-w-0 flex-1 break-words font-medium leading-snug text-white tight:order-last tight:basis-full">{m.kind === 'prop' || ((m.kind === 'season_prop' || m.subject.template === 'player_line') && m.subject.player_id) ? <Link to={`/player/${m.subject.player_id}`} className="hover:underline">{m.kind === 'prop' ? pname(m.subject.player_id) : m.title}</Link> : m.title}{m.kind === 'prop' && m.subject.owner ? <span className="text-mute"> · {team(m.subject.owner)?.abbrev}</span> : null}</span>
+        {m.status === 'open' && <span className="ml-auto shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? <><Ico e="🔴" /> in play</> : 'no more bets') : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
       </div>
       <div className={m.options.length > 3 ? 'grid grid-cols-2 gap-1.5 sm:grid-cols-4' : 'flex gap-1.5'}>{m.options.map((o) => <OptionBtn key={o.key} m={m} o={o} />)}</div>
       {m.kind === 'future' && <div className="mt-1 text-[11px] text-mute">Odds move with the standings; a ticket keeps the odds it was placed at.</div>}
@@ -244,7 +244,7 @@ export function BookTab() {
       {open.length > 0 && (
         <div className="scroll-x flex gap-1">
           {([['all', 'Everything'], ['race', '🏆 NHL & races'], ['future', '🔮 Season'], ['winner', '🏒 Moneylines'], ['total', '🥅 Totals'], ['ot', '⏱️ Overtime'], ['prop', '⭐ Props'], ['custom', '🎯 Specials']] as const).filter(([k]) => k === 'all' || open.some((m) => m.kind === k || (k === 'future' && m.kind === 'season_prop'))).map(([k, l]) => (
-            <button key={k} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${filter === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setFilter(k)}>{lead(l)}</button>
+            <button aria-pressed={filter === k} key={k} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${filter === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setFilter(k)}>{lead(l)}</button>
           ))}
         </div>
       )}
@@ -268,7 +268,7 @@ export function BookTab() {
               return (
                 <div key={gid} className="card divide-y divide-white/[.06]">
                   <div className="flex items-center gap-2 px-3 py-2 text-sm font-semibold">
-                    {g ? <>{g.away} {g.away_score ?? 0} <span className="text-mute">@</span> {g.home} {g.home_score ?? 0}<span className={`ml-auto text-xs ${g && isLive(sport, g.state) ? 'text-goal' : 'text-mute'}`}>{state}</span></> : 'Commish specials'}
+                    {g ? <>{g.away} {g.away_score ?? 0} <span className="text-mute">@</span> {g.home} {g.home_score ?? 0}<span className={`ml-auto text-xs ${g && isLive(sport, g.state) ? 'text-live' : 'text-mute'}`}>{state}</span></> : 'Commish specials'}
                   </div>
                   {ms.map((m) => <MarketRow key={m.id} m={m} />)}
                 </div>
@@ -317,12 +317,12 @@ export function BookTab() {
               <div className="text-lg font-bold">{betting.o.label}</div>
               <div className="num font-display text-3xl font-extrabold text-gold">{priceOf(betting.m, betting.o).toFixed(2)} <span className="text-sm font-normal text-mute">{american(priceOf(betting.m, betting.o))}</span></div>
               {Math.abs(priceOf(betting.m, betting.o) - Number(betting.o.odds)) >= 0.05 && <div className="text-xs text-mute">opened at {Number(betting.o.odds).toFixed(2)}</div>}
-              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-goal"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap</div>}
+              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-live"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap</div>}
             </div>
             <div>
               <div className="label mb-1">Stake (you have <AvailableCoins /> available)</div>
               <div className="flex flex-wrap gap-1.5">
-                {STAKES.map((s) => <button key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
+                {STAKES.map((s) => <button aria-pressed={stake === s && !custom} key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
                 <input className="input w-24 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
               </div>
             </div>
@@ -368,7 +368,7 @@ function NewMarket({ onDone }: { onDone: () => void }) {
         {opts.map((o, i) => (
           <div key={i} className="mb-1.5 grid grid-cols-[1fr_90px_36px] gap-1.5">
             <input className="input" placeholder={`Option ${i + 1}`} value={o.label} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
-            <input className="input" inputMode="decimal" value={o.odds} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, odds: e.target.value.replace(/[^\d.]/g, '') } : x)))} />
+            <input aria-label={`Odds for option ${i + 1}`} className="input" inputMode="decimal" value={o.odds} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, odds: e.target.value.replace(/[^\d.]/g, '') } : x)))} />
             <button className="btn-ghost btn-sm" disabled={opts.length <= 2} onClick={() => setOpts(opts.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
@@ -414,7 +414,7 @@ export function BookLeaders() {
           const st = streak(r.team_id);
           return (
             <div key={r.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${r.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
-              <span className="num w-5 text-center text-sm text-mute">{i + 1}</span>
+              <span className="num fits-5 text-center text-sm text-mute">{i + 1}</span>
               <TeamBadge team={team(r.team_id)} size={28} />
               <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(team(r.team_id))} {badges.map((b) => <span key={b} className="ml-1 rounded bg-white/[.08] px-1 text-[10px] font-normal">{lead(b)}</span>)}</div>
                 <div className="text-[11px] text-mute">{r.wins}-{r.bets - r.wins}{st && <> · <Ico e={st.startsWith('W') ? '🔥' : '🧊'} /> {st}</>} · staked {r.staked}{r.open_coins ? ` · ${r.open_coins} riding` : ''}{r.staked ? ` · ROI ${roi > 0 ? '+' : ''}${roi}%` : ''}</div></div>
@@ -444,9 +444,9 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
   return (
     <Section title="📜 Every ticket" right={<span className="text-xs text-mute">{tickets.length} placed</span>}>
       <div className="scroll-x mb-2 flex gap-1">
-        <button className={`chip shrink-0 py-1 ${who === 'all' ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho('all')}>Everyone</button>
+        <button aria-pressed={who === 'all'} className={`chip shrink-0 py-1 ${who === 'all' ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho('all')}>Everyone</button>
         {totals.map(({ t, net, w, l, open }) => (
-          <button key={t.id} className={`chip shrink-0 items-center gap-1 py-1 ${who === t.id ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho(t.id)}>
+          <button aria-pressed={who === t.id} key={t.id} className={`chip shrink-0 items-center gap-1 py-1 ${who === t.id ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho(t.id)}>
             <TeamBadge team={t} size={14} />{gmOf(t)} <b className={net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : ''}>{net > 0 ? '+' : ''}{net}</b>
             <span className="text-[10px] text-mute">{w}-{lead(l)}{open ? ` · ${open} open` : ''}</span>
           </button>
@@ -532,7 +532,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
     const on = pick?.m.id === m.id && pick.o.key === o.key;
     const yours = tickets.filter((t) => t.market_id === m.id && t.team_id === me?.id && t.pick === o.key).reduce((s, t) => s + t.coins, 0);
     return (
-      <button key={o.key} disabled={!canBet || !open(m)} onClick={() => choose(m, o)}
+      <button aria-pressed={on} key={o.key} disabled={!canBet || !open(m)} onClick={() => choose(m, o)}
         className={`relative flex min-w-0 flex-1 flex-col items-center rounded-xl border px-2 text-center transition active:scale-[.97] disabled:opacity-60 disabled:active:scale-100 ${big ? 'py-2.5' : 'py-1.5'} ${on ? 'border-gold bg-gold/15 shadow-[0_0_20px_-6px_rgb(var(--gold-rgb)/.7)]' : yours ? 'border-sky-400/60 bg-sky-500/10' : 'border-white/10 bg-black/20 hover:border-white/25 hover:bg-white/[.05]'}`}>
         {big ? (
           <span className="flex items-center gap-1.5 text-sm font-bold"><NhlLogo abbr={big.abbrev} src={big.logo} size={28} className="h-7 w-7" />{big.abbrev}</span>
@@ -552,7 +552,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
         <span className="num shrink-0 font-display text-xl font-extrabold text-gold">{price(m, pick.o).toFixed(2)}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
-        {STAKES.map((s) => <button key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-gold text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
+        {STAKES.map((s) => <button aria-pressed={stake === s && !custom} key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-gold text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
         <input className="input w-20 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
       </div>
       <div className="flex items-center justify-between text-xs"><span className="text-mute">You have <AvailableCoins /> · pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={13} /> {Math.round(stake * price(m, pick.o))} <span className="text-mute">(+{Math.round(stake * price(m, pick.o)) - stake})</span></span></div>
@@ -560,7 +560,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
         <button className="btn-primary flex-1" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} <Coin /></button>
         <button className="btn-ghost" onClick={() => setPick(null)}>Cancel</button>
       </div>
-      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-goal"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap.</div>}
+      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-live"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap.</div>}
     </div>
   );
 
@@ -580,7 +580,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
       <div className="relative space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="font-display text-lg font-extrabold"><Ico e="📖" /> {brand.bot.name}’s Book</div>
-          <div className="text-right text-[11px] text-mute">{inPlay ? <span className="font-semibold text-goal"><Ico e="🔴" /> In play</span> : winner ? `${capFirst(sport.words.start)} ${fmtTime(winner.closes_at)}` : ''}{canBet && <div>You have <AvailableCoins /></div>}</div>
+          <div className="text-right text-[11px] text-mute">{inPlay ? <span className="font-semibold text-live"><Ico e="🔴" /> In play</span> : winner ? `${capFirst(sport.words.start)} ${fmtTime(winner.closes_at)}` : ''}{canBet && <div>You have <AvailableCoins /></div>}</div>
         </div>
         {winner && (
           <div>

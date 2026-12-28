@@ -69,7 +69,7 @@ export function GameLines({ gameId, date, live, away, home, onOpen }: { gameId: 
           {(['away', 'home'] as const).map((s) => {
             const c = s === 'away' ? away : home;
             return (
-              <button key={s} onClick={() => setSide(s)}
+              <button aria-pressed={side === s} key={s} onClick={() => setSide(s)}
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${side === s ? 'bg-white/15 text-white shadow' : 'text-mute hover:text-slate-200'}`}>
                 <NhlLogo abbr={c.abbrev} src={c.logo} size={20} className="h-5 w-5" />{c.abbrev}
               </button>

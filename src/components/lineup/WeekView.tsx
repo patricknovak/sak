@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { useLeague } from '../../lib/store';
 import { START, addDays, hurt, isStart, monthDay, weekday, type Kit } from '../../lib/lineupKit';
-import { Headshot } from '../ui';
+import { Fit, Headshot } from '../ui';
 import { fmt1, useSave } from './bits';
 import { OptimizeSheet } from './OptimizeSheet';
 import type { Player } from '../../lib/types';
@@ -58,13 +58,13 @@ export function WeekView({ kit, teamId, from, readOnly, onDay, onInfo }: { kit: 
           ['Left to sit', String(foot.reduce((t, f) => t + f.benched, 0)), 'healthy, with a game']].map(([k, v, s]) => (
           <div key={k} className="rounded-2xl border border-white/10 bg-white/[.04] p-3">
             <div className="text-[10px] font-bold uppercase tracking-[.14em] text-mute">{k}</div>
-            <div className="num mt-0.5 text-2xl font-black text-white">{v}</div>
+            <div className="@container mt-0.5 font-black leading-8 text-white"><Fit text={v} /></div>
             <div className="text-[11px] text-mute">{s}</div>
           </div>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1">{[7, 14].map((n) => <button key={n} type="button" onClick={() => setSpan(n)} className={`rounded-full px-3 py-1 text-xs font-semibold ${span === n ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{n} days</button>)}</div>
+        <div className="flex gap-1">{[7, 14].map((n) => <button aria-pressed={span === n} key={n} type="button" onClick={() => setSpan(n)} className={`rounded-full px-3 py-1 text-xs font-semibold ${span === n ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{n} days</button>)}</div>
         {editable && <button type="button" className="btn-gold btn-sm ml-auto inline-flex items-center gap-1.5" onClick={() => setOpt(true)}><Sparkles className="h-4 w-4" /> Best lineup, every day</button>}
       </div>
       <div className="card overflow-hidden">
@@ -109,7 +109,7 @@ export function WeekView({ kit, teamId, from, readOnly, onDay, onInfo }: { kit: 
                           <button type="button" disabled={!editable || lk || s === 'IR' || busy} onClick={() => toggle(p, d)}
                             title={`${st ? s : s === 'IR' ? 'On IR' : 'Bench'}${g ? ` · ${opp}` : ' · no game'}${editable && !lk ? ' (tap to change)' : ''}`}
                             className={`mx-auto block w-[46px] rounded-lg py-0.5 font-bold leading-tight transition enabled:hover:brightness-125 enabled:active:scale-95 ${tone}`}>
-                            {st ? s : s}<span className="block text-[9px] font-semibold opacity-75">{g ? opp : 'idle'}</span>
+                            {st ? s : s}<span className="block text-[9px] font-semibold">{g ? opp : 'idle'}</span>
                           </button>
                         )}
                       </td>

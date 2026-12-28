@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './fixtures';
+import { unsaid } from './heard';
 
 // Every page a pool member can reach draws without an error the screen has to catch, with Supabase mocked: a thin
 // questions pool (three members, two questions, no games). The fantasy league's twin is app-fantasy-league.spec.ts.
@@ -83,6 +84,7 @@ for (const inApp of ['', 'ios', 'android'] as const) {
       await page.waitForTimeout(1200);
       await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
       expect(pool.errors, `errors on ${path}: ${pool.errors.join(' | ')}`).toEqual([]);
+      expect(await unsaid(page), `nothing to read aloud on ${path}`).toEqual([]);
     }
     // and it really was the pool on screen
     await page.goto('./#/');
@@ -489,26 +491,26 @@ test('the pool’s owner names a co-host and takes it back, and a co-host can on
   });
   page.on('dialog', (d) => { asked.push(d.message()); void d.accept(); });
   await page.goto('./#/host');
-  await page.getByRole('button', { name: 'Make Sam a co-host' }).click({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Make co-host: Sam' }).click({ timeout: 30_000 });
   await expect(page.getByText('Sam (co-host)')).toBeVisible();
   expect(asked[0]).toContain('even delete the pool');
   // a co-host isn't removed from the list; the role comes off first
   await expect(page.getByRole('button', { name: 'Remove Sam' })).toHaveCount(0);
   if (process.env.SHOT) { await page.getByText('Sam (co-host)').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/cohost.png` }); }
-  await page.getByRole('button', { name: 'Take Sam off as co-host' }).click();
-  await expect(page.getByRole('button', { name: 'Make Sam a co-host' })).toBeVisible();
+  await page.getByRole('button', { name: 'End co-host: Sam' }).click();
+  await expect(page.getByRole('button', { name: 'Make co-host: Sam' })).toBeVisible();
   expect(calls).toEqual([{ p_team: 2, p_on: true }, { p_team: 2, p_on: false }]);
 
   // the same page for a co-host: the owner is someone else
   owner = 'other-2'; hosts = [1, 2];
   await page.reload();
   await expect(page.getByRole('button', { name: 'Step down' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole('button', { name: /co-host$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /co-host/ })).toHaveCount(0);
 
   // a pool set up for its host, by someone with no seat in it: the host names the co-host, and has nobody to step down for
   owner = 'someone-else'; hosts = [1];
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Make Sam a co-host' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Make co-host: Sam' })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: 'Step down' })).toHaveCount(0);
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 });

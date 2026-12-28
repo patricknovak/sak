@@ -4,10 +4,14 @@
 // a QR code. A share with several pictures to choose from (a club's verdict, its outlook, its history, my calls) shows
 // them as a strip; the chosen one is drawn when it is picked and kept.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Check, Copy, Download, QrCode, Share2 } from 'lucide-react';
+import { AtSign, Check, Copy, Download, Mail, MessageCircle, MessageSquare, QrCode, Send, Share2, type LucideIcon } from 'lucide-react';
 import { canShare, copyText, fileOf, canShareFile, onPhone, qrDataUrl, savePicture, shareNative, targets, type ShareJob } from '../lib/share';
 import { Sheet, Spinner, useToast } from './ui';
 import { thisDevice } from '../lib/platform';
+import { onClub } from '../lib/format';
+
+// what stands in each place's round mark: a plain sign or a letter, never the place's own logo
+const MARK: Record<string, LucideIcon> = { messages: MessageSquare, whatsapp: MessageCircle, telegram: Send, email: Mail, threads: AtSign };
 
 export interface ShareOption { key: string; label: string; hint?: string; make: () => Promise<ShareJob> | ShareJob }
 
@@ -89,11 +93,19 @@ export function ShareSheet({ open, onClose, job, options, heading = 'Share', onS
           {cur?.url && <button type="button" onClick={() => void copy()} className={`btn-ghost py-2.5 ${cur.blob ? '' : 'col-span-2'}`}>{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Link copied' : 'Copy the link'}</button>}
         </div>
         {places.length > 0 && (
-          <div className="grid grid-cols-3 gap-2">
-            {places.map((p) => (
-              <a key={p.key} href={p.href} target={p.key === 'messages' || p.key === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
-                className="flex items-center justify-center rounded-xl px-2 py-2.5 text-[13px] font-bold text-white ring-1 ring-white/10 hover:brightness-110" style={{ background: p.color }}>{p.name}</a>
-            ))}
+          <div className="scroll-x -mx-1 flex gap-0.5 px-1 pt-1">
+            {places.map((p) => {
+              const Mark = MARK[p.key];
+              return (
+                <a key={p.key} href={p.href} target={p.key === 'messages' || p.key === 'email' ? undefined : '_blank'} rel="noopener noreferrer"
+                  className="flex min-w-[60px] shrink-0 flex-col items-center gap-1.5 px-0.5 text-[11px] font-semibold leading-tight text-slate-300 transition hover:text-white active:scale-95">
+                  <span className="still grid h-12 w-12 place-items-center rounded-full text-xl font-extrabold leading-none ring-1 ring-inset ring-white/15" style={{ background: p.color, color: onClub(p.color) }} aria-hidden>
+                    {Mark ? <Mark className="h-5 w-5" /> : p.key === 'x' ? 'X' : p.key[0]}
+                  </span>
+                  {p.name}
+                </a>
+              );
+            })}
           </div>
         )}
         {cur?.blob && <p className="text-[11px] leading-snug text-mute">The picture is drawn on your {thisDevice()} and goes only where you send it. Posting it to a story or a group chat with the link under it gets people straight to the page.</p>}

@@ -70,7 +70,7 @@ export function Constitution() {
     <div className="space-y-4">
       <div className="card-hero p-4">
         <div className="relative">
-          <div className="label text-white/60">The rules at a glance</div>
+          <div className="label text-white/80">The rules at a glance</div>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {facts.map(([e, t, d]) => (
               <div key={t} className="flex items-start gap-2.5 rounded-xl bg-black/25 px-3 py-2">
@@ -80,7 +80,7 @@ export function Constitution() {
             ))}
           </div>
           <AddLeagueDates className="mt-3" />
-          <p className="mt-2 text-[11px] text-white/45">Straight from the league’s settings, so these are always the rules in force.</p>
+          <p className="mt-2 text-[11px] text-white/70">Straight from the league’s settings, so these are always the rules in force.</p>
         </div>
       </div>
 

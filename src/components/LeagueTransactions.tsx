@@ -89,7 +89,7 @@ export function LeagueTransactions() {
           <span className="h-5 w-px shrink-0 bg-white/10" />
           <div className="scroll-x flex min-w-0 flex-1 gap-1.5">
             {KINDS.map((k) => (
-              <button key={k.k} onClick={() => setKind(k.k)}
+              <button aria-pressed={kind === k.k} key={k.k} onClick={() => setKind(k.k)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${kind === k.k ? 'bg-white text-ice' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>{k.label}</button>
             ))}
           </div>

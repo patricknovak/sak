@@ -13,6 +13,7 @@ import { gamesOf, rosPerGame } from '../lib/lineup';
 import { useProjDetails, useSeasonGames, toneCls, toneIcon } from '../lib/projections';
 import type { Game } from '../lib/types';
 import { Ico, lead } from './Ico';
+import { slides } from './ui';
 
 export type ScoutView = 'form' | 'outlook' | 'skater' | 'goalie';
 export type ScoutSort = 'proj' | 'ros' | 'fp' | 'fpg' | '7' | '14' | '30' | 'last' | 'pos';
@@ -96,26 +97,26 @@ export function useScout(init: Partial<{ view: ScoutView; tf: Timeframe; sort: S
 export type Scout = ReturnType<typeof useScout>;
 
 export function ScoutBar({ s, hasG = true, hasS = true, children }: { s: Scout; hasG?: boolean; hasS?: boolean; children?: ReactNode }) {
-  const chip = (on: boolean, extra = '') => `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'} ${extra}`;
+  const chip = (on: boolean, extra = '') => `shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'} ${extra}`;
   const SORTS: [ScoutSort, string][] = [['ros', 'Rest of season'], ['proj', 'Projection'], ['fp', 'Season pts'], ['fpg', 'Pts / game'], ['30', 'Last 30 days'], ['14', 'Last 14 days'], ['7', 'Last 7 days'], ['last', '’25-26'], ['pos', 'Position']];
   return (
     <div className="space-y-1.5">
       <div className="scroll-x flex items-center gap-1">
         <span className="label mr-1 shrink-0">Show</span>
-        <button className={chip(s.view === 'form')} onClick={() => s.setView('form')} title="This season and the last 7, 14 and 30 days"><Ico e="📈" /> Form</button>
-        <button className={chip(s.view === 'outlook')} onClick={() => s.setView('outlook')} title="Projection, range, rest of season, schedule, age"><Ico e="🔭" /> Outlook</button>
-        {hasS && <button className={chip(s.view === 'skater')} onClick={() => s.setView('skater')}>Skater stats</button>}
-        {hasG && <button className={chip(s.view === 'goalie')} onClick={() => s.setView('goalie')}>Goalie stats</button>}
+        <button aria-pressed={s.view === 'form'} className={chip(s.view === 'form')} onClick={() => s.setView('form')} title="This season and the last 7, 14 and 30 days"><Ico e="📈" /> Form</button>
+        <button aria-pressed={s.view === 'outlook'} className={chip(s.view === 'outlook')} onClick={() => s.setView('outlook')} title="Projection, range, rest of season, schedule, age"><Ico e="🔭" /> Outlook</button>
+        {hasS && <button aria-pressed={s.view === 'skater'} className={chip(s.view === 'skater')} onClick={() => s.setView('skater')}>Skater stats</button>}
+        {hasG && <button aria-pressed={s.view === 'goalie'} className={chip(s.view === 'goalie')} onClick={() => s.setView('goalie')}>Goalie stats</button>}
         {(s.view === 'skater' || s.view === 'goalie') && <>
           <span className="mx-1 h-4 w-px shrink-0 bg-white/10" />
-          {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => <button key={x.k} disabled={x.live && !s.inSeason} title={x.label} className={chip(s.tf === x.k, 'disabled:opacity-35')} onClick={() => s.setTf(x.k)}>{x.short}</button>)}
-          <button className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => s.setPerGame(!s.perGame)}>Per game</button>
+          {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => <button aria-pressed={s.tf === x.k} key={x.k} disabled={x.live && !s.inSeason} title={x.label} className={chip(s.tf === x.k, 'disabled:opacity-35')} onClick={() => s.setTf(x.k)}>{x.short}</button>)}
+          <button aria-pressed={s.perGame} className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${s.perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => s.setPerGame(!s.perGame)}>Per game</button>
         </>}
         {children}
       </div>
       <div className="flex items-center gap-1 text-[11px] text-mute">
         <span>Sort by</span>
-        <select className="rounded-lg border border-white/10 bg-black/30 px-1.5 py-0.5 text-[11px] text-slate-200" value={s.sort} onChange={(e) => s.setSort(e.target.value as ScoutSort)}>
+        <select aria-label="Sort by" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[11px] text-slate-200" value={s.sort} onChange={(e) => s.setSort(e.target.value as ScoutSort)}>
           {SORTS.filter(([k]) => s.inSeason || !['fp', 'fpg', '30', '14', '7'].includes(k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
@@ -185,7 +186,7 @@ export function PlayerPeek({ p, c }: { p: Player; c: ScoutCtx }) {
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">’25-26</div><div className="num font-bold">{fmtPts(n.last, 0)}</div><div className="text-[10px] text-mute">{n.lastGp ? `${n.lastGp} GP · ${(n.last / n.lastGp).toFixed(1)} / game` : ''}</div></div>
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Next 7 days</div><div className="num font-bold">{n.next7} game{n.next7 === 1 ? '' : 's'}</div><div className="truncate text-[10px] text-mute">{week.map((g) => (g.home === p.nhl_team ? `vs ${g.away}` : `@ ${g.home}`)).join(', ') || 'off'}</div></div>
       </div>
-      <div className="scroll-x">
+      <div {...slides('His numbers by window')} className="scroll-x">
         <table className="w-full min-w-max text-[11px]">
           <thead className="text-[10px] uppercase tracking-wider text-mute"><tr><th className="px-1.5 py-1 text-left">Window</th><th className="px-1.5 text-right">GP</th><th className="px-1.5 text-right">FP</th><th className="px-1.5 text-right">FP/G</th>{cols.map((k) => <th key={k} className="px-1.5 text-right">{statDef(k).short}</th>)}</tr></thead>
           <tbody className="divide-y divide-white/[.05]">

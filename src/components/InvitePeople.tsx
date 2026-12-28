@@ -46,7 +46,7 @@ export function InvitePeople({ open, onClose, pool }: { open: boolean; onClose: 
                   {people.map((p) => {
                     const on = picked.has(p.account);
                     return (
-                      <button key={p.account} type="button" disabled={p.invited} onClick={() => toggle(p.account)}
+                      <button aria-pressed={on} key={p.account} type="button" disabled={p.invited} onClick={() => toggle(p.account)}
                         className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition disabled:opacity-60 ${on ? 'border-gold/60 bg-gold/15' : 'border-white/10 bg-white/[.03] enabled:hover:bg-white/[.06]'}`}>
                         <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ring-1 ${on ? 'bg-gold text-[#0b1220] ring-gold' : 'ring-white/25'}`}>{on && <Check className="h-4 w-4" strokeWidth={3} />}</span>
                         <span className="min-w-0 flex-1"><span className="block break-words font-semibold text-white">{p.name ?? 'Someone'}</span><span className="block text-[11px] text-mute">{p.pools}</span></span>

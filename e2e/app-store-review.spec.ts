@@ -128,7 +128,7 @@ for (const inApp of [true, false]) {
     await page.goto('./#/nhl?t=scores');
     await expect(page.getByText('EDM').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'Recap' })).toHaveCount(inApp ? 0 : 1);
-    await expect(page.getByRole('button', { name: 'VAN', exact: true })).toHaveCount(inApp ? 0 : 1);
+    await expect(page.getByRole('button', { name: 'VAN radio' })).toHaveCount(inApp ? 0 : 1);
     // the game itself: the way to NHL.com is there either way
     await page.getByRole('button', { name: /Final/ }).first().click();
     await expect(page.getByRole('link', { name: /NHL\.com/ })).toBeVisible();

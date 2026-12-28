@@ -169,7 +169,7 @@ export default function Draft() {
                 : value > 8 ? <div className="text-[10px] font-semibold text-emerald-300" title="Ranked higher than this pick by projection">+{value} value</div>
                 : <div className="whitespace-nowrap text-[10px] text-mute">{pf.label}</div>}
             </div>
-            {!spectator && <button className={`grid h-9 w-9 place-items-center rounded-lg text-lg ${queue.includes(p.id) ? 'text-amber-300' : 'text-mute'}`} onClick={() => toggleQueue(p.id)} title="Queue">
+            {!spectator && <button className={`grid h-9 w-9 place-items-center rounded-lg text-lg ${queue.includes(p.id) ? 'text-amber-300' : 'text-mute'}`} onClick={() => toggleQueue(p.id)} title="Queue" aria-label={`${p.name} on my queue`} aria-pressed={queue.includes(p.id)}>
               {queue.includes(p.id) ? '★' : '☆'}
             </button>}
             {myTurn && <button className="btn-primary btn-sm shrink-0" disabled={busy} onClick={() => draftPlayer(p)}>Draft</button>}
@@ -230,7 +230,7 @@ export default function Draft() {
                           </div>
                           {pl ? (
                             <div className="flex items-center gap-1"><Pos p={pl.pos} className="min-w-0 px-1" /><span className="truncate font-semibold">{pl.last_name}</span></div>
-                          ) : isNow ? <div className="font-semibold text-goal">On clock</div> : null}
+                          ) : isNow ? <div className="font-semibold text-live">On clock</div> : null}
                         </button>
                       </td>
                     );
@@ -379,7 +379,7 @@ export default function Draft() {
       {/* mobile tabs, plus sounds and the TV board */}
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <div className="scroll-x flex min-w-0 flex-1 gap-1 lg:hidden">
-          {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{lead(t.label)}</button>)}
+          {tabs.map((t) => <button aria-pressed={tab === t.k} key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{lead(t.label)}</button>)}
         </div>
         <div className="hidden min-w-0 flex-1 truncate text-xs text-mute lg:block"><Ico e="🔊" /> Horn when a pick lands, ticks under ten seconds on your clock. <Ico e="📺" /> TV mode is the full board for the big screen.</div>
         <SoundToggle fallback />
@@ -402,8 +402,8 @@ export default function Draft() {
           <div className="card flex min-h-0 flex-[3] flex-col overflow-hidden">{BoardTab}</div>
           <div className="card flex min-h-0 flex-[2] flex-col overflow-hidden">
             <div className="flex gap-1 border-b border-line p-1.5">
-              <button className={`tab ${tab !== 'team' ? 'tab-on' : ''}`} onClick={() => setTab('queue')}>Queue</button>
-              <button className={`tab ${tab === 'team' ? 'tab-on' : ''}`} onClick={() => setTab('team')}>My team</button>
+              <button aria-pressed={tab !== 'team'} className={`tab ${tab !== 'team' ? 'tab-on' : ''}`} onClick={() => setTab('queue')}>Queue</button>
+              <button aria-pressed={tab === 'team'} className={`tab ${tab === 'team' ? 'tab-on' : ''}`} onClick={() => setTab('team')}>My team</button>
             </div>
             {spectator ? <div className="p-4 text-sm text-mute"><Ico e="🍿" /> You’re watching as a spectator: no queue, no picks, all the chirps.</div> : tab === 'team' ? TeamTab : QueueTab}
           </div>

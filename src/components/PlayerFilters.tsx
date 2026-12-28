@@ -7,8 +7,8 @@ import type { Player, Pos as PosT } from '../lib/types';
 import { NHL_TEAMS } from '../lib/format';
 import { isOut } from '../lib/lineup';
 import { TIMEFRAMES, fmtStat, lineFor, minSample, projLike, statDef, statValue, statsFor, type Line, type Timeframe } from '../lib/playerstats';
-import { Headshot, Pos } from './ui';
-import { injuryBack, injuryBadge } from '../lib/format';
+import { Headshot, Pos, slides } from './ui';
+import { injuryBack, injuryBadge, signed } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useSticky } from '../lib/sticky';
 import { Ico } from './Ico';
@@ -108,13 +108,13 @@ export function usePlayerFilter(init?: Partial<Filter>, keep?: string) {
   const fmt = useCallback((p: Player) => {
     if (!byCat) return fmtStat(value(p), stat, perGame);
     const v = value(p);
-    return v == null ? '–' : `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
+    return v == null ? '–' : signed(v);
   }, [byCat, value, stat, perGame]);
   return { f, set, tf, stat, perGame, liveOk, goalie, line, value, apply, label, fmt, sample, byCat };
 }
 export type PlayerFilter = ReturnType<typeof usePlayerFilter>;
 
-const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
+const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
 
 // the controls: position, timeframe, stat, per-game, injured, NHL team, minimum games
 export function PlayerFilterBar({ pf, compact, hideSearch, children }: { pf: PlayerFilter; compact?: boolean; hideSearch?: boolean; children?: ReactNode }) {
@@ -122,14 +122,14 @@ export function PlayerFilterBar({ pf, compact, hideSearch, children }: { pf: Pla
   const { f, set, tf, stat, liveOk, goalie } = pf;
   return (
     <div className="space-y-1.5">
-      {!hideSearch && <input className="input" placeholder="Search name or NHL team (e.g. TOR)" value={f.q} onChange={(e) => set({ q: e.target.value })} />}
+      {!hideSearch && <input className="input" placeholder="Name or NHL team" value={f.q} onChange={(e) => set({ q: e.target.value })} />}
       <div className="scroll-x flex items-center gap-1">
-        {POSITIONS.map((x) => <button key={x} className={`tab px-2.5 py-1 ${f.pos === x ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => set({ pos: x })}>{x}</button>)}
+        {POSITIONS.map((x) => <button aria-pressed={f.pos === x} key={x} className={`tab px-2.5 py-1 ${f.pos === x ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => set({ pos: x })}>{x}</button>)}
         {children}
       </div>
       <div className="scroll-x flex items-center gap-1">
         {TIMEFRAMES.map((t) => (
-          <button key={t.k} disabled={t.live && !liveOk} title={t.live && !liveOk ? 'Once the season starts' : t.label}
+          <button aria-pressed={tf === t.k} key={t.k} disabled={t.live && !liveOk} title={t.live && !liveOk ? 'Once the season starts' : t.label}
             className={`${chip(tf === t.k)} disabled:opacity-35`} onClick={() => set({ tf: t.k })}>{t.short}</button>
         ))}
       </div>
@@ -137,8 +137,8 @@ export function PlayerFilterBar({ pf, compact, hideSearch, children }: { pf: Pla
         <select aria-label="Sort by stat" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={stat} disabled={projLike(tf)} onChange={(e) => set({ stat: e.target.value })}>
           {tf === 'proj' ? <option value="fp">{pf.byCat ? 'Category value' : 'Projected points'}</option> : tf === 'ros' ? <option value="fp">Rest-of-season points</option> : statsFor(goalie).map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}
         </select>
-        {!projLike(tf) && <button className={chip(f.perGame)} onClick={() => set({ perGame: !f.perGame })} title="Per game">/GP</button>}
-        <button className={chip(f.hideInjured)} onClick={() => set({ hideInjured: !f.hideInjured })}><Ico e="🚑" /> {f.hideInjured ? 'hidden' : 'hide'}</button>
+        {!projLike(tf) && <button aria-pressed={f.perGame} className={chip(f.perGame)} onClick={() => set({ perGame: !f.perGame })} title="Per game">/GP</button>}
+        <button type="button" aria-label={f.hideInjured ? 'Injured players hidden' : 'Hide injured players'} className={chip(f.hideInjured)} onClick={() => set({ hideInjured: !f.hideInjured })}><Ico e="🚑" /> {f.hideInjured ? 'hidden' : 'hide'}</button>
         {!compact && (
           <select aria-label="NHL team" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={f.nhl} onChange={(e) => set({ nhl: e.target.value })}>
             <option value="">All NHL teams</option>
@@ -162,7 +162,7 @@ export function StatTable({ list, pf, onPlayer, badge, mark }: { list: Player[];
   const lines = useMemo(() => new Map(list.map((p) => [p.id, pf.line(p)])), [list, pf.line]);
   const info = usePlayerInfo();
   return (
-    <div className="card overflow-x-auto">
+    <div {...slides('Player stats')} className="card overflow-x-auto">
       <table className="w-full min-w-max text-xs">
         <thead className="sticky top-0 z-10 bg-[#0f172c] text-mute">
           <tr>
@@ -170,7 +170,7 @@ export function StatTable({ list, pf, onPlayer, badge, mark }: { list: Player[];
             <th className="sticky left-0 z-10 bg-[#0f172c] px-2 py-2 text-left font-semibold">Player</th>
             {cols.map((c) => {
               const d = statDef(c);
-              return <th key={c} title={d.label} onClick={() => pf.set({ stat: c })} className={`cursor-pointer px-2 py-2 text-right font-semibold hover:text-slate-200 ${pf.stat === c ? 'text-sky-300' : ''}`}>{d.short}{pf.stat === c ? (d.lowerIsBetter ? ' ▲' : ' ▼') : ''}</th>;
+              return <th key={c} title={d.label} aria-sort={pf.stat === c ? (d.lowerIsBetter ? 'ascending' : 'descending') : undefined} onClick={() => pf.set({ stat: c })} className={`cursor-pointer px-2 py-2 text-right font-semibold hover:text-slate-200 ${pf.stat === c ? 'text-sky-300' : ''}`}><button type="button" aria-label={`${d.short}: ${d.label}. Sort by it`}>{d.short}{pf.stat === c ? (d.lowerIsBetter ? ' ▲' : ' ▼') : ''}</button></th>;
             })}
           </tr>
         </thead>
@@ -187,7 +187,7 @@ export function StatTable({ list, pf, onPlayer, badge, mark }: { list: Player[];
                   <div className="flex items-center gap-2">
                     <Headshot p={p} size={26} />
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1 whitespace-nowrap font-semibold">{p.name}{b && (info
+                      <div className="flex items-center gap-1 whitespace-nowrap font-semibold"><button type="button">{p.name}</button>{b && (info
                         ? <button type="button" className={`chip cursor-pointer ${b.cls} hover:brightness-125`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ') || 'The injury report'} onClick={(e) => { e.stopPropagation(); info(p.id); }}>{b.label}</button>
                         : <span className={`chip ${b.cls}`}>{b.label}</span>)}</div>
                       <div className="flex items-center gap-1 text-[10px] text-mute"><Pos p={p.pos} className="min-w-0 px-1 py-0" />{p.nhl_team ?? 'FA'}{badge?.(p)}</div>

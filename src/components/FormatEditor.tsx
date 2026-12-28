@@ -31,7 +31,7 @@ export function FormatEditor() {
       <div className="label">The format</div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[.05] p-1">
         {([['season', '📈 Season total'], ['h2h', '⚔️ Head-to-head']] as const).map(([k, l]) => (
-          <button key={k} type="button" disabled={busy || league.format === k}
+          <button aria-pressed={(league.format ?? 'season') === k} key={k} type="button" disabled={busy || league.format === k}
             onClick={() => confirm(k === 'h2h' ? 'Play weekly head-to-head matchups? Make the schedule next.' : 'Go back to one season-long total?') && run(async () => { await rpc('commish_set_format', { p_format: k }); await refresh(['league']); }, k === 'h2h' ? 'Head-to-head it is' : 'Season total it is')}
             className={`rounded-full px-3 py-2 text-sm font-semibold transition disabled:cursor-default ${(league.format ?? 'season') === k ? 'tab-on' : 'text-mute hover:text-slate-200 disabled:opacity-40'}`}>{lead(l)}</button>
         ))}
@@ -47,7 +47,7 @@ export function FormatEditor() {
               <div className="mt-3 text-[11px] font-bold uppercase tracking-wider text-mute">Playoffs</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {choices.map((n) => (
-                  <button key={n} type="button" disabled={busy} onClick={() => setPo(n)}
+                  <button aria-pressed={spots === n} key={n} type="button" disabled={busy} onClick={() => setPo(n)}
                     className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${spots === n ? 'tab-on' : 'bg-white/[.05] text-mute hover:text-slate-200'}`}>
                     {n === 0 ? 'None' : `Top ${n}`}
                   </button>

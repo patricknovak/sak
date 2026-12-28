@@ -6,13 +6,13 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, LineChart } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
-import { etToday, fmtPts } from '../lib/format';
+import { etToday, fmtPts, signed } from '../lib/format';
 import { useNhlOdds, useProjDetails, useSeasonGames } from '../lib/projections';
 import { analyzeDraft, type DraftAnalysis as DA, type PickEval, type TeamAnalysis } from '../lib/draftanalysis';
 import type { FPlayer } from '../lib/forecast';
 import { gradeColor } from '../lib/grades';
 import { PlayerSheet } from '../components/PlayerCard';
-import { Headshot, PageHeader, Pos, Section, Skeleton, TeamBadge, TeamName } from '../components/ui';
+import { Headshot, PageHeader, Pos, Section, Skeleton, TeamBadge, TeamName, slides } from '../components/ui';
 import { Ico, lead } from '../components/Ico';
 
 interface Commentary {
@@ -68,14 +68,14 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
     const p = players.get(e.player);
     return (
       <button key={e.overall} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-white/[.03]" onClick={() => setDetail(e.player)}>
-        <span className="num w-8 shrink-0 text-xs text-mute">#{e.overall}</span>
+        <span className="num fits-8 shrink-0 text-xs text-mute">#{e.overall}</span>
         <Headshot p={p} size={28} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{p?.name}</span>
-          <span className="block truncate text-[11px] text-mute">{p && <Pos p={p.pos} className="mr-1 inline-flex" />}{show === 'team' ? team(e.team)?.gm_name : `board #${e.boardRank}`} · proj {fmtPts(e.proj, 0)}</span>
+          <span className="block break-words text-[11px] text-mute">{p && <Pos p={p.pos} className="mr-1 inline-flex" />}{show === 'team' ? team(e.team)?.gm_name : `board #${e.boardRank}`} · proj {fmtPts(e.proj, 0)}</span>
         </span>
         {e.stash ? <span className="chip bg-sky-500/15 text-[10px] text-sky-200">stash</span>
-          : <span className={`num shrink-0 text-sm font-bold ${e.over >= 10 ? 'text-emerald-300' : e.over <= -20 ? 'text-red-300' : 'text-slate-300'}`}>{e.over > 0 ? '+' : ''}{Math.round(e.over)}</span>}
+          : <span className={`num shrink-0 text-sm font-bold ${e.over >= 10 ? 'text-emerald-300' : e.over <= -20 ? 'text-red-300' : 'text-slate-300'}`}>{signed(e.over, 0)}</span>}
       </button>
     );
   };
@@ -88,16 +88,20 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
     const topContrib = [...t.fc.players.values()].sort((x, y) => y.pts - x.pts).slice(0, 6);
     return (
       <div className={`card overflow-hidden ${t.team === me?.id ? 'ring-1 ring-sky-400/40' : ''}`}>
-        <button className="flex w-full items-center gap-3 p-3 text-left" onClick={toggle}>
-          <span className="num w-5 text-center font-display text-lg text-mute">{i + 1}</span>
+        <button aria-expanded={isOpen} className="flex w-full items-center gap-x-3 p-3 text-left tight:flex-wrap" onClick={toggle}>
+          <span className="num fits-5 text-center font-display text-lg text-mute">{i + 1}</span>
           <TeamBadge team={tm} size={36} />
           <span className="min-w-0 flex-1">
-            <TeamName team={tm} className="block truncate font-semibold" />
-            <span className="block truncate text-xs text-mute">{c?.headline ?? `${tm?.gm_name} · projected ${fmtPts(t.fc.total, 0)}`}</span>
+            <TeamName team={tm} className="block break-words font-semibold leading-tight" />
+            <span className="mt-0.5 block break-words text-xs leading-snug text-mute">{c?.headline ?? `${tm?.gm_name} · projected ${fmtPts(t.fc.total, 0)}`}</span>
           </span>
           <span className="hidden text-right text-xs sm:block"><span className="block text-mute"><Ico e="🏆" /> Cup · Regular · Playoffs</span><span className="num font-bold">{pct(t.so.cup.first)} · {pct(t.so.reg.first)} · {pct(t.so.po.first)}</span></span>
-          <span className="text-center"><span className="block text-[9px] uppercase tracking-wider text-mute">Roster</span><span className={`h-display text-2xl ${gradeColor(t.rosterGrade)}`}>{t.rosterGrade}</span></span>
-          <span className="text-center"><span className="block text-[9px] uppercase tracking-wider text-mute">Draft</span><span className={`h-display text-2xl ${gradeColor(t.draftGrade)}`}>{t.draftGrade}</span></span>
+          {/* the two grades beside the name, or on a line of their own where larger words leave it no room */}
+          <span className="flex gap-3 tight:order-last tight:basis-full tight:justify-end tight:gap-6 tight:pt-1">
+            {([['Roster', t.rosterGrade], ['Draft', t.draftGrade]] as const).map(([k, g]) => (
+              <span key={k} className="text-center tight:flex tight:items-baseline tight:gap-2"><span className="block text-[9px] uppercase tracking-wider text-mute">{k}</span><span className={`h-display text-2xl ${gradeColor(g)}`}>{g}</span></span>
+            ))}
+          </span>
           <ChevronDown size={16} className={`shrink-0 text-mute transition ${isOpen ? 'rotate-180' : ''}`} />
         </button>
         {isOpen && (
@@ -108,14 +112,14 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
               <Box label="Regular season" value={fmtPts(t.fc.total, 0)} sub={`${pct(t.odds.first)} title · ${pct(t.odds.top3)} in the money · ${pct(t.odds.last)} last`} />
               <Box label="Playoffs (from zero)" value={fmtPts(t.po.total, 0)} sub={`${pct(t.so.po.first)} title · ${pct(t.so.po.top3)} in the money`} />
               <Box label="Keepers vs draft" value={`${Math.round((t.keeperPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}% / ${Math.round((t.draftPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}%`} sub="share of lineup points" />
-              <Box label="Draft value" value={`${t.draftScore - avgDraft > 0 ? '+' : ''}${Math.round(t.draftScore - avgDraft)}`} sub="points vs the average draft" />
+              <Box label="Draft value" value={signed(t.draftScore - avgDraft, 0)} sub="points vs the average draft" />
             </div>
             {t.flex.length > 0 && (
               <div>
                 <div className="label mb-1">Multi-position players <span className="font-normal normal-case text-mute">· points they add by covering more than one spot</span></div>
                 <div className="flex flex-wrap gap-1.5">
                   {t.flex.map((f) => { const p = players.get(f.id); return p && (
-                    <button key={f.id} onClick={() => setDetail(f.id)} className="flex items-center gap-1 rounded-full bg-white/[.06] px-2 py-0.5 text-xs"><span className="font-semibold">{p.name}</span><span className="text-mute">{p.elig.join('/')}</span><span className={`num font-bold ${f.gain >= 3 ? 'text-emerald-300' : 'text-slate-300'}`}>+{fmtPts(Math.max(0, f.gain), 0)}</span></button>); })}
+                    <button key={f.id} onClick={() => setDetail(f.id)} className="flex items-center gap-1 rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs"><span className="font-semibold">{p.name}</span><span className="text-mute">{p.elig.join('/')}</span><span className={`num font-bold ${f.gain >= 3 ? 'text-emerald-300' : 'text-slate-300'}`}>+{fmtPts(Math.max(0, f.gain), 0)}</span></button>); })}
                 </div>
               </div>
             )}
@@ -135,7 +139,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
                 <div className="divide-y divide-white/[.06] rounded-xl border border-white/[.07]">
                   {topContrib.map((x) => { const p = players.get(x.id); return (
                     <button key={x.id} className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-sm" onClick={() => setDetail(x.id)}>
-                      <Headshot p={p} size={24} /><span className="min-w-0 flex-1 truncate">{p?.name}</span>{p && <Pos p={p.pos} />}<span className="num w-10 text-right font-semibold">{fmtPts(x.pts, 0)}</span>
+                      <Headshot p={p} size={24} /><span className="min-w-0 flex-1 break-words leading-snug">{p?.name}</span>{p && <Pos p={p.pos} />}<span className="num fits-10 text-right font-semibold">{fmtPts(x.pts, 0)}</span>
                     </button>); })}
                 </div>
               </div>
@@ -182,11 +186,11 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
           <Section title="Projected standings" right={<span className="text-xs text-mute">3,000 simulated years</span>}>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {([['cup', `🏆 ${bare(brand.trophy)} · full year`], ['reg', '🏒 Regular season'], ['po', '🔥 Playoffs']] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setTbl(k)} className={`chip ${tbl === k ? 'bg-gold/20 text-gold' : 'bg-white/[.05] text-mute'}`}>{lead(l)}</button>
+                <button aria-pressed={tbl === k} key={k} onClick={() => setTbl(k)} className={`chip ${tbl === k ? 'bg-gold/20 text-gold' : 'bg-white/[.05] text-mute'}`}>{lead(l)}</button>
               ))}
             </div>
             <div className="card overflow-hidden">
-              <div className="scroll-x">
+              <div {...slides('The table')} className="scroll-x">
                 <table className="w-full min-w-[560px] text-sm">
                   <thead className="bg-white/[.04] text-[11px] uppercase tracking-wider text-mute">
                     <tr><th className="px-3 py-2 text-left">Team</th><th className="px-2 text-right">Proj</th><th className="px-2 text-left">Likely range</th><th className="px-2 text-right">Win</th><th className="px-2 text-right">Top 3</th><th className="px-2 text-right">Last</th><th className="px-2 text-center">Roster</th><th className="px-2 text-center">Draft</th></tr>

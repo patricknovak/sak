@@ -65,7 +65,7 @@ export function BrandPreview({ name, brand, compact }: { name: string; brand: Br
   return (
     <div className="card-hero p-4" style={themed(brand.colors.gold)}>
       <div className="relative">
-        <div className="label text-white/50">{name || 'Your league'}</div>
+        <div className="label text-white/90">{name || 'Your league'}</div>
         <Wordmark size="lg" mark={brand.wordmark} tagline={brand.tagline || undefined} className="mt-1.5 max-w-full" />
         <div className="gold-rule mt-3" />
         {!compact && (
@@ -134,7 +134,7 @@ export function LeagueIdentity() {
       <div className="lg:grid lg:grid-cols-[1fr_minmax(0,22rem)] lg:items-start lg:gap-4">
         <div className="lg:sticky lg:top-4 lg:order-2"><BrandPreview name={row.name} brand={shown} /></div>
         <div className="card mt-3 space-y-4 p-3 lg:order-1 lg:mt-0">
-          <div className="grid grid-cols-[1fr_6.5rem] gap-2">
+          <div className="grid grid-cols-[1fr_6.5rem] items-end gap-2">
             <Field label="League name" value={row.name} max={60} onChange={(v) => setRow({ ...row, name: v })} />
             <Field label="Short name" value={row.short} max={12} onChange={(v) => setRow({ ...row, short: v })} />
           </div>

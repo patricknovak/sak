@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ExternalLink, MapPin } from 'lucide-react';
 import { Fresh } from '../Fresh';
+import { slides } from '../ui';
 import { useNow } from '../../lib/store';
 import { useFeed, type EventDay, type EventPart, type Match, type SportEvent, type SportsLeague } from '../../lib/sports';
 import { Bones, Heading, Trouble, hide, time } from './GameCard';
@@ -25,7 +26,7 @@ function MatchRow({ m }: { m: Match }) {
       {sides.map((s, i) => (
         <div key={i} className={`flex items-center gap-2 py-0.5 ${m.state === 'post' && !s.winner && sides[1 - i].winner ? 'opacity-55' : ''}`}>
           <Flag src={s.flag} /><span className="min-w-0 flex-1 text-sm font-semibold text-white">{s.name}{s.record && <span className="num ml-1.5 text-[11px] font-normal text-mute">{s.record}</span>}{s.winner && <span className="ml-1.5 text-[10px] text-gold">◀</span>}</span>
-          {s.lines.map((x, k) => <span key={k} className="num w-4 text-center text-sm font-bold text-slate-200">{x}</span>)}
+          {s.lines.map((x, k) => <span key={k} className="num fits-4 text-center text-sm font-bold text-slate-200">{x}</span>)}
         </div>
       ))}
     </div>
@@ -38,7 +39,7 @@ function Part({ p }: { p: EventPart }) {
   if (!p.rows.length) return <div className="card p-4 text-center text-sm text-mute">{p.at ? `${day(p.at)}, ${time(p.at)}` : 'Not started yet.'}</div>;
   return (
     <div className="card overflow-hidden">
-      <div className="scroll-x">
+      <div {...slides('The standings of the field')} className="scroll-x">
         <table className="num w-full text-sm">
           {p.cols.length > 0 && <thead><tr className="text-[10px] uppercase text-mute"><th className="w-10 py-1.5 pl-3 text-left font-semibold">Pos</th><th className="text-left font-semibold">Player</th><th className="px-2 text-right font-bold text-white">Score</th>{p.cols.map((c) => <th key={c} className="px-1.5 text-right font-semibold">{c}</th>)}</tr></thead>}
           <tbody>{p.rows.slice(0, all ? 200 : 20).map((r, i) => (
@@ -93,7 +94,7 @@ export function EventBoard({ league: l }: { league: SportsLeague }) {
         <>
           {feed.data.events.map((e) => <Event key={e.id} e={e} />)}
           {!feed.data.events.length && <div className="card p-6 text-center text-sm text-mute"><CalendarDays className="mx-auto mb-2" size={22} />Nothing on this week.</div>}
-          {ahead.length > 0 && <section className="space-y-2"><Heading>Coming up</Heading><div className="card divide-y divide-white/[.05]">{ahead.map((c) => <div key={c.name + c.at} className="flex items-baseline gap-3 px-3 py-2.5 text-sm"><span className="num w-28 shrink-0 text-xs text-gold">{span(c.at, c.end)}</span><span className="font-semibold text-white">{c.name}</span></div>)}</div></section>}
+          {ahead.length > 0 && <section className="space-y-2"><Heading>Coming up</Heading><div className="card divide-y divide-white/[.05]">{ahead.map((c) => <div key={c.name + c.at} className="flex items-baseline gap-3 px-3 py-2.5 text-sm"><span className="num fits-28 shrink-0 text-xs text-gold">{span(c.at, c.end)}</span><span className="font-semibold text-white">{c.name}</span></div>)}</div></section>}
         </>
       )}
     </div>

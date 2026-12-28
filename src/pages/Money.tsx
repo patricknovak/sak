@@ -229,7 +229,7 @@ export default function Money() {
                     {fundLines.map((f) => (
                       <div key={f.id} className="flex items-center gap-2 px-3 py-1.5 text-xs">
                         <span className="w-20 shrink-0 text-mute">{fmtDate(f.date)}</span>
-                        <span className="min-w-0 flex-1 truncate">{f.kind === 'peter' ? peter : FUND_KIND[f.kind] ?? f.kind}{f.note ? ` · ${f.note}` : ''}</span>
+                        <span className="min-w-0 flex-1 break-words leading-snug">{f.kind === 'peter' ? peter : FUND_KIND[f.kind] ?? f.kind}{f.note ? ` · ${f.note}` : ''}</span>
                         {f.shares !== 0 && <span className="num shrink-0">{f.shares > 0 ? '+' : ''}{f.shares} sh</span>}
                         {f.cash !== 0 && <span className={`num shrink-0 font-semibold ${f.cash > 0 ? 'text-emerald-300' : 'text-red-300'}`}>{f.cash > 0 ? '+' : '−'}{abs(f.cash)}</span>}
                       </div>
@@ -247,9 +247,9 @@ export default function Money() {
                 const p = pickups.find((x) => x.team_id === t.id);
                 return (
                   <div key={t.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-                    <TeamBadge team={t} size={20} /><span className="min-w-0 flex-1 truncate">{t.gm_name}</span>
+                    <TeamBadge team={t} size={20} /><span className="min-w-0 flex-1 break-words leading-snug">{t.gm_name}</span>
                     <span className="num text-xs text-mute">{p ? `${p.used} used of ${p.allowed}` : '…'}</span>
-                    <span className={`num w-14 text-right font-semibold ${p && p.remaining === 0 ? 'text-red-300' : ''}`}>{p?.remaining ?? '–'} left</span>
+                    <span className={`num fits-14 text-right font-semibold ${p && p.remaining === 0 ? 'text-red-300' : ''}`}>{p?.remaining ?? '–'} left</span>
                   </div>
                 );
               })}
@@ -257,7 +257,7 @@ export default function Money() {
             <p className="mt-1 px-1 text-xs text-mute">{league?.max_acquisitions ?? 10} free pickups for the regular season and playoffs, plus {league?.playoff_bonus_acq ?? 3} more for everyone when the playoffs start. Unused pickups can be traded, like {brand.coin.name}.</p>
           </Section>
 
-          {moneyShown() && <div className="card p-3 text-sm"><Ico e="🎲" /> Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="text-sky-300">cash tab</Link>.</div>}
+          {moneyShown() && <div className="card p-3 text-sm"><Ico e="🎲" /> Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="link">cash tab</Link>.</div>}
         </div>
       </div>
 
@@ -323,7 +323,7 @@ function LineRow({ l, commish, onChange }: { l: LedgerLine; commish?: boolean; o
         <div className="truncate">{l.description}</div>
         <div className="text-[10px] text-mute">{l.kind === 'peter' ? `${bare(brand.booby)} Punishment` : KIND[l.kind] ?? l.kind} · {l.season}{l.paid && l.paid_at ? ` · settled ${fmtDate(l.paid_at.slice(0, 10))}${l.method ? ` by ${l.method}` : ''}` : ''}</div>
       </div>
-      <span className={`num shrink-0 font-semibold ${l.amount > 0 ? 'text-red-200' : 'text-emerald-200'} ${l.paid ? 'line-through opacity-50' : ''}`}>{l.amount > 0 ? '' : '−'}{abs(l.amount)}</span>
+      <span className={`num shrink-0 font-semibold ${l.paid ? 'text-mute line-through' : l.amount > 0 ? 'text-red-200' : 'text-emerald-200'}`}>{l.amount > 0 ? '' : '−'}{abs(l.amount)}</span>
       {commish ? (
         <span className="flex shrink-0 gap-1">
           <button className={`chip ${l.paid ? 'text-emerald-300' : 'text-amber-300'}`} disabled={busy} onClick={() => run(async () => { await rpc('commish_mark_paid', { p_id: l.id, p_paid: !l.paid, p_method: 'e-transfer' }); onChange?.(); })}>{l.paid ? 'settled' : 'open'}</button>
@@ -341,7 +341,7 @@ function SettleRow({ teamId, net, onDone }: { teamId: number; net: number; onDon
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gold/25 bg-gold/[.06] px-3 py-2 text-sm">
       <span className="flex-1">{net > 0 ? `${team(teamId)?.gm_name} sends you ${abs(net)}` : net < 0 ? `You send ${team(teamId)?.gm_name} ${abs(net)}` : 'Nets to zero'}</span>
-      <select className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-xs" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
+      <select aria-label="How it was paid" className="rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-xs" value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map((m) => <option key={m}>{m}</option>)}</select>
       <button className="btn-gold btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('commish_settle_team', { p_team: teamId, p_method: method }); onDone(); }, 'Settled: all square')}>Mark settled</button>
     </div>
   );
@@ -355,13 +355,13 @@ function AddLine({ open, onClose, onDone }: { open: boolean; onClose: () => void
   return (
     <Sheet open={open} onClose={onClose} title="Add a money line">
       <div className="space-y-2">
-        <select className="input" value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}><option value="">GM…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.gm_name} · {t.name}</option>)}</select>
+        <select aria-label="Which GM" className="input" value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })}><option value="">GM…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.gm_name} · {t.name}</option>)}</select>
         <div className="grid grid-cols-2 gap-2">
-          <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, dir: e.target.value === 'payout' || e.target.value === 'credit' ? 'owed' : 'owes' })}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          <select className="input" value={f.season || seasons[0]} onChange={(e) => setF({ ...f, season: e.target.value })}>{seasons.map((s) => <option key={s}>{s}</option>)}</select>
+          <select aria-label="What it is for" className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value, dir: e.target.value === 'payout' || e.target.value === 'credit' ? 'owed' : 'owes' })}>{Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <select aria-label="Which season" className="input" value={f.season || seasons[0]} onChange={(e) => setF({ ...f, season: e.target.value })}>{seasons.map((s) => <option key={s}>{s}</option>)}</select>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <select className="input" value={f.dir} onChange={(e) => setF({ ...f, dir: e.target.value })}><option value="owes">GM owes the league</option><option value="owed">League owes the GM</option></select>
+          <select aria-label="Who owes" className="input" value={f.dir} onChange={(e) => setF({ ...f, dir: e.target.value })}><option value="owes">GM owes the league</option><option value="owed">League owes the GM</option></select>
           <input className="input" inputMode="decimal" placeholder="Amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />
         </div>
         <input className="input" placeholder="Description (everyone sees it)" value={f.desc} onChange={(e) => setF({ ...f, desc: e.target.value })} />
@@ -381,12 +381,12 @@ function FundEntry({ open, onClose, onDone }: { open: boolean; onClose: () => vo
   return (
     <Sheet open={open} onClose={onClose} title="Record a fund movement">
       <div className="space-y-2">
-        <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{['deposit', 'withdraw', 'buy', 'sell', 'adjust'].map((k) => <option key={k} value={k}>{FUND_KIND[k]}</option>)}</select>
+        <select aria-label="What it was" className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{['deposit', 'withdraw', 'buy', 'sell', 'adjust'].map((k) => <option key={k} value={k}>{FUND_KIND[k]}</option>)}</select>
         <div className="grid grid-cols-2 gap-2">
           <input className="input" inputMode="decimal" placeholder="Cash CAD (+ in, − out)" value={f.cash} onChange={(e) => setF({ ...f, cash: e.target.value })} />
           <input className="input" inputMode="decimal" placeholder="Shares (+ in, − out)" value={f.shares} onChange={(e) => setF({ ...f, shares: e.target.value })} />
         </div>
-        <input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+        <input aria-label="The day" className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
         <input className="input" placeholder="What it was (everyone sees it)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         <p className="text-xs text-mute">Buying shares: shares +, cash − what they cost. Withdrawals for the trip: cash −. It's posted in chat so nobody's surprised.</p>
         <button className="btn-primary w-full" disabled={busy || (!Number(f.cash) && !Number(f.shares)) || !f.note.trim()} onClick={() => run(async () => {

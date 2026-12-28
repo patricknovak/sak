@@ -48,6 +48,10 @@ Two things in one repo:
   The right words for the reader (§9.149): a sentence that names what it is read on asks `thisDevice()` (`src/lib/platform.ts`), never "phone" by itself. A page only one kind of league has is wrapped in `PageOf` in `main.tsx`, so a link, an
   alert or the app's icon opens it in the member's league that has it. What a prediction pool shares with a fantasy league (NHL centre, the game sheet, a player's card) leaves out starters, rosters, owners and fantasy points when the
   store's `kind` is 'predict'. A league's own written words are drawn through `withoutSums`. A player's figure that isn't in the store's `season` line is unknown and gets a dash or no tile, never a 0.
+  Anyone can read it, hear it and tap it (§9.151): words in a team's or a club's colour go through `readable`, a chat bubble through `bubble`, live words are `text-live`, a count in white sits on `bg-badge`, and what is filled with a club's
+  colour and carries words is `--club-fill` with `--club-ink`. What lost or is out has its mark `faded` and its words `text-mute`, never a see-through row. What is pressed answers a thumb over 28 points at least (chips and pills by themselves, a short link with `reach`), a link in a sentence is `link`, and
+  names wrap (a button never stands in a `truncate` line). A page has an `h1`; a row's name is its button (`say`), a badge standing alone has `say`, a lit button `aria-pressed`, a table that goes sideways `slides(...)`, letters that are a picture `still`. What covers the page
+  is a `Sheet` or registers with `bringFront` (`src/lib/inFront.ts`). A chart is read through `Scrub` at `useWidth`. Words can be set a third larger: a figure in a tile is `Fit`, a column of figures `fits-N`, and `tight:` is for less room. A figure with a sign is `signed()`.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with
@@ -146,7 +150,7 @@ Two things in one repo:
   2026, docs/DEVELOPMENT.md §9.22): the overview, `/analysis`, `/outlook` (the seeds, the first-round opponents, the spring
   round by round, the lines) and `/history` beside `/pulse`, for the NHL (`#/fans/EDM/outlook`) and every other league
   (`#/fans/nfl/KC/history`; `zonePath(league, club, page)`); the other leagues' history comes from nhl-hub's
-  `fan-sport-history` (ESPN's tables and postseasons since 2002/2003, each season kept for good) read by
+  `fan-sport-history` (ESPN's tables and postseasons since 2002/2003, each season kept for good as it came and put right on the way out, `_shared/sportSeasons.ts`, §9.151) read by
   `src/lib/fanSportHistory.ts`, with the settled titles before the data in `src/data/leagueTitles.ts`. Sharing is one sheet
   for the whole product (`src/lib/share.ts`, `src/components/ShareSheet.tsx`: the phone's own sheet with the picture, save,
   copy, every network, a QR code); the zones draw share cards on the phone (`src/lib/fanCards.ts`, `zoneShare.ts`: the

@@ -29,7 +29,7 @@ export function SheetPicker({ games, on, setOn, dark }: { games: SheetGame[]; on
             {games.filter((g) => g.label === label).map((g) => {
               const sel = g.id === on;
               return (
-                <button key={g.id} type="button" onClick={() => setOn(g.id)}
+                <button aria-pressed={sel} key={g.id} type="button" onClick={() => setOn(g.id)}
                   className={`rounded-xl px-2.5 py-2 text-left ring-1 transition ${sel ? (dark ? 'bg-white text-[#0b1220] ring-white' : 'bg-gold/[.14] text-white ring-gold/70') : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>
                   <span className="block text-[13px] font-bold leading-snug">{g.game_no ? `Game ${g.game_no} · ` : ''}{g.away} at {g.home}</span>
                   <span className={`block text-[11px] ${sel && dark ? 'text-[#0b1220]/70' : 'text-mute'}`}>{SHORT_TIME.format(new Date(g.kickoff))}</span>
@@ -63,16 +63,16 @@ export function SquaresKnobs({ grids, on, setOn, grid, setGrid, dark, sport }: {
       {grids.length > 1 && (
         <div>
           <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-mute">On</div>
-          {series.length > 0 && <div className="flex flex-wrap gap-1.5">{series.map((g) => <button key={g.id} type="button" onClick={() => setOn(g.id)} className={chip(g.id === on)}>{g.short ?? g.label}{g.high && g.low ? ` · ${g.high} v ${g.low}` : ''}</button>)}</div>}
+          {series.length > 0 && <div className="flex flex-wrap gap-1.5">{series.map((g) => <button aria-pressed={g.id === on} key={g.id} type="button" onClick={() => setOn(g.id)} className={chip(g.id === on)}>{g.short ?? g.label}{g.high && g.low ? ` · ${g.high} v ${g.low}` : ''}</button>)}</div>}
           {week.length > 0 && <div className={series.length ? 'mt-2.5' : ''}><SheetPicker dark={dark} games={week.map(gridGame)} on={on} setOn={setOn} /></div>}
         </div>
       )}
       {cur && <p className="text-xs text-slate-300">{gridLabel(cur)} · {cur.best_of === 1 ? `${(START_WORD[sport ?? ''] ?? 'start').replace(/^./, (c) => c.toUpperCase())} ${lockText(cur.starts_at, cur.tbd)}` : `Game 1 ${lockText(cur.starts_at, cur.tbd)} · up to ${cur.best_of} games`}</p>}
-      {row('Grid', SIZES.map((x) => <button key={x.key} type="button" onClick={() => setGrid({ ...grid, size: x.key })} className={chip(grid.size === x.key)}>{x.label}</button>), SIZES.find((x) => x.key === grid.size)!.line)}
-      {row('A square costs', [5, 10, 25, 50].map((c) => <button key={c} type="button" onClick={() => setGrid({ ...grid, cost: c })} className={chip(grid.cost === c)}>{c} coins</button>),
+      {row('Grid', SIZES.map((x) => <button aria-pressed={grid.size === x.key} key={x.key} type="button" onClick={() => setGrid({ ...grid, size: x.key })} className={chip(grid.size === x.key)}>{x.label}</button>), SIZES.find((x) => x.key === grid.size)!.line)}
+      {row('A square costs', [5, 10, 25, 50].map((c) => <button aria-pressed={grid.cost === c} key={c} type="button" onClick={() => setGrid({ ...grid, cost: c })} className={chip(grid.cost === c)}>{c} coins</button>),
         `A full grid is a pot of ${(grid.cost * grid.size * grid.size).toLocaleString()} coins.`)}
-      {row('Pays', pays.map((x) => <button key={x.key} type="button" onClick={() => setGrid({ ...grid, pays: x.key })} className={chip(grid.pays === x.key)}>{x.label}</button>), (pays.find((x) => x.key === grid.pays) ?? pays[0]).line)}
-      {(cur?.best_of ?? 2) > 1 && row('Digits', ([['once', 'One draw'], ['each', 'Fresh each game']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setGrid({ ...grid, digits: k })} className={chip(grid.digits === k)}>{l}</button>),
+      {row('Pays', pays.map((x) => <button aria-pressed={grid.pays === x.key} key={x.key} type="button" onClick={() => setGrid({ ...grid, pays: x.key })} className={chip(grid.pays === x.key)}>{x.label}</button>), (pays.find((x) => x.key === grid.pays) ?? pays[0]).line)}
+      {(cur?.best_of ?? 2) > 1 && row('Digits', ([['once', 'One draw'], ['each', 'Fresh each game']] as const).map(([k, l]) => <button aria-pressed={grid.digits === k} key={k} type="button" onClick={() => setGrid({ ...grid, digits: k })} className={chip(grid.digits === k)}>{l}</button>),
         grid.digits === 'once' ? 'The same numbers all series: a good square stays good.' : 'New numbers every game, so a bad square gets another chance.')}
     </div>
   );

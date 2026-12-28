@@ -17,7 +17,7 @@ import { ChevronDown, Crown, TrendingUp, Armchair, ClipboardCheck } from 'lucide
 import { useLeague, useSport } from '../lib/store';
 import { useSticky } from '../lib/sticky';
 import { rpc, supabase } from '../lib/supabase';
-import { etToday, fmtDate, fmtPts, injuryBack, ordinal, readable } from '../lib/format';
+import { etToday, fmtDate, fmtPts, injuryBack, ordinal, readable, signed } from '../lib/format';
 import { calledOff } from '../lib/sport';
 import { gamesOf, irOk, isOut, rosPerGame, slotOk, STARTING } from '../lib/lineup';
 import { lineupStrength, gradeColor } from '../lib/grades';
@@ -442,7 +442,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
     <div className="space-y-4">
       <div className="card space-y-3 p-3">
         <div className="scroll-x flex gap-1">
-          {weeks.map((w) => <button key={w.key} className={`tab shrink-0 px-3 py-1.5 ${week.key === w.key ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPicked(w.key)}>{label(w)}</button>)}
+          {weeks.map((w) => <button aria-pressed={week.key === w.key} key={w.key} className={`tab shrink-0 px-3 py-1.5 ${week.key === w.key ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPicked(w.key)}>{label(w)}</button>)}
         </div>
         <div className="text-xs text-mute">{week.live ? `${span(week.from, week.to)}, so far` : span(week.from, week.to)} · {review.days} game day{review.days === 1 ? '' : 's'} · league average {fmtPts(review.mean)} {catMode ? 'roto points over the week’s categories' : 'points'}</div>
         <div className={`grid gap-2 ${highlights.length === 3 ? 'grid-cols-3' : highlights.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>{highlights}</div>
@@ -481,7 +481,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
                         <Tile label="Weakest" value={R.lowCat ? statDef(R.lowCat).short : '–'} sub={R.lowCat ? `${ordinal(R.place[R.lowCat] ?? n)} · ${fmtCat(R.lowCat, catVal(R.agg.cats, R.lowCat))}` : ''} cls="text-amber-200" />
                       </> : <>
                         <Tile label="Points" value={fmtPts(R.agg.points)} sub={`${ordinal(R.rank)} of ${n} · avg ${fmtPts(review.mean)}`} />
-                        <Tile label="Vs projection" value={R.expected > 0 ? `${R.agg.points >= R.expected ? '+' : '−'}${Math.abs(Math.round((R.agg.points / R.expected - 1) * 100))}%` : '–'} sub={R.expected > 0 ? `${fmtPts(R.expected)} projected` : 'no starts yet'}
+                        <Tile label="Vs projection" value={R.expected > 0 ? `${signed((R.agg.points / R.expected - 1) * 100, 0)}%` : '–'} sub={R.expected > 0 ? `${fmtPts(R.expected)} projected` : 'no starts yet'}
                           cls={R.expected > 0 ? (R.agg.points >= R.expected ? 'text-emerald-300' : 'text-amber-200') : ''} />
                         <Tile label="Lineup" value={R.effPct != null ? pct(R.effPct) : '–'} sub={R.eff ? `${fmtPts(R.eff.best - R.eff.points)} left out` : 'of the best possible'}
                           cls={R.effPct == null ? '' : R.effPct >= 0.95 ? 'text-emerald-300' : R.effPct >= 0.85 ? '' : 'text-amber-200'} />
@@ -533,7 +533,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
     if (s.getPk) q.set('getPk', String(s.getPk));
     return <TipRow tip={{ key: 'trade', kind: 'trade', tone: 'good',
       title: <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">With <TeamBadge team={p} size={18} /><b>{p?.gm_name}:</b> send {s.give.map((x, i) => <span key={x.id} className="inline-flex items-center gap-1">{i ? '+ ' : ''}<PlayerTag p={x} /><Pos p={x.pos} className="px-1 py-0" /></span>)}{extra.length ? <span>+ {extra.join(' + ')}</span> : null} for {s.get.map((x, i) => <span key={x.id} className="inline-flex items-center gap-1">{i ? '+ ' : ''}<PlayerTag p={x} /><Pos p={x.pos} className="px-1 py-0" /></span>)}{back.length ? <span>+ {back.join(' + ')}</span> : null}</span>,
-      why: `${p?.gm_name} is deep at ${tr.fit?.theyGive.join(', ') || 'what this team needs'} and thin at ${tr.fit?.youGive.join(', ') || 'what it can spare'}. Both best lineups get better: ${you} ${s.me.startersDelta >= 0 ? '+' : '−'}${Math.abs(Math.round(s.me.startersDelta))}, ${p?.gm_name} +${Math.round(s.them.startersDelta)} projected points the rest of the way; value ${Math.abs(net) <= 10 ? 'about even' : `${Math.round(Math.abs(net))} ${net > 0 ? `in ${isMe ? 'your' : 'this team’s'} favour` : `in ${p?.gm_name}’s favour`}`}.`,
+      why: `${p?.gm_name} is deep at ${tr.fit?.theyGive.join(', ') || 'what this team needs'} and thin at ${tr.fit?.youGive.join(', ') || 'what it can spare'}. Both best lineups get better: ${you} ${signed(s.me.startersDelta, 0)}, ${p?.gm_name} +${Math.round(s.them.startersDelta)} projected points the rest of the way; value ${Math.abs(net) <= 10 ? 'about even' : `${Math.round(Math.abs(net))} ${net > 0 ? `in ${isMe ? 'your' : 'this team’s'} favour` : `in ${p?.gm_name}’s favour`}`}.`,
       to: isMe ? { href: `/trades?${q.toString()}`, label: 'Open in the builder' } : undefined }} />;
   }
 }

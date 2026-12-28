@@ -61,7 +61,7 @@ export function PoolSeats({ onLink }: { onLink: () => void }) {
           <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
             <TeamBadge team={t} size={28} />
             <span className="min-w-0 flex-1 break-words text-sm font-semibold">{t.gm_name}{t.id === me?.id ? <span className="font-normal text-mute"> (you)</span> : t.is_commish ? <span className="font-normal text-mute">{ownerHosts && t.user_id !== owner ? ' (co-host)' : ' (host)'}</span> : null}</span>
-            {mine && t.id !== me?.id && <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => cohost(t.id, t.gm_name, !t.is_commish)} aria-label={t.is_commish ? `Take ${t.gm_name} off as co-host` : `Make ${t.gm_name} a co-host`}>{t.is_commish ? 'End co-host' : 'Make co-host'}</button>}
+            {mine && t.id !== me?.id && <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => cohost(t.id, t.gm_name, !t.is_commish)} aria-label={`${t.is_commish ? 'End co-host' : 'Make co-host'}: ${t.gm_name}`}>{t.is_commish ? 'End co-host' : 'Make co-host'}</button>}
             {ownerHosts && !mine && t.id === me?.id && <button type="button" className="btn-ghost btn-sm" disabled={busy} onClick={() => cohost(t.id, t.gm_name, false)}>Step down</button>}
             {t.id !== me?.id && !t.is_commish && <button type="button" className="btn-ghost btn-sm inline-flex items-center gap-1.5" disabled={busy} onClick={() => remove(t.id, t.gm_name)} aria-label={`Remove ${t.gm_name}`}><UserMinus className="h-3.5 w-3.5" /> Remove</button>}
           </div>

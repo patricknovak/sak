@@ -1,6 +1,7 @@
 // The fan zone's small pieces (24 October 2026): a section head, filter chips, a share bar, a record line, a club's mark.
 // Drawn in the club's colour through the page's --club variables.
 import { type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { NhlLogo } from '../ui';
 import { Crest, CrestShadow } from '../Crest';
 import { clubLogosShown } from '../../lib/features';
@@ -41,13 +42,26 @@ export function Head({ id, title, sub, right, share }: { id: string; title: stri
   );
 }
 
+// The way to another club's zone: a small button with the device's own list behind it. A select on its own writes out the
+// club it is on, which the title beside it has just said and needs the room for.
+export function ClubPicker({ value, onPick, clubs }: { value: string; onPick: (code: string) => void; clubs: [code: string, name: string][] }) {
+  return (
+    <span className="relative flex h-9 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/30 pl-3.5 pr-2.5 text-xs font-semibold text-white focus-within:ring-2 focus-within:ring-white/70">
+      <span aria-hidden>Clubs</span><ChevronDown className="h-3.5 w-3.5 text-slate-300" aria-hidden />
+      <select aria-label="Pick a club" value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-base opacity-0">
+        {clubs.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+    </span>
+  );
+}
+
 export function Chips<T extends string>({ items, value, onChange, label }: { items: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
     <div role="tablist" aria-label={label} className="scroll-x flex gap-1.5">
       {items.map(([k, v]) => (
         <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-          className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${value === k ? 'text-white' : 'border border-white/10 bg-white/[.04] text-slate-300 hover:bg-white/[.08]'}`}
-          style={value === k ? { background: 'rgb(var(--club-rgb) / .9)' } : undefined}>{v}</button>
+          className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${value === k ? '' : 'border border-white/10 bg-white/[.04] text-slate-300 hover:bg-white/[.08]'}`}
+          style={value === k ? { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' } : undefined}>{v}</button>
       ))}
     </div>
   );
@@ -58,7 +72,7 @@ export function ShareBar({ value, mark, tone = 'club', h = 'h-2' }: { value: num
   const bg = tone === 'good' ? 'rgb(52 211 153)' : tone === 'bad' ? 'rgb(248 113 113)' : tone === 'plain' ? 'rgb(148 163 184)' : 'rgb(var(--club-rgb))';
   return (
     <div className={`relative ${h} rounded-full bg-white/[.06]`}>
-      <div className={`${h} rounded-full`} style={{ width: `${Math.max(2, Math.min(100, value * 100))}%`, background: bg }} />
+      <div className={`${h} rounded-full`} style={{ width: value > 0 ? `${Math.max(2, Math.min(100, value * 100))}%` : 0, background: bg }} />
       {mark != null && <span className="absolute -top-0.5 h-[calc(100%+4px)] w-0.5 rounded bg-white/70" style={{ left: `${Math.min(100, Math.max(0, mark * 100))}%` }} aria-hidden />}
     </div>
   );
@@ -69,7 +83,7 @@ export const pctStr = (v: number, digits = 3) => v.toFixed(digits).replace(/^0/,
 
 export function ShowMore({ open, total, shown, onClick, what = '' }: { open: boolean; total: number; shown: number; onClick: () => void; what?: string }) {
   if (total <= shown && !open) return null;
-  return <button type="button" onClick={onClick} className="mt-2 text-sm font-semibold text-sky-300">{open ? 'Show fewer' : `Show all ${total}${what ? ` ${what}` : ''}`}</button>;
+  return <button type="button" onClick={onClick} className="reach mt-2 text-sm font-semibold text-sky-300">{open ? 'Show fewer' : `Show all ${total}${what ? ` ${what}` : ''}`}</button>;
 }
 
 export function RankChip({ rank, of = 32, low }: { rank: number | null | undefined; of?: number; low?: boolean }) {

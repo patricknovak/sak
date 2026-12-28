@@ -70,7 +70,7 @@ export function GuillotineCard() {
                   <span className="block text-sm font-semibold leading-tight text-white"><TeamName team={t} /></span>
                   {i === 0 && block && <span className="block text-[10px] font-black uppercase tracking-wider text-rose-300">On the block</span>}
                 </span>
-                <span className="num w-12 shrink-0 text-right text-sm font-bold text-white">{fmtPts(pts, 1)}</span>
+                <span className="num fits-12 shrink-0 text-right text-sm font-bold text-white">{fmtPts(pts, 1)}</span>
               </div>
             ))}
             {alive.length > 4 && <div className="px-2.5 text-[11px] text-mute">and {alive.length - 4} more, safe so far</div>}

@@ -58,10 +58,10 @@ export function SweepGame({ gameId, data, status, reload }: { gameId: number; da
         <Section title={mine.length === 1 ? 'You drew' : `You drew ${mine.length} clubs`}>
           <div className="grid gap-2">
             {mine.map((c) => (
-              <div key={c.id} className={`card-hero flex items-center gap-3 p-4 ${c.alive ? '' : 'opacity-60'}`}>
-                <Crest c={c} size={52} />
+              <div key={c.id} className="card-hero flex items-center gap-3 p-4">
+                <span className={`shrink-0 ${c.alive ? '' : 'faded'}`}><Crest c={c} size={52} /></span>
                 <div className="min-w-0 flex-1">
-                  <div className="break-words text-lg font-black text-white">{c.name}</div>
+                  <div className={`break-words text-lg font-black ${c.alive ? 'text-white' : 'text-mute'}`}>{c.name}</div>
                   <div className="text-xs text-mute">{data.champion === c.id ? 'Champions' : c.alive ? roundsWord(c.won) : `Out after ${c.won} ${c.won === 1 ? 'round' : 'rounds'}`}
                     {c.holders.length > 1 ? ` · shared with ${c.holders.filter((h) => h !== me?.id).map(name).join(', ')}` : ''}</div>
                 </div>
@@ -79,7 +79,7 @@ export function SweepGame({ gameId, data, status, reload }: { gameId: number; da
       <Section title={data.drawn ? 'Who holds whom' : 'In the hat'}>
         <div className="card divide-y divide-white/[.05] p-1">
           {data.field.map((c) => (
-            <div key={c.id} className={`flex items-center gap-3 px-3 py-2.5 ${c.alive ? '' : 'opacity-55'} ${data.mine.includes(c.id) ? 'rounded-xl bg-gold/[.06]' : ''}`}>
+            <div key={c.id} className={`flex items-center gap-3 px-3 py-2.5 ${c.alive ? '' : 'opacity-70'} ${data.mine.includes(c.id) ? 'rounded-xl bg-gold/[.06]' : ''}`}>
               <Crest c={c} size={30} />
               <div className="min-w-0 flex-1">
                 <div className="break-words text-sm font-bold leading-tight text-white">{c.name}</div>

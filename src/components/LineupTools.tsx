@@ -8,7 +8,7 @@ import { addDays, planDays, type DayPlan } from '../lib/lineupplan';
 import { useSeasonGames } from '../lib/projections';
 import { supabase } from '../lib/supabase';
 import type { Player, Roster } from '../lib/types';
-import { Pos, Sheet, useAction } from './ui';
+import { Pos, Sheet, useAction, slides } from './ui';
 import { Ico } from './Ico';
 
 type Row = { r: Roster; p: Player };
@@ -127,7 +127,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
           <div className="label mb-1.5">Auto-pilot</div>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/[.04] p-1">
             {MODES.map((m) => (
-              <button key={m.k} disabled={busy} onClick={() => savePrefs(m.k, null)}
+              <button aria-pressed={m.k === 'off' ? !autoOn : autoOn} key={m.k} disabled={busy} onClick={() => savePrefs(m.k, null)}
                 className={`rounded-lg px-2 py-1.5 text-sm font-semibold transition ${(m.k === 'off' ? !autoOn : autoOn) ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-ice shadow' : 'text-mute hover:bg-white/[.06]'}`}>{m.label}</button>
             ))}
           </div>
@@ -135,7 +135,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
           <div className="label mb-1.5 mt-3">Rank players by</div>
           <div className="grid grid-cols-4 gap-1 rounded-xl bg-white/[.04] p-1">
             {BASES.map((b) => (
-              <button key={b.k} disabled={busy} onClick={() => { setBasis(b.k); savePrefs(null, b.k); }}
+              <button aria-pressed={basis === b.k} key={b.k} disabled={busy} onClick={() => { setBasis(b.k); savePrefs(null, b.k); }}
                 className={`rounded-lg px-2 py-1.5 text-sm font-semibold transition ${basis === b.k ? 'bg-white/[.12] text-white ring-1 ring-inset ring-white/20' : 'text-mute hover:bg-white/[.06]'}`}>
                 {b.label}<div className="text-[10px] font-normal text-mute">{b.hint}</div>
               </button>
@@ -146,9 +146,9 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
         <section>
           <div className="label mb-1.5">Optimize now</div>
           {!inSeason ? <p className="text-sm text-mute">Opens when the season starts. Set your auto-pilot now and it’ll take over from opening night.</p> : <>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {PERIODS.map((x) => (
-                <button key={x.k} className={`tab flex-1 ${period === x.k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPeriod(x.k)}>{x.label}</button>
+                <button aria-pressed={period === x.k} key={x.k} className={`tab flex-1 ${period === x.k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPeriod(x.k)}>{x.label}</button>
               ))}
             </div>
             {period === 'today' && preview && (
@@ -167,7 +167,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
                     <ul className="space-y-1">
                       {preview.moves.map((m) => (
                         <li key={m.player_id} className="flex items-center gap-2 text-sm">
-                          <span className="min-w-0 flex-1 truncate">{players.get(m.player_id)?.name}</span>
+                          <span className="min-w-0 flex-1 break-words leading-snug">{players.get(m.player_id)?.name}</span>
                           <Pos p={m.from} /> <span className="text-mute">→</span> <Pos p={m.to} />
                         </li>
                       ))}
@@ -210,7 +210,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
 
         <section>
           <div className="label mb-1.5">Week planner <span className="font-normal normal-case text-mute">· games through Sunday</span></div>
-          <div className="overflow-x-auto rounded-xl border border-white/[.07]">
+          <div {...slides('Week planner')} className="overflow-x-auto rounded-xl border border-white/[.07]">
             <table className="w-full text-xs">
               <thead className="bg-white/[.04] text-mute">
                 <tr>

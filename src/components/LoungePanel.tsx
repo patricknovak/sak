@@ -122,7 +122,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
                           {!own && <button type="button" onClick={() => doReport(m.id)} className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[.06]"><Flag className="h-3.5 w-3.5" />Report</button>}
                           {!own && blocks.ready && <button type="button" onClick={() => doBlock(m.id)} className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:bg-white/[.06]"><Ban className="h-3.5 w-3.5" />Block</button>}
                           {(own || admin) && <button type="button" onClick={() => doRemove(m.id)} className="flex items-center gap-1 rounded-full border border-red-400/30 px-2.5 py-1 text-xs font-semibold text-red-200 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" />{own ? 'Delete' : 'Take down'}</button>}
-                          <button type="button" onClick={() => setMenu(null)} className="rounded-full px-2.5 py-1 text-xs text-mute">Cancel</button>
+                          <button type="button" onClick={() => setMenu(null)} className="rounded-full px-2.5 py-1.5 text-xs text-mute">Cancel</button>
                         </div>
                       )}
                     </div>

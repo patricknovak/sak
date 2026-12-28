@@ -56,10 +56,10 @@ export function GarryShaper() {
         <div className="text-sm font-semibold">Tell {name} something</div>
         <p className="text-xs text-mute">A fact about a GM or the league, kept and used when it fits. These outweigh what the chat teaches.</p>
         <div className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
-          <select className="input" value={fact.team} onChange={(e) => setFact({ ...fact, team: e.target.value })}>
+          <select aria-label="Who it is about" className="input" value={fact.team} onChange={(e) => setFact({ ...fact, team: e.target.value })}>
             <option value="">The league</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.gm_name}</option>)}
           </select>
-          <input className="input" placeholder="e.g. Drafts a goalie in round one every single year" maxLength={300} value={fact.text} onChange={(e) => setFact({ ...fact, text: e.target.value })} />
+          <input className="input" placeholder="e.g. Always drafts a goalie first" maxLength={300} value={fact.text} onChange={(e) => setFact({ ...fact, text: e.target.value })} />
           <button className="btn-ghost btn-sm" disabled={busy || fact.text.trim().length < 3} onClick={() => run(async () => { await rpc('garry_remember', { p_text: fact.text.trim(), p_team: fact.team ? Number(fact.team) : null }); setFact({ team: '', text: '' }); load(); }, 'Noted')}>Remember</button>
         </div>
       </div>

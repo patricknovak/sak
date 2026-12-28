@@ -55,17 +55,17 @@ export default function SportFanLeague({ league }: { league: string }) {
         <div className="relative">
           <div className="flex items-center gap-2"><ClubPlate league={league} code={dir.board} size={32} box="h-11 w-11" /><span className="text-[11px] font-bold uppercase tracking-[.22em]" style={{ color: t.primary }}>Fan zones · free and open</span></div>
           <h1 className="mt-2 font-display text-[clamp(28px,calc(8.5*var(--vw)),46px)] font-extrabold italic leading-[.92] text-white">Every {dir.name} club, read like a front office</h1>
-          <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">All {dir.clubs.length} clubs from ESPN&apos;s public numbers: the grade, the {sport === 'soccer' ? 'title, Europe and relegation' : 'playoff and title'} chances, the luck, the players and the front office&apos;s bigger questions. Make your calls, post your ideas and build your club&apos;s knowledge base.</p>
+          <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">{dir.clubs.length ? `All ${dir.clubs.length} clubs` : 'Every club'} from ESPN&apos;s public numbers: the grade, the {sport === 'soccer' ? 'title, Europe and relegation' : 'playoff and title'} chances, the luck, the players and the front office&apos;s bigger questions. Make your calls, post your ideas and build your club&apos;s knowledge base.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a href="#fz-clubs" onClick={(e) => { e.preventDefault(); document.getElementById('fz-clubs')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-club px-4 py-2.5">Find your club</a>
             <Link to="/fans/about" className="btn-ghost px-4 py-2.5"><BookOpen className="h-4 w-4" />How it works</Link>
             <ShareButton url={zoneLink(league)} title={`${dir.name} fan zones`} text={`Every ${dir.name} club read like a front office, free and open, with the fans' own calls and ideas.`} className="btn-ghost px-4 py-2.5" />
           </div>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-400">
-            {people != null && <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{people} fan{people === 1 ? '' : 's'} taking part this season</span>}
+            {people != null && people > 0 && <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{people} fan{people === 1 ? '' : 's'} taking part this season</span>}
             {favClub && fav && <span className="flex items-center gap-1"><Trophy className="h-3.5 w-3.5" />Favourites: {favClub.short} ({chance(fav[1].title)})</span>}
-            <Link to="/fans" className="flex items-center gap-1 hover:text-white">The other leagues</Link>
-            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-white"><Code2 className="h-3.5 w-3.5" />Open source, MIT</a>
+            <Link to="/fans" className="reach flex items-center gap-1 hover:text-white">The other leagues</Link>
+            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="reach flex items-center gap-1 hover:text-white"><Code2 className="h-3.5 w-3.5" />Open source, MIT</a>
           </div>
         </div>
       </div>
@@ -135,7 +135,7 @@ export default function SportFanLeague({ league }: { league: string }) {
       {/* the league as a whole: its own calls, board and knowledge base */}
       <FanVoiceProvider club={dir.board} league={league} dir={dir}>
         <section className="space-y-3">
-          <Head id="league" title="The whole league" sub={`Calls on the ${sport === 'soccer' ? 'title, the drop' : 'title'} and the awards, ideas for the game itself, and the league's knowledge base.`} right={<Link to={zonePath(league, dir.board, 'pulse')} className="shrink-0 text-sm font-semibold" style={{ color: 'var(--club)' }}><Activity className="mr-1 inline h-3.5 w-3.5" />League pulse</Link>} />
+          <Head id="league" title="The whole league" sub={`Calls on the ${sport === 'soccer' ? 'title, the drop' : 'title'} and the awards, ideas for the game itself, and the league's knowledge base.`} right={<Link to={zonePath(league, dir.board, 'pulse')} className="reach shrink-0 text-sm font-semibold" style={{ color: 'var(--club)' }}><Activity className="mr-1 inline h-3.5 w-3.5" />League pulse</Link>} />
           <FanMeBar />
           <FanCalls sport={{ league: l }} />
           <div className="px-1 pt-1"><div className="flex items-center gap-1.5 font-display text-lg font-extrabold text-white"><Megaphone className="h-4 w-4" style={{ color: 'var(--club)' }} />The league board</div><p className="text-[13px] text-mute">Rules, the schedule, the officiating, the game itself: what would you change?</p></div>

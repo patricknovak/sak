@@ -8,7 +8,7 @@ import type { Player, Team } from '../lib/types';
 import { fmtPts } from '../lib/format';
 import { TIMEFRAMES, fmtStat, minSample, projLike, statDef, statValue, type Line, type Timeframe } from '../lib/playerstats';
 import { PlayerTag } from './PlayerCard';
-import { Headshot, Pos, TeamBadge } from './ui';
+import { Headshot, Pos, TeamBadge, slides } from './ui';
 
 const SKATER = ['fp', 'gp', 'g', 'a', 'pts', 'pm', 'ppp', 'shp', 'gwg', 'sog', 'hit', 'blk', 'pim', 'fow', 'shpct'];
 const GOALIE = ['fp', 'gp', 'gs', 'w', 'l', 'otl', 'ga', 'sa', 'sv', 'sho', 'svp', 'gaa'];
@@ -71,7 +71,7 @@ export function TeamCompare({ baseId, vsIds, tf, scope, line, extra }: {
   const tfLabel = TIMEFRAMES.find((x) => x.k === tf)?.label ?? '';
   const posLabel = pos === 'ALL' ? '' : pos === 'G' ? ' · goalies' : ` · ${pos} only`;
 
-  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
 
   return (
     <div className="space-y-4">
@@ -85,7 +85,7 @@ export function TeamCompare({ baseId, vsIds, tf, scope, line, extra }: {
             const you = b.t.id === myId;
             return (
               <div key={b.t.id} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${you ? 'bg-gold/[.08] ring-1 ring-inset ring-gold/25' : 'bg-white/[.03]'}`}>
-                <span className={`num w-7 shrink-0 text-center text-[11px] font-bold ${i === 0 ? 'text-gold' : 'text-mute'}`}>{ord(i + 1)}</span>
+                <span className={`num fits-7 shrink-0 text-center text-[11px] font-bold ${i === 0 ? 'text-gold' : 'text-mute'}`}>{ord(i + 1)}</span>
                 <TeamBadge team={b.t} size={26} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -110,15 +110,15 @@ export function TeamCompare({ baseId, vsIds, tf, scope, line, extra }: {
 
       <div className="space-y-1.5">
         <div className="scroll-x flex items-center gap-1">
-          {POSITIONS.map((x) => <button key={x} className={`tab px-2.5 py-1 ${pos === x ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPos(x)}>{x === 'ALL' ? 'All' : x}</button>)}
+          {POSITIONS.map((x) => <button aria-pressed={pos === x} key={x} className={`tab px-2.5 py-1 ${pos === x ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPos(x)}>{x === 'ALL' ? 'All' : x}</button>)}
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          {!proj && <button className={chip(perGame)} onClick={() => setPerGame(!perGame)} title="Every counting stat per game played">Per game</button>}
+          {!proj && <button aria-pressed={perGame} className={chip(perGame)} onClick={() => setPerGame(!perGame)} title="Every counting stat per game played">Per game</button>}
           {!pg && (
             <>
               <span className="ml-1 text-[11px] text-mute">Team rows:</span>
-              <button className={chip(foot === 'total')} onClick={() => setFoot('total')}>Totals</button>
-              <button className={chip(foot === 'avg')} onClick={() => setFoot('avg')}>Per player</button>
+              <button aria-pressed={foot === 'total'} className={chip(foot === 'total')} onClick={() => setFoot('total')}>Totals</button>
+              <button aria-pressed={foot === 'avg'} className={chip(foot === 'avg')} onClick={() => setFoot('avg')}>Per player</button>
             </>
           )}
           <span className="ml-auto text-[11px] text-mute">tap a column to sort</span>
@@ -191,7 +191,7 @@ function CompareTable({ title, rows, cols, shown, order, sort, setSort, pg, samp
   };
   const arrow = (c: string) => (c === k ? (desc ? ' ▼' : ' ▲') : '');
   const head = (c: string, label: string, cls = '', tip?: string) => (
-    <th key={c} title={tip} onClick={() => tap(c)} className={`cursor-pointer select-none whitespace-nowrap px-2 py-2 font-semibold hover:text-slate-200 ${c === k ? 'text-sky-300' : ''} ${cls}`}>{label}{arrow(c)}</th>
+    <th key={c} title={tip} aria-sort={c === k ? (desc ? 'descending' : 'ascending') : undefined} onClick={() => tap(c)} className={`cursor-pointer select-none whitespace-nowrap px-2 py-2 font-semibold hover:text-slate-200 ${c === k ? 'text-sky-300' : ''} ${cls}`}><button type="button" className="[text-transform:inherit]">{label}{arrow(c)}</button></th>
   );
   // every cell is solid (the name cell slides over the others), so a row wears one colour end to end: a GM's own
   // rows a wash of the league colour, the team rows a shade lighter
@@ -207,13 +207,13 @@ function CompareTable({ title, rows, cols, shown, order, sort, setSort, pg, samp
         <h3 className="h-display flex items-center gap-2 text-base text-slate-100"><span className="accent-bar h-3.5 w-1 rounded-full" />{title}</h3>
         <span className="text-[11px] text-mute">{rows.length} {rows.length === 1 ? 'player' : 'players'}</span>
       </div>
-      <div className="card overflow-x-auto">
+      <div {...slides(title)} className="card overflow-x-auto">
         <table className="w-full min-w-max border-separate border-spacing-0 text-xs">
           <thead className="text-mute">
             <tr style={{ background: HEAD }}>
               <th style={{ background: HEAD }} className="sticky left-0 z-20 select-none whitespace-nowrap border-b border-white/[.08] px-2 py-2 text-left font-semibold">
-                <button type="button" onClick={() => tap('name')} className={`hover:text-slate-200 ${k === 'name' ? 'text-sky-300' : ''}`}>Player{arrow('name')}</button>
-                <span className="sm:hidden"><span className="px-1 text-white/20">·</span><button type="button" onClick={() => tap('team')} className={`hover:text-slate-200 ${k === 'team' ? 'text-sky-300' : ''}`}>Team{arrow('team')}</button></span>
+                <button aria-pressed={k === 'name'} type="button" onClick={() => tap('name')} className={`hover:text-slate-200 ${k === 'name' ? 'text-sky-300' : ''}`}>Player{arrow('name')}</button>
+                <span className="sm:hidden"><span className="px-1 text-white/20">·</span><button aria-pressed={k === 'team'} type="button" onClick={() => tap('team')} className={`hover:text-slate-200 ${k === 'team' ? 'text-sky-300' : ''}`}>Team{arrow('team')}</button></span>
               </th>
               {head('team', 'Team', 'hidden border-b border-white/[.08] text-left sm:table-cell', 'Fantasy team')}
               {head('pos', 'Pos', 'hidden border-b border-white/[.08] text-left sm:table-cell', 'Position')}
@@ -233,7 +233,7 @@ function CompareTable({ title, rows, cols, shown, order, sort, setSort, pg, samp
                   <td style={bg} className="sticky left-0 z-10 border-b border-white/[.05] py-1.5 pl-0 pr-2">
                     <div className="flex items-center gap-1.5">
                       <span className="h-8 w-[3px] shrink-0 rounded-r-full" style={{ background: r.team.color }} />
-                      <span className="num w-4 shrink-0 text-right text-[10px] text-mute">{i + 1}</span>
+                      <span className="num fits-4 shrink-0 text-right text-[10px] text-mute">{i + 1}</span>
                       <Headshot p={r.p} size={26} />
                       <div className="min-w-0 max-w-[8.5rem] sm:max-w-none">
                         <PlayerTag p={r.p} className="text-[12px] leading-tight" />

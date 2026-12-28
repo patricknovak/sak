@@ -103,16 +103,16 @@ function MatchCard({ f, clubs, sp, pk, sport, on, talk, onThread }: { f: Fixture
   const clock = live ? (sp.awayFirst ? (QUARTER[f.status ?? ''] ?? f.status ?? 'Live') : f.minute != null ? `${f.minute}'` : (f.status === 'HT' ? 'Half-time' : 'Live')) : null;
   const row = (c: Club | undefined, side: 'home' | 'away') => {
     const s = side === 'home' ? f.home_score : f.away_score, o = side === 'home' ? f.away_score : f.home_score;
-    const won = over && s != null && o != null && s > o;
+    const won = over && s != null && o != null && s > o, lost = over && s != null && o != null && s < o;
     const mine = pk?.mine?.pick === (side === 'home' ? 'H' : 'A');
     return (
-      <div className={`flex items-center gap-3 ${over && !won ? 'opacity-60' : ''}`}>
-        {c && <Crest c={c} size={30} />}
+      <div className="flex items-center gap-3">
+        {c && <Crest c={c} size={30} className={lost ? 'opacity-60' : undefined} />}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-          <span className="break-words font-bold text-white">{c?.name ?? 'To be decided'}</span>
+          <span className={`break-words font-bold ${lost ? 'text-mute' : 'text-white'}`}>{c?.name ?? 'To be decided'}</span>
           {mine && <span className="rounded-full bg-gold/20 px-1.5 text-[9px] font-black uppercase tracking-wider text-gold">Your pick</span>}
         </div>
-        <span className={`num shrink-0 text-2xl font-black ${won ? 'text-white' : 'text-slate-300'}`}>{f.state === 'scheduled' ? '' : s ?? ''}</span>
+        <span className={`num shrink-0 text-2xl font-black ${won ? 'text-white' : lost ? 'text-mute' : 'text-slate-300'}`}>{f.state === 'scheduled' ? '' : s ?? ''}</span>
       </div>
     );
   };
@@ -223,7 +223,7 @@ function Table({ fixtures, clubs, sp, comp }: { fixtures: Fixture[]; clubs: Map<
     <div className="space-y-3">
       {views.length > 1 && (
         <div className={`grid gap-1.5 rounded-2xl bg-black/25 p-1`} style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
-          {views.map(([k, l]) => <button key={k} type="button" onClick={() => setView(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${v === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
+          {views.map(([k, l]) => <button aria-pressed={v === k} key={k} type="button" onClick={() => setView(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${v === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
         </div>
       )}
       <div className={v === 'group' && !sp.draws ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>
@@ -302,7 +302,7 @@ export default function RoundCentre() {
       {others.length > 1 && (
         <div className="scroll-x -mx-1 flex gap-1.5 px-1">
           {others.map((c) => (
-            <button key={c.id} type="button" onClick={() => { setPicked(null); nav(`/centre/${c.id}`); }}
+            <button aria-pressed={c.id === competition} key={c.id} type="button" onClick={() => { setPicked(null); nav(`/centre/${c.id}`); }}
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${c.id === competition ? 'bg-gold text-ice ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{c.short ?? c.name}</button>
           ))}
         </div>
@@ -317,7 +317,7 @@ export default function RoundCentre() {
               const on = r === round, list = fixtures.filter((f) => f.gameweek === r);
               const anyLive = list.some((f) => f.state === 'live'), over = list.every(done);
               return (
-                <button key={r} data-on={on ? '1' : '0'} type="button" onClick={() => setPicked(r)}
+                <button aria-pressed={on} key={r} data-on={on ? '1' : '0'} type="button" onClick={() => setPicked(r)}
                   className={`flex w-[64px] shrink-0 flex-col items-center rounded-2xl border px-1 py-1.5 ${on ? 'border-gold bg-gold/15' : over ? 'border-white/[.05] bg-black/20' : 'border-white/[.08] bg-white/[.03]'}`}>
                   <span className="text-[9px] font-bold uppercase text-mute">{sp.round === 'Week' ? 'Week' : 'MW'}</span>
                   <span className="text-sm font-black text-white">{r}</span>

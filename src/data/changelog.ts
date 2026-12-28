@@ -6,6 +6,14 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '👓', tag: 'everyone', title: 'Easier to read, easier to tap', to: '/',
+    body: 'Every page was gone over for what was hard to read or hard to hit. A team with a dark colour has a name you can read, grey words are clearer, small links answer a thumb, and a long name wraps instead of ending in dots. If your phone is set to larger text the app grows with it, and nothing is cut off.' },
+  { date: '2026-12-28', icon: '📈', tag: 'everyone', title: 'Slide a finger along a chart', to: '/standings',
+    body: 'The points race, how a question\'s chances moved, a player\'s season, a club\'s hundred years: put a finger on the chart and slide, and it tells you what is under it, game by game or year by year. On a computer, point at it or use the arrow keys.' },
+  { date: '2026-12-28', icon: '🔈', tag: 'everyone', title: 'Made to be heard, too', to: '/',
+    body: 'With VoiceOver on an iPhone or an iPad, TalkBack on Android, or just a keyboard, every page now says its name as it opens, every button says what it does and whether it is on, and a chart reads out step by step. Tap an alert while a sheet is open and you land on its page, and Back on Android closes what is in front first.' },
+  { date: '2026-12-28', icon: '🏈', tag: 'everyone', title: 'NFL and NBA history, put right', to: '/fans/nfl',
+    body: 'Some past seasons in the NFL and NBA fan zones had a club in the wrong place in its division, or going further in the playoffs than it did. Every season since 2002 has been worked out again from the records.' },
   { date: '2026-12-28', icon: '✨', tag: 'everyone', title: 'The whole app has a new look', to: '/',
     body: 'Tonight\'s games now run across the top of your home page, each in its two clubs\' colours, with the score, the clock and how many of your players are in it. Lineups, the scoreboard, player pages, NHL centre and the standings are redrawn to match. A bracket fills with the colours of the clubs you pick and crowns your champion at the top, and pick\'em shows each game as a matchup. The menu and buttons have one set of drawn icons, and sheets now close with a pull down.' },
   { date: '2026-12-28', icon: '🌍', tag: 'everyone', title: 'The Sports centre goes deeper', to: '/sports',

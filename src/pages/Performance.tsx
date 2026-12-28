@@ -186,7 +186,7 @@ export default function Performance() {
 
   const rangeLabel = range === 'last' ? (tonightLive ? 'Tonight so far' : `Last night, ${fmtDate(lastNight)}`) : from === to ? fmtDate(from) : `${fmtDate(from)} to ${fmtDate(to)}`;
   const Th = ({ k, label, title, right = true }: { k: string; label: string; title?: string; right?: boolean }) => (
-    <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} onClick={() => setSortKey(k)}>{lead(label)}{sortKey === k ? ' ▾' : ''}</th>
+    <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} aria-sort={sortKey === k ? 'descending' : undefined} onClick={() => setSortKey(k)}><button type="button" className="[text-transform:inherit]">{lead(label)}{sortKey === k ? ' ▾' : ''}</button></th>
   );
 
   return (
@@ -195,27 +195,27 @@ export default function Performance() {
       {league?.phase !== 'season' && !rows?.length && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The season hasn’t started. Once it does, every game day lands here the morning after.</div>}
 
       <div className="scroll-x flex gap-1">
-        {([['stats', '📊 Stats'], ['week', '📝 Weekly review']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${view === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
+        {([['stats', '📊 Stats'], ['week', '📝 Weekly review']] as const).map(([k, l]) => <button aria-pressed={view === k} key={k} className={`tab shrink-0 ${view === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
         {view === 'week' && playoffsToo && <button className={`tab ml-auto shrink-0 px-3 py-1.5 ${phase === 3 ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPhase(phase === 3 ? 2 : 3)}>{phase === 3 ? 'Playoffs' : 'Regular season'}</button>}
       </div>
 
       {view === 'week' ? (rows === null ? <div className="card p-4 text-sm text-mute">Loading the season…</div> : <WeeklyReview rows={rows} effRows={effRows} phase={phase} catMode={catMode} cats={cats} isLow={isLow} />) : <>
       <div className="card space-y-2 p-3">
         <div className="scroll-x flex gap-1">
-          {RANGES.map((r) => <button key={r.k} className={`tab shrink-0 px-3 py-1.5 ${range === r.k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setRange(r.k)}>{r.label}</button>)}
+          {RANGES.map((r) => <button aria-pressed={range === r.k} key={r.k} className={`tab shrink-0 px-3 py-1.5 ${range === r.k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setRange(r.k)}>{r.label}</button>)}
           {playoffsToo && <button className={`tab ml-auto shrink-0 px-3 py-1.5 ${phase === 3 ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPhase(phase === 3 ? 2 : 3)}>{phase === 3 ? 'Playoffs' : 'Regular season'}</button>}
         </div>
         {range === 'custom' && (
           <div className="flex items-center gap-2 text-sm">
-            <input type="date" className="input py-1" value={custom.from} max={leagueDay} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
+            <input aria-label="From" type="date" className="input py-1" value={custom.from} max={leagueDay} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
             <span className="text-mute">to</span>
-            <input type="date" className="input py-1" value={custom.to} max={leagueDay} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
+            <input aria-label="To" type="date" className="input py-1" value={custom.to} max={leagueDay} onChange={(e) => setCustom({ ...custom, to: e.target.value })} />
           </div>
         )}
         <div className="scroll-x flex items-center gap-1.5">
-          <button className={`tab shrink-0 px-3 py-1.5 ${sel === 'all' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setSel('all')}>All teams</button>
+          <button aria-pressed={sel === 'all'} className={`tab shrink-0 px-3 py-1.5 ${sel === 'all' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setSel('all')}>All teams</button>
           {gmTeams.map((t) => (
-            <button key={t.id} className={`flex shrink-0 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition ${sel === t.id ? 'border-gold/50 bg-gold/10 text-slate-100' : 'border-white/[.08] bg-white/[.03] text-mute'}`} onClick={() => setSel(t.id)} title={t.name}>
+            <button aria-pressed={sel === t.id} key={t.id} className={`flex shrink-0 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2.5 text-xs transition ${sel === t.id ? 'border-gold/50 bg-gold/10 text-slate-100' : 'border-white/[.08] bg-white/[.03] text-mute'}`} onClick={() => setSel(t.id)} title={t.name}>
               <TeamBadge team={t} size={22} /><span>{t.id === me?.id ? 'Me' : t.abbrev}</span>
             </button>
           ))}
@@ -246,7 +246,7 @@ export default function Performance() {
                       return (
                         <tr key={a.team_id} className={`cursor-pointer hover:bg-white/[.03] ${a.team_id === focus && sel !== 'all' ? 'bg-white/[.05]' : ''}`} onClick={() => setSel(a.team_id)}>
                           <td className="sticky left-0 z-10 bg-rink px-2 py-1.5">
-                            <div className="flex items-center gap-1.5"><span className="num w-4 text-center text-mute">{i + 1}</span><TeamBadge team={t} size={22} /><span className="max-w-[96px] line-clamp-2 break-words font-semibold leading-tight">{t?.name}</span><Sparkline values={a.daily} color={t?.color ?? '#fff'} width={40} height={16} /></div>
+                            <div className="flex items-center gap-1.5"><span className="num fits-4 text-center text-mute">{i + 1}</span><TeamBadge team={t} size={22} /><button type="button" className="-my-1.5 max-w-[96px] py-1.5 text-left font-semibold leading-tight"><span className="line-clamp-2 break-words">{t?.name}</span></button><Sparkline values={a.daily} color={t?.color ?? '#fff'} width={40} height={16} /></div>
                           </td>
                           {catMode
                             ? <td className={`num px-2 text-right font-bold ${hi('pts', roto.get(a.team_id)?.total ?? 0)}`}>{fmtPts(roto.get(a.team_id)?.total ?? 0)}</td>
@@ -326,7 +326,7 @@ export default function Performance() {
                             const r = dayRank.get(`${d.team_id}:${d.date}`);
                             return (
                               <tr key={d.date} className="hover:bg-white/[.03]">
-                                <td className="sticky left-0 z-10 bg-rink px-2 py-1.5"><Link to={`/scoreboard?day=${d.date}`} className="whitespace-nowrap font-semibold text-sky-300">{fmtDate(d.date)}</Link></td>
+                                <td className="sticky left-0 z-10 bg-rink px-2 py-1.5"><Link to={`/scoreboard?day=${d.date}`} className="-my-1.5 inline-block whitespace-nowrap py-1.5 font-semibold text-sky-300">{fmtDate(d.date)}</Link></td>
                                 {!catMode && <td className="num px-2 text-right font-bold">{fmtPts(d.points)}</td>}
                                 {!catMode && (() => { const b = bestOf.get(`${d.team_id}:${d.date}`); return <td className={`num px-2 text-right ${b == null ? 'text-mute' : b - d.points < 0.05 ? 'text-emerald-300' : 'text-amber-200/80'}`}>{b == null ? '–' : fmtPts(b)}</td>; })()}
                                 {!catMode && <td className={`num px-2 text-right ${r === 1 ? 'font-bold text-gold' : r && r >= aggs.length ? 'text-red-300' : 'text-mute'}`}>{r ? `${r}${['st', 'nd', 'rd'][r - 1] ?? 'th'}` : '–'}</td>}
@@ -382,7 +382,7 @@ export default function Performance() {
                   const t = team(p.team_id);
                   return (
                     <Link key={p.player_id} to={`/player/${pl.id}`} className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-white/[.03]">
-                      <span className="num w-5 text-center text-xs text-mute">{i + 1}</span><Headshot p={pl} size={26} />
+                      <span className="num fits-5 text-center text-xs text-mute">{i + 1}</span><Headshot p={pl} size={26} />
                       <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{pl.name}</span><span className="block truncate text-[11px] text-mute">{pl.pos} · {pl.nhl_team} · {t?.name} · {p.started} start{p.started === 1 ? '' : 's'}</span></span>
                       <span className="num font-bold" style={{ color: readable(t?.color ?? '#fff') }}>{fmtPts(p.points)}</span>
                     </Link>
@@ -446,7 +446,7 @@ function BenchTally({ rows, dates, teamIds, focus }: { rows: Day[]; dates: strin
                   const hi = Math.max(...totals.map((t) => benchOf(t.id, d)));
                   return (
                     <tr key={d} className="hover:bg-white/[.03]">
-                      <td className="sticky left-0 z-10 bg-rink px-2 py-1.5"><Link to={`/scoreboard?day=${d}`} className="whitespace-nowrap font-semibold text-sky-300">{fmtDate(d)}</Link></td>
+                      <td className="sticky left-0 z-10 bg-rink px-2 py-1.5"><Link to={`/scoreboard?day=${d}`} className="-my-1.5 inline-block whitespace-nowrap py-1.5 font-semibold text-sky-300">{fmtDate(d)}</Link></td>
                       {totals.map((t) => {
                         const v = benchOf(t.id, d);
                         return <td key={t.id} className={`num px-1.5 text-center ${v && v === hi ? 'font-bold text-amber-200' : v ? 'text-slate-300' : 'text-white/20'}`}>{v ? fmtPts(v) : '·'}</td>;

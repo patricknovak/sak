@@ -57,7 +57,7 @@ export function PollCard({ id }: { id: number }) {
           <div className="font-semibold leading-snug">{poll.question}</div>
           <div className="text-[11px] text-mute">{poll.team_id == null ? 'League poll' : `${team(poll.team_id)?.gm_name}’s poll`} · {total} vote{total === 1 ? '' : 's'}{!open ? ' · closed' : poll.closes_at ? ` · closes ${new Date(poll.closes_at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}</div>
         </div>
-        {canClose && <button className="text-[11px] text-mute hover:text-white" onClick={close}>Close</button>}
+        {canClose && <button type="button" className="reach text-[11px] text-mute hover:text-white" onClick={close}>Close</button>}
       </div>
       <div className="space-y-1">
         {poll.options.map((o, i) => {
@@ -65,11 +65,11 @@ export function PollCard({ id }: { id: number }) {
           const pct = total ? Math.round((100 * n) / total) : 0;
           const who = votes.filter((v) => v.choice === i).map((v) => team(v.team_id)?.gm_name).filter(Boolean);
           return (
-            <button key={i} disabled={!open || !can('chat')} onClick={() => vote(i)} title={who.join(', ')}
+            <button aria-pressed={mine === i} key={i} disabled={!open || !can('chat')} onClick={() => vote(i)} title={who.join(', ')}
               className={`relative w-full overflow-hidden rounded-xl border px-3 py-1.5 text-left text-sm transition disabled:cursor-default ${mine === i ? 'border-sky-300/60' : 'border-white/10'} ${open ? 'hover:border-sky-300/40' : ''}`}>
               <span className="absolute inset-y-0 left-0 bg-sky-400/25 transition-all" style={{ width: `${pct}%` }} />
               <span className="relative flex items-center gap-2"><span className="flex-1">{mine === i ? '✓ ' : ''}{o}</span><span className="num text-xs text-slate-300">{n} · {pct}%</span></span>
-              {who.length > 0 && <span className="relative block truncate text-[10px] text-mute">{who.join(', ')}</span>}
+              {who.length > 0 && <span className="relative block break-words text-[10px] leading-snug text-mute">{who.join(', ')}</span>}
             </button>
           );
         })}
@@ -105,7 +105,7 @@ export function PollComposer({ channel, onDone }: { channel: string; onDone: () 
       ))}
       <div className="flex flex-wrap items-center gap-1.5">
         {opts.length < 6 && <button className="chip" onClick={() => setOpts([...opts, ''])}>+ option</button>}
-        <select className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
+        <select aria-label="When the poll closes" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
           <option value={0}>Open until closed</option><option value={1}>Closes in 1 hour</option><option value={24}>Closes in 24 hours</option><option value={72}>Closes in 3 days</option>
         </select>
         <button className="btn-blue btn-sm ml-auto" disabled={!ok || busy} onClick={start}>Start poll</button>

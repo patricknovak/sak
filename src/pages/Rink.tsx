@@ -117,7 +117,7 @@ export default function Rink() {
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[.04] p-1 ring-1 ring-white/[.07]">
         {([['play', 'Play', Gamepad2], ['stats', 'Standings', BarChart3]] as const).map(([k, label, I]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition ${tab === k ? 'tab-on' : 'text-white/70'}`}><I size={16} />{lead(label)}</button>
+          <button aria-pressed={tab === k} key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition ${tab === k ? 'tab-on' : 'text-white/70'}`}><I size={16} />{lead(label)}</button>
         ))}
       </div>
 
@@ -184,12 +184,11 @@ export default function Rink() {
                   <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0d1528] ${on ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]' : 'bg-slate-600'}`} />
                 </div>
                 <div className="min-w-0 flex-1 leading-tight">
-                  <div className="truncate text-sm font-semibold">{t.name}</div>
+                  <div className="break-words text-sm font-semibold">{t.name}</div>
                   <div className="truncate text-xs text-mute">{t.gm_name}{on ? ' · on now' : ''}</div>
                 </div>
-                <button className={on ? 'btn-gold btn-sm' : 'btn-ghost btn-sm opacity-60'} disabled={!on || !!pending} onClick={() => challenge(t.id)}>
-                  {on ? 'Challenge' : 'Away'}
-                </button>
+                {on ? <button className="btn-gold btn-sm shrink-0" disabled={!!pending} onClick={() => challenge(t.id)}>Challenge</button>
+                  : <span className="shrink-0 px-2 text-xs text-mute">Away</span>}
               </div>
             );
           })}

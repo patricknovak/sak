@@ -290,8 +290,8 @@ export default function Scoreboard() {
     const mu = g ? matchup(sport, g, club) : null;
     const card = () => (openInfo ? openInfo(l.player_id) : navigate(`/player/${l.player_id}`));
     return (
-      <div key={l.player_id} role="button" tabIndex={0} onClick={card} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card(); } }}
-        className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-white/[.03] focus-visible:bg-white/[.05] focus-visible:outline-none ${bench ? 'bg-amber-500/[.02]' : ''}`}>
+      <div key={l.player_id} onClick={card}
+        className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-white/[.03] ${bench ? 'bg-amber-500/[.02]' : ''}`}>
         <ClubTile abbr={club} size={26} dim={bench} />
         {/* stacked on a phone; on a wide screen the name, the game and the scoring sit in columns, each a share of the
             card: with the chat beside it on an iPad, two fixed columns left the scoring a hundred points and three lines */}
@@ -306,9 +306,9 @@ export default function Scoreboard() {
               <span className="inline-flex items-center gap-1 font-semibold text-slate-200">
                 <span className="text-mute">{mu.home ? 'vs' : '@'}</span><NhlLogo abbr={mu.opp} size={14} />{mu.opp}
               </span>
-              <span className="text-white/20">·</span>
+              <span aria-hidden className="text-white/20">·</span>
               {mu.live ? (
-                <span className="inline-flex items-center gap-1 font-bold text-goal"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" />{mu.status}</span>
+                <span className="inline-flex items-center gap-1 font-bold text-live"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" />{mu.status}</span>
               ) : mu.final ? <span className="font-semibold text-slate-400">{mu.status}</span>
                 : mu.off ? <span className="font-semibold text-amber-200">{mu.status}</span>
                   : <span className="text-slate-300">{sport.words.start ? `${sport.words.start[0].toUpperCase()}${sport.words.start.slice(1)} ` : ''}{fmtTime(g!.start_utc)}</span>}
@@ -320,7 +320,7 @@ export default function Scoreboard() {
         </div>
         {/* a line that just moved glows for a couple of minutes with what it gained */}
         {(() => { const f = feed.flash.get(l.player_id); return f && now - f.at < 120_000 && f.d !== 0 ? <span className={`num shrink-0 animate-pop rounded-md px-1.5 py-px text-[11px] font-extrabold ${f.d > 0 ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40' : 'bg-red-400/15 text-red-200'}`}>{f.d > 0 ? '+' : ''}{fmtPts(f.d)}</span> : null; })()}
-        {!catMode && <span className={`num w-11 shrink-0 text-right text-[15px] font-bold ${l.pts < 0 ? 'text-red-300' : bench ? 'text-amber-200/90' : l.pg ? 'text-slate-100' : 'text-mute'}`}>{l.pg ? fmtPts(l.pts) : '–'}</span>}
+        {!catMode && <span className={`num fits-11 shrink-0 text-right text-[15px] font-bold ${l.pts < 0 ? 'text-red-300' : bench ? 'text-amber-200/90' : l.pg ? 'text-slate-100' : 'text-mute'}`}>{l.pg ? fmtPts(l.pts) : '–'}</span>}
       </div>
     );
   };
@@ -365,7 +365,7 @@ export default function Scoreboard() {
   return (
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
     <div className="min-w-0 flex-1 space-y-4">
-      <PageHeader icon={<Radio size={22} className={anyLive ? 'animate-pulse text-goal' : past ? 'text-mute' : 'text-goal'} />} title={past ? 'Scoreboard' : 'Live scoreboard'}
+      <PageHeader icon={<Radio size={22} className={anyLive ? 'animate-pulse text-live' : past ? 'text-mute' : 'text-live'} />} title={past ? 'Scoreboard' : 'Live scoreboard'}
         sub={past ? `${held ? 'Last night, ' : ''}${fmtDate(today)} · ${slate.length ? `${slate.length} ${nhl} game${slate.length > 1 ? 's' : ''}, final` : `no ${nhl} games`}` : slate.length ? `${slate.length} ${nhl} game${slate.length > 1 ? 's' : ''} tonight · live, as it happens` : `No ${nhl} games today.`}
         right={<div className="flex items-center gap-1">
           {!past && <HornToggle on={horn} set={setHorn} />}
@@ -375,11 +375,11 @@ export default function Scoreboard() {
           {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button>}
         </div>} />
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
-      {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="text-sky-300">Performance page</Link>.</div>}
+      {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="link">Performance page</Link>.</div>}
       {!past && league && league.phase !== 'season' && (
         <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">
           {league.phase === 'offseason' ? `The season hasn’t started. Once it does, this page follows every game night live: ${nhl} scores up top, your starters’ points below.`
-            : <>Your league hasn’t drafted yet. From draft night on, your starters’ points show here under tonight’s scores. <Link to="/draft" className="font-semibold text-sky-300">Draft room →</Link></>}
+            : <>Your league hasn’t drafted yet. From draft night on, your starters’ points show here under tonight’s scores. <Link to="/draft" className="font-semibold link">Draft room →</Link></>}
         </div>
       )}
 
@@ -433,14 +433,14 @@ export default function Scoreboard() {
             return (
               <div key={t.id} id={`sb-${t.id}`} className={`card scroll-mt-bar overflow-hidden ${t.id === me?.id ? 'ring-1 ring-sky-400/40' : ''}`}>
                 <button className="relative flex w-full items-center gap-2.5 p-3 text-left" aria-expanded={isOpen} onClick={() => setShut(flip(shut, t.id))}>
-                  <span className="num w-5 shrink-0 text-center text-sm font-bold text-mute">{i + 1}</span>
+                  <span className="num fits-5 shrink-0 text-center text-sm font-bold text-mute">{i + 1}</span>
                   <TeamBadge team={t} size={36} />
                   <div className="min-w-0 flex-1">
                     <div className="break-words font-bold leading-tight">{t.name}</div>
                     <div className="mt-0.5 text-xs text-mute">{t.gm_name}{rank ? ` · ${ordinal(rank)} overall` : ''}</div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-mute">
                       {lines.length === 0 ? <span>{past ? 'No starters with a game' : 'No starters with a game tonight'}</span> : <>
-                        {playing > 0 && <span className="whitespace-nowrap font-semibold text-goal">{playing} playing ·</span>}
+                        {playing > 0 && <span className="whitespace-nowrap font-semibold text-live">{playing} playing ·</span>}
                         <span className="whitespace-nowrap">{done} done ·</span>
                         <span className="whitespace-nowrap">{left} to come</span>
                       </>}
@@ -519,7 +519,7 @@ export default function Scoreboard() {
                 })}
               </tbody>
             </table>
-            <div className="border-t border-white/[.06] px-3 py-2 text-[11px] text-mute">Points the bench and IR scored{past ? ' that night' : ' tonight'}, and the {playoffNight ? 'playoff' : 'season'} total{past ? ' through that night' : ' so far'}. Every day of it, team by team, is on the <Link to="/performance" className="text-sky-300">Performance page</Link>.</div>
+            <div className="border-t border-white/[.06] px-3 py-2 text-[11px] text-mute">Points the bench and IR scored{past ? ' that night' : ' tonight'}, and the {playoffNight ? 'playoff' : 'season'} total{past ? ' through that night' : ' so far'}. Every day of it, team by team, is on the <Link to="/performance" className="link">Performance page</Link>.</div>
           </div>
         </Section>
       )}

@@ -144,7 +144,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
         {quick.map((e) => {
           const c = counts.get(e);
           return (
-            <button key={e} type="button" disabled={muted} title={c ? c.who.join(', ') : e === '🐑' ? 'Fleeced' : undefined} onClick={() => onReact(e)}
+            <button aria-label={c ? `${e} ${c.n}: ${c.who.join(', ')}` : e === '🐑' ? '🐑 Fleeced' : `React ${e}`} aria-pressed={!!c?.me} key={e} type="button" disabled={muted} title={c ? c.who.join(', ') : e === '🐑' ? 'Fleeced' : undefined} onClick={() => onReact(e)}
               className={`flex h-7 items-center gap-0.5 rounded-full border px-1.5 text-sm transition active:scale-95 disabled:opacity-60 ${c?.me ? 'border-sky-400/70 bg-sky-500/20' : c ? 'border-white/15 bg-white/[.06]' : 'border-transparent opacity-70 hover:opacity-100'}`}>
               {e}{c && <span className="num text-[11px] font-bold">{c.n}</span>}
             </button>

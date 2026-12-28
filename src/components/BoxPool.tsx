@@ -140,12 +140,12 @@ export function BoxPoolGame({ gameId, data, status, reload, actAs }: {
               const on = picks[bi] === p.id;
               const hurt = p.injury && p.injury !== 'Day-To-Day';
               return (
-                <div key={p.id} className={`flex items-center gap-2.5 rounded-xl px-2 py-2 ${on ? 'bg-gold/[.12] ring-1 ring-gold/60' : ''} ${p.out ? 'opacity-50' : ''}`}>
+                <div key={p.id} className={`flex items-center gap-2.5 rounded-xl px-2 py-2 ${on ? 'bg-gold/[.12] ring-1 ring-gold/60' : ''}`}>
                   <button type="button" disabled={!open || busy} onClick={() => choose(bi, p.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-default">
-                    <Headshot p={face(p)} size={38} />
+                    <span className={`shrink-0 ${p.out ? 'faded' : ''}`}><Headshot p={face(p)} size={38} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                        <span className="text-[14px] font-semibold leading-tight text-white">{p.name}</span>
+                        <span className={`text-[14px] font-semibold leading-tight ${p.out ? 'text-mute' : 'text-white'}`}>{p.name}</span>
                         {p.out && <span className="rounded bg-white/10 px-1 py-px text-[9px] font-black uppercase text-slate-300">Out</span>}
                         {p.injury && !p.out && <span className={`rounded px-1 py-px text-[9px] font-black uppercase ${hurt ? 'bg-red-500/20 text-red-200' : 'bg-amber-400/15 text-amber-200'}`}>{p.injury === 'Day-To-Day' ? 'DTD' : p.injury}</span>}
                       </span>

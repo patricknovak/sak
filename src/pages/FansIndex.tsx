@@ -79,7 +79,7 @@ export default function FansIndex() {
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-400">
             {people > 0 && <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{people} fan{people === 1 ? '' : 's'} taking part this season</span>}
             <span className="flex items-center gap-1"><Lightbulb className="h-3.5 w-3.5" />{Object.values(lidx).reduce((t, x) => t + x.clubs, 0) || 114} clubs, the chances, the players and the front office for every one</span>
-            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-white"><Code2 className="h-3.5 w-3.5" />Open source, MIT</a>
+            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="reach flex items-center gap-1 hover:text-white"><Code2 className="h-3.5 w-3.5" />Open source, MIT</a>
           </div>
         </div>
       </div>
@@ -141,7 +141,7 @@ export default function FansIndex() {
       {/* the league as a whole: its own calls, board and knowledge base */}
       <FanVoiceProvider club="NHL">
         <section className="space-y-3">
-          <Head id="league" title="The NHL as a whole" sub="Calls on the Cup and the awards, ideas for the game itself, and the league's knowledge base." right={<Link to="/fans/NHL/pulse" className="shrink-0 text-sm font-semibold text-sky-300">League pulse</Link>} />
+          <Head id="league" title="The NHL as a whole" sub="Calls on the Cup and the awards, ideas for the game itself, and the league's knowledge base." right={<Link to="/fans/NHL/pulse" className="reach shrink-0 text-sm font-semibold text-sky-300">League pulse</Link>} />
           <FanMeBar />
           <FanCalls league={league} />
           <div className="px-1 pt-1"><div className="flex items-center gap-1.5 font-display text-lg font-extrabold text-white"><Megaphone className="h-4 w-4 text-sky-300" />The league board</div><p className="text-[13px] text-mute">Rules, the schedule, the officiating, the game itself: what would you change?</p></div>

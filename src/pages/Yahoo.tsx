@@ -30,7 +30,7 @@ const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^w
 
 function ProviderMark({ p, size = 28 }: { p?: typeof PROVIDERS[number]; size?: number }) {
   if (!p) return <span className="grid shrink-0 place-items-center rounded-lg bg-white/[.08] text-base" style={{ width: size, height: size }}><Ico e="🔗" /></span>;
-  return <span className="grid shrink-0 place-items-center rounded-lg font-display font-black text-white" style={{ width: size, height: size, background: p.color, fontSize: p.mark.length > 2 ? size * .34 : size * .55 }}>{p.mark}</span>;
+  return <span className="still grid shrink-0 place-items-center rounded-lg font-display font-black text-white" style={{ width: size, height: size, background: p.color, fontSize: p.mark.length > 2 ? size * .34 : size * .55 }}>{p.mark}</span>;
 }
 
 export default function Yahoo() {

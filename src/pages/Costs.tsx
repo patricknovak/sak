@@ -238,7 +238,7 @@ export default function Costs() {
 
       <Section title="📅 By day" right={
         <div className="flex gap-1">
-          {([30, 90] as const).map((r) => <button key={r} className={`btn-sm ${range === r ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setRange(r)}>{r} days</button>)}
+          {([30, 90] as const).map((r) => <button aria-pressed={range === r} key={r} className={`btn-sm ${range === r ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setRange(r)}>{r} days</button>)}
         </div>}>
         <div className="card space-y-3 p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

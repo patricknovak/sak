@@ -148,7 +148,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
                     {(p.injury_part || p.injury_return) && <span className="block truncate text-[11px] text-red-200">{[p.injury_part, injuryBack(p.injury_return)].filter(Boolean).join(' · ')}</span>}
                   </span>
                   {b && <span className={`chip ${b.cls}`}>{b.label}</span>}
-                  {t && <TeamBadge team={t} size={16} />}{o?.team_id === me?.id && <span className="text-[10px] text-amber-200">yours</span>}
+                  {t && <TeamBadge team={t} size={16} say={`${t.gm_name}'s player`} />}{o?.team_id === me?.id && <span className="text-[10px] text-amber-200">yours</span>}
                 </button>
               ); })}
             </div>
@@ -160,7 +160,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
         <Section title="📈 Scoring race" right={<Link to="/nhl?t=leaders" className="text-xs text-sky-300">All leaders ›</Link>}>
           <div className="card divide-y divide-white/[.05]">
             {topPts.map((l, i) => { const o = owner.get(l.id); const t = o ? team(o.team_id) : undefined; return (
-              <div key={l.id} className="flex items-center gap-2 px-3 py-2 text-sm"><span className="num w-4 text-mute">{i + 1}</span>{l.headshot && <img src={l.headshot} alt="" className="h-7 w-7 rounded-full bg-white/10" />}<span className="flex-1 font-semibold">{l.name} <span className="text-[11px] font-normal text-mute">{l.team}</span></span>{t && <TeamBadge team={t} size={14} />}<span className="num font-bold">{l.value}</span></div>
+              <div key={l.id} className="flex items-center gap-2 px-3 py-2 text-sm"><span className="num fits-4 text-mute">{i + 1}</span>{l.headshot && <img src={l.headshot} alt="" className="h-7 w-7 rounded-full bg-white/10" />}<span className="flex-1 font-semibold">{l.name} <span className="text-[11px] font-normal text-mute">{l.team}</span></span>{t && <TeamBadge team={t} size={14} say={`${t.gm_name}'s player`} />}<span className="num font-bold">{l.value}</span></div>
             ); })}
           </div>
         </Section>

@@ -5,14 +5,14 @@ import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { supabase } from '../lib/supabase';
 import type { DraftPick, PickupStatus, Player } from '../lib/types';
-import { fmtPts } from '../lib/format';
+import { fmtPts, signed } from '../lib/format';
 import { buyPlayers, evaluateSide, findTrades, gradeSide, makeValuer, partnerFit, positionRanks, posture, sellPlayers, verdict, POS, type Sched, type Side, type SideEval, type Suggestion, type TeamCtx } from '../lib/trade';
 import { playoffDays } from '../lib/forecast';
 import { etToday } from '../lib/format';
 import { gradeColor } from '../lib/grades';
 import { lineFor, minSample, statValue, fmtStat, TIMEFRAMES, type Timeframe } from '../lib/playerstats';
 import { useNhlOdds, useProjDetails, useSeasonGames, toneCls, toneIcon } from '../lib/projections';
-import { Headshot, Pos, TeamBadge } from './ui';
+import { Headshot, Pos, TeamBadge, slides } from './ui';
 import { PlayerTag } from './PlayerCard';
 import { Sparkles } from 'lucide-react';
 import { rosPg, scoutNums, trendLabel, useScoutCtx } from './TradeScout';
@@ -102,7 +102,7 @@ function MoveList({ inn, out, c }: { inn: Player[]; out: Player[]; c: ReturnType
   // a category league also weighs each player on its categories (category value, migration 129)
   const cvMap = useCategoryValues();
   const cv = cvMap && cvMap.size ? cvMap : null;
-  const cvFmt = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
+  const cvFmt = (v: number) => signed(v);
   const cvSum = (ps: Player[]) => ps.reduce((t, p) => t + (cv?.get(p.id) ?? 0), 0);
   if (!inn.length && !out.length) return null;
   const line = (p: Player) => {
@@ -240,15 +240,15 @@ export function TradeCompare({ moving, title = 'Players in the deal', showTo = t
     <div className="overflow-hidden rounded-xl border border-white/[.08]">
       <div className="flex flex-wrap items-center gap-1 border-b border-white/[.06] bg-white/[.02] p-2">
         <span className="label mr-1">{title}</span>
-        {(['form', 'outlook', ...(hasS ? ['skater'] : []), ...(hasG ? ['goalie'] : [])] as CView[]).map((v) => <button key={v} onClick={() => setView(v)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${view === v ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{v === 'form' ? <><Ico e="📈" /> Form</> : v === 'outlook' ? <><Ico e="🔭" /> Outlook</> : v === 'skater' ? 'Skater stats' : 'Goalie stats'}</button>)}
+        {(['form', 'outlook', ...(hasS ? ['skater'] : []), ...(hasG ? ['goalie'] : [])] as CView[]).map((v) => <button aria-pressed={view === v} key={v} onClick={() => setView(v)} className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${view === v ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{v === 'form' ? <><Ico e="📈" /> Form</> : v === 'outlook' ? <><Ico e="🔭" /> Outlook</> : v === 'skater' ? 'Skater stats' : 'Goalie stats'}</button>)}
         {(view === 'skater' || view === 'goalie') && <>
           <span className="mx-1 h-4 w-px bg-white/10" />
-          {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => <button key={x.k} disabled={x.live && !windows.size} title={x.label} onClick={() => setTf(x.k)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>)}
-          <button onClick={() => setPerGame(!perGame)} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`}>Per game</button>
+          {TIMEFRAMES.filter((x) => x.k !== 'proj' && x.k !== 'ros').map((x) => <button aria-pressed={tfOk === x.k} key={x.k} disabled={x.live && !windows.size} title={x.label} onClick={() => setTf(x.k)} className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>)}
+          <button aria-pressed={perGame} onClick={() => setPerGame(!perGame)} className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`}>Per game</button>
         </>}
         {onClear && <button onClick={onClear} className="ml-auto text-[11px] text-sky-300">Clear</button>}
       </div>
-      <div className="scroll-x">
+      <div {...slides('Player by player')} className="scroll-x">
         <table className="w-full text-xs">
           <thead className="text-[10px] uppercase tracking-wider text-mute"><tr><th className="px-2 py-1.5 text-left">Player</th>{showTo && <th className="px-2 text-left">To</th>}{cols.map((k) => <th key={k} className="whitespace-nowrap px-2 text-right">{L[k]}</th>)}</tr></thead>
           <tbody className="divide-y divide-white/[.05]">
@@ -286,12 +286,12 @@ export const assetsText = (ps: Player[], ks: DraftPick[], pk: number) => {
 
 // position chips: any, or a set of positions
 function PosChips({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
-  const chip = (on: boolean) => `shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`;
   return (
     <div className="scroll-x flex items-center gap-1">
       <span className="label mr-1 shrink-0">{lead(label)}</span>
-      <button className={chip(!value.length)} onClick={() => onChange([])}>Any</button>
-      {POS.map((p) => <button key={p} className={chip(value.includes(p))} onClick={() => onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])}>{p}</button>)}
+      <button aria-pressed={!value.length} className={chip(!value.length)} onClick={() => onChange([])}>Any</button>
+      {POS.map((p) => <button aria-pressed={value.includes(p)} key={p} className={chip(value.includes(p))} onClick={() => onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])}>{p}</button>)}
     </div>
   );
 }
@@ -419,12 +419,12 @@ export function TradeFinder({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
     sell: 'Pick who you want to move. For every GM, the best fair package of their draft picks and free-agent pickups, no player back, ranked by how much he helps their lineup.',
     buy: 'Players who make your lineup better, and the cheapest fair price for each in your picks and pickups (with one of your bench players if it takes it), best value first.',
   }[mode];
-  const tab = (k: typeof mode, label: string) => <button key={k} className={`tab ${mode === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setMode(k); reset(); }}>{lead(label)}</button>;
+  const tab = (k: typeof mode, label: string) => <button aria-pressed={mode === k} key={k} className={`tab ${mode === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setMode(k); reset(); }}>{lead(label)}</button>;
   return (
     <div className="card space-y-2 p-3">
       <div>
         <div className="flex items-center gap-1.5 font-semibold"><Sparkles size={16} className="text-gold" /> Trade finder</div>
-        <div className="mt-1.5 flex gap-1">{tab('swap', 'Swap players')}{tab('sell', 'Sell a player')}{tab('buy', 'Buy a player')}</div>
+        <div className="scroll-x mt-1.5 flex gap-1">{tab('swap', 'Swap players')}{tab('sell', 'Sell a player')}{tab('buy', 'Buy a player')}</div>
         <div className="mt-1.5 text-xs text-mute">{blurb}{weakest && weakest[0] && <> Your weakest spot in the league: <b>{weakest[0].pos}</b> (#{weakest[0].rank} of {teams.length}).</>}</div>
         {stance && <div className={`mt-1 text-xs ${stance.mode === 'sell' ? 'text-amber-200' : 'text-emerald-200'}`}><Ico e="📈" /> {stance.text}</div>}
       </div>
@@ -436,7 +436,7 @@ export function TradeFinder({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
             {sell.map((id) => <button key={id} className="flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-xs" onClick={() => { setSell(sell.filter((x) => x !== id)); reset(); }}>{players.get(id)?.name} ✕</button>)}
           </div>
           {sell.length < 2 && (
-            <select className="w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value="" onChange={(e) => { if (e.target.value) { setSell([...sell, Number(e.target.value)]); reset(); } }}>
+            <select aria-label="Who you are selling" className="w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value="" onChange={(e) => { if (e.target.value) { setSell([...sell, Number(e.target.value)]); reset(); } }}>
               <option value="">{sell.length ? 'Add a second player (optional)' : 'Who are you selling?'}</option>
               {[...my].filter((p) => !sell.includes(p.id)).sort((a, b) => v.player(b) - v.player(a)).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.elig.join('/')} · {Math.round(v.player(p))} pts ROS</option>)}
             </select>
@@ -444,13 +444,13 @@ export function TradeFinder({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <select className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value={partner} onChange={(e) => { setPartner(e.target.value === 'any' ? 'any' : Number(e.target.value)); reset(); }}>
+        <select aria-label="Trade with" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value={partner} onChange={(e) => { setPartner(e.target.value === 'any' ? 'any' : Number(e.target.value)); reset(); }}>
           <option value="any">Any GM</option>
           {teams.filter((t) => t.id !== me?.id).map((t) => <option key={t.id} value={t.id}>{t.emoji} {t.gm_name}</option>)}
         </select>
         {mode === 'swap' && <>
-          <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={winWin} onChange={(e) => { setWinWin(e.target.checked); reset(); }} />Win-win only</label>
-          <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={balance} onChange={(e) => { setBalance(e.target.checked); reset(); }} />Even out with picks or pickups</label>
+          <label className="flex items-center gap-1.5 py-1.5 text-xs"><input type="checkbox" className="h-5 w-5 accent-emerald-400" checked={winWin} onChange={(e) => { setWinWin(e.target.checked); reset(); }} />Win-win only</label>
+          <label className="flex items-center gap-1.5 py-1.5 text-xs"><input type="checkbox" className="h-5 w-5 accent-emerald-400" checked={balance} onChange={(e) => { setBalance(e.target.checked); reset(); }} />Even out with picks or pickups</label>
         </>}
         <button className="btn-gold btn-sm" disabled={busy || (mode === 'sell' && !sell.length)} onClick={run}>{busy ? 'Thinking…' : res ? 'Search again' : mode === 'sell' ? 'Find buyers' : mode === 'buy' ? 'Find players' : 'Find trades'}</button>
       </div>
@@ -488,7 +488,7 @@ export function TradeFit({ onPick }: { onPick?: (partner: number) => void }) {
   return (
     <div className="card space-y-2 p-3">
       <div className="text-xs text-mute">Where every team ranks at each position (1 = deepest), from the players it would start. Green is a strength to trade from, red a need to trade for.</div>
-      <div className="scroll-x">
+      <div {...slides('Every team, position by position')} className="scroll-x">
         <table className="w-full text-xs">
           <thead className="text-[10px] uppercase tracking-wider text-mute"><tr><th className="py-1 text-left">Team</th>{POS.map((p) => <th key={p} className="px-1 text-center">{p}</th>)}</tr></thead>
           <tbody>

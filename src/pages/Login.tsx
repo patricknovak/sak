@@ -93,7 +93,7 @@ export default function Login() {
   );
   const emailField = (
     <>
-      <label className="label relative text-white/70" htmlFor="email">Email</label>
+      <label className="label relative text-white/85" htmlFor="email">Email</label>
       <input id="email" className="input relative mt-1" type="email" inputMode="email" autoComplete="username" autoFocus={!email && !welcome}
         value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
     </>
@@ -153,11 +153,11 @@ export default function Login() {
             <InviteBox className="mt-3" />
             <OpenNow />
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
-              <a href="#/fans" className="font-semibold text-white underline decoration-white/30 underline-offset-2">Just looking? Open the fan zones</a>
+              <a href="#/fans" className="reach font-semibold text-white underline decoration-white/30 underline-offset-2">Just looking? Open the fan zones</a>
             </div>
             <div ref={formAt} className="mb-3 mt-7 flex scroll-mt-6 items-center gap-3">
               <span className="h-px flex-1 bg-white/10" />
-              <button type="button" onClick={toForm} className="text-[11px] font-black uppercase tracking-[.2em] text-white/60">Already playing? Sign in</button>
+              <button type="button" onClick={toForm} className="reach text-[11px] font-black uppercase tracking-[.2em] text-white/75">Already playing? Sign in</button>
               <span className="h-px flex-1 bg-white/10" />
             </div>
           </>
@@ -167,12 +167,12 @@ export default function Login() {
             <PasskeyButton onError={setErr} className="mb-2" />
             <OAuthButtons verb="Sign in" onError={setErr} />
             {emailField}
-            <label className="label relative mt-3 block text-white/70" htmlFor="pw">Password</label>
+            <label className="label relative mt-3 block text-white/85" htmlFor="pw">Password</label>
             <input id="pw" className="input relative mt-1" type="password" autoComplete="current-password" autoFocus={!!email} value={pw}
               onChange={(e) => setPw(e.target.value)} placeholder={sak ? 'Your Superleague password' : 'Your password'} />
             {rememberBox}
             <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || !pw || !okEmail}>{busy ? <Spinner /> : pool || product ? 'Sign in' : <><Ico e="🏒" /> Drop the puck</>}</button>
-            <button type="button" className="relative mt-3 w-full text-center text-sm text-white/60 underline" onClick={() => go('forgot')}>Forgot your password?</button>
+            <button type="button" className="reach mt-3 w-full text-center text-sm text-white/70 underline" onClick={() => go('forgot')}>Forgot your password?</button>
           </form>
         ) : mode === 'forgot' ? (
           <form onSubmit={sendCode} className="card-hero animate-pop p-5">
@@ -184,10 +184,10 @@ export default function Login() {
         ) : (
           <form onSubmit={reset} className="card-hero animate-pop p-5">
             {note && <div className="relative mb-3 rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">{note}</div>}
-            <label className="label relative text-white/70" htmlFor="code">Code from the email</label>
+            <label className="label relative text-white/85" htmlFor="code">Code from the email</label>
             <input id="code" className="input relative mt-1 tracking-[.3em]" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="123456" />
-            <label className="label relative mt-3 block text-white/70" htmlFor="npw">New password</label>
+            <label className="label relative mt-3 block text-white/85" htmlFor="npw">New password</label>
             <input id="npw" className="input relative mt-1" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="8+ characters" />
             <input className="input relative mt-2" type="password" autoComplete="new-password" aria-label="The new password again" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Same again" />
             {rememberBox}
@@ -206,9 +206,9 @@ export default function Login() {
         {product && mode === 'in' && !welcome && <OpenNow />}
         {/* a prediction pool starts right away (#/new); a fantasy league is asked for (#/start) */}
         {!welcome && <a href="#/new" className="btn-ghost mt-6 block w-full text-center">Start a pool of your own, free</a>}
-        <a href="#/start" className={`${welcome ? 'mt-6' : 'mt-2'} block text-center text-[11px] text-white/60 underline decoration-white/20 underline-offset-2`}>Or ask us to set up a fantasy league</a>
+        <a href="#/start" className={`${welcome ? 'mt-6' : 'mt-2'} reach block text-center text-[11px] text-white/60 underline decoration-white/20 underline-offset-2`}>Or ask us to set up a fantasy league</a>
         <p className="mt-3 text-center text-xs italic text-mute">{product || pool ? `Pools for everything you watch, on ${PRODUCT.name}` : other ? `Fantasy hockey on ${PRODUCT.name}` : 'Play fair, play hard and play to win.'}</p>
-        <p className="mt-2 text-center text-[11px] text-white/60"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="underline decoration-white/20 underline-offset-2">Get help</a></p>
+        <p className="mt-2 text-center text-[11px] text-white/60"><a href="#/privacy" className="reach underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="reach underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="reach underline decoration-white/20 underline-offset-2">Get help</a></p>
       </div>
     </div>
   );

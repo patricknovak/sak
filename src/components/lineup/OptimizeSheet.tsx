@@ -81,7 +81,7 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-black/25 p-1">
           {[[1, day === kit.today ? 'Today' : 'This day'], [3, '3 days'], [7, '7 days'], [14, '14 days']].map(([n, l]) => (
-            <button key={n} type="button" onClick={() => setScope(n as number)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${scope === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{l}</button>
+            <button aria-pressed={scope === n} key={n} type="button" onClick={() => setScope(n as number)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${scope === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{l}</button>
           ))}
         </div>
         <div className="rounded-2xl bg-gradient-to-br from-emerald-400/15 to-transparent p-4 ring-1 ring-emerald-400/25">

@@ -26,7 +26,7 @@ function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need
       {pool.slice(0, 10).map((p) => {
         const on = value.has(p.id);
         return (
-          <button key={p.id} type="button" onClick={() => { const n = new Set(value); if (on) n.delete(p.id); else { if (n.size >= need) n.delete([...n][0]); n.add(p.id); } onChange(n); }}
+          <button aria-pressed={on} key={p.id} type="button" onClick={() => { const n = new Set(value); if (on) n.delete(p.id); else { if (n.size >= need) n.delete([...n][0]); n.add(p.id); } onChange(n); }}
             className={`rounded-full border px-2 py-0.5 text-xs ${on ? 'border-amber-300 bg-amber-400/25 text-amber-50' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>
             {on ? <Ico e="✂️" /> : ''}{p.name} <span className="text-mute">{p.elig.join('/')} · {Math.round(worth(p))} pts left</span>
           </button>
@@ -294,7 +294,7 @@ export default function Trades() {
         <div className={`grid gap-3 ${ps.length > 2 ? 'sm:grid-cols-3' : 'grid-cols-2'}`}>
           {ps.map((side) => (
             <div key={side}>
-              <div className="mb-1 flex items-center gap-1.5 text-sm"><TeamBadge team={team(side)} size={20} /><TeamName link team={team(side)} className="truncate" />
+              <div className="mb-1 flex items-center gap-1.5 text-sm"><TeamBadge team={team(side)} size={20} /><TeamName link team={team(side)} className="min-w-0 break-words leading-tight" />
                 {t.parties && t.status === 'proposed' && <span className="ml-auto text-xs" title={(t.accepted_by ?? []).includes(side) ? 'Accepted' : 'Waiting'}>{(t.accepted_by ?? []).includes(side) ? <Ico e="✅" /> : <Ico e="⏳" />}</span>}</div>
               <div className="text-xs text-mute">sends</div>
               {t.parties ? (
@@ -313,7 +313,7 @@ export default function Trades() {
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-white/[.03] px-2 py-1.5 text-xs">
               <span className="text-mute">Grades</span>
               {gs.map((g) => <span key={g.team} className="flex items-center gap-1"><TeamBadge team={team(g.team)} size={16} />{team(g.team)?.gm_name}<b className={`h-display text-base ${gradeColor(g.grade)}`}>{g.grade}</b></span>)}
-              <button className="ml-auto text-sky-300 hover:underline" onClick={() => setOpenTrade(isOpen(t) ? -t.id : t.id)}>{isOpen(t) ? 'Hide' : 'Full assessment & stats'}</button>
+              <button type="button" aria-expanded={isOpen(t)} className="reach ml-auto text-sky-300 hover:underline" onClick={() => setOpenTrade(isOpen(t) ? -t.id : t.id)}>{isOpen(t) ? 'Hide' : 'Full assessment & stats'}</button>
             </div>
           );
         })()}
@@ -407,12 +407,12 @@ export default function Trades() {
         return (
           <div key={p.id} className={`px-2 py-1.5 ${on ? 'bg-sky-500/15' : ''}`}>
             <div className="flex items-center gap-2">
-              <input type="checkbox" checked={on} onChange={() => onFlip('player_id', p.id)} className="h-4 w-4 shrink-0 accent-sky-400" aria-label={on ? 'Take out of the deal' : 'Put in the deal'} />
-              <div className="min-w-0 flex-1"><PlayerRow p={p} wrapName sub={<span className="ml-1">· {statBlurb(p)}</span>} /></div>
+              <input type="checkbox" checked={on} onChange={() => onFlip('player_id', p.id)} className="h-4 w-4 shrink-0 accent-sky-400" aria-label={`${p.name} in the deal`} />
+              <div className="min-w-0 flex-1"><PlayerRow p={p} sub={<span className="ml-1">· {statBlurb(p)}</span>} /></div>
               {on && dest?.('player_id', p.id)}
-              <button type="button" title={cmp ? 'Take out of the comparison' : 'Compare side by side'} aria-label="Compare" onClick={() => { const n = new Set(compare); n.has(p.id) ? n.delete(p.id) : n.add(p.id); setCompare(n); }}
+              <button aria-pressed={cmp} type="button" title={cmp ? 'Take out of the comparison' : 'Compare side by side'} aria-label={`Compare ${p.name}`} onClick={() => { const n = new Set(compare); n.has(p.id) ? n.delete(p.id) : n.add(p.id); setCompare(n); }}
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-sm ${cmp ? 'border-gold/60 bg-gold/20' : 'border-white/10 text-mute'}`}><Ico e="⚖️" /></button>
-              <button type="button" title="Every number, past and future" aria-label="More numbers" onClick={() => setPeek(peek === p.id ? null : p.id)}
+              <button aria-expanded={peek === p.id} type="button" title="Every number, past and future" aria-label={`More numbers: ${p.name}`} onClick={() => setPeek(peek === p.id ? null : p.id)}
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-xs ${peek === p.id ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 text-mute'}`}>{peek === p.id ? '▴' : '▾'}</button>
             </div>
             <div className="mt-1 flex justify-end pl-6"><StatStrip p={p} s={scout} c={sctx} /></div>
@@ -422,7 +422,7 @@ export default function Trades() {
       })}
       {ks.filter((k) => isOn('pick_id', k.id) || posFilter === 'all' || posFilter === 'picks').map((k) => (
         <label key={`pk${k.id}`} className={`flex cursor-pointer items-center gap-2 px-2 py-2 text-sm ${isOn('pick_id', k.id) ? 'bg-sky-500/15' : ''}`}>
-          <input type="checkbox" checked={isOn('pick_id', k.id)} onChange={() => onFlip('pick_id', k.id)} className="h-4 w-4 accent-sky-400" />
+          <input type="checkbox" checked={isOn('pick_id', k.id)} onChange={() => onFlip('pick_id', k.id)} className="h-5 w-5 accent-sky-400" />
           <span className="flex-1"><Ico e="📋" /> {pickLabel(k, tid)}</span>
           {isOn('pick_id', k.id) && dest?.('pick_id', k.id)}
         </label>
@@ -434,7 +434,7 @@ export default function Trades() {
   const posBar = (
     <div className="scroll-x flex items-center gap-1">
       <span className="label mr-1 shrink-0">Show</span>
-      {FILTERS.map((f) => <button key={f} onClick={() => setPosFilter(f)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${posFilter === f ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{f === 'all' ? 'Everyone' : f === 'picks' ? <><Ico e="📋" /> Picks</> : f}</button>)}
+      {FILTERS.map((f) => <button aria-pressed={posFilter === f} key={f} onClick={() => setPosFilter(f)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${posFilter === f ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{f === 'all' ? 'Everyone' : f === 'picks' ? <><Ico e="📋" /> Picks</> : f}</button>)}
     </div>
   );
   // a hurt player coming in takes an IR slot the deal leaves open (the database's count), so say so rather than let the
@@ -488,7 +488,7 @@ export default function Trades() {
                   <div className="text-xs font-semibold text-red-100">Tell {team(t.from_team)?.gm_name ?? 'them'} why (optional): it goes with the no</div>
                   <div className="flex flex-wrap gap-1.5">
                     {DECLINE_WHY.map((w) => (
-                      <button key={w} type="button" onClick={() => setDeclining({ id: t.id, reason: w })}
+                      <button aria-pressed={declining.reason === w} key={w} type="button" onClick={() => setDeclining({ id: t.id, reason: w })}
                         className={`chip min-h-8 ${declining.reason === w ? 'border-gold/60 bg-gold/15 text-gold' : ''}`}>{w}</button>
                     ))}
                   </div>
@@ -543,16 +543,16 @@ export default function Trades() {
         <div id="trade-builder" />
         {me?.role === 'spectator' ? <div className="card p-4 text-sm text-mute"><Ico e="🍿" /> Spectators can watch the trade market, not play it. Join as a GM and this opens up.</div> : pastDeadline ? <div className="card p-4 text-sm text-mute">The trade deadline has passed. See you in the offseason.</div> : (
           <div className="card space-y-3 p-3">
-            <div className="flex gap-1">
-              <button className={`tab ${mode === 'two' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('two')}>Two teams</button>
-              <button className={`tab ${mode === 'multi' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('multi')}>Three or more teams</button>
+            <div className="flex flex-wrap gap-1">
+              <button aria-pressed={mode === 'two'} className={`tab ${mode === 'two' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('two')}>Two teams</button>
+              <button aria-pressed={mode === 'multi'} className={`tab ${mode === 'multi' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('multi')}>Three or more teams</button>
             </div>
 
             {mode === 'two' && (
               <>
                 <div className="scroll-x flex gap-1.5">
                   {teams.filter((t) => t.id !== me?.id).map((t) => (
-                    <button key={t.id} onClick={() => setParams({ with: String(t.id) })}
+                    <button aria-pressed={partner === t.id} key={t.id} onClick={() => setParams({ with: String(t.id) })}
                       className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm ${partner === t.id ? 'border-white bg-white text-ice' : 'border-line bg-boards'}`}>
                       <TeamBadge team={t} size={20} />{t.gm_name}
                     </button>
@@ -605,7 +605,7 @@ export default function Trades() {
                   {teams.filter((t) => t.id !== me.id).map((t) => {
                     const on = parties.includes(t.id);
                     return (
-                      <button key={t.id} onClick={() => { const n = on ? parties.filter((x) => x !== t.id) : [...parties, t.id]; setParties(n); setMitems(mitems.filter((i) => [me.id, ...n].includes(i.from) && [me.id, ...n].includes(i.to))); }}
+                      <button aria-pressed={on} key={t.id} onClick={() => { const n = on ? parties.filter((x) => x !== t.id) : [...parties, t.id]; setParties(n); setMitems(mitems.filter((i) => [me.id, ...n].includes(i.from) && [me.id, ...n].includes(i.to))); }}
                         className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm ${on ? 'border-white bg-white text-ice' : 'border-line bg-boards'}`}>
                         <TeamBadge team={t} size={20} />{t.gm_name}{on && ' ✓'}
                       </button>
@@ -623,7 +623,7 @@ export default function Trades() {
                         const Dest = (k: 'player_id' | 'pick_id', id: number) => {
                           const it = mitem(tid, k, id)!;
                           return (
-                            <select className="shrink-0 rounded-lg border border-white/10 bg-black/40 px-1 py-0.5 text-[11px]" value={it.to} onClick={(e) => e.preventDefault()} onChange={(e) => setDest(it, Number(e.target.value))}>
+                            <select aria-label="Goes to" className="shrink-0 rounded-lg border border-white/10 bg-black/40 px-1 py-0.5 text-[11px]" value={it.to} onClick={(e) => e.preventDefault()} onChange={(e) => setDest(it, Number(e.target.value))}>
                               {allParties.filter((o) => o !== tid).map((o) => <option key={o} value={o}>→ {team(o)?.abbrev}</option>)}
                             </select>
                           );
@@ -668,12 +668,12 @@ export default function Trades() {
         {/* one list with a filter, open first: a league's old declined and withdrawn offers soon outnumber the live ones,
             and a GM who wants to see what's on the table shouldn't have to scroll past them. The choice sticks for the
             visit (useSticky), so stepping into a player's card and back keeps it. */}
-        <div role="tablist" aria-label="Which trades" className="mb-2.5 flex gap-1 rounded-full border border-white/[.07] bg-white/[.04] p-1">
+        <div role="tablist" aria-label="Which trades" className="mb-2.5 flex gap-1 rounded-full border border-white/[.07] bg-white/[.04] p-1 tight:rounded-3xl">
           {LIST_VIEWS.map((v) => {
             const n = lists[v.key].length, on = listView === v.key;
             return (
               <button key={v.key} type="button" role="tab" aria-selected={on} onClick={() => setListView(v.key)}
-                className={`flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12.5px] font-semibold transition-colors ${on ? 'bg-white text-ice shadow' : 'text-slate-300 hover:bg-white/[.06]'}`}>
+                className={`flex min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-[12.5px] font-semibold transition-colors tight:flex-col tight:whitespace-normal tight:rounded-2xl tight:px-1 tight:leading-tight ${on ? 'bg-white text-ice shadow' : 'text-slate-300 hover:bg-white/[.06]'}`}>
                 {v.label}
                 <span className={`rounded-full px-1.5 text-[10.5px] tabular-nums ${on ? 'bg-ice/10' : v.key === 'open' && n > 0 ? 'bg-gold/20 text-gold' : 'bg-white/10 text-mute'}`}>{n}</span>
               </button>
@@ -684,7 +684,7 @@ export default function Trades() {
         {(listView === 'open' || listView === 'all') && groups.incoming.length + groups.review.length > 0 && (
           <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="mb-2 flex w-full items-center gap-2 rounded-xl border border-gold/25 bg-gold/[.07] px-3 py-2 text-left text-xs text-slate-200">
-            <span aria-hidden>⬆️</span>
+            <Ico e="⬆️" />
             <span className="min-w-0 flex-1">{[groups.incoming.length > 0 && `${groups.incoming.length} offer${groups.incoming.length > 1 ? 's' : ''} for you to answer`, groups.review.length > 0 && `${groups.review.length} awaiting the commissioner`].filter(Boolean).join(' and ')}, at the top of the page.</span>
           </button>
         )}

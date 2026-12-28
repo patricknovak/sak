@@ -184,10 +184,10 @@ export default function Features() {
         : <PageHeader icon="💡" title="League features" sub={tour ? `${BUILT} features built so far. Tell us what you think and what to build next.` : 'What’s new in the app, and your league’s ideas board: tell us what to build next.'} />}
 
       {!pool && <div className="flex flex-wrap gap-1">
-        {tour && <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🧰" /> What’s built</button>}
-        {!tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🆕" /> What’s new</button>}
-        <button className={`tab ${tab === 'ideas' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'ideas' })}><Ico e="🗳️" /> Ideas{ideas.length ? ` (${ideas.length})` : ''}</button>
-        {tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'new' })}>
+        {tour && <button aria-pressed={tab === 'built'} className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🧰" /> What’s built</button>}
+        {!tour && <button aria-pressed={tab === 'new'} className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🆕" /> What’s new</button>}
+        <button aria-pressed={tab === 'ideas'} className={`tab ${tab === 'ideas' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'ideas' })}><Ico e="🗳️" /> Ideas{ideas.length ? ` (${ideas.length})` : ''}</button>
+        {tour && <button aria-pressed={tab === 'new'} className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'new' })}>
           <Ico e="🆕" /> What’s new{seen < newest && tab !== 'new' && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_8px_rgb(var(--gold-rgb)/.9)]" />}
         </button>}
       </div>}

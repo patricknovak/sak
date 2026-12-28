@@ -76,14 +76,14 @@ export function HostResult({ fixture, home, away, override, draws, score, onDone
               <input inputMode="numeric" aria-label={`${home.name} score`} className="input w-14 py-1.5 text-center" value={h} onChange={(e) => { setH(e.target.value.replace(/\D/g, '').slice(0, 3)); setPick(null); }} />
               <span className="text-white/40">-</span>
               <input inputMode="numeric" aria-label={`${away.name} score`} className="input w-14 py-1.5 text-center" value={a} onChange={(e) => { setA(e.target.value.replace(/\D/g, '').slice(0, 3)); setPick(null); }} />
-              <span className="min-w-0 flex-1 truncate">{away.short ?? away.name}</span>
+              <span className="min-w-0 flex-1 break-words leading-snug">{away.short ?? away.name}</span>
             </div>
           )}
           <div className="flex flex-wrap gap-1.5">
-            {!score && !hasScore && <button type="button" className={chip(pick === 'H')} onClick={() => setPick('H')}>{home.short ?? home.name}</button>}
-            {!score && !hasScore && draws && <button type="button" className={chip(pick === 'D')} onClick={() => setPick('D')}>Draw</button>}
-            {!score && !hasScore && <button type="button" className={chip(pick === 'A')} onClick={() => setPick('A')}>{away.short ?? away.name}</button>}
-            <button type="button" className={chip(pick === 'void')} onClick={() => { setPick(pick === 'void' ? null : 'void'); }}>Void</button>
+            {!score && !hasScore && <button aria-pressed={pick === 'H'} type="button" className={chip(pick === 'H')} onClick={() => setPick('H')}>{home.short ?? home.name}</button>}
+            {!score && !hasScore && draws && <button aria-pressed={pick === 'D'} type="button" className={chip(pick === 'D')} onClick={() => setPick('D')}>Draw</button>}
+            {!score && !hasScore && <button aria-pressed={pick === 'A'} type="button" className={chip(pick === 'A')} onClick={() => setPick('A')}>{away.short ?? away.name}</button>}
+            <button aria-pressed={pick === 'void'} type="button" className={chip(pick === 'void')} onClick={() => { setPick(pick === 'void' ? null : 'void'); }}>Void</button>
           </div>
           <input className="input w-full py-1.5 text-sm" maxLength={200} placeholder="Why, for the pool to see" value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="flex gap-2">

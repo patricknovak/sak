@@ -29,7 +29,7 @@ export function CategoryEditor() {
       <div className="label">How the league is won</div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[.05] p-1">
         {([['points', '🏒 Fantasy points'], ['roto', h2h ? '📊 Categories' : '📊 Rotisserie']] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setMode(k)} className={`rounded-full px-3 py-2 text-sm font-semibold transition ${mode === k ? 'tab-on' : 'text-mute hover:text-slate-200'}`}>{lead(l)}</button>
+          <button aria-pressed={mode === k} key={k} type="button" onClick={() => setMode(k)} className={`rounded-full px-3 py-2 text-sm font-semibold transition ${mode === k ? 'tab-on' : 'text-mute hover:text-slate-200'}`}>{lead(l)}</button>
         ))}
       </div>
       {mode === 'points'
@@ -43,7 +43,7 @@ export function CategoryEditor() {
               {CATEGORIES.map((c) => {
                 const on = picked.includes(c.key);
                 return (
-                  <button key={c.key} type="button" title={c.label} onClick={() => setPicked(on ? picked.filter((x) => x !== c.key) : [...picked, c.key])}
+                  <button aria-pressed={on} key={c.key} type="button" title={c.label} onClick={() => setPicked(on ? picked.filter((x) => x !== c.key) : [...picked, c.key])}
                     className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${on ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>
                     {c.short} <span className="font-normal opacity-70">· {c.label}</span>
                   </button>

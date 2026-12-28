@@ -3,7 +3,7 @@
 // rank where every club's games are on hand, and the month's games one chip each, the last two weeks lit.
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Flame, Snowflake } from 'lucide-react';
 import { recordWord, type Trend, type TrendTone, type TrendWindow } from '../../lib/fanTrend';
-import { fmtDate } from '../../lib/format';
+import { fmtDate, signed } from '../../lib/format';
 import { Head, RankChip } from './kit';
 
 const TONE: Record<TrendTone, { icon: typeof Flame; ring: string; text: string; word: string }> = {
@@ -12,7 +12,7 @@ const TONE: Record<TrendTone, { icon: typeof Flame; ring: string; text: string; 
   steady: { icon: Activity, ring: 'ring-white/10', text: 'text-slate-200', word: 'Steady' },
   quiet: { icon: Activity, ring: 'ring-white/10', text: 'text-slate-300', word: 'Few games' },
 };
-const pts = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v * 100))}`;
+const pts = (v: number) => signed(v * 100, 0);
 
 export function FanTrend({ t, sub, scores = 'goals' }: { t: Trend; sub?: string; scores?: string }) {
   const T = TONE[t.tone], Icon = T.icon;
@@ -34,15 +34,16 @@ export function FanTrend({ t, sub, scores = 'goals' }: { t: Trend; sub?: string;
         </div>
         {t.month.games.length > 0 && (
           <div className="mt-3">
-            <div className="flex items-baseline justify-between text-[11px] text-mute"><span>The month, game by game</span><span>last two weeks lit</span></div>
+            <div className="flex items-baseline justify-between text-[11px] text-mute"><span>The month, game by game</span><span>last two weeks filled in</span></div>
             <div className="mt-1.5 flex flex-wrap gap-1">
               {t.month.games.map((g) => {
                 const on = lit.has(`${g.date}:${g.opp}`);
-                const bg = g.res === 'W' ? 'bg-emerald-500/80 text-white' : g.res === 'OTL' || g.res === 'D' ? 'bg-amber-400/80 text-slate-900' : 'bg-red-500/75 text-white';
+                const [full, edge] = g.res === 'W' ? ['bg-emerald-400 text-slate-900', 'text-emerald-300 ring-1 ring-inset ring-emerald-400/45']
+                  : g.res === 'OTL' || g.res === 'D' ? ['bg-amber-300 text-slate-900', 'text-amber-200 ring-1 ring-inset ring-amber-300/40'] : ['bg-red-500/75 text-white', 'text-red-300 ring-1 ring-inset ring-red-400/45'];
                 return (
                   <span key={`${g.date}:${g.opp}`} title={`${fmtDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp} ${g.us}-${g.them}`}
-                    className={`flex w-9 flex-col items-center rounded-lg py-0.5 ${on ? '' : 'opacity-45'}`}>
-                    <span className={`num grid h-6 w-full place-items-center rounded-md text-[11px] font-extrabold ${bg}`}>{g.res === 'OTL' ? 'OT' : g.res}</span>
+                    className="flex w-9 flex-col items-center rounded-lg py-0.5">
+                    <span className={`num grid h-6 w-full place-items-center rounded-md text-[11px] font-extrabold ${on ? full : edge}`}>{g.res === 'OTL' ? 'OT' : g.res}</span>
                     <span className="mt-0.5 text-[9px] font-semibold leading-none text-mute">{g.home ? '' : '@'}{g.opp}</span>
                   </span>
                 );

@@ -227,11 +227,11 @@ function GoalAlert({ swing, name, badge, onDone }: { swing: Swing; name: string;
           <TeamBadge team={badge} size={36} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal"><Ico e="🚨" /> {w.head}</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-live"><Ico e="🚨" /> {w.head}</span>
           <span className="block break-words text-sm font-bold leading-tight text-white">{name}</span>
           {w.rest && <span className="block text-[11px] text-mute">{w.rest}</span>}
         </span>
-        <span className="num shrink-0 rounded-xl bg-goal/15 px-2 py-1 font-display text-lg font-extrabold text-goal">+{fmtPts(swing.d)}</span>
+        <span className="num shrink-0 rounded-xl bg-goal/15 px-2 py-1 font-display text-lg font-extrabold text-live">+{fmtPts(swing.d)}</span>
       </button>
     </div>
   );
