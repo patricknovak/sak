@@ -14,7 +14,7 @@ import { etToday, fmtPts, injuryBack } from '../lib/format';
 import { optimize, slotOk as canPlay, gamesOf, availability, type Basis, type LContext } from '../lib/lineup';
 import { lineFor, minSample, rosPoints, statValue, fmtStat, TIMEFRAMES, type Timeframe } from '../lib/playerstats';
 import { useProjDetails, useSeasonGames } from '../lib/projections';
-import { dayAhead } from '../lib/lineupplan';
+import { dayAhead } from '../lib/savedDays';
 import type { Kit } from '../lib/lineupKit';
 import type { Game, Player, Roster, Slot } from '../lib/types';
 import { Headshot, TeamName, useAction, slides } from './ui';

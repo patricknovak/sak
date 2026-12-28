@@ -8,7 +8,7 @@ import { calledOff, hasStarted, isLive } from './sport';
 import { hub } from './nhlhub';
 import { selectAll, supabase } from './supabase';
 import { onRefresh, useWhenBack } from './back';
-import { dayAhead, laidOver, type SavedDays } from './lineupplan';
+import { dayAhead, laidOver, type SavedDays } from './savedDays';
 import { dated, etToday } from './format';
 import { availability, gamesOf, hurt, slotOk } from './lineup';
 import { useSchedule } from './projections';

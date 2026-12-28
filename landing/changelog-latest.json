@@ -3,27 +3,27 @@
  "entries": [
   {
    "date": "2026-12-28",
-   "title": "A trade offer waits for you",
-   "line": "Halfway through an offer and want to look at a player first?",
-   "to": "https://app.superpoolsai.com/#/trades"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "A new mark for Super Pools",
-   "line": "The mark is a faceoff circle now, drawn the way the ice has it: a gold ring, the dot, and its four hash marks beside it on blue ice.",
+   "title": "It opens with no signal",
+   "line": "In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {
    "date": "2026-12-28",
-   "title": "Put your own name right in a pool",
-   "line": "Typed your name wrong when you joined?",
-   "to": "https://app.superpoolsai.com/#/profile"
+   "title": "Undo a whole week of lineups",
+   "line": "Set your best lineup for the next week or month and change your mind: one tap puts every day back the way it was.",
+   "to": "https://app.superpoolsai.com/#/team"
   },
   {
    "date": "2026-12-28",
-   "title": "My pools says where you really stand",
-   "line": "Each pool in My pools, and on the Home Screen widget, now shows your place in the pool's main game, counted in that game's own words.",
-   "to": "https://app.superpoolsai.com/#/pools"
+   "title": "The NHL and NBA, to the last night",
+   "line": "In a pool on the NHL or the NBA, the week by week schedule now runs to the end of the season.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-28",
+   "title": "A trade offer waits for you",
+   "line": "Halfway through an offer and want to look at a player first?",
+   "to": "https://app.superpoolsai.com/#/trades"
   }
  ]
 }
