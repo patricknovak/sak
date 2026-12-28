@@ -92,6 +92,37 @@
 .ps td { height: 30px; }
 .ps th:first-child { width: 26%; }
 
+/* 3b. The March Madness sheet (27 December 2026): the bracket of 64 as two sides of two regions, the twelve Opening
+   Round games and the last three in the middle. It borrows the NFL sheet's paper (.pb) and draws its own lines (.mb-). */
+.mb { min-width: 1200px; font-size: 10.5px; }
+.mb-main { display: grid; grid-template-columns: minmax(0, 1fr) 192px minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: stretch; }
+.mb-side { display: flex; flex-direction: column; gap: 6px; }
+.mb-heads, .mb-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mb h4 { margin: 0; font: 700 9px/1.25 Inter, Arial, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #111; }
+.mb h4 small { font-weight: 400; letter-spacing: 0; text-transform: none; color: #555; }
+.mb-r .mb-heads h4, .mb-r .mb-reg h3 { text-align: right; }
+.mb-reg { flex: 1; display: flex; flex-direction: column; }
+.mb-reg h3, .mb-ff h3 { margin: 2px 0 4px; font: 900 15px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #111; }
+.mb-reg h3 u { display: inline-block; width: 96px; border-bottom: 1px solid #111; text-decoration: none; vertical-align: bottom; }
+.mb-cols { flex: 1; }
+.mb-col { display: flex; flex-direction: column; justify-content: space-around; gap: 3px; }
+.mb-g { border: 1px solid #111; border-radius: 3px; }
+.mb-g span { display: flex; align-items: center; height: 15px; padding: 0 4px; }
+.mb-g span + span { border-top: 1px solid #999; }
+.mb-g span b { flex: none; width: 13px; font-size: 9px; font-weight: 700; color: #111; }
+.mb-mid { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: center; }
+.mb-or { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+.mb-or .mb-g { min-width: 0; overflow: hidden; }
+.mb-or .mb-g i { display: block; padding: 2px 4px; border-top: 1px solid #999; border-radius: 0 0 2px 2px; background: #f1f1f1; font-style: normal; font-size: 8px; text-align: left; color: #444; white-space: nowrap; }
+.mb-or .mb-g u { display: inline-block; width: 12px; border-bottom: 1px solid #555; text-decoration: none; vertical-align: bottom; }
+.mb-or .mb-g u.l { width: 26px; }
+.mb-ff { display: grid; gap: 4px; }
+.mb-ff h3 { margin: 0; }
+.mb-ff small { color: #555; }
+.mb .pb-champ { padding: 4px 6px 6px; }
+.mb .pb-champ span { height: 18px; }
+.mb .pb-foot { margin-top: 10px; }
+
 /* 4. The squares generator */
 .sqg-form { display: grid; gap: 12px; grid-template-columns: 1fr; max-width: 860px; margin-bottom: 18px; }
 .sqg-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
@@ -152,5 +183,15 @@
   .pb { padding: 0 1px !important; }
   .pb-top { padding-bottom: 4mm; } .pb-main { margin-top: 6mm; gap: 6mm; } .pb-foot { margin-top: 8mm; }
   .sqg-grid .sqg-hd, .sqg-grid .sqg-corner, .sqg-grid .sqg-team, .pb-g > i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* the March Madness sheet: 32 lines a side have to fit the height of a landscape page, US Letter the shorter */
+  .pb.mb { font-size: 8.5px !important; }
+  .mb .pb-top { padding-bottom: 2mm; } .mb .pb-top b { font-size: 20px; }
+  .mb-main { margin-top: 2.5mm; gap: 3mm; grid-template-columns: minmax(0, 1fr) 50mm minmax(0, 1fr); }
+  .mb-side { gap: 1mm; } .mb-heads, .mb-cols { gap: 1.6mm; } .mb-col { gap: .5mm; }
+  .mb h4 { font-size: 6.5px; } .mb-reg h3, .mb-ff h3 { font-size: 12px; margin: .5mm 0 1mm; }
+  .mb-g span { height: 4.25mm !important; padding: 0 1mm; } .mb-g span b { font-size: 7.5px; width: 3mm; }
+  .mb-or { gap: 1.2mm; } .mb-or .mb-g i { font-size: 6px; padding: .4mm 1mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mb-or .mb-g u { width: 2.6mm; } .mb-or .mb-g u.l { width: 6mm; }
+  .mb .pb-champ span { height: 7mm !important; } .mb .pb-foot { margin-top: 2.5mm; padding-top: 1.5mm; font-size: 7.5px; }
   .sqg-title span { display: none; }
 }
