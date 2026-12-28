@@ -17,7 +17,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { Activity, ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Lightbulb, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useKeptHub } from '../lib/hubKeep';
-import { ago, fmtDate, fmtPts, NHL_TEAMS } from '../lib/format';
+import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS } from '../lib/format';
 import { assess, fmtToi, GROUPS, rankWord, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
 import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlook, players, priceMoves, splits, trackingRead, truth, type FanHistory } from '../lib/fanDeep';
 import { CLUB_LORE } from '../data/clubHistory';
@@ -40,6 +40,7 @@ import { FanCalls, FanMeBar, FanVoiceProvider, useVoice } from '../components/fa
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton } from '../components/fan/FanShare';
 import { ZoneTabs, type ZoneTab } from '../components/fan/ZoneTabs';
+import { JumpRow } from '../components/JumpRow';
 import { nhlOptions } from '../components/fan/zoneShare';
 import { pctWord } from '../lib/share';
 
@@ -148,7 +149,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
           <ClubPlate league="nhl" code={club} size={52} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: colors.primary }}>{lore ? `${lore.nickname} · ` : ''}{PAGE_TITLE[tab] ?? 'fan zone'}</div>
-            <h1 className="font-display text-[clamp(26px,8vw,40px)] font-extrabold italic leading-[.95] text-white">{data?.name ?? NHL_TEAMS[club] ?? club}</h1>
+            <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{data?.name ?? NHL_TEAMS[club] ?? club}</h1>
             {data?.standing && <div className="mt-1 text-sm text-slate-300">{data.standing.w}-{data.standing.l}-{data.standing.otl} · {data.standing.pts} pts · {rankWord(data.standing.divRank)} in the {data.standing.div}</div>}
             {data && <Freshness at={data.at} updating={D.updating} />}
           </div>
@@ -169,7 +170,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
             ].map(([k, v, sub], i) => (
               <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
                 <div className="label truncate">{k}</div>
-                <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,7vw,30px)]' : 'text-[clamp(16px,5vw,22px)]'}`} style={i < 2 ? { color: colors.primary } : undefined}>{v}</div>
+                <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: colors.primary } : undefined}>{v}</div>
                 <div className="truncate text-[10px] text-mute">{sub}</div>
               </div>
             ))}
@@ -191,14 +192,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
 
       {/* the pages, and the page's own sections */}
       <ZoneTabs base={`/fans/${club}`} tabs={TABS} current={tab} pulse={`/fans/${club}/pulse`} />
-      {data && sections.length > 0 && (
-        <div className="scroll-x flex gap-1.5">
-          {sections.map(([id, label]) => (
-            <button key={id} type="button" onClick={() => document.getElementById(`fz-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="shrink-0 rounded-full border border-white/10 bg-white/[.05] px-3 py-1.5 text-sm font-semibold text-slate-200 hover:bg-white/[.1]">{label}</button>
-          ))}
-        </div>
-      )}
+      {data && sections.length > 0 && <JumpRow club places={sections.map(([id, label]) => [`fz-${id}`, label])} />}
 
       {!data ? (failed ? <LoadError what={`the ${NHL_TEAMS[club] ?? club} fan zone`} onRetry={() => { D.retry(); H.retry(); O.retry(); }} /> : <div className="flex justify-center py-16"><Spinner /></div>) : a && deep && (
         tab === 'analysis' ? (
@@ -262,10 +256,11 @@ function Freshness({ at, updating }: { at: string; updating: boolean }) {
   const now = useNow(60_000);
   const old = now - new Date(at).getTime() > 20 * 60_000;
   if (!updating && !old) return null;
+  const read = agoSaid(at, now).replace(/^on /, '');
   return (
     <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2 py-0.5 text-[11px] text-slate-300 ring-1 ring-white/10" aria-live="polite">
       {updating && <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--club)' }} />}
-      {updating ? (old ? `Updating · numbers from ${ago(at, now)} ago` : 'Updating') : `Numbers from ${ago(at, now)} ago`}
+      {updating ? (old ? `Updating · numbers from ${read}` : 'Updating') : `Numbers from ${read}`}
     </div>
   );
 }
@@ -292,7 +287,7 @@ function useSim(data: FanData | null) {
 }
 
 function Footnote({ d }: { d: FanData }) {
-  return <p className="px-1 text-[11px] text-mute">{d.reports === false && 'In December 2026 the NHL stopped publishing the detailed reports behind the power play, the penalty kill, shot share, ice time by situation and faceoffs, so those numbers aren’t here. '}Numbers from the NHL&apos;s own statistics, tracking and record books{d.stale ? ' (the last copy: the feed is slow to answer)' : ''}, read {ago(d.at, Date.now())} ago. Ranks are among all 32 clubs. Early in a season the samples are small and the numbers move; the odds pull every record toward the league average for that reason. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open.</p>;
+  return <p className="px-1 text-[11px] text-mute">{d.reports === false && 'In December 2026 the NHL stopped publishing the detailed reports behind the power play, the penalty kill, shot share, ice time by situation and faceoffs, so those numbers aren’t here. '}Numbers from the NHL&apos;s own statistics, tracking and record books{d.stale ? ' (the last copy: the feed is slow to answer)' : ''}, read {agoSaid(d.at)}. Ranks are among all 32 clubs. Early in a season the samples are small and the numbers move; the odds pull every record toward the league average for that reason. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open.</p>;
 }
 
 // the overview's chances: the outlook in four tiles and a line, the rest a tap away
@@ -305,7 +300,7 @@ function Chances({ out, club }: { out: NonNullable<ReturnType<typeof outlook>>; 
         {([['Playoffs', out.playoffs, `~${out.projected.mid} pts`], ['Win the division', out.division, out.seeds[0] ? `${pctWord(out.seeds[0].chance)} first` : ''], ['Reach the Final', out.rounds.final, `conference ${pctWord(out.rounds.conf)}`], ['Stanley Cup', out.rounds.cup, fav ? `favourite ${fav.abbrev} ${pctWord(fav.cup)}` : '']] as const).map(([k, v, sub], i) => (
           <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
             <div className="label truncate">{k}</div>
-            <div className="num font-display text-[clamp(20px,6vw,26px)] font-extrabold leading-tight" style={{ color: i === 3 ? 'rgb(252 211 77)' : v >= 0.5 ? 'var(--club)' : 'white' }}>{pctWord(v)}</div>
+            <div className="num font-display text-[clamp(20px,calc(6*var(--vw)),26px)] font-extrabold leading-tight" style={{ color: i === 3 ? 'rgb(252 211 77)' : v >= 0.5 ? 'var(--club)' : 'white' }}>{pctWord(v)}</div>
             <div className="truncate text-[10px] text-mute">{sub}</div>
             <div className="mt-1 h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: i === 3 ? 'rgb(252 211 77)' : 'rgb(var(--club-rgb))' }} /></div>
           </div>

@@ -4,7 +4,7 @@
 // on one board; any two lineups side by side; the insights; and the stats. Another team's page opens on scouting, with
 // the same views read only.
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, FlaskConical } from 'lucide-react';
+import { AlertTriangle, ArrowRight, FlaskConical } from 'lucide-react';
 import { useSticky } from '../lib/sticky';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
@@ -12,7 +12,8 @@ import { bestBall } from '../lib/features';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { Player, Roster, Slot, Transaction } from '../lib/types';
-import { ago, etToday, fmtPts, fmtTime, ordinal } from '../lib/format';
+import { ago, etToday, fmtDateTime, fmtPts, fmtTime, ordinal, stop } from '../lib/format';
+import { moveMark, moveWords } from '../lib/moves';
 import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { TeamScout } from '../components/TeamScout';
 import { TIMEFRAMES, lineFor, type Timeframe } from '../lib/playerstats';
@@ -520,7 +521,7 @@ function TeamPage({ kit }: { kit: Kit }) {
         <div className="pointer-events-none absolute -right-4 -top-6 select-none text-[120px] leading-none opacity-[.08]">{t.emoji}</div>
         <TeamBadge team={t} size={56} ring />
         <div className="relative min-w-0 flex-1">
-          <h1 className="h-display text-shine break-words text-[clamp(21px,7.4vw,28px)] leading-[1.05]">{t.name}</h1>
+          <h1 className="h-display text-shine break-words text-[clamp(21px,calc(7.4*var(--vw)),28px)] leading-[1.05]">{t.name}</h1>
           <div className="text-xs text-white/70">GM {t.gm_name}{st && league?.phase === 'season' && <> · {ordinal(st.rank)} · {fmtPts(st.points)} pts · {pk ? pk.used : st.moves}/{pk?.allowed ?? league?.max_acquisitions} pickups</>}</div>
           {t.motto && <div className="line-clamp-2 pr-1 text-xs italic text-white/60">“{t.motto}”</div>}
         </div>
@@ -535,7 +536,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           <div className="relative flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-black uppercase tracking-[.2em] text-gold">{ahead ? 'Setting a day ahead' : 'Tonight'}</div>
-              <div className="h-display text-[clamp(17px,5.2vw,26px)] uppercase leading-tight text-white"><span className="sm:hidden">{weekday(lday)}, {monthDay(lday)}</span><span className="hidden sm:inline">{longDay(lday)}</span></div>
+              <div className="h-display text-[clamp(17px,calc(5.2*var(--vw)),26px)] uppercase leading-tight text-white"><span className="sm:hidden">{weekday(lday)}, {monthDay(lday)}</span><span className="hidden sm:inline">{longDay(lday)}</span></div>
               <div className="text-xs text-white/70">{trial ? 'What if: trying moves, nothing saved yet' : !ahead ? 'The live lineup' : savedAhead?.source === 'own' ? 'Its own lineup, saved' : savedAhead?.source === 'carried' ? 'Carried from your last saved day' : 'Carried from today'} · {kit.nightSize(lday)} {sport.words.league ?? 'NHL'} {kit.nightSize(lday) === 1 ? 'game' : 'games'}{kit.light(lday) ? ' · a light night' : ''}</div>
             </div>
             <div className="shrink-0 text-right">
@@ -630,8 +631,11 @@ function TeamPage({ kit }: { kit: Kit }) {
               <Ico e="📅" /> Moves save as {weekday(lday)}’s lineup and become the live one that morning; a day without its own carries the last one forward. Auto-pilot leaves a saved day alone.
               {savedAhead?.source === 'own' && <> <button className="font-semibold text-sky-300 hover:underline" disabled={working} onClick={clearDay}>Clear this day</button></>}
             </div>
-          ) : <div className="relative mt-2 text-xs text-mute">
-            <Ico e="🔒" /> Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> ({nextLock.away} @ {nextLock.home})</> : ''}. Auto-pilot <button className="font-semibold text-sky-300 hover:underline" onClick={() => setTools(true)}>{me?.auto_mode && me.auto_mode !== 'off' ? `on · ${{ proj: 'projection', form: 'hot hand', season: 'season avg', ros: 'rest of season' }[me.auto_basis ?? 'proj']}` : 'off'}</button>{roster.some((x) => x.r.pin) && <> · {roster.filter((x) => x.r.pin).length} pinned</>}{st?.bench ? <> · {fmtPts(st.bench)} benched this season</> : null}
+          ) : <div className="dots relative mt-2 text-xs text-mute">
+            <span><Ico e="🔒" /> Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> ({nextLock.away} @ {nextLock.home})</> : ''}</span>
+            <span>Auto-pilot <button className="font-semibold text-sky-300 hover:underline" onClick={() => setTools(true)}>{me?.auto_mode && me.auto_mode !== 'off' ? `on, by ${{ proj: 'projection', form: 'hot hand', season: 'season average', ros: 'rest of season' }[me.auto_basis ?? 'proj']}` : 'off'}</button></span>
+            {roster.some((x) => x.r.pin) && <span>{roster.filter((x) => x.r.pin).length} pinned</span>}
+            {!!st?.bench && <span>{fmtPts(st.bench)} benched this season</span>}
           </div>}
           {benchTotal > 0 && <div className="relative mt-1 text-xs text-amber-300" title="Points your bench and IR scored today. They don’t count.">{fmtPts(benchTotal)} left on the bench today</div>}
         </div>
@@ -676,7 +680,7 @@ function TeamPage({ kit }: { kit: Kit }) {
             onClick={() => { if (x.k === 'plan') setPlanDay(undefined); setView(x.k); }}>{lead(x.label)}</button>
         ))}
       </div>
-      {cur === 'lineup' && (
+      {cur === 'lineup' && roster.length > 0 && (
         <div className="scroll-x -mt-2 flex items-center gap-1">
           <span className="mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Rows</span>
           {([[true, 'Compact'], [false, 'With stats']] as const).map(([on, label]) => (
@@ -715,12 +719,22 @@ function TeamPage({ kit }: { kit: Kit }) {
             <Section title={`Roster (${bench.length})`}>
               <div className="card divide-y divide-white/[.06] overflow-hidden">
                 {bench.map((x) => <Fragment key={x.p.id}>{Row({ slot: 'BN', x })}</Fragment>)}
-                {bench.length === 0 && <div className="p-3 text-sm text-mute">Empty bench.</div>}
+                {bench.length === 0 && (league?.phase === 'offseason' ? <div className="p-3 text-sm text-mute">No players yet.</div> : (
+                  // a new league's team before its draft: where its players will come from, and when
+                  <Link to="/draft" className="flex items-center gap-3 p-3.5 transition hover:bg-white/[.03]">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/[.07] text-xl"><Ico e="📋" /></span>
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className="block font-bold text-white">The draft fills this</span>
+                      <span className="mt-0.5 block text-xs text-mute">{league?.draft_at ? stop(`${league.draft_rounds} rounds, ${fmtDateTime(league.draft_at)}`) : `${league?.draft_rounds} rounds, the date still to be set.`} Star the players you want and try a mock draft first.</span>
+                    </span>
+                    <ArrowRight size={16} className="shrink-0 text-mute" />
+                  </Link>
+                ))}
               </div>
             </Section>
           ) : (
             <>
-              <div id="bench-playing" className="scroll-mt-20" />
+              <div id="bench-playing" className="scroll-mt-bar" />
               <Section title={`Bench · playing ${night} (${benchPlaying.length})`} right={benchPlaying.length > 0 && (emptyStarters > 0 || rows.some((r) => r.x && !playsToday(r.x.p))) ? <span className="text-xs text-amber-300">could start</span> : undefined}>
                 <div className="card divide-y divide-white/[.06] overflow-hidden">
                   {benchPlaying.map((x) => <Fragment key={x.p.id}>{Row({ slot: 'BN', x })}</Fragment>)}
@@ -757,7 +771,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           {/* the bench comes straight under the starters, so a GM sees his whole roster before the cards about it */}
           {!offseason && roster.length > 1 && <FormCard roster={roster} formOf={formOf} onInfo={setInfo} mine={mine} />}
           {!offseason && !ahead && roster.length > 1 && (
-            <div id="sit-start" className="scroll-mt-20">
+            <div id="sit-start" className="scroll-mt-bar">
               <SitStart kit={kit} roster={roster} swaps={sitStart.swaps} exp={sitStart.exp} weekGames={weekGames} mine={mine} busy={working} onSwap={doSwap} onInfo={setInfo} />
             </div>
           )}
@@ -765,10 +779,10 @@ function TeamPage({ kit }: { kit: Kit }) {
             <div className="card divide-y divide-white/[.06]">
               {tx.length === 0 && <div className="p-3 text-sm text-mute">None yet.</div>}
               {tx.map((x) => (
-                <div key={x.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <span>{{ add: '➕', drop: '➖', trade: '🔄', draft: '📋', keeper: '🔒', release: '↩️', commish: '🛠️' }[x.type] ?? '•'}</span>
-                  <span className="flex-1 truncate"><Link className="hover:underline" to={`/player/${x.player_id}`}>{players.get(x.player_id ?? 0)?.name}</Link> <span className="text-mute">{x.type}{x.other_team ? ` from ${team(x.other_team)?.abbrev}` : ''}{x.fee ? ` ($${x.fee})` : ''}</span></span>
-                  <span className="text-xs text-mute">{ago(x.created_at, now)}</span>
+                <div key={x.id} className="flex items-start gap-2.5 px-3 py-2 text-sm leading-snug">
+                  <span className="w-4 shrink-0 text-center">{lead(moveMark(x.type))}</span>
+                  <span className="min-w-0 flex-1"><Link className="font-semibold hover:underline" to={`/player/${x.player_id}`}>{players.get(x.player_id ?? 0)?.name ?? `Player #${x.player_id}`}</Link> <span className="text-mute">{moveWords(x)}{x.other_team ? ` with ${team(x.other_team)?.name}` : ''}</span></span>
+                  <span className="shrink-0 text-xs text-mute">{ago(x.created_at, now)}</span>
                 </div>
               ))}
             </div>

@@ -30,7 +30,7 @@ export function ClubPlate({ box, tile = 'rounded-2xl', ...mark }: { league: stri
 
 export function Head({ id, title, sub, right, share }: { id: string; title: string; sub?: string; right?: ReactNode; share?: { url: string; title: string; text: string } }) {
   return (
-    <div id={`fz-${id}`} className="scroll-mt-16 px-1">
+    <div id={`fz-${id}`} className="scroll-mt-bar px-1">
       <div className="flex items-end gap-2">
         <h2 className="h-display flex min-w-0 flex-1 items-center gap-2 text-xl text-white"><span className="h-5 w-1 shrink-0 rounded-full" style={{ background: 'var(--club)' }} />{title}</h2>
         {right}

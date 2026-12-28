@@ -4,7 +4,7 @@ import { FlaskConical, RotateCcw, Share2, FastForward, Flag } from 'lucide-react
 import { useLeague, useNow } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import type { Player } from '../lib/types';
-import { fmtPts, readable } from '../lib/format';
+import { draftOf, fmtPts, readable } from '../lib/format';
 import { gradeColor, gradeTeams, lineupStrength, pickValues, projectedKeepers } from '../lib/grades';
 import { availabilityOdds, botChoose, fitClass, fitLabel, fitOf, needsOf, simulateDraft, type Outlook, type SimPick } from '../lib/draftsim';
 import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
@@ -157,7 +157,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
     if (!me || !grades) return;
     const g = grades.get(me.id)!;
     const best = mySteals[0];
-    const body = `🧪 ${mode === 'real' ? 'Dress rehearsal of tomorrow’s draft' : `Mock draft from slot ${order.indexOf(me.id) + 1}`}: graded ${g.grade} (${g.rank}${['st', 'nd', 'rd'][g.rank - 1] ?? 'th'} of ${order.length}).${best ? ` Steal: ${best.player.name} at #${best.overall}.` : ''} Draft night can’t come fast enough.`;
+    const body = `🧪 ${mode === 'real' ? `Dress rehearsal of ${draftOf(league?.draft_at)}` : `Mock draft from slot ${order.indexOf(me.id) + 1}`}: graded ${g.grade} (${g.rank}${['st', 'nd', 'rd'][g.rank - 1] ?? 'th'} of ${order.length}).${best ? ` Steal: ${best.player.name} at #${best.overall}.` : ''} Draft night can’t come fast enough.`;
     const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: me.id, body });
     if (error) toast(error.message, 'err'); else toast('Posted to Trash Talk');
   };
@@ -285,7 +285,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
   const bestBy = (k: string) => pool.filter((p) => !taken.has(p.id) && (k === 'G' ? p.pos === 'G' : p.pos !== 'G' && p.elig.includes(k)))[0];
   return (
     <div className="space-y-3">
-      <div className="card-hero sticky top-[calc(3.25rem+var(--banner,0px))] z-20 p-3 lg:top-2" style={{ '--tc': onClock?.color } as React.CSSProperties}>
+      <div className="card-hero sticky top-[calc(var(--bar)+var(--banner,0px)+4px)] z-20 p-3" style={{ '--tc': onClock?.color } as React.CSSProperties}>
         <div className="relative flex items-center gap-3">
           <ClockRing frac={myTurn && clock ? remaining / (clock * 1000) : 1} color={readable(onClock?.color ?? '#4cc3ff')}>
             <TeamBadge team={onClock} size={44} />

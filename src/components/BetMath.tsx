@@ -9,7 +9,7 @@ import { useLeague, useNow, useSport } from '../lib/store';
 import { rpc, selectAll, supabase } from '../lib/supabase';
 import { useBrand } from '../lib/brand';
 import { useSeasonGames } from '../lib/projections';
-import { fmtDate, fmtPts } from '../lib/format';
+import { fmtDate, fmtPts, settleTime } from '../lib/format';
 import { calledOff, extraTime, hasStarted, isFinal, isLive, notStarted, periodShort } from '../lib/sport';
 import { betGameType, gameTypeOf, phi, type WinDetail, type Rest } from '../lib/betodds';
 import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } from '../lib/types';
@@ -373,7 +373,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
       <div>
         <div className="mb-1 text-[11px] uppercase tracking-wide text-mute">How it's decided</div>
         <p className="text-sm text-slate-200">{ruleText}</p>
-        <p className="mt-1 text-xs text-mute">The league's server settles it on its own at 12:45 UTC the morning after the last day ({b.kind === 'season' ? 'after the last regular-season day' : end ? `the morning of ${fmtDate(shift(end, 1))}` : ''}), once that night's stat corrections are in.</p>
+        <p className="mt-1 text-xs text-mute">The league's server settles it on its own at {settleTime()} the morning after the last day ({b.kind === 'season' ? 'after the last regular-season day' : end ? `the morning of ${fmtDate(shift(end, 1))}` : ''}), once that night's stat corrections are in.</p>
       </div>
 
       {/* night by night */}

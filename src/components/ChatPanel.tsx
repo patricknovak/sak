@@ -23,7 +23,7 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
-import { Ico, lead } from './Ico';
+import { Ico, lead, words } from './Ico';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
@@ -506,6 +506,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
 
+  // the league's own line opens on its mark, drawn like every other icon; a member's emoji stays as they sent it
+  const leagueLine = (body: string) => { const said = words(body); return said === body ? highlight(body) : <>{lead(body.slice(0, body.length - said.length))} {highlight(said)}</>; };
   const highlight = (body: string) =>
     body.split(/(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu).map((part, i) => part.startsWith('👉')
       ? <Link key={i} to={part.replace(/^👉\s*#/u, '').replace(/[.,!?)]+$/, '')} onClick={(e) => e.stopPropagation()} className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-bold text-emerald-200 ring-1 ring-inset ring-emerald-400/40 hover:bg-emerald-400/30">👉 {linkLabel(part.replace(/^👉\s*#/u, ''))}</Link>
@@ -654,7 +656,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex flex-col items-center py-1 ${glow}`}>
-                  <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {highlight(m.body)}</div>
+                  <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</div>
                   {pollId != null && <PollCard id={pollId} />}
                   {actions(m, false)}
                 </div>

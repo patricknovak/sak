@@ -9,6 +9,7 @@ import { PlayerTag } from './PlayerCard';
 import { GmPicker } from './GmPicker';
 import { Section, TeamBadge } from './ui';
 import { Ico, lead } from './Ico';
+import { moveMark, moveWords } from '../lib/moves';
 
 // Every move in the league in one place (14 October 2026, Patrick: "a global transactions on the homepage that lets you
 // see all transactions and trades"): adds and drops, trades, the draft and the keepers, filtered by kind and by GM.
@@ -23,8 +24,6 @@ const KINDS: { k: Kind; label: string; types: string[] | null }[] = [
   { k: 'keeper', label: 'Keepers', types: ['keeper', 'release'] },
   { k: 'all', label: 'Everything', types: null },
 ];
-const ICON: Record<string, string> = { add: '➕', drop: '➖', trade: '🔄', draft: '📋', keeper: '🔒', release: '↩️', commish: '🛠️' };
-const VERB: Record<string, string> = { add: 'added', drop: 'dropped', draft: 'drafted', keeper: 'kept', release: 'released', commish: 'moved by the commissioner' };
 const PAGE = 40;
 
 // a run of rows that read as one move: a trade (by its note), or one team's adds and drops in the same few seconds
@@ -131,8 +130,8 @@ export function LeagueTransactions() {
                   <div className="flex items-baseline gap-2"><span className="font-bold text-slate-100">{t?.gm_name ?? 'League'}</span><span className="truncate text-xs text-mute">{t?.name}</span><span className="ml-auto shrink-0 text-xs text-mute">{ago(e.at, now)}</span></div>
                   {[...e.rows].sort((a, b) => (a.type === 'add' ? -1 : 0) - (b.type === 'add' ? -1 : 0) || a.id - b.id).map((r) => (
                     <div key={r.id} className="mt-0.5 flex items-center gap-1.5">
-                      <span className="w-4 shrink-0 text-center text-xs">{lead(ICON[r.type] ?? '•')}</span>
-                      <span className="min-w-0">{name(P(r.player_id), r.player_id)} <span className="text-mute">{VERB[r.type] ?? r.type}{r.fee ? ` · $${r.fee}` : ''}</span></span>
+                      <span className="w-4 shrink-0 text-center text-xs">{lead(moveMark(r.type))}</span>
+                      <span className="min-w-0">{name(P(r.player_id), r.player_id)} <span className="text-mute">{moveWords(r)}</span></span>
                     </div>
                   ))}
                 </div>

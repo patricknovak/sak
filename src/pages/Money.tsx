@@ -267,7 +267,7 @@ export default function Money() {
           {SEASONS.slice(0, 4).map((s) => (
             <div key={s.season} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
               <span className="w-16 text-mute">{s.season}</span>
-              {s.rows.filter((r) => r.prize).map((r, i) => <span key={r.gm}>{['🥇', '🥈', '🥉'][i]} {r.gm} <b>{fmtMoney(r.prize)}</b></span>)}
+              {s.rows.filter((r) => r.prize).map((r, i) => <span key={r.gm}>{i < 3 && <Ico e={['🥇', '🥈', '🥉'][i]} />} {r.gm} <b>{fmtMoney(r.prize)}</b></span>)}
               {s.peterPenalty ? <span className="text-amber-200"><Ico e="🪣" /> {s.rows.find((r) => r.peter)?.gm} {fmtMoney(s.peterPenalty)} to the fund</span> : null}
             </div>
           ))}

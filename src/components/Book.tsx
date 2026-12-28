@@ -416,14 +416,14 @@ export function BookLeaders() {
             <div key={r.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${r.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
               <span className="num w-5 text-center text-sm text-mute">{i + 1}</span>
               <TeamBadge team={team(r.team_id)} size={28} />
-              <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(team(r.team_id))} {badges.map((b) => <span key={b} className="ml-1 rounded bg-white/[.08] px-1 text-[10px] font-normal">{b}</span>)}</div>
-                <div className="text-[11px] text-mute">{r.wins}-{r.bets - r.wins}{st ? ` · ${st.startsWith('W') ? '🔥' : '🧊'} ${st}` : ''} · staked {r.staked}{r.open_coins ? ` · ${r.open_coins} riding` : ''}{r.staked ? ` · ROI ${roi > 0 ? '+' : ''}${roi}%` : ''}</div></div>
+              <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(team(r.team_id))} {badges.map((b) => <span key={b} className="ml-1 rounded bg-white/[.08] px-1 text-[10px] font-normal">{lead(b)}</span>)}</div>
+                <div className="text-[11px] text-mute">{r.wins}-{r.bets - r.wins}{st && <> · <Ico e={st.startsWith('W') ? '🔥' : '🧊'} /> {st}</>} · staked {r.staked}{r.open_coins ? ` · ${r.open_coins} riding` : ''}{r.staked ? ` · ROI ${roi > 0 ? '+' : ''}${roi}%` : ''}</div></div>
               <span className={`num font-display text-lg font-extrabold ${r.net > 0 ? 'text-emerald-300' : r.net < 0 ? 'text-red-300' : 'text-mute'}`}>{r.net > 0 ? '+' : ''}{r.net}</span>
             </div>
           );
         })}
       </div>
-      <p className="px-1 text-xs text-mute">Net coins won or lost at the Book. <Ico e="🎯" /> Sharp: best return per coin staked (3+ tickets). 🐳 Whale: most coins put through. 💥 Big hit: a single ticket that cleared 200.</p>
+      <p className="px-1 text-xs text-mute">Net coins won or lost at the Book. <Ico e="🎯" /> Sharp: best return per coin staked (3+ tickets). <Ico e="🐳" /> Whale: most coins put through. <Ico e="💥" /> Big hit: a single ticket that cleared 200.</p>
     </div>
   );
 }

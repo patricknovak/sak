@@ -17,6 +17,9 @@ function centre(strip: Element, smooth: boolean) {
   strip.scrollBy({ left: b.left - s.left - (s.width - b.width) / 2, behavior: smooth && !still ? 'smooth' : 'instant' });
 }
 
+// the same for a row that lights its own chip as the page moves (src/components/JumpRow.tsx)
+export const bringIn = (strip: Element) => centre(strip, true);
+
 export function useTabsInView(at: string) {
   useEffect(() => {
     // a page can arrive after its address does, so it looks again; a finger on the page ends that

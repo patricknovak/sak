@@ -24,6 +24,9 @@ export const fmtMoney = (n: number | null | undefined) => {
 export const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
+// when the side bets settle, on the reader's own clock (the settle-bets job, 12:45 UTC, the morning after the last game day)
+export const settleTime = () => fmtTime(`${new Date().toISOString().slice(0, 10)}T12:45:00Z`);
+
 export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -40,6 +43,12 @@ export function ago(iso: string, now = Date.now()) {
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   if (s < 7 * 86400) return `${Math.round(s / 86400)}d`;
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+// the same as words in a sentence: "just now", "4m ago", "on Dec 20"
+export function agoSaid(iso: string, now = Date.now()) {
+  const a = ago(iso, now);
+  return a === 'now' ? 'just now' : /^\d+[mhd]$/.test(a) ? `${a} ago` : `on ${a}`;
 }
 
 // its parts are held together by hard spaces: "locks in 21h" and "17m" on two lines reads as two times
@@ -164,6 +173,13 @@ export const INJURY_LIST: Record<string, string> = {
 };
 // days from the league day to the injury report's expected return (negative once it has passed)
 export const daysUntil = (d: string) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${etToday()}T12:00:00Z`)) / 864e5);
+// a draft as someone planning for it says it: tonight's, tomorrow's, or the draft while it is further off or has no date
+export const draftOf = (at: string | null | undefined, now = Date.now()): string => {
+  if (!at) return 'the draft';
+  const day = (t: number) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000; };
+  const n = day(new Date(at).getTime()) - day(now);
+  return n === 0 ? 'tonight’s draft' : n === 1 ? 'tomorrow’s draft' : 'the draft';
+};
 export const inDays = (n: number) => (n <= 0 ? 'the report’s date has passed' : n === 1 ? 'tomorrow' : n < 14 ? `in ${n} days` : `in about ${Math.round(n / 7)} weeks`);
 // when he's expected back, for a tooltip or a line: "back ~Oct 27", or null with no date on the report. The date is the
 // report's estimate, so it reads as approximate; once it has passed it is "back any day".

@@ -77,7 +77,7 @@ export function HistoryEditor() {
             </button>
           ) : (
             <div className="space-y-2 rounded-xl border border-white/10 bg-black/25 p-3">
-              <textarea className="input min-h-32 w-full font-mono text-xs" autoFocus placeholder={'1\tIce Holes\tCraig\t1,234.5\n2\tSin Bin\tTodd\t1,198.0'} value={paste} onChange={(e) => setPaste(e.target.value)} />
+              <textarea className="input min-h-32 w-full font-mono text-xs" autoFocus placeholder={'1\tPond Hoppers\tRobin\t1,234.5\n2\tFive Hole Five\tSam\t1,198.0'} value={paste} onChange={(e) => setPaste(e.target.value)} />
               <div className="flex gap-2">
                 <button type="button" className="btn-primary flex-1" disabled={!paste.trim()} onClick={() => {
                   const got = parsePastedTable(paste);

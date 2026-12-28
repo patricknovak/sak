@@ -49,7 +49,7 @@ export function PoolDoor({ changed = 0 }: { changed?: number }) {
           {last ? <>The pool’s link lets in anyone who has it, until {new Date(last.expires_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. Sharing it again keeps it going.</>
             : 'No link is open right now. Share one and it works for everyone you send it to.'}
         </p>
-        {last && <p className="mt-1 text-xs text-mute">{last.uses === 1 ? 'One person has' : `${last.uses} people have`} joined with it. If it got somewhere it shouldn’t, cancel it and share a new one.</p>}
+        {last && <p className="mt-1 text-xs text-mute">{last.uses === 0 ? 'Nobody has' : last.uses === 1 ? 'One person has' : `${last.uses} people have`} joined with it{last.uses ? '' : ' yet'}. If it got somewhere it shouldn’t, cancel it and share a new one.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="btn-gold inline-flex items-center gap-2" disabled={busy} onClick={() => void run(share)}><Link2 className="h-4 w-4" /> {last ? 'Share the link' : 'Share a new link'}</button>
           {last && <button type="button" className="btn-ghost inline-flex items-center gap-2" disabled={busy} onClick={cancel}><RotateCcw className="h-4 w-4" /> Cancel this link</button>}

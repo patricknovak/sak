@@ -16,6 +16,7 @@ import { realtimeChannel, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS, seatLine } from '../lib/format';
 import { currentSubscription } from '../lib/push';
 import { Dock } from './Dock';
+import { dockLit, onPage } from '../lib/dockLit';
 import { Sheet, TeamBadge } from './ui';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
@@ -297,6 +298,11 @@ export function Layout({ children }: { children: ReactNode }) {
   const findPages = useMemo(() => [...items.map((i) => ({ to: i.to, label: i.label, icon: i.icon })), ...moreItems.map((i) => ({ to: i.to, label: i.label, icon: i.icon, group: i.group ?? 'You' }))],
     [items.map((i) => i.to + i.label).join('|'), moreItems.map((i) => i.to + i.label).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the place in the dock this page belongs to; one that is on neither list keeps the light where the member came from
+  const lastLit = useRef('/');
+  const lit = dockLit(loc.pathname, items.map((i) => i.to), moreItems.map((i) => i.to), lastLit.current);
+  useEffect(() => { lastLit.current = lit; }, [lit]);
+
   // who's on the clock?
   const current = useMemo(() => picks.find((p) => p.overall === draft?.current_overall && draft?.season === p.season), [picks, draft]);
   const myTurn = draft?.status === 'live' && current && me && current.team_id === me.id;
@@ -336,7 +342,7 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   };
 
-  const isActive = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to));
+  const isActive = (to: string) => onPage(loc.pathname, to);
   if (loc.pathname === '/draft/tv') return <>{children}</>;
 
   const banner = draft?.status === 'live' && !!current && !loc.pathname.startsWith('/draft');
@@ -383,7 +389,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 flex-1">
         {/* mobile top bar */}
-        <header className="top-bar pt-safe bleed-x-0 sticky top-0 z-30 border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
+        <header className="top-bar pt-safe bleed-x-0 sticky top-0 z-[36] border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
           {/* the row goes by its own width, not the screen's: a folding phone keeps a strip of its screen for itself */}
           <div className="@container"><div className="flex h-12 items-center gap-1.5 px-3 @min-[430px]:gap-2">
             <button onClick={() => nav('/')} className="flex shrink-0 items-center gap-2">
@@ -408,7 +414,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {/* you're on the clock */}
         {banner && current && (
-          <button onClick={() => nav('/draft')} className={`bleed-x-3 sticky top-12 z-20 flex h-9 items-center justify-center gap-2 truncate text-sm font-bold shadow-lg lg:top-0 ${myTurn ? 'bg-gradient-to-r from-rose-600 via-goal to-rose-600 text-white' : 'bg-gradient-to-r from-sky-500 to-cyan-400 text-ice'}`}>
+          <button onClick={() => nav('/draft')} className={`bleed-x-3 sticky top-[var(--bar)] z-20 flex h-9 items-center justify-center gap-2 truncate text-sm font-bold shadow-lg ${myTurn ? 'bg-gradient-to-r from-rose-600 via-goal to-rose-600 text-white' : 'bg-gradient-to-r from-sky-500 to-cyan-400 text-ice'}`}>
             {myTurn ? <><Ico e="⏰" /> You’re on the clock!</> : <><Ico e="🟢" /> Draft is live</>} · Pick #{current.overall} · <span className="num">{countdown(remaining)}</span> → Draft room
           </button>
         )}
@@ -428,9 +434,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <PullToRefresh off={loc.pathname.startsWith('/rink') || loc.pathname.startsWith('/rod')} />
       </div>
 
-      <Dock onMore={() => setMore(true)} more={more || moreItems.some((i) => isActive(i.to))}
+      <Dock onMore={() => setMore(true)} more={more || lit === 'more'}
         items={items.map((i) => ({
-          to: i.to, label: i.short ?? i.label, icon: i.icon, active: isActive(i.to), live: i.to === '/scoreboard' && gamesLive,
+          to: i.to, label: i.short ?? i.label, icon: i.icon, active: lit === i.to, live: i.to === '/scoreboard' && gamesLive,
           badge: i.to === '/chat' && chatUnread ? (chatCount > 0
             ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-goal px-1 text-[9px] font-bold leading-none text-white">{chatCount > 99 ? '99+' : chatCount}</span>
             : <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 rounded-full border-2 border-[#101a31] bg-goal" />)
@@ -450,7 +456,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 {list.map((i) => (
                   <button key={i.to} onClick={() => { setMore(false); nav(i.to); }} className={`card relative flex items-center gap-2 px-2.5 py-3 text-left text-[13px] font-semibold transition active:scale-[.97] min-[380px]:gap-2.5 min-[380px]:px-3 min-[380px]:text-sm ${isActive(i.to) ? 'border-gold/40' : ''}`}>
                     {/* a little tighter on the smallest phones, so a long word like "Performance" fits whole */}
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/15 to-white/[.03] ring-1 ring-white/10 min-[380px]:h-9 min-[380px]:w-9"><i.icon size={18} /></span><span className="min-w-0 break-words leading-tight [hyphens:auto]">{i.label}</span>
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/15 to-white/[.03] ring-1 ring-white/10 min-[380px]:h-9 min-[380px]:w-9"><i.icon size={18} /></span><span className="min-w-0 break-words leading-tight">{i.label}</span>
                     {i.to === '/scoreboard' && gamesLive && <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-goal" />}
                   </button>
                 ))}

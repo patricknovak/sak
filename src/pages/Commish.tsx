@@ -13,7 +13,7 @@ import { showsFeature } from '../lib/features';
 import { ScoringEditor } from '../components/ScoringEditor';
 import { GarryShaper } from '../components/GarryShaper';
 import { useBrand } from '../lib/brand';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LeagueIdentity } from '../components/LeagueIdentity';
 import { SetupGuide } from '../components/SetupGuide';
 import { SeatManager } from '../components/SeatManager';
@@ -25,6 +25,7 @@ import { FormatEditor } from '../components/FormatEditor';
 import { inviteLink } from '../lib/host';
 import { shareOrCopy } from '../lib/share';
 import { Ico, lead } from '../components/Ico';
+import { JumpRow } from '../components/JumpRow';
 
 // datetime-local <-> ISO in the viewer's zone
 const toLocal = (iso: string | null) => {
@@ -33,6 +34,9 @@ const toLocal = (iso: string | null) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
+
+// where a league is in its year, in words
+const PHASES = [['keepers', 'Choosing keepers'], ['predraft', 'Before the draft'], ['draft', 'Drafting'], ['season', 'In season'], ['offseason', 'Off-season']] as const;
 
 export default function Commish() {
   const { me, league, teams, spectators, team, draft, picks, players, owner, refresh } = useLeague();
@@ -79,7 +83,20 @@ export default function Commish() {
     setOrder(r1.length ? r1 : teams.map((t) => t.id));
   }, [r1Key, teams.length]);
 
-  if (!me?.is_commish) return <div className="card p-6 text-center text-sm text-mute">Commissioner only. Nice try. 🤡</div>;
+  // a link here can name the part it means (#/commish?to=settings), as the setup guide's own steps do. What sits above
+  // it is still loading, so the page is brought back to it for a moment, until the commissioner moves it themselves.
+  const [params] = useSearchParams();
+  const to = params.get('to'), commish = !!me?.is_commish;
+  useEffect(() => {
+    if (!to || !commish) return;
+    const timers = [60, 400, 1200].map((ms) => window.setTimeout(() => document.getElementById(to)?.scrollIntoView({ block: 'start' }), ms));
+    const leave = () => timers.forEach(clearTimeout);
+    const moves = ['touchstart', 'wheel', 'keydown'] as const;
+    moves.forEach((e) => window.addEventListener(e, leave, { once: true, passive: true }));
+    return () => { leave(); moves.forEach((e) => window.removeEventListener(e, leave)); };
+  }, [to, commish]);
+
+  if (!me?.is_commish) return <div className="card p-6 text-center text-sm text-mute">Commissioner only. Nice try. <Ico e="🤡" /></div>;
 
   const save = () => run(async () => {
     await rpc('commish_update_league', { p: {
@@ -101,12 +118,13 @@ export default function Commish() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Wrench size={22} className="text-gold" />} title="Commissioner" sub={`With great power comes great responsibility, ${me.gm_name}.`} />
+      <JumpRow />
 
       {/* a league in setup sees its checklist first, and the GMs' invites right under it while seats are open; the
           system status (the nightly jobs) means nothing until the league is live */}
       <SetupGuide />
       {openSeats > 0 && (
-        <Section id="invites" title="📨 Invite your GMs">
+        <Section id="invites" place="Invites" title="📨 Invite your GMs">
           <Invites />
         </Section>
       )}
@@ -127,11 +145,11 @@ export default function Commish() {
         </div>
       )}
 
-      <Section id="identity" title="🎨 League identity">
+      <Section id="identity" place="Look" title="🎨 League identity">
         <LeagueIdentity />
       </Section>
 
-      <Section title="🎙️ Draft night call">
+      <Section id="call" place="Draft call" title="🎙️ Draft night call">
         <div className="card space-y-2 p-3 text-sm">
           <p className="text-xs text-mute">GMs get a voice & video room inside the draft page (built-in, no app needed). If the group would rather use its own call, paste the link here and the Join button goes there instead: Google Meet, FaceTime link, Discord, Zoom, anything.</p>
           <div className="flex gap-2">
@@ -141,7 +159,7 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section title="📣 Announcement">
+      <Section id="note" place="Announcement" title="📣 Announcement">
         <div className="card space-y-2 p-3">
           <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Shows on everyone’s home screen and posts to Trash Talk" />
           <div className="flex gap-2">
@@ -152,14 +170,14 @@ export default function Commish() {
       </Section>
 
       {/* prediction questions are off the league's menu until it asks one; this is where a commissioner starts */}
-      <Section title="🔮 Questions">
+      <Section id="questions" place="Questions" title="🔮 Questions">
         <Link to="/host" className="card flex items-center gap-3 p-3 transition hover:border-gold/30">
           <span className="min-w-0 flex-1 text-sm"><b className="block text-white">Ask the league a question</b><span className="text-mute">Who wins the Cup, who gets traded first: priced like a market, called in coins. Questions shows on the menu once you ask one.</span></span>
           <span className="shrink-0 text-gold">→</span>
         </Link>
       </Section>
 
-      <Section id="keepers" title="🔒 Keepers">
+      <Section id="keepers" place="Keepers" title="🔒 Keepers">
         <div className="card space-y-3 p-3">
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {teams.map((t) => <div key={t.id} className="flex items-center gap-2 rounded-lg bg-boards/60 px-2 py-1.5 text-sm"><TeamBadge team={t} size={20} />{t.gm_name}<span className="ml-auto">{t.keepers_submitted ? <Ico e="✅" /> : <Ico e="⏳" />}</span></div>)}
@@ -173,7 +191,7 @@ export default function Commish() {
         {league?.phase === 'keepers' && <KeepersForTeam />}
       </Section>
 
-      <Section id="draft" title="📋 Draft">
+      <Section id="draft" place="Draft" title="📋 Draft">
         <div className="card space-y-3 p-3">
           <div className="text-sm">Status: <span className="font-semibold">{status}</span>{draft?.order_set ? ' · order set' : ' · order not set'}</div>
           <div className="label">Draft order (round 1{league?.snake ? ', snakes back' : ''})</div>
@@ -181,7 +199,7 @@ export default function Commish() {
             {order.map((t, i) => (
               <div key={t} className="flex items-center gap-2 rounded-lg bg-boards/60 px-2 py-1.5 text-sm">
                 <span className="w-5 font-display text-lg text-mute">{i + 1}</span><TeamBadge team={team(t)} size={20} /><span className="flex-1">{team(t)?.name}</span>
-                <button className="btn-ghost btn-sm" onClick={() => moveOrder(i, -1)}>↑</button><button className="btn-ghost btn-sm" onClick={() => moveOrder(i, 1)}>↓</button>
+                <button className="btn-ghost btn-sm" aria-label={`${team(t)?.name} up`} disabled={i === 0} onClick={() => moveOrder(i, -1)}>↑</button><button className="btn-ghost btn-sm" aria-label={`${team(t)?.name} down`} disabled={i === order.length - 1} onClick={() => moveOrder(i, 1)}>↓</button>
               </div>
             ))}
           </div>
@@ -212,13 +230,13 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section id="scoring" title="📐 Scoring settings">
+      <Section id="scoring" place="Scoring" title="📐 Scoring settings">
         <FormatEditor />
         <CategoryEditor />
         <ScoringEditor />
       </Section>
 
-      <Section id="roster" title="🧩 Roster">
+      <Section id="roster" place="Roster" title="🧩 Roster">
         <RosterEditor />
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><FantraxRosters /><EspnRosters />
           {/* Yahoo needs the GM's own sign-in, so its rosters come in from the Yahoo league's page under My pools */}
@@ -229,11 +247,11 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section id="settings" title="⚙️ League settings">
+      <Section id="settings" place="Settings" title="⚙️ League settings">
         <div className="card grid gap-3 p-3 sm:grid-cols-2">
           <label className="text-xs text-mute">Phase
             <select className="input mt-1" value={s.phase} onChange={(e) => setS({ ...s, phase: e.target.value })}>
-              {['keepers', 'predraft', 'draft', 'season', 'offseason'].map((p) => <option key={p}>{p}</option>)}
+              {PHASES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select></label>
           <label className="text-xs text-mute">Keeper deadline<input type="datetime-local" className="input mt-1" value={s.keeper_deadline} onChange={(e) => setS({ ...s, keeper_deadline: e.target.value })} /></label>
           <label className="text-xs text-mute">Draft time<input type="datetime-local" className="input mt-1" value={s.draft_at} onChange={(e) => setS({ ...s, draft_at: e.target.value })} /></label>
@@ -249,14 +267,14 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section title="💰 Money & the fund">
+      <Section id="options" place="Options" title="🎚️ League options">
         <div className="space-y-3">
           <LeagueFeatures />
           {showsFeature(league, 'money') && <MoneySettings />}
         </div>
       </Section>
 
-      <Section title="🔁 Roster moves">
+      <Section id="moves" place="Moves" title="🔁 Roster moves">
         <div className="card space-y-2 p-3">
           <input className="input" placeholder="Find a player" value={mv.q} onChange={(e) => setMv({ ...mv, q: e.target.value, player: 0 })} />
           {matches.length > 0 && !mv.player && (
@@ -275,7 +293,7 @@ export default function Commish() {
       </Section>
 
       {showsFeature(league, 'money') && (
-      <Section title="💸 Fines & fees">
+      <Section id="fines" place="Fines" title="💸 Fines & fees">
         <div className="card grid gap-2 p-3 sm:grid-cols-[1fr_120px_110px]">
           <select className="input" value={fine.team} onChange={(e) => setFine({ ...fine, team: e.target.value })}>
             <option value="">Team…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -292,7 +310,7 @@ export default function Commish() {
       </Section>
       )}
 
-      <Section title={`${brand.coin.emoji} ${brand.coin.name}`}>
+      <Section id="coins" place={brand.coin.name} title={`${brand.coin.emoji} ${brand.coin.name}`}>
         <div className="card grid gap-2 p-3 sm:grid-cols-[1fr_120px]">
           <select className="input" value={coin.team} onChange={(e) => setCoin({ ...coin, team: e.target.value })}>
             <option value="">Team…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -304,25 +322,25 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section title={`${brand.bot.emoji} Shape ${brand.bot.name}`}>
+      <Section id="voice" place={brand.bot.name} title={`${brand.bot.emoji} Shape ${brand.bot.name}`}>
         <GarryShaper />
       </Section>
 
-      <Section title="🛡️ Seats and commissioners">
+      <Section id="seats" place="Seats" title="🛡️ Seats and commissioners">
         <SeatManager />
       </Section>
 
       {openSeats === 0 && (
-        <Section id="invites" title="📨 Invite links">
+        <Section id="invites" place="Invites" title="📨 Invite links">
           <Invites />
         </Section>
       )}
 
-      <Section title="✉️ Sign-in emails">
+      <Section id="emails" place="Sign-in emails" title="✉️ Sign-in emails">
         <SignInEmails />
       </Section>
 
-      <Section title="🔑 Reset a GM’s password">
+      <Section id="passwords" place="Passwords" title="🔑 Reset a GM’s password">
         <div className="card flex flex-wrap gap-2 p-3">
           <select className="input w-auto" value={pw.team} onChange={(e) => setPw({ ...pw, team: e.target.value })}>
             <option value="">GM…</option>{[...teams, ...spectators].map((t) => <option key={t.id} value={t.id}>{t.gm_name} ({t.role === 'spectator' ? 'spectator' : t.name})</option>)}
@@ -332,7 +350,7 @@ export default function Commish() {
         </div>
       </Section>
 
-      <Section title="🍿 Spectator passes">
+      <Section id="spectators" place="Spectators" title="🍿 Spectator passes">
         <p className="mb-2 px-1 text-xs text-mute">A spectator can see the whole league, chat, DM and bet {brand.coin.name}, but has no team. Switch any of that off per person, or pause the pass entirely.</p>
         <div className="space-y-2">
           {spectators.map((t) => {
@@ -353,7 +371,7 @@ export default function Commish() {
           {spectators.length === 0 && <div className="card p-3 text-sm text-mute">No spectators yet.</div>}
           <div className="card grid gap-2 p-3 sm:grid-cols-2">
             <div className="text-sm font-semibold sm:col-span-2">Add a spectator</div>
-            <input className="input" placeholder="Name (e.g. Dan Perra)" value={spec.name} onChange={(e) => setSpec({ ...spec, name: e.target.value })} />
+            <input className="input" placeholder="Name (e.g. Robin Hale)" value={spec.name} onChange={(e) => setSpec({ ...spec, name: e.target.value })} />
             <input className="input" type="email" placeholder="Login email" value={spec.email} onChange={(e) => setSpec({ ...spec, email: e.target.value })} />
             <input className="input" placeholder="Password (8+ characters)" value={spec.pw} onChange={(e) => setSpec({ ...spec, pw: e.target.value })} />
             <div className="flex gap-2"><input className="input w-20" placeholder="🍿" value={spec.emoji} onChange={(e) => setSpec({ ...spec, emoji: e.target.value })} /><input className="h-10 w-14 cursor-pointer rounded-lg border border-white/10 bg-transparent" type="color" value={spec.color} onChange={(e) => setSpec({ ...spec, color: e.target.value })} /></div>

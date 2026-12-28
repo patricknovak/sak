@@ -4513,3 +4513,37 @@ draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Ca
 **The pictures put there by the key.** `scripts/store-pictures.mjs` compares a folder of pictures with the App Store page and, with `--send`, swaps them, with the
 same key a build is signed with (§9.128). Apple moved these calls to its App Asset Library in autumn 2026. A test runs it against a stand-in
 that keeps Apple's rules (docs/APP-STORE.md §5).
+
+### 9.147 The first hour, looked at (28 December 2026)
+
+The redesign (§9.144) was drawn on a league in full season. This is the same look at what someone new sees: the welcome, a pool a minute old, a friend who has
+followed its link, an awards night, a blank pool, a fantasy league with no draft date, all opened on made-up people in the app's shape.
+
+**A pool before anything has happened in it.** Everyone has a row in a game from the minute they join, and the top of the home read that row: a friend who had
+picked nothing was told "Picks: In", "1st of 2" and "53% chance to win", with the one thing to do five cards down. The games' own list knows what waits
+on a member and when it locks, so the page now reads that (`src/lib/poolHero.ts`): "16 to go", the next lock, and a line that opens the game. There is no place
+and no medal while nobody has a point or coins are level (nor on the widget, nor in While you were away), and no chance to win until two are in and one has picked. The Picks page and the Table rank the same way (`placesIn`,
+the database's `_pool_ranked`: points, then the closest tiebreaker). A host's Add a game is one line a game, opened by a tap (`#/host?add=1` opens the first), and
+the ready questions follow what the pool is about (`aboutOf`): an office pool was offered "Will they make it to the altar?".
+
+**A league before its draft.** With no date the home and the draft room counted down to nothing and spoke of "tonight's draft". They say "No date yet" (`draftOf` says tonight's,
+tomorrow's or the draft), and the commissioner is handed "Set draft night", which opens that part of the Commish page (`#/commish?to=settings`; any part's id works). My Team's empty rows
+say the draft fills them, the scoreboard is the night's scores and the way to the draft room, and a seat nobody has taken can't be called out for a bet.
+
+**A long page's places.** The Commish page is some twenty parts. `JumpRow` is a row of them that stays under the top bar, goes to one on a tap and lights the one being read: a
+`Section` with a `place` joins it. The fan zones' pages use it too; their row used to leave with the top of the page.
+
+**Under the bar.** In the iPhone app and on a Home Screen the top bar stands a clock lower, and what stays while a page scrolls had counted 48 points alone: the player search, a player's
+tabs, the keepers' count and the mock draft's clock slid in behind it. `--bar` is the bar with the clock; `under-bar` stops there, `scroll-mt-bar` is where a part a link goes to stops (`--row` more with a row of places).
+A size taken from the screen's width uses `--vw`, a hundredth of the room the page has: on the folding iPhone a date ran out of its tile.
+
+**A league's own colour.** The main button was SaK's goal red in every league. It is the league's own now, and red only in the founding league (`data-founding` on `<html>`). One too
+dark to read on the night ground is lifted until it does (`src/lib/shades.ts`); every colour the picker offers stays as it is. Every page lights a tab in the dock (`src/lib/dockLit.ts`): the list it
+belongs to, or the place you came from.
+
+**No dollars in the app** (§9.70): a pickup's fee showed in two lists there. One place writes a move now (`src/lib/moves.ts`), and the commissioner's switches for money stay on the website.
+
+**Read aloud.** Every page of a league and a pool was swept for a button or a box with no name; eleven switches had none (`Toggle`'s `name`, where the words stand beside it).
+
+**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. Still in the database, for a later migration: a new league that keeps
+nobody drafts 18 rounds for 24 places (the roster editor offers the right number meanwhile), a joiner has the drops a host is paid an hour later, and My pools counts places by coins.

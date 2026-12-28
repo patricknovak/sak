@@ -21,7 +21,10 @@ export function RosterEditor() {
   const open = ['keepers', 'predraft', 'offseason'].includes(league.phase) && !draft?.order_set && draft?.status !== 'live' && draft?.status !== 'paused';
   const starters = SLOTS.filter((s) => s.k !== 'BN' && s.k !== 'IR').reduce((t, s) => t + (r[s.k] ?? 0), 0);
   const total = starters + (r.BN ?? 0);
+  // what the roster calls for is a round for every spot the keepers leave; the league's own number can differ, so the
+  // line under the slots says which the draft is set to, and saving brings the two together
   const rounds = total - league.keepers;
+  const over = league.draft_rounds - rounds;
   const changed = SLOTS.some((s) => (r[s.k] ?? 0) !== ((league.roster as Record<string, number>)?.[s.k] ?? 0));
   const ok = starters >= 5 && starters <= 25 && rounds >= 1;
 
@@ -44,10 +47,13 @@ export function RosterEditor() {
       </div>
       <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-sm text-slate-200">
         Roster of <b>{total}</b>: <b>{starters}</b> starting, <b>{r.BN ?? 0}</b> on the bench{r.IR ? <>, plus {r.IR} IR</> : null}.
-        {league.keepers > 0 ? <> With {league.keepers} keepers, the draft is <b>{rounds}</b> rounds.</> : <> The draft is <b>{rounds}</b> rounds.</>}
+        {changed ? <> Saving makes the draft <b>{rounds}</b> rounds.</>
+          : over < 0 ? <> The draft is set to <b>{league.draft_rounds}</b> rounds, so each team has {-over} {over === -1 ? 'spot' : 'spots'} left to fill from the free agents.</>
+          : over > 0 ? <> The draft is set to <b>{league.draft_rounds}</b> rounds, {over} more than a roster has room for.</>
+          : league.keepers > 0 ? <> With {league.keepers} keepers, the draft is <b>{rounds}</b> rounds.</> : <> The draft is <b>{rounds}</b> rounds.</>}
       </div>
       {open
-        ? <button className="btn-primary w-full" disabled={busy || !changed || !ok} onClick={() => run(async () => { await rpc('commish_set_roster', { p_roster: r, p_set_rounds: true }); await refresh(['league']); }, 'Roster saved')}>Save the roster</button>
+        ? <button className="btn-primary w-full" disabled={busy || (!changed && !over) || !ok} onClick={() => run(async () => { await rpc('commish_set_roster', { p_roster: r, p_set_rounds: true }); await refresh(['league']); }, changed ? 'Roster saved' : `The draft is ${rounds} rounds`)}>{changed || !over ? 'Save the roster' : `Make the draft ${rounds} rounds`}</button>
         : <p className="text-xs text-mute">The roster is set before the draft order is drawn and changes again in the off-season.</p>}
     </div>
   );

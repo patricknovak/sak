@@ -68,7 +68,7 @@ export default function FansIndex() {
         <div className="pointer-events-none absolute -right-10 -top-10 opacity-[.08]"><NhlLogo abbr="NHL" size={240} /></div>
         <div className="relative">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.22em] text-sky-300"><Flame className="h-3.5 w-3.5" />Fan zones · free and open</div>
-          <h1 className="mt-1.5 font-display text-[clamp(30px,9vw,48px)] font-extrabold italic leading-[.92] text-white">Every club, read like a front office</h1>
+          <h1 className="mt-1.5 font-display text-[clamp(30px,calc(9*var(--vw)),48px)] font-extrabold italic leading-[.92] text-white">Every club, read like a front office</h1>
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">The NHL, the NFL, the NBA and the Premier League: deep analysis of every club from the leagues&apos; public numbers, with the playoff and title chances, the luck, the players and the moves. Make your calls, post your ideas and build your club&apos;s knowledge base. The fan pulse shows the club, and everyone, what its fans think.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {mineClub && mineName && <Link to={zonePath(mineLeague, mineClub)} className="btn-club px-4 py-2.5" style={mineLeague === 'nhl' ? clubVars(mineClub) : sportVars(mineDir?.byCode[mineClub]?.color, mineDir?.byCode[mineClub]?.alt)}><ClubMark league={mineLeague} code={mineClub} logo={mineDir?.byCode[mineClub]?.logo} name={mineDir?.byCode[mineClub]?.name} size={18} />{mineName}<ArrowRight className="h-4 w-4" /></Link>}

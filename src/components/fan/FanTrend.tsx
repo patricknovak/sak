@@ -24,7 +24,7 @@ export function FanTrend({ t, sub, scores = 'goals' }: { t: Trend; sub?: string;
         <div className="flex items-start gap-3">
           <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/[.06] ${T.text}`}><Icon className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <div className={`font-display text-[clamp(20px,6vw,26px)] font-extrabold italic leading-tight ${T.text}`}>{t.head}</div>
+            <div className={`font-display text-[clamp(20px,calc(6*var(--vw)),26px)] font-extrabold italic leading-tight ${T.text}`}>{t.head}</div>
             <p className="mt-0.5 text-[13px] leading-snug text-slate-300">{t.read}</p>
           </div>
         </div>
@@ -72,7 +72,7 @@ function WindowTile({ w, label, kind, scores }: { w: TrendWindow; label: string;
       </div>
       {w.gp ? (
         <>
-          <div className="num font-display text-[clamp(20px,6.4vw,28px)] font-extrabold leading-tight text-white">{recordWord(w, kind)}</div>
+          <div className="num font-display text-[clamp(20px,calc(6.4*var(--vw)),28px)] font-extrabold leading-tight text-white">{recordWord(w, kind)}</div>
           <div className={`flex flex-wrap items-center gap-x-1 text-[13px] font-bold ${tone}`}>
             <Arrow className="h-3.5 w-3.5 shrink-0" /><span className="num">{Math.round(w.pct * 100)}%</span>
             <span className="num whitespace-nowrap text-[11px] font-semibold">{pts(w.vsSeason)} vs season</span>

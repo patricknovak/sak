@@ -219,7 +219,8 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3 pt-2">
               {/* on a narrow phone the crest sits above the name, so a long one ("Jacksonville") keeps the whole column */}
               <div className={`flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'A' ? 'opacity-55' : ''}`}><Crest c={f.home} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.home.name}</span></div>
-              <span className="num text-center font-display text-[26px] font-extrabold leading-none text-white">{f.home_score != null && f.state !== 'scheduled' ? `${f.home_score}–${f.away_score}` : <span className="text-sm text-slate-300">v</span>}</span>
+              {f.home_score != null && f.state !== 'scheduled' ? <span className="num text-center font-display text-[26px] font-extrabold leading-none text-white">{f.home_score}–{f.away_score}</span>
+                : <span className="text-center font-display text-sm font-extrabold leading-none text-slate-300">v</span>}
               <div className={`flex min-w-0 flex-col items-end gap-1 text-right min-[400px]:flex-row-reverse min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'H' ? 'opacity-55' : ''}`}><Crest c={f.away} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.away.name}</span></div>
             </div>
             </div>

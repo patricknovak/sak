@@ -64,7 +64,7 @@ export default function Players() {
         ))}
       </div>
       {tab === 'advisor' ? <PickupAdvisor /> : tab === 'compare' ? <RosterVsAvailable /> : <>
-      <div className="sticky top-[calc(3rem+var(--banner,0px))] z-20 -mx-3 space-y-1.5 border-b border-line bg-ice/95 px-3 py-2 backdrop-blur lg:top-[var(--banner,0px)]">
+      <div className="under-bar sticky z-20 -mx-3 space-y-1.5 border-b border-line bg-ice/95 px-3 py-2 backdrop-blur">
         <PlayerFilterBar pf={pf}>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" />
           {([['avail', 'Available'], ...(coming.length ? [['coming', '🔓 Coming available']] as const : []), ...(watch.on ? [['watch', `★ Watch list${watch.ids.size ? ` ${watch.ids.size}` : ''}`]] as const : []), ['vs', '⚖️ GM vs available'], ['taken', 'Rostered'], ['all', 'All']] as const).map(([k, l]) => (

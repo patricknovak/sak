@@ -144,7 +144,8 @@ icon, which is the lineage.
 
 Dark is the default and the only theme on the landing page; the app has the same palette. A pool wears its own accent
 (`brand.colors.gold` per league): SaK is gold, a show pool is Rose `#fb7185` with Blush `#fda4af` highlights on the same
-night background, and the landing page uses rose for the prediction door and gold for the fantasy door. Gold is used once
+night background, and the landing page uses rose for the prediction door and gold for the fantasy door. The main button in
+a league is that league's accent, lifted where it would be too dark to read; SaK's stays its goal red. Gold is used once
 per screen as the thing to look at. Ice is for lines and links. Nothing else is coloured.
 
 **Type.** Barlow Condensed (900 italic for the gold word, 900 for headlines, 700 for labels) and Inter (400

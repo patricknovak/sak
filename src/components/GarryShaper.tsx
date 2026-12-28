@@ -45,7 +45,7 @@ export function GarryShaper() {
       <div className="card space-y-2 p-3">
         <div className="text-sm font-semibold">What {name} should know</div>
         <p className="text-xs text-mute">Read before every post, every answer and every memory pass: the league’s history and trophies, who’s who, the traditions and running jokes, the lines not to cross. Plain sentences, up to 4,000 characters.</p>
-        <textarea className="input min-h-[160px] text-sm" value={brief} maxLength={4000} onChange={(e) => setBrief(e.target.value)} placeholder={`Example: The league started in 2013. The champion wins ${brand.trophy}; last place holds ${brand.booby}. Terry won back to back…`} />
+        <textarea className="input min-h-[160px] text-sm" value={brief} maxLength={4000} onChange={(e) => setBrief(e.target.value)} placeholder={`Example: The league started in 2013. The champion wins ${brand.trophy}; last place holds ${brand.booby}. Robin won back to back…`} />
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={() => run(async () => { await rpc('garry_brief', { p_text: brief }); load(); }, `${name} has been briefed`)}>Save briefing</button>
           <span className="text-[11px] text-mute">{brief.length}/4000{st?.briefing_updated_at ? ` · last saved ${fmtDateTime(st.briefing_updated_at)}` : ''}</span>

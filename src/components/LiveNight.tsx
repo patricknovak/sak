@@ -266,7 +266,7 @@ export function NightStars({ rows, players, past }: { rows: NightRow[]; players:
           const p = players.get(l.player_id);
           return (
             <div key={l.player_id} className="relative flex min-w-0 flex-col items-center rounded-2xl border border-white/[.07] bg-white/[.03] px-1.5 pb-2 pt-3 text-center">
-              <span className="absolute left-1.5 top-1 text-base">{medal[i]}</span>
+              <span className="absolute left-1.5 top-1 text-base"><Ico e={medal[i]} /></span>
               <Headshot p={p} size={44} />
               <div className="mt-1.5 w-full text-xs font-bold leading-tight">{p ? <PlayerTag p={p} className="break-words" /> : `#${l.player_id}`}</div>
               <div className="num mt-0.5 font-display text-lg font-extrabold leading-none" style={{ color: readable(t.color) }}>{fmtPts(l.pts)}</div>

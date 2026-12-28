@@ -756,7 +756,7 @@ export default function NewPool() {
                     <div className="mt-2 rounded-xl bg-white/[.05] px-3 py-1">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[13px] font-semibold text-white">Forgot a pick? The favourite<span className="block text-[11px] font-normal text-white/60">Instead of nothing, when the game starts</span></span>
-                        <Toggle on={missFav} onChange={setMissFav} />
+                        <Toggle name="Forgot a pick? The favourite" on={missFav} onChange={setMissFav} />
                       </div>
                       {missFav && <p className="pb-2 text-[11px] leading-snug text-white/70">{MISSED_LINE}</p>}
                     </div>
@@ -770,7 +770,7 @@ export default function NewPool() {
                       <div className="mt-2 rounded-xl bg-white/[.05] px-3 py-1">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-white/60">Pick who covers the line, not just who wins</span></span>
-                          <Toggle on={ats} onChange={setAts} />
+                          <Toggle name="Against the spread" on={ats} onChange={setAts} />
                         </div>
                         {ats && <p className="pb-2 text-[11px] leading-snug text-white/70">{ATS_LINE}</p>}
                       </div>
@@ -791,7 +791,7 @@ export default function NewPool() {
                     <p className="mt-2 rounded-xl bg-white/[.05] px-3 py-2 text-xs leading-snug text-white/70">{sheetLabel(sheetGame)}: eight calls on the game, a point each, settled from the score. Everyone's sheet locks at the start.</p>
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/[.05] px-3 py-1">
                       <span className="text-[13px] font-semibold text-white">A sheet on every game after it<span className="block text-[11px] font-normal text-white/60">Each opens by itself a day and a half before the game</span></span>
-                      <Toggle on={everySheet} onChange={setEverySheet} />
+                      <Toggle name="A sheet on every game after it" on={everySheet} onChange={setEverySheet} />
                     </div>
                   </Part>
                 )}
@@ -905,7 +905,7 @@ export default function NewPool() {
       {/* the start button, always in reach: what's still missing (a tap goes there) until the pool can start. #/new is
           drawn outside the app's layout, so there's no dock under it; it sits above the phone's home bar. */}
       {bar && (
-        <div className="px-safe-0 fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0b1220]/90 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)] backdrop-blur-xl">
+        <div className="px-safe-0 fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0b1220] pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)]">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-white/[.06]"><div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
           <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4">
             <div className="min-w-0 flex-1">

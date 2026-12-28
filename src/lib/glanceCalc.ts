@@ -10,6 +10,8 @@ export const ordinal = (n: number) => {
   return `${n}${t >= 11 && t <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
 };
 const num = (n: number) => (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 });
+// first with nothing on the board is level with everyone, and no place yet (docs/DEVELOPMENT.md §9.147)
+const begun = (rank?: number, score?: number) => !!rank && rank > 0 && !(rank === 1 && !score);
 
 // a fantasy league: the place in the table (a points league played for the season total; the other formats have no one
 // number to show), and the next puck drop
@@ -19,7 +21,7 @@ export function fantasyGlance(a: { league: string; color: string; table: boolean
   games: { start_utc: string; state: string }[]; scheduled: string[]; out?: number; outUntil?: string | null }, now = Date.now()): GlanceIn {
   const next = a.games.filter((g) => a.scheduled.includes(g.state) && new Date(g.start_utc).getTime() > now)
     .map((g) => new Date(g.start_utc).getTime()).sort((x, y) => x - y)[0];
-  const placed = a.table && !!a.rank && a.rank > 0;
+  const placed = a.table && begun(a.rank, a.points);
   const until = a.outUntil ? new Date(a.outUntil).getTime() : NaN;
   return { league: a.league, color: a.color, place: placed ? ordinal(a.rank!) : '', of: placed ? `of ${a.teams}` : '',
     score: a.table && a.points != null ? `${num(a.points)} pts` : '', next: next ? 'Puck drops' : '', ...(next ? { nextAt: next } : {}), route: '/team',
@@ -27,15 +29,16 @@ export function fantasyGlance(a: { league: string; color: string; table: boolean
       ...(Number.isFinite(until) ? { alertUntil: until } : {}) } : {}) };
 }
 
-// a pool: the place in its main game, and the soonest lock or closing question
-export function poolGlance(a: { league: string; color: string; rank?: number; members?: number; score?: number; unit: string;
+// a pool: the place in its main game, and the soonest lock or closing question. `level`: nobody is ahead of anybody,
+// which coins can't show by themselves (everyone starts with the same thousand)
+export function poolGlance(a: { league: string; color: string; rank?: number; members?: number; score?: number; unit: string; level?: boolean;
   lock?: { round: string; at: string; route: string } | null; closing?: { at: string; n: number } | null; lockMissing?: boolean }, now = Date.now()): GlanceIn {
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const lockAt = a.lock ? new Date(a.lock.at).getTime() : Infinity;
   const closeAt = a.closing ? new Date(a.closing.at).getTime() : Infinity;
   const soon = Math.min(lockAt > now ? lockAt : Infinity, closeAt > now ? closeAt : Infinity);
   const isLock = soon !== Infinity && soon === lockAt;
-  const placed = !!a.rank && a.rank > 0 && (a.members ?? 0) > 1;
+  const placed = begun(a.rank, a.score) && !a.level && (a.members ?? 0) > 1;
   return { league: a.league, color: a.color, place: placed ? ordinal(a.rank!) : '', of: placed ? `of ${a.members}` : '',
     score: a.score != null ? `${num(a.score)} ${a.unit}` : '',
     next: soon === Infinity ? '' : isLock ? `${cap(a.lock!.round)} locks` : a.closing!.n === 1 ? 'A question closes' : `${a.closing!.n} questions close`,

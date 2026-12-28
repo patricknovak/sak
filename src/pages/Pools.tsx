@@ -87,10 +87,10 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
         <PoolCrest p={p} />
         <div className="min-w-0 flex-1">
           <div className="break-words text-[17px] font-bold leading-tight">{p.name}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+          <div className="dots mt-1 text-[11px] font-bold uppercase tracking-wider">
             <span style={{ color: c }}>{pool ? 'Prediction pool' : p.sport === 'nhl' ? 'Fantasy hockey' : 'Fantasy'}</span>
-            <span className="text-white/25">·</span><span className="text-mute">{roleLabel(p)}</span>
-            {p.status === 'setup' && <><span className="text-white/25">·</span><span className="text-amber-200">Setting up</span></>}
+            <span className="text-mute">{roleLabel(p)}</span>
+            {p.status === 'setup' && <span className="text-amber-200">Setting up</span>}
           </div>
         </div>
         {p.here ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/30"><Check size={12} />Here now</span>

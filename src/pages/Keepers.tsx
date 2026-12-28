@@ -153,7 +153,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
         </div>
       </div>
 
-      <div className="sticky top-[calc(3rem+var(--banner,0px))] z-20 -mx-3 flex items-center gap-3 border-y border-white/[.07] bg-[#070c18]/80 px-3 py-2.5 backdrop-blur-xl lg:top-[var(--banner,0px)]">
+      <div className="under-bar sticky z-20 -mx-3 flex items-center gap-3 border-y border-white/[.07] bg-[#070c18] px-3 py-2.5">
         <div className="flex gap-1">
           {Array.from({ length: max }).map((_, i) => (
             <span key={i} className={`h-3 w-6 rounded-full transition-all duration-300 ${i < sel.size ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 shadow-[0_0_10px_rgba(52,211,153,.7)]' : 'bg-white/[.08]'}`} />

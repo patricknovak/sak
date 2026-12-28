@@ -61,7 +61,7 @@ export function ChanceTiles({ sport, c, compact }: { sport: Sport; c: Chances | 
         return (
           <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
             <div className="label truncate">{label}</div>
-            <div className="num font-display text-[clamp(20px,6vw,26px)] font-extrabold leading-tight" style={{ color: v == null ? undefined : bad ? (v >= 0.25 ? 'rgb(248 113 113)' : 'rgb(203 213 225)') : v >= 0.5 ? 'var(--club)' : 'white' }}>{v == null ? '…' : chance(v)}</div>
+            <div className="num font-display text-[clamp(20px,calc(6*var(--vw)),26px)] font-extrabold leading-tight" style={{ color: v == null ? undefined : bad ? (v >= 0.25 ? 'rgb(248 113 113)' : 'rgb(203 213 225)') : v >= 0.5 ? 'var(--club)' : 'white' }}>{v == null ? '…' : chance(v)}</div>
             <div className="truncate text-[10px] text-mute">{sub}</div>
             {v != null && <div className="mt-1 h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: bad ? 'rgb(248 113 113)' : 'rgb(var(--club-rgb))' }} /></div>}
           </div>

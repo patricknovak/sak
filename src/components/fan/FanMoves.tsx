@@ -34,7 +34,7 @@ export function FanMoves({ price, out, base, club, compact }: { price: MovePrice
           ] as const).map(([k, v, sub, tone]) => (
             <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
               <div className="label truncate">{k}</div>
-              <div className={`num font-display text-[clamp(17px,5.2vw,24px)] font-extrabold leading-tight ${tone}`}>{v}</div>
+              <div className={`num font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold leading-tight ${tone}`}>{v}</div>
               <div className="truncate text-[10px] text-mute">{sub}</div>
             </div>
           ))}

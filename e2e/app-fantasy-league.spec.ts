@@ -856,17 +856,24 @@ test('a page the new version replaced reloads without flashing the error screen'
   expect(league.errors.filter((e) => /reading 'default'/.test(e)), 'nothing logged as a fault').toEqual([]);
 });
 
-// A new league has seats nobody has taken, each with the GM name "Open seat". Where a row names only the GM, three of
-// them read the same, so the seat is called by its team there (docs/DEVELOPMENT.md §9.127).
-test('a seat nobody has taken is called by its team where only the GM is named', async ({ page }) => {
+// A new league has seats nobody has taken, each with the GM name "Open seat" (docs/DEVELOPMENT.md §9.127 and §9.147).
+// Nobody sits there to take a bet, so none is offered to call out; the team was drafted and plays, so it can be picked in
+// a pool on the week's best team, and is called by its own name there, where three "Open seat"s would read the same.
+test('a seat nobody has taken can’t be called out, and is picked by its team’s own name', async ({ page }) => {
   await open(page);
-  const open3 = [TEAMS[0], { ...TEAMS[1], gm_name: 'Open seat', user_id: null }, { ...TEAMS[2], gm_name: 'Open seat', user_id: null }];
-  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(open3)));
+  const seats = [TEAMS[0], { ...TEAMS[1], gm_name: 'Open seat', user_id: null }, { ...TEAMS[2], gm_name: 'Open seat', user_id: null }];
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json(seats)));
   await page.goto('./#/bets');
-  const call = page.locator('.card', { hasText: 'Call someone out' }).first();
-  await expect(call.getByText('Blue Liners')).toBeVisible();
-  await expect(call.getByText('Net Minders')).toBeVisible();
-  await expect(call.getByText('Open seat')).toHaveCount(0);
+  await page.getByRole('button', { name: 'New bet' }).first().click();
+  const sheet = page.getByRole('dialog', { name: 'New side bet' });
+  await expect(sheet.getByText('Who are you calling out?')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Anyone (open)' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /Blue Liners|Net Minders|Open seat/ })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Pool: top team' }).click();
+  await expect(sheet.getByRole('button', { name: /Blue Liners/ })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /Net Minders/ })).toBeVisible();
+  await expect(page.getByText('Open seat')).toHaveCount(0);
+  await expect(page.getByText('Call someone out')).toHaveCount(0);
   if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: `${process.env.SHOT}/open-seat-bets-390.png` }); }
 });
 

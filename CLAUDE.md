@@ -42,6 +42,9 @@ Two things in one repo:
   outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.
   A folding iPhone keeps a strip down one side for its camera and clock (§9.145): a page and anything `fixed inset-x-0` keep out of it by themselves, what covers
   the whole screen takes `px-safe-N` in place of `px-N`, what is painted to the edges from inside a page takes `bleed-x-N`, and the dock stands in the strip (`src/lib/strip.ts`).
+  What stays while a page scrolls (§9.147) carries `under-bar`, never `top-12`: the top bar stands a clock lower in the app. A part of a page a link goes to is a `Section` with an `id`
+  (`scroll-mt-bar`), and with a `place` it joins the page's row of places (`JumpRow`). A size from the screen's width is `var(--vw)`, short facts in a row are `dots`, and the main button (`btn-primary`) is the league's own
+  colour, SaK's red only in the founding league. A pool's first words about its games come from `src/lib/poolHero.ts`: no place, lead or chance before there is one. A move is written by `src/lib/moves.ts`, which leaves its fee out of the app.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with

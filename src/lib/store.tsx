@@ -181,9 +181,9 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   // you're always online to yourself, even before presence syncs
   useEffect(() => { if (me) setOnline((o) => (o.has(me.id) ? o : new Set([...o, me.id]))); }, [me?.id]);
   // the league's colour themes the page (SaK's gold is the default the stylesheet already draws)
-  useEffect(() => { applyBrandColors(brand.colors.gold); }, [brand.colors.gold]);
-  // and its mark, on the tab and on a phone's Home Screen: the product's, or the founding league's own crest
   const markOf = league?.league_id ?? host?.id;
+  useEffect(() => { applyBrandColors(brand.colors.gold, markOf === 1); }, [brand.colors.gold, markOf]);
+  // and its mark, on the tab and on a phone's Home Screen: the product's, or the founding league's own crest
   useEffect(() => { applyHomeIcon(markOf); }, [markOf]);
   const meRef = useRef(me);
   meRef.current = me;

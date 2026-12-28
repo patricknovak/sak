@@ -9,7 +9,7 @@ import { Ico } from './Ico';
 
 export default function SideChat({ onHide }: { onHide: () => void }) {
   return (
-    <aside aria-label="League chat" className="sticky top-[calc(var(--banner,0px)+1.5rem)] flex h-[calc(100dvh-var(--banner,0px)-3rem)] w-[340px] shrink-0 flex-col 2xl:w-[380px]">
+    <aside aria-label="League chat" className="sticky top-[calc(var(--banner,0px)+max(1.5rem,env(safe-area-inset-top)+.75rem))] flex h-[calc(100dvh-var(--banner,0px)-max(1.5rem,env(safe-area-inset-top)+.75rem)-1.5rem)] w-[340px] shrink-0 flex-col 2xl:w-[380px]">
       <div className="card flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex items-center gap-1 border-b border-line py-1.5 pl-3 pr-1.5 text-sm font-semibold">
           <span className="min-w-0 flex-1 truncate"><Ico e="💬" /> Chat</span>
