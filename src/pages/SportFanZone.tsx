@@ -95,7 +95,7 @@ export default function SportFanZone() {
             )}
           </div>
           {row && a && (
-            <div className="relative mt-4 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+            <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
               {[
                 ['Grade', a.grade, a.early ? 'early lean' : 'so far'],
                 sport === 'soccer' ? ['Top four', ch ? chance(ch.top4) : '…', ch ? `~${ch.projected.mid} pts · title ${chance(ch.title)}` : 'simulating'] : ['Playoffs', ch ? chance(ch.playoffs) : '…', ch ? `~${ch.projected.mid} wins · title ${chance(ch.title)}` : 'simulating'],

@@ -75,7 +75,7 @@ function Pulse({ club }: { club: string }) {
             <p className="mt-1 text-sm text-slate-300">What {p.people} fan{p.people === 1 ? '' : 's'} think{p.people === 1 ? 's' : ''}, as of {fmtDate(p.at.slice(0, 10))}.</p>
           </div>
         </div>
-        <div className="relative mt-4 grid grid-cols-2 gap-2 min-[420px]:grid-cols-4">
+        <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
           {[['Fans', p.people], ['Calls', calls], ['Ideas', p.counts.idea ?? 0], ['Questions', p.counts.ask ?? 0]].map(([k, n]) => (
             <div key={k} className="print-box rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10">
               <div className="label">{k}</div>

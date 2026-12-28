@@ -50,7 +50,7 @@ export async function startNative() {
 
   // back in the app: the alerts on the lock screen have done their job, and the number on the icon goes with them
   const seen = () => { void clearDelivered(); };
-  App.addListener('appStateChange', ({ isActive }) => { if (isActive) { seen(); followTextSize(); } });
+  App.addListener('appStateChange', ({ isActive }) => { if (isActive) seen(); });
   seen();
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);

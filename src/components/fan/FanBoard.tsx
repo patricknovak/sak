@@ -76,7 +76,7 @@ export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="chip">{KIND[p.kind]?.emoji} {KIND[p.kind]?.one}</span>
+          <span className="chip"><Ico e={KIND[p.kind]?.emoji} /> {KIND[p.kind]?.one}</span>
           <span className="chip">{topicsFor(v.sport).find((t) => t[0] === p.topic)?.[1] ?? p.topic}</span>
           {p.status === 'checked' && <span className="chip border-emerald-400/30 bg-emerald-500/10 text-emerald-200"><ShieldCheck className="h-3 w-3" />{DONE[p.kind]}</span>}
         </div>
@@ -168,7 +168,7 @@ export function FanBoard({ post }: { post?: number | null }) {
           </div>
         ) : posts.length === 0 ? (
           <button type="button" onClick={() => add(here)} className="card block w-full p-5 text-center hover:bg-white/[.03]">
-            <div className="text-3xl">{kind === 'all' ? <Ico e="📣" /> : KIND[kind].emoji}</div>
+            <div className="text-3xl"><Ico e={kind === 'all' ? '📣' : KIND[kind].emoji} /></div>
             <p className="mt-1 text-sm text-slate-300">{empty}</p>
             <span className="btn-club btn-sm mt-3 inline-flex px-3!"><Plus className="h-3.5 w-3.5" />Add {KIND[here].one.toLowerCase()}</span>
           </button>
@@ -214,7 +214,7 @@ export function FanCompose({ open, kind, onClose, onPosted }: { open: boolean; k
             {KINDS.map((x) => (
               <button key={x.key} type="button" aria-pressed={k === x.key} onClick={() => setK(x.key)}
                 className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${k === x.key ? '' : 'border border-white/10 bg-white/[.04] text-slate-200'}`}
-                style={k === x.key ? { background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' } : undefined}>{x.emoji} {x.one}</button>
+                style={k === x.key ? { background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' } : undefined}><Ico e={x.emoji} /> {x.one}</button>
             ))}
           </div>
           <p className="mt-1 text-[12px] text-mute">{KIND[k].hint}.</p>

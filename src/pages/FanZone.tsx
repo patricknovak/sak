@@ -160,7 +160,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
           )}
         </div>
         {data?.standing && a && (
-          <div className="relative mt-4 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
             {[
               ['Grade', a.grade, 'so far'],
               ['Playoffs', deep?.out ? pctWord(deep.out.playoffs) : '–', deep?.out ? `~${deep.out.projected.mid} pts · Cup ${pctWord(deep.out.rounds.cup)}` : ''],
@@ -301,7 +301,7 @@ function Chances({ out, club }: { out: NonNullable<ReturnType<typeof outlook>>; 
   return (
     <section className="space-y-3">
       <Head id="chances" title="The chances" sub={`The rest of the season played ${out.sims.toLocaleString()} times, the spring too.`} right={<Link to={`/fans/${club}/outlook`} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
-      <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
         {([['Playoffs', out.playoffs, `~${out.projected.mid} pts`], ['Win the division', out.division, out.seeds[0] ? `${pctWord(out.seeds[0].chance)} first` : ''], ['Reach the Final', out.rounds.final, `conference ${pctWord(out.rounds.conf)}`], ['Stanley Cup', out.rounds.cup, fav ? `favourite ${fav.abbrev} ${pctWord(fav.cup)}` : '']] as const).map(([k, v, sub], i) => (
           <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
             <div className="label truncate">{k}</div>
@@ -388,7 +388,7 @@ function GameChip({ g, club, label }: { g: FanData['recent'][number]; club: stri
       <NhlLogo abbr={opp} size={22} />
       <div className="min-w-0 flex-1">
         <div className="text-[10px] uppercase tracking-wider text-mute">{label}</div>
-        <div className="truncate font-semibold text-white">{home ? 'vs' : '@'} {opp}{done ? <span className={won ? ' text-emerald-300' : ' text-red-300'}> {won ? 'W' : 'L'} {us}-{them}{g.outcome && g.outcome !== 'REG' ? ` ${g.outcome}` : ''}</span> : <span className="text-slate-300"> · {fmtDate(g.date)}</span>}</div>
+        <div className="flex flex-wrap gap-x-1.5 font-semibold leading-tight text-white"><span className="whitespace-nowrap">{home ? 'vs' : '@'} {opp}</span>{done ? <span className={`whitespace-nowrap ${won ? 'text-emerald-300' : 'text-red-300'}`}>{won ? 'W' : 'L'} {us}-{them}{g.outcome && g.outcome !== 'REG' ? ` ${g.outcome}` : ''}</span> : <span className="whitespace-nowrap text-slate-300">{fmtDate(g.date)}</span>}</div>
       </div>
     </div>
   );

@@ -345,7 +345,7 @@ export function FanCalls({ d, league, sport }: { d?: FanData | null; league?: Fa
         <span className="font-semibold text-slate-300">{v.signedIn ? `Your calls: ${made} of ${shown.length}` : `${shown.length} calls for the season`}</span>
         <span className="text-mute sm:hidden">Swipe for them all</span>
       </div>
-      <div className="scroll-x flex snap-x snap-mandatory items-start gap-2 pb-1 sm:grid sm:grid-cols-2 sm:items-stretch sm:overflow-visible">
+      <div className="scroll-x flex snap-x snap-mandatory items-stretch gap-2 pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
         {shown.map((def) => <div key={def.key} className="flex w-[86%] max-w-[340px] shrink-0 snap-center sm:w-auto sm:max-w-none"><CallCard def={def} options={optionsFor(def)} /></div>)}
       </div>
     </div>

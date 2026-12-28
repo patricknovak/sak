@@ -41,7 +41,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
           </div>
         </>}
         {tr && (
-          <div className="mt-3 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
             {[
               ['All-time wins', tr.w.toLocaleString(), `${tr.l.toLocaleString()} losses${tr.t ? ` · ${tr.t} ties` : ''}${tr.otl ? ` · ${tr.otl} OT` : ''}`],
               ['Points %', tr.ptsPct != null ? pctStr(tr.ptsPct) : '–', `${tr.pts.toLocaleString()} points`],

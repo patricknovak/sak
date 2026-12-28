@@ -41,7 +41,7 @@ export function SportHistorySection({ h, league, club, name, dir, share }: { h: 
           </div>
         )}
         {tot && (
-          <div className="mt-3 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
             {[
               [`Since ${S(h!.from)}`, sport === 'soccer' ? `${tot.w}-${tot.d}-${tot.l}` : `${tot.w}-${tot.l}${tot.d ? `-${tot.d}` : ''}`, `${(tot.pct * 100).toFixed(1)}% of the ${sport === 'soccer' ? 'matches' : 'games'}`],
               [sport === 'soccer' ? 'Top-four finishes' : 'Playoff seasons', String(tot.playoffs), `of ${tot.seasons} seasons`],

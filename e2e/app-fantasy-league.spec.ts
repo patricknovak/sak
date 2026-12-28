@@ -974,3 +974,34 @@ test('while the keyboard is up the dock steps aside and the chat’s box sits ab
   await typing(false);
   await expect.poll(async () => { const b = (await page.locator('[data-dock]').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(845);
 });
+
+// The iPhone app has no bar over the keys with a Done on it, so the page puts the keyboard away (the simulator, 28
+// December 2026). The touches are made by hand: a real tap in a desktop browser takes the focus away by itself.
+test('a tap on the page or a list pulled down puts the keyboard away, a tap on a button leaves it', async ({ page }) => {
+  await open(page, 'ios');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/chat');
+  const box = page.locator('textarea');
+  await expect(box).toBeVisible({ timeout: 30_000 });
+  const touch = (on: string, down: number) => page.evaluate(([where, dy]) => {
+    const el = document.querySelector(where as string)!, r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const at = (n: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y + n });
+    const fire = (type: string, n: number, held: boolean) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: held ? [at(n)] : [], changedTouches: [at(n)] }));
+    fire('touchstart', 0, true);
+    if (dy) fire('touchmove', dy as number, true);
+    fire('touchend', dy as number, false);
+  }, [on, down] as const);
+  const feed = '[data-chat] [role="log"], [data-chat] .overflow-y-auto';
+  await box.focus();
+  await touch('textarea', 0);
+  await expect(box).toBeFocused();
+  await touch('header button', 0);
+  await expect(box).toBeFocused();
+  await touch(feed, 0);
+  await expect(box).not.toBeFocused();
+  await box.focus();
+  await touch(feed, 30);
+  await expect(box).toBeFocused();
+  await touch(feed, 120);
+  await expect(box).not.toBeFocused();
+});

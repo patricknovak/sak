@@ -57,6 +57,12 @@ body::after {
   background-size: cover; background-position: center;
 }
 #root { min-height: 100dvh; overflow-x: clip; }
+/* the clock and the battery stay readable while a page with no top bar of its own (the welcome, an invite, the start
+   page) scrolls under them; a screen with no notch has no strip */
+#root::before {
+  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.2); pointer-events: none;
+  background: linear-gradient(rgb(5 8 15 / .95), rgb(5 8 15 / .86) 72%, transparent);
+}
 /* big monitors: everything a touch larger, so pages fill the screen instead of floating in the middle */
 @media (min-width: 1800px) { html { font-size: 17px; } }
 @media (min-width: 2300px) { html { font-size: 18px; } }

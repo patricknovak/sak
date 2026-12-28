@@ -155,7 +155,7 @@ export default function Home() {
           <div className="min-w-0">
             <div className="text-xs font-semibold text-white/70">Welcome back, {me?.gm_name}</div>
             <div className="h-display text-shine break-words text-[clamp(22px,7.6vw,30px)] leading-[1.05] sm:text-4xl">{me?.name}</div>
-            {me?.motto && <div className="line-clamp-2 text-xs italic text-white/70">“{me.motto}”</div>}
+            {me?.motto && <div className="line-clamp-2 pr-1 text-xs italic text-white/70">“{me.motto}”</div>}
           </div>
         </div>
 

@@ -54,7 +54,7 @@ const BAD: (keyof Chances)[] = ['relegated'];
 export function ChanceTiles({ sport, c, compact }: { sport: Sport; c: Chances | null; compact?: boolean }) {
   const tiles = CHANCE_TILES[sport];
   return (
-    <div className={`grid gap-2 ${compact ? 'grid-cols-3' : tiles.length === 4 ? 'grid-cols-2 min-[420px]:grid-cols-4' : 'grid-cols-3'}`}>
+    <div className={`grid gap-2 ${compact ? 'grid-cols-3' : tiles.length === 4 ? 'grid-cols-2 min-[480px]:grid-cols-4' : 'grid-cols-3'}`}>
       {tiles.map(([k, label, sub]) => {
         const v = c ? (c[k] as number) : null;
         const bad = BAD.includes(k);

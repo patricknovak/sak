@@ -25,6 +25,29 @@ function reveal(covers: number) {
   requestAnimationFrame(() => { if (el.getBoundingClientRect().bottom > innerHeight - covers - 16) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
 }
 
+// Over the iPhone's keys in the app there is no bar with a Done on it, so the page puts the keyboard away as other apps
+// do: a tap on nothing in particular, or a list pulled down. A tap on something that answers one (Send, a tab, another
+// box) is left to it.
+const ANSWERS = 'input, textarea, select, button, a, label, summary, [role="button"], [role="switch"], [role="tab"], [role="option"], [contenteditable="true"]';
+function putAway() {
+  let from: { x: number; y: number } | null = null;
+  const typing = () => { const el = document.activeElement; return typedIn(el) ? el : null; };
+  document.addEventListener('touchstart', (e) => {
+    const on = e.target instanceof Element ? e.target : null;
+    // a drag that starts in the box being typed in moves its own words
+    from = e.touches.length === 1 && typing() && !typing()!.contains(on) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (from && t.clientY - from.y > 70 && Math.abs(t.clientX - from.x) < 60) { from = null; typing()?.blur(); }
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const t = e.changedTouches[0], still = !!from && Math.hypot(t.clientX - from.x, t.clientY - from.y) < 10;
+    from = null;
+    if (still && e.target instanceof Element && !e.target.closest(ANSWERS)) typing()?.blur();
+  }, { passive: true });
+}
+
 let started = false;
 export function startKeyboard() {
   if (started || typeof window === 'undefined') return;
@@ -35,6 +58,7 @@ export function startKeyboard() {
       Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => { tell(keyboardHeight > 0, keyboardHeight); if (keyboardHeight > 0) reveal(keyboardHeight); }).catch(none);
       Keyboard.addListener('keyboardWillHide', () => tell(false, 0)).catch(none);
     }).catch(() => undefined);
+    putAway();
     return;
   }
   const vv = window.visualViewport;

@@ -4423,10 +4423,13 @@ label that opens with an emoji into the icon and the words. People's own emoji (
 
 **How it moves.** The dock (`src/components/Dock.tsx`) folds its names away while a page is read and steps aside for the keyboard
 (`src/lib/keyboard.ts`: `html[data-typing]` and `--kb`; in the iPhone app the keyboard slides over the page and never shoves it). A sheet is dragged away by its top (`src/components/Sheet.tsx`).
-Fonts are in the build (`src/fonts/`), the launch picture stays until the first page is drawn, and the phone's text size setting is followed (`src/lib/textSize.ts`).
+Fonts are in the build (`src/fonts/`), the launch picture stays until the first page is drawn, and the phone's text size setting is followed (`src/lib/textSize.ts`),
+also when it changes with the app open. With the form bar gone there is no Done over the keys: a tap on the page or a list pulled down puts them away (`putAway`).
+A page with no top bar of its own (the welcome, an invite) fades under the clock (`#root::before`).
 
 **Found on the way.** A game, a player's card and a challenge open outside the page's error screen, so a game the feed
 answered badly blanked the whole app: each now has `SheetBoundary`, and the root has a last `ErrorBoundary`. Yahoo's developer set-up steps were shown to any commissioner, Apple's reviewer
 among them. "7:30 p.m.." where a Canadian phone's time ended a sentence (`stop`). Best lineup listed players with no game that night as moves.
+The newest iPhones are 402 and 440 points wide, where a zone's four tiles in a row cut "Playoffs" off: a row of four starts at 480 (check 402 and 440 too, not only 360 and 390).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`.

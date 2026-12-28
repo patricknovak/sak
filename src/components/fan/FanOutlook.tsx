@@ -34,7 +34,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
             <b className="text-white">The moves are priced in.</b> The roster as it stands is worth <b className={out.moved.goals > 0 ? 'text-emerald-300' : 'text-red-300'}>{out.moved.goals > 0 ? '+' : '−'}{Math.abs(out.moved.goals).toFixed(2)}</b> goals a game against the one that played the games so far, about {out.moved.pts > 0 ? '+' : '−'}{Math.abs(out.moved.pts).toFixed(0)} points over the {out.moved.left} left{base ? <>; without them the playoff chance would read <b className="text-white">{pct0(base.playoffs)}</b></> : ''}. {out.moved.items[0] ? `${out.moved.items[0].name}: ${out.moved.items[0].text}` : ''}
           </p>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
           {[['Top 3 in division', out.top3], ['Win the division', out.division], ['First in the conference', out.conference], ['Presidents’ Trophy', out.presidents]].map(([k, v]) => (
             <div key={k as string} className="rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
               <div className="text-[11px] leading-tight text-mute">{k}</div>
@@ -187,7 +187,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
       {ah && (
         <div className="card p-4">
           <b className="text-white">The road ahead</b>
-          <div className="mt-2 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="mt-2 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
             <Mini k="Games left" v={String(ah.left)} sub={`${ah.home} home · ${ah.road} road`} />
             <Mini k="Opponents’ points %" v={ah.oppPct != null ? pctStr(ah.oppPct) : '–'} sub={`league ${pctStr(ah.leaguePct)}`} tone={ah.oppPct != null && ah.oppPct > ah.leaguePct + 0.02 ? 'cold' : ah.oppPct != null && ah.oppPct < ah.leaguePct - 0.02 ? 'hot' : undefined} />
             <Mini k="Back-to-backs" v={String(ah.b2b)} sub="second nights left" />
