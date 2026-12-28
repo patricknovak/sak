@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BarChart3, Bot, Gamepad2, MessageCircle, Swords, Zap } from 'lucide-react';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { postLine } from '../lib/outbox';
 import { PageHeader, Section, TeamBadge, useToast } from '../components/ui';
 import { RinkGame, type RinkMode, type RinkResult } from '../components/rink/RinkGame';
 import { RinkStats } from '../components/rink/RinkStats';
@@ -93,9 +93,9 @@ export default function Rink() {
     setPosting(true);
     const id = newMatchId();
     const body = `🏒 ${me.name} is at the Rink Duel table and wants a game, first to ${WIN_AT}. First to tap plays: 👉 #/rink?join=${id}&vs=${me.id}`;
-    const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: me.id, body });
-    setPosting(false);
-    if (error) { toast('Couldn’t post to the chat. Try again.', 'err'); return; }
+    try { if (!(await postLine(me.id, body))) return; }
+    catch { toast('Couldn’t post to the chat. Try again.', 'err'); return; }
+    finally { setPosting(false); }
     setGame({ kind: 'online', match: id, side: 0, vs: null });
     setGameKey((k) => k + 1);
   };

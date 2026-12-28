@@ -56,6 +56,14 @@ function putAway() {
   }, { passive: true });
 }
 
+// What stands round a box somebody is writing in (Send, the names it offers, the row that says who will read it) is pressed
+// with the cursor left where it is: an iPhone puts its keys away the moment a box loses the cursor, and in a chat they went
+// down after every message and had to be called up again for the next one (§9.165). It goes on `onMouseDown` of what holds
+// them all; the button's own click comes as ever.
+export const keepsCursor = (e: { target: EventTarget | null; preventDefault: () => void }) => {
+  if (!(e.target instanceof Element && e.target.closest('input, textarea, select'))) e.preventDefault();
+};
+
 let started = false;
 export function startKeyboard() {
   if (started || typeof window === 'undefined') return;

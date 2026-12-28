@@ -7,6 +7,7 @@
 import { supabase } from './supabase';
 import { nativePlugin } from './nativePlugin';
 import { isNativeApp, nativePlatform } from './platform';
+import { keptFromAi } from '../../supabase/functions/garry/heard';
 import { CATCH_MAX, CATCH_MIN, catchParts, catchSystemLocal, cleanCatchUp, localBudget, mergeCatchUps, type CatchLine, type CatchUp } from '../../supabase/functions/garry/catchup';
 
 type Model = { available: () => Promise<{ ok?: boolean; context?: number }>; catchUp: (a: { instructions: string; prompt: string }) => Promise<unknown> };
@@ -25,21 +26,23 @@ export function phoneModel(): Promise<{ ask: Model['catchUp']; context: number }
   return model;
 }
 
-type Row = { id: number; team_id: number | null; kind: string; body: string | null; created_at: string };
+type Row = { id: number; team_id: number | null; kind: string; body: string | null; created_at: string; meta: unknown };
 
 // `few`: under the number worth a catch-up (the member just reads them); null: not on this phone, too long for it, or
-// its answer didn't pass the checking
-export async function catchUpOnPhone(a: { since: number; me: number; reader: string; room: string; bot: string; name: (team: number) => string | undefined }): Promise<{ result: CatchUp; read: number } | 'few' | null> {
+// its answer didn't pass the checking. `kept`: the ones whose writers keep them from the AI (heard.ts), which this one
+// isn't given either
+export async function catchUpOnPhone(a: { since: number; me: number; reader: string; room: string; bot: string; name: (team: number) => string | undefined }): Promise<{ result: CatchUp | null; few?: boolean; kept: number[] } | null> {
   const phone = await phoneModel();
   if (!phone) return null;
   // the rooms everyone reads, newest first so a long absence keeps its end: the server's own read (garry?task=catchup)
-  const { data, error } = await supabase.from('messages').select('id,team_id,kind,body,created_at')
+  const { data, error } = await supabase.from('messages').select('id,team_id,kind,body,meta,created_at')
     .gt('id', a.since).in('channel', ['general', 'draft']).eq('deleted', false).order('id', { ascending: false }).limit(CATCH_MAX);
   if (error) return null;
-  const lines: CatchLine[] = ((data ?? []) as Row[]).filter((m) => (m.body ?? '').trim() && m.team_id !== a.me).reverse()
+  const theirs = ((data ?? []) as Row[]).filter((m) => (m.body ?? '').trim() && m.team_id !== a.me).reverse(), kept = theirs.filter(keptFromAi).map((m) => m.id);
+  const lines: CatchLine[] = theirs.filter((m) => !keptFromAi(m))
     .map((m) => ({ id: m.id, at: m.created_at, body: String(m.body), kind: m.kind === 'user' ? 'post' : m.kind === 'bot' ? 'voice' : 'league',
       who: m.kind === 'bot' ? a.bot : m.kind === 'user' ? a.name(m.team_id ?? 0) ?? 'A member' : 'The league' }));
-  if (lines.length < CATCH_MIN) return 'few';
+  if (lines.length < CATCH_MIN) return { result: null, few: true, kept };
   const parts = catchParts(lines, localBudget(phone.context));
   if (!parts) return null;
   const got: CatchUp[] = [];
@@ -49,5 +52,5 @@ export async function catchUpOnPhone(a: { since: number; me: number; reader: str
     got.push(cleanCatchUp(raw, part.ids));
   }
   const result = mergeCatchUps(got);
-  return result.points.length + result.forYou.length ? { result, read: lines.length } : null;
+  return result.points.length + result.forYou.length ? { result, kept } : null;
 }

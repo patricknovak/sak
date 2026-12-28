@@ -22,12 +22,13 @@ import { IMAGE_BODY, imageOf, readyPhoto, shareOut, signedUrl, useSignedUrl, typ
 import { pingTyping, useTyping } from '../lib/typing';
 import { PoolInviteCard, poolCardOf } from './PoolInviteCard';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { askAi } from '../lib/aiAllowed';
+import { aiMayRead, askAi, useAiAnswer } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
 import { useFoot } from '../lib/foot';
-import { anyway, draftKey, inChat, pictureNow, say, settle, take, tooOld, under, useUnsent, type Unsent } from '../lib/outbox';
+import { keepsCursor } from '../lib/keyboard';
+import { anyway, draftKey, inChat, metaOf, pictureNow, say, settle, take, tooOld, under, useUnsent, type Unsent } from '../lib/outbox';
 import { BUSY } from '../lib/line';
 import { showsFeature } from '../lib/features';
 import { bringFront, inFront } from '../lib/inFront';
@@ -100,7 +101,7 @@ function Bubble({ open, onTap, holds, still, className, style, children }: { ope
 
 // what a member has said and the server hasn't answered for, drawn as the message it is about to be
 const asMessage = (x: Unsent, now: number): Message => ({
-  id: x.id, league_id: x.league, channel: x.channel, team_id: x.team, kind: 'user', body: x.body, meta: x.photo ? { image: x.photo } : null, reply_to: x.reply_to, created_at: new Date(now).toISOString(), edited_at: null, deleted: false,
+  id: x.id, league_id: x.league, channel: x.channel, team_id: x.team, kind: 'user', body: x.body, meta: metaOf(x), reply_to: x.reply_to, created_at: new Date(now).toISOString(), edited_at: null, deleted: false,
 });
 // under one that can't go yet: what it is waiting for, said once under the last of them, and the way to have it back
 const Waiting = ({ why, foot, onNow, onBack }: { why: string; foot: boolean; onNow: () => void; onBack: () => void }) => (
@@ -233,6 +234,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // the message being fixed: its words are in the box, and what was being typed before waits in `aside`
   const [editing, setEditing] = useState<Message | null>(null);
   const aside = useRef('');
+  // the box itself. A message picked to be answered or fixed puts the cursor in it, during the tap: an iPhone brings up its
+  // keys for nothing later than that
+  const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
+  const write = () => box?.focus({ preventScroll: true });
+  // whether they keep what they write from the AI (aiAllowed.ts)
+  const noAi = useAiAnswer(session?.user.id) === 'no';
   const [tray, setTray] = useState(false), [polling, setPolling] = useState(false);
   const [older, setOlder] = useState(true);
   // jumped back in time: newer messages exist that aren't loaded (realtime waits until you come back to the latest)
@@ -525,12 +532,14 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // (it has already answered what was asked), and never a photo with no caption or anything that is more than words
   // (a card, a poll, a trade's line)
   const canEdit = (m: Message) => !!me && m.kind === 'user' && m.team_id === me.id && !m.deleted && !muted && m.body !== IMAGE_BODY
-    && !m.channel.startsWith('garry:') && !(m.meta && Object.keys(m.meta).some((k) => k !== 'image')) && Date.now() - new Date(m.created_at).getTime() < EDIT_MINUTES * 60_000;
+    && !m.channel.startsWith('garry:') && !(m.meta && Object.keys(m.meta).some((k) => k !== 'image' && k !== 'no_ai')) && Date.now() - new Date(m.created_at).getTime() < EDIT_MINUTES * 60_000;
   const startEdit = (m: Message) => {
     if (!editing) aside.current = text;
     editingNow.current = true;
     setEditing(m); setReplyTo(null); setTray(false); setPicker(null); setText(m.body);
+    write();
   };
+  const answer = (m: Message) => { setReplyTo(m); setPicker(null); write(); };
   const stopEdit = () => { setEditing(null); setText(aside.current); aside.current = ''; setTimeout(() => { editingNow.current = false; }, 0); };
   const saveEdit = async (raw: string) => {
     const m = editing, body = raw.trim();
@@ -538,7 +547,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     if (!body || body === m.body) { stopEdit(); return; }
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
     if (!canEdit(m)) { toast(`A message can be changed for ${EDIT_MINUTES} minutes`, 'err'); stopEdit(); return; }
-    if (!m.channel.startsWith('dm:') && !(await askAi())) return;
+    // its new words are the AI's to read, unless it was sent marked (aiAllowed.ts)
+    if (!m.channel.startsWith('dm:') && !m.meta?.no_ai && !(await askAi())) return;
     setSending(true);
     const edited_at = new Date().toISOString();
     const { error } = await supabase.from('messages').update({ body, edited_at }).eq('id', m.id);
@@ -559,15 +569,17 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
     tapped.current = raw;
     gone.current = photo;
-    // in the store app the AI that reads this room is named, and allowed, before the first message reaches it
-    const picture = (dest.startsWith('dm:') || await askAi()) && (photo ? await photo.ready : undefined);
-    if (picture === false || picture === null) { tapped.current = gone.current = null; return; }
+    // in the store app the AI that reads this room is named before the first message reaches it: a no sends it too, marked so
+    // the AI never reads it, and only the question put aside keeps it here (aiAllowed.ts)
+    const read = dest.startsWith('dm:') || await aiMayRead();
+    const picture = read === null ? null : photo ? await photo.ready : undefined;
+    if (picture === null) { tapped.current = gone.current = null; return; }
     setText((t) => (t.startsWith(raw) ? t.slice(raw.length).trimStart() : t));   // what was typed since is the next one's
     setReplyTo(null); setTray(false); dropPhoto();
     stick.current = true; opening.current = 0;   // it goes to what was just said, even while it was still finding where to open
     // said while reading something further back: the chat goes to its newest, where it will be
     if (gap) { target.current = null; void load(); }
-    say({ user: session.user.id, league: lid, team: me.id, channel: dest, body: body || IMAGE_BODY, reply_to: replyTo?.id ?? null, after: here.current[here.current.length - 1]?.id ?? 0, photo: picture?.photo }, picture?.blob);
+    say({ user: session.user.id, league: lid, team: me.id, channel: dest, body: body || IMAGE_BODY, reply_to: replyTo?.id ?? null, after: here.current[here.current.length - 1]?.id ?? 0, photo: picture?.photo, no_ai: read ? undefined : true }, picture?.blob);
   };
 
   const react = async (m: Message, emoji: string) => {
@@ -715,8 +727,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // Garry is "typing" for a bit after someone asks him something
   const isGarry = postTo.startsWith('garry:');
   // what the empty box says, as much of it as the box has room for
-  const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
-  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply ${answerTo(replyTo.channel)}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
+  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply ${answerTo(replyTo.channel)}…`, 'Reply…'] : isGarry ? (noAi ? [`Ask ${bot} about the ${pool ? 'pool' : 'league'}…`, 'Ask…'] : [`Ask ${bot} anything…`, 'Ask anything…'])
     : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${withWhom(postTo)?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
       : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
@@ -749,10 +760,10 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   };
   // the actions under a message once it's tapped: reactions, then reply, copy, share and (your own) delete
   const actions = (m: Message, mine: boolean, image?: ChatImage | null) => picker === m.id && (
-    <div className="animate-pop mt-1 flex w-max max-w-[calc(100vw-var(--sal)-var(--sar)-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
+    <div onMouseDown={keepsCursor} className="animate-pop mt-1 flex w-max max-w-[calc(100vw-var(--sal)-var(--sar)-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
       {m.kind === 'user' && REACTIONS.map((e) => <button key={e} type="button" aria-label={`React ${e}`} className="relative text-lg transition after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] hover:scale-125" onClick={() => react(m, e)}>{e}</button>)}
       <span className="mx-0.5 h-5 w-px bg-white/10" />
-      {m.kind === 'user' && !muted && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(m); setPicker(null); }}><Reply size={15} /></button>}
+      {m.kind === 'user' && !muted && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => answer(m)}><Reply size={15} /></button>}
       {!image && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Copy" aria-label="Copy" onClick={() => copy(m)}><Copy size={14} /></button>}
       <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Share to another app" aria-label="Share" onClick={async () => share(m, image ? await signedUrl(image.path) : null)}><Share2 size={14} /></button>
       {mine && canEdit(m) && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title={`Fix this message (for ${EDIT_MINUTES} minutes after it's sent)`} aria-label="Edit" onClick={() => startEdit(m)}><Pencil size={14} /></button>}
@@ -845,7 +856,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex flex-col items-center px-1 py-1.5 ${glow}`}>
                   <TradeChatCard id={tradeId} m={m} comments={comments.get(m.id) ?? []} reactions={reactions.filter((r) => r.message_id === m.id)} muted={muted || !me}
-                    onReact={(e) => react(m, e)} onComment={() => { setReplyTo(m); setPicker(null); }} onJump={(id) => { stick.current = false; setLit(id); }} />
+                    onReact={(e) => react(m, e)} onComment={() => answer(m)} onJump={(id) => { stick.current = false; setLit(id); }} />
                   {pollId != null && <PollCard id={pollId} />}
                 </div>
               </Fragment>
@@ -943,12 +954,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           )}
         </div>
       )}
-      <div className="border-t border-white/[.07] bg-[#0b1222]/70 p-2 backdrop-blur-xl">
-        {isGarry && !text && (
+      <div onMouseDown={keepsCursor} className="border-t border-white/[.07] bg-[#0b1222]/70 p-2 backdrop-blur-xl">
+        {isGarry && !text && <>
+          {noAi && <p className="mb-1.5 px-1 text-xs leading-relaxed text-mute">You keep your messages from the AI, so {bot} answers from the {pool ? 'pool' : 'league'}’s own numbers. <button type="button" className="reach link font-semibold" onClick={() => void askAi()}>Let the AI answer</button></p>}
           <div className="scroll-x mb-1 flex gap-1">
             {[...ASK_GARRY.slice(0, 1), ...(roastTarget ? [`Roast ${roastTarget}`] : []), ...(kind === 'predict' ? ASK_POOL : ASK_GARRY).slice(1)].map((q) => <button key={q} className="chip shrink-0 py-1 text-xs" onClick={() => send(q)}>{q}</button>)}
           </div>
-        )}
+        </>}
         {editing && (
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-amber-400/10 px-2 py-1 text-xs text-amber-100 ring-1 ring-amber-300/20">
             <Pencil size={12} className="shrink-0" />

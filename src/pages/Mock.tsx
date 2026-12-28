@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FlaskConical, RotateCcw, Share2, FastForward, Flag } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { postLine } from '../lib/outbox';
 import type { Player } from '../lib/types';
 import { draftOf, fmtPts, readable } from '../lib/format';
 import { gradeColor, gradeTeams, lineupStrength, pickValues, projectedKeepers } from '../lib/grades';
@@ -158,8 +158,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
     const g = grades.get(me.id)!;
     const best = mySteals[0];
     const body = `🧪 ${mode === 'real' ? `Dress rehearsal of ${draftOf(league?.draft_at)}` : `Mock draft from slot ${order.indexOf(me.id) + 1}`}: graded ${g.grade} (${g.rank}${['st', 'nd', 'rd'][g.rank - 1] ?? 'th'} of ${order.length}).${best ? ` Steal: ${best.player.name} at #${best.overall}.` : ''} Draft night can’t come fast enough.`;
-    const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: me.id, body });
-    if (error) toast(error.message, 'err'); else toast('Posted to Trash Talk');
+    try { if (await postLine(me.id, body)) toast('Posted to Trash Talk'); } catch (e) { toast((e as Error).message, 'err'); }
   };
 
   if (!me) return null;

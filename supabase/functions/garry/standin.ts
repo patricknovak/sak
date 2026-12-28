@@ -21,6 +21,7 @@ export type Game = { kind: string; title: string; status?: string; link?: string
 export type Asked = {
   text: string; bot: string; coin: string; asker: number; names: Map<number, string>; board: Board | null; games: Game[]; now: number;
   choose?: <T>(from: T[]) => T;   // which of a few lines; a test passes its own
+  aside?: boolean;                // they keep what they write from the AI, and this is their own line (heard.ts)
 };
 
 // The site's own words for the things a new member asks, given to the model and said by the stand-in, so neither improvises
@@ -150,7 +151,7 @@ export function standIn(a: Asked): { topic: string; text: string } {
   const gamed = games.filter((g) => titled(g).some((w) => words.has(w)));
   const known = new Set([...games.flatMap(titled), ...[...a.names.values()].flatMap((n) => (plain(n).match(/[\p{L}\p{N}']+/gu) ?? []))]);
   const bare = ![...words].some((w) => !known.has(w));
-  const unknown = () => out('unknown', 'I can’t answer that one right now, and I won’t guess. I can tell you where you stand, what closes next, how your calls are doing, what settled and how the pool scores.', callsPage);
+  const unknown = () => out('unknown', `${a.aside ? 'You keep your messages from the AI, so I answer from the pool’s own board.' : 'I can’t answer that one right now, and I won’t guess.'} I can tell you where you stand, what closes next, how your calls are doing, what settled and how the pool scores.`, callsPage);
 
   // one game's table: who leads, who is next, and where the ones asked about stand. `long` for the game the answer opens on
   const tableOf = (g: Game, about: number[], long: boolean): string => {

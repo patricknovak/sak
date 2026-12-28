@@ -36,6 +36,7 @@ import { howTo, scoredBy, standIn, type Game } from './standin.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
 import { cleanDescription, cleanDraft, cleanImage, type UserTurn, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
 import { CATCH_DAILY, CATCH_MAX, CATCH_MIN, catchSystem, catchUser, cleanCatchUp, type CatchLine } from './catchup.ts';
+import { keptFromAi, NO_AI, siteLine, UNMARKED } from './heard.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -97,7 +98,8 @@ const HOME: Ctx = { lid: 1, info: { id: 1, name: "She's A Keeper", short_name: '
 // Every request runs inside runs.run (Deno.serve below); L reads and writes that request's own league.
 // dry: a platform admin's preview (?dry=1): every post and coin award is kept on the run and returned, nothing written
 // refused: the model's account turned this run away (turnedAway below), so asking again in a moment won't help
-type Run = { L: Ctx; feature: string; dry?: boolean; refused?: boolean; drafts?: { body: string; meta: Record<string, unknown> }[] };
+// aside: the message being answered is kept from the AI by whoever wrote it (heard.ts), so the model isn't asked at all
+type Run = { L: Ctx; feature: string; dry?: boolean; refused?: boolean; aside?: boolean; drafts?: { body: string; meta: Record<string, unknown> }[] };
 const runs = new AsyncLocalStorage<Run>();
 const L: Ctx = new Proxy({} as Ctx, {
   get: (_t, k) => Reflect.get(runs.getStore()?.L ?? HOME, k),
@@ -150,12 +152,12 @@ const LEAGUE_TABLES = new Set(['messages', 'transactions', 'garry_memory', 'garr
 const LEAGUE_VIEWS: Record<string, string> = { player_games: 'league_games', players: 'league_players', stat_corrections: 'league_corrections' };
 const TEAM_VIEWS = new Set(['standings', 'playoff_standings', 'sak_cup_standings', 'coin_balances', 'team_daily', 'playoff_daily', 'team_bench_daily', 'book_standings', 'coin_races']);
 // wraps a query builder so selects, updates and deletes carry the league bound and inserts stamp it
-function scoped(col: string, val: number | number[]) {
+function scoped(col: string, val: number | number[], unmarked = false) {
   return {
     get(t: any, k: string) {
       const v = t[k];
       if (typeof v !== 'function') return v;
-      if (k === 'select' || k === 'update' || k === 'delete') return (...a: unknown[]) => { const q = v.apply(t, a); return Array.isArray(val) ? q.in(col, val) : q.eq(col, val); };
+      if (k === 'select' || k === 'update' || k === 'delete') return (...a: unknown[]) => { const q = v.apply(t, a), ours = Array.isArray(val) ? q.in(col, val) : q.eq(col, val); return unmarked && k === 'select' ? ours.is(...UNMARKED) : ours; };
       if ((k === 'insert' || k === 'upsert') && !Array.isArray(val)) return (rows: any, ...rest: unknown[]) => v.call(t, Array.isArray(rows) ? rows.map((r: any) => ({ [col]: val, ...r })) : { [col]: val, ...rows }, ...rest);
       return v.bind(t);
     },
@@ -164,10 +166,15 @@ function scoped(col: string, val: number | number[]) {
 type QB = ReturnType<typeof db.from>;
 function from(table: string): QB {
   if (table === 'league') return new Proxy(L.db.from('league_rules'), scoped('league_id', L.lid));   // the rules row, by league
+  // the chat, without the messages whose writers keep them from the AI (heard.ts): a read written here later leaves them out
+  // too, by knowing nothing about it
+  if (table === 'messages') return new Proxy(L.db.from(table), scoped('league_id', L.lid, true));
   if (LEAGUE_TABLES.has(table)) return new Proxy(L.db.from(table), scoped('league_id', L.lid));
   if (TEAM_VIEWS.has(table)) return new Proxy(L.db.from(table), scoped('team_id', L.ids));
   return L.db.from(LEAGUE_VIEWS[table] ?? table);
 }
+// every message, the kept ones too: for what looks one up or counts, and hands none of its words to the model
+const everyMessage = (): QB => new Proxy(L.db.from('messages'), scoped('league_id', L.lid));
 // what answer.ts gets: the same scoped reads, plus the brand for its wording
 const facade = () => ({ from, rpc: (fn: string, args?: Record<string, unknown>) => L.db.rpc(fn, args), brand: L.brand, league: L.info, night: (day: string) => night(L.db, L.lid, day) });
 
@@ -272,8 +279,10 @@ async function budgetLeft(): Promise<boolean> {
   return false;
 }
 
+// whether there is a model to ask: a key, and nothing in this run that its writer keeps from it
+const hasModel = () => !!apiKey && !runs.getStore()?.aside;
 async function grok(system: string, user: string | UserTurn, maxTokens = 1200, temperature = 0.9, json = false, effort: Effort = 'none'): Promise<string | null> {
-  if (!apiKey) return null;
+  if (!hasModel()) return null;
   if (!(await budgetLeft())) return null;
   const send = async (extra: boolean, direct: boolean) => {
     const ctl = new AbortController();
@@ -429,7 +438,7 @@ async function recentLines(n = 6): Promise<string[]> {
 async function write(task: string, facts: unknown, fallback: string, maxWords = 180, focus: number[] = [],
   opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number } = {}): Promise<string> {
   if (dry()) runs.getStore()!.drafts = [...(runs.getStore()!.drafts ?? []), { body: '', meta: { task, facts } }];
-  if (!apiKey) return fallback;
+  if (!hasModel()) return fallback;
   const { byId } = await base();
   const [remembered, st, now, mine] = await Promise.all([opts.fresh ? [] : recall(byId, focus, 40), state(), situation(), opts.fresh ? [] : recentLines(8)]);
   // a gag he used in his last few posts rests until they scroll out (19 November: Terry's "daddy" in four wraps of six)
@@ -915,7 +924,7 @@ async function poolDaily() {
   // what's new is what arrived since the last morning post, so yesterday's news isn't told twice
   const { data: lastPost } = await from('messages').select('created_at').eq('kind', 'bot').contains('meta', { type: 'pool-day' }).order('id', { ascending: false }).limit(1);
   const newSince = lastPost?.[0]?.created_at && lastPost[0].created_at > since ? lastPost[0].created_at : since;
-  const machinery = (said ?? []).filter((x) => !(x.meta as Record<string, unknown> | null)?.pool_start && String(x.created_at) > newSince).map((x) => String(x.body).replace(/\s+/g, ' ').slice(0, 220));
+  const machinery = (said ?? []).filter((x) => !(x.meta as Record<string, unknown> | null)?.pool_start && String(x.created_at) > newSince).map((x) => siteLine(x).replace(/\s+/g, ' ').slice(0, 220));
   const all = (ms ?? []) as PoolMarket[];
   const name = (id: number) => byId.get(id)?.gm_name ?? 'someone';
   const label = (m: PoolMarket, key: string | null) => m.outcomes.find((o) => o.key === key)?.label ?? '?';
@@ -1349,7 +1358,7 @@ async function chirp(m: { id: number; channel: string; team_id: number; body: st
 // his own last few lines (so he doesn't repeat himself), and, when it's a question the site can answer, the site's
 // verified answer to work from. The model decides whether it's a question, a roast, a joke or plain banter, and
 // writes the reply in one call. The keyword answerer and the canned chirps are the fallback when the model is down.
-type ChatMsg = { id: number; channel: string; team_id: number; body: string; kind: string; created_at: string; reply_to?: number | null };
+type ChatMsg = { id: number; channel: string; team_id: number; body: string; kind: string; created_at: string; reply_to?: number | null; meta?: Record<string, unknown> | null };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ORD = (n: number) => `${n}${['st', 'nd', 'rd'][((n + 90) % 100 - 10) % 10 - 1] ?? 'th'}`;
 
@@ -1434,13 +1443,17 @@ function siteRules(league: { roster?: Record<string, number> | null } | null) {
 }
 
 async function reply(messageId: number, dry = false) {
-  const { data: m } = await from('messages').select('*').eq('id', messageId).single() as { data: ChatMsg | null };
+  const { data: m } = await everyMessage().select('*').eq('id', messageId).single() as { data: ChatMsg | null };
   if (!m || m.kind !== 'user') return { skipped: 'not a user message' };
+  // Its writer keeps what they write from the AI (heard.ts): the league's own numbers answer it, as they do when the model
+  // can't be reached, and nothing in this run asks the model anything
+  const aside = keptFromAi(m);
+  if (aside) runs.getStore()!.aside = true;
   // one answer per question: not twice for the same message, nor for the same words sent twice in a row
   if (!dry) {
     const { data: done } = await from('messages').select('id').eq('reply_to', m.id).limit(1);
     if (done?.length) return { skipped: 'already answered' };
-    const { data: twins } = await from('messages').select('id,body').eq('channel', m.channel).eq('team_id', m.team_id).eq('kind', 'user').lt('id', m.id)
+    const { data: twins } = await everyMessage().select('id,body').eq('channel', m.channel).eq('team_id', m.team_id).eq('kind', 'user').lt('id', m.id)
       .gt('created_at', new Date(Date.parse(m.created_at) - 120_000).toISOString()).order('id', { ascending: false }).limit(3);
     const same = (twins ?? []).filter((x) => x.body.trim().toLowerCase() === m.body.trim().toLowerCase());
     if (same.length) {
@@ -1448,8 +1461,8 @@ async function reply(messageId: number, dry = false) {
       if (answered?.length) return { skipped: 'duplicate question' };
     }
   }
-  const out = apiKey ? await converse(m).catch((e) => { console.error('converse', e); return null; }) : null;
-  if (dry) return out ?? { skipped: 'model unavailable' };
+  const out = hasModel() ? await converse(m).catch((e) => { console.error('converse', e); return null; }) : null;
+  if (dry) return out ?? { skipped: aside ? 'kept from the AI' : 'model unavailable' };
   let result: unknown;
   if (out) {
     const meta = out.mode === 'roast' || out.mode === 'joke'
@@ -1459,6 +1472,7 @@ async function reply(messageId: number, dry = false) {
     if (error) throw error;
     result = { replied: true, mode: out.mode, topic: out.topic };
   } else result = await legacyReply(m);
+  if (aside) return { ...(result as object), aside };
   // then quietly learn from whatever's been said lately
   const learned = await learn().catch((e) => ({ error: String(e) }));
   return { ...(result as object), learned };
@@ -1582,7 +1596,7 @@ async function converse(m: ChatMsg) {
   const fantasy = L.kind !== 'predict';
   const [st, now, mine, thread, cards, ans, mem, players, wire, parent] = await Promise.all([
     state(), situation(), recentLines(5),
-    from('messages').select('id,team_id,kind,body,reply_to,created_at').eq('channel', m.channel).eq('deleted', false).lte('id', m.id).order('id', { ascending: false }).limit(16),
+    from('messages').select('id,team_id,kind,body,meta,reply_to,created_at').eq('channel', m.channel).eq('deleted', false).lte('id', m.id).order('id', { ascending: false }).limit(16),
     L.kind === 'predict' ? Promise.resolve([]) : gmCards(cardIds, byId, standings, n, [m.team_id], (league?.roster ?? null) as Record<string, number> | null),
     // a pool's facts come from its questions, never from the fantasy answer engine (no NHL slate in a Love Is Blind pool)
     L.kind === 'predict' ? Promise.resolve(null) : answer(facade(), m.body, m.team_id, { plain: true }).catch(() => null),
@@ -1590,7 +1604,7 @@ async function converse(m: ChatMsg) {
     fantasy ? playerCards(m.body, byId).catch(() => []) : Promise.resolve([]),
     fantasy ? leagueWire(byId).catch(() => null) : Promise.resolve(null),
     // the message they're replying to, when it's off the screen (a reply to his post from this morning)
-    m.reply_to ? from('messages').select('id,team_id,kind,body,created_at').eq('id', m.reply_to).maybeSingle().then((r) => r.data) : Promise.resolve(null),
+    m.reply_to ? from('messages').select('id,team_id,kind,body,meta,created_at').eq('id', m.reply_to).maybeSingle().then((r) => r.data) : Promise.resolve(null),
   ]);
   const shown = new Set((thread.data ?? []).map((x) => x.id as number));
   // what they want, sorted before he answers (talk.ts): a help question gets the lineup worked out and no league news;
@@ -1619,9 +1633,9 @@ async function converse(m: ChatMsg) {
   const whose = (body: string) => teams.reduce((b, t) => t.name && b.includes(t.name) ? b.split(t.name).join(`${t.name} (${t.gm_name}'s team)`) : b, body);
   const lines = (thread.data ?? []).reverse().map((x) => {
     const feed = x.kind === 'system' || (x.kind !== 'bot' && x.team_id == null);
-    return `${x.kind === 'bot' ? bot() : feed ? '[league feed]' : byId.get(x.team_id)?.gm_name ?? 'someone'}: ${(feed ? whose(x.body) : x.body).replace(/\s+/g, ' ').slice(0, 280)}`;
+    return `${x.kind === 'bot' ? bot() : feed ? '[league feed]' : byId.get(x.team_id)?.gm_name ?? 'someone'}: ${(feed ? whose(siteLine(x)) : x.body).replace(/\s+/g, ' ').slice(0, 280)}`;
   });
-  const replyingTo = parent ? `${asker?.gm_name} is replying to ${parent.kind === 'bot' ? 'your' : `${byId.get(parent.team_id)?.gm_name ?? 'someone'}'s`} message from ${String(parent.created_at).slice(0, 16).replace('T', ' ')} UTC: "${String(parent.body).replace(/\s+/g, ' ').slice(0, 500)}"` : '';
+  const replyingTo = parent ? `${asker?.gm_name} is replying to ${parent.kind === 'bot' ? 'your' : `${byId.get(parent.team_id)?.gm_name ?? 'someone'}'s`} message from ${String(parent.created_at).slice(0, 16).replace('T', ' ')} UTC: "${siteLine(parent).replace(/\s+/g, ' ').slice(0, 500)}"` : '';
   const table = [...standings].sort((a, b) => a.rank - b.rank).map((x) => `${x.rank}. ${byId.get(x.team_id)?.gm_name} (${byId.get(x.team_id)?.name}) ${f1(Number(x.points))}`);
   const useful = ans && !['unknown', 'hello', 'chat'].includes(ans.topic);
   const privateLine = m.channel.startsWith('garry:');
@@ -1697,22 +1711,24 @@ Return JSON only: {"mode": "answer"|"roast"|"joke"|"banter", "target": "<first n
   return { mode, reply: body.slice(0, everyone ? 2000 : 1200), topic: useful ? ans!.topic : mode, target_id: target?.id ?? null };
 }
 
-// without the model (unreachable, refused, or the league's budget spent): canned chirps, or the keyword answer with a stock
-// opener
+// without the model (unreachable, refused, the league's budget spent, or not to be given this one): canned chirps, or the
+// keyword answer with a stock opener
 async function legacyReply(m: ChatMsg) {
   const { teams, byId } = await base();
+  // why there is no more to it than the numbers is said to them on their own line, and never in a room others read
+  const aside = keptFromAi(m) && m.channel.startsWith('garry:');
   // a prediction pool has its own: what its board says, never the fantasy league's answers (standin.ts)
   if (L.kind === 'predict') {
     const games = await poolGames().catch(() => [] as Game[]);
     const board = await poolFacts(m.team_id, byId, games).catch((e) => { console.error('poolFacts', e); return null; });
-    const said = standIn({ text: m.body, bot: bot(), coin: coin().name, asker: m.team_id, names: new Map(teams.map((t) => [t.id, t.gm_name])), board, games, now: Date.now() });
+    const said = standIn({ text: m.body, bot: bot(), coin: coin().name, asker: m.team_id, names: new Map(teams.map((t) => [t.id, t.gm_name])), board, games, now: Date.now(), aside });
     const { error } = await from('messages').insert({ channel: m.channel, kind: 'bot', body: said.text, reply_to: m.id, meta: { bot: 'garry', type: said.topic === 'roast' || said.topic === 'joke' ? 'chirp' : 'reply', topic: said.topic } });
     if (error) throw error;
     return { replied: true, topic: said.topic, fallback: true };
   }
   const intent = chirpIntent(m.body, teams, m.team_id);
   if (intent) return chirp(m, intent);
-  const ans = await answer(facade(), m.body, m.team_id);
+  const ans = await answer(facade(), m.body, m.team_id, { aside });
   const { error } = await from('messages').insert({ channel: m.channel, kind: 'bot', body: ans.text, reply_to: m.id, meta: { bot: 'garry', type: 'reply', topic: ans.topic } });
   if (error) throw error;
   return { replied: true, topic: ans.topic, fallback: true };
@@ -2314,7 +2330,8 @@ async function assess(asked: string | null, force = false) {
     from('team_daily').select('team_id,date,points').gte('date', league.season_start ?? day).lt('date', day).order('date'),
     from('rosters').select('team_id,player_id,slot'),
     from('book_standings').select('team_id,bets,wins,net'),
-    from('messages').select('team_id').eq('kind', 'user').not('channel', 'like', 'dm:%').gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString()),
+    // counted, not read: a GM who keeps their messages from the AI is no quieter for it
+    everyMessage().select('team_id').eq('kind', 'user').not('channel', 'like', 'dm:%').gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString()),
     from('teams').select('id,auto_mode').eq('role', 'gm'),
   ]);
   const nights = [...new Set((daily ?? []).map((d) => d.date))];
@@ -2509,13 +2526,17 @@ async function handle(req: Request) {
       // the rooms everyone reads (never a private line or a game's thread), newest first so a long absence keeps its end
       const { data: rows } = await from('messages').select('id,team_id,kind,body,meta,created_at,channel,deleted')
         .gt('id', since).in('channel', ['general', 'draft']).eq('deleted', false).order('id', { ascending: false }).limit(CATCH_MAX);
+      // and which ones their writers keep from the AI: the card says how many aren't in it, and opens the first
+      const { data: aside } = await everyMessage().select('id').not(NO_AI, 'is', null).neq('team_id', seat.id)
+        .gt('id', since).in('channel', ['general', 'draft']).eq('deleted', false).order('id').limit(CATCH_MAX);
+      const kept = ((aside ?? []) as { id: number }[]).map((m) => m.id);
       const { data: teams } = await from('teams').select('id,gm_name');
       const name = new Map((teams ?? []).map((t: { id: number; gm_name: string }) => [t.id, t.gm_name]));
-      const lines: CatchLine[] = ((rows ?? []) as { id: number; team_id: number | null; kind: string; body: string | null; created_at: string }[])
+      const lines: CatchLine[] = ((rows ?? []) as { id: number; team_id: number | null; kind: string; body: string | null; meta: unknown; created_at: string }[])
         .filter((m) => (m.body ?? '').trim() && m.team_id !== seat.id).reverse()
-        .map((m) => ({ id: m.id, at: m.created_at, body: String(m.body), kind: m.kind === 'user' ? 'post' : m.kind === 'bot' ? 'voice' : 'league',
+        .map((m) => ({ id: m.id, at: m.created_at, body: siteLine({ ...m, body: String(m.body) }), kind: m.kind === 'user' ? 'post' : m.kind === 'bot' ? 'voice' : 'league',
           who: m.kind === 'bot' ? bot() : m.kind === 'user' ? name.get(m.team_id ?? 0) ?? 'A member' : 'The league' }));
-      if (lines.length < CATCH_MIN) return json({ task, ok: true, league: L.lid, result: null, few: true });
+      if (lines.length < CATCH_MIN) return json({ task, ok: true, league: L.lid, result: null, few: true, kept });
       if (!apiKey) return json({ task, ok: false, error: 'The catch-up is off right now.' }, 503);
       const st = await state();
       const day = etDate(new Date());
@@ -2530,7 +2551,7 @@ async function handle(req: Request) {
       if (refused) return json({ task, ok: false, error: 'The catch-up is off right now. The chat is all still there.' }, 503);
       const result = out ? cleanCatchUp(out, lines.map((l) => l.id)) : null;
       if (!result || !(result.points.length + result.forYou.length)) return json({ task, ok: false, error: 'The catch-up didn’t come back. Try again in a moment.' }, 502);
-      return json({ task, ok: true, league: L.lid, result, read: lines.length, from: lines[0].at });
+      return json({ task, ok: true, league: L.lid, result, read: lines.length, from: lines[0].at, kept });
     }
     const leagues = await leaguesFor(req, url, task);
     const results: Record<number, unknown> = {};

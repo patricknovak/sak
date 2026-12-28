@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { cutOff, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
-import { AHEAD, BLIPS, inChat, isIt, LOCKS, oneTab, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
+import { AHEAD, BLIPS, inChat, isIt, LOCKS, metaOf, oneTab, TOO_OLD, TURN, TURNS, unsentQueue } from '../../src/lib/unsent.ts';
 
 mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-12-28T20:00:00Z') });
 const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
@@ -15,7 +15,7 @@ const pass = async (ms) => { for (let t = 0; t < ms; t += 500) { mock.timers.tic
 // photo doesn't get through at all, and words do), or what the server says no with
 function world() {
   const w = { line: 'up', rows: [{ id: 50, channel: 'general', team_id: 1, body: 'lol', reply_to: null, created_at: new Date(Date.now() - 60_000).toISOString(), league_id: 5 }], disk: new Map(), looks: 0, posts: [], hanging: [], inHand: new Set(), orphans: [] };
-  const write = (x) => { const row = { id: Math.max(...w.rows.map((r) => r.id)) + 1, channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, created_at: new Date().toISOString(), league_id: x.league, meta: x.photo ? { image: x.photo } : null }; w.rows.push(row); return row; };
+  const write = (x) => { const row = { id: Math.max(...w.rows.map((r) => r.id)) + 1, channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, created_at: new Date().toISOString(), league_id: x.league, meta: metaOf(x) }; w.rows.push(row); return row; };
   w.write = write;
   // a page over that storage: a second one is the app opened again, or another tab. The app itself asks for no locks
   w.page = ({ locks = true } = {}) => {
@@ -193,6 +193,17 @@ const left = (q) => q.list().map((x) => x.body);
   q.say(words('📷 Photo', { after: 50 }));
   await pass(5000);
   assert.equal(inChat(q.list(), w.rows).size, 0);
+}
+// ───────── kept from the AI (§9.164): the mark goes with the words however late they get there, and they are still that message ─────────
+{
+  const w = world(), q = w.page();
+  w.line = 'lost';
+  q.say(words('Between us', { no_ai: true }));
+  await pass(BLIPS[0] + BLIPS[1] + 1000);
+  w.line = 'up';
+  await q.run('u1');
+  assert.deepEqual([left(q), w.rows.filter((r) => r.body === 'Between us').map((r) => r.meta)], [[], [{ no_ai: true }]]);
+  assert.deepEqual([metaOf({}), metaOf({ photo: { path: 'a', w: 1, h: 1 }, no_ai: true })], [null, { image: { path: 'a', w: 1, h: 1 }, no_ai: true }]);
 }
 for (const locks of [true, false]) {
   const w = world(), q = w.page({ locks }), photo = (n) => ({ path: `5/1/${n}.webp`, w: 4, h: 3 }), up = () => w.posts.filter((b) => b === '📷 Photo').length;
