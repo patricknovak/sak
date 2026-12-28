@@ -7,7 +7,7 @@ import { ArrowRight, Layers } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
 import { colorWord, fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
 import { useHistory } from '../lib/history';
-import { Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
+import { Facts, Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
 import { BlockedCard } from '../components/BlockedCard';
 import { LockNightRow } from '../components/LockNightRow';
 import { AlertKinds } from '../components/AlertKinds';
@@ -77,7 +77,7 @@ export default function Profile() {
         <TeamBadge team={{ ...me, ...f } as Team} size={64} ring />
         <div className="relative min-w-0">
           <div className="h-display text-shine break-words text-[clamp(21px,calc(7.4*var(--vw)),28px)] leading-[1.05]">{f.name}</div>
-          <div className="text-sm text-white/70">{seatLine(me, pool)}{me.is_commish && !pool && ' · Commissioner'}{me.joined_season && !pool ? ` · since ${me.joined_season}` : ''}</div>
+          <div className="text-sm text-white/70"><Facts of={[...seatLine(me, pool).split(' · '), me.is_commish && !pool && 'Commissioner', me.joined_season && !pool && `since ${me.joined_season}`]} /></div>
         </div>
       </div>
 

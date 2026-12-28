@@ -23,19 +23,18 @@ Eastern.
 with a name, the bracket, the squares and the fix for invites that reloaded forever (pull request 480) are already on `main`. Still to do before the build:
 
 - Merge any open pull request whose title starts "Merge before the build".
-- Nothing in the database: 408, 409 (a whole office joining from one Wi-Fi) and 410 (a host takes someone out, or names a co-host) were
-  checked on the live site on 28 December, and the text below is true.
+- One thing in the database: 416 (blocking whoever wrote a fan post) waits for your go, and the notes for the reviewer in step 9 say it is there.
+  408, 409 (a whole office joining from one Wi-Fi) and 410 (a host takes someone out, or names a co-host) were checked on the live site on 28 December.
 
 Anything merged later reaches the website at once and the app only with its next build.
 
-**2. Done: build 9 is uploaded.** **1.0.1 (9)** went to App Store Connect on 27 December 2026 (evening, Vancouver), from the
-Mac, built from `ffa7ad4`, and is in TestFlight for your team. It has the redesign and the first crests we drew: a badge with each club's
-letters. Every earlier build has the old look, and 1.0.1 (5) still has the team logos and NHL crests.
+**2. One more build: 1.0.1 (11) is the one for Apple.** **1.0.1 (10)** is in TestFlight for your team since 28 December 2026 (morning,
+Vancouver): the new icon, the emblem we drew for each club, pages that open whole. It was built from `a9df6e2`, minutes before pull request 515 landed, so it
+is without what a reviewer's walk through the app turned up (docs/DEVELOPMENT.md §9.154). Two of those are Apple's own rules: in 10 someone in no pool
+can't delete their account (5.1.1), and whoever wrote a fan post can't be blocked (1.2). So 10 is for trying and 11 is for Apple. Of the earlier ones,
+9 has the first crests we drew (a badge with each club's letters), and 1.0.1 (5) still has the team logos and NHL crests.
 
-The clubs were drawn again after it, as emblems of what each is named for, and those need a new build, 1.0.1 (10). Either can go to Apple, and which
-one is yours to say: 9 is up already and its badges look nothing like the clubs' logos; 10 is much the better looking and a reviewer could look harder
-at it ("For you to decide", number 2). Ask for the build if you want 10, or make it yourself on the Mac (the command at the end of this step), or on
-GitHub, which makes, signs and sends it with no Mac:
+Ask for build 11, or make it yourself on the Mac (the command at the end of this step), or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -55,7 +54,7 @@ use the Mac, which needs none of the setup above:
 
 `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
 
-It goes up as **1.0.1 (10)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
+It goes up as **1.0.1 (11)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
@@ -65,8 +64,7 @@ It goes up as **1.0.1 (10)**. When it is up, run `npm run app:bump` and commit, 
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Not now: nothing is sent. Send again, tap Allow:
   it goes.
-- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the crest we drew for it (a badge with its letters in
-  build 9, an emblem of its own from build 10), and never its own logo.
+- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the emblem we drew for it, and never its own logo.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
 - Profile, at the foot: "Delete my account" opens. Don't finish it.
@@ -85,18 +83,18 @@ It goes up as **1.0.1 (10)**. When it is up, run `npm run app:bump` and commit, 
 
 ```
 npm run build
-node scripts/store-screenshots.mjs ~/Desktop/super-pools-store
+CHANNEL=chrome node scripts/store-screenshots.mjs ~/Desktop/super-pools-store
 ```
 
 Eighteen files in under a minute: nine for iPhone (1206 x 2622) and nine for iPad (2064 x 2752), numbered in the order they go in.
-If it says a browser is missing, run `npx playwright install chromium` once and try again. They were drawn on 28 December in the
+It draws with the Chrome on your Mac. They were drawn on 28 December in the
 app's new look, with a headline over each. The ones App Store Connect has now, from 21 December, show the old look: replace them.
 Everything in them is invented, the clubs and players too. Keep it that way if you add your own.
 
 Then the header, the wide picture a page can open on in iOS 27. It is optional, and ours has none yet:
 
 ```
-node scripts/store-header.mjs ~/Desktop/super-pools-header.png
+CHANNEL=chrome node scripts/store-header.mjs ~/Desktop/super-pools-header.png
 ```
 
 **6. Record the Lock Screen card.** A reviewer won't wait for a game night. On a night with a fantasy hockey game on, open the
@@ -107,7 +105,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. Fix the version number.** The page says 1.0 and the build is 1.0.1. In the **Version** box type `1.0.1`. Under
-**Build**, remove any build that is there, press **+** and pick the one you chose in step 2. If it asks about encryption, the answer is
+**Build**, remove any build that is there, press **+** and pick 11 (step 2). If it asks about encryption, the answer is
 already in the build.
 
 **8. Fill in the page.** First the pictures. On the Mac, in the repo, this says what is there and what would take its place, and changes nothing:

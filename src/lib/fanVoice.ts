@@ -11,6 +11,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { rpc, setRemember, supabase } from './supabase';
 import { shareOrCopy } from './share';
 import { useLeague } from './store';
+import { useLast } from './keepState';
 import { NHL_TEAMS } from './format';
 import { CLUB_NAMES } from '../data/clubColors';
 import { CLUB_CALLS_BY_SPORT, LEAGUE_CALLS_BY_SPORT, QUESTION_CALLS, TOPICS_BY_SPORT, VERDICTS, type CallDef, type FanKind, type FanSport } from './fanLists';
@@ -82,14 +83,14 @@ export async function fanJoin(name: string, club: string | null, league = 'nhl')
 export function useFanMe() {
   const { session } = useLeague();
   const uid = session?.user?.id ?? null;
-  const [me, setMe] = useState<FanMe | null>(null);
+  const [me, setMe] = useLast<FanMe | null>('fan.me', null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!uid) { setMe(null); return; }
     let live = true;
     rpc<FanMe | null>('fan_me').then((m) => { if (live) setMe(m); }, () => {});
     return () => { live = false; };
-  }, [uid, tick]);
+  }, [uid, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = useCallback(() => setTick((n) => n + 1), []);
   return { me, signedIn: !!uid, refresh };
 }

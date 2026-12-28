@@ -7,6 +7,7 @@ import { cancelOpenLinks, openLinks, type OpenLink } from '../lib/poolDoor';
 import { rpc } from '../lib/supabase';
 import { inviteLink } from '../lib/host';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import type { ShareJob } from '../lib/share';
 import { comingFor } from '../lib/comingEvents';
 import { usePoolCompetitions } from '../lib/poolOwn';
@@ -21,12 +22,10 @@ export function PoolDoor({ changed = 0 }: { changed?: number }) {
   const { busy, run } = useAction();
   const { games } = usePoolGames();
   const coming = comingFor(usePoolCompetitions());
-  const [links, setLinks] = useState<OpenLink[] | null>(null);
+  const [links, setLinks] = useLast<OpenLink[] | null>('host.links', null);
   const [job, setJob] = useState<ShareJob | null>(null);
-  const load = useCallback(async () => {
-    setLinks(await openLinks());
-  }, []);
-  useEffect(() => { load().catch(() => setLinks(null)); }, [load, changed]);
+  const load = useCallback(async () => { setLinks(await openLinks()); }, [setLinks]);
+  useEffect(() => { load().catch(() => undefined); }, [load, changed]);
   if (!links) return null;
   const live = links.filter((l) => l.uses < l.max_uses && Date.parse(l.expires_at) > Date.now());
   const share = async () => {

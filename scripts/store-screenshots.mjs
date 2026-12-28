@@ -3,7 +3,8 @@
 // comes from scripts/store/world.mjs, and any other address is refused. Each screen is then set in its picture
 // (scripts/store/poster.mjs), at the sizes App Store Connect takes: 1206 by 2622 for the iPhone, 2064 by 2752 for the iPad.
 //   npm run build && node scripts/store-screenshots.mjs <folder> [home,bracket,...]
-// DEVICE=iphone or DEVICE=ipad draws one of the two; RAW=1 keeps the bare screens beside the pictures.
+// DEVICE=iphone or DEVICE=ipad draws one of the two; RAW=1 keeps the bare screens beside the pictures; CHANNEL=chrome draws
+// with the Chrome already on this computer, in place of Playwright's own browser.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { poster, SIZE } from './store/poster.mjs';
@@ -75,6 +76,12 @@ async function screen(browser, name, s) {
   await page.goto(`https://app.superpoolsai.com/#${s.path}`);
   await page.waitForTimeout(2400);
   if (s.step) await s.step(page);
+  // a day and a time to pick are the phone's own control: written here as an iPhone writes them, not in this browser's boxes
+  await page.evaluate(() => { for (const el of document.querySelectorAll('input[type=datetime-local]')) {
+    const d = new Date(el.value), said = document.createElement('div');
+    said.className = el.className; said.textContent = `${d.toLocaleDateString(undefined, { dateStyle: 'medium' })} at ${d.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
+    el.style.display = 'none'; el.after(said);
+  } });
   // the dock would be cut in half by the picture's edge, and what a phone blurs away under the top bar is left sharp here
   await page.addStyleTag({ content: '[data-dock],.dock-shade{display:none!important}header.sticky{background:#05080f!important}' });
   // the first box around some words that is wide enough and has corners of its own, in points
@@ -115,7 +122,7 @@ async function picture(browser, name, s) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.CHANNEL });
 const todo = Object.keys(DEVICES).filter((d) => !process.env.DEVICE || process.env.DEVICE === d).flatMap((d) => SCENES.filter((s) => !ONLY || ONLY.includes(s.key)).map((s) => [d, { ...s, ...s[d], pop: { ...s.pop, ...s[d]?.pop } }]));
 // three at a time: each is a page of its own
 await Promise.all([0, 1, 2].map(async () => { for (let t = todo.shift(); t; t = todo.shift()) await picture(browser, ...t); }));

@@ -28,6 +28,7 @@ for (const v of [0, 1, -3.25, 12.345, 1294.6, 1234567.891]) {
   assert.equal(fmtPts(v), v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   assert.equal(fmtPts(v, 2), v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }
+assert.deepEqual([fmtPts(-0.4, 0), fmtPts(-0.04), fmtPts(-0), fmtPts(-2, 0)], ['0', '0.0', '0.0', (-2).toLocaleString()]);   // nothing wears no minus
 assert.equal(fmtMoney(1200), '$' + (1200).toLocaleString());
 assert.equal(fmtMoney(-0.001), '$0');
 assert.equal(fmtMoney(12.5), '$' + (12.5).toLocaleString(undefined, { minimumFractionDigits: 2 }));

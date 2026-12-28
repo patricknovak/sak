@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBrand } from '../lib/brand';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
 import { pushOn, disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush } from '../lib/push';
 import { useAction } from './ui';
@@ -19,7 +20,7 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
   const pool = kind === 'predict';
   // the draft is what to be woken for only while there's one to come; in season it's trades, bets, injuries and mentions
   const drafting = draft?.status === 'live' || draft?.status === 'paused' || ['keepers', 'predraft'].includes(league?.phase ?? '');
-  const [on, setOn] = useState<boolean | null>(null);
+  const [on, setOn] = useLast<boolean | null>('alerts.on', null);
   const { busy, run } = useAction();
   const supported = pushSupported();
   const iosNeedsInstall = isIOS() && !isStandalone();

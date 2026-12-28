@@ -27,7 +27,7 @@ import { shareOrCopy } from '../lib/share';
 import { Ico, lead } from '../components/Ico';
 import { JumpRow } from '../components/JumpRow';
 import { Held } from '../components/Held';
-import { useKept } from '../lib/keepState';
+import { useKept, useLast } from '../lib/keepState';
 import { goToPart } from '../lib/place';
 
 // datetime-local <-> ISO in the viewer's zone
@@ -432,9 +432,9 @@ interface Account { team_id: number; gm_name: string; team_name: string; role: s
 function SignInEmails() {
   const { teams } = useLeague();
   const { busy, run } = useAction();
-  const [rows, setRows] = useState<Account[] | null>(null);
+  const [rows, setRows] = useLast<Account[] | null>('commish.accounts', null);
   const [draft, setDraft] = useState<Record<number, string>>({});
-  const load = () => rpc<Account[]>('commish_accounts').then(setRows, () => setRows([]));
+  const load = () => rpc<Account[]>('commish_accounts').then(setRows, () => setRows((was) => was ?? []));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return <div className="card p-3 text-sm text-mute">Loading…</div>;
   const todo = rows.filter((r) => r.stand_in).length;
@@ -477,10 +477,10 @@ interface Invite { code: string; team_id: number | null; role: 'gm' | 'spectator
 function Invites() {
   const { teams } = useLeague();
   const { busy, run } = useAction();
-  const [rows, setRows] = useState<Invite[]>([]);
+  const [rows, setRows] = useLast<Invite[]>('commish.invites', []);
   const [made, setMade] = useState<string | null>(null);
   const load = () => supabase.from('league_invites').select('code,team_id,role,created_at,expires_at,max_uses,uses,revoked').order('created_at', { ascending: false }).limit(20)
-    .then(({ data }) => setRows((data ?? []) as Invite[]));
+    .then(({ data }) => { if (data) setRows(data as Invite[]); });
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = teams.filter((t) => t.role === 'gm' && !t.user_id);
   const link = (code: string) => inviteLink(code);

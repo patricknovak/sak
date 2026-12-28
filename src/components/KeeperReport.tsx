@@ -7,7 +7,7 @@ import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import { keeperGrades, keeperGradeColor, type KeeperReport as Report, type TeamKeepers } from '../lib/keepergrades';
 import { ago } from '../lib/format';
-import { Pos, Section, TeamBadge, TeamName, useAction } from './ui';
+import { Facts, Pos, Section, TeamBadge, TeamName, useAction } from './ui';
 import { Sparkles } from 'lucide-react';
 import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
@@ -27,7 +27,7 @@ function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open:
         <TeamBadge team={t} size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5"><TeamName team={t} className="truncate text-sm" />{!g.submitted && <span className="chip shrink-0 bg-amber-400/15 text-[10px] text-amber-200">default keepers</span>}</div>
-          <div className="text-[11px] text-mute">{g.proj} proj pts · {g.filled}/12 starters filled{g.gaps.length ? ` · needs ${g.gaps.join(', ')}` : ''}{g.injured ? ` · ${g.injured} hurt` : ''}{g.bestProj !== g.proj || g.leftBehind.length ? ` · ${g.efficiency}% of best possible` : ''}</div>
+          <div className="text-[11px] text-mute"><Facts of={[`${g.proj} proj pts`, `${g.filled}/12 starters filled`, g.gaps.length > 0 && `needs ${g.gaps.join(', ')}`, g.injured > 0 && `${g.injured} hurt`, (g.bestProj !== g.proj || g.leftBehind.length > 0) && `${g.efficiency}% of best possible`]} /></div>
         </div>
         <span className={`h-display text-3xl ${keeperGradeColor(g.grade)}`}>{g.grade}</span>
       </button>

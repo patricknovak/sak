@@ -47,7 +47,7 @@ async function asGm(page: Page) {
     if (url.includes('/rest/v1/draft_picks')) return route.fulfill(json(PICKS));
     if (url.includes('/rest/v1/teams')) return route.fulfill(json(TEAMS));
     if (url.includes('/rest/v1/trades')) return route.fulfill(json(TRADES));
-    if (url.includes('/rest/v1/players')) return route.fulfill(json(PLAYERS));
+    if (/\/rest\/v1\/(league_)?players/.test(url)) return route.fulfill(json(PLAYERS));
     if (url.includes('/rest/v1/rosters')) return route.fulfill(json([{ team_id: 1, player_id: 101, slot: 'C' }, { team_id: 1, player_id: 103, slot: 'C' }, { team_id: 2, player_id: 102, slot: 'D' }, { team_id: 2, player_id: 105, slot: 'C' }, { team_id: 3, player_id: 104, slot: 'G' }, { team_id: 4, player_id: 106, slot: 'D' }]));
     if (url.includes('/rest/v1/league') && !url.includes('leagues') && !url.includes('league_')) return route.fulfill(json({ league_id: 1, name: 'SaK Superleague', season: '2026-27', phase: 'season', format: 'season', trade_deadline: '2027-03-05T20:00:00Z', trade_review_hours: 24 }));
     if (url.includes('/rest/v1/leagues')) return route.fulfill(json({ brand: null, short_name: 'SaK', sport: 'nhl', kind: 'fantasy' }));
@@ -83,5 +83,51 @@ test.describe('Trades: picks two drafts out and Future Considerations', () => {
     await expect.poll(() => sent.length).toBeGreaterThan(0);
     expect(sent.at(-1)).toMatchObject({ p_to: 2, p_future: 'A 4th in 2029-30 if Makar plays fewer than 60 games' });
     expect((sent.at(-1) as { p_give_picks: number[] }).p_give_picks).toContain(4);
+  });
+
+  // 28 December 2026 (docs/DEVELOPMENT.md §9.155): a look at another page used to cost everything ticked
+  test('an offer half built waits for the GM, takes in what they ask for on the way, and is gone once sent', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await asGm(page);
+    const go = (to: string) => page.evaluate((h) => { location.hash = h; }, to);
+    const tick = (name: RegExp | string) => page.getByRole('checkbox', { name });
+    await page.goto('./#/trades?with=2');
+    await tick('Leon Draisaitl in the deal').check({ timeout: 30_000 });
+    await tick(/2027-28 R2 pick/).check();
+    const note = page.getByPlaceholder('Sweeten it with a message (optional)');
+    await note.fill('He is wasted on your bench');
+    // away and back
+    await go('#/standings');
+    await expect(note).toHaveCount(0);
+    await page.goBack();
+    await expect(tick('Leon Draisaitl in the deal')).toBeChecked();
+    await expect(tick(/2027-28 R2 pick/)).toBeChecked();
+    await expect(note).toHaveValue('He is wasted on your bench');
+    // a player of theirs, asked for from his own card: he joins the offer
+    await go('#/trades?with=2&get=105');
+    await expect(tick('Mitch Marner in the deal')).toBeChecked();
+    await expect(tick('Leon Draisaitl in the deal')).toBeChecked();
+    // taken out again, he stays out when the page is gone back to
+    await tick('Mitch Marner in the deal').uncheck();
+    await go('#/standings');
+    await expect(note).toHaveCount(0);
+    await page.goBack();
+    await expect(tick('Leon Draisaitl in the deal')).toBeChecked();
+    await expect(tick('Mitch Marner in the deal')).not.toBeChecked();
+    await tick('Cale Makar in the deal').check();
+    // each GM has an offer of their own
+    await page.getByRole('button', { name: 'Jason', exact: true }).click();
+    await expect(tick('Leon Draisaitl in the deal')).not.toBeChecked();
+    await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Terry', exact: true }).click();
+    await expect(tick('Leon Draisaitl in the deal')).toBeChecked();
+    const before = sent.length;
+    await page.getByRole('button', { name: /Send offer to/ }).click();
+    await expect.poll(() => sent.length).toBe(before + 1);
+    expect(sent.at(-1)).toMatchObject({ p_to: 2, p_give: [101], p_get: [102], p_give_picks: [2], p_note: 'He is wasted on your bench' });
+    // sent, it is out of the builder
+    await page.getByRole('button', { name: 'Terry', exact: true }).click();
+    await expect(tick('Leon Draisaitl in the deal')).not.toBeChecked();
+    await expect(note).toHaveValue('');
   });
 });

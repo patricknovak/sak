@@ -3,6 +3,7 @@
 // from the chat (anything can be struck), his current voice notes, and buttons to make him learn or rewrite now.
 import { useEffect, useState } from 'react';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { useBrand } from '../lib/brand';
 import { rpc, supabase } from '../lib/supabase';
 import { fmtDateTime } from '../lib/format';
@@ -17,20 +18,25 @@ export function GarryShaper() {
   const { teams, team } = useLeague();
   const brand = useBrand();
   const { busy, run } = useAction();
-  const [st, setSt] = useState<State | null>(null);
-  const [brief, setBrief] = useState('');
-  const [file, setFile] = useState<GarryMemory[]>([]);
+  const [st, setSt] = useLast<State | null>('commish.voice', null);
+  const [brief, setBrief] = useState(st?.briefing ?? '');
+  const [file, setFile] = useLast<GarryMemory[]>('commish.voice-file', []);
   const [fact, setFact] = useState({ team: '', text: '' });
   const [showFile, setShowFile] = useState(false);
   const name = brand.bot.name;
 
-  const load = () => {
+  const load = (saved = false) => {
     supabase.from('garry_state').select('briefing,briefing_updated_at,persona,persona_updated_at,learned_at').limit(1).maybeSingle()
-      .then(({ data }) => { setSt((data as State) ?? null); setBrief((data as State | null)?.briefing ?? ''); });
+      .then(({ data, error }) => {
+        if (error) return;
+        const now = data as State | null;
+        setSt(now);
+        setBrief((was) => (saved || was === (st?.briefing ?? '') ? now?.briefing ?? '' : was));   // what is being typed stays
+      });
     supabase.from('garry_memory').select('*').order('weight', { ascending: false }).order('created_at', { ascending: false }).limit(200)
-      .then(({ data }) => setFile((data ?? []) as GarryMemory[]));
+      .then(({ data }) => { if (data) setFile(data as GarryMemory[]); });
   };
-  useEffect(load, []);
+  useEffect(() => load(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the edge function, as the commissioner: it works out the league from the session
   const ask = (task: 'learn' | 'evolve') => run(async () => {
@@ -48,7 +54,7 @@ export function GarryShaper() {
         <p className="text-xs text-mute">Read before every post, every answer and every memory pass: the league’s history and trophies, who’s who, the traditions and running jokes, the lines not to cross. Plain sentences, up to 4,000 characters.</p>
         <textarea className="input min-h-[160px] text-sm" value={brief} maxLength={4000} onChange={(e) => setBrief(e.target.value)} placeholder={`Example: The league started in 2013. The champion wins ${brand.trophy}; last place holds ${brand.booby}. Robin won back to back…`} />
         <div className="flex flex-wrap items-center gap-2">
-          <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={async () => { if (await askAi()) run(async () => { await rpc('garry_brief', { p_text: brief }); load(); }, `${name} has been briefed`); }}>Save briefing</button>
+          <button className="btn-primary btn-sm" disabled={busy || !dirty} onClick={async () => { if (await askAi()) run(async () => { await rpc('garry_brief', { p_text: brief }); load(true); }, `${name} has been briefed`); }}>Save briefing</button>
           <span className="text-[11px] text-mute">{brief.length}/4000{st?.briefing_updated_at ? ` · last saved ${fmtDateTime(st.briefing_updated_at)}` : ''}</span>
         </div>
       </div>

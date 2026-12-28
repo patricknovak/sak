@@ -334,10 +334,10 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
             {data.champions.map((c) => {
               const t = teams.find((x) => x.id === c.team_id), club = clubs.get(c.club);
               return (
-                <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2 ${out.has(c.club) ? 'opacity-70' : ''}`}>
+                <div key={c.team_id} className="flex items-center gap-3 px-3 py-2">
                   <TeamBadge team={t} size={28} />
                   <span className="min-w-0 flex-1 break-words text-sm font-semibold text-white">{t?.gm_name ?? t?.name}</span>
-                  {club && <span className="flex shrink-0 items-center gap-1.5 text-sm text-slate-200"><Crest c={club} size={20} />{club.short ?? club.name}{!out.has(c.club) && <Crown className="h-3.5 w-3.5 text-gold" />}</span>}
+                  {club && <span className={`flex shrink-0 items-center gap-1.5 text-sm ${out.has(c.club) ? 'text-mute' : 'text-slate-200'}`}><span className={out.has(c.club) ? 'faded' : ''}><Crest c={club} size={20} /></span>{club.short ?? club.name}{!out.has(c.club) && <Crown className="h-3.5 w-3.5 text-gold" />}</span>}
                 </div>
               );
             })}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { brandOf, brandShades, SAK_BRAND, type Brand } from '../lib/brand';
 import { hasFeature } from '../lib/features';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { rpc, supabase } from '../lib/supabase';
 import { Wordmark } from './Brand';
 import { useAction, Coin } from './ui';
@@ -101,15 +102,23 @@ const Field = ({ label, value, onChange, placeholder, max, className = '' }: { l
   </label>
 );
 
+interface Row { name: string; short: string; brand: BrandRow }
+
 // the commissioner's editor, on the Commish page
 export function LeagueIdentity() {
   const { league, refresh } = useLeague();
   const { busy, run } = useAction();
-  const [row, setRow] = useState<{ name: string; short: string; brand: BrandRow } | null>(null);
-  const load = () => supabase.from('leagues').select('name,short_name,brand').eq('id', league?.league_id ?? 1).maybeSingle().then(({ data: x }) => {
-    if (x) setRow({ name: x.name as string, short: x.short_name as string, brand: (x.brand ?? {}) as BrandRow });
-  });
-  useEffect(() => { load(); }, [league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the form, over what the database last had; what is being typed when the read lands stays
+  const [saved, setSaved] = useLast<Row | null>('commish.identity', null);
+  const [row, setRow] = useState(saved);
+  const load = async (over: boolean) => {
+    const { data: x } = await supabase.from('leagues').select('name,short_name,brand').eq('id', league?.league_id ?? 1).maybeSingle();
+    if (!x) return;
+    const now = { name: x.name as string, short: x.short_name as string, brand: (x.brand ?? {}) as BrandRow };
+    setSaved(now);
+    setRow((was) => (over || was === saved ? now : was));
+  };
+  useEffect(() => { load(false); }, [league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const b = row?.brand ?? {};
   const set = (patch: BrandRow) => setRow((r) => (r ? { ...r, brand: { ...r.brand, ...patch } } : r));
@@ -125,7 +134,7 @@ export function LeagueIdentity() {
       playoff: b.playoff ?? '', booby: b.booby ?? '', bank: b.bank ?? '', ...(fund ? { fund: b.fund ?? '' } : {}),
       coin: { name: b.coin?.name ?? '', emoji: b.coin?.emoji ?? '' }, bot: { name: b.bot?.name ?? '', emoji: b.bot?.emoji ?? '' }, colors: { gold },
     } });
-    await load(); await refresh(['league']);
+    await load(true); await refresh(['league']);
   }, 'League identity saved');
 
   return (

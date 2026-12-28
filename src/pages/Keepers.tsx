@@ -246,7 +246,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
               return (
                 <div key={p.id} className="flex items-center gap-2 px-2.5 py-2">
                   <span className="w-5 text-center text-[11px] text-mute">{i + 1}</span>
-                  <div className="min-w-0 flex-1"><PlayerRow p={p} onClick={() => open(p.id)} sub={from ? <span className="ml-1 text-[10px] text-mute">· {from.name}</span> : undefined} /></div>
+                  <div className="min-w-0 flex-1"><PlayerRow p={p} onClick={() => open(p.id)} sub={from ? <span className="inline-flex items-center gap-1 text-[10px]"><TeamBadge team={from} size={13} />{from.name}</span> : undefined} /></div>
                   <div className="w-16 text-right"><div className="num text-sm font-semibold">{fmtPts(p.proj, 0)}</div><div className="text-[10px] text-mute">proj</div></div>
                 </div>
               );

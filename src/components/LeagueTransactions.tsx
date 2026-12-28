@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeftRight } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { realtimeChannel, supabase } from '../lib/supabase';
+import { useLast } from '../lib/keepState';
 import { ago } from '../lib/format';
 import type { Player, Transaction } from '../lib/types';
 import { PlayerTag } from './PlayerCard';
@@ -48,10 +49,11 @@ function group(rows: Transaction[]): Entry[] {
 export function LeagueTransactions() {
   const { team, players, league } = useLeague();
   const now = useNow(60_000);
-  const [kind, setKind] = useState<Kind>('moves');
-  const [gm, setGm] = useState<number | null>(null);
-  const [rows, setRows] = useState<Transaction[] | null>(null);
-  const [more, setMore] = useState(false);
+  // what was picked, and what was read for it, as they were this visit: gone back to, the list is the one that was left
+  const [kind, setKind] = useLast<Kind>('home.moves.kind', 'moves');
+  const [gm, setGm] = useLast<number | null>('home.moves.gm', null);
+  const [shelf, setShelf] = useLast<{ rows: Transaction[]; more: boolean } | null>(`home.moves:${kind}:${gm ?? 0}`, null);
+  const rows = shelf?.rows ?? null, more = !!shelf?.more;
   const types = KINDS.find((k) => k.k === kind)!.types;
 
   const load = useCallback(async (before?: number) => {
@@ -60,12 +62,17 @@ export function LeagueTransactions() {
     if (gm) q = q.or(`team_id.eq.${gm},other_team.eq.${gm}`);
     if (before) q = q.lt('id', before);
     const { data } = await q;
-    const got = (data ?? []) as Transaction[];
-    setMore(got.length === PAGE);
-    setRows((r) => (before ? [...(r ?? []), ...got] : got));
-  }, [types?.join(), gm]); // eslint-disable-line react-hooks/exhaustive-deps
+    const got = (data ?? []) as Transaction[], full = got.length === PAGE;
+    setShelf((was) => {
+      if (before) return { rows: [...(was?.rows ?? []), ...got], more: full };
+      if (!data) return was ?? { rows: [], more: false };
+      // read afresh: the newest page lands over what was here, and what had been opened out under it stays
+      const under = (was?.rows ?? []).filter((r) => r.id < (got[got.length - 1]?.id ?? 0));
+      return { rows: [...got, ...under], more: under.length ? was!.more : full };
+    });
+  }, [types?.join(), gm, setShelf]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setRows(null); load(); }, [load]);
+  useEffect(() => { load(); }, [load]);
   // a move made anywhere in the league lands here as it happens
   useEffect(() => {
     const ch = realtimeChannel('league-tx').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'transactions' }, (p) => {

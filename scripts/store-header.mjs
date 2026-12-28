@@ -94,7 +94,7 @@ ${layer(`<ellipse cx="${CX}" cy="${EYES}" rx="3.4" ry="178" fill="#fff"/><ellips
 ${face(FOX, LEFT, edge('255,140,50'))}${face(BISON, RIGHT, edge('80,190,255'))}
 <div class="words"><span class="a">Call it before</span><br><span class="b">your friends do</span></div>`;
 
-const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
+const browser = await chromium.launch({ channel: process.env.CHANNEL }), page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
 await page.setContent(html);
 await page.evaluate(() => Promise.all([document.fonts.load('900 20px Head'), document.fonts.load('italic 900 20px Head'), ...[...document.images].map((m) => m.decode())]));
 // what has to stay inside the part every cut keeps

@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '🔁', tag: 'everyone', title: 'A trade offer waits for you', to: '/trades',
+    body: 'Halfway through an offer and want to look at a player first? Go look. The trade builder now keeps what you had put in it: the players, the picks, the coins and your message, one offer for each GM. Come back and it is as you left it, add a player from his own page and he joins it, and Start over clears it. It is gone once you send it. Going back to any page is steadier too: everything on it is there as you arrive, so nothing moves under your thumb.' },
   { date: '2026-12-28', icon: '🎯', tag: 'everyone', title: 'A new mark for Super Pools', to: '/',
     body: 'The mark is a faceoff circle now, drawn the way the ice has it: a gold ring, the dot, and its four hash marks beside it on blue ice. It is on the app, the website and every link you share. If you added Super Pools to your Home Screen from a browser, your phone keeps the picture it has until you add it again.' },
   { date: '2026-12-28', icon: '✍️', tag: 'everyone', title: 'Put your own name right in a pool', to: '/profile',

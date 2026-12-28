@@ -8,6 +8,7 @@ import { useBrand } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import { ExternalLink, GripVertical, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { supabase } from '../lib/supabase';
 import { yahoo, openYahoo, SCORING, type YLeague } from '../lib/yahoo';
 import { Empty, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
@@ -37,12 +38,12 @@ export default function Yahoo() {
   const brand = useBrand();
   const { me } = useLeague();
   const { busy, run } = useAction();
-  const [links, setLinks] = useState<PoolLink[] | null>(null);
+  const [links, setLinks] = useLast<PoolLink[] | null>('yahoo.links', null);
   const [editing, setEditing] = useState<Partial<PoolLink> | null>(null);
   const standalone = typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
   const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
 
-  const load = useCallback(() => { supabase.from('pool_links').select('*').order('sort').order('id').then(({ data }) => setLinks((data ?? []) as PoolLink[])); }, []);
+  const load = useCallback(() => { supabase.from('pool_links').select('*').order('sort').order('id').then(({ data }) => setLinks((was) => (data as PoolLink[] | null) ?? was ?? [])); }, [setLinks]);
   useEffect(() => { load(); }, [load]);
 
   const save = () => run(async () => {

@@ -217,10 +217,10 @@ export default function Survivor() {
           {board.players.map((p) => {
             const t = teams.find((x) => x.id === p.team_id);
             return (
-              <div key={p.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${p.team_id === me?.id ? 'bg-gold/[.06]' : ''} ${p.alive ? '' : 'opacity-85'}`}>
-                <TeamBadge team={t} size={32} />
+              <div key={p.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${p.team_id === me?.id ? 'bg-gold/[.06]' : ''}`}>
+                <span className={`shrink-0 ${p.alive ? '' : 'faded'}`}><TeamBadge team={t} size={32} /></span>
                 <div className="min-w-0 flex-1">
-                  <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>
+                  <div className={`break-words font-semibold ${p.alive ? 'text-white' : 'text-mute'}`}>{t?.gm_name ?? t?.name}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {p.picks.length === 0 && <span className="text-xs text-mute">No picks shown yet</span>}
                     {p.picks.map((k) => (

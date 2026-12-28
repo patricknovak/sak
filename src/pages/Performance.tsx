@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSticky } from '../lib/sticky';
 import { Link } from 'react-router-dom';
 import { useLeague, useSport } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { isLive } from '../lib/sport';
 import { rpc } from '../lib/supabase';
 import { fmtDate, fmtPts, readable } from '../lib/format';
@@ -29,12 +30,12 @@ const GOALIE = ['gs', 'w', 'l', 'otl', 'sv', 'ga', 'sho'];
 export default function Performance() {
   const { me, teams, team, players, league, leagueDay, games } = useLeague();
   const sport = useSport();
-  const [rows, setRows] = useState<Day[] | null>(null);
-  const [pps, setPps] = useState<PP[]>([]);
-  const [effRows, setEffRows] = useState<Eff[]>([]);
+  const [rows, setRows] = useLast<Day[] | null>('perf.days', null);
+  const [pps, setPps] = useLast<PP[]>('perf.players', []);
+  const [effRows, setEffRows] = useLast<Eff[]>('perf.lineups', []);
   const [range, setRange] = useSticky<RangeKey>('perf:range', 'last');
-  const [custom, setCustom] = useState<{ from: string; to: string }>({ from: addDays(leagueDay, -6), to: leagueDay });
-  const [sel, setSel] = useState<number | 'all'>(me?.id ?? 'all');
+  const [custom, setCustom] = useLast<{ from: string; to: string }>('perf.custom', { from: addDays(leagueDay, -6), to: leagueDay });
+  const [sel, setSel] = useLast<number | 'all'>('perf.team', me?.id ?? 'all');
   const [sortKey, setSortKey] = useSticky<string>('perf:sort', 'pts');
   const [phase, setPhase] = useSticky<2 | 3>('perf:phase', 2);
   // the stretch view (any range, the table and the charts) or the weekly review (every team graded, with suggestions)
@@ -44,10 +45,10 @@ export default function Performance() {
   // the whole season once; ranges are sliced here
   useEffect(() => {
     rpc<Day[]>('performance_days', { p_from: null, p_to: leagueDay })
-      .then((d) => setRows(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench), goalie_points: Number(r.goalie_points) }))), () => setRows([]));
+      .then((d) => setRows(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench), goalie_points: Number(r.goalie_points) }))), () => setRows((was) => was ?? []));
     rpc<Eff[]>('lineup_efficiency', { p_from: null, p_to: leagueDay })
-      .then((d) => setEffRows(d.map((r) => ({ ...r, points: Number(r.points), best: Number(r.best) }))), () => setEffRows([]));
-  }, [leagueDay]);
+      .then((d) => setEffRows(d.map((r) => ({ ...r, points: Number(r.points), best: Number(r.best) }))), () => undefined);
+  }, [leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const playoffsToo = useMemo(() => (rows ?? []).some((r) => r.game_type === 3), [rows]);
   const scored = useMemo(() => (rows ?? []).filter((r) => r.game_type === phase), [rows, phase]);
   const allDates = useMemo(() => [...new Set(scored.map((r) => r.date))].sort(), [scored]);
@@ -66,8 +67,8 @@ export default function Performance() {
   useEffect(() => {
     if (!rows) return;
     rpc<PP[]>('performance_players', { p_from: from, p_to: to, p_team: null })
-      .then((d) => setPps(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) }))), () => setPps([]));
-  }, [rows, from, to]);
+      .then((d) => setPps(d.map((r) => ({ ...r, points: Number(r.points), bench: Number(r.bench) }))), () => undefined);
+  }, [rows, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const w = league?.scoring;
   // a category league (rotisserie or head-to-head categories) reads its own categories, ranked team against team over

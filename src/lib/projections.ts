@@ -6,57 +6,40 @@ import type { Game, NhlTeam, ProjDetail } from './types';
 import { supabase } from './supabase';
 import { etToday } from './format';
 
-let detailCache: Promise<Map<number, ProjDetail>> | null = null;
-let detailAt = 0;
-export function loadProjDetails() {
-  if (!detailCache || Date.now() - detailAt > 30 * 60_000) {
-    detailAt = Date.now();
-    detailCache = selectAll<ProjDetail>('players', 'id,proj_stats,proj_gp,proj_meta', 1000, ['id'])
-      .then((rows) => new Map(rows.filter((r) => r.proj_stats || r.proj_meta).map((r) => [r.id, r])))
-      .catch((e) => { detailCache = null; throw e; });
-  }
-  return detailCache;
-}
-export function useProjDetails() {
-  const [m, setM] = useState<Map<number, ProjDetail> | null>(null);
-  useEffect(() => { let on = true; loadProjDetails().then((x) => on && setM(x)).catch(() => on && setM(new Map())); return () => { on = false; }; }, []);
-  return m;
+// One read, shared by every part of the site that asks and good for half an hour. A part drawn again (its page gone back to)
+// starts from what was read last, so nothing it works out comes in late a second time; a read that fails leaves that standing.
+function shared<T>(read: () => PromiseLike<T>, none: T) {
+  let asked: Promise<T> | null = null, at = 0, last: T | null = null;
+  const load = () => {
+    if (!asked || Date.now() - at > 30 * 60_000) {
+      at = Date.now();
+      asked = Promise.resolve(read()).then((x) => (last = x), (e) => { asked = null; throw e; });
+    }
+    return asked;
+  };
+  return function useShared(): T | null {
+    const [v, set] = useState(last);
+    useEffect(() => {
+      let on = true;
+      load().then((x) => { if (on) set(() => x); }, () => { if (on) set((was) => was ?? none); });
+      return () => { on = false; };
+    }, []);
+    return v;
+  };
 }
 
-let gamesCache: Promise<Game[]> | null = null;
-let gamesAt = 0;
-export function loadSeasonGames() {
-  if (!gamesCache || Date.now() - gamesAt > 30 * 60_000) {
-    gamesAt = Date.now();
-    const today = etToday();
-    gamesCache = selectAll<Game>('games', 'id,date,start_utc,home,away,state,home_score,away_score,period,clock', 1000, ['id'])
-      .then((rows) => rows.filter((g) => g.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.start_utc.localeCompare(b.start_utc)))
-      .catch((e) => { gamesCache = null; throw e; });
-  }
-  return gamesCache;
-}
-export function useSeasonGames() {
-  const [g, setG] = useState<Game[] | null>(null);
-  useEffect(() => { let on = true; loadSeasonGames().then((x) => on && setG(x)).catch(() => on && setG([])); return () => { on = false; }; }, []);
-  return g;
-}
+export const useProjDetails = shared<Map<number, ProjDetail>>(() => selectAll<ProjDetail>('players', 'id,proj_stats,proj_gp,proj_meta', 1000, ['id'])
+  .then((rows) => new Map(rows.filter((r) => r.proj_stats || r.proj_meta).map((r) => [r.id, r]))), new Map());
+
+export const useSeasonGames = shared<Game[]>(() => {
+  const today = etToday();
+  return selectAll<Game>('games', 'id,date,start_utc,home,away,state,home_score,away_score,period,clock', 1000, ['id'])
+    .then((rows) => rows.filter((g) => g.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.start_utc.localeCompare(b.start_utc)));
+}, []);
 
 // NHL playoff odds and expected playoff games per NHL team (nhl-sync?task=standings keeps them fresh)
-let nhlCache: Promise<Map<string, NhlTeam>> | null = null;
-let nhlAt = 0;
-export function loadNhlOdds() {
-  if (!nhlCache || Date.now() - nhlAt > 30 * 60_000) {
-    nhlAt = Date.now();
-    nhlCache = Promise.resolve(supabase.from('nhl_teams').select('*')).then(({ data }) => new Map(((data ?? []) as NhlTeam[]).map((t) => [t.abbrev, { ...t, playoff_odds: Number(t.playoff_odds), exp_po_games: Number(t.exp_po_games) }])))
-      .catch((e) => { nhlCache = null; throw e; });
-  }
-  return nhlCache;
-}
-export function useNhlOdds() {
-  const [m, setM] = useState<Map<string, NhlTeam> | null>(null);
-  useEffect(() => { let on = true; loadNhlOdds().then((x) => on && setM(x)).catch(() => on && setM(new Map())); return () => { on = false; }; }, []);
-  return m;
-}
+export const useNhlOdds = shared<Map<string, NhlTeam>>(() => supabase.from('nhl_teams').select('*')
+  .then(({ data }) => new Map(((data ?? []) as NhlTeam[]).map((t) => [t.abbrev, { ...t, playoff_odds: Number(t.playoff_odds), exp_po_games: Number(t.exp_po_games) }]))), new Map());
 
 // the stats worth projecting, by position group
 export const PROJ_SK = ['g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'pim', 'gwg'];

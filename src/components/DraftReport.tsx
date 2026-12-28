@@ -31,7 +31,7 @@ export function DraftReport({ onPlayer }: { onPlayer?: (id: number) => void }) {
   const table = [...data.grades.values()].sort((a, b) => a.rank - b.rank);
   const Pick = ({ v, tone }: { v: (typeof data.steals)[number]; tone: 'good' | 'bad' }) => (
     <div className="px-3 py-2">
-      <PlayerRow p={v.player} onClick={() => onPlayer?.(v.player.id)} sub={<span className="ml-1">· {team(v.team)?.gm_name}</span>}
+      <PlayerRow p={v.player} onClick={() => onPlayer?.(v.player.id)} sub={<span className="inline-flex items-center gap-1"><TeamBadge team={team(v.team)} size={14} />{team(v.team)?.gm_name}</span>}
         right={<div className="text-right text-xs"><div className="font-bold">#{v.overall}</div><div className={tone === 'good' ? 'text-emerald-300' : 'text-amber-300'}>{v.value > 0 ? `+${v.value}` : v.value} vs rank</div></div>} />
     </div>
   );

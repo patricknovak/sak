@@ -202,9 +202,9 @@ iPad). Only the first three show in search, so the order matters.
 | 8 | A full fantasy hockey league | The lineup page with games on: Best lineup |
 | 9 | The season race as it happens | The live scoreboard: your own row, just into first |
 
-`npm run build && node scripts/store-screenshots.mjs <folder>` draws all eighteen in under a minute (a Mac that has never run
-it needs `npx playwright install chromium` once). `... <folder> home,squares` draws some of them, `DEVICE=ipad` one size,
-`RAW=1` keeps the bare screens too. A page that changes is photographed again the same way.
+`npm run build && node scripts/store-screenshots.mjs <folder>` draws all eighteen in under a minute. A Mac with Chrome on it puts
+`CHANNEL=chrome` in front and needs nothing else; one without needs `npx playwright install chromium` once. `... <folder> home,squares`
+draws some of them, `DEVICE=ipad` one size, `RAW=1` keeps the bare screens too. A page that changes is photographed again the same way.
 
 - **Everything in them is made up** (`scripts/store/world.mjs`): two pools, a hockey league, every person, club, player and film,
   and the clubs' emblems are our own drawings in other colours. Never a real league, event, club or player in a listing's pictures:

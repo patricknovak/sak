@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
 import { poolCardOf, type PoolCardMeta } from './PoolInviteCard';
-import { TeamBadge } from './ui';
+import { Facts, TeamBadge } from './ui';
 import { badgeLetters } from '../lib/badge';
 import { openPool } from '../lib/host';
 import { KINDS, finalName, finalSoon, inFinal, type GameKind, type PoolEvent } from '../lib/poolGames';
@@ -141,7 +141,7 @@ export function OtherCrews() {
                 <span className="min-w-0 break-words text-sm font-extrabold leading-tight">{short(e)}</span>
               </span>
               <span className="mt-1.5 text-[13px] font-semibold leading-snug text-slate-100">{KINDS[k]?.title ?? 'A pool'}</span>
-              <span className="mt-0.5 text-[11px] leading-snug text-mute">{[e.stage, when(e.next_lock)].filter(Boolean).join(' · ')}</span>
+              <span className="mt-0.5 text-[11px] leading-snug text-mute"><Facts of={[e.stage, when(e.next_lock)]} /></span>
             </Link>
           ))}
         </div>

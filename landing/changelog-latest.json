@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-28",
+   "title": "A trade offer waits for you",
+   "line": "Halfway through an offer and want to look at a player first?",
+   "to": "https://app.superpoolsai.com/#/trades"
+  },
+  {
+   "date": "2026-12-28",
    "title": "A new mark for Super Pools",
    "line": "The mark is a faceoff circle now, drawn the way the ice has it: a gold ring, the dot, and its four hash marks beside it on blue ice.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "My pools says where you really stand",
    "line": "Each pool in My pools, and on the Home Screen widget, now shows your place in the pool's main game, counted in that game's own words.",
    "to": "https://app.superpoolsai.com/#/pools"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "Pages open whole and stay put",
-   "line": "A page now arrives in one piece, where its parts used to come in one by one and move what you were reading.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

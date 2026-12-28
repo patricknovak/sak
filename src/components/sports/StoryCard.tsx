@@ -4,17 +4,23 @@ import { ExternalLink, Play } from 'lucide-react';
 import { ago } from '../Fresh';
 import { SPORTS_LEAGUES, type Story } from '../../lib/sports';
 import { hide } from './GameCard';
-import { lead as drawn } from '../Ico';
+import { Ico, lead as drawn } from '../Ico';
 
 export const leagueOf = (path: string) => SPORTS_LEAGUES.find((l) => l.path === path) ?? null;
 export function StoryCard({ s, lead, badge, now, path }: { s: Story; lead?: boolean; badge?: string; now: number; path: string }) {
   const l = leagueOf(path);
   const inside = l && s.game ? `/sports/${l.key}/game/${s.game}` : null;
-  const cls = `card flex overflow-hidden transition active:scale-[.99] ${lead ? 'flex-col' : 'items-stretch'}`;
+  const cls = `card flex overflow-hidden transition active:scale-[.99] ${lead ? 'flex-col sm:flex-row lg:flex-col' : 'items-stretch'}`;
   const body = (
     <>
-      {s.image && <img src={s.image} alt="" className={lead ? 'aspect-video w-full object-cover' : 'w-24 shrink-0 object-cover'} loading="lazy" onError={hide} />}
-      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+      {/* the picture's place is there from the first, the sport's mark in it until the picture comes, and for good when it can't be had */}
+      {s.image && (
+        <span className={`relative grid shrink-0 place-items-center overflow-hidden bg-white/[.04] text-mute ${lead ? 'aspect-video w-full text-5xl sm:w-1/2 lg:w-full' : 'w-24 text-3xl'}`}>
+          <span className="opacity-50" aria-hidden><Ico e={l?.mark ?? '📰'} /></span>
+          <img src={s.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={hide} />
+        </span>
+      )}
+      <div className={`flex min-w-0 flex-1 flex-col gap-1 p-3 ${lead ? 'sm:justify-center sm:p-4 lg:justify-start lg:p-3' : ''}`}>
         <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-bold uppercase tracking-wider text-mute">
           {badge && <span className="inline-flex items-center gap-1 text-white/80">{drawn(badge)}</span>}
           <span>{s.at ? ago(new Date(s.at).getTime(), now) : ''}</span>

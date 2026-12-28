@@ -11,6 +11,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useNow } from '../../lib/store';
 import { ago } from '../../lib/format';
+import { useLast } from '../../lib/keepState';
 import { goToPart } from '../../lib/place';
 import { Sheet, Spinner, useToast } from '../ui';
 import { Chips } from './kit';
@@ -111,23 +112,27 @@ export function PostCard({ p, onChange, onGone, onBlock, lit }: { p: FanPost; on
 
 // a list of posts from the board, read again when the club, the kind, the sort or a new post changes it
 function usePosts(club: string, kind: FanKind | null, sort: Sort, size: number, tick: number, league: string) {
-  const [posts, setPosts] = useState<FanPost[] | null>(null);
-  const [more, setMore] = useState(false);
+  // as it was this visit, while it is read again: as many posts as "Show more" had opened
+  const name = `fan.posts:${league}:${club}:${kind ?? 'all'}:${sort}:${size}`;
+  const [posts, setPosts] = useLast<FanPost[] | null>(name, null);
+  const [more, setMore] = useLast(`${name}:more`, false);
   const [failed, setFailed] = useState(false);
+  const had = posts?.length ?? 0;
   useEffect(() => {
     let live = true;
-    setPosts(null); setFailed(false);
-    fanBoard(club, kind, sort, size + 1, 0, league).then((r) => { if (!live) return; setMore(r.length > size); setPosts(r.slice(0, size)); }, () => { if (live) { setPosts([]); setFailed(true); } });
+    const n = Math.min(Math.max(size, had), 99);
+    setFailed(false);
+    fanBoard(club, kind, sort, n + 1, 0, league).then((r) => { if (!live) return; setMore(r.length > n); setPosts(r.slice(0, n)); }, () => { if (live) { setPosts((p) => p ?? []); setFailed(true); } });
     return () => { live = false; };
-  }, [club, kind, sort, size, tick, league]);
+  }, [club, kind, sort, size, tick, league]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadMore = useCallback(async () => {
     const have = posts?.length ?? 0;
     const r = await fanBoard(club, kind, sort, size + 1, have, league);
     setMore(r.length > size);
     setPosts((p) => [...(p ?? []), ...r.slice(0, size).filter((x) => !(p ?? []).some((y) => y.id === x.id))]);
-  }, [club, kind, sort, size, posts, league]);
-  const change = useCallback((x: FanPost) => setPosts((p) => p?.map((y) => (y.id === x.id ? x : y)) ?? p), []);
-  const gone = useCallback((id: number) => setPosts((p) => p?.filter((y) => y.id !== id) ?? p), []);
+  }, [club, kind, sort, size, posts, league, setMore, setPosts]);
+  const change = useCallback((x: FanPost) => setPosts((p) => p?.map((y) => (y.id === x.id ? x : y)) ?? p), [setPosts]);
+  const gone = useCallback((id: number) => setPosts((p) => p?.filter((y) => y.id !== id) ?? p), [setPosts]);
   return { posts, more, failed, loadMore, change, gone };
 }
 
@@ -136,8 +141,8 @@ const SORTS = [['hot', 'Rising'], ['top', 'Top'], ['new', 'New']] as const;
 
 export function FanBoard({ post }: { post?: number | null }) {
   const v = useVoice()!;
-  const [kind, setKind] = useState<(typeof BOARD_KINDS)[number][0]>('idea');
-  const [sort, setSort] = useState<Sort>('hot');
+  const [kind, setKind] = useLast<(typeof BOARD_KINDS)[number][0]>(`fan.board:${v.league}:${v.club}`, 'idea');
+  const [sort, setSort] = useLast<Sort>(`fan.board.order:${v.league}:${v.club}`, 'hot');
   const [tick, setTick] = useState(0);
   const [compose, setCompose] = useState<FanKind | null>(null);
   const { posts, more, failed, loadMore, change, gone } = usePosts(v.club, kind === 'all' ? null : kind, sort, 12, tick, v.league);
