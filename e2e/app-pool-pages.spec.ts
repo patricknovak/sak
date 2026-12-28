@@ -296,7 +296,7 @@ test('a picture and a link shared from another app go to the pool chat when the 
   await page.route('**/rest/v1/messages**', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     posts.push(route.request().postDataJSON());
-    return route.fulfill(json([], 201));
+    return route.fulfill(json({ id: 900, kind: 'user', reply_to: null, created_at: new Date().toISOString(), edited_at: null, deleted: false, league_id: 5, ...route.request().postDataJSON() }, 201));
   });
   await page.goto('./#/');
   await expect(page.getByText('Send to the chat')).toBeVisible({ timeout: 30_000 });
@@ -306,8 +306,9 @@ test('a picture and a link shared from another app go to the pool chat when the 
   expect(posts).toEqual([]);
   await page.getByLabel('Your message').fill('What a finish. https://example.com/the-recap');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('Sent to the chat')).toBeVisible();
-  expect(posts).toHaveLength(1);
+  // the chat opens with it at its foot
+  await expect(page.getByText('What a finish.')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => posts.length).toBe(1);
   expect(posts[0].channel).toBe('general');
   expect(posts[0].team_id).toBe(1);
   expect(posts[0].body).toBe('What a finish. https://example.com/the-recap');

@@ -1,25 +1,26 @@
 // What a member sent to Super Pools from another app's share sheet (src/lib/shareIn.ts, docs/DEVELOPMENT.md §9.96),
 // shown with the chat it will go to: the picture, the words to go with it (a shared link or text starts them), and
-// Send. It goes to the main room of the pool or league open now, as the member, exactly as if typed in the chat.
+// Send. It goes to the main room of the pool or league open now, as the member, exactly as if typed in the chat, which
+// opens with it at its foot.
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, SendHorizontal } from 'lucide-react';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
-import { IMAGE_BODY, uploadChatImage } from '../lib/chatMedia';
+import { IMAGE_BODY, readyPhoto } from '../lib/chatMedia';
+import { say } from '../lib/outbox';
 import { checkShareIn, dropShared, shareInHere, useSharedIn } from '../lib/shareIn';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { Sheet, useToast } from './ui';
 
 export function ShareInSheet() {
-  const { me, league } = useLeague();
+  const { me, league, session } = useLeague();
   const item = useSharedIn();
   const toast = useToast();
   const nav = useNavigate();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const ready = !!me && !!league;
+  const ready = !!me && !!league && !!session;
 
   // ask the phone on arrival and each time the app comes back to the front (a share brings it there)
   useEffect(() => {
@@ -35,7 +36,7 @@ export function ShareInSheet() {
   const preview = useMemo(() => (item?.image ? URL.createObjectURL(item.image) : null), [item?.image]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  if (!item || !me || !league) return null;
+  if (!item || !me || !league || !session) return null;
   const send = async () => {
     const body = text.trim();
     if ((!body && !item.image) || sending) return;
@@ -43,13 +44,11 @@ export function ShareInSheet() {
     if (!(await askAi())) return;
     setSending(true);
     try {
-      const meta = item.image ? { image: await uploadChatImage(league.league_id, me.id, item.image) } : null;
-      const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: me.id, body: body || IMAGE_BODY, ...(meta ? { meta } : {}) });
-      if (error) throw new Error(error.message);
+      const picture = item.image ? await readyPhoto(league.league_id, me.id, item.image) : null;
+      say({ user: session.user.id, league: league.league_id, team: me.id, channel: 'general', body: body || IMAGE_BODY, reply_to: null, after: 0, photo: picture?.photo }, picture?.blob);
       dropShared();
-      toast('Sent to the chat', 'ok');
       nav('/chat');
-    } catch (e) { toast((e as Error).message || 'That didn’t send. Try again.', 'err'); }
+    } catch (e) { toast((e as Error).message, 'err'); }
     finally { setSending(false); }
   };
   return (

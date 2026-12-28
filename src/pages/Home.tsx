@@ -366,7 +366,7 @@ export default function Home() {
               {feed?.map((m) => (
                 <Link to={`/chat?m=${m.id}`} key={m.id} className="flex items-start gap-2.5 rounded-xl px-2 py-1 transition hover:bg-white/[.04]">
                   {m.kind === 'system' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-sm"><Ico e="📢" /></span>
-                    : m.kind === 'bot' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.8)]"><Ico e="🎙️" /></span>
+                    : m.kind === 'bot' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.8)]"><Ico e={brand.bot.emoji} plain className="text-white" /></span>
                     : <TeamBadge team={team(m.team_id)} size={32} />}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 text-[11px]">

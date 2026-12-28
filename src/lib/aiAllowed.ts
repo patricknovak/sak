@@ -5,7 +5,7 @@
 // sends nothing and leaves what was typed where it was. On the web nothing changes: the privacy note says it there.
 import { useSyncExternalStore } from 'react';
 import { isNativeApp } from './platform';
-import { supabase } from './supabase';
+import { signInHeld } from './supabase';
 
 // the account that said yes on this phone; another account signing in here is asked for itself
 const KEY = 'sp-ai-allowed';
@@ -17,17 +17,18 @@ const watch = (l: () => void) => { listeners.add(l); return () => { listeners.de
 let waiting: ((ok: boolean) => void)[] = [];
 let asking = false;
 
-const account = async () => (await supabase.auth.getSession()).data.session?.user?.id ?? 'nobody';
+// asked of the phone, not of the server: a message said with no signal is on the screen at once all the same (outbox.ts)
+const account = () => signInHeld()?.user.id ?? 'nobody';
 
 export async function askAi(): Promise<boolean> {
   if (!isNativeApp()) return true;
-  if (kept() === await account()) return true;
+  if (kept() === account()) return true;
   return new Promise((done) => { waiting.push(done); asking = true; tell(); });
 }
 
 // the member's answer, from the sheet (AiAsk)
 export async function answerAi(ok: boolean) {
-  if (ok) { try { localStorage.setItem(KEY, await account()); } catch { /* a phone that keeps nothing asks again */ } }
+  if (ok) { try { localStorage.setItem(KEY, account()); } catch { /* a phone that keeps nothing asks again */ } }
   const all = waiting;
   waiting = []; asking = false; tell();
   all.forEach((done) => done(ok));

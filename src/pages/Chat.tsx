@@ -7,7 +7,7 @@ import { useKept } from '../lib/keepState';
 import { got, supabase } from '../lib/supabase';
 import { ChatPanel } from '../components/ChatPanel';
 import { GmPicker } from '../components/GmPicker';
-import { CHAT_KINDS, chatKinds, type ChatKind, type ChatWhat } from '../lib/chatFilter';
+import { CHAT_KINDS, chatKinds, kindWords, type ChatKind, type ChatWhat } from '../lib/chatFilter';
 import type { Message } from '../lib/types';
 import { LoadError, TeamBadge } from '../components/ui';
 import { ago } from '../lib/format';
@@ -25,7 +25,7 @@ import { useRead } from '../lib/back';
 // head of the filter row, `?lounge=<key>`.
 export default function Chat() {
   const brand = useBrand();
-  const { me, teams, spectators } = useLeague();
+  const { me, teams, spectators, kind } = useLeague();
   const [params, setParams] = useSearchParams();
   const { lounges } = useLounges();
   const room = lounges?.find((l) => l.key === params.get('lounge')) ?? null;
@@ -68,6 +68,7 @@ export default function Chat() {
     supabase.from('messages').select('channel,kind,body,meta,team_id,id').not('channel', 'like', 'game:%').order('id', { ascending: false }).limit(400)
       .then(({ data }) => { if (data) setPresent([...new Set((data as Message[]).flatMap((m) => [...chatKinds(m)]))]); });
   }, [setPresent]);
+  const words = (k: ChatWhat) => kindWords(k, brand.bot.name, kind === 'predict');
   const kinds = CHAT_KINDS.filter((k) => k.k === 'all' || k.k === what || k.k === 'garry' || k.k === 'talk' || !present || present.includes(k.k));
 
   const filter = useMemo(() => ({ what, gm: gm?.id ?? null, mentions }), [what, gm?.id, mentions]);
@@ -124,7 +125,7 @@ export default function Chat() {
             {kinds.map((k) => (
               <button aria-pressed={what === k.k} key={k.k} data-on={what === k.k ? '1' : undefined} onClick={() => set(k.k, gm?.id ?? null, mentions)}
                 className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${what === k.k ? 'bg-white text-ice' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>
-                {k.k === 'garry' ? <Ico e={brand.bot.emoji} /> : k.icon ? <Ico e={k.icon} /> : null}{k.label.replace('{bot}', brand.bot.name)}
+                {k.k === 'garry' ? <Ico e={brand.bot.emoji} /> : k.icon ? <Ico e={k.icon} /> : null}{words(k.k)}
               </button>
             ))}
           </div>
@@ -141,8 +142,8 @@ export default function Chat() {
         {(gm || what !== 'all') && !searching && (
           <div className="flex items-center gap-2 px-3 pb-2 text-xs text-mute">
             <span className="min-w-0 flex-1 truncate">
-              {gm ? `${what === 'all' ? 'All' : kinds.find((k) => k.k === what)?.label.replace('{bot}', brand.bot.name)} ${what === 'private' ? 'with' : mentions ? 'from or about' : 'from'} ${gm.id === me?.id ? 'you' : gm.gm_name}`
-                : `Showing ${kinds.find((k) => k.k === what)?.label.replace('{bot}', brand.bot.name).toLowerCase()}`}
+              {gm ? `${what === 'all' ? 'All' : words(what)} ${what === 'private' ? 'with' : mentions ? 'from or about' : 'from'} ${gm.id === me?.id ? 'you' : gm.gm_name}`
+                : what === 'garry' ? `What ${brand.bot.name} said, and your private line` : `Showing ${words(what).toLowerCase()}`}
             </span>
             {gm && what !== 'private' && (
               <button onClick={() => set(what, gm.id, !mentions)} aria-pressed={mentions}
@@ -160,7 +161,7 @@ export default function Chat() {
         {searching && (
           <div className="absolute inset-0 z-10 overflow-y-auto bg-[#070b16]/[.97] backdrop-blur">
             {q.trim().length < 2 ? (
-              <div className="px-6 py-12 text-center text-sm text-mute"><div className="mb-2 text-3xl"><Ico e="🔎" /></div>Search every message you can see: a player, a trade, a chirp, a word.{gm && !mentions ? ` Only ${gm.gm_name}’s for now.` : ''}</div>
+              <div className="px-6 py-12 text-center text-sm text-mute"><div className="mb-2 text-3xl"><Ico e="🔎" /></div>Search every message you can see: {kind === 'predict' ? 'a name, a question' : 'a player, a trade'}, a chirp, a word.{gm && !mentions ? ` Only ${gm.gm_name}’s for now.` : ''}</div>
             ) : unasked ? <div className="p-3"><LoadError what="the results" onRetry={askAgain} /></div>
               : hits === null ? <div className="py-10 text-center text-sm text-mute">Searching…</div>
               : hits.length === 0 ? <div className="py-10 text-center text-sm text-mute">Nothing says “{q.trim()}”.</div> : (
@@ -172,7 +173,7 @@ export default function Chat() {
                     <button key={h.id} type="button" onClick={() => open(h.id)} className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition hover:bg-white/[.04]">
                       {t ? <TeamBadge team={t} size={30} /> : <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-emerald-500/20 text-sm">{h.kind === 'bot' ? <Ico e={brand.bot.emoji} /> : <Ico e="📣" />}</span>}
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-1.5 text-xs"><b className="truncate">{t?.gm_name ?? (h.kind === 'bot' ? brand.bot.name : 'League')}</b><span className="shrink-0 text-mute">{ago(h.created_at, Date.now())}</span></span>
+                        <span className="flex items-baseline gap-1.5 text-xs"><b className="truncate">{t?.gm_name ?? (h.kind === 'bot' ? brand.bot.name : kind === 'predict' ? 'Pool' : 'League')}</b><span className="shrink-0 text-mute">{ago(h.created_at, Date.now())}</span></span>
                         <span className="mt-0.5 block break-words text-sm text-slate-200">{h.body === IMAGE_BODY ? <><Ico e="📷" /> Photo</> : mark(h.body)}</span>
                       </span>
                     </button>

@@ -1,5 +1,6 @@
 // Shared Playwright fixture: never let GA / GTM / DoubleClick hit the live network in e2e
-// (CI runs on 127.0.0.1 with __spAnalyticsTest, which would otherwise load real gtag.js).
+// (CI runs on 127.0.0.1 with __spAnalyticsTest, which would otherwise load real gtag.js), nor a test open the live
+// project's realtime line: a made-up member's page knocked on it as a stranger, and its refusals sat in the live logs.
 import { test as base, expect } from '@playwright/test';
 import type { BrowserContext } from '@playwright/test';
 
@@ -27,6 +28,8 @@ export async function blockAnalyticsHosts(context: BrowserContext) {
 export const test = base.extend({
   context: async ({ context }, use) => {
     await blockAnalyticsHosts(context);
+    // it opens and says nothing; a test that wants more of it routes it on its own page, which goes first
+    await context.routeWebSocket(/supabase\.co\/realtime\//, () => {});
     await use(context);
   },
 });

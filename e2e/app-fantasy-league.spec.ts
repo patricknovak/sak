@@ -701,6 +701,35 @@ test('the chat opens on the line where the GM left off, and the line is gone the
   expect(errors).toEqual([]);
 });
 
+// For its first few seconds the chat is still finding where to open, as a trade's card or a poll above comes in. What the
+// GM does by then is where it goes: a word sent at once is at the foot, not back up at the line (28 December 2026)
+test('a message sent the moment the chat opens is on the screen, whatever comes in above it', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
+  const posts = Array.from({ length: 24 }, (_, i) => msg(1 + i, 2 + (i % 2), `Take number ${i + 1} on last night`));
+  await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [{ channel: 'general', last_read_id: 4 }] : [])));
+  await page.route('**/rest/v1/messages**', (route) => {
+    const r = route.request();
+    if (r.method() === 'GET') return route.fulfill(json([...posts].reverse()));
+    const said = { ...msg(90, 1, r.postDataJSON().body), created_at: new Date().toISOString() };
+    posts.push(said);
+    return route.fulfill(json(said));
+  });
+  await page.goto('./#/chat');
+  await expect(page.getByRole('separator', { name: '20 new since you were here' })).toBeInViewport({ timeout: 15000 });
+  await expect(page.getByText('Take number 24 on last night')).not.toBeInViewport();
+  await page.locator('textarea').fill('Morning, I am in');
+  await page.locator('textarea').press('Enter');
+  const mine = page.getByText('Morning, I am in');
+  await expect(mine).toBeInViewport();
+  // something above it grows, as a card does when its votes come in
+  await page.getByText('Take number 12 on last night').evaluate((el) => { (el as HTMLElement).style.paddingBottom = '180px'; });
+  await page.waitForTimeout(400);
+  await expect(mine).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
 // An alert's "Set my lineup" button and the widget's warning open My Team on the fix itself (docs/DEVELOPMENT.md §9.110)
 test('a lineup alert’s button lands on the Best lineup sheet, and nothing is saved until the GM says so', async ({ page }) => {
   const { errors } = await open(page);
@@ -1123,11 +1152,13 @@ test('while the keyboard is up the dock steps aside and the chat’s box sits ab
   await expect.poll(async () => { const b = (await page.locator('[data-dock]').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(845);
 });
 
-// Safari's keyboard as it was measured in a simulator (an iPhone 17 Pro Max, iOS 27.2, docs/DEVELOPMENT.md §9.159): it slides
-// the whole page up to show the box, and while it does the window says it has got shorter. `keys(true)` brings it up on the
-// box being typed in and answers how far the page was slid for it; `keys()` answers how far up it is now.
+// Safari's keyboard as it was measured in a simulator (an iPhone 17 Pro Max, iOS 27.2, docs/DEVELOPMENT.md §9.159 and §9.161).
+// It brings the box to the middle of what the keys leave, up or down, by moving what is seen of the page (`see`), and while
+// it does the window says it has got shorter. What is seen moves inside the browser's own window on the page, where fixed
+// things stand, and takes that window along only when it gets to its edge. `keys(true)` brings the keyboard up on the box
+// being typed in and answers how far down that window what is seen now starts; `keys()` answers it again.
 const KEYS = 336;
-type Phone = { __keys: (up?: boolean) => number };
+type Phone = { __keys: (up?: boolean) => number; __see: (y: number) => void };
 async function inSafari(page: Page) {
   await page.addInitScript((high) => {
     const own = (name: 'innerHeight' | 'scrollY') => { const d = Object.getOwnPropertyDescriptor(window, name)!; return () => d.get!.call(window) as number; };
@@ -1140,16 +1171,26 @@ async function inSafari(page: Page) {
     Object.defineProperty(window, 'scrollY', { get: () => down() + by });
     window.matchMedia = (q: string) => (q === '(pointer: coarse)' ? { matches: true, media: q, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false } : media(q));
     Element.prototype.getBoundingClientRect = function () { const r = rect.call(this); return new DOMRect(r.x, r.y - by, r.width, r.height); };
-    const slid = (n: number) => { if (n === by) return; by = n; seen.dispatchEvent(new Event('scroll')); };
-    window.scrollTo = ((...a: [number, number]) => { to(...a); slid(0); }) as typeof window.scrollTo;
-    (window as unknown as { __keys: (on?: boolean) => number }).__keys = (on) => {
+    const see = (y: number) => {
+      const less = up ? high : 0, top = down(), was = top + by;
+      to({ top: Math.max(0, y < top ? y : y > top + less ? y - less : top), behavior: 'instant' });
+      by = Math.min(less, Math.max(0, y - down()));
+      if (down() + by !== was) seen.dispatchEvent(new Event('scroll'));
+    };
+    window.scrollTo = ((a: number | ScrollToOptions, b?: number) => see(typeof a === 'number' ? b! : a.top ?? down() + by)) as typeof window.scrollTo;
+    const phone = window as unknown as { __keys: (on?: boolean) => number; __see: (y: number) => void };
+    phone.__keys = (on) => {
       if (on === undefined || on === up) return by;
       up = on; says = on ? high : 0;
-      if (on) { by = Math.min(high, Math.max(0, Math.round(rect.call(document.activeElement!).bottom - (tall() - high) + 8))); setTimeout(() => { says = 0; }, 900); } else by = 0;
+      const box = rect.call(document.activeElement!), left = tall() - high;
+      see(down() + by + (on ? Math.round((box.top + box.bottom - left) / 2) : 0));
+      if (on) setTimeout(() => { says = 0; }, 900);
       const came = by;
       seen.dispatchEvent(new Event('resize')); seen.dispatchEvent(new Event('scroll'));
       return came;
     };
+    // a panel of the phone's own over the keys goes away: the page is where it was before the box was shown
+    phone.__see = (y) => { see(y); seen.dispatchEvent(new Event('resize')); };
   }, KEYS);
 }
 
@@ -1193,6 +1234,57 @@ test('typing in the chat or a sheet in Safari keeps the head of the page on the 
   const by = await keys(true);
   await page.waitForTimeout(900);
   expect([await covered(), await keys()]).toEqual(['0px', by]);
+  await keys(false);
+
+  // unless it is left behind the keys: Safari's own offer of a strong password takes the page back with it
+  const password = page.getByPlaceholder(/^New password/), middle = () => password.evaluate((el) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2; });
+  await password.scrollIntoViewIfNeeded();
+  await password.evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 700));
+  const rest = await page.evaluate(() => window.scrollY);
+  await password.click();
+  await keys(true);
+  expect(await middle(), 'Safari shows it').toBeLessThan(844 - KEYS);
+  await page.evaluate((y) => (window as unknown as Phone).__see(y), rest);
+  expect(await middle(), 'and its panel takes it away').toBeGreaterThan(844 - KEYS);
+  await expect.poll(middle, { message: 'so the page shows it' }).toBeLessThan(844 - KEYS);
+  expect(errors).toEqual([]);
+});
+
+// Over a page that has been scrolled Safari moves its window on the page too, for a box that stands high on the screen: a
+// sheet stays on the screen, and the page under it goes back to its place (docs/DEVELOPMENT.md §9.161)
+test('a sheet opened far down a page stays on the screen while it is typed in, and the page is where it was after', async ({ page }) => {
+  await inSafari(page);
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const keys = (on?: boolean) => page.evaluate((x) => (window as unknown as Phone).__keys(x), on);
+  await page.goto('./#/profile');
+  await expect(page.getByPlaceholder(/^New password/)).toBeVisible({ timeout: 30_000 });
+  const down = () => page.evaluate(() => window.scrollY);
+  await expect.poll(() => page.evaluate(() => { window.scrollTo(0, 1e6); return window.scrollY; })).toBeGreaterThan(500);
+  const rest = await down();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Find a player, a GM, a page' }).click();
+  const box = page.getByRole('searchbox', { name: 'Find anything' }), at = () => box.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await expect(box).toBeFocused();
+  await box.evaluate((el) => Promise.all(el.closest('[role="dialog"]')!.getAnimations().map((x) => x.finished)));
+  const top = await at();
+  await keys(true);
+  expect(await down(), 'Safari moves the page to bring the box to the middle').toBeLessThan(rest);
+  await page.waitForTimeout(1000);
+  expect([await at(), await keys()], 'and the box is where it was').toEqual([top, 0]);
+  await box.fill('chat');
+  await expect.poll(() => page.locator('.find-list').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(844 - KEYS);
+  await keys(false);
+  await expect.poll(down, { message: 'the page is back in its place' }).toBe(rest);
+  await expect(box).toBeVisible();
+
+  // somewhere else picked in it is a page of its own, at its top
+  await keys(true);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/chat/);
+  await keys(false);
+  await page.waitForTimeout(400);
+  expect(await down()).toBe(0);
   expect(errors).toEqual([]);
 });
 

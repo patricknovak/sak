@@ -135,6 +135,9 @@ body:has([data-sheet]) [data-consent] { display: none; }
   transition: margin-bottom .25s cubic-bezier(.2,.7,.2,1), max-height .25s cubic-bezier(.2,.7,.2,1);
   animation: sheet-in .4s cubic-bezier(.32,.72,0,1) backwards;
 }
+/* what Find anything found (src/components/QuickFind.tsx) ends above the keys, on a small phone too */
+.find-list { max-height: max(7rem, min(44dvh, calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 6rem))); }
+@media (min-width: 640px) { .find-list { max-height: max(7rem, min(56vh, calc(88dvh - var(--kb, 0px) - 6rem))); } }
 .sheet-shade { animation: shade-in .28s ease-out backwards; }
 @keyframes sheet-in { from { transform: translateY(calc(100% + 40px)) } }
 @keyframes shade-in { from { opacity: 0 } }

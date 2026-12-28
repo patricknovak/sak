@@ -32,6 +32,7 @@ import { movesCheck } from './moves.ts';
 import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, seasonOf, type Beat } from './beats.ts';
 import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
+import { howTo, scoredBy, standIn, type Game } from './standin.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
 import { cleanDescription, cleanDraft, cleanImage, type UserTurn, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
 import { CATCH_DAILY, CATCH_MAX, CATCH_MIN, catchSystem, catchUser, cleanCatchUp, type CatchLine } from './catchup.ts';
@@ -95,7 +96,8 @@ const HOME: Ctx = { lid: 1, info: { id: 1, name: "She's A Keeper", short_name: '
 // would otherwise swap the league mid-run (posting to one league with another's facts, billing the wrong one).
 // Every request runs inside runs.run (Deno.serve below); L reads and writes that request's own league.
 // dry: a platform admin's preview (?dry=1): every post and coin award is kept on the run and returned, nothing written
-type Run = { L: Ctx; feature: string; dry?: boolean; drafts?: { body: string; meta: Record<string, unknown> }[] };
+// refused: the model's account turned this run away (turnedAway below), so asking again in a moment won't help
+type Run = { L: Ctx; feature: string; dry?: boolean; refused?: boolean; drafts?: { body: string; meta: Record<string, unknown> }[] };
 const runs = new AsyncLocalStorage<Run>();
 const L: Ctx = new Proxy({} as Ctx, {
   get: (_t, k) => Reflect.get(runs.getStore()?.L ?? HOME, k),
@@ -306,7 +308,11 @@ async function grok(system: string, user: string | UserTurn, maxTokens = 1200, t
     let res = await call(true);
     // a model that doesn't take reasoning_effort or temperature answers 400: ask again without them
     if (res.status === 400) { console.error('grok 400, retrying plain', (await res.text()).slice(0, 200)); res = await call(false); }
-    if (!res.ok) { console.error('grok', res.status, (await res.text()).slice(0, 300)); return null; }
+    if (!res.ok) {
+      console.error('grok', res.status, (await res.text()).slice(0, 300));
+      if ([401, 402, 403].includes(res.status)) await turnedAway(res.status).catch((e) => console.error('turnedAway', e));
+      return null;
+    }
     const j = await res.json();
     await meter(j?.usage).catch(() => {});
     // the brand writes no em dash (docs/BRAND.md): the model's become a comma, and the JSON answers are left alone
@@ -316,6 +322,26 @@ async function grok(system: string, user: string | UserTurn, maxTokens = 1200, t
     console.error('grok', e);
     return null;
   }
+}
+
+// The model's account turning us away (its credits gone, the month's limit reached, a key that no longer works) leaves every
+// post on its plain lines and nobody the wiser: on 28 December 2026 it went seven hours before anybody looked. So the
+// platform's owner gets a bell the same day, once a day for as long as it lasts, kept where the health check keeps its own
+// (health_alerts) and sent to the same seat.
+async function turnedAway(status: number) {
+  const run = runs.getStore();
+  if (run) run.refused = true;
+  if (dry()) return;
+  const key = 'voice-model-refused', now = new Date().toISOString(), before = new Date(Date.now() - 23 * 3600_000).toISOString();
+  // whoever moves the mark rings: two replies refused in the same second ring once
+  const { data: again } = await db.from('health_alerts').update({ last_alert: now }).eq('key', key).lt('last_alert', before).select('key');
+  const { data: first } = again?.length ? { data: null } : await db.from('health_alerts').upsert({ key, last_alert: now }, { onConflict: 'key', ignoreDuplicates: true }).select('key');
+  if (!again?.length && !first?.length) return;
+  const { data: owner } = await db.from('teams').select('id,league_id').eq('is_commish', true).order('id').limit(1).maybeSingle();
+  if (!owner) return;
+  const { error } = await db.from('notifications').insert({ league_id: owner.league_id, team_id: owner.id, kind: 'health', link: '/costs',
+    body: `🩺 The leagues’ voices can’t reach their AI: xAI turned the account away (${status}), ${status === 401 ? 'so its key no longer works' : 'most likely out of credits or over its monthly limit'}. Posts are on plain lines until that is put right at console.x.ai.` });
+  if (error) console.error('voice-model-refused bell', error.message);
 }
 
 // what this run is for, so every model call is billed to a feature on the running-costs dashboard (garry.reply, ...)
@@ -763,10 +789,13 @@ async function poolAhead(hours: number): Promise<PoolAhead> {
   return { games: a.games ?? [], locks: a.locks ?? [] };
 }
 
+// every game the pool runs with its table, from the one scoreboard they share
+const poolGames = async () => ((((await L.db.rpc('pool_scoreboard')).data) as { games?: Game[] } | null)?.games ?? []);
+
 // a prediction pool's board for the chat: every open question with its prices and when it closes, the asker's own
 // calls, and what settled lately with who called it, so "what closes tonight?" and "did I get the engagement one?"
 // get real answers
-async function poolFacts(asker: number, byId: Map<number, Team>) {
+async function poolFacts(asker: number, byId: Map<number, Team>, games: Game[]) {
   const [{ data: ms }, { data: pos }] = await Promise.all([
     from('pool_markets').select('id,title,outcomes,status,winner_key,closes_at,resolved_at,q,b,category').order('closes_at'),
     from('pool_positions').select('market_id,team_id,outcome,shares'),
@@ -797,14 +826,10 @@ async function poolFacts(asker: number, byId: Map<number, Team>) {
     // the pool's games on its own events in the next three days, and the picks that lock, with who's still to pick
     ...(ahead.games.length ? { games_on_the_pools_events_next_3_days: ahead.games.slice(0, 16).map((g) => ({ match: `${g.away} at ${g.home}`, event: g.series ? `${g.series}${g.game_no ? ` game ${g.game_no}` : ''}` : g.event, at_utc: g.at })) } : {}),
     ...(ahead.locks.length ? { picks_that_lock_next_3_days: ahead.locks.map((l) => ({ game: l.title, round: l.round, locks_at_utc: l.at, still_to_pick: l.still_to_pick, of: l.of })) } : {}),
-    // the site's own words for the things a new member asks, so the voice never improvises a tap that isn't there
-    how_to: {
-      call_a_question: 'Questions tab, tap the question, tap an answer, choose the coins, Call it. A call can be sold back any time before the question closes. 👉 #/questions',
-      see_the_table: 'The Table tab ranks every member by net worth: coins in hand plus what their calls are worth at today\'s prices. 👉 #/standings',
-      invite_a_friend: 'Any member shares the pool\'s link from My pools; the host\'s open link is on the Host page. 👉 #/pools',
-      settle_a_question: 'The host opens the question after it closes and taps the answer that happened; everyone holding it is paid a coin a share. 👉 #/questions',
-      ask_a_question: 'The host writes new questions on the Host page (members too, where the host allows it). 👉 #/host',
-    } };
+    // what each game counts and how things are done, in the site's own words: a pool on games alone was told its table is
+    // net worth in coins, which is only how the questions are scored
+    ...(games.length ? { how_each_game_is_scored: scoredBy(games) } : {}),
+    how_to: howTo(all.length > 0) };
 }
 
 // ─────────────── a prediction pool's week ───────────────
@@ -1600,7 +1625,7 @@ async function converse(m: ChatMsg) {
   const table = [...standings].sort((a, b) => a.rank - b.rank).map((x) => `${x.rank}. ${byId.get(x.team_id)?.gm_name} (${byId.get(x.team_id)?.name}) ${f1(Number(x.points))}`);
   const useful = ans && !['unknown', 'hello', 'chat'].includes(ans.topic);
   const privateLine = m.channel.startsWith('garry:');
-  const poolBoard = L.kind === 'predict' ? await poolFacts(m.team_id, byId).catch(() => null) : null;
+  const poolBoard = L.kind === 'predict' ? await poolGames().then((games) => poolFacts(m.team_id, byId, games)).catch(() => null) : null;
   const watching = privateLine ? await watchFacts(m.team_id, byId).catch(() => []) : [];
   const prompt = [
     `Right now: ${now}`,
@@ -1672,9 +1697,19 @@ Return JSON only: {"mode": "answer"|"roast"|"joke"|"banter", "target": "<first n
   return { mode, reply: body.slice(0, everyone ? 2000 : 1200), topic: useful ? ans!.topic : mode, target_id: target?.id ?? null };
 }
 
-// the old way, for when the model is unreachable: canned chirps, or the keyword answer with a stock opener
+// without the model (unreachable, refused, or the league's budget spent): canned chirps, or the keyword answer with a stock
+// opener
 async function legacyReply(m: ChatMsg) {
-  const { teams } = await base();
+  const { teams, byId } = await base();
+  // a prediction pool has its own: what its board says, never the fantasy league's answers (standin.ts)
+  if (L.kind === 'predict') {
+    const games = await poolGames().catch(() => [] as Game[]);
+    const board = await poolFacts(m.team_id, byId, games).catch((e) => { console.error('poolFacts', e); return null; });
+    const said = standIn({ text: m.body, bot: bot(), coin: coin().name, asker: m.team_id, names: new Map(teams.map((t) => [t.id, t.gm_name])), board, games, now: Date.now() });
+    const { error } = await from('messages').insert({ channel: m.channel, kind: 'bot', body: said.text, reply_to: m.id, meta: { bot: 'garry', type: said.topic === 'roast' || said.topic === 'joke' ? 'chirp' : 'reply', topic: said.topic } });
+    if (error) throw error;
+    return { replied: true, topic: said.topic, fallback: true };
+  }
   const intent = chirpIntent(m.body, teams, m.team_id);
   if (intent) return chirp(m, intent);
   const ans = await answer(facade(), m.body, m.team_id);
@@ -2450,7 +2485,10 @@ async function handle(req: Request) {
       const out = await grok(writeSystem(new Date().toISOString()), writeUser(desc, image), 2200, 0.8, true, 'low');
       const fresh = await state();
       const usage = fresh?.usage?.day === day ? fresh.usage : { day };
-      if (fresh) await from('garry_state').update({ usage: { ...usage, writes: writes + 1 } });
+      // a refused account costs the host none of the day's drafts, and trying again in a moment won't help
+      const refused = !!runs.getStore()?.refused;
+      if (fresh && !refused) await from('garry_state').update({ usage: { ...usage, writes: writes + 1 } });
+      if (refused) return json({ task, ok: false, error: 'The writer is off right now. Ask your own questions for the moment.' }, 503);
       if (!out) return json({ task, ok: false, error: 'The writer didn’t answer. Try again in a moment.' }, 502);
       return json({ task, ok: true, league: L.lid, result: cleanDraft(out), left: Math.max(0, WRITE_DAILY - writes - 1) });
     }
@@ -2487,7 +2525,9 @@ async function handle(req: Request) {
       const out = await grok(catchSystem(seat.gm_name, W().room), catchUser(lines), 900, 0.4, true, 'low');
       const fresh = await state();
       const usage = fresh?.usage?.day === day ? fresh.usage : { day };
-      if (fresh) await from('garry_state').update({ usage: { ...usage, [mine]: used + 1 } });
+      const refused = !!runs.getStore()?.refused;
+      if (fresh && !refused) await from('garry_state').update({ usage: { ...usage, [mine]: used + 1 } });
+      if (refused) return json({ task, ok: false, error: 'The catch-up is off right now. The chat is all still there.' }, 503);
       const result = out ? cleanCatchUp(out, lines.map((l) => l.id)) : null;
       if (!result || !(result.points.length + result.forYou.length)) return json({ task, ok: false, error: 'The catch-up didn’t come back. Try again in a moment.' }, 502);
       return json({ task, ok: true, league: L.lid, result, read: lines.length, from: lines[0].at });

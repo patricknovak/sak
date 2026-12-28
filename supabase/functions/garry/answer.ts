@@ -27,13 +27,14 @@ const COMMON = new Set(['power', 'point', 'king', 'price', 'hart', 'stone', 'you
   'lake', 'hill', 'wood', 'rice', 'hope', 'best', 'next', 'free', 'fast', 'mark', 'goal', 'trade', 'deal', 'ward', 'bear', 'marsh', 'bunting',
   'little', 'strong', 'miller', 'foote', 'rielly', 'pick', 'more', 'hunt', 'blue', 'long', 'short', 'glass', 'snow', 'frost', 'day', 'star']);
 
-const OPEN = [
-  'Oh, you want Garry’s help now?', 'Great question. Shocking, coming from you.', 'Pull up a stool, bud.',
-  'Garry’s got you. This once.', 'Took you long enough to ask.', 'Easy one. Pay attention.', 'Buckle up, rookie.',
+// a stock opener and closer, for a league whose voice is without its model. He goes by the league's own name for him
+const OPEN = (bot: string) => [
+  `Oh, you want ${bot}’s help now?`, 'Great question. Shocking, coming from you.', 'Pull up a stool, bud.',
+  `${bot}’s got you. This once.`, 'Took you long enough to ask.', 'Easy one. Pay attention.', 'Buckle up, rookie.',
   'I charge 5 coins for this, but fine.', 'Ask and ye shall be chirped.',
 ];
-const CLOSE = [
-  'Now go do something about it.', 'You’re welcome, by the way.', 'Garry out. 🎤', 'Don’t make me repeat myself.',
+const CLOSE = (bot: string) => [
+  'Now go do something about it.', 'You’re welcome, by the way.', `${bot} out. 🎤`, 'Don’t make me repeat myself.',
   'That’s free advice, which is exactly what your last trade offer was worth.', 'Now stop bugging me and set your lineup.',
 ];
 
@@ -173,7 +174,7 @@ export async function answer(db: Db, question: string, askerTeam: number, opts: 
   // "how do I…" wants instructions; "how's my lineup" / "how is Makar" wants the facts
   const howTo = has(/\b(how (do|can|does|to|should|would)|where|help|can i|what do i|explain|show me)\b/);
   const reply = (topic: string, body: string, facts: Record<string, unknown> = {}) =>
-    ({ topic, facts, text: (opts.plain ? body : `${gm} ${topic === 'hello' ? '' : pick(OPEN)} ${body} ${topic === 'hello' ? '' : pick(CLOSE)}`).replace(/\s+/g, ' ').trim() });
+    ({ topic, facts, text: (opts.plain ? body : `${gm} ${topic === 'hello' ? '' : pick(OPEN(db.brand.bot.name))} ${body} ${topic === 'hello' ? '' : pick(CLOSE(db.brand.bot.name))}`).replace(/\s+/g, ' ').trim() });
   const inPlayoffs = playoffs.some((t) => Number(t.points) !== 0);
   const table = [...(inPlayoffs ? playoffs : standings)].sort((a, b) => a.rank - b.rank);
   const scored = table.some((t) => Number(t.points) !== 0);
@@ -422,7 +423,11 @@ export async function answer(db: Db, question: string, askerTeam: number, opts: 
   // ── rules and deadlines
   if (has(/\b(rule|rules|deadline|limit|how many (pickups|keepers)|allowed)\b/)) {
     const td = league.trade_deadline ? new Date(league.trade_deadline).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'long', day: 'numeric' }) : 'TBD';
-    return reply('rules', `Keep ${league.keepers} (not your top scorer), ${league.max_acquisitions} free pickups (+${league.playoff_bonus_acq ?? 3} in the playoffs, trade for more), trade deadline ${td}, lineups lock at each player’s puck drop, and the regular season, the playoffs and the full year are three separate races. Full rulebook: 👉 #/league?t=rules`);
+    // the rules this league plays by: only one with keepers keeps anybody, and the three races are the money's
+    const keep = Number(league.keepers ?? 0) > 0 ? `Keep ${league.keepers}${league.top_scorer_rule !== false ? ' (not your top scorer)' : ''}, ` : '';
+    const won = league.features?.money === true || !league.features ? 'The regular season, the playoffs and the full year are three separate races.' : HELP.format.replace(/ 👉 \S+$/, '');
+    const extra = Number(league.playoff_bonus_acq ?? 3);
+    return reply('rules', `${keep}${league.max_acquisitions} free pickups (${extra ? `+${extra} in the playoffs, ` : ''}trade for more), trade deadline ${td}, and lineups lock at each player’s puck drop. ${won} Full rulebook: 👉 #/league?t=rules`);
   }
 
   if (topic) return reply(topic, HELP[topic]);

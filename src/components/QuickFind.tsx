@@ -54,7 +54,11 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const t = setTimeout(() => box.current?.focus(), 30);
+    // at once, while the tap that opened it is still being answered: a phone's browser brings no keyboard up for a box that
+    // takes the cursor by itself a moment later. And again in case the sheet it was opened from took it back
+    const take = () => { if (document.activeElement !== box.current) box.current?.focus({ preventScroll: true }); };
+    take();
+    const t = setTimeout(take, 30);
     return () => { away(); clearTimeout(t); window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [open, onClose, league?.league_id]);
 
@@ -166,7 +170,7 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
             className="min-w-0 flex-1 bg-transparent text-[16px] font-semibold text-white outline-none placeholder:font-normal placeholder:text-mute [&::-webkit-search-cancel-button]:hidden" />
           <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onClose} aria-label="Close"><span className="lg:hidden">✕</span><span className="hidden text-[11px] lg:inline">esc</span></button>
         </div>
-        <div ref={list} className="max-h-[44dvh] overflow-y-auto p-2 sm:max-h-[56vh]">
+        <div ref={list} className="find-list overflow-y-auto p-2">
           {typed ? (
             <>
               {groups.length ? groups.map((g) => <div key={g.kind}>{head(HEAD[g.kind])}{g.items.map(row)}</div>)

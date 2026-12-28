@@ -3257,7 +3257,7 @@ Super Pools, finding the chat and attaching it. Super Pools is now a place other
   front and someone is signed in and in a pool or league, the site asks the phone whether something was shared
   (`ShareIn.take()`, through `nativePlugin()`). A sheet shows it: the picture, the words to go with it (a shared link or
   text starts them), and the chat it goes to, which is the main room of the pool open now. Send uploads the picture the
-  way the chat's own photo button does (`uploadChatImage`, shrunk on the phone) and posts the message as the member;
+  way the chat's own photo button does (shrunk on the phone, then the outbox, §9.162) and posts the message as the member;
   Not now drops it. Taking clears it on the phone, so a share is offered once, and nothing is posted without Send.
 - **Android** (`ShareInPlugin.java`, the manifest's `SEND` filter for `text/plain` and `image/*`): Android hands the app
   the share, starting it or bringing it forward. The plugin keeps the words and copies the picture into the app's cache
@@ -4768,7 +4768,7 @@ The Android app now asks to be told whether the phone has a connection, without 
 half a megabyte.
 
 **The live line drops, and says nothing of what it missed.** It opens again by itself, but what was sent meanwhile never comes. `reopened(again)` (`src/lib/supabase.ts`) goes to every `.subscribe(...)` and reads again each time it does. The chat lays its newest page over what is on the screen (`caughtUp`, `src/lib/chatSince.ts`): a message put right or taken down reads as it does now, and
-where more was said than a page holds it never joins the two ends over the gap. A message that didn't send comes back with who it answered: a reply on a private line would have gone to the whole league the second time.
+where more was said than a page holds it never joins the two ends over the gap. A message that didn't send comes back with who it answered: a reply on a private line would have gone to the whole league the second time. (Since §9.162 one that has no way through waits in the chat and goes by itself.)
 
 **Told once.** A page opens on what the phone kept, which can be older than its last look: a squares win already told was told again as the fresh board landed, and draft night could call out the last pick of a draft that ended days ago. What is news is judged on what was read this visit. And a sheet is in the list of what stands in front (`bringFront`) from the moment it is drawn, a layout effect:
 on a slow phone Escape or Android's Back in between went to nothing.
@@ -4836,3 +4836,103 @@ again (`useRead`, §9.156; it used to leave nothing there for good). A trade's c
   question the voice drafted. The chat's was one line high whatever was in it. `field-sizing` does it where the browser knows it (Safari
   26.2, Chrome, Firefox); an older one goes by the count of the letters.
 - The club's crest on the corner of a face is a picture beside a name, so it is not read out before the name (`Mug`).
+
+### 9.160 The voice without its model (28 December 2026)
+
+xAI refused every call from 14:00 UTC that day (403: the account out of credits, or at its month's limit). Nobody was told. The
+scheduled posts went out on their plain lines, as they are built to, and a reply fell back to the fantasy league's keyword answers
+whatever was asked: a prediction pool's "how does the pool score?" would have been answered with shutouts and faceoffs, and "tell me
+a joke" with one about a goalie.
+
+- **A pool answers from its own board** (`garry/standin.ts`, a pure function; `garry-standin.test.mjs`): the table and where the one
+  asking stands, what closes or locks next and whether they are in on it, their own calls, what settled and who called it, a question
+  they name by any of its words, who is still to pick, how it scores, and a roast or a joke that is a pool's. Off the subject it says
+  it can't answer right now and won't guess. It is what a member hears whenever the model gives nothing back: refused, slow, or the
+  league's budget for the day spent.
+- **The questions the chat hands a pool's member to tap** (`ASK_POOL`) grew by three, what closes next, how my calls are doing and what
+  did I miss, and the test reads that list, so nothing is offered that the stand-in can't answer. The buttons under an answer carry a
+  pool's page by its name instead of "Open".
+- **The bell rings the same day.** A call turned away for the account's sake (401, 402, 403) tells the platform's owner once a day for
+  as long as it lasts (`turnedAway`), through the health check's own table and seat. No migration.
+- A refusal costs a host none of the day's drafts and a member none of their catch-ups, and both are told it is off, not to try again
+  in a moment.
+- **The model was told a pool on games alone is ranked by net worth in coins**, which is only how questions are scored. What each game
+  counts comes from the Table page's own words now (`boardKinds.ts`, moved to `_shared` so the site, the app's Worker and the voice
+  read one list), and a pool with no questions hears nothing about coins.
+- A fantasy league's stock answers go by its own voice's name, and "the rules" no longer has a league without keepers keep any, or run
+  the three prize races of a league that plays for money.
+
+### 9.161 A sheet over a page that has been scrolled, and a box left behind the keys (28 December 2026)
+
+The second look at §9.159 with real taps in a simulator's Safari found two things more.
+
+- **The Find box slid off the top of the screen** when More was opened far down a page. Safari brings a tapped box to the middle of what
+  its keys leave, and for a box that stands high on the screen that means moving *up*: the box at 41 points of a visible 474 was moved by
+  196, exactly. What it moves is what is seen of the page, inside the browser's own window on it, and that window came along. The page
+  was then put back to where it had been, which moved what is seen and not the window, so everything that is fixed to the screen was left
+  196 points above it. A sheet has no place on the page: it is in sight when what is seen starts where the window does
+  (`scrollY - visualViewport.offsetTop`), and the page under it goes back to its own place once the keys are gone, unless another page
+  has been opened from the sheet. The chat's column does belong to the page, and still goes by where the page was.
+- **A password box ended up behind the keys.** Safari offers a strong password in a panel over them, and when the offer is turned down it
+  puts the page back to where it was before the box was shown. A box on a page is still the browser's to show, but one that is out of sight
+  a second after the keys last changed is brought back by the page.
+- The Find box takes the cursor while the tap that opened it is still being answered. A moment later is too late for a phone's browser,
+  which gave the box the cursor and no keyboard until it was tapped a second time. What it finds ends above the keys on a small phone and
+  on an iPad too (`.find-list`).
+- The stand-in for Safari in `e2e/app-fantasy-league.spec.ts` moves the way WebKit does now, what is seen inside the window and the
+  window inside the page, so both of these can be acted out there; on the code before, both tests fail.
+
+In a pool the chat calls the voice the pool's voice and draws it with its own icon, where it was a league bot with a microphone whatever
+the pool had chosen; its private line says `Only you` on each message, and the filter's words no longer write its name in small letters.
+
+### 9.162 What you say is in the chat the moment you send it (28 December 2026)
+
+Send emptied the box and then nothing: the message came on once the server had answered, a moment later on a good line and seconds
+later on a bad one. With no signal the words went back in the box, and it was the member's to notice there was one again.
+
+- **On the screen at once.** A message is drawn as the one it is about to be, at the foot of the chat, and its own row takes its place in
+  the same frame: never two of it, never none. If that takes longer than a second there is a clock beside it. Until it is there it has
+  nothing to answer or react to.
+- **With no way through it waits**, and says so under it, once for however many are waiting, with a way to take each back (its words go
+  to the box, and with them what they answered). It is kept on the phone, so it is still there if the app is closed. It goes by itself as
+  soon as there is a way through, whichever page is open, to the league it was said in, whichever league is open. What was said first goes
+  first: one that waits holds back what was said after it.
+- **After half a day it asks.** A word about last night's game that turns up at breakfast says something its writer no longer means, so
+  one that old goes only on `Send it now`, and holds nothing else up.
+- **It never goes twice.** A line lost while a message is on its way doesn't say whether it arrived. So one that has gone out before is
+  looked for first: the same words, from the same seat, in the same room, with a higher number than the newest message this phone knew of
+  when it was said. The words themselves are compared on the phone and never put in an address. Two tabs share what is kept, and a lock
+  between them gives each message to one of them; the other waits its turn, so the order holds there too. The app has one page and asks
+  for none, and a browser that never answers for its locks is waited for two seconds: a lock lost while a phone slept can't hold a
+  message up.
+- **Said while reading something from weeks ago**, it takes the chat to its newest, where it will be.
+- **Turned down**, its words go back in the box, with why. With the chat closed they wait there as a half-written message (§9.112), under
+  the place they were going, so what was private stays private.
+- **A photo goes the same way.** It is made ready while its caption is written, so one that can't go says so then, and it is in the chat
+  the moment it is sent, drawn from the phone. The phone keeps it until it is up (IndexedDB, `photo:` and its name in the bucket), a
+  closed app and all. That name is its own: the picture goes up once, and its message is known by it. A picture shared from another app
+  (§9.96) goes this way too, and the chat opens with it at its foot.
+- **Words don't wait behind a photo.** It takes its time where they slip through, so the photos have a lane of their own, one at a time.
+  Words said after one give it four seconds to be there first, then go. A photo is given up on after a minute and a second more for every
+  20 KB, where a read has twenty seconds, and once the picture is up only its message is tried again.
+- **A photo that couldn't be shown for want of a signal** is asked for again when there is one. It used to say "Photo unavailable" until
+  the page was left. That is said now of one that is gone.
+- **What you send is what you see.** For its first few seconds the chat is still finding where to open, on the line where you left off
+  (§9.115), and a message sent by then could be left below the screen. Sending goes to the foot, and so do the button to the latest, a
+  poll just started and a change of filter.
+
+The rules are `src/lib/unsent.ts`, which knows no browser and no database; `src/lib/outbox.ts` gives them the phone's storage
+(`sp-unsent:`, cleared on signing out), the database and the pages. A member's words go in with `say(...)`; the chat draws `useUnsent()`,
+and `useOutbox` runs under every page (the layout). `line.ts` lets a request name a league of its own for it. A photo is made ready by
+`readyPhoto` (`src/lib/chatMedia.ts`) and handed over as `say(..., blob)`. The lounges still go the way they did: the words stay in the
+box until they are in.
+
+The question about the AI (§9.130) asks the phone who is signed in now, where it asked the client, which first renews a sign-in that has
+run out: a message said in a tunnel waited on that.
+
+The browser tests no longer open the live project's line (`e2e/fixtures.ts`): GitHub's own runs knocked on it as strangers, and what it
+said to them sat in its logs beside what matters.
+
+Held by `unsent.test.mjs`, `line.test.mjs` and nine journeys: eight in `e2e/app-no-signal.spec.ts` (a slow answer with the live line
+ahead of it, a tunnel with the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private
+reply, a photo) and one in `e2e/app-fantasy-league.spec.ts` (sent the moment the chat opens).

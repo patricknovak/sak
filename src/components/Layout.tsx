@@ -7,6 +7,7 @@ import { useSeenStamp } from '../lib/away';
 import { setIconBadge } from '../lib/webBadge';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useAppUpdate } from '../lib/appUpdate';
+import { useOutbox } from '../lib/outbox';
 import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
 import { signOut } from '../lib/guest';
 import { useLeague, useNow } from '../lib/store';
@@ -23,7 +24,7 @@ import { runsOn, usePoolRuns } from '../lib/poolRuns';
 import { part, useAhead } from '../lib/part';
 import { fetchPage, linksLeadFrom } from '../lib/pages';
 import { isNativeApp } from '../lib/platform';
-import { Sheet, TeamBadge } from './ui';
+import { Sheet, TeamBadge, useToast } from './ui';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
 import { PullToRefresh, SyncChip } from './SyncChip';
@@ -117,7 +118,7 @@ function alertMe() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { me, league, brand, draft, picks, notifications, refresh, sport, kind, gamesLive } = useLeague();
+  const { me, league, brand, draft, picks, notifications, refresh, sport, kind, gamesLive, session } = useLeague();
   // the shell re-draws every page when it ticks: by the second only while the draft clock is running
   const now = useNow(draft?.status === 'live' || draft?.status === 'paused' ? 1000 : 30000);
   const loc = useLocation();
@@ -125,6 +126,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   useUsage(!!me, league?.league_id);
   useSeenStamp();   // when this member was last here, kept on the device for "While you were away" (§9.103)
+  useOutbox(session?.user.id, useToast());   // what was said in the chat with no signal goes from any page (§9.162)
   const updateReady = useAppUpdate();
   // a full update asked for by hand (the chip, a pull): the page is drawn again so its own reads run again too, unless
   // something is typed on it that would be lost

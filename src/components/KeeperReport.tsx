@@ -18,7 +18,7 @@ export function useKeeperGrades() {
 }
 
 function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open: boolean; onToggle: () => void; onPlayer: (id: number) => void; take?: string }) {
-  const { team, me } = useLeague();
+  const { team, me } = useLeague(), brand = useBrand();
   const t = team(g.team);
   return (
     <div className={`card overflow-hidden ${g.team === me?.id ? 'border-sky-400/30' : ''}`}>
@@ -33,7 +33,7 @@ function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open:
       </button>
       {open && (
         <div className="border-t border-white/[.06] px-3 py-2">
-          {take && <p className="mb-2 rounded-xl bg-white/[.04] px-3 py-2 text-sm"><Ico e="🎙️" /> {take}</p>}
+          {take && <p className="mb-2 rounded-xl bg-white/[.04] px-3 py-2 text-sm"><Ico e={brand.bot.emoji} /> {take}</p>}
           <div className="divide-y divide-white/[.06]">
             {g.keepers.map((k) => (
               <button key={k.player.id} className="flex w-full items-center gap-2 py-1.5 text-left text-sm" onClick={() => onPlayer(k.player.id)}>
