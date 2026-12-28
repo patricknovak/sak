@@ -37,9 +37,10 @@ function Asked({ how }: { how: AiAsked }) {
       <p className="text-xs leading-relaxed text-mute">Never your email, your direct messages or your chat photos. {message
         ? `Without it your messages still reach everyone, marked so the AI never reads them, and ${bot.name} answers you from the ${pool ? 'pool' : 'league'}’s own numbers.`
         : 'Not now leaves this undone. The chat works with either answer.'} Change your mind on your profile. <a className="link" href="#/privacy" onClick={() => answerAi(null)}>What we keep about you</a></p>
-      <div className="grid grid-cols-2 gap-2">
+      {/* the two answers stay in sight however small the screen or large the words: nobody has to scroll to say no */}
+      <div className="sticky bottom-0 -mx-4 -mb-5 grid grid-cols-2 gap-2 border-t border-white/[.07] bg-rink/92 px-4 pb-4 pt-3 backdrop-blur-xl">
         {message
-          ? <button type="button" className="btn-ghost py-3" onClick={() => { answerAi('no'); toast('Your messages go without the AI now. Change that on your profile.'); }}>Send without it</button>
+          ? <button type="button" className="btn-ghost px-2 py-3" onClick={() => { answerAi('no'); toast('Your messages go without the AI now. Change that on your profile.'); }}>Send without it</button>
           : <button type="button" className="btn-ghost py-3" onClick={() => answerAi(null)}>Not now</button>}
         <button type="button" className="btn-gold py-3" onClick={() => answerAi('yes')}>Allow</button>
       </div>
@@ -55,7 +56,7 @@ export function AiRow({ account }: { account: string | null | undefined }) {
   const { kind } = useLeague();
   if (!account) return null;
   return (
-    <div className="card p-3">
+    <div className="card mb-2 p-3">
       <Toggle row on={isNativeApp() ? said === 'yes' : said !== 'no'} onChange={(v) => answerAi(v ? 'yes' : 'no')}
         label={<span>Let the AI read what I write <span className="block text-xs text-mute">{bot.name} is Grok, run by xAI. Off, what you send from this {thisDevice()} still reaches everyone, the AI is never given it, and {bot.name} answers you from the {kind === 'predict' ? 'pool' : 'league'}’s own numbers.</span></span>} />
     </div>

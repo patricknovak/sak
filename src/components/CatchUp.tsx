@@ -75,7 +75,7 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
         <button type="button" aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10" onClick={onClose}><X className="h-4 w-4" /></button>
       </div>
       {error && <div className="px-3 pb-2.5 text-xs text-red-200">{error}</div>}
-      {few && <p role="status" className="px-3 pb-2.5 text-xs leading-relaxed text-mute">Some of these are kept from the AI by whoever wrote them, and there is too little left to write up. They are all below.</p>}
+      {few && <p role="status" className="text-pretty px-3 pb-2.5 text-xs leading-relaxed text-mute">Some of these are kept from the AI by whoever wrote them, and there is too little left to write up. They are all below.</p>}
       {got && (
         <div className="space-y-1 px-1.5 pb-2">
           {got.forYou.length > 0 && <div className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-[.14em] text-gold">For you</div>}
@@ -84,7 +84,7 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
           {got.points.map((p, i) => line(p, i, false))}
           {kept.length > 0 && (
             <button type="button" onClick={() => onOpen(kept[0])} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs leading-snug text-mute transition hover:bg-white/[.06]">
-              <span className="min-w-0 flex-1">{keptWords(kept.length)}</span><ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
+              <span className="min-w-0 flex-1 text-pretty">{keptWords(kept.length)}</span><ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
             </button>
           )}
           <p className="px-2 pt-1 text-[11px] text-mute">{onPhone ? `Written on your ${thisDevice()} from the messages, which went nowhere.` : 'Written from the messages by the league’s voice.'} Tap a line to read it yourself.</p>

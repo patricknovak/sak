@@ -852,7 +852,7 @@ for (const phoneAnswers of [true, false]) {
       expect(server).toBe(1);
     }
     await expect(page.getByText('One message isn’t in here: whoever wrote it keeps theirs from the AI.')).toBeVisible();
-    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/catch-up-kept-${phoneAnswers ? 'phone' : 'server'}.png` });
+    if (process.env.SHOT) { await expect(page.getByText('Can the AI read this?')).toHaveCount(0); await page.screenshot({ path: `${process.env.SHOT}/catch-up-kept-${phoneAnswers ? 'phone' : 'server'}.png` }); }
     expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
   });
 }

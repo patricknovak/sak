@@ -82,6 +82,11 @@ test('inside the app the AI is named before the first message reaches it, and a 
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByText('Grok, run by xAI')).toBeVisible();
   if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/ai-ask.png` }); }
+  // both answers are in sight on the smallest phone too: nobody has to scroll to find the no
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Send without it', 'Allow']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
   // put aside, it is no answer: nothing goes, and the words are still in the box
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(sheet(page)).toHaveCount(0);
