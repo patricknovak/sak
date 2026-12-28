@@ -192,7 +192,8 @@ function oddsFrom(team: number, ranks: number[], totals: number[], n: number, si
     p10: tt[Math.floor(sims * 0.1)], p90: tt[Math.floor(sims * 0.9)],
   };
 }
-export function seasonOdds(reg: TeamForecast[], po: TeamForecast[], players: Map<number, FPlayer>, nhl: Map<string, NhlOdds>, sims = 3000): SeasonOdds[] {
+// It stops every so many years (a generator), so a page can run it in slices (src/lib/slices.ts).
+export function* seasonOdds(reg: TeamForecast[], po: TeamForecast[], players: Map<number, FPlayer>, nhl: Map<string, NhlOdds>, sims = 3000): Generator<undefined, SeasonOdds[]> {
   const r = rng(20262027);
   const n = reg.length;
   const partsOf = (f: TeamForecast) => [...f.players.values()].filter((c) => c.pts > 0).map((c) => {
@@ -230,6 +231,7 @@ export function seasonOdds(reg: TeamForecast[], po: TeamForecast[], players: Map
       res[i].reg.push(rr[i]); res[i].po.push(pr[i]); res[i].cup.push(cr[i]);
       res[i].rT.push(regT[i]); res[i].pT.push(poT[i]); res[i].cT.push(cupT[i]);
     }
+    if (s % 100 === 99) yield;
   }
   return reg.map((f, i) => ({
     reg: oddsFrom(f.team, res[i].reg, res[i].rT, n, sims),
@@ -242,15 +244,16 @@ export function seasonOdds(reg: TeamForecast[], po: TeamForecast[], players: Map
 // team with everyone eligible at his main position only, is the flexibility's total worth; each player gets a
 // share in proportion to what his flexibility alone adds (so two interchangeable C/RWs split the credit instead of
 // each looking worthless because the other covers him).
-export function flexValues(team: number, roster: FPlayer[], games: FGame[], caps: Record<string, number>, from: string, to?: string) {
+export function* flexValues(team: number, roster: FPlayer[], games: FGame[], caps: Record<string, number>, from: string, to?: string): Generator<undefined, { total: number; by: Map<number, number> }> {
   const multi = roster.filter((p) => p.pos !== 'G' && p.elig.length > 1);
   const out = new Map<number, number>();
   if (!multi.length) return { total: 0, by: out };
   const F = (r: FPlayer[]) => forecastTeam(team, r, games, caps, from, 0, to).ros;
   const single = roster.map((p) => (p.pos !== 'G' && p.elig.length > 1 ? { ...p, elig: [p.elig.includes(p.pos) ? p.pos : p.elig[0]] } : p));
   const none = F(single);
-  const total = Math.max(0, F(roster) - none);
-  const solo = multi.map((m) => Math.max(0, F(single.map((p) => (p.id === m.id ? m : p))) - none));
+  yield;
+  const total = Math.max(0, F(roster) - none), solo: number[] = [];
+  for (const m of multi) { yield; solo.push(Math.max(0, F(single.map((p) => (p.id === m.id ? m : p))) - none)); }
   const sum = solo.reduce((a, b) => a + b, 0);
   multi.forEach((m, i) => out.set(m.id, sum > 0 ? (total * solo[i]) / sum : total / multi.length));
   return { total, by: out };

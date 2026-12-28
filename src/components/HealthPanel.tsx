@@ -7,6 +7,8 @@ import { ago } from '../lib/format';
 import { Section } from './ui';
 import { useNow } from '../lib/store';
 import { Ico } from './Ico';
+import { useHolding } from './Held';
+import { useKept } from '../lib/keepState';
 
 interface Job { job: string; schedule: string; last: string | null; status: string | null }
 interface Health { jobs: Job[]; issues: string[]; phase: string; db_time: string; checked_at: string; scores_ok_at?: string | null; daily_ok_at?: string | null; errors_30m?: number; last_error?: string | null; last_score_row?: string | null; last_bot_post?: string | null; games_today?: number }
@@ -20,7 +22,7 @@ const NAMES: Record<string, string> = {
 export function HealthPanel() {
   const brand = useBrand();
   const now = useNow(30_000);
-  const [h, setH] = useState<Health | null>(null);
+  const [h, setH] = useKept<Health | null>('health', null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = async () => {
@@ -28,6 +30,7 @@ export function HealthPanel() {
     try { setH(await rpc<Health>('commish_health')); setErr(null); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   useEffect(() => { load(); }, []);
+  useHolding(!h && !err);
   const when = (iso?: string | null) => (iso ? ago(iso, now) : 'never');
   const ok = h && h.issues.length === 0;
   return (

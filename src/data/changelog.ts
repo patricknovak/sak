@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '⚡', tag: 'everyone', title: 'Pages open whole and stay put', to: '/',
+    body: 'A page now arrives in one piece, where its parts used to come in one by one and move what you were reading. What you are about to tap is still there when your thumb lands. The pages in the bar at the bottom are ready before you tap them. Go back and you are where you were on the page you left, and tapping the place you are already on takes you to its top. If the chat or a page of scores can\'t be reached, it says so and has a button to try again.' },
   { date: '2026-12-28', icon: '👓', tag: 'everyone', title: 'Easier to read, easier to tap', to: '/',
     body: 'Every page was gone over for what was hard to read or hard to hit. A team with a dark colour has a name you can read, grey words are clearer, small links answer a thumb, and a long name wraps instead of ending in dots. If your phone is set to larger text the app grows with it, and nothing is cut off.' },
   { date: '2026-12-28', icon: '📈', tag: 'everyone', title: 'Slide a finger along a chart', to: '/standings',

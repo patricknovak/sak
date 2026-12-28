@@ -44,6 +44,8 @@ html.native-app nav, html.native-app a[href^='#'] {
   user-select: none;
   -webkit-touch-callout: none;
 }
+/* a paragraph never ends on a word by itself, a "7." or a "p.m." alone on its line (docs/DEVELOPMENT.md §9.152) */
+@layer base { p { text-wrap: pretty; } }
 body {
   overscroll-behavior-y: none;
   font-feature-settings: 'cv11', 'ss01';
@@ -358,6 +360,13 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 .goal-flash { animation: goal-flash .6s ease-in-out 3; }
 @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
 .skeleton { background: linear-gradient(90deg, rgba(255,255,255,.04) 25%, rgba(255,255,255,.09) 50%, rgba(255,255,255,.04) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: .75rem; }
+/* what stands in for a page whose parts are still on their way (components/Held.tsx, docs/DEVELOPMENT.md §9.152): as tall as the
+   screen, so nothing under it is in view, and seen only when the wait is long enough to notice */
+.held { display: grid; align-content: start; gap: 1.25rem; height: 82svh; overflow: hidden; mask-image: linear-gradient(#000 30%, transparent 95%); animation: held-in .25s .12s both; }
+.held-shown { animation: held-in .2s; }
+@keyframes held-in { from { opacity: 0 } }
+/* a wait too short to be told of shows nothing (a page's code, ready before it is asked for more often than not) */
+.late { animation: held-in .2s .3s both; }
 @keyframes sweep { from { transform: translateX(-120%) skewX(-20deg) } to { transform: translateX(320%) skewX(-20deg) } }
 .shine { position: relative; overflow: hidden; }
 .shine::after { content: ''; position: absolute; inset: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.14), transparent); animation: sweep 3.8s ease-in-out infinite; pointer-events: none; }

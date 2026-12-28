@@ -15,6 +15,7 @@
 //   deepRecs  the recommendations these reads add to the assessment's
 // and the history reads: eras, the playoff record, rivals, the draft.
 import { signed } from './format.ts';
+import { inOneGo } from './slices.ts';
 import { METRICS, metricValue, rankWord, type ClubMoves, type FanData, type FanGame, type FanTableRow, type FanTeam, type GLine, type Injury, type MoveGoalie, type Recommendation, type SkLine, type WLO } from './fanZone.ts';
 
 const SEASON_GAMES = 82;
@@ -164,12 +165,18 @@ const pctStr = (v: number) => v.toFixed(3).replace(/^0/, '');
 // A club's true strength is its points percentage pulled toward the league's by 25 games of average hockey: ten games
 // in, a hot start counts for less than half of the read. Each of the rest of the games is then a draw: a win, an overtime
 // loss (one point) or a regulation loss. Top three in each division and the next two in the conference make it.
-export function outlook(d: FanData, sims = 4000, o: { moves?: boolean; now?: Date } = {}): Outlook | null {
+export const outlook = (d: FanData, sims?: number, o?: { moves?: boolean; now?: Date }) => inOneGo(outlookParts(d, sims, o));
+// it stops between its parts, so a page runs it a few milliseconds at a time (slices.ts)
+export function* outlookParts(d: FanData, sims = 4000, o: { moves?: boolean; now?: Date } = {}): Generator<undefined, Outlook | null> {
   const table = d.table ?? [];
   const me = table.find((t) => t.abbrev === d.abbrev);
   if (!me || table.length < 16) return null;
   // the roster as it stands, priced in goals a game for every club (a goal is a sixth of a win, a win two points)
-  const priced = o.moves === false || !d.moves ? null : new Map(table.map((t) => [t.abbrev, priceMoves(d, t.abbrev, o.now ?? new Date())]));
+  let priced: Map<string, ReturnType<typeof priceMoves>> | null = null;
+  if (o.moves !== false && d.moves) {
+    priced = new Map();
+    for (const t of table) { priced.set(t.abbrev, priceMoves(d, t.abbrev, o.now ?? new Date())); yield; }
+  }
   const lift = (abbrev: string) => (priced?.get(abbrev)?.goals ?? 0) / GOALS_PER_WIN;
   const totalGp = table.reduce((s, t) => s + t.gp, 0), totalPts = table.reduce((s, t) => s + t.pts, 0);
   const m = totalGp ? totalPts / (2 * totalGp) : 0.555;
@@ -196,6 +203,7 @@ export function outlook(d: FanData, sims = 4000, o: { moves?: boolean; now?: Dat
   };
   type Fin = { t: FanTableRow; pts: number; tie: number; q: number };
   for (let s = 0; s < sims; s++) {
+    if (s % 50 === 49) yield;
     const fin: Fin[] = teams.map(({ t, p, left, sd }) => {
       const q = Math.min(0.85, Math.max(0.15, p + normal(r) * sd));
       const o = OT_SHARE / 2, w = Math.max(0, q - o / 2);

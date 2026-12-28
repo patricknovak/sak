@@ -2,16 +2,17 @@
 // Book tickets and the latest side-bet results. Each shows a handful of rows and leads to its own page; one with nothing
 // to show yet (no coins, no tickets, no settled bets) stays off the page instead of filling Home with empty cards.
 import { useKept } from '../lib/keepState';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
-import { hub, type NewsStory } from '../lib/nhlhub';
+import type { NewsStory } from '../lib/nhlhub';
+import { useKeptHub } from '../lib/hubKeep';
 import { ago, fmtDate, fmtMoney, fmtPts, fmtTime, gmOf } from '../lib/format';
 import { betMoves, ticketOutcome } from '../lib/betresults';
 import { useBook } from '../lib/book';
-import { Coin, Rank, Section, TeamBadge, NhlLogo } from './ui';
+import { Coin, Rank, Section, Skeleton, TeamBadge, NhlLogo } from './ui';
 import type { TopGame } from './NhlTop';
 import { useGameSheet } from './GameSheet';
 import { useOverlay } from '../lib/nhlGame';
@@ -20,6 +21,7 @@ import { useBrand } from '../lib/brand';
 import { moneyShown } from '../lib/features';
 import { Ico, lead } from './Ico';
 
+interface Slate { prev?: string | null; games?: TopGame[] }
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 const ICON: Record<MarketKind, string> = { winner: '🏒', total: '🥅', ot: '⏱️', prop: '⭐', custom: '🎯', future: '🔮', season_prop: '📅', race: '🏁' };
 // a section's link: small to look at, a thumb's height to tap
@@ -28,27 +30,23 @@ const status = (g: TopGame) => DONE.has(g.state) ? `Final${g.outcome && g.outcom
 
 // NHL centre, top: live games first, else tonight's slate, else last night's finals
 export function NhlTopCard() {
-  const { leagueDay, players, owner, team, sport } = useLeague();
+  const { leagueDay, players, owner, team } = useLeague();
   const sheet = useGameSheet();
   const { one } = useOverlay();
-  const [feed, setGames] = useState<TopGame[] | null>(null);
-  // the scores and clocks are the league's own, the same as every page (lib/nhlGame)
-  const games = useMemo(() => feed?.map((g) => one({ ...g, home: { ...g.home, radio: null }, away: { ...g.away, radio: null } })) ?? null, [feed, one]);
-  const [label, setLabel] = useState('Tonight');
-  const [failed, setFailed] = useState(false);
+  // the copy NHL centre's front page opens on, brought up to date behind it; a night with no games shows the last one
+  const day = useKeptHub<Slate>('scores', { date: leagueDay }, leagueDay);
+  const before = day.data && !day.data.games?.length ? day.data.prev ?? '' : '';
+  const night = useKeptHub<Slate>('scores', { date: before }, before, !!before);
+  const from = before ? night : day, label = before ? 'Last night' : 'Tonight', failed = day.failed || night.failed;
+  // the scores and clocks are the league's own, the same as every page (lib/nhlGame). A reply without its games (the feed
+  // hiccuped) reads as no games, not a card stuck loading
+  const games = useMemo(() => (from.data ? (from.data.games ?? []).map((g) => one({ ...g, home: { ...g.home, radio: null }, away: { ...g.away, radio: null } })) : null), [from.data, one]);
+  // a slate that's on is read again every two minutes for what the scores don't carry; nothing while the page is hidden
+  const again = useRef(day.retry);
+  again.current = day.retry;
   useEffect(() => {
-    let dead = false;
-    // a reply without its games (the feed hiccuped) reads as no games, not a card stuck loading
-    hub<{ prev: string | null; games?: TopGame[] }>('scores', { date: leagueDay }).then(async (s) => {
-      if (dead) return;
-      const list = s?.games ?? [];
-      if (list.length || !s?.prev) { setGames(list); return; }
-      const p = await hub<{ games: TopGame[] }>('scores', { date: s.prev }).catch(() => null);
-      if (!dead) { setLabel('Last night'); setGames(p?.games ?? []); }
-    }, () => { if (!dead) { setFailed(true); setGames([]); } });
-    // a slate that's on is read again every two minutes for what the scores don't carry; nothing while the page is hidden
-    const i = setInterval(() => { if (document.visibilityState === 'visible') hub<{ games?: TopGame[] }>('scores', { date: leagueDay }).then((s) => !dead && s?.games?.length && setGames(s.games), () => {}); }, 120_000);
-    return () => { dead = true; clearInterval(i); };
+    const i = setInterval(() => { if (document.visibilityState === 'visible') again.current(); }, 120_000);
+    return () => clearInterval(i);
   }, [leagueDay]);
   const byNhl = useMemo(() => { const m = new Map<string, Set<number>>(); for (const [, r] of owner) { const p = players.get(r.player_id); if (!p?.nhl_team) continue; const t = m.get(p.nhl_team) ?? new Set(); t.add(r.team_id); m.set(p.nhl_team, t); } return m; }, [owner, players]);
   const gmsIn = (g: TopGame) => [...new Set([...(byNhl.get(g.home.abbrev) ?? []), ...(byNhl.get(g.away.abbrev) ?? [])])].slice(0, 4);
@@ -58,9 +56,9 @@ export function NhlTopCard() {
   if (failed && !games?.length) return null;
   const title = live.length ? '🔴 Live right now' : games?.every((g) => DONE.has(g.state)) && games.length ? `🏒 ${label}: finals` : `🏒 ${label} around the NHL`;
   return (
-    <Section title={title} right={<More to="/nhl" label={sport.words.centre ?? 'NHL centre'} />}>
+    <Section title={title} right={<More to="/nhl" label="NHL centre" />}>
       <div className="card divide-y divide-white/[.05]">
-        {!games && <div className="p-3 text-sm text-mute">Loading…</div>}
+        {!games && [0, 1, 2, 3, 4].map((i) => <div key={i} className="px-3 py-1.5"><Skeleton className="h-5" /></div>)}
         {games && games.length === 0 && <div className="p-3 text-sm text-mute">No NHL games today.</div>}
         {rows.slice(0, 5).map((g) => {
           const on = LIVE.has(g.state), done = DONE.has(g.state);
@@ -84,17 +82,17 @@ export function NhlTopCard() {
 // set lineups (or let the auto-pilot) when points sat on the bench. A points league's GMs only; quiet until a night is in.
 export function LastNightCard() {
   const { me, league, leagueDay } = useLeague();
-  const [row, setRow] = useState<{ date: string; points: number; best: number } | null>(null);
+  const [row, setRow] = useKept<{ date: string; points: number; best: number } | null>('home.efficiency', null);
   const on = !!me && me.role !== 'spectator' && league?.phase === 'season' && !league?.categories?.length;
   useEffect(() => {
-    if (!on) { setRow(null); return; }
+    if (!on) return;
     const from = new Date(new Date(leagueDay + 'T12:00:00Z').getTime() - 6 * 86400000).toISOString().slice(0, 10);
     const to = new Date(new Date(leagueDay + 'T12:00:00Z').getTime() - 86400000).toISOString().slice(0, 10);
     rpc<{ team_id: number; date: string; game_type: number; points: number; best: number }[]>('lineup_efficiency', { p_from: from, p_to: to })
       .then((rs) => {
         const mine = (rs ?? []).filter((r) => r.team_id === me!.id).sort((a, b) => b.date.localeCompare(a.date))[0];
         setRow(mine ? { date: mine.date, points: Number(mine.points), best: Number(mine.best) } : null);
-      }, () => setRow(null));
+      }, () => {});
   }, [on, me?.id, leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on || !row || row.best <= 0) return null;
   const left = Math.max(0, row.best - row.points), pct = Math.round((row.points / row.best) * 100);
@@ -217,9 +215,8 @@ export function BetResultsCard() {
 // (the feed down, or no stories) keeps it off the page.
 export function NhlNewsCard() {
   const { players, owner, me } = useLeague();
-  // the stories this phone last saw, while the fresh ones are fetched (§9.87)
-  const [items, setItems, noItems] = useKept<NewsStory[] | null>('home.news', null);
-  useEffect(() => { hub<{ items?: NewsStory[] }>('news').then((r) => setItems(r?.items ?? []), () => noItems([])); }, [setItems, noItems]);
+  // the stories this phone last saw, on NHL centre or here, while the fresh ones are fetched (§9.87)
+  const items = useKeptHub<{ items?: NewsStory[] }>('news', {}, 'nhl').data?.items;
   // full names only, so "Miller" alone doesn't tag six players
   const mine = useMemo(() => [...players.values()].filter((p) => p.name.length > 6 && owner.get(p.id)?.team_id === me?.id).map((p) => p.name.toLowerCase()), [players, owner, me?.id]);
   const top = useMemo(() => [...(items ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5), [items]);

@@ -21,12 +21,14 @@ import { JumpRow } from '../components/JumpRow';
 import { sportOptions } from '../components/fan/zoneShare';
 import { sportTheme, sportVars } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
-import { Chips, ClubMark, ClubPicker, ClubPlate, Head, ShowMore } from '../components/fan/kit';
+import { Held } from '../components/Held';
+import { Chips, ClubMark, ClubPicker, ClubPlate, Head, HeroTiles, ShowMore, Waiting } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider, VerdictCall, useVoice } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton, ShareIcon } from '../components/fan/FanShare';
 import { FanTrend } from '../components/fan/FanTrend';
 import { trendOfSport } from '../lib/fanTrend';
+import { goToPart } from '../lib/place';
 import { ChanceTiles, RaceTable, dayOf, kickoff, recordOfRow, useLeagueRead, useSportClub, useSportHistory, useSportLeague } from '../components/fan/SportBits';
 
 const CLUB_KEY = 'sp-fan-club';
@@ -46,7 +48,7 @@ export default function SportFanZone() {
   const C = useSportClub(league, club);
   const H = useSportHistory(league);
   const l = L.data, c = C.data;
-  const { tb, out } = useLeagueRead(l);
+  const { tb, out, busy } = useLeagueRead(l);
   const row = l?.clubs.find((x) => x.code === club) ?? null;
   const dc = dir?.byCode[club];
   const a = useMemo(() => (l && tb ? assess(l, club, tb, out, c) : null), [l, tb, out, c, club]);
@@ -55,8 +57,7 @@ export default function SportFanZone() {
     document.title = `${dc.name}: ${PAGE_TITLE[tab] ?? 'fan zone'} · Super Pools`;
     try { localStorage.setItem(CLUB_KEY, `${league}/${club}`); } catch { /* nothing to remember with */ }
   }, [dc, league, club, tab]);
-  useEffect(() => { if (post && c) setTimeout(() => document.getElementById('fz-fans')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600); }, [post, !!c]);
-  useEffect(() => { window.scrollTo(0, 0); }, [league, club, tab]);
+  useEffect(() => { if (post && c) goToPart('fz-fans'); }, [post, !!c]);
 
   // the NHL has its own zones; a club that isn't one has the league's page; a page that isn't one has the overview
   if (league === 'nhl') return <Navigate to={`/fans/${club}${tab ? `/${tab}` : ''}`} replace />;
@@ -68,7 +69,7 @@ export default function SportFanZone() {
   const theme = sportTheme(color, alt);
   const name = c?.name ?? dc.name;
   const sport = dir.sport as SportLeague['sport'];
-  const failed = L.failed || C.failed;
+  const failed = L.failed || C.failed, waiting = (!l || !c) && !failed;
   const trend = l ? trendOfSport(l, club, l.sport === 'soccer' ? 'match' : 'game') : null;
   const record = row ? (sport === 'soccer' ? `${row.pts ?? 0} pts · ${rankWord(row.seed ?? 0)} in the table` : recordOfRow(sport, row)) : '';
   const ch = out?.chances[club] ?? null;
@@ -84,37 +85,35 @@ export default function SportFanZone() {
           <div className="relative flex items-start gap-3">
             <ClubPlate league={league} code={club} logo={dc.logo} name={dc.name} size={50} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: theme.primary }}>{dir.name} · {PAGE_TITLE[tab] ?? 'fan zone'}</div>
-              <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
-              {row && <div className="mt-1 text-sm text-slate-300">{sport === 'soccer' ? `${row.pts ?? 0} pts · ${rankWord(row.seed ?? 0)} in the table` : `${recordOfRow(sport, row)}${c?.standing ? ` · ${c.standing}` : row.div ? ` · ${row.div}` : ''}`}</div>}
+              {/* the name keeps clear of the pill in the corner; what is under it has the whole width */}
+              <div className={framed ? '' : 'pr-[5.5rem]'}>
+                <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: theme.primary }}>{dir.name} · {PAGE_TITLE[tab] ?? 'fan zone'}</div>
+                <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
+              </div>
+              {row ? <div className="mt-1 text-sm text-slate-300">{sport === 'soccer' ? `${row.pts ?? 0} pts · ${rankWord(row.seed ?? 0)} in the table` : `${recordOfRow(sport, row)}${c?.standing ? ` · ${c.standing}` : row.div ? ` · ${row.div}` : ''}`}</div>
+                : waiting && <div className="mt-1 text-sm"><Waiting className="w-40" /></div>}
             </div>
             {!framed && (
-              <ClubPicker value={club} onPick={(c) => nav(zonePath(league, c, (tab || undefined) as ZonePage | undefined))} clubs={dir.clubs.map((x) => [x.code, x.name])} />
+              <div className="absolute right-0 top-0"><ClubPicker value={club} onPick={(c) => nav(zonePath(league, c, (tab || undefined) as ZonePage | undefined))} clubs={dir.clubs.map((x) => [x.code, x.name])} /></div>
             )}
           </div>
-          {row && a && (
-            <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
-              {[
-                ['Grade', a.grade, a.early ? 'early lean' : 'so far'],
-                sport === 'soccer' ? ['Top four', ch ? chance(ch.top4) : '…', ch ? `~${ch.projected.mid} pts · title ${chance(ch.title)}` : 'simulating'] : ['Playoffs', ch ? chance(ch.playoffs) : '…', ch ? `~${ch.projected.mid} wins · title ${chance(ch.title)}` : 'simulating'],
-                sport === 'soccer' ? ['Table', rankWord(row.seed ?? 0), `of ${l!.clubs.length} · ${row.pf - row.pa > 0 ? '+' : ''}${row.pf - row.pa} GD`] : ['Record', recordOfRow(sport, row), `${row.pf - row.pa > 0 ? '+' : ''}${row.pf - row.pa} points`],
-                ['Form', a.form ? formLine(a.form, sport) : '–', a.form ? `last ${a.form.games.length}` : ''],
-              ].map(([k, v, sub], i) => (
-                <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
-                  <div className="label leading-tight">{k}</div>
-                  <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: theme.primary } : undefined}>{v}</div>
-                  <div className="text-[10px] leading-tight text-mute">{sub}</div>
-                </div>
-              ))}
-            </div>
+          {(waiting || (row && a)) && (
+            <HeroTiles color={theme.primary} tiles={row && a ? [
+              ['Grade', a.grade, a.early ? 'early lean' : 'so far'],
+              sport === 'soccer' ? ['Top four', ch ? chance(ch.top4) : busy ? null : '–', ch ? `~${ch.projected.mid} pts · title ${chance(ch.title)}` : ''] : ['Playoffs', ch ? chance(ch.playoffs) : busy ? null : '–', ch ? `~${ch.projected.mid} wins · title ${chance(ch.title)}` : ''],
+              sport === 'soccer' ? ['Table', rankWord(row.seed ?? 0), `of ${l!.clubs.length} · ${row.pf - row.pa > 0 ? '+' : ''}${row.pf - row.pa} GD`] : ['Record', recordOfRow(sport, row), `${row.pf - row.pa > 0 ? '+' : ''}${row.pf - row.pa} points`],
+              ['Form', a.form ? formLine(a.form, sport) : '–', a.form ? `last ${a.form.games.length}` : ''],
+            ] : [['Grade', null, ''], [sport === 'soccer' ? 'Top four' : 'Playoffs', null, ''], [sport === 'soccer' ? 'Table' : 'Record', null, ''], ['Form', null, '']]} />
           )}
-          {tab === '' && c?.next && <NextGame c={c} l={l} />}
+          {tab === '' && (c?.next || waiting) && <NextGame c={c} l={l} />}
           <HeroActions dir={dir} club={club} name={name} a={a} ch={ch} hist={H.data} record={record} />
         </div>
 
         <ZoneTabs base={zonePath(league, club)} tabs={TABS} current={tab} pulse={zonePath(league, club, 'pulse')} />
         {l && c && sections.length > 0 && <JumpRow club places={sections.map(([id, label]) => [`fz-${id}`, label])} />}
 
+        {/* the page under the hero comes whole, and the outlook once the seasons are played */}
+        <Held key={`${league}/${club}`} until={failed || (tab === 'history' ? !!H.data || H.failed : !!l && !!c && (tab !== 'outlook' || !busy))}>
         {tab === 'history' ? (
           <>
             <SportHistorySection h={H.data} league={league} club={club} name={name} dir={dir} share={<ShareIcon url={zoneLink(league, club, 'history')} title={`${name}: the history`} text={`The ${name}' history: every season, the titles, the eras and the facts.`} />} />
@@ -124,7 +123,7 @@ export default function SportFanZone() {
               <FanKnowledge />
             </section>
           </>
-        ) : !l || !c || !a ? (failed ? <LoadError what={`the ${name} fan zone`} onRetry={() => { L.retry(); C.retry(); }} /> : <div className="flex justify-center py-16"><Spinner /></div>) : tab === 'analysis' ? (
+        ) : !l || !c || !a ? failed && <LoadError what={`the ${name} fan zone`} onRetry={() => { L.retry(); C.retry(); }} /> : tab === 'analysis' ? (
           <>
             <Verdict a={a} share={{ url: zoneLink(league, club, 'analysis'), title: `${name}: the analysis`, text: `${name}: grade ${a.grade}. ${a.summary}` }} />
             <Numbers a={a} sport={sport} of={l.clubs.length} />
@@ -158,6 +157,7 @@ export default function SportFanZone() {
             <Footnote l={l} c={c} out={out} dir={dir} />
           </>
         )}
+        </Held>
       </FanVoiceProvider>
     </div>
   );
@@ -203,8 +203,16 @@ function Deeper({ league, club }: { league: string; club: string }) {
 
 const formLine = (f: NonNullable<SportRead['form']>, sport: string) => (sport === 'soccer' ? `${f.w}-${f.d}-${f.l}` : `${f.w}-${f.l}${f.d ? `-${f.d}` : ''}`);
 
-function NextGame({ c, l }: { c: SportClub; l: SportLeague | null }) {
-  const n = c.next!;
+function NextGame({ c, l }: { c: SportClub | null; l: SportLeague | null }) {
+  const n = c?.next;
+  // its shape while the club's games are on their way
+  if (!c || !n) return (
+    <div className="relative mt-3 flex items-center gap-2.5 rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10 text-xs">
+      <CalendarClock className="h-4 w-4 shrink-0 text-mute" />
+      <span className="skeleton h-[22px] w-[22px] shrink-0" />
+      <div className="min-w-0 flex-1"><div className="text-[10px] uppercase tracking-wider text-mute">Next</div><div className="leading-snug"><Waiting className="w-3/5" /></div></div>
+    </div>
+  );
   const opp = l?.clubs.find((x) => x.code === n.opp);
   return (
     <div className="relative mt-3 flex items-center gap-2.5 rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10 text-xs">
@@ -224,7 +232,7 @@ function HeroActions({ dir, club, name, a, ch, hist, record }: { dir: NonNullabl
   const options = useMemo(() => sportOptions(dir, club, a, ch, hist, record, v?.pulse ?? null, v?.me?.given ?? v?.me?.name ?? null), [dir, club, a, ch, hist, record, v?.pulse, v?.me]);
   return (
     <div className="relative mt-3 flex flex-wrap gap-2">
-      <button type="button" onClick={() => document.getElementById('fz-fans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-club btn-sm px-3!"><Megaphone className="h-3.5 w-3.5" />Have your say</button>
+      <button type="button" onClick={() => goToPart('fz-fans')} className="btn-club btn-sm px-3!"><Megaphone className="h-3.5 w-3.5" />Have your say</button>
       <Link to={zonePath(dir.league, club, 'pulse')} className="btn-ghost btn-sm px-3!"><Activity className="h-3.5 w-3.5" />Fan pulse{people ? <span className="flex items-center gap-0.5 text-mute"><Users className="h-3 w-3" />{people}</span> : null}</Link>
       <ShareButton url={zoneLink(dir.league, club)} title={`${name} fan zone`} text={`The ${name}, read like a front office: the chances, the numbers, the players, the moves and what the fans think.`} className="btn-ghost btn-sm px-3!" options={options} heading={`Share the ${name}`} />
     </div>

@@ -1,6 +1,6 @@
 import { StandingsTable } from '../components/StandingsTable';
 import { RotoMini } from '../components/RotoStandings';
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
@@ -8,7 +8,7 @@ import { hurt } from '../lib/lineup';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import type { Bet, Message, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts, ordinal, readable } from '../lib/format';
-import { Countdown, Rank, Score, Section, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
+import { Countdown, Rank, Score, Section, Skeleton, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
 import { ArrowRight, ClipboardList, Lock, Megaphone, MessageCircle, Radio, Trophy } from 'lucide-react';
 import { PlayerRow, usePlayerSheet } from '../components/PlayerCard';
 import { useHistory } from '../lib/history';
@@ -26,13 +26,15 @@ import { OtherCrews } from '../components/OtherCrews';
 import { liveRoomOn } from '../lib/features';
 import { chatKinds } from '../lib/chatFilter';
 import { useKept } from '../lib/keepState';
+import { Held } from '../components/Held';
 import { useGameSheet } from '../components/GameSheet';
 import { Ico, lead } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, storeBout } from '../lib/bout';
+import { part } from '../lib/part';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
-const H2HHome = lazy(() => import('../components/HeadToHead').then((m) => ({ default: m.H2HHome })));
+const H2HHome = part(async () => ({ default: (await import('../components/HeadToHead')).H2HHome }), <div className="card h-32 animate-pulse" />);
 
 // something waiting on this GM, or on someone else: one line, the ones to answer with the word that says so
 function Waiting({ e, to, act, children }: { e: string; to: string; act: string | null; children: ReactNode }) {
@@ -54,24 +56,25 @@ export default function Home() {
   const now = useNow(league?.phase === 'season' && draft?.status !== 'live' ? 30000 : 1000);
   const { open, sheet } = usePlayerSheet();
   // the wire, the open bets and the trades in play open on what this phone last saw (§9.87), the fresh read behind them
-  const [feed, setFeed] = useKept<Message[]>('home.feed', []);
-  const [bets, setBets] = useKept<Bet[]>('home.bets', []);
-  const [trades, setTrades] = useKept<Trade[]>('home.trades', []);
+  // (null is not known yet, never "none")
+  const [feed, setFeed, noFeed] = useKept<Message[] | null>('home.feed', null);
+  const [bets, setBets, noBets] = useKept<Bet[] | null>('home.bets', null);
+  const [trades, setTrades, noTrades] = useKept<Trade[] | null>('home.trades', null);
 
   useEffect(() => {
     const load = () => {
       // the wire is the league talking; its moves have their own card now (League transactions), so they're left out here
       supabase.from('messages').select('*').eq('channel', 'general').order('id', { ascending: false }).limit(16)
-        .then(({ data, error }) => { if (!error) setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves')).slice(0, 4)); });
-      supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data, error }) => { if (!error) setBets((data ?? []) as Bet[]); });
-      supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data, error }) => { if (!error) setTrades((data ?? []) as Trade[]); });
+        .then(({ data, error }) => { if (error) noFeed([]); else setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves')).slice(0, 4)); });
+      supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data, error }) => { if (error) noBets([]); else setBets((data ?? []) as Bet[]); });
+      supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data, error }) => { if (error) noTrades([]); else setTrades((data ?? []) as Trade[]); });
     };
     load();
     const ch = realtimeChannel('home-feed')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'channel=eq.general' }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [setFeed, setBets, setTrades]);
+  }, [setFeed, setBets, setTrades, noFeed, noBets, noTrades]);
 
 
   // once NHL playoff games are being scored, Home follows the playoff race
@@ -100,8 +103,8 @@ export default function Home() {
   const lastChamp = lastSeason?.rows[0];
 
   const phase = league?.phase;
-  const myBets = bets.filter((b) => b.creator_team === me?.id || b.opponent_team === me?.id || (b.status === 'open' && !b.opponent_team));
-  const myTrades = trades.filter((t) => t.to_team === me?.id || t.from_team === me?.id || (t.parties ?? []).includes(me?.id ?? -1) || (me?.is_commish && t.status === 'accepted'));
+  const myBets = (bets ?? []).filter((b) => b.creator_team === me?.id || b.opponent_team === me?.id || (b.status === 'open' && !b.opponent_team));
+  const myTrades = (trades ?? []).filter((t) => t.to_team === me?.id || t.from_team === me?.id || (t.parties ?? []).includes(me?.id ?? -1) || (me?.is_commish && t.status === 'accepted'));
 
   // a first visit on this device is welcomed; "back" is for someone who has been here
   const hello = session && league && firstHere(session.user.id, league.league_id) ? 'Welcome' : 'Welcome back';
@@ -261,6 +264,8 @@ export default function Home() {
         </div>
       )}
 
+      {/* what waits on an answer comes first, so nothing under it is drawn before it is known (§9.152) */}
+      <Held until={!!bets && !!trades}>
       {(myTrades.length > 0 || myBets.some((b) => b.status === 'open' && b.opponent_team === me?.id)) && (
         <div className="card divide-y divide-white/[.06]">
           {myTrades.map((t) => {
@@ -287,7 +292,7 @@ export default function Home() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section icon={<Trophy size={17} className="text-gold" />} title={phase === 'season' ? (inPlayoffs ? 'Playoff standings' : 'Standings') : lastSeason ? `${lastSeason.season} final standings` : 'The field'} right={<More to="/standings" label="All" />}>
-          {phase === 'season' ? (league?.format === 'h2h' ? <Suspense fallback={<div className="card h-32 animate-pulse" />}><H2HHome /></Suspense> : league?.categories?.length ? <RotoMini /> : <StandingsTable rows={table} view={inPlayoffs ? 'playoffs' : 'regular'} peter={!inPlayoffs} compact />) : !lastRows.length ? (
+          {phase === 'season' ? (league?.format === 'h2h' ? <H2HHome /> : league?.categories?.length ? <RotoMini /> : <StandingsTable rows={table} view={inPlayoffs ? 'playoffs' : 'regular'} peter={!inPlayoffs} compact />) : !lastRows.length ? (
           // a league in its first season: the field, seat by seat, until the draft makes it a table
           <div className="space-y-2">
           {me?.is_commish && teams.some((t) => !t.user_id) && (
@@ -351,8 +356,9 @@ export default function Home() {
 
           <Section icon={<MessageCircle size={17} className="text-blue" />} title="League wire" right={<More to="/chat" label="Chat" />}>
             <div className="card space-y-1 p-2">
-              {feed.length === 0 && <div className="p-3 text-sm text-mute">Quiet in here. Someone chirp somebody.</div>}
-              {feed.map((m) => (
+              {!feed && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}
+              {feed?.length === 0 && <div className="p-3 text-sm text-mute">Quiet in here. Someone chirp somebody.</div>}
+              {feed?.map((m) => (
                 <Link to={`/chat?m=${m.id}`} key={m.id} className="flex items-start gap-2.5 rounded-xl px-2 py-1 transition hover:bg-white/[.04]">
                   {m.kind === 'system' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-sm"><Ico e="📢" /></span>
                     : m.kind === 'bot' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.8)]"><Ico e="🎙️" /></span>
@@ -400,6 +406,7 @@ export default function Home() {
           )}
         </div>
       </div>
+      </Held>
       {sheet}
     </div>
   );

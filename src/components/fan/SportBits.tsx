@@ -2,10 +2,11 @@
 // fan-sport-league and fan-sport tasks, kept at Cloudflare's edge), the league's read worked out once a visit (every
 // measure ranked, the season simulated a few thousand times), the chance tiles, the table with every club's chances and
 // the leader boards. The reading itself is src/lib/fanSport.ts.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useKeptHub } from '../../lib/hubKeep';
-import { chance, outlook, table, type Chances, type Outlook, type Sport, type SportClub, type SportClubRow, type SportLeague, type Table } from '../../lib/fanSport';
+import { worked } from '../../lib/worked';
+import { chance, outlookParts, table, type Chances, type Outlook, type Sport, type SportClub, type SportClubRow, type SportLeague, type Table } from '../../lib/fanSport';
 import { zonePath } from '../../lib/fanVoice';
 import type { SportHistory } from '../../lib/fanSportHistory';
 import { ClubMark } from './kit';
@@ -16,9 +17,10 @@ export const useSportLeague = (league: string) => useHub<SportLeague>('fan-sport
 export const useSportClub = (league: string, club: string) => useHub<SportClub>('fan-sport', { league, club }, `${league}:${club}`);
 export const useSportHistory = (league: string) => useHub<SportHistory>('fan-sport-history', { league }, league);
 
-// the league's read, once per answer: the ranks at once, the simulated season a moment later so the page draws first
+// the league's read, once per answer: the ranks at once, the season played out thousands of times a moment later. The NBA's
+// has the most games left to play: fewer runs keep a phone quick, the chances barely move. `busy` until they are in.
 const tables = new WeakMap<SportLeague, Table>();
-const outlooks = new WeakMap<SportLeague, Outlook | null>();
+const useSeasons = worked((l: SportLeague) => outlookParts(l, l.sport === 'basketball' ? 2000 : 3000));
 export function useLeagueRead(l: SportLeague | null) {
   const tb = useMemo(() => {
     if (!l) return null;
@@ -26,21 +28,8 @@ export function useLeagueRead(l: SportLeague | null) {
     if (!t) { t = table(l); tables.set(l, t); }
     return t;
   }, [l]);
-  const [sim, setSim] = useState<{ league: string; out: Outlook | null } | null>(() => (l && outlooks.has(l) ? { league: l.league, out: outlooks.get(l)! } : null));
-  useEffect(() => {
-    if (!l) { setSim(null); return; }
-    if (outlooks.has(l)) { setSim({ league: l.league, out: outlooks.get(l)! }); return; }
-    const t = setTimeout(() => {
-      // the NBA's season has the most games left to play: fewer runs keep a phone quick, the chances barely move
-      const o = outlook(l, l.sport === 'basketball' ? 2000 : 3000);
-      outlooks.set(l, o);
-      setSim({ league: l.league, out: o });
-    }, 40);
-    return () => clearTimeout(t);
-  }, [l]);
-  // a fresh copy of the same league keeps the last chances on screen until its own are worked out
-  const out = l && sim?.league === l.league ? sim.out : null;
-  return { tb, out };
+  const out = useSeasons(l, l?.league);
+  return { tb, out: out ?? null, busy: out === undefined };
 }
 
 // ── the words for each sport's spring

@@ -2,6 +2,7 @@
 // by session, a tennis draw's matches, a fight card; then what's coming up. EventTile is the same in one card for My sports.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useHolding } from '../Held';
 import { CalendarDays, ChevronRight, ExternalLink, MapPin } from 'lucide-react';
 import { Fresh } from '../Fresh';
 import { slides } from '../ui';
@@ -89,7 +90,7 @@ export function EventBoard({ league: l }: { league: SportsLeague }) {
   const ahead = (feed.data?.calendar ?? []).filter((c) => new Date(c.at).getTime() > now && !seen.has(c.name)).slice(0, 6);
   return (
     <div className="space-y-5">
-      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale || (!!feed.err && !!feed.data)} every={every} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale} err={!!feed.err} every={every} onRefresh={feed.refresh} />
       {!feed.data ? feed.err ? <Trouble what="This" /> : <Bones n={4} h="h-14" /> : (
         <>
           {feed.data.events.map((e) => <Event key={e.id} e={e} />)}
@@ -104,6 +105,7 @@ export function EventBoard({ league: l }: { league: SportsLeague }) {
 // on My sports: the event and its top three, or its first matches
 export function EventTile({ l }: { l: SportsLeague }) {
   const { data, err } = useFeed<EventDay>('sport-event', { sport: l.path, date: 'now' }, 300_000, isEventDay);
+  useHolding(!data && !err);
   const e = data?.events[0];
   const p = e?.parts[opening(e.parts)];
   return (

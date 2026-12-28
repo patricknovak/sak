@@ -13,6 +13,7 @@ import { TeamBadge } from './ui';
 import { badgeLetters } from '../lib/badge';
 import { openPool } from '../lib/host';
 import { KINDS, finalName, finalSoon, inFinal, type GameKind, type PoolEvent } from '../lib/poolGames';
+import { usePoolEvents } from '../lib/poolOwn';
 import { useLeague } from '../lib/store';
 import { isNativeApp } from '../lib/platform';
 import { Ico, lead } from './Ico';
@@ -37,14 +38,13 @@ export function OtherCrews() {
   const { league, me, team } = useLeague();
   const lid = league?.league_id ?? 0;
   const [hidden, setHidden] = useState(() => { try { return Number(localStorage.getItem(KEY(lid)) ?? 0) > Date.now(); } catch { return false; } });
-  const [events, setEvents] = useState<PoolEvent[] | null>(null);
+  const events = usePoolEvents(!hidden && !!me);
   const [mine, setMine] = useState<Mine[]>([]);
   const [inPools, setInPools] = useState<Set<number> | null>(null);
   // pools the league's own GMs posted in this chat in the last month (migration 311): only what they chose to share here
   const [shared, setShared] = useState<{ card: PoolCardMeta; by: number | null; msg: number }[]>([]);
   useEffect(() => {
     if (hidden || !me) return;
-    rpc<PoolEvent[]>('pool_event_list').then((e) => setEvents(e ?? []), () => setEvents([]));
     rpc<Mine[]>('my_pools').then((d) => { setMine((d ?? []).filter((p) => !p.here && p.league_id !== lid)); setInPools(new Set((d ?? []).map((p) => p.league_id))); }, () => { setMine([]); setInPools(new Set()); });
     supabase.from('messages').select('id,team_id,meta').eq('deleted', false).not('meta->pool_card', 'is', null).gte('created_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
       .order('id', { ascending: false }).limit(30)

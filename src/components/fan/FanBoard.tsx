@@ -11,6 +11,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useNow } from '../../lib/store';
 import { ago } from '../../lib/format';
+import { goToPart } from '../../lib/place';
 import { Sheet, Spinner, useToast } from '../ui';
 import { Chips } from './kit';
 import { useVoice } from './FanVoice';
@@ -142,7 +143,7 @@ export function FanBoard({ post }: { post?: number | null }) {
     supabase.from('fan_posts').select('*').eq('id', post).maybeSingle().then(({ data }) => {
       if (!data) return;
       setShared({ ...(data as FanPost & { created_at: string }), at: (data as { created_at: string }).created_at });
-      setTimeout(() => document.getElementById(`post-${post}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400);
+      goToPart(`post-${post}`, { block: 'center' });
     });
   }, [post]);
   const add = (k: FanKind) => (v.signedIn ? setCompose(k) : v.ask('Sign in to post. Just a name will do.'));

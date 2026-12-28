@@ -18,6 +18,8 @@ import { irOk } from '../lib/lineup';
 import { Repeat2 } from 'lucide-react';
 import { useBrand } from '../lib/brand';
 import { Ico, lead } from '../components/Ico';
+import { Held } from '../components/Held';
+import { useKept } from '../lib/keepState';
 
 // choosing who goes to make room: the weakest first, tap to swap one for another
 function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need: number; value: Set<number>; onChange: (v: Set<number>) => void; worth: (p: Player) => number }) {
@@ -52,6 +54,8 @@ const LIST_VIEWS: { key: ListView; label: string; empty: string }[] = [
   { key: 'all', label: 'All', empty: 'No trades yet' },
 ];
 
+const NO_TRADES: Trade[] = [];
+
 export default function Trades() {
   const { me, teams, team, rosters, players, picks, league, season } = useLeague();
   const FILTERS = ['all', ...positionKeys(useSport()), 'picks'];
@@ -59,7 +63,8 @@ export default function Trades() {
   const now = useNow(30_000);
   const [params, setParams] = useSearchParams();
   const { busy, run } = useAction();
-  const [trades, setTrades] = useState<Trade[]>([]);
+  const [known, setTrades, notRead] = useKept<Trade[] | null>('trades', null);
+  const trades = known ?? NO_TRADES;
   const partner = params.get('with') ? Number(params.get('with')) : null;
   const ids = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).map(Number);
   const [give, setGive] = useState<Set<number>>(new Set(ids('give')));
@@ -102,7 +107,7 @@ export default function Trades() {
   const [myDrops, setMyDrops] = useState<Set<number>>(new Set());
 
   const load = () => supabase.from('trades').select('*, trade_items(*)').order('id', { ascending: false }).limit(60)
-    .then(({ data }) => setTrades((data ?? []) as Trade[]));
+    .then(({ data }) => (data ? setTrades(data as Trade[]) : notRead([])));
   // each trade's lines in the chat (the offer, the agreement, the deal done) and how many comments they have: the card
   // links to the talk
   const [talk, setTalk] = useState<Map<number, { line: number; n: number }>>(new Map());
@@ -469,6 +474,7 @@ export default function Trades() {
           </button>
         )} />
 
+      <Held until={known !== null}>
       {groups.incoming.length > 0 && (
         <Section title="Offers for you">
           <div className="space-y-2">{groups.incoming.map((t) => (
@@ -699,6 +705,7 @@ export default function Trades() {
           </> : afterNo(t))}</Fragment>)}</div>
         )}
       </Section>
+      </Held>
     </div>
   );
 }

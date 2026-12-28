@@ -151,3 +151,16 @@ test('on a wide screen the board and a game use the room', async ({ page }) => {
   await expect(page.getByText('JAX 71%')).toBeVisible();
   await shot(page, 'game-1280');
 });
+
+test('a page whose feed can’t be reached says so, and asks again when told to', async ({ page }) => {
+  await open(page, ['nfl']);
+  let down = true;
+  await page.route(/\/functions\/v1\/nhl-hub/, (route) => (down ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"down"}' }) : route.fallback()));
+  await page.goto('./#/sports/nfl');
+  await expect(page.getByText('Couldn’t reach ESPN').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Loading…')).toHaveCount(0);
+  down = false;
+  await page.getByRole('button', { name: /Refresh/ }).first().click();
+  await expect(page.getByText('2nd & 7 at DAL 34')).toBeVisible();
+  await expect(page.getByText('Couldn’t reach ESPN')).toHaveCount(0);
+});

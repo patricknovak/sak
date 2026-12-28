@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-28",
+   "title": "Pages open whole and stay put",
+   "line": "A page now arrives in one piece, where its parts used to come in one by one and move what you were reading.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-28",
    "title": "Easier to read, easier to tap",
    "line": "Every page was gone over for what was hard to read or hard to hit.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "Made to be heard, too",
    "line": "With VoiceOver on an iPhone or an iPad, TalkBack on Android, or just a keyboard, every page now says its name as it opens, every button says what it does and whether it is on, and a chart reads out step by step.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "NFL and NBA history, put right",
-   "line": "Some past seasons in the NFL and NBA fan zones had a club in the wrong place in its division, or going further in the playoffs than it did.",
-   "to": "https://app.superpoolsai.com/#/fans/nfl"
   }
  ]
 }

@@ -39,7 +39,7 @@ export function LeagueRankings({ league: l }: { league: SportsLeague }) {
   if (!list) return <div className="card p-6 text-center text-sm text-mute">No rankings out right now.</div>;
   return (
     <div className="space-y-3">
-      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale} every={3_600_000} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale} err={!!feed.err} every={3_600_000} onRefresh={feed.refresh} />
       {feed.data.lists.length > 1 && <div className="scroll-x flex gap-1.5">{feed.data.lists.map((x, i) => <button key={x.name + i} type="button" onClick={() => setPick(i)} aria-pressed={i === pick} className={`shrink-0 rounded-full px-3 py-2 text-xs font-bold ${i === pick ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{x.name}</button>)}</div>}
       <div className="card divide-y divide-white/[.05]">{list.rows.map((r, i) => {
         const moved = r.was && r.pos ? r.was - r.pos : 0;
@@ -61,7 +61,7 @@ export function LeagueMoves({ league: l }: { league: SportsLeague }) {
   const days = [...new Set(list.map((m) => (m.at ? etDate(new Date(m.at).getTime()) : '')))];
   return (
     <div className="space-y-4">
-      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale} every={1_800_000} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale} err={!!feed.err} every={1_800_000} onRefresh={feed.refresh} />
       <Find q={q} setQ={setQ} what="club or player" />
       {days.map((d) => (
         <section key={d} className="space-y-2">{d && <Heading>{dayName(d, today)}</Heading>}

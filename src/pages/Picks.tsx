@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, Shuffle, ListChecks, Lock, ListOrdered, Minus, Plus, Swords, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague } from '../lib/store';
@@ -21,7 +21,9 @@ import { SweepGame, type SweepData } from '../components/Sweep';
 import { WinsGame, type WinsData } from '../components/WinTotals';
 import { useSurvivor } from './Survivor';
 import { usePredictor } from './Predictor';
-import { follows, playoffOf, usePoolCompetitions } from '../lib/poolOwn';
+import { follows, playoffOf, usePoolCompetitions, usePoolEvents } from '../lib/poolOwn';
+import { useKept } from '../lib/keepState';
+import { Shimmer, useHolding } from '../components/Held';
 import { trackFirstCall } from '../lib/analytics';
 import { placesIn } from '../lib/poolHero';
 // the start page's pickers live in their own file, so a stranger opening #/new doesn't download this page (and the game
@@ -70,11 +72,12 @@ export interface PoolGame { id: number; kind: 'series' | 'rank' | 'squares' | 'p
 
 export function usePoolGames() {
   const { me, league } = useLeague();
-  const [games, setGames] = useState<PoolGame[] | null>(null);
+  // opens on what the phone last had, on the pool's home and its Picks alike
+  const [games, setGames] = useKept<PoolGame[] | null>('pool.games', null);
   // a list that didn't load is `failed`, not an empty pool (the Picks page offers Try again); a refresh that fails keeps
   // what's showing
   const [failed, setFailed] = useState(false);
-  const load = useCallback(() => rpc<PoolGame[]>('pool_games_list').then((g) => { setFailed(false); setGames(g ?? []); }, () => setFailed(true)), []);
+  const load = useCallback(() => rpc<PoolGame[]>('pool_games_list').then((g) => { setFailed(false); setGames(g ?? []); }, () => setFailed(true)), [setGames]);
   useEffect(() => { if (me) load(); }, [me?.id, league?.league_id, load]); // eslint-disable-line react-hooks/exhaustive-deps
   return { games, reload: load, failed };
 }
@@ -526,9 +529,8 @@ function PickemWeeks({ gameId, me, stamp }: { gameId: number; me: number | null;
 }
 
 // the cards on the pool's home: one per game, with what is waiting on you
-export function PoolGameCards() {
+export function PoolGameCards({ games }: { games: PoolGame[] | null }) {
   const { me } = useLeague();
-  const { games } = usePoolGames();
   const [showDone, setShowDone] = useState(false);
   if (!games?.length) return null;
   // what waits on you first (the soonest lock first), then the rest still going; finished games fold away once there
@@ -587,11 +589,17 @@ export default function Picks() {
   // games still going first (one waiting on you first of all), the finished ones after
   const games = listed ? [...listed].sort((a, b) => Number(a.status !== 'open') - Number(b.status !== 'open') || Number(b.to_pick > 0) - Number(a.to_pick > 0) || a.id - b.id) : listed;
   const gid = Number(params.get('g')) || games?.[0]?.id || null;
-  const [board, setBoard] = useState<GameBoard | null | undefined>(undefined);
+  // each game opens on the copy this phone last had of it, and the read lands over it (docs/DEVELOPMENT.md §9.153)
+  const [board, setBoard, noBoard] = useKept<GameBoard | null | undefined>(`pool.game.${gid ?? 0}`, undefined);
+  const [fresh, setFresh] = useState<number | null>(null);
+  const showing = useRef(gid);
+  showing.current = gid;
   const [actAs, setActAs] = useState<{ team: number; name: string } | null>(null);
-  // a minute's refresh that fails keeps the board showing; only a first load that fails says so
-  const load = useCallback(() => { if (gid) rpc<GameBoard>('pool_game_board', { p_game: gid }).then(setBoard, () => setBoard((b) => b ?? null)); }, [gid]);
-  useEffect(() => { setBoard(undefined); }, [load]);
+  // a minute's refresh that fails keeps the board showing; only a first load that fails says so. An answer about a game
+  // the page has moved on from is dropped
+  const load = useCallback(() => {
+    if (gid) rpc<GameBoard>('pool_game_board', { p_game: gid }).then((b) => { if (showing.current === gid) { setBoard(b); setFresh(gid); } }, () => { if (showing.current === gid) noBoard(null); });
+  }, [gid, setBoard, noBoard]);
   // read now, every minute on screen, and the moment the phone comes back to it (a game day is opened and pocketed all night)
   usePoll(load, 60_000, true, [load]);
   const name = (id: number) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? '?'; };
@@ -603,8 +611,11 @@ export default function Picks() {
     </div>
   );
   if (games && !games.length) return <PlayedElsewhere />;
-  if (board === null) return <LoadError what="this game" onRetry={() => { setBoard(undefined); load(); }} />;
-  if (!board) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+  if (board === null) return <LoadError what="this game" onRetry={() => { noBoard(undefined); load(); }} />;
+  if (!board) {
+    const next = games?.find((g) => g.id === gid), I = (next && ICON[next.kind]) || Swords;
+    return <div className="space-y-5"><PageHeader icon={<I className="h-6 w-6 text-gold" />} title={next?.title ?? 'Picks'} /><Shimmer /></div>;
+  }
   const mine = board.table.find((r) => r.team_id === board.me);
   const place = placesIn(board.table).get(board.me) ?? null;
   const Icon = ICON[board.kind] ?? Swords;
@@ -653,9 +664,9 @@ export default function Picks() {
           <button type="button" className="btn-ghost shrink-0" onClick={() => setActAs(null)}>Done</button>
         </div>
       )}
-      {pk ? <PickemGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} first={pk} status={board.status} name={name} reload={load} actAs={actAs ?? undefined} />
+      {pk ? <PickemGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} first={pk} fresh={fresh === board.id} status={board.status} name={name} reload={load} actAs={actAs ?? undefined} />
         : sq ? <SquaresGame data={sq} gameId={board.id} status={board.status} reload={load} name={name} />
-        : board.kind === 'bracket' && board.bracket ? <BracketGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} data={board.bracket} words={wordsOf(board)} status={board.status} reload={load} actAs={actAs ?? undefined} />
+        : board.kind === 'bracket' && board.bracket ? <BracketGame key={`${board.id}-${actAs?.team ?? 'me'}-${fresh === board.id}`} gameId={board.id} data={board.bracket} words={wordsOf(board)} status={board.status} reload={load} actAs={actAs ?? undefined} />
         : board.kind === 'props' && board.props ? <PropSheetGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} data={board.props} status={board.status} reload={load} actAs={actAs ?? undefined}
             scoreWord={wordsOf(board).score} cap={wordsOf(board).cap} />
         : board.kind === 'wins' && board.wins ? <WinsGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} data={board.wins} status={board.status} reload={load} actAs={actAs ?? undefined} />
@@ -665,7 +676,7 @@ export default function Picks() {
         : board.kind === 'series' ? <SeriesGame key={`${board.id}-${actAs?.team ?? 'me'}`} board={board} reload={load} name={name} actAs={actAs ?? undefined} />
         : board.kind === 'rank' ? <RankGame key={`${board.id}-${actAs?.team ?? 'me'}`} board={board} reload={load} name={name} actAs={actAs ?? undefined} />
         : <div className="card p-4 text-sm text-mute">This kind of game is newer than this page. Pull down to refresh, or reopen the app.</div>}
-      {me?.is_commish && board.status === 'open' && !actAs && <HostDesk board={board} reload={load} onActAs={setActAs} />}
+      {me?.is_commish && board.status === 'open' && !actAs && <HostDesk key={`${board.id}-${fresh === board.id}`} board={board} reload={load} onActAs={setActAs} />}
       <GameTable board={board} />
       {board.kind === 'pickem' && <PickemWeeks gameId={board.id} me={board.me} stamp={board.table.map((r) => `${r.team_id}:${r.points}:${r.picked}:${r.tiebreak ?? ''}`).join()} />}
       <GameRules board={board} />
@@ -801,6 +812,8 @@ function Offer({ icon, title, event, line, note, open, onToggle, children }: { i
 // the host adds a game the pool doesn't run yet, on an event that still has a round to start from; squares go on any
 // series still to start that has no grid yet
 
+const NO_EVENTS: PoolEvent[] = [];
+
 export function HostGames() {
   // the row that is open: "The playoffs are open" on the pool's home comes here for the first one (#/host?add=1)
   const [params] = useSearchParams();
@@ -823,8 +836,7 @@ export function HostGames() {
   const { board: survivor } = useSurvivor();
   // and Call the score too
   const { board: predictor } = usePredictor();
-  const [everyEvent, setEvents] = useState<PoolEvent[]>([]);
-  useEffect(() => { rpc<PoolEvent[]>('pool_event_list').then((e) => setEvents(e ?? []), () => setEvents([])); }, []);
+  const listed = usePoolEvents(), everyEvent = listed ?? NO_EVENTS;
   // the pool's own events first: a game on another sport's event is a tap further, so an MLB pool's host isn't shown
   // the Premier League's matchweeks unless they ask
   const own = usePoolCompetitions();
@@ -837,9 +849,10 @@ export function HostGames() {
   const events = more ? everyEvent : mine;
   const elsewhere = everyEvent.length - mine.length;
   // the events the pool opens a sheet on every game of, by itself (migration 223)
-  const [auto, setAuto] = useState<Set<string>>(new Set());
-  const loadAuto = () => supabase.from('pool_auto_sheets').select('competition').then(({ data }) => setAuto(new Set((data ?? []).map((x: { competition: string }) => x.competition))), () => {});
+  const [autos, setAutos] = useKept<string[] | null>('pool.auto', null), auto = useMemo(() => new Set(autos ?? []), [autos]);
+  const loadAuto = () => supabase.from('pool_auto_sheets').select('competition').then(({ data }) => { if (data) setAutos(data.map((x: { competition: string }) => x.competition)); }, () => {});
   useEffect(() => { loadAuto(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useHolding(!games || !listed || !autos || own === undefined || survivor === undefined || predictor === undefined);
   const offers = events.flatMap((e) => e.kinds.filter((k) => k in KINDS && k !== 'props' && !(k === 'survivor' && survivor?.status === 'open') && !(k === 'score' && predictor?.status === 'open')
     // a bracket that has locked leaves room for a second chance from a later round (migration 211)
     && !games?.some((g) => g.competition === e.competition && g.kind === k && g.status === 'open' && !(k === 'bracket' && g.locked && (g.from_round ?? 0) < e.open_round))).map((k) => ({ e, k })));

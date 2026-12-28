@@ -5,7 +5,7 @@
 // round for a member who asked, and settle a match the feed left hanging, for this pool only, with the reason shown.
 // Against the spread (migration 283) each pick carries the home side's line from the moment it was saved, and is right
 // when its side covers it; the buttons show the line instead of the market's chances.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Lock, MessageCircle } from 'lucide-react';
 import { fixtureThread, ThreadSheet, useChannelCounts } from './GameThread';
 import { useLeague } from '../lib/store';
@@ -60,8 +60,9 @@ function status(f: PkFixture, draws: boolean): { text: string; live: boolean } {
   return { text: f.locked ? (draws ? 'Kicked off' : 'Started') : TIME.format(new Date(f.kickoff)), live: false };
 }
 
-export function PickemGame({ gameId, first, status: gameStatus, name, reload, actAs }: {
+export function PickemGame({ gameId, first, fresh, status: gameStatus, name, reload, actAs }: {
   gameId: number; first: PickemData; status: 'open' | 'done'; name: (id: number) => string; reload: () => void;
+  fresh: boolean;   // false while the board is the copy this phone last had
   // the host entering a round for a member: a clean slate (their picks stay private), saved as theirs
   actAs?: { team: number; name: string };
 }) {
@@ -79,8 +80,14 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
   const [thread, setThread] = useState<number | null>(null);
   const talk = useChannelCounts(useMemo(() => data.fixtures.map((f) => fixtureThread(f.id)), [data.fixtures]));
   const tf = data.fixtures.find((f) => f.id === thread);
-  // a new board from the page (the minute refresh) replaces the round shown only when it is the same round
-  useEffect(() => { if (first.round === data.round) setData(first); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a new board from the page (the minute refresh) replaces the round shown only when it is the same round; the first one
+  // to land over the phone's own copy does either way, since that copy can be last week's
+  const copy = useRef(!fresh);
+  useEffect(() => {
+    if (first.round === data.round) setData(first);
+    else if (copy.current && fresh) { setData(first); setDraft({}); setTbv(null); }
+    if (fresh) copy.current = false;
+  }, [first, fresh]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (round: number) => rpc<PickemData>('pool_pickem_board', { p_game: gameId, p_round: round }).then((d) => { if (d) { setData(d); setDraft({}); setTbv(null); } });
   const tb = data.tiebreak;
   const saveTb = () => run(async () => {

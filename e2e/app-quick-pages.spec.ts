@@ -1,0 +1,282 @@
+import { expect, type Page, test } from './fixtures';
+import { fantasy, json, open, PLAYERS, pool, seat, SEATS } from './member';
+import { NHL } from '../src/lib/sport';
+
+// How a page arrives (28 December 2026, docs/DEVELOPMENT.md §9.152 and §9.153), with Supabase mocked: in one piece, so
+// nothing that comes in late moves what is being read; at its top, and back where the reader was; with its code there
+// before the tap; and never saying there is nothing while it is still asking.
+
+const stand = (team_id: number, points: number, rank: number) => ({ team_id, points, today: 0, yesterday: 12.5, last7: 80, games: 120, rank, moves: 3, bench: 40, bench_today: 0, league_id: 5 });
+const season = () => ({
+  ...fantasy({ phase: 'season' }),
+  teams: SEATS.map((t) => ({ ...t, user_id: t.user_id ?? `other-${t.id}`, gm_name: t.gm_name || `GM ${t.id}` })),
+  rosters: PLAYERS.slice(0, 24).map((p, i) => ({ player_id: p.id, team_id: (i % 4) + 1, slot: i < 8 ? 'C' : 'BN', acquired: 'draft', acquired_at: '2026-10-01T00:00:00Z', keeper: false, prev_fp: null, pin: null, league_id: 5 })),
+  standings: [stand(2, 512.5, 1), stand(1, 498, 2), stand(3, 401.25, 3), stand(4, 388, 4)],
+  messages: [{ id: 7, league_id: 5, channel: 'general', team_id: 2, body: 'Two goals already', kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date(Date.now() - 60_000).toISOString() }],
+});
+const OFFER = { id: 31, league_id: 5, from_team: 2, to_team: 1, status: 'proposed', parties: null, accepted_by: null, note: null, created_at: new Date(Date.now() - 3_600_000).toISOString(), trade_items: [] };
+const DARE = { id: 41, league_id: 5, title: 'Most points this week', status: 'open', creator_team: 3, opponent_team: 1, stake: 50, created_at: new Date().toISOString() };
+
+// answers a table late, or not at all
+const late = (page: Page, table: string, ms: number, data: unknown) => page.route(new RegExp(`/rest/v1/${table}\\?`), async (route) => {
+  if (ms === Infinity) return;
+  await new Promise((go) => setTimeout(go, ms));
+  await route.fulfill(json(data)).catch(() => { /* the page has gone */ });
+});
+// the first of the players nobody owns, which is what the Players page opens on
+const FIRST = (page: Page) => page.getByText('Casey WingerY24');
+const top = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+// how far the page has been pushed about by what came in, as the browser itself measures it
+async function watchJumps(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { jumped: number; what: string[] };
+    w.jumped = 0; w.what = [];
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources: { node?: Node }[] }[]) {
+        w.jumped += e.value;
+        w.what.push(`${e.value.toFixed(3)} ${e.sources.map((s) => (s.node?.textContent ?? '').slice(0, 40)).join(' | ')}`);
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  return {
+    from: () => page.evaluate(() => { const w = window as unknown as { jumped: number; what: string[] }; w.jumped = 0; w.what = []; }),
+    so_far: () => page.evaluate(() => { const w = window as unknown as { jumped: number; what: string[] }; return { by: w.jumped, what: w.what }; }),
+  };
+}
+
+test('what waits on an answer comes in with the home, not over it', async ({ page }) => {
+  const jumps = await watchJumps(page);
+  await open(page, season());
+  await late(page, 'trades', 700, [OFFER]);
+  await late(page, 'bets', 300, [DARE]);
+  await page.goto('./#/');
+  await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
+  await jumps.from();
+  await expect(page.getByText(/sent you a trade offer/)).toBeVisible();
+  await expect(page.getByText(/challenged you/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
+  await page.waitForTimeout(500);
+  const { by, what } = await jumps.so_far();
+  expect(by, what.join('\n')).toBeLessThan(0.01);
+});
+
+test('a read that never comes back holds a page for three seconds at most', async ({ page }) => {
+  await open(page, season());
+  await late(page, 'trades', Infinity, []);
+  await page.goto('./#/');
+  await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
+  // the numbers are not shown yet, and a shape stands in for them
+  await expect(page.locator('.held')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('.held')).toHaveCount(0);
+});
+
+test('a page opens at its top, the second time too, and going back lands where the reader was', async ({ page }) => {
+  await open(page, season());
+  await page.goto('./#/players');
+  await expect(FIRST(page)).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 1400));
+  await expect.poll(() => top(page)).toBe(1400);
+  // somewhere else, from the dock
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Standings' })).toBeVisible();
+  expect(await top(page), 'the next page opens at its top').toBe(0);
+  await page.goBack();
+  await expect(FIRST(page)).toBeAttached();
+  await expect.poll(() => top(page), { message: 'and back is where it was left' }).toBe(1400);
+  // opened afresh, a page already seen starts from its top again
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect.poll(() => top(page)).toBe(0);
+  await page.evaluate(() => { location.hash = '#/players'; });
+  await expect(FIRST(page)).toBeVisible();
+  expect(await top(page)).toBe(0);
+  // something else picked on the same page leaves it where it is
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.evaluate(() => { location.hash = '#/players?t=advisor'; });
+  await page.waitForTimeout(300);
+  expect(await top(page)).toBeGreaterThan(0);
+});
+
+test('a page loaded again comes back to its place, however long its numbers take', async ({ page }) => {
+  await open(page, season());
+  await page.goto('./#/players');
+  await expect(FIRST(page)).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expect.poll(() => top(page)).toBe(1200);
+  await late(page, 'league_players', 1500, PLAYERS);
+  await page.reload();
+  await expect.poll(() => top(page), { timeout: 20_000 }).toBe(1200);
+  // the reader's own finger ends it: nothing takes the page back
+  await page.mouse.move(200, 500);
+  await page.mouse.wheel(0, -900);
+  await expect.poll(() => top(page)).toBeLessThan(600);
+  const at = await top(page);
+  await page.waitForTimeout(1300);
+  expect(Math.abs(await top(page) - at)).toBeLessThan(4);
+});
+
+const file = (page: Page, name: string) => page.evaluate((n) => performance.getEntriesByType('resource').some((e) => new RegExp(`/assets/${n}-`).test(e.name)), name);
+
+test('the places in the dock open with no connection once the home has settled', async ({ page }) => {
+  await open(page, season(), {}, false);
+  await page.goto('./#/');
+  await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
+  for (const name of ['MyTeam', 'Scoreboard', 'Chat', 'NHL']) await expect.poll(() => file(page, name), { message: `${name} is on its way before it is asked for`, timeout: 20_000 }).toBe(true);
+  await page.waitForTimeout(300);
+  // from here no code comes through at all, so a page that draws had everything it needed
+  await page.route('**/assets/**', (route) => route.abort());
+  await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
+  await expect(page.getByText('Two goals already')).toBeVisible();
+  await page.getByRole('link', { name: 'NHL centre', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'NHL centre' })).toBeVisible();
+  await page.getByRole('link', { name: 'Lineup', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Theo’s Team' })).toBeVisible();
+  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+});
+
+test('a finger on a link fetches the page it leads to before it lifts', async ({ page }) => {
+  await open(page, season(), {}, false);
+  await page.goto('./#/');
+  const all = page.getByRole('heading', { name: 'Standings' }).locator('xpath=ancestor::section[1]').getByRole('link', { name: 'All' });
+  await expect(all).toBeVisible({ timeout: 30_000 });
+  expect(await file(page, 'Standings')).toBe(false);
+  await all.dispatchEvent('pointerdown');
+  await expect.poll(() => file(page, 'Standings')).toBe(true);
+  expect(page.url()).not.toContain('standings');
+});
+
+test('the chat never says it is empty while it is still being read, and says so when it can’t be', async ({ page }) => {
+  await open(page, season());
+  let answer: 'wait' | 'fail' | 'full' | 'none' = 'wait';
+  const waiting: (() => void)[] = [];
+  await page.route(/\/rest\/v1\/messages\?/, async (route) => {
+    if (answer === 'wait') await new Promise<void>((go) => waiting.push(go));
+    if (answer === 'fail') return route.fulfill(json({ message: 'down' }, 500)).catch(() => {});
+    return route.fulfill(json(answer === 'none' ? [] : season().messages)).catch(() => {});
+  });
+  await page.goto('./#/chat');
+  await expect(page.getByRole('button', { name: 'Everything' })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(700);
+  await expect(page.getByText(/No messages yet/)).toHaveCount(0);
+  answer = 'fail';
+  waiting.splice(0).forEach((go) => go());
+  await expect(page.getByText(/can’t be read right now/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/No messages yet/)).toHaveCount(0);
+  answer = 'full';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Two goals already')).toBeVisible();
+  await expect(page.getByText(/can’t be read right now/)).toHaveCount(0);
+});
+
+test('a chat with nothing in it says so once it has been read', async ({ page }) => {
+  await open(page, { ...season(), messages: [] });
+  await page.goto('./#/chat');
+  await expect(page.getByText(/No messages yet/)).toBeVisible({ timeout: 30_000 });
+});
+
+// ---- a prediction pool
+const row = (team_id: number, rank: number, score: number) => ({ team_id, rank, score, line: `${score} right`, move: null, alive: null, possible: 40 });
+const GAME = { id: 3, kind: 'pickem', title: 'NFL pick’em', drawn: null, locked: false, series: null, status: 'open', fixture: null, to_pick: 0, next_lock: new Date(Date.now() + 6 * 864e5).toISOString(), from_round: 16, competition: 'nfl' };
+const rows = [row(1, 1, 31), row(2, 2, 29), row(3, 3, 22)];
+const crew = () => pool([seat(1, 'Marcus', 'Marcus', 'mine'), seat(2, 'Dana', 'Dana', 'taken', { is_commish: true }), seat(3, 'Priya', 'Priya', 'taken')]);
+const calls = {
+  pool_games_list: [GAME],
+  pool_scoreboard: { crown: 'game:3', games: [{ key: 'game:3', kind: 'pickem', link: '/picks?g=3', title: GAME.title, status: 'open', crown: true, members: 3, rows, mine: { ...rows[0], behind: 0 } }] },
+  pool_competitions: [{ competition: 'nfl', id: 'nfl', name: 'NFL', short: 'NFL', sport: 'nfl', format: 'rounds', ext_id: 'football/nfl' }],
+  pool_game_chances: rows.map((r) => ({ team_id: r.team_id, chance: 1 / 3 })),
+};
+
+test('a pool opens in one piece, and asks the server what it runs once', async ({ page }) => {
+  const jumps = await watchJumps(page);
+  await open(page, { ...crew(), pool_games: [{ id: 3, kind: 'pickem', competition: 'nfl' }], competitions: [{ id: 'nfl', sport: 'nfl', format: 'rounds' }] }, calls);
+  const asked: string[] = [];
+  page.on('request', (r) => { if (/\/rest\/v1\/pool_games\?/.test(r.url())) asked.push(r.url().split('/rest/v1/')[1]); });
+  // each of the home's own reads takes a different while
+  let n = 0;
+  await page.route(/\/rest\/v1\/rpc\/pool_/, async (route) => { await new Promise((go) => setTimeout(go, 120 + (n++ % 5) * 130)); return route.fallback(); });
+  await page.goto('./#/');
+  await expect(page.locator('.held')).toBeAttached({ timeout: 30_000 });
+  await jumps.from();
+  await expect(page.getByText(/chance to win NFL pick’em/)).toBeVisible();
+  await page.waitForTimeout(500);
+  const { by, what } = await jumps.so_far();
+  expect(by, what.join('\n')).toBeLessThan(0.02);
+  const runs = asked.filter((u) => u.includes('select=kind%2Ccompetition') || u.includes('select=kind,competition'));
+  expect(runs.length, asked.join('\n')).toBe(1);
+});
+
+// one match a week is enough to tell the weeks apart
+const club = (id: number, name: string, short: string) => ({ id, name, short, logo: null, color: null });
+const WEEKS = [16, 17, 18].map((round) => ({ round, first: new Date(Date.now() + (round - 16.5) * 7 * 864e5).toISOString(), last: new Date(Date.now() + (round - 16.4) * 7 * 864e5).toISOString(), matches: 1, done: false, open: 1, picked: 0, points: 0 }));
+const board = (round: number, home: string) => ({
+  ...GAME, me: 1, winners: null, competition_name: 'NFL', rules: { from_round: 16 }, rounds: [], words: { start: 'kick-off', score: 'points', cap: 120 },
+  table: rows.map((r) => ({ team_id: r.team_id, points: r.score, possible: 40, right: r.score, exact: 0, picked: 40, tiebreak: null })),
+  pickem: { round, from_round: 16, to_round: 18, word: 'Week', confidence: false, draws: false, size: 1, rounds: WEEKS, tiebreak: null,
+    fixtures: [{ id: round, kickoff: new Date(Date.now() + 2 * 864e5).toISOString(), state: 'scheduled', minute: null, home: club(round * 2, home, 'HOM'), away: club(round * 2 + 1, 'Mill Town', 'MIL'), home_score: null, away_score: null, result: null, locked: false, mine: null, picked: 0, split: null, calls: null }] },
+});
+
+test('last week’s board, kept on the phone, gives way to this week’s when it lands', async ({ page }) => {
+  let now = board(16, 'Harbour City'), wait = 0;
+  await open(page, crew(), calls);
+  await page.route(/\/rest\/v1\/rpc\/pool_game_board/, async (route) => { await new Promise((go) => setTimeout(go, wait)); return route.fulfill(json(now)).catch(() => {}); });
+  await page.goto('./#/picks');
+  await expect(page.getByText('Harbour City').first()).toBeVisible({ timeout: 30_000 });
+  // a page's own copy is written once it has settled
+  await expect.poll(() => page.evaluate(() => new Promise<string>((done) => {
+    const req = indexedDB.open('sp-keep');
+    req.onsuccess = () => { const all = req.result.transaction('league').objectStore('league').getAllKeys(); all.onsuccess = () => { done(all.result.join(' ')); req.result.close(); }; };
+    req.onerror = () => done('');
+  }))).toContain('pool.game.3');
+  now = board(17, 'Lantern Bay'); wait = 1200;
+  await page.reload();
+  // what the phone last had is there at once, and the answer lands over it
+  await expect(page.getByText('Harbour City').first()).toBeVisible();
+  await expect(page.getByText('Lantern Bay').first()).toBeVisible();
+  await expect(page.getByText('Harbour City')).toHaveCount(0);
+});
+
+test('hockey’s centre is the NHL’s in a football pool too', async ({ page }) => {
+  await open(page, { ...crew(), sports: [{ config: { ...NHL, words: { ...NHL.words, centre: 'NFL centre' } } }] }, calls);
+  await page.goto('./#/nhl');
+  await expect(page.getByRole('heading', { name: 'NHL centre' })).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await expect(page.getByText('NFL centre')).toHaveCount(0);
+});
+
+// ---- to a part of a page
+const POST = { id: 12, league: 'nhl', club: 'NHL', kind: 'idea', topic: 'league', title: 'Play the outdoor game on New Year’s Eve', body: 'Under the lights, with the whole country watching.', source: null, author: 'Robin', season: 2026, ups: 9, downs: 1, status: 'open', note: null, at: new Date().toISOString(), created_at: new Date().toISOString() };
+
+test('a link to a fan’s post goes to the post, however late it is read', async ({ page }) => {
+  const others = Array.from({ length: 12 }, (_, i) => ({ ...POST, id: 100 + i, title: `Another idea ${i}` }));
+  await open(page, { ...season(), fan_leagues: [{ key: 'nhl', name: 'NHL', sport: 'hockey', sort: 1 }] }, { fan_board: others, fan_index: { NHL: { people: 4, posts: 13, week: 13 } } });
+  await page.route(/\/functions\/v1\/nhl-hub/, (route) => route.fulfill(json({ error: 'down' }, 503)));
+  await late(page, 'fan_posts', 900, [POST]);
+  await page.goto('./#/fans?post=12');
+  await expect(page.getByText(POST.title)).toBeInViewport({ timeout: 30_000 });
+  // and it is still there once everything else has come in
+  await page.waitForTimeout(1200);
+  await expect(page.getByText(POST.title)).toBeInViewport();
+});
+
+// ---- nothing that comes in late moves what is being read. Every read takes a different while, up to most of a second
+for (const [who, world, answers, pages] of [
+  ['a GM', season, {}, ['/team', '/standings', '/bets', '/trades', '/league', '/scoreboard']],
+  ['a pool member', crew, { ...calls, pool_game_board: board(17, 'Lantern Bay') }, ['/leaders', '/picks', '/bets', '/chat']],
+] as const) test(`the pages ${who} opens hold still as their numbers come in`, async ({ page }) => {
+  const jumps = await watchJumps(page);
+  await open(page, world() as Record<string, unknown>, answers);
+  let n = 0;
+  await page.route(/\/(rest|functions)\/v1\//, async (route) => { await new Promise((go) => setTimeout(go, 80 + ((n++ * 7) % 11) * 80)); return route.fallback().catch(() => {}); });
+  await page.goto('./#/');
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(2500);
+  for (const at of pages) await test.step(at, async () => {
+    await jumps.from();
+    await page.evaluate((to) => { location.hash = `#${to}`; }, at);
+    await page.waitForTimeout(2600);
+    const { by, what } = await jumps.so_far();
+    expect.soft(by, `${at}\n${what.join('\n')}`).toBeLessThan(0.02);
+  });
+});

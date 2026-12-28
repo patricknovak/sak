@@ -1,6 +1,6 @@
 // The draft analysis: live numbers from the projection model and the season forecast (they move as rosters
 // change), plus the written commentary from draft night.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { bare, useBrand } from '../lib/brand';
 import { Link } from 'react-router-dom';
 import { ChevronDown, LineChart } from 'lucide-react';
@@ -8,7 +8,8 @@ import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import { etToday, fmtPts, signed } from '../lib/format';
 import { useNhlOdds, useProjDetails, useSeasonGames } from '../lib/projections';
-import { analyzeDraft, type DraftAnalysis as DA, type PickEval, type TeamAnalysis } from '../lib/draftanalysis';
+import { draftAnalysis, type DraftAnalysis as DA, type PickEval, type TeamAnalysis } from '../lib/draftanalysis';
+import { inSlices } from '../lib/slices';
 import type { FPlayer } from '../lib/forecast';
 import { gradeColor } from '../lib/grades';
 import { PlayerSheet } from '../components/PlayerCard';
@@ -21,13 +22,22 @@ interface Commentary {
   written: string;
 }
 
+// the last answer, while nothing it was worked out from has changed: My Team and the draft centre ask for it each time they
+// open, and it is a fair piece of work for a phone
+let last: { league: number; on: unknown[]; out: DA } | null = null;
+const unchanged = (on: unknown[]) => !!last && on.every((x, i) => Object.is(x, last!.on[i]));
+
 export function useDraftAnalysis() {
   const { teams, players, rosters, picks, draft, league, standings, playoffs } = useLeague();
   const details = useProjDetails();
   const games = useSeasonGames();
   const nhl = useNhlOdds();
-  return useMemo<DA | null>(() => {
-    if (!details || !games || !nhl || !players.size || !league) return null;
+  const from = etToday(), on = [from, details, games, nhl, players, teams, rosters, picks, draft?.season, league, standings, playoffs];
+  // what was worked out before a score moved stays up until the new numbers are in; another league's never shows
+  const [known, setKnown] = useState(() => (unchanged(on) ? last : null));
+  useEffect(() => {
+    if (!details || !games || !nhl || !players.size || !league) return;
+    if (unchanged(on)) { setKnown(last); return; }
     const gm = teams.filter((t) => t.role !== 'spectator');
     const fp = new Map<number, FPlayer & { name: string; age?: number | null }>();
     for (const p of players.values()) {
@@ -37,9 +47,13 @@ export function useDraftAnalysis() {
     const board = picks.filter((k) => k.season === draft?.season && k.player_id && k.overall).map((k) => ({ overall: k.overall!, round: k.round, team: k.team_id, player: k.player_id! }));
     const current = new Map(standings.map((s) => [s.team_id, Number(s.points) || 0]));
     const currentPo = new Map(playoffs.map((s) => [s.team_id, Number(s.points) || 0]));
-    return analyzeDraft({ teams: gm.map((t) => ({ id: t.id, name: t.name, gm: t.gm_name })), players: fp, rosters, picks: board, games, caps: league.roster as Record<string, number>,
-      from: etToday(), current, currentPo, to: league.season_end ?? undefined, nhl });
-  }, [details, games, nhl, players, teams, rosters, picks, draft?.season, league, standings, playoffs]);
+    let gone = false;
+    void inSlices(draftAnalysis({ teams: gm.map((t) => ({ id: t.id, name: t.name, gm: t.gm_name })), players: fp, rosters, picks: board, games, caps: league.roster as Record<string, number>,
+      from, current, currentPo, to: league.season_end ?? undefined, nhl }), () => gone)
+      .then((out) => { if (out && !gone) setKnown(last = { league: league.league_id, on, out }); });
+    return () => { gone = true; };
+  }, on); // eslint-disable-line react-hooks/exhaustive-deps
+  return known && known.league === league?.league_id ? known.out : null;
 }
 
 const pct = (v: number) => (v >= 0.995 ? '>99%' : v < 0.005 ? '<1%' : `${Math.round(v * 100)}%`);

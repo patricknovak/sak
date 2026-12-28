@@ -2,13 +2,13 @@
 // clips, the box scores and the three stars come from the NHL's feed), where and whether you can watch each one, team
 // radio, which GMs have skin in each game, the NHL standings, the week's schedule, news, injuries, the insiders and the
 // leaders. Watch live joined it on 11 October 2026: the scores tab is now where a GM finds tonight's games to watch.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBrand } from '../lib/brand';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useLeague, useSport } from '../lib/store';
-import { hub } from '../lib/nhlhub';
+import { useLeague } from '../lib/store';
+import { useKeptHub } from '../lib/hubKeep';
 import { fmtPts, fmtTime } from '../lib/format';
-import { PageHeader, Section, TeamBadge, NhlLogo, slides } from '../components/ui';
+import { LoadError, PageHeader, Section, Skeleton, TeamBadge, NhlLogo, slides } from '../components/ui';
 import { ExternalLink, Radio, Settings2, Tv, Users } from 'lucide-react';
 import { InjuriesTab, LeadersTab, NewsTab, TeamsTab } from '../components/NhlMore';
 import { TopTab } from '../components/NhlTop';
@@ -27,7 +27,6 @@ import { Ico, lead } from '../components/Ico';
 type Row = { abbrev: string; name: string; common: string; logo: string | null; conf: string; confAbbrev: string; div: string; divAbbrev: string; gp: number; w: number; l: number; otl: number; pts: number; pct: number; row: number; rw: number; gf: number; ga: number; diff: number; home: string; away: string; l10: string; streak: string; clinch: string | null; divRank: number; confRank: number; leagueRank: number; wildcard: number };
 
 export default function NHL() {
-  const sport = useSport();
   const brand = useBrand();
   const { me, players, rosters, team, teams, leagueDay, dayPoints, pointsDay, refresh, gamesLive, kind } = useLeague();
   // a prediction pool on hockey has this page too, without what only a fantasy league has: its scoreboard, starters, rosters
@@ -39,9 +38,6 @@ export default function NHL() {
   const tab = ((params.get('t') === 'x' ? 'news' : params.get('t')) as 'top' | 'scores' | 'standings' | 'schedule' | 'news' | 'injuries' | 'leaders' | 'teams') || 'top';
   const setTab = (t: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('t', t); return n; });
   const [date, setDate] = useState(leagueDay);
-  const [feed, setFeed] = useState<Scores | null>(null);
-  const [standings, setStandings] = useState<{ asOf: string; rows: Row[] } | null>(null);
-  const [week, setWeek] = useState<{ prev: string | null; next: string | null; days: { date: string; games: Game[] }[] } | null>(null);
   const [weekDate, setWeekDate] = useState(leagueDay);
   // follow the league day (it holds on last night until its final game ends), unless you've paged elsewhere
   const [lastDay, setLastDay] = useState(leagueDay);
@@ -51,23 +47,26 @@ export default function NHL() {
     setWeekDate((d) => (d === lastDay ? leagueDay : d));
     setLastDay(leagueDay);
   }, [leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<'div' | 'conf' | 'league' | 'wc'>('div');
 
+  // the night on screen, the table and the week, each opened on the copy this phone last had of it (lib/hubKeep)
+  const night = useKeptHub<Scores>('scores', { date }, date, tab === 'scores');
+  const table = useKeptHub<{ asOf: string; rows: Row[] }>('standings', {}, 'nhl', tab === 'standings'), standings = table.data;
+  const weeks = useKeptHub<{ prev: string | null; next: string | null; days: { date: string; games: Game[] }[] }>('schedule', { date: weekDate }, weekDate, tab === 'schedule'), week = weeks.data;
+  const asked = tab === 'scores' ? night : tab === 'standings' ? table : tab === 'schedule' ? weeks : null, down = asked?.failed ? asked : null;
   // a reply without its games (the feed hiccuped) reads as no games, not a crashed page
-  const loadScores = useCallback(async (d: string) => { try { const s = await hub<Scores>('scores', { date: d }); setFeed({ ...s, games: s?.games ?? [] }); setErr(null); } catch (e) { setErr((e as Error).message); } }, []);
-  useEffect(() => { if (tab === 'scores') loadScores(date); }, [tab, date, loadScores]);
+  const feed = useMemo(() => night.data && { ...night.data, games: night.data.games ?? [] }, [night.data]);
   // the scores and clocks move with the league's own (every page shows the same); the feed is read again each minute
   // while a game is on for the shots, the goals and the broadcasters, every five minutes otherwise
   const scores = useMemo(() => (feed ? { ...feed, games: feed.games.map(one) } : null), [feed, one]);
   const anyLive = !!scores?.games.some((g) => LIVE.has(g.state));
+  const again = useRef(night.retry);
+  again.current = night.retry;
   useEffect(() => {
     if (tab !== 'scores' || date !== leagueDay) return;
-    const i = window.setInterval(() => { if (document.visibilityState === 'visible') loadScores(date); }, anyLive ? 60_000 : 300_000);
+    const i = window.setInterval(() => { if (document.visibilityState === 'visible') again.current(); }, anyLive ? 60_000 : 300_000);
     return () => window.clearInterval(i);
-  }, [tab, date, anyLive, loadScores]);
-  useEffect(() => { if (tab === 'standings' && !standings) hub<{ asOf: string; rows: Row[] }>('standings').then(setStandings, (e) => setErr(e.message)); }, [tab, standings]);
-  useEffect(() => { if (tab === 'schedule') hub<typeof week>('schedule', { date: weekDate }).then(setWeek, (e) => setErr(e.message)); }, [tab, weekDate]);
+  }, [tab, date, anyLive, leagueDay]);
 
   // every league player by NHL club: whose he is and whether he starts tonight (today's lineup is the live one)
   const byClub = useMemo(() => {
@@ -131,7 +130,7 @@ export default function NHL() {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={<Radio size={22} className="text-live" />} title={sport.words.centre ?? 'NHL centre'} sub="Scores, news, injuries, tables and leaders" />
+      <PageHeader icon={<Radio size={22} className="text-live" />} title="NHL centre" sub="Scores, news, injuries, tables and leaders" />
       <div className="scroll-x flex gap-1">
         {/* the league's own night first: the scoreboard, lit while a game is on */}
         {!pool && <Link to="/scoreboard" className={`tab flex shrink-0 items-center gap-1.5 ${gamesLive ? 'bg-goal/15 text-white ring-1 ring-goal/40' : 'bg-white/[.05]'}`}>{gamesLive ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" /> : <Ico e="📡" />} {brand.short} tonight</Link>}
@@ -139,7 +138,7 @@ export default function NHL() {
         {/* every other sport's scores and news, without leaving the app (the Sports centre, 6 December 2026) */}
         <Link to="/sports" className="tab shrink-0 bg-white/[.05]"><Ico e="🌎" /> Other sports</Link>
       </div>
-      {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">NHL data didn’t load: {err}</div>}
+      {down && <LoadError what="the NHL’s numbers" onRetry={down.retry} />}
 
       {tab === 'scores' && (
         <>
@@ -149,7 +148,7 @@ export default function NHL() {
             <button className="btn-ghost btn-sm" disabled={!scores?.next} onClick={() => scores?.next && setDate(scores.next)}>{scores?.next ? fmtDay(scores.next) : ''} ›</button>
           </div>
           {scores && scores.games.length > 0 && <WatchHero rows={rows} fp={fp} pool={pool} live={anyLive} saving={saving} onAll={haveAll} />}
-          {!scores && !err && <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />}
+          {!scores && !down && <Skeleton className="h-40 rounded-3xl" />}
           {scores && scores.games.length === 0 && <div className="card p-6 text-center text-sm text-mute">No NHL games on {fmtDay(date)}.</div>}
           {pick && (
             <Section title="The one to watch">
@@ -193,7 +192,7 @@ export default function NHL() {
             {([['div', 'Division'], ['conf', 'Conference'], ['wc', 'Wild card'], ['league', 'League']] as const).map(([k, l]) => <button aria-pressed={view === k} key={k} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${view === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
             {standings && <span className="ml-auto shrink-0 text-[11px] text-mute">{standings.asOf === 'now' ? 'Live' : `Final, ${standings.asOf}`}</span>}
           </div>
-          {!standings && !err && <div className="p-6 text-center text-sm text-mute">Loading…</div>}
+          {!standings && !down && <Skeleton className="h-80" />}
           {standingsView.map((grp) => (
             <Section key={grp.title} title={grp.title}>
               <div {...slides(`${grp.title} standings`)} className="card overflow-x-auto">
@@ -233,7 +232,7 @@ export default function NHL() {
             <div className="flex-1 text-center text-sm font-bold">{week?.days[0] ? `${fmtDay(week.days[0].date)} – ${fmtDay(week.days[week.days.length - 1].date)}` : ''}</div>
             <button className="btn-ghost btn-sm" disabled={!week?.next} onClick={() => week?.next && setWeekDate(week.next)}>Week ›</button>
           </div>
-          {!week && !err && <div className="p-6 text-center text-sm text-mute">Loading…</div>}
+          {!week && !down && <Skeleton className="h-80" />}
           {week?.days.map((d) => (
             <Section key={d.date} title={`${fmtDay(d.date)} · ${d.games.length} game${d.games.length === 1 ? '' : 's'}`}>
               {d.games.length === 0 ? <div className="card p-3 text-sm text-mute">Off day.</div> : (

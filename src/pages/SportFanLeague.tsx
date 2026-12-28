@@ -6,9 +6,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { Activity, BookOpen, Code2, Megaphone, Trophy, Users } from 'lucide-react';
 import { chance, type SportLeague } from '../lib/fanSport';
+import { goToPart } from '../lib/place';
 import { fanIndex, fanLeaguesIndex, useFanDir, zoneLink, zonePath, type FanIndex } from '../lib/fanVoice';
 import { leagueTheme, leagueVars, sportTheme } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
+import { Held } from '../components/Held';
 import { ClubMark, ClubPlate, Head } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
@@ -27,18 +29,18 @@ export default function SportFanLeague({ league }: { league: string }) {
   const { dir, failed: dirFailed } = useFanDir(league);
   const L = useSportLeague(league);
   const l = L.data;
-  const { tb, out } = useLeagueRead(l);
+  const { tb, out, busy } = useLeagueRead(l);
   const { search } = useLocation();
   const post = Number(new URLSearchParams(search).get('post')) || null;
-  const [idx, setIdx] = useState<FanIndex>({});
+  const [idx, setIdx] = useState<FanIndex | null>(null);
   const [people, setPeople] = useState<number | null>(null);
   useEffect(() => {
     if (!dir) return;
     document.title = `${dir.name} fan zones · Super Pools`;
-    fanIndex(league).then(setIdx, () => {});
+    fanIndex(league).then(setIdx, () => setIdx({}));
     fanLeaguesIndex().then((x) => setPeople(x[league]?.people ?? 0), () => {});
   }, [dir, league]);
-  useEffect(() => { if (post) setTimeout(() => document.getElementById('fz-league')?.scrollIntoView({ behavior: 'smooth' }), 400); }, [post]);
+  useEffect(() => { if (post) goToPart('fz-league'); }, [post]);
   const fav = useMemo(() => (out ? Object.entries(out.chances).sort((a, b) => b[1].title - a[1].title)[0] : null), [out]);
 
   if (dirFailed) return <Navigate to="/fans" replace />;
@@ -57,11 +59,12 @@ export default function SportFanLeague({ league }: { league: string }) {
           <h1 className="mt-2 font-display text-[clamp(28px,calc(8.5*var(--vw)),46px)] font-extrabold italic leading-[.92] text-white">Every {dir.name} club, read like a front office</h1>
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">{dir.clubs.length ? `All ${dir.clubs.length} clubs` : 'Every club'} from ESPN&apos;s public numbers: the grade, the {sport === 'soccer' ? 'title, Europe and relegation' : 'playoff and title'} chances, the luck, the players and the front office&apos;s bigger questions. Make your calls, post your ideas and build your club&apos;s knowledge base.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <a href="#fz-clubs" onClick={(e) => { e.preventDefault(); document.getElementById('fz-clubs')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-club px-4 py-2.5">Find your club</a>
+            <a href="#fz-clubs" onClick={(e) => { e.preventDefault(); goToPart('fz-clubs'); }} className="btn-club px-4 py-2.5">Find your club</a>
             <Link to="/fans/about" className="btn-ghost px-4 py-2.5"><BookOpen className="h-4 w-4" />How it works</Link>
             <ShareButton url={zoneLink(league)} title={`${dir.name} fan zones`} text={`Every ${dir.name} club read like a front office, free and open, with the fans' own calls and ideas.`} className="btn-ghost px-4 py-2.5" />
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-400">
+          {/* two lines on a phone from the start: the fans and the favourites join it when they are in */}
+          <div className="mt-4 flex flex-wrap content-start gap-x-4 gap-y-1 text-[12px] text-slate-400 max-sm:min-h-10">
             {people != null && people > 0 && <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{people} fan{people === 1 ? '' : 's'} taking part this season</span>}
             {favClub && fav && <span className="flex items-center gap-1"><Trophy className="h-3.5 w-3.5" />Favourites: {favClub.short} ({chance(fav[1].title)})</span>}
             <Link to="/fans" className="reach flex items-center gap-1 hover:text-white">The other leagues</Link>
@@ -70,6 +73,8 @@ export default function SportFanLeague({ league }: { league: string }) {
         </div>
       </div>
 
+      {/* the clubs go in the order of their records, so they wait for them: a card that changes places is a tap on another club */}
+      <Held className="space-y-6" until={L.failed || (!!l && !busy && !!idx)}>
       <section className="space-y-3">
         <Head id="clubs" title="Pick a club" sub="Every club's zone: the verdict, the chances, the numbers, the games, the players, the front office and the fans." />
         {!l && (L.failed ? <LoadError what={`the ${dir.name}`} onRetry={L.retry} /> : null)}
@@ -87,7 +92,7 @@ export default function SportFanLeague({ league }: { league: string }) {
                     {dv && <div className="label mb-1.5 px-1">{dv.replace(new RegExp(`^${conf} `), '')}</div>}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       {rows.map(({ c, r }) => {
-                        const th = sportTheme(c.color, c.alt), x = idx[c.code], ch = out?.chances[c.code];
+                        const th = sportTheme(c.color, c.alt), x = idx?.[c.code], ch = out?.chances[c.code];
                         return (
                           <Link key={c.code} to={zonePath(league, c.code)} className="group relative flex min-h-[118px] flex-col overflow-hidden rounded-2xl border p-2.5 transition hover:-translate-y-0.5"
                             style={{ borderColor: `rgb(${th.rgb} / .3)`, background: `radial-gradient(120% 100% at 100% 0%, rgb(${th.rgb} / .22), transparent 60%), linear-gradient(160deg, ${th.secondary}, #070b16 85%)` }}>
@@ -144,6 +149,7 @@ export default function SportFanLeague({ league }: { league: string }) {
           <FanKnowledge />
         </section>
       </FanVoiceProvider>
+      </Held>
       <p className="px-1 text-[11px] leading-snug text-mute">Super Pools fan zones are made by fans, from ESPN&apos;s public numbers. Not affiliated with the {dir.name} or its clubs; team names and logos belong to them.</p>
     </div>
   );

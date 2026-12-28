@@ -11,6 +11,8 @@ import { evaluateSide, findTrades, type Suggestion } from '../lib/trade';
 import { SuggestionRow, useTradeValuer, type BuildSpec } from './TradeTools';
 import { Headshot, Pos, TeamBadge, useAction } from './ui';
 import { Megaphone } from 'lucide-react';
+import { useHolding } from './Held';
+import { useKept } from '../lib/keepState';
 
 const fits = (p: Player, wants: string[]) => wants.includes(p.pos) || p.elig.some((e) => wants.includes(e));
 
@@ -19,8 +21,10 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
   const POS = positionKeys(useSport());
   const { v, rosterMax, rosterOf, sched } = useTradeValuer();
   const { busy, run } = useAction();
-  const [rows, setRows] = useState<TB[]>([]);
-  const load = () => supabase.from('trade_block').select('*').order('updated_at', { ascending: false }).then(({ data }) => setRows((data ?? []) as TB[]));
+  const [known, setRows, notRead] = useKept<TB[] | null>('trade-block', null);
+  const rows = known ?? [];
+  useHolding(!known);
+  const load = () => supabase.from('trade_block').select('*').order('updated_at', { ascending: false }).then(({ data }) => (data ? setRows(data as TB[]) : notRead([])));
   useEffect(() => {
     load();
     const ch = realtimeChannel('trade-block').on('postgres_changes', { event: '*', schema: 'public', table: 'trade_block' }, load).subscribe();

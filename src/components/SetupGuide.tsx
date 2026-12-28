@@ -4,6 +4,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { useAction } from './ui';
 import { useBrand } from '../lib/brand';
 import { fmtDateTime } from '../lib/format';
+import { goToPart } from '../lib/place';
 import { Ico } from './Ico';
 
 // The commissioner's season setup, in the order it happens: the league's look, the GMs, the rules, draft night, the
@@ -13,24 +14,17 @@ import { Ico } from './Ico';
 // first season and again for every league's next one.
 interface Step { key: string; title: string; detail: string; done: boolean; to?: string; optional?: boolean; live?: boolean }
 
-const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+// the league's row as the Commish page reads it: whether it has been taken live, and by whom it was started
+export interface Setup { status: string | null; owner_user: string | null }
 
-export function SetupGuide() {
+export function SetupGuide({ setup, onLive }: { setup: Setup | null; onLive: () => void }) {
   const { league, teams, draft, session, rosters } = useLeague();
   const brand = useBrand();
   const { busy, run } = useAction();
-  const [status, setStatus] = useState<string | null>(null);
-  const [mine, setMine] = useState(false);
+  const status = setup?.status ?? null, mine = !!session?.user?.id && setup?.owner_user === session.user.id;
   const [weeks, setWeeks] = useState(0);
   const h2h = league?.format === 'h2h';
-  useEffect(() => {
-    if (!league?.league_id) return;
-    supabase.from('leagues').select('status,owner_user').eq('id', league.league_id).maybeSingle().then(({ data }) => {
-      setStatus((data?.status as string) ?? null);
-      setMine(!!session?.user?.id && data?.owner_user === session.user.id);
-    });
-  }, [league?.league_id, session?.user?.id]);
-  const goLive = () => run(async () => { await rpc('commish_go_live'); setStatus('active'); }, `${league?.name ?? 'The league'} is live`);
+  const goLive = () => run(async () => { await rpc('commish_go_live'); onLive(); }, `${league?.name ?? 'The league'} is live`);
   // a head-to-head league plays a schedule (migration 118), made before the season
   useEffect(() => {
     if (!h2h) return;
@@ -87,7 +81,7 @@ export function SetupGuide() {
             );
             return (
               <li key={x.key}>
-                {x.to ? <button type="button" onClick={() => jump(x.to!)} className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/[.06] ${x === next ? 'bg-white/[.07]' : ''}`}>{body}</button>
+                {x.to ? <button type="button" onClick={() => goToPart(x.to!)} className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left transition hover:bg-white/[.06] ${x === next ? 'bg-white/[.07]' : ''}`}>{body}</button>
                   : <div className="flex items-start gap-2.5 px-2 py-1.5">{body}</div>}
               </li>
             );

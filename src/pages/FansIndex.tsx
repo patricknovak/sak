@@ -10,6 +10,7 @@ import { hub } from '../lib/nhlhub';
 import { fanDir, fanIndex, fanLeaguesIndex, fanLink, useFanLeagues, zonePath, type FanDir, type FanIndex, type FanLeague, type FanLeagueRow } from '../lib/fanVoice';
 import { DIVISIONS, clubTheme, clubVars, leagueTheme, sportVars } from '../data/clubColors';
 import { NHL_TEAMS } from '../lib/format';
+import { goToPart } from '../lib/place';
 import { NhlLogo } from '../components/ui';
 import { ClubMark, ClubPlate, Head } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider } from '../components/fan/FanVoice';
@@ -53,7 +54,7 @@ export default function FansIndex() {
   }, [leagues]);
   const mineDir = mineLeague ? dirs[mineLeague] : null;
   const mineName = mineClub ? (mineLeague === 'nhl' ? NHL_TEAMS[mineClub] : mineDir?.byCode[mineClub]?.name) : null;
-  useEffect(() => { if (post) setTimeout(() => document.getElementById('fz-league')?.scrollIntoView({ behavior: 'smooth' }), 300); }, [post]);
+  useEffect(() => { if (post) goToPart('fz-league'); }, [post]);
   const row = new Map((league?.table ?? []).map((r) => [r.abbrev, r]));
   const fans = Object.entries(idx).filter(([k]) => k !== 'NHL').reduce((t, [, x]) => t + x.people, 0);
   // the count waits for a number (a zero before the reads answer, or when they fail, reads as an empty product)
@@ -72,7 +73,7 @@ export default function FansIndex() {
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">The NHL, the NFL, the NBA and the Premier League: deep analysis of every club from the leagues&apos; public numbers, with the playoff and title chances, the luck, the players and the moves. Make your calls, post your ideas and build your club&apos;s knowledge base. The fan pulse shows the club, and everyone, what its fans think.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {mineClub && mineName && <Link to={zonePath(mineLeague, mineClub)} className="btn-club px-4 py-2.5" style={mineLeague === 'nhl' ? clubVars(mineClub) : sportVars(mineDir?.byCode[mineClub]?.color, mineDir?.byCode[mineClub]?.alt)}><ClubMark league={mineLeague} code={mineClub} logo={mineDir?.byCode[mineClub]?.logo} name={mineDir?.byCode[mineClub]?.name} size={18} />{mineName}<ArrowRight className="h-4 w-4" /></Link>}
-            <a href="#fz-leagues" onClick={(e) => { e.preventDefault(); document.getElementById('fz-leagues')?.scrollIntoView({ behavior: 'smooth' }); }} className={mineName ? 'btn-ghost px-4 py-2.5' : 'btn-club px-4 py-2.5'}>Find your club</a>
+            <a href="#fz-leagues" onClick={(e) => { e.preventDefault(); goToPart('fz-leagues'); }} className={mineName ? 'btn-ghost px-4 py-2.5' : 'btn-club px-4 py-2.5'}>Find your club</a>
             <Link to="/fans/about" className="btn-ghost px-4 py-2.5"><BookOpen className="h-4 w-4" />How it works</Link>
             <ShareButton url={fanLink()} title="Fan zones" text="Every NHL, NFL, NBA and Premier League club read like a front office, free and open, with the fans' own calls and ideas." className="btn-ghost px-4 py-2.5" />
           </div>
@@ -92,7 +93,7 @@ export default function FansIndex() {
             const t = leagueTheme(x.key), d = dirs[x.key], n = lidx[x.key];
             const logos = (d?.clubs ?? []).slice(0, 6);
             return (
-              <Link key={x.key} to={x.key === 'nhl' ? '/fans#nhl' : zonePath(x.key)} onClick={(e) => { if (x.key === 'nhl') { e.preventDefault(); document.getElementById('fz-clubs')?.scrollIntoView({ behavior: 'smooth' }); } }}
+              <Link key={x.key} to={x.key === 'nhl' ? '/fans#nhl' : zonePath(x.key)} onClick={(e) => { if (x.key === 'nhl') { e.preventDefault(); goToPart('fz-clubs'); } }}
                 className="group relative flex min-h-[132px] flex-col overflow-hidden rounded-2xl border p-3 transition hover:-translate-y-0.5"
                 style={{ borderColor: `rgb(${t.rgb} / .35)`, background: `radial-gradient(120% 100% at 100% 0%, rgb(${t.rgb} / .28), transparent 60%), linear-gradient(160deg, ${t.secondary}, #070b16 85%)` }}>
                 <div className="flex items-center gap-2">

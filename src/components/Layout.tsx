@@ -1,5 +1,5 @@
 import { ConsentSlot } from './ConsentBanner';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTabsInView } from '../lib/tabsInView';
 import { useUsage } from '../lib/usage';
@@ -18,6 +18,11 @@ import { currentSubscription } from '../lib/push';
 import { Dock } from './Dock';
 import { PageSaid } from './PageSaid';
 import { dockLit, onPage } from '../lib/dockLit';
+import { toTopIfOpen } from '../lib/place';
+import { runsOn, usePoolRuns } from '../lib/poolRuns';
+import { part, useAhead } from '../lib/part';
+import { fetchPage, linksLeadFrom } from '../lib/pages';
+import { isNativeApp } from '../lib/platform';
 import { Sheet, TeamBadge } from './ui';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
@@ -30,8 +35,8 @@ import {
 import { Ico, lead } from './Ico';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
-// Find anything (⌘K, docs/DEVELOPMENT.md §9.111), loaded the first time it is opened
-const QuickFind = lazy(() => import('./QuickFind'));
+// Find anything (⌘K, docs/DEVELOPMENT.md §9.111), a file of its own
+const QuickFind = part(() => import('./QuickFind'));
 
 type Item = { to: string; label: string; icon: LucideIcon; commish?: boolean; short?: string; group?: Group };
 type Group = 'Tonight' | 'Your team' | 'The league' | 'Play' | 'Sport centres' | 'You';
@@ -173,57 +178,12 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [me?.id]);
 
   // what this league or pool actually runs, so nothing shows that belongs to another: questions (a fantasy league has
-  // the board only once it asks one), and the soccer games (only in a pool that has started one). Row-level security
-  // keeps each count to this league.
-  const [runs, setRuns] = useState({ questions: false, predictor: false, survivor: false, games: false, mlb: false });
-  // the competition played in rounds the pool's games are on (a pick'em, last one standing, Call the score), for its centre
-  const [rounds, setRounds] = useState<{ id: string; sport: string } | null>(null);
-  const [nflPost, setNflPost] = useState(false);
-  // March Madness (migration 201) has the series centre too
-  const [ncaa, setNcaa] = useState(false);
-  // and the NBA's playoffs (migration 220)
-  const [nbaPost, setNbaPost] = useState(false);
-  // a box pool on the NHL season (migration 188) has the NHL centre: tonight's games and who scored
-  const [nhl, setNhl] = useState(false);
-  // a game on the Stanley Cup playoffs (nhl-post-*) has the bracket centre too
-  const [nhlPost, setNhlPost] = useState(false);
-  const onHost = loc.pathname === '/host';
-  useEffect(() => {
-    if (!me) return;
-    let live = true;
-    const has = (t: string) => supabase.from(t).select('id', { count: 'exact', head: true }).then(({ count }) => (count ?? 0) > 0, () => false);
-    // last one standing and Call the score are pool games since migrations 203 and 204, with pages of their own
-    const hasKind = (kinds: string[], not = false) => {
-      const q = supabase.from('pool_games').select('id', { count: 'exact', head: true });
-      return (not ? q.not('kind', 'in', `(${kinds.join(',')})`) : q.in('kind', kinds)).then(({ count }) => (count ?? 0) > 0, () => false);
-    };
-    // the baseball centre only for a pool with a game on the MLB postseason (a soccer pick'em has no use for it)
-    const mlb = supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'mlb%').then(({ count }) => (count ?? 0) > 0, () => false);
-    // the NFL's playoffs played as series (a bracket, migration 187) have the series centre too
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'nfl-post%')
-      .then(({ count }) => { if (live) setNflPost((count ?? 0) > 0); }, () => {});
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'ncaam%')
-      .then(({ count }) => { if (live) setNcaa((count ?? 0) > 0); }, () => {});
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'nba-post%')
-      .then(({ count }) => { if (live) setNbaPost((count ?? 0) > 0); }, () => {});
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'nhl%')
-      .then(({ count }) => { if (live) setNhl((count ?? 0) > 0); }, () => {});
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'nhl-post%')
-      .then(({ count }) => { if (live) setNhlPost((count ?? 0) > 0); }, () => {});
-    Promise.all([has('pool_markets'), hasKind(['score']), hasKind(['survivor']), hasKind(['survivor', 'score'], true), mlb]).then(([questions, predictor, survivor, games, mlbOn]) => { if (live) setRuns({ questions, predictor, survivor, games, mlb: mlbOn }); });
-    const first = (t: string, kind?: string) => {
-      let q = supabase.from(t).select('competition').order('id', { ascending: false }).limit(1);
-      if (kind) q = q.eq('kind', kind);
-      return q.then(({ data }) => (data?.[0] as { competition: string } | undefined)?.competition ?? null, () => null);
-    };
-    Promise.all([first('pool_games', 'pickem'), first('pool_games', 'survivor'), first('pool_games', 'score')]).then(async (cs) => {
-      const id = cs.find(Boolean) ?? null;
-      const c = id ? (await supabase.from('competitions').select('sport,format').eq('id', id).maybeSingle()).data as { sport: string; format: string | null } | null : null;
-      // a tournament played in series (the Eliminator) has its own centre; this one is for rounds of matches
-      if (live) setRounds(id && c && c.format !== 'series' ? { id, sport: c.sport } : null);
-    });
-    return () => { live = false; };
-  }, [me?.id, league?.league_id, onHost]);
+  // the board only once it asks one), its games, last one standing and Call the score (pages of their own), and the centre of
+  // each sport its games are on. Asked again on the way in and out of the host's desk, where games are opened and closed.
+  const runs = usePoolRuns(!!me, loc.pathname === '/host');
+  const kindsOn = new Set(runs?.games.map((g) => g.kind)), questionsOn = !!runs?.questions;
+  const gamesOn = [...kindsOn].some((k) => k !== 'survivor' && k !== 'score');
+  const nhl = runsOn(runs, 'nhl');
 
   const phase = league?.phase;
   const draftish = phase === 'keepers' || phase === 'predraft' || phase === 'draft';
@@ -231,12 +191,12 @@ export function Layout({ children }: { children: ReactNode }) {
   // a prediction pool (migration 145) is questions, the table, chat: none of the sport's pages
   const pool = kind === 'predict';
   // a sports pool's games (migration 165) take the second place; its questions show once it has any
-  const poolQuestions = runs.questions || !runs.games;
+  const poolQuestions = questionsOn || !gamesOn;
   const items: Item[] = pool ? [
     { to: '/', label: 'Home', icon: Home },
-    ...(runs.games ? [{ to: '/picks', label: 'Picks', icon: Swords }] : []),
+    ...(gamesOn ? [{ to: '/picks', label: 'Picks', icon: Swords }] : []),
     // the questions keep their place unless the pool also runs sports games: then the Table (every game) takes it
-    ...(poolQuestions && !runs.games ? [{ to: '/questions', label: 'Questions', icon: Sparkles }] : []),
+    ...(poolQuestions && !gamesOn ? [{ to: '/questions', label: 'Questions', icon: Sparkles }] : []),
     { to: '/chat', label: 'Chat', icon: MessageCircle },
     { to: '/leaders', label: 'Table', icon: Crown },
   ] : [
@@ -250,18 +210,18 @@ export function Layout({ children }: { children: ReactNode }) {
   ];
   const fanClub = (league?.info as { fan_club?: string } | undefined)?.fan_club ?? null;
   const moreItems: Item[] = (pool ? [
-    ...(runs.games && poolQuestions ? [{ to: '/questions', label: 'Questions', icon: Sparkles, group: 'Play' }] : []),
-    ...(runs.predictor ? [{ to: '/predictor', label: 'Call the score', icon: Target, group: 'Play' }] : []),
-    ...(runs.survivor ? [{ to: '/survivor', label: 'Last one standing', icon: Shield, group: 'Play' }] : []),
+    ...(gamesOn && poolQuestions ? [{ to: '/questions', label: 'Questions', icon: Sparkles, group: 'Play' }] : []),
+    ...(kindsOn.has('score') ? [{ to: '/predictor', label: 'Call the score', icon: Target, group: 'Play' }] : []),
+    ...(kindsOn.has('survivor') ? [{ to: '/survivor', label: 'Last one standing', icon: Shield, group: 'Play' }] : []),
     ...(rinkOn ? [{ to: '/rink', label: 'Rink Duel', icon: Gamepad2, group: 'Play' }, { to: '/rod', label: 'Rod Hockey', icon: Joystick, group: 'Play' }] : []),
     // the sport centre for the pool's games (baseball's postseason first)
-    ...(runs.mlb ? [{ to: '/sport/mlb', label: 'MLB centre', icon: Tv, group: 'Sport centres' }] : []),
-    ...(nflPost ? [{ to: '/sport/nfl', label: 'NFL playoffs', icon: Tv, group: 'Sport centres' }] : []),
-    ...(ncaa ? [{ to: '/sport/ncaab', label: 'March Madness', icon: Tv, group: 'Sport centres' }] : []),
-    ...(nbaPost ? [{ to: '/sport/nba', label: 'NBA playoffs', icon: Tv, group: 'Sport centres' }] : []),
+    ...(runsOn(runs, 'mlb') ? [{ to: '/sport/mlb', label: 'MLB centre', icon: Tv, group: 'Sport centres' }] : []),
+    ...(runsOn(runs, 'nfl-post') ? [{ to: '/sport/nfl', label: 'NFL playoffs', icon: Tv, group: 'Sport centres' }] : []),
+    ...(runsOn(runs, 'ncaam') ? [{ to: '/sport/ncaab', label: 'March Madness', icon: Tv, group: 'Sport centres' }] : []),
+    ...(runsOn(runs, 'nba-post') ? [{ to: '/sport/nba', label: 'NBA playoffs', icon: Tv, group: 'Sport centres' }] : []),
     ...(nhl ? [{ to: '/nhl', label: 'NHL centre', icon: Tv, group: 'Sport centres' }] : []),
-    ...(nhlPost ? [{ to: '/sport/nhl', label: 'Stanley Cup playoffs', icon: Tv, group: 'Sport centres' }] : []),
-    ...(rounds ? [{ to: `/centre/${rounds.id}`, label: centreName(rounds.sport), icon: Tv, group: 'Sport centres' }] : []),
+    ...(runsOn(runs, 'nhl-post') ? [{ to: '/sport/nhl', label: 'Stanley Cup playoffs', icon: Tv, group: 'Sport centres' }] : []),
+    ...(runs?.rounds ? [{ to: `/centre/${runs.rounds.id}`, label: centreName(runs.rounds.sport), icon: Tv, group: 'Sport centres' }] : []),
     // every league's scores, news and tables in one place (6 December 2026)
     { to: '/sports', label: 'Sports centre', icon: Globe2, group: 'Sport centres' },
     { to: '/host', label: 'Host', icon: Wand2, commish: true, group: 'You' },
@@ -275,7 +235,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { to: '/nhl', label: sport.words.centre ?? 'NHL centre', icon: Tv, group: 'Tonight' },
     // every other sport too, so nobody leaves the app for a score or a headline (6 December 2026)
     { to: '/sports', label: 'Sports centre', icon: Globe2, group: 'Tonight' },
-    ...(runs.questions ? [{ to: '/questions', label: 'Questions', icon: Sparkles, group: 'Tonight' }] : []),
+    ...(questionsOn ? [{ to: '/questions', label: 'Questions', icon: Sparkles, group: 'Tonight' }] : []),
     ...(rinkOn ? [{ to: '/rink', label: 'Rink Duel', icon: Gamepad2, group: 'Play' }, { to: '/rod', label: 'Rod Hockey', icon: Joystick, group: 'Play' }] : []),
     // the league's own club's fan zone (league_rules.info.fan_club; SaK's is Edmonton), or any club's
     { to: fanClub ? `/fans/${fanClub}` : '/fans', label: fanClub ? `${NHL_TEAMS[fanClub] ?? fanClub} fan zone` : `${sport.words.league ?? 'NHL'} fan zones`, icon: Flame, group: 'The league' },
@@ -299,6 +259,12 @@ export function Layout({ children }: { children: ReactNode }) {
   // every page this member has, for Find anything: the dock's first, then More's with the group each is under
   const findPages = useMemo(() => [...items.map((i) => ({ to: i.to, label: i.label, icon: i.icon })), ...moreItems.map((i) => ({ to: i.to, label: i.label, icon: i.icon, group: i.group ?? 'You' }))],
     [items.map((i) => i.to + i.label).join('|'), moreItems.map((i) => i.to + i.label).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the places in the dock are ready before they are tapped, a player's page and the finder with them; in the app, where every
+  // page's code is on the phone already, so is everything in More (src/lib/part.tsx)
+  const next = [...items, ...(isNativeApp() ? moreItems : [])].map((i) => i.to).concat(pool ? [] : '/player');
+  useEffect(() => linksLeadFrom(kind), [kind]);
+  useAhead([...next.map((to) => () => fetchPage(to, kind)), QuickFind.fetch], `${kind} ${next.join(' ')}`);
 
   // the place in the dock this page belongs to; one that is on neither list keeps the light where the member came from
   const lastLit = useRef('/');
@@ -356,7 +322,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <button type="button" onClick={() => document.querySelector('main')?.focus()} className="sr-only max-lg:hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ice">Go to the page</button>
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/[.06] bg-[#091020]/70 p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+.5rem))] backdrop-blur-xl lg:flex">
-        <button onClick={() => nav('/')} className="mb-7 flex items-center gap-3 px-1">
+        <button onClick={() => { toTopIfOpen('/'); nav('/'); }} className="mb-7 flex items-center gap-3 px-1">
           <span className="sr-only">Home: </span>
           <LeagueMark size={44} className="drop-shadow-[0_6px_16px_rgb(var(--gold-rgb)/.45)]" />
           <Wordmark size="sm" tagline={[brand.tagline, kind === 'predict' ? '' : league?.season].filter(Boolean).join(" · ")} className="text-left" />
@@ -372,7 +338,7 @@ export function Layout({ children }: { children: ReactNode }) {
               {list.map((i) => {
                 const a = isActive(i.to);
                 return (
-                  <NavLink key={i.to} to={i.to} end={i.to === '/'} className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${a ? 'bg-gradient-to-r from-white/[.14] to-white/[.03] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)]' : 'text-slate-400 hover:bg-white/[.05] hover:text-slate-100'}`}>
+                  <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => toTopIfOpen(i.to)} className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${a ? 'bg-gradient-to-r from-white/[.14] to-white/[.03] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)]' : 'text-slate-400 hover:bg-white/[.05] hover:text-slate-100'}`}>
                     {a && <span className="accent-bar absolute bottom-2 left-0 top-2 w-1 rounded-r-full" />}
                     <i.icon size={18} strokeWidth={a ? 2.4 : 2} className={a ? 'text-gold' : ''} />{i.label}
                     {i.to === '/chat' && chatUnread && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-white shadow-[0_0_8px_rgba(239,42,79,.9)]"><span>{chatCount > 99 ? '99+' : chatCount || ''}<span className="sr-only"> new messages</span></span></span>}
@@ -398,7 +364,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <header className="top-bar pt-safe bleed-x-0 sticky top-0 z-[36] border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
           {/* the row goes by its own width, not the screen's: a folding phone keeps a strip of its screen for itself */}
           <div className="@container"><div className="flex h-12 items-center gap-1.5 px-3 @min-[430px]:gap-2">
-            <button onClick={() => nav('/')} className="relative flex shrink-0 items-center gap-2 after:absolute after:-inset-1.5 after:content-['']">
+            <button onClick={() => { toTopIfOpen('/'); nav('/'); }} className="relative flex shrink-0 items-center gap-2 after:absolute after:-inset-1.5 after:content-['']">
               <span className="sr-only">Home</span>
               <LeagueMark size={32} className="drop-shadow-[0_4px_10px_rgb(var(--gold-rgb)/.5)]" />
               {/* on the smallest phones the mark alone carries the name, so the live chip, the bell and you all fit */}
@@ -461,7 +427,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <div className="mb-1.5 px-1 text-[10px] font-black uppercase tracking-[.18em] text-mute">{g}</div>
               <div className="stagger grid grid-cols-2 gap-2">
                 {list.map((i) => (
-                  <button key={i.to} onClick={() => { setMore(false); nav(i.to); }} className={`card relative flex items-center gap-2 px-2.5 py-3 text-left text-[13px] font-semibold transition active:scale-[.97] min-[380px]:gap-2.5 min-[380px]:px-3 min-[380px]:text-sm ${isActive(i.to) ? 'border-gold/40' : ''}`}>
+                  <button key={i.to} onClick={() => { setMore(false); toTopIfOpen(i.to); nav(i.to); }} className={`card relative flex items-center gap-2 px-2.5 py-3 text-left text-[13px] font-semibold transition active:scale-[.97] min-[380px]:gap-2.5 min-[380px]:px-3 min-[380px]:text-sm ${isActive(i.to) ? 'border-gold/40' : ''}`}>
                     {/* a little tighter on the smallest phones, so a long word like "Performance" fits whole */}
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/15 to-white/[.03] ring-1 ring-white/10 min-[380px]:h-9 min-[380px]:w-9"><i.icon size={18} /></span><span className="min-w-0 break-words leading-tight">{i.label}</span>
                     {i.to === '/scoreboard' && gamesLive && <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-goal"><span className="sr-only">games on now</span></span>}
@@ -474,7 +440,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <button className="btn-ghost mt-4 w-full" onClick={() => { setMore(false); signOut(); }}><LogOut size={16} /> Sign out</button>
       </Sheet>
 
-      {findUsed && <Suspense fallback={null}><QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || runs.questions} /></Suspense>}
+      {findUsed && <QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || questionsOn} />}
 
       <Sheet open={bell} onClose={() => setBell(false)} title="Notifications">
         {notifications.length === 0 ? <div className="py-8 text-center text-sm text-mute">Nothing yet. Go start something in the chat.</div> : (

@@ -2,6 +2,7 @@
 // its season game by game, its roster, who's hurt and its news. The leagues with fan zones lead on to the deep one.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useHolding } from '../Held';
 import { ArrowLeft, ChevronRight, Star, Tv } from 'lucide-react';
 import { Crest } from '../Crest';
 import { Ico } from '../Ico';
@@ -58,7 +59,7 @@ export function ClubView({ league: l, id }: { league: SportsLeague; id: string }
   return (
     <div className="space-y-4">
       <Link to={`/sports/${l.key}`} className="chip inline-flex items-center gap-1 text-xs font-bold text-gold"><ArrowLeft size={14} /> <Ico e={l.mark} /> {l.name}</Link>
-      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale || (!!feed.err && !!d)} live={next?.state === 'in'} every={900_000} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} stale={feed.stale} err={!!feed.err} live={next?.state === 'in'} every={900_000} onRefresh={feed.refresh} />
       {!d ? feed.err ? <Trouble what="The club" /> : <Bones n={4} /> : (
         <>
           <div className="card-hero p-4" style={{ '--tc': glowIn(l, d.club) } as React.CSSProperties}>
@@ -119,6 +120,7 @@ function ClubTile({ c }: { c: FollowedClub }) {
   const l = leagueByKey(c.league)!;
   const [every, setEvery] = useState(300_000);
   const { data: d, err } = useFeed<ClubDay>('sport-team', { sport: l.path, id: c.id }, every, isClubDay);
+  useHolding(!d && !err);
   const now = useNow(60_000), today = etDate(now);
   const { last, next } = lastAndNext(d?.games ?? []);
   const live = next?.state === 'in';

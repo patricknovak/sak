@@ -27,7 +27,7 @@ Two things in one repo:
   it loads league, teams, players, rosters, picks, draft, standings, season stats, windows, games,
   notifications and game-day status, subscribes to realtime, and exposes `leagueDay` and `brand` (in a prediction pool
   the hockey tables, `players`, `season`, `windows` and game-day status, load the first time a page reads them,
-  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). The store opens on the copy this phone last kept (`src/lib/keep.ts`, §9.87) and the first read lands over it; a new store table that a first page needs joins `KeptLeague`, and a change to its shape bumps `KEEP_V`. A page's own server data that is safe to show a moment old reads through `useKept` (`src/lib/keepState.ts`) the same way. One live clock (11
+  `ON_DEMAND`; big tables page through `selectAll`, four pages at a time). The store opens on the copy this phone last kept (`src/lib/keep.ts`, §9.87) and the first read lands over it; a new store table that a first page needs joins `KeptLeague`, and a change to its shape bumps `KEEP_V`. A page's own server data that is safe to show a moment old reads through `useKept` (`src/lib/keepState.ts`) the same way: null is "not known yet", and its third value is for a read that didn't come back. One live clock (11
   October 2026): every page's scores, clocks and tonight's points come from the store and nowhere else. `games` rows are
   applied as realtime sends them (nhl-sync's clock task writes them every 20 seconds while a game is on, the `nhl-clock`
   job, migrations 246 and 247), and `dayPoints` (tonight's points, player by player) is read once each time a box score
@@ -52,6 +52,12 @@ Two things in one repo:
   colour and carries words is `--club-fill` with `--club-ink`. What lost or is out has its mark `faded` and its words `text-mute`, never a see-through row. What is pressed answers a thumb over 28 points at least (chips and pills by themselves, a short link with `reach`), a link in a sentence is `link`, and
   names wrap (a button never stands in a `truncate` line). A page has an `h1`; a row's name is its button (`say`), a badge standing alone has `say`, a lit button `aria-pressed`, a table that goes sideways `slides(...)`, letters that are a picture `still`. What covers the page
   is a `Sheet` or registers with `bringFront` (`src/lib/inFront.ts`). A chart is read through `Scrub` at `useWidth`. Words can be set a third larger: a figure in a tile is `Fit`, a column of figures `fits-N`, and `tight:` is for less room. A figure with a sign is `signed()`.
+- How a page opens (28 December 2026, docs/DEVELOPMENT.md §9.152 and §9.153): in one piece, at its top, and back where the reader left it. A page's body stands in `Held` (`src/components/Held.tsx`), with `until` for what the page
+  reads itself, and a part whose height waits on a read of its own calls `useHolding`. A page says there is nothing here only once it has asked, and one that can't be read says so and offers to try again (`LoadError`, `Fresh` with `err`). A new
+  page joins `src/lib/pages.tsx` with its address and gets its route in `main.tsx`; a tab or a sheet with a file of its own is a `part` (`src/lib/part.tsx`), never React's `lazy`, and what is likely to be opened next goes to `useAhead`. A page
+  never scrolls the window to its own top (`PagePlace` does), and what goes to a part of a page calls `goToPart(id)` (`src/lib/place.ts`). Long work is a generator that `inSlices` or `worked` runs a little at a time; a date written in a row or a
+  loop comes from `src/lib/format.ts` (`dated`, `etDate`), never from `toLocaleDateString`. What is read about a player comes from `src/lib/aboutPlayer.ts`, what a pool runs from `usePoolRuns`, the events it could play from `usePoolEvents`, a
+  Sports centre answer from `useFeed`.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with

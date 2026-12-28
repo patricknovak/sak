@@ -5,7 +5,7 @@
 // makes one, is added right here in one tap (26 December 2026: it was the third of eight games on another page, and the
 // one the pool was started for), then BracketTell has the message for the group; Add a game has the others.
 // Members aren't shown it (only the host can add a game). "Not now" puts it away for that event on this phone.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { rpc } from '../lib/supabase';
@@ -15,9 +15,10 @@ import { SERIES_SPORTS } from './PoolStartKnobs';
 import { useAction } from './ui';
 import { useLeague } from '../lib/store';
 import { HoldInstall } from '../lib/install';
-import { playoffOf, usePoolCompetitions } from '../lib/poolOwn';
-import { KINDS, eventGrids, finalName, inFinal, type PoolEvent } from '../lib/poolGames';
+import { playoffOf, usePoolCompetitions, usePoolEvents } from '../lib/poolOwn';
+import { KINDS, eventGrids, finalName, inFinal } from '../lib/poolGames';
 import { lead } from './Ico';
+import { useHolding } from './Held';
 
 const EMOJI: Record<string, string> = { nfl: '🏈', nba: '🏀', mlb: '⚾', nhl: '🏒', soccer: '⚽', ncaab: '🏀' };
 const KEY = (league: number, comp: string) => `sp-playoffs-hide:${league}:${comp}`;
@@ -29,14 +30,14 @@ export function PlayoffsOpen({ onAdded }: { onAdded: () => void }) {
   const lid = league?.league_id ?? 0;
   const own = usePoolCompetitions();
   const host = kind === 'predict' && !!me?.is_commish;
-  const [events, setEvents] = useState<PoolEvent[]>([]);
+  const events = usePoolEvents(host);
+  useHolding(host && (!events || own === undefined));
   const [gone, setGone] = useState(0);
   const [added, setAdded] = useState<string | null>(null);
   const { busy, run } = useAction();
-  useEffect(() => { if (host) rpc<PoolEvent[]>('pool_event_list').then((e) => setEvents(e ?? []), () => setEvents([])); }, [host, lid]);
   if (!host) return null;
   // the postseason of a sport this pool follows, with a pick still to lock and no game of the pool's on it yet
-  const e = events.find((x) => x.competition !== added && playoffOf(own, x) && !!x.next_lock && Date.parse(x.next_lock) > Date.now() && !hiddenFor(lid, x.competition));
+  const e = events?.find((x) => x.competition !== added && playoffOf(own, x) && !!x.next_lock && Date.parse(x.next_lock) > Date.now() && !hiddenFor(lid, x.competition));
   if (!e) return null;
   // "The NFL Playoffs are open", but "March Madness is open": a plural name takes "The", a proper name stands alone
   const bare = e.name.replace(/\s+\d{4}(-\d{2})?$/, '').replace(/^The /, '');

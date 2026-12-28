@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Minus, Plus, Star, Target } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
+import { useHolding } from '../components/Held';
+import { useKept } from '../lib/keepState';
 import { rpc } from '../lib/supabase';
 import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
@@ -25,13 +27,18 @@ export interface Board {
 interface Round { competition: string; name: string; short: string; gameweek: number; first_kickoff: string; matches: number }
 
 export function usePredictor(gw?: number) {
-  const [board, setBoard] = useState<Board | null | undefined>(undefined);
+  // the matchweek on now opens on what the phone last had; one stepped to shows once it is in, over the one before it
+  const [current, setCurrent, noneNow] = useKept<Board | null | undefined>('pool.predictor', undefined);
+  const [other, setOther] = useState<Board | null>(null);
   const load = useCallback(async () => {
-    const id = await rpc<number | null>('predictor_current').catch(() => null);
-    setBoard(id ? await rpc<Board>('predictor_board', { p_predictor: id, p_gameweek: gw ?? null }).catch(() => null) : null);
-  }, [gw]);
+    try {
+      const id = await rpc<number | null>('predictor_current');
+      const b = id ? await rpc<Board>('predictor_board', { p_predictor: id, p_gameweek: gw ?? null }) : null;
+      if (gw == null) setCurrent(b); else setOther(b);
+    } catch { noneNow(null); }
+  }, [gw, setCurrent, noneNow]);
   useEffect(() => { load(); }, [load]);
-  return { board, reload: load };
+  return { board: gw != null && other ? other : current, reload: load };
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -87,6 +94,7 @@ export function PredictorStart({ onStarted }: { onStarted: () => void }) {
 export function PredictorCard() {
   const { me } = useLeague();
   const { board } = usePredictor();
+  useHolding(board === undefined);
   if (!board) return null;
   const rank = board.table.findIndex((r) => r.team_id === me?.id);
   const mine = board.table[rank];

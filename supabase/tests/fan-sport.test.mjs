@@ -3,7 +3,8 @@
 // NFL's seven seeds a conference, the NBA's play-in, the Premier League's twenty places), the luck read, the schedule
 // ahead, and the front office's bigger questions, each one the fans can answer, with needs the database takes.
 import assert from 'node:assert/strict';
-import { MEASURES, SPORTS, ahead, assess, form, luck, outlook, phi, soccerProbs, statsOf, strengths, table } from '../../src/lib/fanSport.ts';
+import { MEASURES, SPORTS, ahead, assess, form, luck, outlook, phi, soccerProbs, outlookParts, statsOf, strengths, table } from '../../src/lib/fanSport.ts';
+import { inSlices } from '../../src/lib/slices.ts';
 import { CLUB_CALLS_BY_SPORT, QUESTION_CALLS } from '../../src/lib/fanLists.ts';
 
 // a season: every club plays every other twice (home and away), the first `played` rounds done, the better club (a
@@ -65,6 +66,8 @@ for (const [sport, n, opts] of [['football', 32, { confs: 2, divs: 4 }], ['baske
   assert.ok(tb.grades[best].score > tb.grades[worst].score, `${sport}: the better club grades higher`);
 
   const out = outlook(l, 600);
+  // a page plays the same seasons a few milliseconds at a time (docs/DEVELOPMENT.md §9.152)
+  assert.deepEqual(await inSlices(outlookParts(l, 600), undefined, 1), out, `${sport}: in short pieces, the same chances`);
   const all = Object.values(out.chances);
   const sum = (f) => all.reduce((t, x) => t + f(x), 0);
   assert.ok(Math.abs(sum((x) => x.title) - 1) < 1e-9, `${sport}: one champion a season`);

@@ -3,7 +3,7 @@
 // a list of changes, warnings that fix in a tap and each player's line; the week grid; Daily lineups; the whole league
 // on one board; any two lineups side by side; the insights; and the stats. Another team's page opens on scouting, with
 // the same views read only.
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, FlaskConical } from 'lucide-react';
 import { useSticky } from '../lib/sticky';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -27,20 +27,23 @@ import { OptimizeSheet } from '../components/lineup/OptimizeSheet';
 import { MoveSheet, type MoveGroup, type MoveOption } from '../components/lineup/MoveSheet';
 import { SitStart, useSitStart, type Swap } from '../components/SitStart';
 import { Ico, lead } from '../components/Ico';
+import { part, useAhead } from '../lib/part';
 
 // the lineup (the page's first view) comes with the page; every other view, and the full-year forecast at the foot of
-// it, loads the first time it's opened, so a GM checking tonight's lineup doesn't wait for the stats and the planner
-const TeamStats = lazy(() => import('../components/TeamStats').then((m) => ({ default: m.TeamStats })));
-const LineupPlanner = lazy(() => import('../components/LineupPlanner').then((m) => ({ default: m.LineupPlanner })));
-const TeamForecastCard = lazy(() => import('../components/TeamForecast').then((m) => ({ default: m.TeamForecastCard })));
-const WeekView = lazy(() => import('../components/lineup/WeekView').then((m) => ({ default: m.WeekView })));
-const LeagueView = lazy(() => import('../components/lineup/LeagueView').then((m) => ({ default: m.LeagueView })));
-const CompareView = lazy(() => import('../components/lineup/CompareView').then((m) => ({ default: m.CompareView })));
-const InsightsView = lazy(() => import('../components/lineup/InsightsView').then((m) => ({ default: m.InsightsView })));
+// it, is a file of its own, so a GM checking tonight's lineup doesn't wait for the stats and the planner; they are fetched
+// once the lineup has settled, ready before their tabs are tapped
 // what shows while one of them loads: a card the shape of a view, in the page's own colours
 function ViewLoading({ tall = true }: { tall?: boolean }) {
   return <div className={`card animate-pulse ${tall ? 'h-72' : 'h-32'}`} />;
 }
+const TeamStats = part(async () => ({ default: (await import('../components/TeamStats')).TeamStats }), <ViewLoading />);
+const LineupPlanner = part(async () => ({ default: (await import('../components/LineupPlanner')).LineupPlanner }), <ViewLoading />);
+const TeamForecastCard = part(async () => ({ default: (await import('../components/TeamForecast')).TeamForecastCard }), <ViewLoading tall={false} />);
+const WeekView = part(async () => ({ default: (await import('../components/lineup/WeekView')).WeekView }), <ViewLoading />);
+const LeagueView = part(async () => ({ default: (await import('../components/lineup/LeagueView')).LeagueView }), <ViewLoading />);
+const CompareView = part(async () => ({ default: (await import('../components/lineup/CompareView')).CompareView }), <ViewLoading />);
+const InsightsView = part(async () => ({ default: (await import('../components/lineup/InsightsView')).InsightsView }), <ViewLoading />);
+const VIEWS = [WeekView, LineupPlanner, LeagueView, CompareView, InsightsView, TeamStats].map((v) => v.fetch);
 
 const STARTERS: Slot[] = ['C', 'LW', 'RW', 'D', 'Util', 'G'];
 
@@ -56,6 +59,7 @@ type Row = { r: Roster; p: Player };
 // the whole page, so every view saves the same way
 export default function MyTeam() {
   const kit = useLineupKit(30);
+  useAhead(VIEWS);
   return <SaveProvider kit={kit}><TeamPage kit={kit} /></SaveProvider>;
 }
 
@@ -525,7 +529,10 @@ function TeamPage({ kit }: { kit: Kit }) {
         <TeamBadge team={t} size={56} ring />
         <div className="relative min-w-0 flex-1">
           <h1 className="h-display text-shine break-words text-[clamp(21px,calc(7.4*var(--vw)),28px)] leading-[1.05]">{t.name}</h1>
-          <div className="text-xs text-white/70">GM {t.gm_name}{st && league?.phase === 'season' && <> · {ordinal(st.rank)} · {fmtPts(st.points)} pts · {pk ? pk.used : st.moves}/{pk?.allowed ?? league?.max_acquisitions} pickups</>}</div>
+          <div className="dots text-xs text-white/70">
+            <span>GM {t.gm_name}</span>
+            {st && league?.phase === 'season' && <><span>{ordinal(st.rank)}</span><span>{fmtPts(st.points)} pts</span><span>{pk ? pk.used : st.moves}/{pk?.allowed ?? league?.max_acquisitions} pickups</span></>}
+          </div>
           {t.motto && <div className="line-clamp-2 pr-1 text-xs italic text-white/60">“{t.motto}”</div>}
         </div>
         <select aria-label="View team" className="relative w-full rounded-xl border border-white/15 bg-black/30 px-2 py-1.5 text-sm backdrop-blur sm:w-auto" value={teamId} onChange={(e) => nav(Number(e.target.value) === me?.id ? '/team' : `/team/${e.target.value}`)}>
@@ -699,15 +706,13 @@ function TeamPage({ kit }: { kit: Kit }) {
           </>}
         </div>
       )}
-      {cur !== 'lineup' && cur !== 'scout' ? <Suspense fallback={<ViewLoading />}>{
-        cur === 'stats' ? <TeamStats teamId={t.id} />
+      {cur === 'stats' ? <TeamStats teamId={t.id} />
         : cur === 'plan' ? <LineupPlanner roster={saved0} teamId={t.id} initialDay={planDay} />
         : cur === 'week' ? <WeekView kit={kit} teamId={t.id} from={kit.today} readOnly={!mine} onDay={openDay} onInfo={setInfo} />
         : cur === 'league' ? <LeagueView kit={kit} day={kit.today} onView={(tid) => goTeam(tid, 'lineup')}
             onCompare={(tid) => { setOther(tid); goTeam(me && me.role !== 'spectator' ? me.id : t.id, 'compare'); }} />
         : cur === 'compare' ? <CompareView kit={kit} teamId={t.id} other={other} setOther={setOther} day={kit.today} onInfo={setInfo} />
-        : <InsightsView kit={kit} teamId={t.id} onDay={openDay} onInfo={setInfo} />
-      }</Suspense>
+        : cur === 'insights' ? <InsightsView kit={kit} teamId={t.id} onDay={openDay} onInfo={setInfo} />
         : cur === 'scout' ? <TeamScout teamId={t.id} />
         : <>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -794,7 +799,7 @@ function TeamPage({ kit }: { kit: Kit }) {
       </div>
       {(league?.phase === 'season' || league?.phase === 'offseason') && (
         <Section title="The long view" right={<span className="text-xs text-mute">full-year forecast</span>}>
-          <Suspense fallback={<ViewLoading tall={false} />}><TeamForecastCard teamId={t.id} /></Suspense>
+          <TeamForecastCard teamId={t.id} />
         </Section>
       )}
       {mine && <TeamScout teamId={t.id} hideRoster />}

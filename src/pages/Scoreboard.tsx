@@ -2,7 +2,7 @@
 // Step back a day (or any number of days) to review a night that is already in the books.
 // The bench is tracked too: what each GM left on the bench and IR that night and over the season so far.
 // Bench points are shown and never counted; they come from the same puck-drop freeze-frames as the starters.
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive, type SportConfig } from '../lib/sport';
@@ -29,15 +29,19 @@ import { Ico } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, gameLabel, storeBout } from '../lib/bout';
 import { thisDevice } from '../lib/platform';
+import { Held } from '../components/Held';
+import { useKept } from '../lib/keepState';
+import { part } from '../lib/part';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
-const SideChat = lazy(() => import('../components/SideChat'));
+const SideChat = part(() => import('../components/SideChat'));
 const SIDE_KEY = 'sak-score-chat';
 
 type Snap = { team_id: number; player_id: number; slot: string; game_id: number };
 type PG = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at?: string | null };
 type BenchDay = { team_id: number; date: string; points: number; game_type: number };
 
+const NO_SNAPS: Snap[] = [], NO_PGS: PG[] = [];
 const BENCH = ['BN', 'IR'];
 // the NHL game id carries its kind: 2026020123 is a regular-season game, 2026030111 a playoff game
 const isPlayoffGame = (g: Game) => String(g.id).slice(4, 6) === '03';
@@ -122,12 +126,12 @@ export default function Scoreboard() {
   const chatBeside = sideRoom && !sideOff;
   const goTo = (d: string) => { const day = d > leagueDay ? leagueDay : d; if (day === home) params.delete('day'); else params.set('day', day); setParams(params, { replace: true }); };
   // the store holds games from yesterday on; an older night reads its own slate once
-  const [oldGames, setOldGames] = useState<Game[]>([]);
-  const stored = games.some((g) => g.date === today);
+  const [old, setOld] = useState<{ day: string; games: Game[] }>({ day: '', games: [] });
+  const oldGames = old.games, stored = games.some((g) => g.date === today);
   useEffect(() => {
     if (stored) return;
     let alive = true;
-    supabase.from('games').select('*').eq('date', today).then(({ data }) => { if (alive) setOldGames(((data ?? []) as Game[]).filter((g) => g.date === today)); });
+    supabase.from('games').select('*').eq('date', today).then(({ data }) => { if (alive) setOld({ day: today, games: ((data ?? []) as Game[]).filter((g) => g.date === today) }); });
     return () => { alive = false; };
   }, [today, stored]);
   // the league's live room (lib/liveRoom): on a game night it pushes the slate, the frozen lineups and every box-score
@@ -147,11 +151,13 @@ export default function Scoreboard() {
   // the finals, each in puck-drop order, so late in the evening the night's live games are first; an earlier night reads
   // in order
   const strip = useMemo(() => (past ? slate : [...slate].sort(byStage(sport))), [slate, past, sport]);
-  const [polledSnaps, setSnaps] = useState<Snap[]>([]);
-  const [pastPgs, setPastPgs] = useState<PG[]>([]);
-  const snaps: Snap[] = roomNight?.snaps ?? polledSnaps;
+  // the night's locked lineups, and an earlier night's box scores: read here, opened on the copy this phone last had of them
+  const [kept, setKept, notRead] = useKept<{ day: string; snaps: Snap[]; pgs: PG[] } | null>('scoreboard', null);
+  const read = kept?.day === today ? kept : null;
+  const snaps: Snap[] = roomNight?.snaps ?? read?.snaps ?? NO_SNAPS;
   // tonight's points are the store's (read once each time a box score moves, the same numbers every page shows); an
   // earlier night reads its own once
+  const pastPgs = read?.pgs ?? NO_PGS;
   const pgs: PG[] = useMemo(() => (past ? pastPgs : pointsDay === today ? [...dayPoints].map(([player_id, x]) => ({ player_id, ...x })) : []), [past, pastPgs, dayPoints, pointsDay, today]);
   const inRoom = !!roomNight;
   // each game's thread: how much talk it has, and whether any of it is new to you
@@ -175,12 +181,19 @@ export default function Scoreboard() {
   useEffect(() => {
     let alive = true;
     if (inRoom) return () => { alive = false; };
-    supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id').eq('date', today)
-      .then(({ data }) => { if (!alive) return; setChecked(Date.now()); setSnaps((data ?? []) as Snap[]); });
-    if (past) supabase.from('league_games').select('player_id,game_id,fpts,stats,nhl_team,updated_at').eq('date', today)
-      .then(({ data }) => { if (alive) setPastPgs(((data ?? []) as PG[]).map((x) => ({ ...x, fpts: Number(x.fpts) }))); });
+    Promise.all([
+      supabase.from('lineup_snapshots').select('team_id,player_id,slot,game_id').eq('date', today),
+      past ? supabase.from('league_games').select('player_id,game_id,fpts,stats,nhl_team,updated_at').eq('date', today) : { data: [], error: null },
+    ]).then(([s, p]) => {
+      if (!alive) return;
+      setChecked(Date.now());
+      const got = { day: today, snaps: (s.data ?? []) as Snap[], pgs: ((p.data ?? []) as PG[]).map((x) => ({ ...x, fpts: Number(x.fpts) })) };
+      if (s.error || p.error) notRead(got); else setKept(got);
+    });
     return () => { alive = false; };
-  }, [today, started, past, inRoom]);
+  }, [today, started, past, inRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the slate, the lineups and the points this night is drawn from are in: until then the page under its title is held
+  const ready = (stored || old.day === today) && (!!read || inRoom || (!past && !started)) && (past || !started || pointsDay === today);
 
   // every earlier night's bench, for the season tally (tonight's comes from the box scores below)
   useEffect(() => {
@@ -374,6 +387,7 @@ export default function Scoreboard() {
           {past && !held && <button className="btn-ghost btn-sm" onClick={() => goTo(leagueDay)}>Tonight</button>}
           {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button>}
         </div>} />
+      <Held key={today} until={ready} className="space-y-4">
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
       {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="link">Performance page</Link>.</div>}
       {!past && league && league.phase !== 'season' && (
@@ -526,8 +540,9 @@ export default function Scoreboard() {
       <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl"><Ico e="🏒" /></span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
       {undrafted ? null : past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
         : <p className="px-1 text-center text-[11px] text-mute">Scores and clocks follow the NHL within seconds; points follow its box scores, about once a minute, and every page here shows each change the moment it lands.</p>}
+      </Held>
     </div>
-      {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}
+      {chatBeside && <SideChat onHide={() => setSide(true)} />}
     </div>
   );
 }

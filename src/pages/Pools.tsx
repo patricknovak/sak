@@ -4,6 +4,7 @@
 // from Yahoo. A pool its host started can be deleted from its card (pool_delete), for testing and for good. One account, one sign-in, every
 // pool a tap away; a tap opens it on the one app with the pool in the link (openPool).
 import { useKept } from '../lib/keepState';
+import { Held } from '../components/Held';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Layers, Plus, Sparkles, Trash2, Trophy, Upload } from 'lucide-react';
@@ -76,10 +77,11 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
             <span style={{ color: c }}>{pool ? 'Prediction pool' : p.sport === 'nhl' ? 'Fantasy hockey' : 'Fantasy'}</span>
             <span className="text-mute">{roleLabel(p)}</span>
             {p.status === 'setup' && <span className="text-amber-200">Setting up</span>}
+            {/* under the name, not beside it: the name has the width on a small phone */}
+            {p.here && <span className="inline-flex items-center gap-1 text-emerald-300"><Check size={12} strokeWidth={3} />Here now</span>}
           </div>
         </div>
-        {p.here ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/30"><Check size={12} />Here now</span>
-          : <ArrowRight size={18} className="shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />}
+        {!p.here && <ArrowRight size={18} className="shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />}
         {deletable(p) && (
           <button type="button" aria-label={`Delete ${p.name}`} title="Delete" onClick={onDelete}
             className="relative z-[1] grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/55 transition hover:bg-red-500/15 hover:text-red-300"><Trash2 size={15} /></button>
@@ -143,8 +145,8 @@ export default function Pools() {
   // opens on the list this phone last had (keepState.ts)
   const [rows, setRows] = useKept<MyPool[] | null>('my.pools', null);
   const [deleting, setDeleting] = useState<MyPool | null>(null);
-  const [invites, setInvites] = useState<Invite[]>([]);
-  const loadInvites = () => rpc<Invite[]>('my_invites').then((d) => setInvites(d ?? []), () => setInvites([]));
+  const [invites, setInvites, noInvites] = useKept<Invite[] | null>('my.invites', null);
+  const loadInvites = () => rpc<Invite[]>('my_invites').then((d) => setInvites(d ?? []), () => noInvites([]));
   // a load that didn't get through says so, rather than "no pools yet"; a refresh that fails keeps what's showing
   const [failed, setFailed] = useState(false);
   const load = () => { rpc<MyPool[]>('my_pools').then((d) => { setFailed(false); setRows(d ?? []); }, () => setFailed(true)); loadInvites(); };
@@ -162,7 +164,8 @@ export default function Pools() {
       <PageHeader icon={<Layers className="h-6 w-6 text-gold" />} title="My pools"
         sub={rows ? `${rows.length} ${rows.length === 1 ? 'pool' : 'pools'} on one account${waiting ? ` · ${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : ''}` : 'Every pool you’re in, on one account'}
         right={<a href="#/new" className="btn-gold inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Start a pool</a>} />
-      <Invitations list={invites} reload={loadInvites} />
+      <Held until={(!!rows || failed) && !!invites}>
+      <Invitations list={invites ?? []} reload={loadInvites} />
       {!rows && failed ? <LoadError what="your pools" onRetry={load} />
         : !rows ? <div className="grid gap-3 lg:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>
         : !rows.length ? <Empty icon="🏆" title="No pools yet">Start one below, or open an invite link a friend sent you.</Empty>
@@ -197,6 +200,7 @@ export default function Pools() {
         </div>
       </Section>
       <p className="px-1 text-center text-xs text-mute">One account and one sign-in for every pool. Tap a pool to open it; your account remembers where you were.</p>
+      </Held>
       {deleting && <DeletePool pool={deleting} open onClose={() => setDeleting(null)}
         onDone={() => { const here = deleting.here; setDeleting(null); if (here) { location.hash = '#/pools'; location.reload(); } else load(); }} />}
     </div>

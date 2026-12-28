@@ -126,13 +126,29 @@ export interface ClubDay {
   injuries: { name: string; pos: string | null; status: string; part: string | null; back: string | null; note: string | null }[]; at?: string; stale?: boolean;
 }
 
+// The last answer to each question this visit (28 December 2026, docs/DEVELOPMENT.md §9.153): going back to a board, a game or
+// a club shows it at once, its age on it, while it is asked for again. One half an hour old is another board and isn't shown.
+const ANSWERS = 60, OLD = 30 * 60_000;
+const answers = new Map<string, { d: unknown; got: number }>();
+export function lastAnswer<T>(task: string, q: Record<string, string>): { d: T; got: number } | null {
+  const had = answers.get(`${task} ${JSON.stringify(q)}`);
+  return had && Date.now() - had.got < OLD ? had as { d: T; got: number } : null;
+}
+export function keepAnswer(task: string, q: Record<string, string>, d: unknown) {
+  const k = `${task} ${JSON.stringify(q)}`;
+  answers.delete(k);   // the newest last, so the oldest is the one let go
+  answers.set(k, { d, got: Date.now() });
+  if (answers.size > ANSWERS) answers.delete(answers.keys().next().value!);
+}
+
 // A feed read with its age: `at` is when the server last read the source (the function says so), else when this phone got
 // it. `refresh` asks the function itself, past the edge's copy, so a tap always brings the newest there is. `every` polls.
 export function useFeed<T extends { at?: string; stale?: boolean }>(task: string, q: Record<string, string> | null, every?: number, good?: (d: T) => boolean) {
-  const [data, setData] = useState<T | null>(null);
+  const [had] = useState(() => (q ? lastAnswer<T>(task, q) : null));
+  const [data, setData] = useState<T | null>(had?.d ?? null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [got, setGot] = useState<number | null>(null);
+  const [got, setGot] = useState<number | null>(had?.got ?? null);
   const qs = q ? JSON.stringify(q) : null;
   // `good` is whether an answer is the one asked for; and an answer to a question the page has moved on from is dropped
   const check = useRef(good);
@@ -140,13 +156,22 @@ export function useFeed<T extends { at?: string; stale?: boolean }>(task: string
   const asked = useRef(0);
   const load = useCallback(async (direct = false) => {
     if (!qs) return;
-    const mine = ++asked.current;
+    const mine = ++asked.current, now = JSON.parse(qs) as Record<string, string>;
     setBusy(true);
-    try { const d = await hub<T>(task, JSON.parse(qs), { direct }); if (check.current && !check.current(d)) throw new Error('nothing came back'); if (mine !== asked.current) return; setData(d); setErr(null); setGot(Date.now()); }
-    catch (e) { if (mine === asked.current) setErr((e as Error).message ?? 'failed'); }
+    try {
+      const d = await hub<T>(task, now, { direct });
+      if (check.current && !check.current(d)) throw new Error('nothing came back');
+      keepAnswer(task, now, d);
+      if (mine !== asked.current) return;
+      setData(d); setErr(null); setGot(Date.now());
+    } catch (e) { if (mine === asked.current) setErr((e as Error).message ?? 'failed'); }
     finally { if (mine === asked.current) setBusy(false); }
   }, [task, qs]);
-  useEffect(() => { setData(null); setErr(null); load(); }, [load]);
+  useEffect(() => {
+    const was = qs ? lastAnswer<T>(task, JSON.parse(qs) as Record<string, string>) : null;
+    setData(was?.d ?? null); setGot(was?.got ?? null); setErr(null);
+    load();
+  }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!every) return;
     const i = setInterval(() => { if (document.visibilityState === 'visible') load(); }, every);

@@ -1,20 +1,22 @@
 // Draft Centre: everything about the draft in one place. The draft room and board, keepers, the pick order
 // with traded picks, the post-draft analysis, and (in draft season) the cheat sheet and the mock draft.
-import { lazy, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, FlaskConical, LineChart, ListOrdered, Lock, NotebookPen, Tv } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { PageHeader, Skeleton } from '../components/ui';
 import { lead } from '../components/Ico';
-
-const Draft = lazy(() => import('./Draft'));
-const Keepers = lazy(() => import('./Keepers'));
-const DraftList = lazy(() => import('./DraftList'));
-const DraftAnalysis = lazy(() => import('./DraftAnalysis'));
-const CheatSheet = lazy(() => import('./CheatSheet'));
-const Mock = lazy(() => import('./Mock'));
+import { part, useAhead, type Part } from '../lib/part';
 
 type Tab = 'room' | 'keepers' | 'order' | 'analysis' | 'sheet' | 'mock';
+const wait = <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+const TAB: Record<Tab, Part<{ embedded?: boolean }>> = {
+  room: part(() => import('./Draft'), wait),
+  keepers: part(() => import('./Keepers'), wait),
+  order: part(() => import('./DraftList'), wait),
+  analysis: part(() => import('./DraftAnalysis'), wait),
+  sheet: part(() => import('./CheatSheet'), wait),
+  mock: part(() => import('./Mock'), wait),
+};
 
 export default function DraftCentre() {
   const { league, draft, me, rosters } = useLeague();
@@ -38,6 +40,9 @@ export default function DraftCentre() {
   const want = params.get('t') as Tab | null;
   const tab: Tab = tabs.some((t) => t.k === want) ? want! : fallback;
   const go = (k: Tab) => setParams(k === fallback ? {} : { t: k }, { replace: true });
+  // the other tabs are ready before they are tapped
+  useAhead(tabs.map((t) => TAB[t.k].fetch), tabs.map((t) => t.k).join());
+  const Open = TAB[tab];
   const sub = live ? `Live: pick #${draft?.current_overall} on the clock`
     : phase === 'keepers' ? 'Keeper season: pick who you keep, then study the order'
     : done ? `${draft?.season ?? league?.season} draft: the board, every pick and how it graded out`
@@ -54,14 +59,7 @@ export default function DraftCentre() {
           </button>
         ))}
       </div>
-      <Suspense fallback={<div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>}>
-        {tab === 'room' && <Draft />}
-        {tab === 'keepers' && <Keepers embedded />}
-        {tab === 'order' && <DraftList embedded />}
-        {tab === 'analysis' && <DraftAnalysis embedded />}
-        {tab === 'sheet' && <CheatSheet embedded />}
-        {tab === 'mock' && <Mock embedded />}
-      </Suspense>
+      <Open embedded />
     </div>
   );
 }

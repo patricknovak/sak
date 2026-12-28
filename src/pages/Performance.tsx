@@ -184,7 +184,7 @@ export default function Performance() {
     return out;
   }, [mine, aggs, cats, me, team, dayRank, range, eff, roto, catMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rangeLabel = range === 'last' ? (tonightLive ? 'Tonight so far' : `Last night, ${fmtDate(lastNight)}`) : from === to ? fmtDate(from) : `${fmtDate(from)} to ${fmtDate(to)}`;
+  const rangeLabel = range === 'last' ? (tonightLive ? 'Tonight so far' : rows ? `Last night, ${fmtDate(lastNight)}` : 'Last night') : from === to ? fmtDate(from) : `${fmtDate(from)} to ${fmtDate(to)}`;
   const Th = ({ k, label, title, right = true }: { k: string; label: string; title?: string; right?: boolean }) => (
     <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} aria-sort={sortKey === k ? 'descending' : undefined} onClick={() => setSortKey(k)}><button type="button" className="[text-transform:inherit]">{lead(label)}{sortKey === k ? ' ▾' : ''}</button></th>
   );

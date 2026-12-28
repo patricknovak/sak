@@ -2,7 +2,8 @@
 // is lit, and the row stays under the top bar all the way down. The Commish page is some twenty parts and eleven thousand
 // points long; a fan zone's pages had such a row, but it left with the top of the page. The places are the page's own
 // `Section`s that carry a `place`, or the list a page hands over; a part that isn't on the page has no chip.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { goToPart } from '../lib/place';
 import { placeAt } from '../lib/places';
 import { bringIn } from '../lib/tabsInView';
 
@@ -17,8 +18,9 @@ export function JumpRow({ places: given, club = false }: { places?: readonly Pla
   const [stuck, setStuck] = useState(false);
   const went = useRef(false); // a place was just tapped: it stays lit until the reader moves the page
 
-  // read off the page after every render of it, so a part that comes in late joins the row
-  useEffect(() => {
+  // read off the page after every render of it, so a part that comes in late joins the row; before it is drawn, so the row
+  // never pushes the page down
+  useLayoutEffect(() => {
     const now = given ? given.filter(([id]) => document.getElementById(id))
       : [...document.querySelectorAll<HTMLElement>('[data-place]')].map((e) => [e.id, e.dataset.place ?? ''] as const);
     setPlaces((was) => (same(was, now) ? was : now));
@@ -34,8 +36,8 @@ export function JumpRow({ places: given, club = false }: { places?: readonly Pla
       setStuck(box.top <= parseFloat(getComputedStyle(row.current!).top) + 1);
       if (went.current) return;
       const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      const at = placeAt(all.map((id) => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity), box.bottom + 48, atEnd);
-      setLit(all[at] ?? '');
+      const at = placeAt(all.map((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return r?.height ? r.top : Infinity; }), box.bottom + 48, atEnd);
+      setLit(all[Math.max(0, at)] ?? '');
     };
     const soon = () => { frame ||= requestAnimationFrame(look); };
     const theirs = () => { went.current = false; };
@@ -54,8 +56,7 @@ export function JumpRow({ places: given, club = false }: { places?: readonly Pla
   const go = (id: string) => {
     went.current = true;
     setLit(id);
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    goToPart(id);
   };
   if (places.length < 2) return null;
   return (

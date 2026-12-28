@@ -2,7 +2,9 @@
 // event its question pack rides with. A pool's pages keep to them: the centres' switcher, the host's desk, the sport
 // centre a link opens. A pool that follows nothing yet sees every event, to choose from; outside a pool, nothing to
 // keep to (null); undefined while the list loads.
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useKept } from './keepState';
+import type { PoolEvent } from './poolGames';
 import { rpc } from './supabase';
 import { useLeague } from './store';
 
@@ -10,13 +12,26 @@ export interface OwnComp { id: string; name: string; short: string | null; sport
 
 export function usePoolCompetitions(): OwnComp[] | null | undefined {
   const { kind, league } = useLeague();
-  const [rows, setRows] = useState<OwnComp[] | null | undefined>(kind === 'predict' ? undefined : null);
+  const [rows, setRows, noRows] = useKept<OwnComp[] | undefined>('pool.own', undefined);
   useEffect(() => {
-    if (kind !== 'predict') { setRows(null); return; }
-    setRows(undefined);
-    rpc<OwnComp[]>('pool_competitions').then((r) => setRows(r ?? []), () => setRows([]));
-  }, [kind, league?.league_id]);
-  return rows;
+    if (kind === 'predict') rpc<OwnComp[]>('pool_competitions').then((r) => setRows(r ?? []), () => noRows([]));
+  }, [kind, league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return kind === 'predict' ? rows : null;
+}
+
+// every event a pool can be played on, as pool_event_list has them; null until it is in. Several cards on a page want it:
+// they ask once between them (28 December 2026)
+let asked: { league: number; at: number; list: Promise<PoolEvent[]> } | null = null;
+export function usePoolEvents(on = true): PoolEvent[] | null {
+  const { league } = useLeague();
+  const [events, setEvents, noEvents] = useKept<PoolEvent[] | null>('pool.events', null);
+  useEffect(() => {
+    if (!on) return;
+    const lid = league?.league_id ?? 0;
+    if (!asked || asked.league !== lid || Date.now() - asked.at > 10_000) asked = { league: lid, at: Date.now(), list: Promise.resolve(rpc<PoolEvent[]>('pool_event_list')).then((e) => e ?? []) };
+    asked.list.then(setEvents, () => { asked = null; noEvents([]); });
+  }, [on, league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return events;
 }
 // whether a pool's page shows this event: always outside a pool, and in a pool following nothing yet; not while the
 // pool's list is still loading, so another sport's event never flashes up first

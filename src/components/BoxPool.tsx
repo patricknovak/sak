@@ -9,6 +9,7 @@ import { Check, Info, Lock, Users } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { usePlayerInfo } from '../lib/playerInfo';
+import { etCalendarToday, etDate } from '../lib/format';
 import type { Player } from '../lib/types';
 import { Headshot, NhlLogo, Pos, Section, TeamBadge, useAction } from './ui';
 import { Ico } from './Ico';
@@ -44,9 +45,8 @@ const outlook = (p: BoxPlayer) => {
 };
 const last = (name: string) => name.split(' ').slice(1).join(' ') || name;
 // a game is tonight when it's on, or starts on today's date in Eastern time (the league's day)
-const etDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const liveState = (s: string) => s === 'LIVE' || s === 'CRIT';
-const tonight = (p: BoxPlayer) => !!p.next && (liveState(p.next.state) || etDay(new Date(p.next.start)) === etDay(new Date()));
+const tonight = (p: BoxPlayer) => !!p.next && (liveState(p.next.state) || etDate(new Date(p.next.start)) === etCalendarToday());
 const lineOf = (p: BoxPlayer) => {
   const l = p.next?.line;
   if (!l) return '';
