@@ -45,3 +45,8 @@ export function hueOf(c: ClubSaid | null | undefined): string | null {
   const key = ALIAS[sport]?.[code] ?? code;
   return (sport === 'nhl' ? NHL_COLORS[key] : tableOf(sport).get(key)) ?? null;
 }
+
+// ESPN draws each logo twice, for a white ground and for a dark one, and its feeds name the first: the Giants, Spurs and
+// the Lightning are navy, on pages that are navy. Flags are drawn once
+export const darkLogo = (url: string | null | undefined): string | null =>
+  (url && /\/teamlogos\/(?!countries\/)[a-z]+\/500\//.test(url) ? url.replace('/500/', '/500-dark/') : url ?? null);
