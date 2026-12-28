@@ -82,6 +82,8 @@ for (const slug of slugs) {
   for (const name of ['march-madness-pools', 'basketball-pools', 'office-pool', 'guides']) assert.match(read(`${name}.html`), /href="\/printable-march-madness-bracket"/, `${name} links the March Madness sheet`);
 }
 
+// the shows page sends its Traitors card to the Traitors page, not back to itself (27 December 2026)
+assert.match(read('together.html'), /<article class="show-t rv" id="traitors">[\s\S]*?href="\/traitors">The Traitors pool<\/a>/);
 // the sport and event pages point at their guides
 assert.match(read('football-pools.html'), /href="\/survivor-pool"/);
 assert.match(read('super-bowl-squares.html'), /href="\/football-squares-generator"/);
