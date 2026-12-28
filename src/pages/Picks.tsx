@@ -660,7 +660,7 @@ export default function Picks() {
         </div>
       )}
       {pk ? <PickemGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} first={pk} fresh={fresh === board.id} status={board.status} name={name} reload={load} actAs={actAs ?? undefined} />
-        : sq ? <SquaresGame data={sq} gameId={board.id} status={board.status} reload={load} name={name} />
+        : sq ? <SquaresGame data={sq} gameId={board.id} status={board.status} reload={load} name={name} fresh={fresh === board.id} />
         : board.kind === 'bracket' && board.bracket ? <BracketGame key={`${board.id}-${actAs?.team ?? 'me'}-${fresh === board.id}`} gameId={board.id} data={board.bracket} words={wordsOf(board)} status={board.status} reload={load} actAs={actAs ?? undefined} />
         : board.kind === 'props' && board.props ? <PropSheetGame key={`${board.id}-${actAs?.team ?? 'me'}`} gameId={board.id} data={board.props} status={board.status} reload={load} actAs={actAs ?? undefined}
             scoreWord={wordsOf(board).score} cap={wordsOf(board).cap} />

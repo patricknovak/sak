@@ -80,7 +80,24 @@ test.describe('Who’s in, on a thin pool’s home', () => {
     // looked at and closed: still to send
     await expect(sheet).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
     await expect(card(page)).toBeVisible();
+    // on a slow phone the key can land the instant the sheet is drawn, before anything else has run: it is heard then too
+    await page.evaluate(() => {
+      new MutationObserver((_, o) => {
+        if (!document.querySelector('[data-sheet]')) return;
+        o.disconnect();
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      }).observe(document.body, { childList: true, subtree: true });
+      // drawing it takes this phone a while
+      const { insertBefore, appendChild } = Element.prototype;
+      const slow = (n: Node) => { if (n instanceof Element && n.matches('[data-sheet]')) for (const till = performance.now() + 30; performance.now() < till;); };
+      Element.prototype.insertBefore = function <T extends Node>(n: T, at: Node | null) { slow(n); return insertBefore.call(this, n, at) as T; };
+      Element.prototype.appendChild = function <T extends Node>(n: T) { slow(n); return appendChild.call(this, n) as T; };
+    });
+    await card(page).getByRole('button', { name: 'Send it' }).click();
+    await page.waitForTimeout(600);
+    await expect(sheet).toHaveCount(0);
     await card(page).getByRole('button', { name: 'Send it' }).click();
     await sheet.getByRole('button', { name: /copy/i }).first().click();
     await page.keyboard.press('Escape');

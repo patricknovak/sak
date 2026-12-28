@@ -11,7 +11,8 @@ const page = () => location.hash.split('?')[0];
 let over = '';
 const moved = () => { if (page() !== over) for (const f of [...stack].reverse()) f.close(); };
 
-/** Puts something in front of the page. What it answers takes it away again. */
+/** Puts something in front of the page. What it answers takes it away again. Called from a layout effect, so it is in the list
+ *  from the moment it is drawn. */
 export function bringFront(f: Front) {
   if (!stack.length) { over = page(); window.addEventListener('popstate', moved); }
   stack.push(f);

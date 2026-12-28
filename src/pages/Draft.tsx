@@ -21,6 +21,7 @@ import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSou
 import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
 import { Ico, lead } from '../components/Ico';
+import { justPicked } from '../lib/draftRoom';
 
 type Tab = 'players' | 'board' | 'queue' | 'team' | 'chat' | 'call';
 
@@ -67,7 +68,7 @@ export default function Draft() {
   useEffect(() => {
     if (made > lastSeen.current) {
       const latest = [...board].reverse().find((p) => p.player_id);
-      if (latest) {
+      if (latest && justPicked(latest)) {
         setFlash(latest); setTimeout(() => setFlash(null), 4200);
         const tc = team(latest.team_id)?.color ?? '#4cc3ff';
         celebrate([tc, '#ffffff', '#f7c548'], latest.team_id === me?.id || latest.overall === 1);

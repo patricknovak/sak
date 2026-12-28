@@ -568,7 +568,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     requestAnimationFrame(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; });
   }, [feed, what, gm?.id, mentions]);
   // Escape closes a photo, and Android's Back
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!viewer) return;
     const me = { close: () => setViewer(null) }, away = bringFront(me);
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && inFront(me)) setViewer(null); };

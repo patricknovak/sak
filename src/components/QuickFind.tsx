@@ -3,7 +3,7 @@
 // keyboard, and it searches what the page already has: the layout's own list of pages, the store's teams and players
 // (a fantasy league only: a pool never loads the hockey tables for this), and the member's pools, read once when the
 // box first opens. The matching is src/lib/quickFind.ts. Loaded the first time it is opened.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Flame, Layers, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { useLeague } from '../lib/store';
@@ -46,7 +46,7 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
   const box = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setQ(''); setAt(0); setRecent(readRecent(league?.league_id));
     const me = { close: onClose }, away = bringFront(me);

@@ -147,6 +147,22 @@ test('game day on a phone: one score away, in front, then the coins', async ({ p
   await expect(page.getByText('Your square hit')).toHaveCount(0);
 });
 
+test('a win already told is not told again off the older board the phone kept', async ({ page }) => {
+  const read = await open(page, board(T + 3, S));
+  await expect(page.getByRole('region', { name: 'One score away' })).toBeVisible({ timeout: 30_000 });
+  // this board is the one the phone keeps (a copy is written a second or so after the last change)
+  await page.waitForTimeout(1800);
+  const cell = ownerAt(T + 3, S).cell;
+  await read(board(T + 3, S, [{ game_no: 1, point: 1, top_runs: T + 3, side_runs: S, cell, paid_cell: cell, team_id: 1, coins: 20, at: new Date().toISOString() }]));
+  await expect(page.getByText('Your square hit')).toBeVisible();
+  // the app is closed within the second, so it opens on the board from before the win, and reads the new one behind it
+  await page.reload();
+  const paid = page.getByText('+20');
+  await expect(paid.first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(500);
+  await expect(page.getByText('Your square hit')).toHaveCount(0);
+});
+
 test('the page never scrolls sideways at 390 px with the game on', async ({ page }) => {
   await open(page, board(T, S));
   await expect(page.getByRole('region', { name: 'One score away' })).toBeVisible({ timeout: 30_000 });

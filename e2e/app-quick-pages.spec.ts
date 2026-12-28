@@ -220,12 +220,12 @@ test('the chat never says it is empty while it is still being read, and says so 
   await expect(page.getByText(/No messages yet/)).toHaveCount(0);
   answer = 'fail';
   waiting.splice(0).forEach((go) => go());
-  await expect(page.getByText(/can’t be read right now/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Couldn’t load the chat just now/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/No messages yet/)).toHaveCount(0);
   answer = 'full';
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('Two goals already')).toBeVisible();
-  await expect(page.getByText(/can’t be read right now/)).toHaveCount(0);
+  await expect(page.getByText(/Couldn’t load the chat just now/)).toHaveCount(0);
 });
 
 test('a chat with nothing in it says so once it has been read', async ({ page }) => {
