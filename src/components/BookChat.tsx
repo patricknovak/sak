@@ -11,6 +11,7 @@ import type { BookPreview, BookRequest, Market, MarketOption } from '../lib/type
 import { askAi } from '../lib/aiAllowed';
 import { fmtDate } from '../lib/format';
 import { Spinner } from './ui';
+import { Ico } from './Ico';
 
 type Pick = { market_id: number; pick: string; why: string; title: string; kind: string; label: string; odds: number; closes_at: string; backers: number };
 type Req = { request: BookRequest; why: string; preview: BookPreview };
@@ -53,7 +54,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
   return (
     <div className="card overflow-hidden">
       <button className="flex w-full items-center gap-3 p-3 text-left" onClick={() => setOpen(!open)}>
-        <span className="text-2xl">{brand.bot.emoji ?? '🎙️'}</span>
+        <span className="text-2xl"><Ico e={brand.bot.emoji ?? '🎙️'} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Ask {name} what to bet on</span>
           <span className="block text-xs text-mute">He reads the board, how you bet and what everyone else is on, and hands you picks you can place in one tap.</span>

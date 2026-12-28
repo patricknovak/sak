@@ -25,6 +25,7 @@ import { useBrand } from '../lib/brand';
 import { DeleteAccount } from '../components/DeleteAccount';
 import { LeavePool } from '../components/LeavePool';
 import { moneyShown } from '../lib/features';
+import { Ico } from '../components/Ico';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
 const COLORS = ['#c8102e', '#e11d48', '#ea580c', '#f59e0b', '#16a34a', '#0f766e', '#0891b2', '#1d4ed8', '#7c3aed', '#db2777', '#111827', '#64748b'];
@@ -40,6 +41,8 @@ export default function Profile() {
   useEffect(() => { setTv(me?.tv ?? {}); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pw, setPw] = useState({ a: '', b: '' });
   const yst = useYahooStatus();
+  const [platform, setPlatform] = useState(false);
+  useEffect(() => { rpc<boolean>('is_platform_admin').then((a) => setPlatform(!!a), () => {}); }, []);
   const [file, setFile] = useState<GarryMemory[]>([]);
   const [mood, setMood] = useState<string | null>(null);
   const loadFile = () => { if (!me) return; supabase.from('garry_memory').select('*').eq('team_id', me.id).order('created_at', { ascending: false }).then(({ data }) => setFile((data ?? []) as GarryMemory[])); supabase.from('garry_state').select('persona').limit(1).maybeSingle().then(({ data }) => setMood(data?.persona ?? null)); };
@@ -83,14 +86,14 @@ export default function Profile() {
           </div>
           <div>
             <div className="label mb-1">Colour</div>
-            <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button key={c} onClick={() => setF({ ...f, color: c })} className={`h-9 w-9 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-rink' : ''}`} style={{ background: c }} aria-label={c} />)}
+            <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button key={c} onClick={() => setF({ ...f, color: c })} className={`h-9 w-9 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-rink' : 'ring-1 ring-inset ring-white/25'}`} style={{ background: c }} aria-label={c} />)}
               <input type="color" value={f.color ?? '#e11d48'} onChange={(e) => setF({ ...f, color: e.target.value })} className="h-9 w-9 rounded-full bg-transparent" /></div>
           </div>
           <label className="block text-xs text-mute">Favourite NHL team
             <select className="input mt-1" value={f.fav_nhl ?? ''} onChange={(e) => setF({ ...f, fav_nhl: e.target.value })}>
               <option value="">—</option>{Object.entries(NHL_TEAMS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select></label>
-          {!pool && me?.role !== 'spectator' && <Toggle on={!!f.auto_lineup} onChange={(v) => setF({ ...f, auto_lineup: v })} label={<span>Auto-set my lineup every morning <span className="text-xs text-mute">(starts players with games)</span></span>} />}
+          {!pool && me?.role !== 'spectator' && <Toggle row on={!!f.auto_lineup} onChange={(v) => setF({ ...f, auto_lineup: v })} label={<span>Auto-set my lineup every morning <span className="text-xs text-mute">(starts players with games)</span></span>} />}
           <button className="btn-primary" disabled={busy} onClick={save}>Save</button>
         </div>
       </Section>
@@ -132,7 +135,7 @@ export default function Profile() {
           {file.length === 0 && <div className="text-sm text-mute">Nothing yet. Say something memorable.</div>}
           {file.map((m) => (
             <div key={m.id} className="flex items-start gap-2 text-sm">
-              <span className="chip shrink-0">{m.kind === 'gag' ? '🔁 gag' : m.kind === 'lesson' ? '📚' : '🧠'}</span>
+              <span className="chip shrink-0">{m.kind === 'gag' ? <><Ico e="🔁" /> gag</> : m.kind === 'lesson' ? <Ico e="📚" /> : <Ico e="🧠" />}</span>
               <span className="min-w-0 flex-1">{m.content}</span>
               <button className="shrink-0 text-xs text-mute hover:text-red-300" onClick={() => run(async () => { await rpc('garry_forget', { p_id: m.id }); loadFile(); }, 'Forgotten')}>Forget</button>
             </div>
@@ -141,8 +144,8 @@ export default function Profile() {
         </div>
       </Section>
 
-      {/* a pool has nothing on Yahoo: the row shows there only for someone who can use it */}
-      {(!pool || yst.st?.configured) && <Section title="Yahoo Fantasy">
+      {/* only where it can be used: Yahoo's keys are set, or the person looking is the one who sets them */}
+      {(yst.st?.configured || platform) && <Section title="Yahoo Fantasy">
         <div className="card p-3">{yst.st === undefined ? <span className="text-xs text-mute">Checking…</span> : <ConnectYahoo st={yst.st} onChange={yst.reload} />}</div>
       </Section>}
 
@@ -151,11 +154,11 @@ export default function Profile() {
           <div className="card divide-y divide-white/[.06]">
             {career.map((c) => (
               <div key={c.season} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <span className="w-16 text-mute">{c.season}</span>
-                <span className="flex-1 truncate">{c.team}</span>
-                <span className={c.place === 1 ? 'text-gold font-semibold' : c.peter ? 'text-red-300' : ''}>{c.place === 1 ? '🏆 ' : c.peter ? '🪣 ' : ''}{ordinal(c.place)}</span>
-                <span className="w-16 text-right">{fmtPts(c.points)}</span>
-                <span className="w-14 text-right text-xs text-gold">{moneyShown() && c.prize ? fmtMoney(c.prize) : ''}</span>
+                <span className="num w-14 shrink-0 text-xs text-mute">{c.season}</span>
+                <span className="min-w-0 flex-1 break-words leading-snug">{c.team}</span>
+                <span className={`inline-flex shrink-0 items-center gap-1 ${c.place === 1 ? 'font-semibold text-gold' : c.peter ? 'text-red-300' : 'text-slate-300'}`}>{c.place === 1 ? <Ico e="🏆" /> : c.peter ? <Ico e="🪣" /> : null}{ordinal(c.place)}</span>
+                <span className="num w-16 shrink-0 text-right font-display text-lg font-extrabold leading-none text-white">{fmtPts(c.points)}</span>
+                {moneyShown() && career.some((x) => x.prize) && <span className="w-14 shrink-0 text-right text-xs text-gold">{c.prize ? fmtMoney(c.prize) : ''}</span>}
               </div>
             ))}
           </div>
@@ -194,7 +197,7 @@ export default function Profile() {
       {/* how to put the site on a Home Screen: nothing to say to someone already inside the store app */}
       {!isNativeApp() && (
         <div className="card p-3 text-sm text-mute">
-          📱 <span className="text-slate-200">Install the app:</span> on iPhone tap Share → “Add to Home Screen”; on Android tap ⋮ → “Install app”. It opens full-screen like a native app.
+          <Ico e="📱" /> <span className="text-slate-200">Install the app:</span> on iPhone tap Share → “Add to Home Screen”; on Android tap ⋮ → “Install app”. It opens full-screen like a native app.
         </div>
       )}
       <button className="btn-ghost w-full" onClick={() => signOut()}>Sign out</button>

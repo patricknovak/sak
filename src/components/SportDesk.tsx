@@ -12,6 +12,7 @@ import type { Table } from '../../supabase/functions/_shared/sportsDesk';
 import type { Story } from '../lib/sports';
 import { Link } from 'react-router-dom';
 import { onRefresh, useNow } from '../lib/store';
+import { Ico, lead } from './Ico';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
 // where ESPN keeps a competition: soccer by its league code, the rest by sport and league
@@ -194,7 +195,7 @@ export function DeskLeaders({ sport }: { sport: string }) {
       {top && (
         <div className="card-hero relative flex items-center gap-4 overflow-hidden p-4">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/10 blur-2xl" />
-          {top.headshot ? <img src={top.headshot} alt="" className="h-20 w-20 shrink-0 rounded-full bg-white/[.06] object-cover" onError={hide} /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white/[.06] text-3xl">🏅</span>}
+          {top.headshot ? <img src={top.headshot} alt="" className="h-20 w-20 shrink-0 rounded-full bg-white/[.06] object-cover" onError={hide} /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white/[.06] text-3xl"><Ico e="🏅" /></span>}
           <div className="relative min-w-0 flex-1">
             <div className="text-[10px] font-black uppercase tracking-[.16em] text-gold">Leads in {c.name.toLowerCase()}</div>
             <div className="break-words text-xl font-black text-white">{top.name}</div>
@@ -225,7 +226,7 @@ export function CentreTabs<T extends string>({ tab, setTab, tabs, live }: { tab:
       {tabs.map(([k, l, I]) => (
         <button key={k} type="button" onClick={() => setTab(k)}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ring-1 transition ${tab === k ? 'bg-white text-[#0b1220] ring-white' : 'bg-white/[.04] text-white/75 ring-white/10 hover:text-white'}`}>
-          <I className="h-4 w-4" /> {l}{k === 'scores' && live && <span className="relative ml-0.5 flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" /></span>}
+          <I className="h-4 w-4" /> {lead(l)}{k === 'scores' && live && <span className="relative ml-0.5 flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" /></span>}
         </button>
       ))}
     </div>

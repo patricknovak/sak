@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { ago } from '../lib/format';
 import type { NewsItem, PlayerEvent } from '../lib/types';
+import { Ico, lead } from './Ico';
 
 // one timeline per player: ESPN headlines that mention him, plus his NHL team moves (trades, call-ups, waivers)
 // and injury-report changes as the site picks them up
@@ -47,7 +48,7 @@ export function NewsLine({ e, images = false }: { e: NewsEntry; images?: boolean
   }
   return (
     <div className="card flex items-start gap-3 p-3">
-      <span className="text-lg leading-none">{ICON[e.kind]}</span>
+      <span className="text-lg leading-none">{lead(ICON[e.kind])}</span>
       <div className="min-w-0"><div className="text-sm font-semibold leading-snug">{e.item.body}</div>
         <div className="mt-1 text-[11px] text-mute">{ago(e.item.at)} · {e.kind === 'team' ? 'NHL roster' : e.kind === 'lineup' ? 'Game day' : 'Injury report'}</div></div>
     </div>
@@ -67,7 +68,7 @@ export function LatestNews({ items, onMore }: { items: NewsEntry[] | null; onMor
   const text = e.kind === 'headline' ? e.item.headline : e.item.body;
   return (
     <button onClick={onMore} className="mt-3 flex w-full items-start gap-2 rounded-xl border border-sky-900/60 bg-sky-950/30 p-2.5 text-left text-sm">
-      <span>{e.kind === 'headline' ? '📰' : ICON[e.kind]}</span>
+      <span>{e.kind === 'headline' ? <Ico e="📰" /> : ICON[e.kind]}</span>
       <span className="min-w-0 flex-1"><span className="font-semibold">{text}</span> <span className="text-[11px] text-mute">· {ago(e.at)}</span></span>
       {items!.length > 1 && <span className="shrink-0 text-xs text-sky-300">+{items!.length - 1} more</span>}
     </button>

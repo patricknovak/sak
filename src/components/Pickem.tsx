@@ -10,13 +10,16 @@ import { Check, ChevronLeft, ChevronRight, Lock, MessageCircle } from 'lucide-re
 import { fixtureThread, ThreadSheet, useChannelCounts } from './GameThread';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
-import { useAction } from './ui';
+import { LiveDot, useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
 import type { Club } from '../pages/Picks';
 import { chance, useMarket } from '../lib/market';
 import { trackFirstCall } from '../lib/analytics';
+import { Ico } from './Ico';
+import { meet } from './GameTile';
+import { clubGlow, stop, versus } from '../lib/format';
 
 type Side = 'H' | 'D' | 'A';
 interface PkPick { pick: Side; conf?: number; line?: number; auto?: boolean }
@@ -46,10 +49,10 @@ const spread = (homeLine: number, side: Side) => { const v = side === 'H' ? home
 const cover = (h: number, a: number, homeLine: number): Side | 'P' => (h + homeLine > a ? 'H' : h + homeLine < a ? 'A' : 'P');
 
 // where a match stands, in a few words
-function status(f: PkFixture): { text: string; live: boolean } {
+function status(f: PkFixture, draws: boolean): { text: string; live: boolean } {
   if (f.host) return { text: f.void ? 'Void, set by the host' : 'Result set by the host', live: false };
   if (f.state === 'live') return { text: f.minute ? `${f.minute}'` : 'Live', live: true };
-  if (f.state === 'final') return { text: 'Full time', live: false };
+  if (f.state === 'final') return { text: draws ? 'Full time' : 'Final', live: false };
   if (f.state === 'postponed') return { text: 'Postponed: counts for nobody', live: false };
   if (f.state === 'cancelled') return { text: 'Called off: counts for nobody', live: false };
   return { text: f.locked ? 'Kicked off' : TIME.format(new Date(f.kickoff)), live: false };
@@ -172,7 +175,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
 
       {canPick && favOpen.length >= 2 && (
         <button type="button" onClick={pickFavourites} className="flex w-full items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[.07] p-3 text-left transition active:scale-[.99]">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold/15 text-lg">⚡</span>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold/15 text-lg"><Ico e="⚡" /></span>
           <span className="min-w-0 flex-1"><b className="block text-sm text-white">Pick the favourites</b><span className="block text-xs text-white/70">{favOpen.length} open {favOpen.length === 1 ? 'match' : 'matches'} go to the side the market likes{data.confidence ? ', the surest numbered highest' : ''}. Change any before you save.</span></span>
         </button>
       )}
@@ -183,7 +186,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
         const day = new Date(f.kickoff).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
         const newDay = data.fixtures.length > 12 && (i === 0 || new Date(data.fixtures[i - 1].kickoff).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) !== day);
         const mk = data.ats ? undefined : market.get(f.id);
-        const st = status(f);
+        const st = status(f, data.draws);
         const done = f.result != null;
         // against the spread: the line a pick on this match carries (a saved pick keeps its own while it stays on that
         // side, and one saved before any line takes the line at kick-off), and who covered it once it's over: the
@@ -194,27 +197,33 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
           : p && f.mine && p.pick === f.mine.pick && f.mine_res ? f.mine_res
           : f.host || f.home_score == null || f.away_score == null || homeLine == null ? null : cover(f.home_score, f.away_score, homeLine);
         const right = done && p && p.pick === res;
+        const note = !done || !p || res == null ? '' : right ? `${data.ats ? 'Covered' : 'Right'}: +${data.confidence ? p.conf : 1}`
+          : res === 'P' ? 'A push: it landed right on the line' : data.ats ? 'Didn\u2019t cover' : 'Not this time';
+        const canSettle = host && f.locked && !f.host && settle?.id !== f.id;
         const sides: { k: Side; label: string; club?: Club }[] = [{ k: 'H', label: short(f.home), club: f.home }, ...(data.draws ? [{ k: 'D' as Side, label: 'Draw' }] : []), { k: 'A', label: short(f.away), club: f.away }];
         const total = f.split ? f.split.H + f.split.D + f.split.A : 0;
         return (
           <div key={f.id}>
           {newDay && <div className="mb-2 mt-1 flex items-center gap-3 px-1 text-[11px] font-black uppercase tracking-[.2em] text-mute">{day}<span className="h-px flex-1 bg-white/[.07]" /></div>}
-          <div className={`card overflow-hidden ${done && p ? (right ? 'ring-1 ring-emerald-400/40' : 'opacity-90') : ''}`}>
+          <div className={`card overflow-hidden ${done && p && right ? 'ring-1 ring-emerald-400/40' : ''}`}>
+            {/* the match on the two clubs' own colours, meeting in the middle */}
+            <div style={meet(clubGlow(null, f.home.color ?? undefined), clubGlow(null, f.away.color ?? undefined), f.state === 'final' ? 26 : 40)}>
             <div className="flex items-center gap-2 px-3 pt-3 text-[11px]">
-              <span className={`font-bold uppercase tracking-wider ${st.live ? 'text-red-300' : 'text-mute'}`}>{st.live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400 align-middle" />}{st.text}</span>
-              {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-mute" aria-label="Locked" />}
-              <span className="ml-auto text-mute">{f.picked} picked</span>
+              <span className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider ${st.live ? 'text-red-200' : 'text-slate-300'}`}>{st.live && <LiveDot />}{st.text}</span>
+              {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-slate-300" aria-label="Locked" />}
+              <span className="ml-auto text-slate-300">{f.picked} picked</span>
               <button type="button" onClick={() => setThread(f.id)} aria-label="This match's thread" className={`-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ring-1 ${talk.get(fixtureThread(f.id)) ? 'bg-sky-400/15 text-sky-200 ring-sky-400/30' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><MessageCircle className="h-3 w-3" />{talk.get(fixtureThread(f.id)) || 'Talk'}</button>
             </div>
             {/* the match: crests, names and the score once it's on */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2">
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3 pt-2">
               {/* on a narrow phone the crest sits above the name, so a long one ("Jacksonville") keeps the whole column */}
-              <div className="flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-2"><Crest c={f.home} size={30} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.home.name}</span></div>
-              <span className="num text-center font-display text-xl font-extrabold text-white">{f.home_score != null && f.state !== 'scheduled' ? `${f.home_score}–${f.away_score}` : <span className="text-sm text-mute">v</span>}</span>
-              <div className="flex min-w-0 flex-col items-end gap-1 text-right min-[400px]:flex-row-reverse min-[400px]:items-center min-[400px]:gap-2"><Crest c={f.away} size={30} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.away.name}</span></div>
+              <div className={`flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'A' ? 'opacity-55' : ''}`}><Crest c={f.home} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.home.name}</span></div>
+              <span className="num text-center font-display text-[26px] font-extrabold leading-none text-white">{f.home_score != null && f.state !== 'scheduled' ? `${f.home_score}–${f.away_score}` : <span className="text-sm text-slate-300">v</span>}</span>
+              <div className={`flex min-w-0 flex-col items-end gap-1 text-right min-[400px]:flex-row-reverse min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'H' ? 'opacity-55' : ''}`}><Crest c={f.away} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.away.name}</span></div>
+            </div>
             </div>
             {/* the pick: three (or two) buttons, then the confidence number */}
-            <div className="flex items-center gap-1.5 px-3 pb-3">
+            <div className="flex items-center gap-1.5 p-3">
               <div className={`grid flex-1 gap-1.5 ${data.draws ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {sides.map((s) => {
                   const on = p?.pick === s.k;
@@ -239,7 +248,13 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
               )}
             </div>
             {f.locked && !actAs && f.mine?.auto && <div className="border-t border-white/[.05] px-3 py-1.5 text-[11px] font-semibold text-sky-300">Picked for you at the start: the favourite</div>}
-            {done && p && res != null && <div className={`border-t border-white/[.05] px-3 py-1.5 text-[11px] font-semibold ${right ? 'text-emerald-300' : 'text-mute'}`}>{right ? `${data.ats ? 'Covered' : 'Right'}: +${data.confidence ? p.conf : 1}` : res === 'P' ? 'A push: it landed right on the line' : data.ats ? 'Didn\u2019t cover' : 'Not this time'}</div>}
+            {/* what the pick earned, with the host's way to settle the match by hand beside it */}
+            {(note || canSettle) && (
+              <div className="flex min-h-9 items-center gap-3 border-t border-white/[.05] px-3 text-[11px] font-semibold">
+                {note && <span className={`inline-flex items-center gap-1 ${right ? 'text-emerald-300' : 'text-mute'}`}>{right && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{note}</span>}
+                {canSettle && <button type="button" onClick={() => setSettle({ id: f.id, side: null, reason: '' })} className="ml-auto py-2 text-sky-300">Settle by hand</button>}
+              </div>
+            )}
             {/* the host's word, for everyone to see */}
             {f.host && (
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-400/20 bg-amber-400/[.06] px-3 py-2 text-[11px] text-amber-100">
@@ -248,7 +263,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
               </div>
             )}
             {/* the host settles a match that has kicked off: the feed stalled, or got it wrong */}
-            {host && f.locked && !f.host && (settle?.id === f.id ? (
+            {host && f.locked && !f.host && settle?.id === f.id && (
               <div className="space-y-2 border-t border-white/[.05] bg-white/[.02] px-3 py-3">
                 <div className="text-[11px] font-bold uppercase tracking-[.14em] text-mute">Settle it for this pool</div>
                 <div className={`grid gap-1.5 ${data.draws ? 'grid-cols-4' : 'grid-cols-3'}`}>
@@ -284,16 +299,14 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
                 </div>
                 <p className="text-[11px] leading-snug text-mute">Only this pool reads it, and everyone sees why. The match itself stays as the feed has it.</p>
               </div>
-            ) : (
-              <button type="button" onClick={() => setSettle({ id: f.id, side: null, reason: '' })} className="block w-full border-t border-white/[.05] px-3 py-1.5 text-left text-[11px] font-semibold text-sky-300">Settle by hand</button>
-            ))}
+            )}
             {/* the pool's split, once it has kicked off */}
             {f.split && total > 0 && (
               <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="block w-full border-t border-white/[.05] px-3 py-2 text-left">
-                <div className="flex h-2 overflow-hidden rounded-full bg-white/[.06]">
-                  {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'H' ? (f.home.color ?? 'rgb(var(--gold-rgb))') : k === 'A' ? (f.away.color ?? '#38bdf8') : '#94a3b8' }} />)}
+                <div className="flex h-2 gap-[3px]">
+                  {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(f.home.color, f.away.color)[k === 'H' ? 0 : 1] }} />)}
                 </div>
-                <div className="mt-1 flex justify-between text-[10px] font-semibold text-mute">
+                <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-300">
                   <span>{short(f.home)} {Math.round((f.split.H / total) * 100)}%</span>{data.draws && <span>Draw {Math.round((f.split.D / total) * 100)}%</span>}<span>{short(f.away)} {Math.round((f.split.A / total) * 100)}%</span>
                 </div>
                 {open === f.id && f.calls && (
@@ -311,10 +324,10 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
       {/* the round's tiebreaker: the total in its last game */}
       {tb && (!actAs || !tb.locked) && (
         <div className="card flex flex-wrap items-center gap-3 p-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg ring-1 ring-white/10">🎯</span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg ring-1 ring-white/10"><Ico e="🎯" /></span>
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold text-white">Tiebreaker</div>
-            <div className="text-[11px] leading-snug text-mute">Total {tb.word} in {data.draws ? `${short(tb.home)} v ${short(tb.away)}` : `${short(tb.away)} at ${short(tb.home)}`}, the {data.word.toLowerCase()}&rsquo;s last game{tb.locked ? '' : `, ${TIME.format(new Date(tb.kickoff))}`}. Closest breaks a tie.</div>
+            <div className="text-[11px] leading-snug text-mute">Total {tb.word} in {data.draws ? `${short(tb.home)} v ${short(tb.away)}` : `${short(tb.away)} at ${short(tb.home)}`}, the {data.word.toLowerCase()}&rsquo;s last game{tb.locked ? '.' : stop(`, ${TIME.format(new Date(tb.kickoff))}`)} Closest breaks a tie.</div>
           </div>
           {tb.locked || !canPick ? (
             <div className="shrink-0 text-right">
@@ -333,7 +346,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
       )}
 
       {canPick && (dirty || openLeft > 0) && data.fixtures.some((f) => !f.locked) && (
-        <div className="sticky bottom-24 z-10">
+        <div className="above-dock sticky z-[35]">
           <button type="button" className="btn-gold w-full py-3 shadow-[0_12px_30px_-10px_rgba(0,0,0,.8)]" disabled={busy || !dirty || missingConf} onClick={save}>
             {dirty ? (actAs ? `Save ${actAs.name}'s ${data.word.toLowerCase()} ${data.round} picks` : `Save my ${data.word.toLowerCase()} ${data.round} picks`) : `${openLeft} ${openLeft === 1 ? 'match' : 'matches'} still to pick`}
           </button>
@@ -347,9 +360,9 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
       </p>
       <ThreadSheet channel={tf ? fixtureThread(tf.id) : null} onClose={() => setThread(null)} title={tf ? `${short(tf.home)} v ${short(tf.away)}` : ''}
         head={tf && (
-          <div className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl p-3 ring-1 ${status(tf).live ? 'bg-red-400/[.07] ring-red-400/30' : 'bg-white/[.04] ring-white/[.06]'}`}>
+          <div className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl p-3 ring-1 ${status(tf, data.draws).live ? 'bg-red-400/[.07] ring-red-400/30' : 'bg-white/[.04] ring-white/[.06]'}`}>
             <div className="flex min-w-0 items-center gap-2"><Crest c={tf.home} size={26} /><span className="min-w-0 break-words text-[13px] font-semibold leading-tight text-white">{tf.home.name}</span></div>
-            <div className="text-center"><div className="num font-display text-xl font-extrabold text-white">{tf.home_score != null && tf.state !== 'scheduled' ? `${tf.home_score}–${tf.away_score}` : 'v'}</div><div className={`text-[10px] font-bold uppercase tracking-wider ${status(tf).live ? 'text-red-300' : 'text-mute'}`}>{status(tf).text}</div></div>
+            <div className="text-center"><div className="num font-display text-xl font-extrabold text-white">{tf.home_score != null && tf.state !== 'scheduled' ? `${tf.home_score}–${tf.away_score}` : 'v'}</div><div className={`text-[10px] font-bold uppercase tracking-wider ${status(tf, data.draws).live ? 'text-red-300' : 'text-mute'}`}>{status(tf, data.draws).text}</div></div>
             <div className="flex min-w-0 flex-row-reverse items-center gap-2 text-right"><Crest c={tf.away} size={26} /><span className="min-w-0 break-words text-[13px] font-semibold leading-tight text-white">{tf.away.name}</span></div>
           </div>
         )} />

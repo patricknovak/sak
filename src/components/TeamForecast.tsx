@@ -5,6 +5,7 @@ import { useLeague } from '../lib/store';
 import { fmtPts, ordinal } from '../lib/format';
 import { useDraftAnalysis } from '../pages/DraftAnalysis';
 import { gradeColor } from '../lib/grades';
+import { Ico } from './Ico';
 
 const pct = (v: number) => (v >= 0.995 ? '>99%' : v < 0.005 ? '<1%' : `${Math.round(v * 100)}%`);
 export function TeamForecastCard({ teamId }: { teamId: number }) {
@@ -19,10 +20,10 @@ export function TeamForecastCard({ teamId }: { teamId: number }) {
   return (
     <Link to="/draft?t=analysis" className="card flex flex-wrap items-center gap-3 p-3 transition hover:bg-white/[.04]">
       <div className="flex min-w-0 flex-1 basis-full items-start gap-3 sm:basis-auto">
-        <div className="text-2xl">📈</div>
+        <div className="text-2xl"><Ico e="📈" /></div>
         <div className="min-w-0 flex-1 text-sm">
           <div className="font-semibold">Full-year forecast: {ordinal(i + 1)} of {a.teams.length} · {fmtPts(t.year, 0)} pts</div>
-          <div className="text-xs text-mute">🏆 {bare(brand.trophy)} {pct(t.so.cup.first)} · regular season {pct(t.odds.first)} ({pct(t.odds.top3)} in the money) · playoffs {pct(t.so.po.first)} · weakest spot {weakest[0]} (#{weakest[1]}){t.moves[0] ? ` · ${t.moves[0].split('.')[0]}.` : ''}</div>
+          <div className="text-xs text-mute"><Ico e="🏆" /> {bare(brand.trophy)} {pct(t.so.cup.first)} · regular season {pct(t.odds.first)} ({pct(t.odds.top3)} in the money) · playoffs {pct(t.so.po.first)} · weakest spot {weakest[0]} (#{weakest[1]}){t.moves[0] ? ` · ${t.moves[0].split('.')[0]}.` : ''}</div>
         </div>
       </div>
       <div className="flex w-full items-center justify-between gap-3 sm:w-auto">

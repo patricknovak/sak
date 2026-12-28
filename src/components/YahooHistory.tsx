@@ -5,6 +5,7 @@ import { rpc } from '../lib/supabase';
 import { historyChanged } from '../lib/history';
 import { yahoo, type YLeague, type YStatus } from '../lib/yahoo';
 import { Sheet, useAction } from './ui';
+import { Ico } from './Ico';
 
 // A league that played on Yahoo brings its past in one go: the commissioner picks the Yahoo league, and every season
 // Yahoo kept (it links each year's league to the one before) comes back with its final table. The ticked seasons are
@@ -104,7 +105,7 @@ export function YahooHistory({ have }: { have: Set<string> }) {
                     <span className="min-w-0 flex-1 text-sm">
                       <span className="flex flex-wrap items-baseline gap-x-2"><span className="num font-display text-lg font-extrabold text-white">{s.season}</span><span className="text-xs text-mute">{s.teams.length} teams{have.has(s.season) ? ' · already written' : ''}</span></span>
                       {!ok ? <span className="block text-xs text-mute">{!s.finished || s.season >= current ? 'Still being played: it’s written when it ends.' : 'No final table.'}</span> : <>
-                        <span className="block break-words">🏆 <b>{champ.name}</b> <span className="text-mute">({champ.managers.join(' & ') || 'Unknown'})</span></span>
+                        <span className="block break-words"><Ico e="🏆" /> <b>{champ.name}</b> <span className="text-mute">({champ.managers.join(' & ') || 'Unknown'})</span></span>
                         <span className="block break-words text-xs text-mute">Last: {last.name}</span>
                       </>}
                     </span>

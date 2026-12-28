@@ -87,6 +87,9 @@ async function open(page: Page, inApp: '' | 'ios' | 'android' = '') {
 
 // The finder's shortcut is listened for a moment after the dock paints, and a press in between is lost (seen once on a
 // busy machine): press until the finder is up. The shortcut only ever opens it, so a second press is harmless.
+// the composer's row of where a message goes: everyone, the voice's private line, the draft room, a DM
+const sendTo = (page: Page, name: string) => page.getByRole('group', { name: 'Send to' }).getByRole('button', { name, exact: true });
+
 async function openFinder(page: Page) {
   const input = page.getByRole('dialog', { name: 'Find anything' }).getByRole('searchbox');
   await expect(async () => { await page.keyboard.press('Control+k'); await expect(input).toBeFocused({ timeout: 1500 }); }).toPass({ timeout: 15000 });
@@ -345,20 +348,20 @@ test('a half-typed chat message is still there after a look at another page, and
 
   // words on the voice's private line stay on that line: the league's room never gets them back
   await box.fill('');
-  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await sendTo(page, 'Garry').click();
   await box.fill('be honest, is my team any good');
   await page.goto('/#/standings');
   await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 15000 });
   await page.goto('/#/chat');
-  await expect(page.getByRole('button', { name: '🔥 Everyone' })).toBeVisible({ timeout: 15000 });
+  await expect(sendTo(page, 'Everyone')).toBeVisible({ timeout: 15000 });
   await expect(box).toHaveValue('');
-  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await sendTo(page, 'Garry').click();
   await expect(box).toHaveValue('be honest, is my team any good');
   // cleared, it is gone for good
   await box.fill('');
   await page.reload();
   await expect(box).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: /^🔒/ }).first().click();
+  await sendTo(page, 'Garry').click();
   await expect(box).toHaveValue('');
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('sp-chat-draft:')))).toEqual([]);
   expect(errors).toEqual([]);
@@ -413,7 +416,7 @@ test('a GM fixes a typo in a message just sent, and an old message stays as it i
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByText('Fixing your message')).toBeVisible();
   await expect(box).toHaveValue('See you at the drft tonight?');
-  await expect(page.getByRole('button', { name: '🔥 Everyone' })).toHaveCount(0);   // where it goes isn't in question
+  await expect(sendTo(page, 'Everyone')).toHaveCount(0);   // where it goes isn't in question
   if (process.env.SHOT) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOT}/chat-edit-${w}.png` }); }
   await box.fill('See you at the draft tonight?');
   await page.getByRole('button', { name: 'Save the change' }).click();
@@ -573,7 +576,7 @@ test('a question typed into the finder is written on the voice’s private line 
   await expect(page).toHaveURL(/#\/chat\?f=garry/);
   await expect(page.locator('textarea')).toHaveValue('who wins the league this year', { timeout: 15000 });
   // on the private line, and nothing was asked, paid for or posted
-  await expect(page.getByRole('button', { name: '🔒 Garry' })).toBeVisible();
+  await expect(sendTo(page, 'Garry')).toBeVisible();
   expect(posts).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -782,7 +785,7 @@ test('on a wide screen the chat sits beside the scoreboard, and a phone never lo
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
   await expect(chat).toHaveCount(0);
-  await page.getByRole('button', { name: '💬 Chat' }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(chat).toBeVisible();
 
   // a night someone stepped back to has no chat beside it
@@ -797,7 +800,7 @@ test('on a wide screen the chat sits beside the scoreboard, and a phone never lo
   await page.goto('./#/scoreboard');
   await expect(page.getByRole('heading', { name: 'Live scoreboard' })).toBeVisible({ timeout: 30_000 });
   await expect(chat).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '💬 Chat' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Chat', exact: true })).toHaveCount(0);
   expect(asked).toBe(0);
   expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
 });
@@ -860,4 +863,114 @@ test('a seat nobody has taken is called by its team where only the GM is named',
   await expect(call.getByText('Net Minders')).toBeVisible();
   await expect(call.getByText('Open seat')).toHaveCount(0);
   if (process.env.SHOT) { await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: `${process.env.SHOT}/open-seat-bets-390.png` }); }
+});
+
+// ───────────── how the app looks and moves (28 December 2026, docs/DEVELOPMENT.md §9.144) ─────────────
+const etDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+const game = (id: number, away: string, home: string, state: string, more: Record<string, unknown> = {}) => ({ id, date: etDay(), start_utc: new Date(Date.now() - 40 * 60_000 + id * 60_000).toISOString(),
+  state, home, away, home_score: null, away_score: null, period: null, clock: null, ...more });
+
+test('a game night opens the home on the scores, in the clubs’ crests, and a tile opens the game', async ({ page }) => {
+  const league = await open(page, 'ios');
+  await page.route(/\/rest\/v1\/games(\?|$)/, (route) => route.fulfill(json([
+    game(1, 'VAN', 'EDM', 'LIVE', { away_score: 1, home_score: 3, period: '2', clock: '10:36' }), game(2, 'TOR', 'MTL', 'OFF', { away_score: 2, home_score: 5, period: '3', clock: '00:00' }),
+    game(3, 'BOS', 'NYR', 'FUT', { start_utc: new Date(Date.now() + 3 * 3_600_000).toISOString() })])));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/');
+  const live = page.locator('[data-game="1"]').first();
+  await expect(live).toBeVisible({ timeout: 30_000 });
+  // the score, the period in words, and a crest of ours for each club: never a P2, never an address outside the app
+  await expect(live).toContainText('2nd 10:36');
+  await expect(live).toContainText('VAN');
+  for (const club of ['VAN', 'EDM']) {
+    const crest = live.locator(`[data-club="${club}"] img`);
+    expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
+  }
+  await expect(page.locator('[data-game="2"]').first()).toContainText('Final');
+  // the one under way is first in the strip, the final last
+  expect(await page.locator('[data-game]').evaluateAll((els) => els.slice(0, 3).map((e) => e.getAttribute('data-game')))).toEqual(['1', '3', '2']);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/home-game-night-390.png` });
+  await live.click();
+  await expect(page.locator('[data-sheet]').last()).toBeVisible();
+  await expect(page.locator('[data-sheet]').last()).toContainText('2nd 10:36');
+  expect(league.errors).toEqual([]);
+});
+
+// a game the feed answers badly used to take the whole app down to a black screen: its sheet sat outside every page's
+// own error screen
+test('a game that can’t be drawn says so and leaves the page where it was', async ({ page }) => {
+  await open(page, 'ios');
+  await page.route(/\/rest\/v1\/games(\?|$)/, (route) => route.fulfill(json([game(1, 'VAN', 'EDM', 'LIVE', { away_score: 1, home_score: 3, period: '2', clock: '10:36' })])));
+  const bad = { id: 1, state: 'LIVE', home: { abbrev: 'EDM' }, away: { abbrev: 'VAN' } };   // no goals, no channels, no periods
+  await page.route(/(\/functions\/v1\/nhl-hub|\/api\/hub)\?.*task=game/, (route) => route.fulfill(json(bad)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/');
+  await page.locator('[data-game="1"]').first().click({ timeout: 30_000 });
+  await expect(page.getByRole('alert').filter({ hasText: 'That game didn’t open' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-game="1"]').first()).toBeVisible();
+  await page.getByRole('alert').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('That game didn’t open')).toHaveCount(0);
+  await expect(page.locator('[data-dock]')).toBeVisible();
+});
+
+test('the dock gives its room back while a page is read, and comes back on the way up', async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('./#/features');
+  const dock = page.locator('[data-dock]');
+  await expect(dock).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(1600);
+  await expect(dock).not.toHaveAttribute('data-folded', /.*/);
+  const tall = (await dock.boundingBox())!.height;
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 90); await page.waitForTimeout(40); }
+  await expect(dock).toHaveAttribute('data-folded', 'true');
+  await expect.poll(async () => (await dock.boundingBox())!.height).toBeLessThan(tall - 8);
+  // every place in it can still be reached by name
+  await expect(dock.getByRole('link', { name: 'Chat' })).toBeVisible();
+  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(40); }
+  await expect(dock).not.toHaveAttribute('data-folded', /.*/);
+});
+
+test('a sheet is dragged away by its top, and a small pull lets it spring back', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, 'ios');
+  await page.goto('./#/');
+  await page.locator('[data-dock]').getByRole('button', { name: 'More' }).click({ timeout: 30_000 });
+  const sheet = page.locator('[data-sheet]').last();
+  await expect(sheet).toBeVisible();
+  await page.waitForTimeout(400);
+  const cdp = await ctx.newCDPSession(page);
+  const pull = async (by: number, ms: number) => {
+    const b = (await sheet.locator('[data-sheet-head]').boundingBox())!;
+    const x = b.x + b.width / 2, y = b.y + 10;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (by * i) / 8 }] }); await page.waitForTimeout(ms / 8); }
+    await page.waitForTimeout(120);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  await pull(30, 300);
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeVisible();
+  await pull(420, 320);
+  await expect(page.locator('[data-sheet]')).toHaveCount(0);
+  await ctx.close();
+});
+
+// In the iPhone app the keyboard slides over the page (src/lib/keyboard.ts): the dock steps aside and the chat's box sits
+// on the keys. A desktop browser has no keyboard, so its two marks are set the way the app sets them.
+test('while the keyboard is up the dock steps aside and the chat’s box sits above the keys', async ({ page }) => {
+  await open(page, 'ios');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/chat');
+  const box = page.locator('textarea');
+  await expect(box).toBeVisible({ timeout: 30_000 });
+  const typing = (up: boolean) => page.evaluate((on) => { document.documentElement.toggleAttribute('data-typing', on); document.documentElement.style.setProperty('--kb', on ? '336px' : '0px'); }, up);
+  await typing(true);
+  await expect.poll(async () => (await page.locator('[data-dock]').boundingBox())!.y).toBeGreaterThan(844 - 20);
+  await expect.poll(async () => { const b = (await box.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(844 - 336);
+  await expect(page.locator('header').first()).toBeVisible();
+  await typing(false);
+  await expect.poll(async () => { const b = (await page.locator('[data-dock]').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(845);
 });

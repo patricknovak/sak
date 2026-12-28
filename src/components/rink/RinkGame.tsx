@@ -14,6 +14,7 @@ import {
 import { newBrain, think, type LevelInfo } from '../../lib/rink/ai';
 import { muted, setMuted, sfx, wake } from '../../lib/rink/sound';
 import { newMatchId, type MatchMsg, type StateMsg } from '../../lib/rink/net';
+import { Ico, lead } from '../Ico';
 
 export type RinkMode =
   | { kind: 'cpu'; level: LevelInfo }
@@ -485,7 +486,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
       <div className="pt-safe shrink-0 px-3">
         <div className="flex h-14 items-center gap-2.5">
           {mode.kind === 'cpu'
-            ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-rose-800 text-lg shadow-[0_0_18px_-4px_#ff3b5c]">{mode.level.emoji}</span>
+            ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-rose-800 text-lg shadow-[0_0_18px_-4px_#ff3b5c]">{lead(mode.level.emoji)}</span>
             : <span className="shrink-0 rounded-full p-[2px] ring-2 ring-rose-400 shadow-[0_0_14px_-3px_#ff3b5c]"><TeamBadge team={opp ?? undefined} size={32} /></span>}
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-bold">{oppName}</div>
@@ -493,7 +494,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
           </div>
           {heat > 0 && phase === 'play' && (
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-black tracking-wide ${heat >= HEAT_AT ? 'rink-fire bg-gradient-to-r from-orange-500 to-red-600 text-white' : 'bg-white/10 text-white/70'}`}>
-              {heat >= HEAT_AT ? '🔥 HOT' : `Rally ${heat}`}
+              {heat >= HEAT_AT ? <><Ico e="🔥" /> HOT</> : `Rally ${heat}`}
             </span>
           )}
           <div className="num w-10 text-right font-display text-4xl font-extrabold tabular-nums text-rose-300 drop-shadow-[0_0_12px_rgba(255,59,92,.6)]">{theirScore}</div>
@@ -530,7 +531,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
         )}
         {phase === 'gone' && (
           <Overlay>
-            <div className="text-4xl">📡</div>
+            <div className="text-4xl"><Ico e="📡" /></div>
             <div className="mt-1 font-display text-2xl font-extrabold uppercase">{oppName} left the rink</div>
             <p className="mt-1 text-sm text-white/70">The game stops here. {myScore}–{theirScore} when they went.</p>
             <button className="btn-gold mt-4" onClick={onExit}>Back to the lobby</button>
@@ -538,7 +539,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
         )}
         {phase === 'taken' && (
           <Overlay>
-            <div className="text-4xl">🏒</div>
+            <div className="text-4xl"><Ico e="🏒" /></div>
             <div className="mt-1 font-display text-2xl font-extrabold uppercase">Someone beat you to it</div>
             <p className="mt-1 text-sm text-white/70">Another member took this challenge first. Throw down one of your own.</p>
             <button className="btn-gold mt-4" onClick={onExit}>Back to the lobby</button>
@@ -546,7 +547,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
         )}
         {phase === 'over' && result && (
           <Overlay>
-            <div className="text-5xl">{result.won ? '🏆' : '🥅'}</div>
+            <div className="text-5xl">{result.won ? <Ico e="🏆" /> : <Ico e="🥅" />}</div>
             <div className={`mt-1 font-display text-4xl font-extrabold uppercase ${result.won ? 'text-gold' : 'text-white'}`}>{result.won ? 'You win' : `${oppName} wins`}</div>
             <div className="num mt-1 font-display text-5xl font-extrabold tabular-nums">{result.sc[0]}<span className="mx-2 text-white/40">–</span>{result.sc[1]}</div>
             <div className="mx-auto mt-3 grid max-w-xs grid-cols-2 gap-2 text-left">

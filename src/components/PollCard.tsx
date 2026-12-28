@@ -6,6 +6,7 @@ import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { supabase } from '../lib/supabase';
 import { useToast } from './ui';
 import { BarChart3 } from 'lucide-react';
+import { Ico } from './Ico';
 
 interface Poll { id: number; channel: string; team_id: number | null;   // null: a poll the league starts (a trade's "Who won?", migration 351)
   question: string; options: string[]; closes_at: string | null; closed: boolean; created_at: string }
@@ -97,7 +98,7 @@ export function PollComposer({ channel, onDone }: { channel: string; onDone: () 
   };
   return (
     <div className="mb-1 space-y-1.5 rounded-xl border border-sky-400/25 bg-sky-500/10 p-2">
-      <div className="flex items-center justify-between text-xs font-semibold text-sky-200"><span>📊 New poll</span><button className="text-mute" onClick={onDone}>✕</button></div>
+      <div className="flex items-center justify-between text-xs font-semibold text-sky-200"><span><Ico e="📊" /> New poll</span><button className="text-mute" onClick={onDone}>✕</button></div>
       <input className="input py-1.5 text-sm" placeholder="The question" value={q} maxLength={200} onChange={(e) => setQ(e.target.value)} autoFocus />
       {opts.map((o, i) => (
         <input key={i} className="input py-1.5 text-sm" placeholder={`Option ${i + 1}`} value={o} maxLength={60} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? e.target.value : x)))} />

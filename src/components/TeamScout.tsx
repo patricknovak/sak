@@ -8,6 +8,7 @@ import { fmtPts, readable } from '../lib/format';
 import { PlayerRow } from './PlayerCard';
 import { Pos, Section, TeamBadge } from './ui';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from './TradeScout';
+import { Ico } from './Ico';
 
 // starting slots per position: how many players at each spot actually score for you
 const NEED: Record<string, number> = { C: 2, LW: 2, RW: 2, D: 3, G: 2 };
@@ -91,7 +92,7 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
           </div>
           {fit && (fit.theyHave.length > 0 || fit.theyNeed.length > 0) && (
             <div className="rounded-xl border border-sky-400/20 bg-sky-400/[.07] p-2.5 text-sm">
-              💡 {fit.theyHave.length > 0 && <>They’re deep at <b>{fit.theyHave.join(', ')}</b>, where you’re thin. </>}
+              <Ico e="💡" /> {fit.theyHave.length > 0 && <>They’re deep at <b>{fit.theyHave.join(', ')}</b>, where you’re thin. </>}
               {fit.theyNeed.length > 0 && <>They need <b>{fit.theyNeed.join(', ')}</b>, and you have depth there. </>}
               That’s your trade.
             </div>
@@ -152,7 +153,7 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
       </Section>
 
       {!mine && tradeOpen && (
-        <div className="sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-20 lg:bottom-3">
+        <div className="above-dock sticky z-[35]">
           <div className="card flex items-center gap-3 p-2.5 shadow-2xl backdrop-blur-md" style={{ background: 'linear-gradient(135deg, rgba(30,70,100,.92), rgba(11,18,34,.96) 55%)' }}>
             {/* the badge gives way on the smallest phones so the prompt keeps its room */}
             <span className="hidden shrink-0 min-[380px]:block"><TeamBadge team={t} size={30} /></span>

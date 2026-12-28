@@ -62,7 +62,8 @@ It goes up as **1.0.1 (8)**. When it is up, run `npm run app:bump` and commit, s
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Not now: nothing is sent. Send again, tap Allow:
   it goes.
-- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has its letters in its own colour, and no logo or crest.
+- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the crest we drew for it, with its letters, and
+  never its own logo.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
 - Profile, at the foot: "Delete my account" opens. Don't finish it.
@@ -262,8 +263,8 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
    stay, and the age answer is the same. They make a reviewer's first look harder and they break our own copy rule. My
    advice: reword them in the store app before the build. It is a small change; ask for it.
 2. **Player photos and news pictures** still show in the app beside the names and scores. You decided on 26 December to take
-   the NHL's crests out as well as the other leagues' team logos, so from build 6 every club is its letters on its own
-   colour. The website keeps them all. A photo can still have a crest on a sweater or on the ice. Apple can ask what gives
+   the NHL's crests out as well as the other leagues' team logos. From build 9 every club has a crest we drew ourselves: its
+   colours, its letters and a symbol of its city that the club doesn't use (docs/BRAND.md §6). The website keeps the real ones. A photo can still have a crest on a sweater or on the ice. Apple can ask what gives
    us the right to the photos and pictures (guideline 5.2). We have no licence to show them. Many score apps run this way,
    but it is a real risk, and only you can tick the Content Rights box.
 3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over.

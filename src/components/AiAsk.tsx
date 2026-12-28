@@ -43,7 +43,7 @@ export function AiRow({ account }: { account: string | null | undefined }) {
   if (!isNativeApp() || !account) return null;
   return (
     <div className="card p-3">
-      <Toggle on={by === account} onChange={(v) => { if (v) void answerAi(true); else forgetAi(); }}
+      <Toggle row on={by === account} onChange={(v) => { if (v) void answerAi(true); else forgetAi(); }}
         label={<span>Let the AI read what I write <span className="block text-xs text-mute">{brand.bot.name} is Grok, run by xAI. Off, the app asks before your next message to a chat the voice reads.</span></span>} />
     </div>
   );

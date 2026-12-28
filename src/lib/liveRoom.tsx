@@ -18,6 +18,7 @@ import { isFinal, isLive } from './sport';
 import { lockNightHere, nightState, useLockNight } from './liveNight';
 import { fantasyGlance, glanceHere, useGlance } from './glance';
 import { usePoolShelf } from './poolShelf';
+import { Ico } from '../components/Ico';
 
 export type RoomSnap = { team_id: number; player_id: number; slot: string; game_id: number };
 export type RoomLine = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at: string | null };
@@ -226,7 +227,7 @@ function GoalAlert({ swing, name, badge, onDone }: { swing: Swing; name: string;
           <TeamBadge team={badge} size={36} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal">🚨 {w.head}</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal"><Ico e="🚨" /> {w.head}</span>
           <span className="block break-words text-sm font-bold leading-tight text-white">{name}</span>
           {w.rest && <span className="block text-[11px] text-mute">{w.rest}</span>}
         </span>

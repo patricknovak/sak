@@ -12,6 +12,7 @@ import { gamesOf, rosPerGame } from '../lib/lineup';
 import { useSeasonGames } from '../lib/projections';
 import type { Player } from '../lib/types';
 import { Headshot, Pos, Rank, Section, Sheet, TeamBadge } from './ui';
+import { Ico, lead } from './Ico';
 
 // A head-to-head league (migration 118): each week every team meets one other and the higher started-player points
 // win. The table is wins, losses and ties, then points for; the week's matchups show live.
@@ -111,7 +112,7 @@ export function Bracket({ games, spots }: { games: BracketGame[]; spots: number 
       {champ && (
         <div className="card relative overflow-hidden p-4 text-center">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgb(var(--gold-rgb)/.28),transparent_65%)]" />
-          <div className="relative text-3xl">🏆</div>
+          <div className="relative text-3xl"><Ico e="🏆" /></div>
           <div className="relative mt-1 text-[11px] font-bold uppercase tracking-[.2em] text-gold">Champions · {brand.trophy}</div>
           <div className="relative mt-2 flex items-center justify-center gap-2"><TeamBadge team={champ} size={40} ring /><span className="break-words font-display text-2xl font-extrabold">{champ.name}</span></div>
         </div>
@@ -261,7 +262,7 @@ export function MatchupCard({ x }: { x: Matchup }) {
     const t = id ? team(id) : undefined;
     return (
       <div className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-2 py-2 text-center ${won ? 'bg-gold/10 ring-1 ring-gold/40' : ''}`}>
-        {t ? <TeamBadge team={t} size={36} /> : <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10">💤</span>}
+        {t ? <TeamBadge team={t} size={36} /> : <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><Ico e="💤" /></span>}
         <div className={`w-full break-words text-xs font-bold leading-tight ${t?.id === me?.id ? 'text-gold' : 'text-slate-100'}`}>{t?.name ?? 'Bye'}</div>
         {t && <div className={`num font-display text-2xl font-extrabold leading-none ${won ? 'text-gold' : 'text-white'}`}>{x.status === 'upcoming' ? '–' : score(pts)}</div>}
         {t && cat && x.status !== 'upcoming' && <div className="text-[9px] font-bold uppercase tracking-wider text-mute">categories</div>}
@@ -419,12 +420,12 @@ function H2HPreseason() {
     <div className="space-y-4">
       <div className="card-hero p-4" style={{ '--tc': 'var(--color-gold)' } as React.CSSProperties}>
         <div className="relative">
-          <div className="label text-white/60">⚔️ Head-to-head · {league?.season}</div>
+          <div className="label text-white/60"><Ico e="⚔️" /> Head-to-head · {league?.season}</div>
           <h2 className="h-display text-shine mt-0.5 text-2xl leading-none">Week by week</h2>
           <div className="mt-3 space-y-2">
             {facts.map(([icon, title, body]) => (
               <div key={title} className="flex items-start gap-2.5">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10 text-base">{icon}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/10 text-base">{lead(icon)}</span>
                 <span className="min-w-0"><span className="block text-sm font-semibold text-white">{title}</span><span className="block text-xs text-white/60">{body}</span></span>
               </div>
             ))}

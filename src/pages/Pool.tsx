@@ -18,7 +18,7 @@ import { rpc } from '../lib/supabase';
 import { ago, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
-import { Empty, PageHeader, Section, TeamBadge, useAction, useToast } from '../components/ui';
+import { Empty, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
 import { useEffect } from 'react';
 import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
@@ -61,6 +61,7 @@ import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../
 import { ChevronRight, Dices, Megaphone } from 'lucide-react';
 import { remindText } from '../lib/poolRemind';
 import { ROOMY, useMedia } from '../lib/useMedia';
+import { Ico, lead } from '../components/Ico';
 
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
 const SideChat = lazy(() => import('../components/SideChat'));
@@ -96,7 +97,7 @@ function SoccerRounds({ onAdded }: { onAdded: () => void }) {
           const left = r.matches - r.added;
           return (
             <div key={r.competition} className="card flex flex-wrap items-center gap-3 p-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-400/15 text-xl" aria-hidden>⚽</span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sky-400/15 text-xl" aria-hidden><Ico e="⚽" /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{r.name}</div>
                 <div className="text-xs text-mute"><span className="mr-1.5 inline-block whitespace-nowrap rounded-full bg-sky-400/15 px-2 py-0.5 text-[11px] font-bold tracking-wide text-sky-300">Matchweek {r.gameweek}</span>{r.matches} {r.matches === 1 ? 'match' : 'matches'} · first kick-off {new Date(r.first_kickoff).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
@@ -218,7 +219,7 @@ export function PoolHome() {
   return (
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
     <div className={`space-y-6${chatBeside ? ' min-w-0 flex-1' : ''}`}>
-      {sideRoom && sideOff && <div className="-mb-3 flex justify-end"><button type="button" className="btn-ghost btn-sm" onClick={() => setSide(false)}>💬 Chat</button></div>}
+      {sideRoom && sideOff && <div className="-mb-3 flex justify-end"><button type="button" className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button></div>}
       {/* the host of a pool on a sport whose playoffs have just opened: one tap to add the bracket (the event pages'
           promise), then the message that tells the group, which is the invite too. Above everything: under the hero it
           sat behind the dock on a phone, on the one night it matters */}
@@ -232,7 +233,7 @@ export function PoolHome() {
             // a sports pool with no questions is about its picks, not its coins: the next lock and the picks made
             <>
               <Link to={lock ? lockLink(lock) : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Next lock</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{lock ? countdown(new Date(lock.at).getTime() - now) : main?.title ? 'Soon' : '–'}</div></Link>
-              <Link to="/picks" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main ? `${kindOf(main.kind).icon} Picks` : 'Picks'}</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{main?.mine ? 'In' : 'None yet'}</div></Link>
+              <Link to="/picks" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main ? lead(`${kindOf(main.kind).icon} Picks`) : 'Picks'}</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{main?.mine ? 'In' : 'None yet'}</div></Link>
             </>
           ) : (
             <>
@@ -246,7 +247,7 @@ export function PoolHome() {
               <div className="flex items-center gap-1 font-display text-lg font-extrabold leading-8 text-white"><UserPlus className="h-4 w-4 shrink-0 text-gold" />Invite</div>
             </button>
           ) : (
-          <Link to="/leaders" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main && board!.games.length > 1 ? `${kindOf(main.kind).icon} Rank` : 'Rank'}</div>
+          <Link to="/leaders" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main && board!.games.length > 1 ? lead(`${kindOf(main.kind).icon} Rank`) : 'Rank'}</div>
             <div className="flex items-baseline gap-1 font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{main?.mine ? main.mine.rank : '–'}<span className="text-sm font-bold text-mute">of {main?.members ?? '–'}</span><Move n={main?.mine?.move} /></div></Link>
           )}
         </div>
@@ -330,9 +331,9 @@ export function PoolHome() {
         <Link to={fed.length ? `/q/${fed[0]}` : '/host'} className="card flex items-center gap-3 border-amber-400/30 bg-amber-400/[.06] p-4">
           <Wand2 className="h-6 w-6 text-amber-300" />
           <div className="flex-1 text-sm"><b>{settle.length} question{settle.length === 1 ? '' : 's'} closed and waiting for you</b><div className="text-xs text-mute">{!fed.length ? 'Settle them so the pool gets paid.'
-            : settle.length === 1 ? '📡 The feed has the answer: one tap to settle it.'
-            : fed.length === settle.length ? '📡 The feed has every answer: one tap each to settle.'
-            : `📡 The feed has the answer to ${fed.length} of them: one tap each to settle.`}</div></div>
+            : settle.length === 1 ? <><Ico e="📡" /> The feed has the answer: one tap to settle it.</>
+            : fed.length === settle.length ? <><Ico e="📡" /> The feed has every answer: one tap each to settle.</>
+            : <><Ico e="📡" /> {`The feed has the answer to ${fed.length} of them: one tap each to settle.`}</>}</div></div>
           <span className="text-amber-300">→</span>
         </Link>
       )}
@@ -761,7 +762,7 @@ export function Question() {
             const lbl = m.outcomes.find((o) => o.key === h.outcome)?.label;
             return (
               <div key={h.outcome} className="flex items-center justify-between gap-2 py-1 text-sm">
-                <span><b style={{ color: answerColor(m, h.outcome) }}>{lbl}</b> · {Math.floor(h.shares).toLocaleString()} shares</span>
+                <span><b style={{ color: answerColor(m, h.outcome) }}>{lead(lbl)}</b> · {Math.floor(h.shares).toLocaleString()} shares</span>
                 <span className="text-mute">{m.status === 'resolved' ? (h.paid ? <b className="text-emerald-300">won <Coins n={h.paid} /></b> : 'no payout') : <>pays <Coins n={Math.floor(h.shares)} /> if right</>}</span>
               </div>
             );
@@ -845,7 +846,7 @@ export function Question() {
         <div className="label mb-1">How it settles</div>
         <p className="text-sm leading-relaxed text-slate-300">{m.rule || 'The host settles it from what airs.'}</p>
         {m.note && <p className="mt-2 text-sm text-emerald-200">Host’s note: {m.note}</p>}
-        <p className="mt-2 text-xs text-mute">Up to {m.max_stake} {brand.coin.name.toLowerCase()} a person on this one. A share of the right answer pays {brand.coin.emoji} 1.</p>
+        <p className="mt-2 text-xs text-mute">Up to {m.max_stake} {brand.coin.name.toLowerCase()} a person on this one. A share of the right answer pays <Coin /> 1.</p>
       </div>
 
       <Section title="Calls on this one">
@@ -890,7 +891,7 @@ function HostSettle({ m, onDone }: { m: PoolMarket; onDone: () => void }) {
       <div className="label mb-2">Host · settle this question</div>
       {m.status === 'open' && feed && (
         <div className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[.07] p-3">
-          <div className="text-sm text-white">📡 The feed has it: <b>{feed.label}</b>{feed.series ? <span className="text-mute"> ({feed.series})</span> : null}</div>
+          <div className="text-sm text-white"><Ico e="📡" /> The feed has it: <b>{feed.label}</b>{feed.series ? <span className="text-mute"> ({feed.series})</span> : null}</div>
           <button type="button" className="btn-gold mt-2 w-full" disabled={busy}
             onClick={() => confirm(`Settle "${m.title}" as ${feed.label}? Everyone holding it gets paid.`) && run(async () => { await rpc('pool_resolve', { p_market: m.id, p_winner: feed.key, p_note: note || `From the feed: ${feed.label}${feed.series ? `, ${feed.series}` : ''}.` }); onDone(); }, 'Settled')}>
             Settle it as {feed.label}
@@ -970,7 +971,7 @@ export function PoolLeaders() {
             const t = teams.find((x) => x.id === best.team_id);
             return (
               <div className="card flex items-center gap-3 p-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl" aria-hidden>🎯</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl" aria-hidden><Ico e="🎯" /></span>
                 <p className="min-w-0 flex-1 text-sm leading-snug text-slate-200"><b className="text-white">{t?.gm_name ?? t?.name}</b> called <span className="text-white">{best.answer}</span> on “{best.title}” at {pct(best.price)}, the longest shot to come in so far. Paid <Coins n={best.paid} />.</p>
               </div>
             );
@@ -1002,9 +1003,9 @@ function HostCrown() {
             <button key={g.key} type="button" disabled={busy || g.crown}
               onClick={() => run(async () => { await rpc('pool_set_crown', { p_game: g.key }); await reload(); }, `${g.title} is the main game`)}
               className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left ring-1 transition ${g.crown ? 'bg-gold/[.12] ring-gold/50' : 'bg-white/[.03] ring-white/10 hover:bg-white/[.06]'}`}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg" aria-hidden>{kindOf(g.kind).icon}</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg" aria-hidden>{lead(kindOf(g.kind).icon)}</span>
               <span className="min-w-0 flex-1"><span className="block break-words font-semibold text-white">{g.title}</span><span className="block text-xs text-mute">{g.status === 'open' ? 'On now' : 'Finished'} · {g.members} in it</span></span>
-              {g.crown ? <span className="shrink-0 text-sm font-bold text-gold">👑 Main</span> : <span className="shrink-0 rounded-full bg-sky-400/10 px-2.5 py-1 text-xs font-bold text-sky-300 ring-1 ring-sky-400/30">Make main</span>}
+              {g.crown ? <span className="shrink-0 text-sm font-bold text-gold"><Ico e="👑" /> Main</span> : <span className="shrink-0 rounded-full bg-sky-400/10 px-2.5 py-1 text-xs font-bold text-sky-300 ring-1 ring-sky-400/30">Make main</span>}
             </button>
           ))}
         </div>
@@ -1054,7 +1055,7 @@ export function PoolHost() {
       <div className="card divide-y divide-white/[.05] p-1">
         <div className="label px-3 pb-1 pt-2">What’s next</div>
         {next.map((n, i) => {
-          const inner = <><span className="shrink-0 text-lg" aria-hidden>{n.icon}</span><span className="min-w-0 flex-1 break-words text-sm leading-snug text-slate-200">{n.text}</span>{(n.to || n.act) && <span className="shrink-0 text-mute">→</span>}</>;
+          const inner = <><span className="shrink-0 text-lg" aria-hidden>{lead(n.icon)}</span><span className="min-w-0 flex-1 break-words text-sm leading-snug text-slate-200">{n.text}</span>{(n.to || n.act) && <span className="shrink-0 text-mute">→</span>}</>;
           const cls = 'flex items-center gap-3 px-3 py-2.5 text-left';
           return n.to ? <Link key={i} to={n.to} className={cls}>{inner}</Link> : n.act ? <button key={i} type="button" onClick={n.act} className={`${cls} w-full`}>{inner}</button> : <div key={i} className={cls}>{inner}</div>;
         })}

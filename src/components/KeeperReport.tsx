@@ -10,6 +10,7 @@ import { ago } from '../lib/format';
 import { Pos, Section, TeamBadge, TeamName, useAction } from './ui';
 import { Sparkles } from 'lucide-react';
 import { useBrand } from '../lib/brand';
+import { Ico } from './Ico';
 
 export function useKeeperGrades() {
   const { teams, rosters, players, league } = useLeague();
@@ -32,7 +33,7 @@ function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open:
       </button>
       {open && (
         <div className="border-t border-white/[.06] px-3 py-2">
-          {take && <p className="mb-2 rounded-xl bg-white/[.04] px-3 py-2 text-sm">🎙️ {take}</p>}
+          {take && <p className="mb-2 rounded-xl bg-white/[.04] px-3 py-2 text-sm"><Ico e="🎙️" /> {take}</p>}
           <div className="divide-y divide-white/[.06]">
             {g.keepers.map((k) => (
               <button key={k.player.id} className="flex w-full items-center gap-2 py-1.5 text-left text-sm" onClick={() => onPlayer(k.player.id)}>
@@ -86,11 +87,11 @@ export function KeeperReport({ onPlayer }: { onPlayer: (id: number) => void }) {
                 <div key={p.team_id} className={`flex items-center gap-3 px-3 py-2 ${p.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
                   <span className="num w-5 text-center font-display text-lg text-mute">{p.rank}</span>
                   <TeamBadge team={team(p.team_id)} size={26} />
-                  <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{team(p.team_id)?.gm_name}{p.rank === 1 ? ' 🏆' : p.rank === report.predictions.length ? ' 🪣' : ''}</div><div className="text-xs text-mute">{p.line}</div></div>
+                  <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{team(p.team_id)?.gm_name}{p.rank === 1 ? <> <Ico e="🏆" /></> : p.rank === report.predictions.length ? <> <Ico e="🪣" /></> : ''}</div><div className="text-xs text-mute">{p.line}</div></div>
                 </div>
               ))}
             </div>
-            {report.bold && <div className="card border-gold/30 bg-gold/[.06] p-3 text-sm">🔮 <b>Bold call:</b> {report.bold}</div>}
+            {report.bold && <div className="card border-gold/30 bg-gold/[.06] p-3 text-sm"><Ico e="🔮" /> <b>Bold call:</b> {report.bold}</div>}
             <p className="px-1 text-xs text-mute">Tap a team above to read {brand.bot.name}’s take on their keepers. Disagree? <Link to="/chat" className="text-sky-300">Tell him in the chat</Link>, he remembers.</p>
           </div>
         )}

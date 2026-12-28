@@ -14,6 +14,7 @@ import { IMAGE_BODY } from '../lib/chatMedia';
 import { useLounges } from '../lib/lounge';
 import { LoungePanel } from '../components/LoungePanel';
 import { RoomPicker } from '../components/RoomPicker';
+import { Ico } from '../components/Ico';
 
 // The league chat is one feed (14 October 2026, Patrick): the old channel bar (All, Trash Talk, Draft, Ask the voice,
 // a DM per GM) became a filter over every message, by GM and by kind (talk, transactions, bets, the voice, the draft,
@@ -101,7 +102,7 @@ export default function Chat() {
   }, [what, kinds.length]);
 
   return (
-    <div className="-mx-3 -my-3 flex h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom)-env(safe-area-inset-top)-var(--banner,0px))] flex-col sm:-mx-5 lg:m-0 lg:h-[calc(100dvh-3rem-var(--banner,0px))]">
+    <div data-chat className="chat-col -mx-3 -my-3 flex flex-col sm:-mx-5 lg:m-0">
       {room ? (
         <div className="relative flex min-h-0 flex-1 flex-col lg:card lg:overflow-hidden"><LoungePanel key={room.key} lounge={room} picker={<RoomPicker lounges={lounges ?? []} room={room} onChange={goRoom} />} /></div>
       ) : (<>
@@ -118,7 +119,7 @@ export default function Chat() {
             {kinds.map((k) => (
               <button key={k.k} data-on={what === k.k ? '1' : undefined} onClick={() => set(k.k, gm?.id ?? null, mentions)}
                 className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${what === k.k ? 'bg-white text-ice shadow-[0_6px_18px_-8px_rgba(255,255,255,.6)]' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>
-                <span>{k.k === 'garry' ? brand.bot.emoji : k.icon}</span>{k.label.replace('{bot}', brand.bot.name)}
+                {k.k === 'garry' ? <Ico e={brand.bot.emoji} /> : k.icon ? <Ico e={k.icon} /> : null}{k.label.replace('{bot}', brand.bot.name)}
               </button>
             ))}
           </div>
@@ -154,7 +155,7 @@ export default function Chat() {
         {searching && (
           <div className="absolute inset-0 z-10 overflow-y-auto bg-[#070b16]/[.97] backdrop-blur">
             {q.trim().length < 2 ? (
-              <div className="px-6 py-12 text-center text-sm text-mute"><div className="mb-2 text-3xl">🔎</div>Search every message you can see: a player, a trade, a chirp, a word.{gm && !mentions ? ` Only ${gm.gm_name}’s for now.` : ''}</div>
+              <div className="px-6 py-12 text-center text-sm text-mute"><div className="mb-2 text-3xl"><Ico e="🔎" /></div>Search every message you can see: a player, a trade, a chirp, a word.{gm && !mentions ? ` Only ${gm.gm_name}’s for now.` : ''}</div>
             ) : hits === null ? <div className="py-10 text-center text-sm text-mute">Searching…</div>
               : hits.length === 0 ? <div className="py-10 text-center text-sm text-mute">Nothing says “{q.trim()}”.</div> : (
               <div className="divide-y divide-white/[.06]">
@@ -163,10 +164,10 @@ export default function Chat() {
                   const t = people.find((x) => x.id === h.team_id);
                   return (
                     <button key={h.id} type="button" onClick={() => open(h.id)} className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition hover:bg-white/[.04]">
-                      {t ? <TeamBadge team={t} size={30} /> : <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-emerald-500/20 text-sm">{h.kind === 'bot' ? brand.bot.emoji : '📣'}</span>}
+                      {t ? <TeamBadge team={t} size={30} /> : <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-emerald-500/20 text-sm">{h.kind === 'bot' ? <Ico e={brand.bot.emoji} /> : <Ico e="📣" />}</span>}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-1.5 text-xs"><b className="truncate">{t?.gm_name ?? (h.kind === 'bot' ? brand.bot.name : 'League')}</b><span className="shrink-0 text-mute">{ago(h.created_at, Date.now())}</span></span>
-                        <span className="mt-0.5 block break-words text-sm text-slate-200">{h.body === IMAGE_BODY ? '📷 Photo' : mark(h.body)}</span>
+                        <span className="mt-0.5 block break-words text-sm text-slate-200">{h.body === IMAGE_BODY ? <><Ico e="📷" /> Photo</> : mark(h.body)}</span>
                       </span>
                     </button>
                   );

@@ -9,6 +9,7 @@ import { useSeasonGames } from '../lib/projections';
 import { supabase } from '../lib/supabase';
 import type { Player, Roster } from '../lib/types';
 import { Pos, Sheet, useAction } from './ui';
+import { Ico } from './Ico';
 
 type Row = { r: Roster; p: Player };
 
@@ -153,7 +154,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
             {period === 'today' && preview && (
               <div className="mt-2 rounded-xl border border-white/[.07] bg-white/[.03] p-3">
                 {preview.moves.length === 0
-                  ? <div className="text-sm">✅ Your lineup is already the best one for today.</div>
+                  ? <div className="text-sm"><Ico e="✅" /> Your lineup is already the best one for today.</div>
                   : <>
                     <div className="mb-2 text-sm">
                       <span className="font-semibold">{preview.moves.length} move{preview.moves.length > 1 ? 's' : ''}</span>
@@ -187,7 +188,7 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
                       {span.map((d) => <div key={d.date} className={`w-11 shrink-0 rounded-lg px-1 py-1 text-center text-[10px] ${better(d) ? 'bg-sky-500/15 text-sky-100' : 'bg-white/[.04] text-mute'}`}><div>{new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'narrow', timeZone: 'UTC' })} {Number(d.date.slice(8))}</div><div className="num font-bold">{fmtPts(d.value, 0)}</div></div>)}
                     </div>
                     <p className="mt-1.5 text-[11px] text-mute">Each day gets its own best lineup (shaded days gain points). Today is set now; the other days are saved on Daily lineups and replace anything you saved for them.</p>
-                    {changed === 0 ? <div className="mt-2 text-center text-sm text-emerald-200">✅ Every day is already set to its best lineup.</div>
+                    {changed === 0 ? <div className="mt-2 text-center text-sm text-emerald-200"><Ico e="✅" /> Every day is already set to its best lineup.</div>
                       : <button className="btn-blue mt-2 w-full" disabled={busy} onClick={() => confirm(`Set the best lineup for each of the next ${span.length} days? It replaces lineups you already saved for those days.`) && applySpan(span)}>Set {span.length} days ({changed} gain points)</button>}
                   </>;
                 })()}
@@ -199,10 +200,10 @@ export function LineupTools({ open, onClose, roster }: { open: boolean; onClose:
 
         <section>
           <div className="label mb-1.5">Pins</div>
-          <p className="text-xs text-mute">Tap 📍 next to any player on your lineup: 📌 always start him when he plays, 🚫 never start him. Auto-pilot and Optimize both obey pins.</p>
+          <p className="text-xs text-mute">Tap <Ico e="📍" /> next to any player on your lineup: <Ico e="📌" /> always start him when he plays, <Ico e="🚫" /> never start him. Auto-pilot and Optimize both obey pins.</p>
           {pinned.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {pinned.map((x) => <span key={x.p.id} className="chip">{x.r.pin === 'start' ? '📌' : '🚫'} {x.p.name}</span>)}
+              {pinned.map((x) => <span key={x.p.id} className="chip">{x.r.pin === 'start' ? <Ico e="📌" /> : <Ico e="🚫" />} {x.p.name}</span>)}
             </div>
           )}
         </section>

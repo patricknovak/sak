@@ -23,6 +23,7 @@ import {
   SPORTS_LEAGUES, boardDay, byDay, dayName, etDate, leagueByKey, shiftDate, useClubs, useFeed, useFollowed,
   type ScoreDay, type SportsLeague, type Story,
 } from '../lib/sports';
+import { Ico } from '../components/Ico';
 
 // ── A league's scores, day by day
 function LeagueScores({ league }: { league: SportsLeague }) {
@@ -294,7 +295,7 @@ export default function Sports() {
           </div>
           {league.key === 'nhl' && (
             <button type="button" onClick={() => nav('/nhl')} className="card flex w-full items-center gap-3 p-3 text-left">
-              <span className="text-2xl">🏒</span>
+              <span className="text-2xl"><Ico e="🏒" /></span>
               <span className="min-w-0 flex-1"><span className="block font-bold text-white">NHL centre</span><span className="block text-xs text-mute">Every game live from the NHL itself, your league’s players in it, box scores, insiders and where to watch</span></span>
               <ChevronRight size={16} className="text-mute" />
             </button>

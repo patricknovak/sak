@@ -5,6 +5,7 @@ import { fmtMoney } from '../lib/format';
 import { PLACES, potsOf, prizes } from '../lib/prizes';
 import { bare, useBrand } from '../lib/brand';
 import { useAction } from './ui';
+import { lead } from './Ico';
 
 // commissioner: entry fee, the fund's share, the three pots, the 1st/2nd/3rd split and the pickup rules
 export function MoneySettings() {
@@ -27,7 +28,7 @@ export function MoneySettings() {
   const bad = splitSum !== 100 || Number(f.fund) > Number(f.entry) || regular < 0 || Number(f.playoff) < 0 || Number(f.cup) < 0;
   const num = (v: string) => v.replace(/[^\d.]/g, '');
   const field = (label: string, k: 'entry' | 'fund' | 'playoff' | 'cup' | 'acq' | 'bonus') => (
-    <label className="text-xs text-mute">{label}<input className="input mt-1" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: num(e.target.value) })} /></label>
+    <label className="text-xs text-mute">{lead(label)}<input className="input mt-1" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: num(e.target.value) })} /></label>
   );
 
   return (
@@ -54,7 +55,7 @@ export function MoneySettings() {
       </div>
       <div className="space-y-0.5 rounded-xl border border-white/10 bg-black/25 p-2.5 text-xs">
         <div>Pool {fmtMoney(preview.pool)} ({teams.length} × {fmtMoney(preview.entry - preview.fund)}) · {brand.fund} {fmtMoney(preview.fundTotal)}</div>
-        {POTS.map((p) => <div key={p.key}>{p.icon} {p.trophy} {preview.pots[p.key].pct}% {fmtMoney(preview.pots[p.key].amount)}: {preview.pots[p.key].places.map((v, i) => `${PLACES[i]} ${fmtMoney(v)}`).join(' · ')}</div>)}
+        {POTS.map((p) => <div key={p.key}>{lead(p.icon)} {p.trophy} {preview.pots[p.key].pct}% {fmtMoney(preview.pots[p.key].amount)}: {preview.pots[p.key].places.map((v, i) => `${PLACES[i]} ${fmtMoney(v)}`).join(' · ')}</div>)}
       </div>
       <button className="btn-primary w-full" disabled={busy || bad} onClick={() => run(async () => {
         await rpc('commish_update_league', { p: {

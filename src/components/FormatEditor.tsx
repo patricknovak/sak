@@ -3,6 +3,7 @@ import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
 import { useAction } from './ui';
+import { lead } from './Ico';
 
 // The league's format: one season-long total (SaK's), or weekly head-to-head matchups on a schedule the commissioner
 // makes here (commish_set_format, commish_make_schedule). The schedule can be made again until its first week starts;
@@ -32,7 +33,7 @@ export function FormatEditor() {
         {([['season', '📈 Season total'], ['h2h', '⚔️ Head-to-head']] as const).map(([k, l]) => (
           <button key={k} type="button" disabled={busy || league.format === k}
             onClick={() => confirm(k === 'h2h' ? 'Play weekly head-to-head matchups? Make the schedule next.' : 'Go back to one season-long total?') && run(async () => { await rpc('commish_set_format', { p_format: k }); await refresh(['league']); }, k === 'h2h' ? 'Head-to-head it is' : 'Season total it is')}
-            className={`rounded-full px-3 py-2 text-sm font-semibold transition disabled:cursor-default ${(league.format ?? 'season') === k ? 'tab-on' : 'text-mute hover:text-slate-200 disabled:opacity-40'}`}>{l}</button>
+            className={`rounded-full px-3 py-2 text-sm font-semibold transition disabled:cursor-default ${(league.format ?? 'season') === k ? 'tab-on' : 'text-mute hover:text-slate-200 disabled:opacity-40'}`}>{lead(l)}</button>
         ))}
       </div>
       <p className="text-xs text-mute">{h2h ? `Each week (Monday to Sunday) every team plays one other; ${roto ? 'more categories won' : 'more points'} wins. The table is wins, losses and ties.` : roto ? 'Every team is ranked in each category over the whole season.' : 'Every point from opening night to the end of the regular season counts toward one table.'}</p>

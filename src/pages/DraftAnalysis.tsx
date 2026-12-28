@@ -13,6 +13,7 @@ import type { FPlayer } from '../lib/forecast';
 import { gradeColor } from '../lib/grades';
 import { PlayerSheet } from '../components/PlayerCard';
 import { Headshot, PageHeader, Pos, Section, Skeleton, TeamBadge, TeamName } from '../components/ui';
+import { Ico, lead } from '../components/Ico';
 
 interface Commentary {
   overview: string[];
@@ -94,7 +95,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
             <TeamName team={tm} className="block truncate font-semibold" />
             <span className="block truncate text-xs text-mute">{c?.headline ?? `${tm?.gm_name} · projected ${fmtPts(t.fc.total, 0)}`}</span>
           </span>
-          <span className="hidden text-right text-xs sm:block"><span className="block text-mute">🏆 Cup · Regular · Playoffs</span><span className="num font-bold">{pct(t.so.cup.first)} · {pct(t.so.reg.first)} · {pct(t.so.po.first)}</span></span>
+          <span className="hidden text-right text-xs sm:block"><span className="block text-mute"><Ico e="🏆" /> Cup · Regular · Playoffs</span><span className="num font-bold">{pct(t.so.cup.first)} · {pct(t.so.reg.first)} · {pct(t.so.po.first)}</span></span>
           <span className="text-center"><span className="block text-[9px] uppercase tracking-wider text-mute">Roster</span><span className={`h-display text-2xl ${gradeColor(t.rosterGrade)}`}>{t.rosterGrade}</span></span>
           <span className="text-center"><span className="block text-[9px] uppercase tracking-wider text-mute">Draft</span><span className={`h-display text-2xl ${gradeColor(t.draftGrade)}`}>{t.draftGrade}</span></span>
           <ChevronDown size={16} className={`shrink-0 text-mute transition ${isOpen ? 'rotate-180' : ''}`} />
@@ -141,7 +142,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
               <div className="space-y-2 text-sm">
                 {t.strengths.length > 0 && <div><div className="label mb-0.5">Strengths</div>{t.strengths.map((s) => <div key={s} className="text-emerald-200">▲ {s}</div>)}</div>}
                 {t.weaknesses.length > 0 && <div><div className="label mb-0.5">Weaknesses</div>{t.weaknesses.map((s) => <div key={s} className="text-red-200">▼ {s}</div>)}</div>}
-                {t.risks.length > 0 && <div><div className="label mb-0.5">Risks</div>{t.risks.map((s) => <div key={s} className="text-amber-200">⚠ {s}</div>)}</div>}
+                {t.risks.length > 0 && <div><div className="label mb-0.5">Risks</div>{t.risks.map((s) => <div key={s} className="text-amber-200"><Ico e="⚠" /> {s}</div>)}</div>}
               </div>
             </div>
             <div className="rounded-xl border border-gold/25 bg-gold/[.06] p-3">
@@ -181,7 +182,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
           <Section title="Projected standings" right={<span className="text-xs text-mute">3,000 simulated years</span>}>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {([['cup', `🏆 ${bare(brand.trophy)} · full year`], ['reg', '🏒 Regular season'], ['po', '🔥 Playoffs']] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setTbl(k)} className={`chip ${tbl === k ? 'bg-gold/20 text-gold' : 'bg-white/[.05] text-mute'}`}>{l}</button>
+                <button key={k} onClick={() => setTbl(k)} className={`chip ${tbl === k ? 'bg-gold/20 text-gold' : 'bg-white/[.05] text-mute'}`}>{lead(l)}</button>
               ))}
             </div>
             <div className="card overflow-hidden">
@@ -244,7 +245,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
 function Box({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl bg-white/[.04] px-2.5 py-2">
-      <div className="text-[10px] uppercase tracking-wider text-mute">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-mute">{lead(label)}</div>
       <div className="num text-base font-bold">{value}</div>
       {sub && <div className="text-[10px] text-mute">{sub}</div>}
     </div>

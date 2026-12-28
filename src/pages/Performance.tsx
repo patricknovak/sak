@@ -16,6 +16,7 @@ import { categoryOf } from '../lib/categories';
 import { addDays, aggregate, catVal, fmtCat, GOALIE_KEYS, num, rankOf, rotoTable, sd, type Agg, type Day, type Eff, type PP } from '../lib/perf';
 import { BarChart3 } from 'lucide-react';
 import { WeeklyReview } from '../components/WeeklyReview';
+import { Ico, lead } from '../components/Ico';
 
 type RangeKey = 'last' | '7' | '14' | '30' | 'season' | 'custom';
 const RANGES: { k: RangeKey; label: string }[] = [
@@ -185,7 +186,7 @@ export default function Performance() {
 
   const rangeLabel = range === 'last' ? (tonightLive ? 'Tonight so far' : `Last night, ${fmtDate(lastNight)}`) : from === to ? fmtDate(from) : `${fmtDate(from)} to ${fmtDate(to)}`;
   const Th = ({ k, label, title, right = true }: { k: string; label: string; title?: string; right?: boolean }) => (
-    <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} onClick={() => setSortKey(k)}>{label}{sortKey === k ? ' ▾' : ''}</th>
+    <th className={`cursor-pointer whitespace-nowrap px-2 py-1.5 ${right ? 'text-right' : 'text-left'} ${sortKey === k ? 'text-gold' : ''}`} title={title} onClick={() => setSortKey(k)}>{lead(label)}{sortKey === k ? ' ▾' : ''}</th>
   );
 
   return (
@@ -194,7 +195,7 @@ export default function Performance() {
       {league?.phase !== 'season' && !rows?.length && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The season hasn’t started. Once it does, every game day lands here the morning after.</div>}
 
       <div className="scroll-x flex gap-1">
-        {([['stats', '📊 Stats'], ['week', '📝 Weekly review']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${view === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView(k)}>{l}</button>)}
+        {([['stats', '📊 Stats'], ['week', '📝 Weekly review']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${view === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView(k)}>{lead(l)}</button>)}
         {view === 'week' && playoffsToo && <button className={`tab ml-auto shrink-0 px-3 py-1.5 ${phase === 3 ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setPhase(phase === 3 ? 2 : 3)}>{phase === 3 ? 'Playoffs' : 'Regular season'}</button>}
       </div>
 
@@ -308,7 +309,7 @@ export default function Performance() {
                 </div>
                 {notes.length > 0 && (
                   <div className="card divide-y divide-white/[.05]">
-                    {notes.map((n, i) => <div key={i} className="flex gap-2 px-3 py-2 text-sm"><span>{n.tone === 'good' ? '🟢' : n.tone === 'bad' ? '🔴' : '🔵'}</span><span className="text-slate-200">{n.text}</span></div>)}
+                    {notes.map((n, i) => <div key={i} className="flex gap-2 px-3 py-2 text-sm"><span>{n.tone === 'good' ? <Ico e="🟢" /> : n.tone === 'bad' ? <Ico e="🔴" /> : <Ico e="🔵" />}</span><span className="text-slate-200">{n.text}</span></div>)}
                   </div>
                 )}
 

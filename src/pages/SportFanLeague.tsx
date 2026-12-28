@@ -9,11 +9,12 @@ import { chance, type SportLeague } from '../lib/fanSport';
 import { fanIndex, fanLeaguesIndex, useFanDir, zoneLink, zonePath, type FanIndex } from '../lib/fanVoice';
 import { leagueTheme, leagueVars, sportTheme } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
-import { ClubMark, Head } from '../components/fan/kit';
+import { ClubMark, ClubPlate, Head } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton } from '../components/fan/FanShare';
 import { LeaderBoards, RaceTable, recordOfRow, useLeagueRead, useSportLeague } from '../components/fan/SportBits';
+import { Ico } from '../components/Ico';
 
 // the leader boards worth showing first, by sport
 const LEAD_CATS: Record<string, string[]> = {
@@ -52,7 +53,7 @@ export default function SportFanLeague({ league }: { league: string }) {
       <div className="relative overflow-hidden rounded-[28px] border border-white/10 p-5 sm:p-7" style={{ background: `radial-gradient(110% 80% at 100% 0%, rgb(${t.rgb} / .28), transparent 60%), linear-gradient(160deg, ${t.secondary}, #070b16 80%)` }}>
         <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.1]"><ClubMark league={league} code={dir.board} size={230} /></div>
         <div className="relative">
-          <div className="flex items-center gap-2"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/95"><ClubMark league={league} code={dir.board} size={32} light /></span><span className="text-[11px] font-bold uppercase tracking-[.22em]" style={{ color: t.primary }}>Fan zones · free and open</span></div>
+          <div className="flex items-center gap-2"><ClubPlate league={league} code={dir.board} size={32} box="h-11 w-11" /><span className="text-[11px] font-bold uppercase tracking-[.22em]" style={{ color: t.primary }}>Fan zones · free and open</span></div>
           <h1 className="mt-2 font-display text-[clamp(28px,8.5vw,46px)] font-extrabold italic leading-[.92] text-white">Every {dir.name} club, read like a front office</h1>
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">All {dir.clubs.length} clubs from ESPN&apos;s public numbers: the grade, the {sport === 'soccer' ? 'title, Europe and relegation' : 'playoff and title'} chances, the luck, the players and the front office&apos;s bigger questions. Make your calls, post your ideas and build your club&apos;s knowledge base.</p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -91,13 +92,13 @@ export default function SportFanLeague({ league }: { league: string }) {
                           <Link key={c.code} to={zonePath(league, c.code)} className="group relative flex min-h-[118px] flex-col overflow-hidden rounded-2xl border p-2.5 transition hover:-translate-y-0.5"
                             style={{ borderColor: `rgb(${th.rgb} / .3)`, background: `radial-gradient(120% 100% at 100% 0%, rgb(${th.rgb} / .22), transparent 60%), linear-gradient(160deg, ${th.secondary}, #070b16 85%)` }}>
                             <div className="flex items-center gap-2">
-                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/95"><ClubMark league={league} code={c.code} logo={c.logo} size={26} light /></span>
+                              <ClubPlate league={league} code={c.code} logo={c.logo} name={c.name} size={26} box="h-9 w-9" tile="rounded-xl" />
                               <span className="min-w-0 flex-1 text-[13px] font-bold leading-tight text-white">{c.name}</span>
                             </div>
                             {r && <div className="num mt-2 text-[12px] text-slate-300">{recordOfRow(sport, r)}{sport === 'soccer' ? <> · <b className="text-white">{r.pts} pts</b></> : null}{tb?.grades[c.code] ? <> · grade <b className="text-white">{tb.grades[c.code].grade}</b></> : null}</div>}
                             {ch && <div className="num text-[11px] text-slate-400">{sport === 'soccer' ? `Top four ${chance(ch.top4)} · down ${chance(ch.relegated)}` : `Playoffs ${chance(ch.playoffs)} · title ${chance(ch.title)}`}</div>}
                             <div className="mt-auto flex items-center gap-1 pt-1.5 text-[11px]" style={{ color: th.primary }}>
-                              {x?.top ? <span className="line-clamp-1 min-w-0 text-slate-300">💡 {x.top.title}</span> : <span className="text-mute group-hover:text-slate-300">Open the zone</span>}
+                              {x?.top ? <span className="line-clamp-1 min-w-0 text-slate-300"><Ico e="💡" /> {x.top.title}</span> : <span className="text-mute group-hover:text-slate-300">Open the zone</span>}
                               {x?.people ? <span className="ml-auto flex shrink-0 items-center gap-0.5 font-semibold"><Users className="h-3 w-3" />{x.people}</span> : null}
                             </div>
                           </Link>

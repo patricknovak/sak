@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { reportError } from '../lib/errors';
+import { Ico } from './Ico';
 
 // After a deploy, a phone that still has the old page open asks for code chunks that no longer
 // exist. Reload once onto the new version instead of showing a blank screen.
@@ -45,7 +46,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     return (
       <div className="grid min-h-[60dvh] place-items-center p-6 text-center">
         <div className="card max-w-sm p-6">
-          <div className="text-4xl">🥅</div>
+          <div className="text-4xl"><Ico e="🥅" /></div>
           <div className="h-display mt-2 text-xl">Something hit the post</div>
           <p className="mt-2 text-sm text-mute">
             {isChunkError(this.state.error) ? 'A new version of the site is out. Reload to get it.' : 'This screen hit an error. Reloading usually fixes it.'}
@@ -53,6 +54,35 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <p className="mt-2 break-words font-mono text-[11px] text-slate-500">{String(this.state.error.message || this.state.error).slice(0, 200)}</p>
           <button className="btn-primary mt-4 w-full" onClick={() => window.location.reload()}>Reload</button>
           <button className="btn-ghost mt-2 w-full" onClick={() => { this.setState({ error: null }); window.location.hash = '#/'; }}>Go home</button>
+        </div>
+      </div>
+    );
+  }
+}
+
+// What opens over a page (a game, a player's card, a challenge) has its own: a fault in it closes it and says so in one
+// line, with the page still there behind. These sit outside the page's own boundary, so until 28 December 2026 a game
+// the feed answered badly took the whole app down to a black screen (docs/DEVELOPMENT.md §9.144). `what` names the thing
+// for the message; without it the piece just isn't drawn. Give it a key, so the next one opened starts clean; `on` is
+// false once it has been closed.
+export class SheetBoundary extends Component<{ children: ReactNode; what?: string; on?: boolean; onClose?: () => void }, { broke: boolean }> {
+  state = { broke: false };
+  static getDerivedStateFromError() { return { broke: true }; }
+  componentDidCatch(error: Error) {
+    if (reloading) return;
+    console.error(error);
+    if (isChunkError(error)) reloadForNewVersion();
+    else reportError(error);
+  }
+  render() {
+    if (!this.state.broke) return this.props.children;
+    if (reloading || !this.props.what || this.props.on === false) return null;
+    return (
+      <div role="alert" className="above-dock fixed inset-x-0 z-[70] px-4">
+        <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-[#16203a] p-3.5 text-sm text-slate-100 shadow-[0_12px_32px_rgba(0,0,0,.6)] ring-1 ring-white/15">
+          <span className="text-xl"><Ico e="🥅" /></span>
+          <span className="min-w-0 flex-1 leading-snug">{this.props.what} didn’t open. Try again in a moment.</span>
+          <button type="button" className="btn-ghost shrink-0" onClick={this.props.onClose}>Close</button>
         </div>
       </div>
     );

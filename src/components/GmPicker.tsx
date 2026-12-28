@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { TeamBadge } from './ui';
+import { Ico } from './Ico';
 
 // one GM, or all of them: a pill that opens the league's people (the chat's filter, the league's transactions, the
 // players table's "vs available"), each with their badge, team and whether they're online
@@ -29,7 +30,7 @@ export function GmPicker({ value, onChange, allLabel: label, spectators = true, 
     <div ref={ref} className={`relative shrink-0 ${className}`}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
         className={`flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-2.5 text-sm font-semibold transition ${cur ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-200'}`}>
-        {cur ? <TeamBadge team={cur} size={20} /> : <span className="grid h-5 w-5 place-items-center text-sm">👥</span>}
+        {cur ? <TeamBadge team={cur} size={20} /> : <span className="grid h-5 w-5 place-items-center text-sm"><Ico e="👥" /></span>}
         <span className="max-w-[7.5rem] truncate">{cur ? cur.gm_name : allLabel}</span>
         <ChevronDown className="h-3.5 w-3.5 opacity-70" />
       </button>
@@ -37,7 +38,7 @@ export function GmPicker({ value, onChange, allLabel: label, spectators = true, 
         <div className="animate-pop absolute left-0 top-full z-30 mt-1.5 max-h-[60vh] w-64 overflow-y-auto rounded-2xl border border-white/10 bg-[#121a2e]/95 p-1.5 shadow-2xl backdrop-blur-xl">
           {allowAll && (
             <button type="button" onClick={() => { onChange(null); setOpen(false); }} className={row(!cur)}>
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-white/[.06] text-base">👥</span>{allLabel}
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-white/[.06] text-base"><Ico e="👥" /></span>{allLabel}
             </button>
           )}
           {people.map((t) => (

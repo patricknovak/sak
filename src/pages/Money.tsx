@@ -17,6 +17,7 @@ import { PageHeader, Section, Sheet, TeamBadge, useAction } from '../components/
 import { useHistory } from '../lib/history';
 import { useH2H } from '../components/HeadToHead';
 import { useRoto } from '../components/RotoStandings';
+import { Ico, lead } from '../components/Ico';
 
 const abs = (n: number) => fmtMoney(Math.abs(Math.round(n * 100) / 100));
 const KIND: Record<string, string> = { entry: 'Entry', payout: 'Winnings', peter: 'Peter Punishment', acq_fee: 'Extra pickup', fine: 'Fine', adjust: 'Adjustment', credit: 'Credit' };
@@ -105,7 +106,7 @@ export default function Money() {
               <div className="num text-gold-shine font-display text-5xl font-extrabold leading-none">{mine.balance === 0 ? 'All square' : abs(mine.balance)}</div>
               <div className="mt-1 text-sm text-white/80">{mine.balance > 0 ? 'You owe the league.' : mine.balance < 0 ? 'The league owes you.' : 'Nothing owed either way.'}</div>
             </div>
-            {mine.balance > 0 && <div className="max-w-sm text-xs text-white/70">💳 {payNote}</div>}
+            {mine.balance > 0 && <div className="max-w-sm text-xs text-white/70"><Ico e="💳" /> {payNote}</div>}
           </div>
           {myLines.length > 0 && (
             <div className="relative mt-3 divide-y divide-white/10 rounded-xl bg-black/25 text-sm">
@@ -128,10 +129,10 @@ export default function Money() {
           <div className="relative mt-4 grid gap-2 md:grid-cols-3">
             {POTS.map((p) => {
               const pot = money.pots[p.key];
-              const { ids: lead, scored } = inLine(p.key);
+              const { ids: ahead, scored } = inLine(p.key);
               return (
                 <div key={p.key} className="rounded-2xl border border-white/10 bg-black/25 p-3">
-                  <div className="flex items-baseline justify-between gap-2"><span className="font-bold">{p.icon} {p.trophy}</span><span className="text-xs text-white/60">{pot.pct}%</span></div>
+                  <div className="flex items-baseline justify-between gap-2"><span className="font-bold">{lead(p.icon)} {p.trophy}</span><span className="text-xs text-white/60">{pot.pct}%</span></div>
                   <div className="text-[11px] text-white/60">{p.label}</div>
                   <div className="num mt-0.5 font-display text-2xl font-extrabold text-gold">{fmtMoney(pot.amount)}</div>
                   <div className="mt-2 space-y-1">
@@ -139,7 +140,7 @@ export default function Money() {
                       <div key={i} className="flex items-center gap-2 rounded-lg bg-white/[.05] px-2 py-1 text-sm">
                         <span className="w-8 text-[10px] font-bold uppercase text-white/60">{PLACES[i]}</span>
                         <span className="num font-bold">{fmtMoney(v)}</span>
-                        {scored && lead[i] != null && <span className="ml-auto flex min-w-0 items-center gap-1 truncate text-xs text-white/70"><TeamBadge team={team(lead[i])} size={16} />{team(lead[i])?.gm_name}</span>}
+                        {scored && ahead[i] != null && <span className="ml-auto flex min-w-0 items-center gap-1 truncate text-xs text-white/70"><TeamBadge team={team(ahead[i])} size={16} />{team(ahead[i])?.gm_name}</span>}
                       </div>
                     ))}
                   </div>
@@ -202,7 +203,7 @@ export default function Money() {
             {/* the commissioner's tools sit under the title, so a long fund name and three buttons both fit a phone */}
             {commish && <div className="mb-2 flex flex-wrap justify-end gap-1"><button className="btn-ghost btn-sm" onClick={() => setSheet('fund')}>+ Entry</button><button className="btn-ghost btn-sm" onClick={() => setSheet('price')}>Price</button><button className="btn-ghost btn-sm" onClick={() => setSheet('settings')}>Settings</button></div>}
             {!fund ? (fundRead
-              ? <div className="card flex items-center gap-3 p-4 text-sm text-mute"><span className="text-2xl">🏦</span><span>Nothing in the {brand.fund} yet.{commish ? ' Record its first contribution with + Entry.' : ' The commissioner records each contribution here as it goes in.'}</span></div>
+              ? <div className="card flex items-center gap-3 p-4 text-sm text-mute"><span className="text-2xl"><Ico e="🏦" /></span><span>Nothing in the {brand.fund} yet.{commish ? ' Record its first contribution with + Entry.' : ' The commissioner records each contribution here as it goes in.'}</span></div>
               : <div className="card h-40 animate-pulse" />) : (
               <div className="card space-y-3 p-4">
                 <div className="flex flex-wrap items-end justify-between gap-2">
@@ -219,7 +220,7 @@ export default function Money() {
                   {fund.owed_back > 0 && <Box label="Less: owed back" value={`−${fmtMoney(fund.owed_back)}`} sub={fund.owed_back_note ?? ''} />}
                   <Box label="Priced" value={fund.priced_at ? fmtDateTime(fund.priced_at) : '—'} sub="updated each weekday after the close" />
                 </div>
-                {fund.purpose && <div className="rounded-xl border border-gold/25 bg-gold/[.06] px-3 py-2 text-xs text-slate-200">🎯 {fund.purpose}</div>}
+                {fund.purpose && <div className="rounded-xl border border-gold/25 bg-gold/[.06] px-3 py-2 text-xs text-slate-200"><Ico e="🎯" /> {fund.purpose}</div>}
                 {fund.custodian && <div className="text-[11px] text-mute">{fund.custodian}. The value moves with the share price; each GM's share is the total divided equally.</div>}
                 <details className="rounded-xl border border-white/[.07]">
                   <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Every movement ({fundLines.length})</summary>
@@ -255,7 +256,7 @@ export default function Money() {
             <p className="mt-1 px-1 text-xs text-mute">{league?.max_acquisitions ?? 10} free pickups for the regular season and playoffs, plus {league?.playoff_bonus_acq ?? 3} more for everyone when the playoffs start. Unused pickups can be traded, like {brand.coin.name}.</p>
           </Section>
 
-          <div className="card p-3 text-sm">🎲 Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="text-sky-300">cash tab</Link>.</div>
+          <div className="card p-3 text-sm"><Ico e="🎲" /> Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="text-sky-300">cash tab</Link>.</div>
         </div>
       </div>
 
@@ -267,7 +268,7 @@ export default function Money() {
             <div key={s.season} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
               <span className="w-16 text-mute">{s.season}</span>
               {s.rows.filter((r) => r.prize).map((r, i) => <span key={r.gm}>{['🥇', '🥈', '🥉'][i]} {r.gm} <b>{fmtMoney(r.prize)}</b></span>)}
-              {s.peterPenalty ? <span className="text-amber-200">🪣 {s.rows.find((r) => r.peter)?.gm} {fmtMoney(s.peterPenalty)} to the fund</span> : null}
+              {s.peterPenalty ? <span className="text-amber-200"><Ico e="🪣" /> {s.rows.find((r) => r.peter)?.gm} {fmtMoney(s.peterPenalty)} to the fund</span> : null}
             </div>
           ))}
         </div>
@@ -305,7 +306,7 @@ export default function Money() {
 function Box({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl bg-white/[.04] px-2.5 py-2">
-      <div className="text-[10px] uppercase tracking-wider text-mute">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider text-mute">{lead(label)}</div>
       <div className="num font-bold">{value}</div>
       {sub && <div className="text-[10px] text-mute">{sub}</div>}
     </div>

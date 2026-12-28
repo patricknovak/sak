@@ -23,7 +23,7 @@ import { ahead, champion, crease, deepRecs, division, form, historyFacts, outloo
 import { CLUB_LORE } from '../data/clubHistory';
 import { LoadError, NhlLogo, Spinner, TeamBadge } from '../components/ui';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Chips, Head } from '../components/fan/kit';
+import { Chips, ClubPlate, Head } from '../components/fan/kit';
 import { FanForm, FanOutlook } from '../components/fan/FanOutlook';
 import { FanSplits, FanStyle } from '../components/fan/FanSplits';
 import { CreaseDeep, LuckWatch, Milestones, PlayerTable, Usage } from '../components/fan/FanPlayersDeep';
@@ -145,7 +145,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
       <div className="relative overflow-hidden rounded-[28px] border p-4 sm:p-6" style={{ borderColor: `rgb(${colors.rgb} / .35)`, background: `radial-gradient(120% 90% at 100% 0%, rgb(${colors.rgb} / .35), transparent 55%), linear-gradient(160deg, ${colors.secondary}, #070b16 75%)` }}>
         <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.12]"><NhlLogo abbr={club} size={220} /></div>
         <div className="relative flex items-start gap-3">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/95 shadow-lg sm:h-20 sm:w-20"><NhlLogo abbr={club} size={52} light /></span>
+          <ClubPlate league="nhl" code={club} size={52} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: colors.primary }}>{lore ? `${lore.nickname} · ` : ''}{PAGE_TITLE[tab] ?? 'fan zone'}</div>
             <h1 className="font-display text-[clamp(26px,8vw,40px)] font-extrabold italic leading-[.95] text-white">{data?.name ?? NHL_TEAMS[club] ?? club}</h1>

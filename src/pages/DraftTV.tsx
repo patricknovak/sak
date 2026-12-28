@@ -10,6 +10,7 @@ import { ClockRing, POS_BG } from '../components/draftkit';
 import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSounds';
 import { Maximize2, X } from 'lucide-react';
 import { LeagueMark } from '../components/Brand';
+import { Ico } from '../components/Ico';
 
 export default function DraftTV() {
   const brand = useBrand();
@@ -65,11 +66,11 @@ export default function DraftTV() {
                 <TeamBadge team={team(current.team_id)} size={72} />
               </ClockRing>
               <div className={`num font-display text-[7rem] font-extrabold leading-none ${remaining < 10_000 && status !== 'paused' ? 'animate-pulse text-red-400' : remaining < 30_000 ? 'text-amber-300' : 'text-white'}`}>
-                {status === 'paused' ? '⏸' : countdown(remaining)}
+                {status === 'paused' ? <Ico e="⏸" /> : countdown(remaining)}
               </div>
             </>
           ) : status === 'done' ? (
-            <div className="h-display text-gold-shine text-5xl">🏁 Draft complete</div>
+            <div className="h-display text-gold-shine text-5xl"><Ico e="🏁" /> Draft complete</div>
           ) : (
             <div className="text-right"><div className="text-sm uppercase tracking-[.2em] text-white/60">Puck drops in</div><div className="num font-display text-6xl font-extrabold">{league?.draft_at ? countdown(new Date(league.draft_at).getTime() - now) : 'TBD'}</div></div>
           )}
@@ -130,7 +131,7 @@ export default function DraftTV() {
                           <td key={t}>
                             <div style={pl ? { background: POS_BG[pl.pos], boxShadow: `inset 4px 0 0 ${readable(team(pk.team_id)?.color ?? '#888')}` } : undefined}
                               className={`h-14 rounded-lg border px-2 py-1 ${isNow ? 'pulse-ring border-goal bg-goal/20' : pl ? 'border-white/10' : 'border-dashed border-white/10'}`}>
-                              <div className="flex items-center justify-between text-[11px] text-white/50"><span>#{pk.overall}{pk.auto ? ' 🤖' : ''}</span>{pk.team_id !== pk.original_team && <span>→{team(pk.team_id)?.abbrev}</span>}</div>
+                              <div className="flex items-center justify-between text-[11px] text-white/50"><span>#{pk.overall}{pk.auto ? <> <Ico e="🤖" /></> : ''}</span>{pk.team_id !== pk.original_team && <span>→{team(pk.team_id)?.abbrev}</span>}</div>
                               {pl ? <div className="flex items-center gap-1.5"><Pos p={pl.pos} className="min-w-0 px-1 py-0" /><span className="truncate text-base font-bold">{pl.last_name}</span><span className="ml-auto text-[11px] text-white/50">{pl.nhl_team}</span></div>
                                 : isNow ? <div className="text-base font-bold text-goal">On the clock</div> : null}
                             </div>
@@ -149,7 +150,7 @@ export default function DraftTV() {
         <div className="flex w-80 shrink-0 flex-col border-l border-white/10 bg-[#080e1c]">
           {last && lastP && (
             <div className="shine border-b border-white/10 p-4" style={{ background: `radial-gradient(120% 100% at 0% 0%, ${team(last.team_id)?.color}, #0b1222 70%)` }}>
-              <div className="text-[11px] font-bold uppercase tracking-[.2em] text-white/70">🚨 The pick is in · #{last.overall}</div>
+              <div className="text-[11px] font-bold uppercase tracking-[.2em] text-white/70"><Ico e="🚨" /> The pick is in · #{last.overall}</div>
               <div className="mt-2 flex items-center gap-3">
                 <Headshot p={lastP} size={72} />
                 <div className="min-w-0">

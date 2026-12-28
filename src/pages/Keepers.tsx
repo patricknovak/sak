@@ -14,6 +14,7 @@ import { Section, TeamBadge, TeamName, useAction, PageHeader, Countdown } from '
 import { Lock } from 'lucide-react';
 import { KeeperReport } from '../components/KeeperReport';
 import confetti from 'canvas-confetti';
+import { Ico, lead } from '../components/Ico';
 
 export default function Keepers({ embedded = false }: { embedded?: boolean } = {}) {
   const { me, league, teams, rosters, players, team, refresh } = useLeague();
@@ -103,7 +104,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {teams.map((t) => (
             <div key={t.id} className={`card flex items-center gap-2 px-3 py-2.5 ${t.keepers_submitted ? 'border-emerald-400/30' : ''}`}>
-              <TeamBadge team={t} size={24} /><div className="min-w-0 flex-1 truncate text-sm">{t.gm_name}</div><span>{t.keepers_submitted ? '✅' : '⏳'}</span>
+              <TeamBadge team={t} size={24} /><div className="min-w-0 flex-1 truncate text-sm">{t.gm_name}</div><span>{t.keepers_submitted ? <Ico e="✅" /> : <Ico e="⏳" />}</span>
             </div>
           ))}
         </div>
@@ -173,21 +174,21 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
       <div className="card p-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1 text-sm">
-            <div className="font-semibold">🧠 Keeper helper</div>
+            <div className="font-semibold"><Ico e="🧠" /> Keeper helper</div>
             <div className="text-xs text-mute">Best {max} by projection (max two goalies) add up to <span className="num font-semibold text-slate-200">{fmtPts(sugProj, 0)}</span> projected points{sel.size > 0 && <> · your {sel.size} pick{sel.size > 1 ? 's' : ''}: <span className="num font-semibold text-slate-200">{fmtPts(selProj, 0)}</span></>}. Rd = about where he’d go if you let him back into the draft.</div>
           </div>
-          <button className="btn-ghost btn-sm" disabled={closed} onClick={() => setSel(new Set(suggested))}>✨ Use suggested {max}</button>
+          <button className="btn-ghost btn-sm" disabled={closed} onClick={() => setSel(new Set(suggested))}><Ico e="✨" /> Use suggested {max}</button>
           {sel.size > 0 && <button className="btn-ghost btn-sm" disabled={closed} onClick={() => setSel(new Set())}>Clear</button>}
         </div>
         {sel.size > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
             {positionKeys(sport).map((k) => <span key={k} className="flex items-center gap-1 rounded-full bg-white/[.05] px-2 py-0.5"><Pos p={k} className="min-w-0 px-1 py-0" /><span className="num font-semibold">{posCount(selPlayers, k)}</span></span>)}
-            {warnings.map((w) => <span key={w} className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-200">⚠️ {w}</span>)}
+            {warnings.map((w) => <span key={w} className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-200"><Ico e="⚠️" /> {w}</span>)}
           </div>
         )}
         <div className="scroll-x mt-2 flex items-center gap-1">
           <span className="text-[10px] uppercase tracking-wider text-mute">Sort</span>
-          {([['last', '’25-26 pts'], ['proj', 'Projection'], ['pg', 'Pts / game'], ['pos', 'Position']] as const).map(([k, l]) => <button key={k} className={chip(sort === k)} onClick={() => setSort(k)}>{l}</button>)}
+          {([['last', '’25-26 pts'], ['proj', 'Projection'], ['pg', 'Pts / game'], ['pos', 'Position']] as const).map(([k, l]) => <button key={k} className={chip(sort === k)} onClick={() => setSort(k)}>{lead(l)}</button>)}
           <span className="mx-1 h-4 w-px bg-white/10" />
           <button className={chip(view === 'list')} onClick={() => setView('list')}>List</button>
           <button className={chip(view === 'table')} onClick={() => setView('table')}>All stats</button>
@@ -211,7 +212,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
             <div key={p.id} className={`flex items-center gap-2 px-3 py-2.5 transition ${on ? 'bg-gradient-to-r from-emerald-500/15 to-transparent shadow-[inset_3px_0_0_#34d399]' : ''} ${banned ? 'bg-red-500/[.05]' : ''}`}>
               <button disabled={banned || closed} onClick={() => toggle(p.id)}
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl border text-sm font-bold transition ${on ? 'animate-pop border-emerald-300 bg-gradient-to-b from-emerald-300 to-emerald-500 text-ice shadow-[0_0_14px_-2px_rgba(52,211,153,.8)]' : 'border-white/15 bg-white/[.03]'} ${banned ? 'opacity-50' : ''}`}>
-                {banned ? '🚫' : on ? '✓' : ''}
+                {banned ? <Ico e="🚫" /> : on ? '✓' : ''}
               </button>
               <div className="min-w-0 flex-1 overflow-hidden">
                 <PlayerRow p={p} onClick={() => open(p.id)}
@@ -262,7 +263,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
             <div key={t.id} className={`card flex items-center gap-2 px-3 py-2.5 ${t.keepers_submitted ? 'border-emerald-400/30' : ''}`}>
               <TeamBadge team={t} size={24} />
               <div className="min-w-0 flex-1 truncate text-sm">{t.gm_name}</div>
-              <span>{t.keepers_submitted ? '✅' : '⏳'}</span>
+              <span>{t.keepers_submitted ? <Ico e="✅" /> : <Ico e="⏳" />}</span>
             </div>
           ))}
         </div>

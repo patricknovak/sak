@@ -7,7 +7,7 @@ import { rpc, realtimeChannel, supabase } from '../lib/supabase';
 import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
-import { Empty, Section, TeamBadge, TeamName, useAction, PageHeader } from '../components/ui';
+import { Empty, Section, TeamBadge, TeamName, useAction, PageHeader, Coin } from '../components/ui';
 import { FutureConsiderations, FutureConsiderationsField, useFutureConsiderationsOn } from '../components/FutureConsiderations';
 import { AfterNo, TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from '../components/TradeScout';
@@ -17,6 +17,7 @@ import { gradeColor } from '../lib/grades';
 import { irOk } from '../lib/lineup';
 import { Repeat2 } from 'lucide-react';
 import { useBrand } from '../lib/brand';
+import { Ico, lead } from '../components/Ico';
 
 // choosing who goes to make room: the weakest first, tap to swap one for another
 function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need: number; value: Set<number>; onChange: (v: Set<number>) => void; worth: (p: Player) => number }) {
@@ -27,7 +28,7 @@ function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need
         return (
           <button key={p.id} type="button" onClick={() => { const n = new Set(value); if (on) n.delete(p.id); else { if (n.size >= need) n.delete([...n][0]); n.add(p.id); } onChange(n); }}
             className={`rounded-full border px-2 py-0.5 text-xs ${on ? 'border-amber-300 bg-amber-400/25 text-amber-50' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>
-            {on ? '✂️ ' : ''}{p.name} <span className="text-mute">{p.elig.join('/')} · {Math.round(worth(p))} pts left</span>
+            {on ? <Ico e="✂️" /> : ''}{p.name} <span className="text-mute">{p.elig.join('/')} · {Math.round(worth(p))} pts left</span>
           </button>
         );
       })}
@@ -206,7 +207,7 @@ export default function Trades() {
   const describe = (t: Trade, side: number, to?: number) => (t.trade_items ?? []).filter((i) => !i.release && i.from_team === side && (to == null || i.to_team === to)).map((i): { k: string; n: React.ReactNode } => {
     const n = itemText(i, side);
     const p = i.player_id ? players.get(i.player_id) : undefined;
-    return { k: `${i.id}`, n: p ? <PlayerTag p={p} /> : n };
+    return { k: `${i.id}`, n: p ? <PlayerTag p={p} /> : lead(n) };
   });
   const itemText = (i: NonNullable<Trade['trade_items']>[number], side: number) => {
     if (i.player_id) return players.get(i.player_id)?.name ?? 'Player';
@@ -287,21 +288,21 @@ export default function Trades() {
     return (
       <div className="card p-3">
         <div className="mb-2 flex items-center justify-between text-xs text-mute">
-          <span>#{t.id} · {ago(t.created_at, now)}{t.parties && <> · {t.parties.length}-team trade</>}{t.counter_of && <> · ↩️ counter to #{t.counter_of}</>}</span>
+          <span>#{t.id} · {ago(t.created_at, now)}{t.parties && <> · {t.parties.length}-team trade</>}{t.counter_of && <> · <Ico e="↩️" /> counter to #{t.counter_of}</>}</span>
           <span className={`chip ${t.status === 'approved' ? 'text-emerald-300' : ['vetoed', 'declined', 'failed'].includes(t.status) ? 'text-red-300' : t.status === 'countered' ? 'text-sky-300' : ''}`}>{t.status}</span>
         </div>
         <div className={`grid gap-3 ${ps.length > 2 ? 'sm:grid-cols-3' : 'grid-cols-2'}`}>
           {ps.map((side) => (
             <div key={side}>
               <div className="mb-1 flex items-center gap-1.5 text-sm"><TeamBadge team={team(side)} size={20} /><TeamName link team={team(side)} className="truncate" />
-                {t.parties && t.status === 'proposed' && <span className="ml-auto text-xs" title={(t.accepted_by ?? []).includes(side) ? 'Accepted' : 'Waiting'}>{(t.accepted_by ?? []).includes(side) ? '✅' : '⏳'}</span>}</div>
+                {t.parties && t.status === 'proposed' && <span className="ml-auto text-xs" title={(t.accepted_by ?? []).includes(side) ? 'Accepted' : 'Waiting'}>{(t.accepted_by ?? []).includes(side) ? <Ico e="✅" /> : <Ico e="⏳" />}</span>}</div>
               <div className="text-xs text-mute">sends</div>
               {t.parties ? (
                 <ul className="space-y-0.5 text-sm">{ps.filter((o) => o !== side).flatMap((o) => describe(t, side, o).map((d) => <li key={`${o}-${d.k}`} className={bullet}><span aria-hidden>•</span><span className="min-w-0">{d.n} <span className="text-mute">→ {team(o)?.abbrev}</span></span></li>))}{describe(t, side).length === 0 && <li className="text-mute">nothing</li>}</ul>
               ) : (
                 <ul className="space-y-0.5 text-sm">{describe(t, side).map((d) => <li key={d.k} className={bullet}><span aria-hidden>•</span><span className="min-w-0">{d.n}</span></li>)}{describe(t, side).length === 0 && <li className="text-mute">nothing</li>}</ul>
               )}
-              {(t.trade_items ?? []).filter((i) => i.release && i.from_team === side).map((i) => <div key={i.id} className="mt-0.5 text-xs text-amber-200">✂️ drops {players.get(i.player_id!)?.name ?? 'a player'} to make room</div>)}
+              {(t.trade_items ?? []).filter((i) => i.release && i.from_team === side).map((i) => <div key={i.id} className="mt-0.5 text-xs text-amber-200"><Ico e="✂️" /> drops {players.get(i.player_id!)?.name ?? 'a player'} to make room</div>)}
             </div>
           ))}
         </div>
@@ -322,7 +323,7 @@ export default function Trades() {
         {t.status === 'declined' && t.decline_reason && <p className="mt-1 text-xs text-red-200/90">Why not: “{t.decline_reason}”</p>}
         {talk.get(t.id) && (
           <Link to={`/chat?m=${talk.get(t.id)!.line}`} className="mt-2 flex items-center gap-2 rounded-xl border border-gold/25 bg-gold/[.08] px-3 py-2 text-sm font-semibold text-gold transition hover:bg-gold/[.14]">
-            💬 {talk.get(t.id)!.n ? `${talk.get(t.id)!.n} comment${talk.get(t.id)!.n === 1 ? '' : 's'} in the chat` : 'Talk about it in the chat'}<span className="ml-auto text-xs">→</span>
+            <Ico e="💬" /> {talk.get(t.id)!.n ? `${talk.get(t.id)!.n} comment${talk.get(t.id)!.n === 1 ? '' : 's'} in the chat` : 'Talk about it in the chat'}<span className="ml-auto text-xs">→</span>
           </Link>
         )}
         {children && <div className="mt-3 flex flex-wrap gap-2">{children}</div>}
@@ -410,7 +411,7 @@ export default function Trades() {
               <div className="min-w-0 flex-1"><PlayerRow p={p} wrapName sub={<span className="ml-1">· {statBlurb(p)}</span>} /></div>
               {on && dest?.('player_id', p.id)}
               <button type="button" title={cmp ? 'Take out of the comparison' : 'Compare side by side'} aria-label="Compare" onClick={() => { const n = new Set(compare); n.has(p.id) ? n.delete(p.id) : n.add(p.id); setCompare(n); }}
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-sm ${cmp ? 'border-gold/60 bg-gold/20' : 'border-white/10 text-mute'}`}>⚖️</button>
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-sm ${cmp ? 'border-gold/60 bg-gold/20' : 'border-white/10 text-mute'}`}><Ico e="⚖️" /></button>
               <button type="button" title="Every number, past and future" aria-label="More numbers" onClick={() => setPeek(peek === p.id ? null : p.id)}
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-xs ${peek === p.id ? 'border-sky-400/60 bg-sky-500/20' : 'border-white/10 text-mute'}`}>{peek === p.id ? '▴' : '▾'}</button>
             </div>
@@ -422,7 +423,7 @@ export default function Trades() {
       {ks.filter((k) => isOn('pick_id', k.id) || posFilter === 'all' || posFilter === 'picks').map((k) => (
         <label key={`pk${k.id}`} className={`flex cursor-pointer items-center gap-2 px-2 py-2 text-sm ${isOn('pick_id', k.id) ? 'bg-sky-500/15' : ''}`}>
           <input type="checkbox" checked={isOn('pick_id', k.id)} onChange={() => onFlip('pick_id', k.id)} className="h-4 w-4 accent-sky-400" />
-          <span className="flex-1">📋 {pickLabel(k, tid)}</span>
+          <span className="flex-1"><Ico e="📋" /> {pickLabel(k, tid)}</span>
           {isOn('pick_id', k.id) && dest?.('pick_id', k.id)}
         </label>
       ))}
@@ -433,7 +434,7 @@ export default function Trades() {
   const posBar = (
     <div className="scroll-x flex items-center gap-1">
       <span className="label mr-1 shrink-0">Show</span>
-      {FILTERS.map((f) => <button key={f} onClick={() => setPosFilter(f)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${posFilter === f ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{f === 'all' ? 'Everyone' : f === 'picks' ? '📋 Picks' : f}</button>)}
+      {FILTERS.map((f) => <button key={f} onClick={() => setPosFilter(f)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${posFilter === f ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{f === 'all' ? 'Everyone' : f === 'picks' ? <><Ico e="📋" /> Picks</> : f}</button>)}
     </div>
   );
   // a hurt player coming in takes an IR slot the deal leaves open (the database's count), so say so rather than let the
@@ -446,14 +447,14 @@ export default function Trades() {
   })();
   const irNote = toIr.length > 0 && (
     <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[.04] p-2.5 text-xs text-slate-300">
-      <span aria-hidden>🩹</span>
+      <span aria-hidden><Ico e="🩹" /></span>
       <span>{toIr.map((p, i) => <Fragment key={p.id}>{i > 0 && ' and '}<PlayerTag p={p} /></Fragment>)} {toIr.length === 1 ? 'comes in hurt and goes' : 'come in hurt and go'} straight to your open IR {toIr.length === 1 ? 'slot' : 'slots'}, so {toIr.length === 1 ? 'he doesn’t' : 'they don’t'} count against your roster.</span>
     </div>
   );
   // over the limit: name who goes with the deal
   const dropBox = need > 0 && (
     <div className="space-y-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
-      <div className="text-xs text-amber-100">✂️ You'd have {rosterMax + need} active players, {need} over the limit. Pick {need === 1 ? 'who goes' : `the ${need} who go`} with the trade (only if it goes through). The weakest you can spare is picked to start:</div>
+      <div className="text-xs text-amber-100"><Ico e="✂️" /> You'd have {rosterMax + need} active players, {need} over the limit. Pick {need === 1 ? 'who goes' : `the ${need} who go`} with the trade (only if it goes through). The weakest you can spare is picked to start:</div>
       <DropPick pool={dropPool} need={need} value={myDrops} onChange={setMyDrops} worth={valuer.player} />
     </div>
   );
@@ -511,8 +512,8 @@ export default function Trades() {
             <Fragment key={t.id}>{tradeCard(t, <>
               {me?.is_commish ? (
                 <>
-                  <button className="btn-primary" disabled={busy} onClick={() => run(async () => { await rpc('review_trade', { p_trade: t.id, p_approve: true, p_note: null }); load(); }, 'Trade approved')}>✅ Approve</button>
-                  <button className="btn-ghost text-red-300" disabled={busy} onClick={() => { const n = prompt('Reason for veto?'); if (n !== null) run(async () => { await rpc('review_trade', { p_trade: t.id, p_approve: false, p_note: n }); load(); }, 'Trade vetoed'); }}>🚫 Veto</button>
+                  <button className="btn-primary" disabled={busy} onClick={() => run(async () => { await rpc('review_trade', { p_trade: t.id, p_approve: true, p_note: null }); load(); }, 'Trade approved')}><Ico e="✅" /> Approve</button>
+                  <button className="btn-ghost text-red-300" disabled={busy} onClick={() => { const n = prompt('Reason for veto?'); if (n !== null) run(async () => { await rpc('review_trade', { p_trade: t.id, p_approve: false, p_note: n }); load(); }, 'Trade vetoed'); }}><Ico e="🚫" /> Veto</button>
                 </>
               ) : <span className="text-xs text-mute">Auto-approves {league?.trade_review_hours ?? 24}h after acceptance unless the commish steps in.</span>}
             </>)}</Fragment>
@@ -540,7 +541,7 @@ export default function Trades() {
 
       <Section title="Propose a trade">
         <div id="trade-builder" />
-        {me?.role === 'spectator' ? <div className="card p-4 text-sm text-mute">🍿 Spectators can watch the trade market, not play it. Join as a GM and this opens up.</div> : pastDeadline ? <div className="card p-4 text-sm text-mute">The trade deadline has passed. See you in the offseason.</div> : (
+        {me?.role === 'spectator' ? <div className="card p-4 text-sm text-mute"><Ico e="🍿" /> Spectators can watch the trade market, not play it. Join as a GM and this opens up.</div> : pastDeadline ? <div className="card p-4 text-sm text-mute">The trade deadline has passed. See you in the offseason.</div> : (
           <div className="card space-y-3 p-3">
             <div className="flex gap-1">
               <button className={`tab ${mode === 'two' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('two')}>Two teams</button>
@@ -558,7 +559,7 @@ export default function Trades() {
                   ))}
                 </div>
                 {partner && countering && countering.from_team === partner && (
-                  <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">↩️ Countering {team(partner)?.gm_name}’s offer #{countering.id}: it’s loaded below the other way round. Change anything, then send. Sending it closes their offer as countered.</div>
+                  <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100"><Ico e="↩️" /> Countering {team(partner)?.gm_name}’s offer #{countering.id}: it’s loaded below the other way round. Change anything, then send. Sending it closes their offer as countered.</div>
                 )}
                 {partner && (
                   <>
@@ -574,10 +575,10 @@ export default function Trades() {
                             isOn: (k, id) => (k === 'player_id' ? col.sel.has(id) : col.psel.has(id)),
                             onFlip: (k, id) => (k === 'player_id' ? flip(col.sel, col.set, id) : flip(col.psel, col.pset, id)) })}
                           <div className="mt-2 grid grid-cols-2 gap-2">
-                            <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute">🎟️ Free-agent pickups <span className="text-slate-400">({pkLeft(col.tid)} left)</span>
+                            <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute"><Ico e="🎟️" /> Free-agent pickups <span className="text-slate-400">({pkLeft(col.tid)} left)</span>
                               <input className="input mt-1 py-1" type="number" min={0} max={pkLeft(col.tid)} value={extras[col.pk] || ''} placeholder="0"
                                 onChange={(e) => setExtras({ ...extras, [col.pk]: Math.max(0, Math.min(pkLeft(col.tid), Math.floor(Number(e.target.value) || 0))) })} /></label>
-                            <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute">{brand.coin.emoji} {brand.coin.name} <span className="text-slate-400">({Math.max(0, coinFree.get(col.tid) ?? 0)} free)</span>
+                            <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute"><Coin /> {brand.coin.name} <span className="text-slate-400">({Math.max(0, coinFree.get(col.tid) ?? 0)} free)</span>
                               <input className="input mt-1 py-1" type="number" min={0} max={Math.max(0, coinFree.get(col.tid) ?? 0)} value={extras[col.cn] || ''} placeholder="0"
                                 onChange={(e) => setExtras({ ...extras, [col.cn]: Math.max(0, Math.min(Math.max(0, coinFree.get(col.tid) ?? 0), Math.floor(Number(e.target.value) || 0))) })} /></label>
                           </div>
@@ -640,7 +641,7 @@ export default function Trades() {
                         {allParties.map((tid) => (
                           <div key={tid} className="min-w-0">
                             <div className="label mb-1">{tid === me.id ? 'You' : team(tid)?.gm_name} get{tid === me.id ? '' : 's'}</div>
-                            {mitems.filter((i) => i.to === tid).map((i, n) => <div key={n} className="truncate">{i.player_id ? <span className="font-semibold">{players.get(i.player_id)?.name}</span> : <span className="text-gold">📋 {(() => { const k = picks.find((x) => x.id === i.pick_id); return k ? `${k.season} R${k.round}` : 'pick'; })()}</span>} <span className="text-mute">from {team(i.from)?.abbrev}</span></div>)}
+                            {mitems.filter((i) => i.to === tid).map((i, n) => <div key={n} className="truncate">{i.player_id ? <span className="font-semibold">{players.get(i.player_id)?.name}</span> : <span className="text-gold"><Ico e="📋" /> {(() => { const k = picks.find((x) => x.id === i.pick_id); return k ? `${k.season} R${k.round}` : 'pick'; })()}</span>} <span className="text-mute">from {team(i.from)?.abbrev}</span></div>)}
                             {mitems.filter((i) => i.to === tid).length === 0 && <div className="text-mute">Nothing yet</div>}
                           </div>
                         ))}

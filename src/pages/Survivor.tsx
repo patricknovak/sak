@@ -8,6 +8,7 @@ import { Crest } from '../components/Crest';
 import type { PoolEvent } from '../lib/poolGames';
 import { HostResult, useOverrides } from '../components/HostResult';
 import { chance, useMarket } from '../lib/market';
+import { Ico } from '../components/Ico';
 
 // Last one standing (migrations 157 and 173): every round each player still in picks one side to win, never the same
 // one twice; a loss (or a draw, where the sport has them) and they're out, and a round with no pick is out too. The last
@@ -87,7 +88,7 @@ export function SurvivorCard() {
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15"><Shield className="h-6 w-6 text-gold" /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-white">Last one standing</span>
-        <span className="block text-xs text-mute">{board.status === 'done' ? (won ? 'You won it 🏆' : 'It’s over') : `${board.competition_name} · ${w} ${board.gameweek ?? '–'} · ${alive} still in`}</span>
+        <span className="block text-xs text-mute">{board.status === 'done' ? (won ? <>You won it <Ico e="🏆" /></> : 'It’s over') : `${board.competition_name} · ${w} ${board.gameweek ?? '–'} · ${alive} still in`}</span>
       </span>
       {board.status === 'open' && mine && (mine.alive
         ? <span className={`chip shrink-0 ${pick ? 'border-emerald-400/40 text-emerald-200' : 'border-amber-400/40 text-amber-200'}`}>{pick ? `Picked ${pick.short ?? pick.name}` : 'Pick now'}</span>
@@ -137,7 +138,7 @@ export default function Survivor() {
         sub={board.status === 'done' ? `${board.competition_name} · it's over` : `${board.competition_name} · ${w} ${board.gameweek ?? '–'}${board.end_gw ? ` of ${board.end_gw}` : ''} · ${alive.length} of ${board.players.length} still in`} />
 
       {board.status === 'done' ? (
-        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl">🏆</div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Last one standing</div></div></div>
+        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Last one standing</div></div></div>
       ) : proxy ? (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/[.08] p-4">
           <div className="min-w-0 flex-1">

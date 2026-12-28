@@ -13,6 +13,7 @@ import { openPool } from '../lib/host';
 import { NHL_TEAMS } from '../lib/format';
 import { asksVoice, indexFind, quickFind, withRecent, type FindItem, type FindKind, type Recent } from '../lib/quickFind';
 import { Headshot, TeamBadge } from './ui';
+import { lead } from './Ico';
 
 export type FindPage = { to: string; label: string; icon: LucideIcon; group?: string };
 type Pool = { league_id: number; slug: string; name: string; kind: string; here: boolean };
@@ -182,7 +183,7 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
                 <div>{head(`Ask ${brand.bot.name}`)}
                   <button type="button" data-on={at === flat.length ? '1' : '0'} onClick={askVoice} onMouseMove={() => { if (at !== flat.length) setAt(flat.length); }}
                     className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition ${at === flat.length ? 'bg-white/[.09] ring-1 ring-white/10' : ''}`}>
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-lg ring-1 ring-emerald-400/30">{brand.bot.emoji}</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-lg ring-1 ring-emerald-400/30">{lead(brand.bot.emoji)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold leading-tight text-white">“{ask}”</span>
                       <span className="block break-words text-xs text-mute">Written on your private line to {brand.bot.name}. You send it.</span>
@@ -194,7 +195,7 @@ export default function QuickFind({ open, onClose, pages, clubs, questions }: { 
             </>
           ) : (
             <div>{head(recent.length ? 'Lately' : 'Jump to')}{idle.map(row)}
-              {me && <div className="px-2.5 pb-1 pt-2 text-[11px] text-mute">{brand.bot.emoji} Type a whole question and it goes to {brand.bot.name}, on your private line.</div>}
+              {me && <div className="px-2.5 pb-1 pt-2 text-[11px] text-mute">{lead(brand.bot.emoji)} Type a whole question and it goes to {brand.bot.name}, on your private line.</div>}
             </div>
           )}
         </div>

@@ -18,7 +18,8 @@ import { NHL_TEAMS, fmtDate } from '../lib/format';
 import { Spinner, useToast } from '../components/ui';
 import { FanVoiceProvider, useVoice } from '../components/fan/FanVoice';
 import { ShareButton } from '../components/fan/FanShare';
-import { ClubMark } from '../components/fan/kit';
+import { ClubMark, ClubPlate } from '../components/fan/kit';
+import { Ico } from '../components/Ico';
 
 const seasonLabel = (s: number) => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
 const TONE: Record<string, string> = { keep: 'rgb(52 211 153)', adjust: 'rgb(251 191 36)', rethink: 'rgb(248 113 113)' };
@@ -65,9 +66,9 @@ function Pulse({ club }: { club: string }) {
     <div className="space-y-5">
       <Link to={zonePath(v.league, club)} className="no-print inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />{board ? (v.league === 'nhl' ? 'Every club' : `The ${v.dir.name} fan zone`) : `The ${name} fan zone`}</Link>
       <div className="print-plain relative overflow-hidden rounded-[28px] border p-4 sm:p-6" style={{ borderColor: 'rgb(var(--club-rgb) / .35)', background: 'radial-gradient(120% 90% at 100% 0%, rgb(var(--club-rgb) / .32), transparent 55%), linear-gradient(160deg, var(--club2), #070b16 75%)' }}>
-        <div className="pointer-events-none absolute -right-6 -top-6 opacity-[.12]"><ClubMark league={v.league} code={club} logo={logo} size={190} /></div>
+        <div className="pointer-events-none absolute -right-6 -top-6 opacity-[.12]"><ClubMark league={v.league} code={club} logo={logo} name={name} size={190} /></div>
         <div className="relative flex items-start gap-3">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/95 shadow-lg"><ClubMark league={v.league} code={club} logo={logo} size={42} light /></span>
+          <ClubPlate league={v.league} code={club} logo={logo} name={name} size={42} box="h-14 w-14" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: 'var(--club)' }}>Fan pulse · {seasonLabel(p.season)}</div>
             <h1 className="font-display text-[clamp(26px,8vw,38px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
@@ -93,7 +94,7 @@ function Pulse({ club }: { club: string }) {
 
       {p.people === 0 && (
         <div className="card p-5 text-center">
-          <div className="text-3xl">📣</div>
+          <div className="text-3xl"><Ico e="📣" /></div>
           <p className="mt-1 text-sm text-slate-300">No fan has made a call or posted for {name} this season yet. The pulse fills in as they do.</p>
           <Link to={zonePath(v.league, club)} className="btn-club mt-3 inline-flex px-4">Be the first</Link>
         </div>

@@ -2,7 +2,7 @@
 // the reason for each and what it is worth, for today or the days ahead (3, 7 or 14), each day built on the one before.
 // Opened from My Team's Tonight card, its warnings' Fix, and the week grid.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useLeague } from '../../lib/store';
 import { rpc } from '../../lib/supabase';
 import { optimize, type Basis, type LContext } from '../../lib/lineup';
@@ -57,6 +57,9 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
   }, [open, days, teamId, kit, best, day]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = plan.reduce((t, x) => t + x.gain, 0);
   const changes = plan.filter((x) => x.moves.length);
+  // the moves worth reading: a player who plays that day. The rest only make room, and are counted, not listed
+  const plays = (id: number, d: string) => !!kit.gameFor(kit.players.get(id)?.nhl_team ?? '', d);
+  const real = changes.reduce((t, x) => t + x.moves.filter((m) => plays(m.id, x.d)).length, 0);
   const apply = async () => {
     setBusy(true);
     try {
@@ -84,14 +87,14 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
         <div className="rounded-2xl bg-gradient-to-br from-emerald-400/15 to-transparent p-4 ring-1 ring-emerald-400/25">
           <div className="text-[11px] font-bold uppercase tracking-[.16em] text-emerald-200">Projected gain</div>
           <div className="num font-display text-3xl font-extrabold text-white">+{fmt1(total)} <span className="text-base text-white/60">pts</span></div>
-          <div className="text-xs text-white/60">{changes.length ? `${changes.reduce((t, x) => t + x.moves.length, 0)} moves over ${changes.length} ${changes.length === 1 ? 'day' : 'days'}. Pins are respected; started games stay put.` : 'Already the best lineup for every day here.'}</div>
+          <div className="text-xs text-white/60">{changes.length ? `${real} ${real === 1 ? 'move' : 'moves'}${scope > 1 ? ` over ${changes.length} ${changes.length === 1 ? 'day' : 'days'}` : ''}. Pins are respected; started games stay put.` : 'Already the best lineup for every day here.'}</div>
         </div>
         <div className="max-h-[46vh] space-y-3 overflow-y-auto pr-1">
           {changes.map((x) => (
             <div key={x.d}>
               <div className="mb-1.5 flex items-center justify-between text-xs"><b className="text-white">{x.d === kit.today ? 'Today' : longDay(x.d)}</b><span className="num font-bold text-emerald-300">+{fmt1(x.gain)}</span></div>
               <div className="space-y-1">
-                {x.moves.map((m) => {
+                {x.moves.filter((m) => plays(m.id, x.d)).map((m) => {
                   const p = kit.players.get(m.id)!;
                   return (
                     <div key={m.id} className="flex items-center gap-2.5 rounded-xl bg-white/[.04] px-2.5 py-2 ring-1 ring-white/[.06]">
@@ -100,15 +103,17 @@ export function OptimizeSheet({ kit, teamId, day, open, onClose, initial = 1 }: 
                         <div className="break-words text-sm font-semibold text-white">{p.name}</div>
                         <div className="text-[11px] text-mute">{reason(kit, p, x.d, isStart(m.to))}</div>
                       </div>
-                      <SlotPill slot={m.from} size="sm" /><ArrowRightLeft className="h-3 w-3 text-mute" /><SlotPill slot={m.to} size="sm" />
+                      <SlotPill slot={m.from} size="sm" /><ArrowRight className="h-3.5 w-3.5 text-mute" /><SlotPill slot={m.to} size="sm" />
                     </div>
                   );
                 })}
+                {(() => { const idle = x.moves.filter((m) => !plays(m.id, x.d)).length;
+                  return idle > 0 ? <p className="px-1 pt-0.5 text-[11px] text-mute">{idle === 1 ? 'One player with no game moves' : `${idle} players with no game move`} to make room.</p> : null; })()}
               </div>
             </div>
           ))}
         </div>
-        <button type="button" className="btn-gold w-full py-3" disabled={busy || !changes.length} onClick={apply}>{busy ? 'Setting…' : changes.length ? `Make ${changes.reduce((t, x) => t + x.moves.length, 0)} moves` : 'Nothing to change'}</button>
+        <button type="button" className="btn-gold w-full py-3" disabled={busy || !changes.length} onClick={apply}>{busy ? 'Setting…' : !changes.length ? 'Nothing to change' : changes.length === 1 ? 'Set this lineup' : `Set ${changes.length} days`}</button>
       </div>
     </Sheet>
   );

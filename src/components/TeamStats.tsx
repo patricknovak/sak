@@ -11,6 +11,7 @@ import { TIMEFRAMES, fmtStat, lineFor, projLike, statDef, statValue, type Line, 
 import { PlayerFilterBar, StatTable, usePlayerFilter } from './PlayerFilters';
 import { Section, TeamBadge } from './ui';
 import { TeamCompare } from './TeamCompare';
+import { Ico } from './Ico';
 
 const SKATER = ['fp', 'gp', 'g', 'a', 'pts', 'pm', 'ppp', 'shp', 'gwg', 'sog', 'hit', 'blk', 'pim', 'fow', 'shpct'];
 const GOALIE = ['fp', 'gp', 'gs', 'w', 'l', 'otl', 'ga', 'sa', 'sv', 'sho', 'svp', 'gaa'];
@@ -121,7 +122,7 @@ export function TeamStats({ teamId }: { teamId: number }) {
               </button>
             ))}
             <button className={chip(vsOk === 'all')} onClick={() => setVs('all')}>Every GM</button>
-            <button className={`${chip(vsOk === 'fa')} inline-flex items-center gap-1`} onClick={() => setVs('fa')} title="The best free agent at each of this roster's positions">✨ Best available</button>
+            <button className={`${chip(vsOk === 'fa')} inline-flex items-center gap-1`} onClick={() => setVs('fa')} title="The best free agent at each of this roster's positions"><Ico e="✨" /> Best available</button>
           </div>
         )}
       </div>

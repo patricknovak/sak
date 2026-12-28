@@ -8,6 +8,7 @@ import { Receipt } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { etToday, fmtDate } from '../lib/format';
 import { PageHeader, Section, Stat, Spinner, useAction } from '../components/ui';
+import { Ico } from '../components/Ico';
 
 interface Day { day: string; fixed: number; garry: number; x_feed: number; other: number }
 interface Month { month: string; fixed: number; garry: number; x_feed: number; other: number; days_in: number }
@@ -220,7 +221,7 @@ export default function Costs() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Receipt size={22} className="text-gold" />} title="Running costs" sub="What SaK and Super Pools cost to run, and where it goes."
-        right={<Link to="/calibration" className="btn-ghost btn-sm shrink-0">🎯 Calibration</Link>} />
+        right={<Link to="/calibration" className="btn-ghost btn-sm shrink-0"><Ico e="🎯" /> Calibration</Link>} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="This month so far" value={usd(s.mtd)} sub={`${new Date(`${d.today}T12:00:00`).toLocaleDateString(undefined, { month: 'long' })}, through today`} />
@@ -231,7 +232,7 @@ export default function Costs() {
 
       {recentAlerts.length > 0 && (
         <div className="space-y-1 rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
-          {recentAlerts.map((a) => <div key={a.day}>⚠️ <span className="font-semibold">{fmtDate(a.day)}</span> {plainAlert(a.message)}</div>)}
+          {recentAlerts.map((a) => <div key={a.day}><Ico e="⚠️" /> <span className="font-semibold">{fmtDate(a.day)}</span> {plainAlert(a.message)}</div>)}
         </div>
       )}
 

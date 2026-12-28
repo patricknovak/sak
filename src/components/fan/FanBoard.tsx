@@ -14,6 +14,7 @@ import { ago } from '../../lib/format';
 import { Sheet, Spinner, useToast } from '../ui';
 import { Chips } from './kit';
 import { useVoice } from './FanVoice';
+import { Ico, lead } from '../Ico';
 
 const KIND = Object.fromEntries(KINDS.map((k) => [k.key, k])) as Record<FanKind, (typeof KINDS)[number]>;
 // where a fan stands to watch, in each sport's words
@@ -154,7 +155,7 @@ export function FanBoard({ post }: { post?: number | null }) {
       </div>
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label="Order" className="flex gap-1 rounded-full bg-white/[.04] p-0.5 ring-1 ring-white/10">
-          {SORTS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={sort === k} onClick={() => setSort(k)} className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${sort === k ? 'bg-white/[.12] text-white' : 'text-mute hover:text-slate-200'}`}>{l}</button>)}
+          {SORTS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={sort === k} onClick={() => setSort(k)} className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${sort === k ? 'bg-white/[.12] text-white' : 'text-mute hover:text-slate-200'}`}>{lead(l)}</button>)}
         </div>
         <button type="button" onClick={() => add(here)} className="btn-club btn-sm ml-auto shrink-0 px-3!"><Plus className="h-3.5 w-3.5" />{KIND[here].one}</button>
       </div>
@@ -167,7 +168,7 @@ export function FanBoard({ post }: { post?: number | null }) {
           </div>
         ) : posts.length === 0 ? (
           <button type="button" onClick={() => add(here)} className="card block w-full p-5 text-center hover:bg-white/[.03]">
-            <div className="text-3xl">{kind === 'all' ? '📣' : KIND[kind].emoji}</div>
+            <div className="text-3xl">{kind === 'all' ? <Ico e="📣" /> : KIND[kind].emoji}</div>
             <p className="mt-1 text-sm text-slate-300">{empty}</p>
             <span className="btn-club btn-sm mt-3 inline-flex px-3!"><Plus className="h-3.5 w-3.5" />Add {KIND[here].one.toLowerCase()}</span>
           </button>
@@ -257,7 +258,7 @@ export function FanKnowledge() {
       {club.posts == null ? <div className="flex justify-center py-6"><Spinner /></div>
         : club.posts.length === 0 ? (
           <button type="button" onClick={add} className="card block w-full p-5 text-center hover:bg-white/[.03]">
-            <div className="text-3xl">📚</div>
+            <div className="text-3xl"><Ico e="📚" /></div>
             <p className="mt-1 text-sm text-slate-300">{v.club === v.board ? 'The league’s knowledge base is empty so far.' : `Nothing in the ${dirName(v.dir, v.club)} knowledge base yet.`} Add a record, a story or a piece of trivia, with a source if you have one.</p>
           </button>
         ) : club.posts.map((p) => <PostCard key={p.id} p={p} onChange={club.change} onGone={club.gone} />)}

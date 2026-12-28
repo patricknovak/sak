@@ -9,9 +9,11 @@ import { fmtPts } from '../lib/format';
 import { countryOf, type Verdict } from '../lib/watch';
 import { DONE, LIVE, status, type HubGame } from '../lib/nhlGame';
 import { GameFeeds, NET, goesStraight, openTab } from './LiveWatch';
-import { TeamBadge, NhlLogo } from './ui';
+import { LiveDot, NhlLogo, TeamBadge, Tick } from './ui';
 import { useGameSheet } from './GameSheet';
 import type { Player } from '../lib/types';
+import { Ico, lead } from './Ico';
+import { clash } from './GameTile';
 
 export const TONE: Record<Verdict['state'], string> = {
   yes: 'bg-emerald-400/15 text-emerald-200 ring-emerald-400/40', free: 'bg-sky-400/15 text-sky-200 ring-sky-400/40',
@@ -24,7 +26,7 @@ export function VerdictPill({ g, v }: { g: Pick<HubGame, 'sn'>; v: Verdict }) {
   const { me } = useLeague();
   const sn = goesStraight(g.sn, me?.tv, v.best?.name);
   const k = sn ? 'yes' : v.state;
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${TONE[k]}`}><span>{MARK[k]}</span>{sn ? `${g.sn![0].label} on Sportsnet+` : v.line}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${TONE[k]}`}><span>{lead(MARK[k])}</span>{sn ? `${g.sn![0].label} on Sportsnet+` : v.line}</span>;
 }
 
 // a game's stake for the league: the GM's own players in it (starters first) and each other GM's starters
@@ -43,22 +45,22 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
   const radios = media && !done ? [g.away, g.home].filter((t) => t.radio) : [];
   const film = media && done && !!(g.recap || g.condensed);
   return (
-    <div className={`${hero ? 'card-hero' : 'card'} overflow-hidden transition ${live ? 'border-goal/40 shadow-[0_0_0_1px_rgba(239,42,79,.25)]' : ''}`}>
+    <div className={`card overflow-hidden transition ${live ? 'border-red-400/40' : ''}`} style={clash(g.away.abbrev, g.home.abbrev, hero ? 50 : 34)}>
       <div className="relative">
         <button type="button" onClick={open} className="block w-full p-3 text-left active:scale-[.995]">
           <div className="mb-2 flex items-center gap-2 text-[11px]">
-            <span className={`shrink-0 font-bold uppercase tracking-wider ${live ? 'text-goal' : 'text-mute'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-goal align-middle" />}{status(g)}{g.type === 1 ? ' · preseason' : g.type === 3 ? ' · playoffs' : ''}</span>
-            {shown.length > 0 && <span className="min-w-0 flex-1 truncate text-right text-mute">📺 {shown.join(' · ')}</span>}
+            <span className={`num inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${live ? 'text-red-200' : 'text-slate-300'}`}>{live && <LiveDot />}{status(g)}{g.type === 1 ? ' · preseason' : g.type === 3 ? ' · playoffs' : ''}</span>
+            {shown.length > 0 && <span className="min-w-0 flex-1 truncate text-right text-mute"><Ico e="📺" /> {shown.join(' · ')}</span>}
           </div>
           {[g.away, g.home].map((t, i) => {
             const other = i === 0 ? g.home : g.away;
             const win = done && t.score != null && other.score != null && t.score > other.score;
             return (
               <div key={t.abbrev} className={`flex items-center gap-2 py-1 ${done && !win ? 'opacity-60' : ''}`}>
-                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 36 : 28} className={hero ? 'h-9 w-9' : 'h-7 w-7'} />
+                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 40 : 32} />
                 <span className={`min-w-0 flex-1 font-semibold leading-tight ${hero ? 'text-base' : 'text-sm'}`}>{t.place ? `${t.place} ${t.name}` : t.name} <span className="text-xs font-normal text-mute">{t.abbrev}{t.record && !done && !live ? ` · ${t.record}` : ''}</span></span>
                 {t.sog != null && (live || done) && <span className="num w-12 text-right text-[11px] text-mute">{t.sog} SOG</span>}
-                <span className={`num w-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win ? 'text-white' : ''}`}>{t.score ?? ''}</span>
+                <span className={`num w-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win || live ? 'text-white' : ''}`}>{t.score != null && (live || done) ? <Tick n={t.score} digits={0} /> : ''}</span>
               </div>
             );
           })}

@@ -17,6 +17,7 @@ import { CATEGORIES, STANDARD_CATEGORIES } from '../lib/categories';
 import { Spinner } from './ui';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from './EmailCode';
+import { Ico, lead } from './Ico';
 
 const rgb = (c: string) => `${parseInt(c.slice(1, 3), 16)} ${parseInt(c.slice(3, 5), 16)} ${parseInt(c.slice(5, 7), 16)}`;
 
@@ -32,7 +33,7 @@ function Field({ title, children, note }: { title: string; children: React.React
 function Seg<T extends string | number>({ value, set, options }: { value: T; set: (v: T) => void; options: [T, string][] }) {
   return (
     <div className="grid gap-1.5 rounded-2xl bg-black/25 p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-      {options.map(([k, l]) => <button key={String(k)} type="button" onClick={() => set(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${value === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
+      {options.map(([k, l]) => <button key={String(k)} type="button" onClick={() => set(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${value === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
     </div>
   );
 }
@@ -213,7 +214,7 @@ export function FantasyStart({ color, setColor, swatches, member, signedIn }: { 
             : <p className="text-[11px] leading-snug text-white/50">Starting a league means you agree to the <a href="#/terms" className="underline">Terms of use</a>. <a href="#/privacy" className="underline">What we keep, held in the United States</a>.</p>}
         </div>
       )}
-      <button type="button" className="btn-gold w-full py-3 text-base" disabled={busy || !ready} onClick={start}>{busy ? <Spinner /> : haveAccount && !member ? '🏒 Sign in and start' : '🏒 Start my league'}</button>
+      <button type="button" className="btn-gold w-full py-3 text-base" disabled={busy || !ready} onClick={start}>{busy ? <Spinner /> : haveAccount && !member ? <><Ico e="🏒" /> Sign in and start</> : <><Ico e="🏒" /> Start my league</>}</button>
       {notYet && <a href="#/start" className="btn-ghost w-full py-2.5 text-sm">Ask us to set it up</a>}
       {err && <div className="rounded-xl border border-red-400/30 bg-red-900/50 px-4 py-3 text-center text-sm text-red-200">{err}</div>}
     </>

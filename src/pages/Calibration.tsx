@@ -16,6 +16,7 @@ import { useBrand } from '../lib/brand';
 import { supabase } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
 import { PageHeader, Section, Spinner } from '../components/ui';
+import { Ico } from '../components/Ico';
 
 interface Acc { kind: string; week: string; basis: string | null; n: number; avg_predicted: number; avg_outcome: number; bias: number; avg_miss: number }
 interface Cal { kind: string; bucket: number; n: number; expected: number; happened: number; brier: number }
@@ -116,7 +117,7 @@ export default function Calibration() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Target size={22} className="text-gold" />} title="Calibration" sub="How good the product’s calls are, scored against what happened" />
-      <div className="flex gap-2"><Link to="/platform" className="btn-ghost btn-sm">🌐 Platform</Link><Link to="/costs" className="btn-ghost btn-sm">🧾 Costs</Link></div>
+      <div className="flex gap-2"><Link to="/platform" className="btn-ghost btn-sm"><Ico e="🌐" /> Platform</Link><Link to="/costs" className="btn-ghost btn-sm"><Ico e="🧾" /> Costs</Link></div>
 
       <div className="grid grid-cols-3 gap-2">
         {[{ v: total ? f1(miss) : '–', l: 'Avg miss, pts', s: total ? `${total} player nights` : 'none scored yet' },

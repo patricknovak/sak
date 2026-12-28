@@ -8,6 +8,7 @@ import type { Cheer, PoolClub, PoolFixture, PoolRoom } from '../lib/poolRoom';
 import { fmtTime, ordinal } from '../lib/format';
 import { NhlLogo, TeamBadge } from './ui';
 import { fixtureThread, threadOf, ThreadSheet, useChannelCounts } from './GameThread';
+import { Ico } from './Ico';
 
 const LIVE = (s: string) => s === 'live';
 const DONE = (s: string) => ['final', 'postponed', 'cancelled', 'abandoned'].includes(s);
@@ -75,7 +76,7 @@ function CheerAlert({ cheer, f, clubs, onOpen, onDone }: { cheer: Cheer; f: Pool
           {mine.abbr ? <NhlLogo abbr={mine.abbr} size={34} /> : <span className="h-8 w-8 rounded-full ring-2 ring-white/20" style={{ background: mine.c?.color ?? '#475569' }} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal">🚨 Your pick just scored</span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-goal"><Ico e="🚨" /> Your pick just scored</span>
           <span className="block break-words text-sm font-bold leading-tight text-white">{mine.c?.name ?? mine.abbr ?? 'Your side'}</span>
           <span className="block text-[11px] text-mute">against {them.c?.short ?? them.c?.name ?? them.abbr ?? 'them'} · tap for the thread</span>
         </span>

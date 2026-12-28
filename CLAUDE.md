@@ -34,6 +34,12 @@ Two things in one repo:
   moves (realtime on `stats_gen`, migration 248), with a five-minute backstop; while the league's live room is feeding them (`roomPoints`: every player's line on joining, then what moved, read by the room once for the league whenever `stats_gen` moves) the store reads none of its own. Whether a phone is live is the store's `sync` (the realtime line's status, online, the last clean read), drawn by the top bar's chip (`SyncChip`), and `refreshAll()` reads everything again (the chip, pull to update in `PullToRefresh`; a page's own data joins through `onRefresh`), 6 December 2026, docs/DEVELOPMENT.md §9.56. New live UI reads `games` and `dayPoints`;
   it never polls `league_games` or the NHL's feed for a score. NHL centre lays the store's score and clock over the
   feed (`overlay`, `useOverlay` in `src/lib/nhlGame.ts`).
+- How the app is drawn (28 December 2026, docs/DEVELOPMENT.md §9.144): an interface icon is `Ico` or `lead('🔥 Label')`
+  (`src/components/Ico.tsx`), never a bare emoji (a member's own emoji stays one); a new one joins its table. A game is a `Bout`
+  (`src/lib/bout.ts`) drawn by `GameTile` or `ScoreLine`; a player's face is `Mug` or `Headshot`, his club on its corner; a club's colour
+  behind something goes through `clubGlow`, two in one bar through `versus`. A number that changes while you watch is `Tick`; an on and off is `Toggle`.
+  A row of tabs carries the class `scroll-x` and opens on the lit one. What floats over a page sits `above-dock`. What opens over a page from
+  outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with
@@ -89,7 +95,7 @@ Two things in one repo:
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
   What the App Store asks (§9.130): new UI that sends a member's words or picture to an AI model waits on `askAi()`
   (`src/lib/aiAllowed.ts`), a new place to post for others to read asks `mayPost()` (`src/lib/postGuard.ts`), and UI that plays a
-  league's own film or sound asks `leagueMediaShown()`. A club's logo, ESPN's or the NHL's, is drawn only by `Crest`, `ClubMark` or `NhlLogo`, which ask `clubLogosShown()`: the app shows the club's colour and code (§9.137). What is left before the submission is `docs/SUBMIT.md`.
+  league's own film or sound asks `leagueMediaShown()`. A club's logo, ESPN's or the NHL's, is drawn only by `Crest`, `ClubMark` or `NhlLogo`, which ask `clubLogosShown()`: the app shows the crest we drew for the club (`src/data/crestArt.ts`, §9.144), never its own mark, and a new club or league gets its drawing there. What is left before the submission is `docs/SUBMIT.md`.
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose

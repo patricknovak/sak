@@ -9,6 +9,7 @@ import { fmtPts, fmtTime, ordinal, gmOf } from '../lib/format';
 import { Move, NhlLogo, TeamBadge } from './ui';
 import { PlayerTag } from './PlayerCard';
 import type { Game } from '../lib/types';
+import { Ico, lead } from './Ico';
 
 const SHOW = 8;
 
@@ -101,7 +102,7 @@ function PlayerSwing({ s, mine, game, picking, onPick, onReact, myTeam }: { s: S
         <TeamBadge team={t} size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-tight">
-            <span className={`text-[11px] font-extrabold uppercase tracking-wide ${big ? 'text-goal' : up ? 'text-emerald-300' : 'text-red-300'}`}>{big && !s.early ? '🚨 ' : ''}{w.head}</span>
+            <span className={`text-[11px] font-extrabold uppercase tracking-wide ${big ? 'text-goal' : up ? 'text-emerald-300' : 'text-red-300'}`}>{big && !s.early ? <Ico e="🚨" /> : ''}{w.head}</span>
             {p ? <PlayerTag p={p} /> : <span className="font-semibold">Player {s.player}</span>}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight text-mute">
@@ -152,9 +153,9 @@ function GameSwing({ s, game, onOpen }: { s: Swing; game?: Game; onOpen?: (gameI
           <span className="text-mute">–</span>
           <span className="num font-extrabold text-white">{h ?? ''}</span>{game.home}<NhlLogo abbr={game.home} size={16} />
         </span>
-        <span className="block text-[11px] text-mute">{label} · {fmtTime(s.at)}</span>
+        <span className="block text-[11px] text-mute">{lead(label)} · {fmtTime(s.at)}</span>
       </span>
-      {onOpen && <span className="shrink-0 text-[11px] font-semibold text-sky-300">💬 Thread ›</span>}
+      {onOpen && <span className="shrink-0 text-[11px] font-semibold text-sky-300"><Ico e="💬" /> Thread ›</span>}
     </button>
   );
 }

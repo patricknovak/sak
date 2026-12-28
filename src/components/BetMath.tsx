@@ -14,6 +14,7 @@ import { calledOff, extraTime, hasStarted, isFinal, isLive, notStarted, periodSh
 import { betGameType, gameTypeOf, phi, type WinDetail, type Rest } from '../lib/betodds';
 import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } from '../lib/types';
 import { Coin, TeamBadge } from './ui';
+import { Ico } from './Ico';
 
 type GameRow = Pick<Game, 'id' | 'date' | 'home' | 'away' | 'home_score' | 'away_score' | 'state' | 'period' | 'clock' | 'start_utc'> & { game_type?: number | null };
 type PLine = { game_id: number; player_id: number; date: string; nhl_team: string | null; stats: Record<string, number>; fpts: number };
@@ -298,7 +299,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
   // ───── the check: the count shown above against the settlement's own number
   const Check = ({ c }: { c: typeof checks[number] }) => c.srv == null ? null : near(c.mine, c.srv)
     ? <span className="text-[11px] text-emerald-300">✓ matches the settlement count</span>
-    : <span className="text-[11px] text-amber-300">⚠ settlement count says {fmtPts(c.srv, 2)}</span>;
+    : <span className="text-[11px] text-amber-300"><Ico e="⚠" /> settlement count says {fmtPts(c.srv, 2)}</span>;
 
   const d = detail;
   const restLine = (r: Rest, isTeam: boolean) => isTeam
@@ -321,10 +322,10 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
                 <span className="num w-4 text-[11px] text-mute">{i + 1}</span><TeamBadge team={team(c.s.owner)} size={18} />
                 <span className="min-w-0 flex-1 truncate text-sm">{c.s.label} <span className="text-xs text-mute">· {gm(c.s.owner)}</span></span>
                 <span className="num font-display text-lg font-extrabold text-white">{fmtPts(c.mine, dp)}</span>
-                <span className={`w-4 text-center text-xs ${c.srv == null || near(c.mine, c.srv) ? 'text-emerald-300' : 'text-amber-300'}`} title={c.srv == null ? '' : near(c.mine, c.srv) ? 'matches the settlement count' : `settlement count says ${fmtPts(c.srv, 2)}`}>{c.srv == null ? '' : near(c.mine, c.srv) ? '✓' : '⚠'}</span>
+                <span className={`w-4 text-center text-xs ${c.srv == null || near(c.mine, c.srv) ? 'text-emerald-300' : 'text-amber-300'}`} title={c.srv == null ? '' : near(c.mine, c.srv) ? 'matches the settlement count' : `settlement count says ${fmtPts(c.srv, 2)}`}>{c.srv == null ? '' : near(c.mine, c.srv) ? '✓' : <Ico e="⚠" />}</span>
               </div>
             ))}
-            <div className="pt-1.5 text-[11px]">{allMatch ? <span className="text-emerald-300">✓ Every pick matches the settlement count</span> : <span className="text-amber-300">⚠ A pick doesn't match the settlement count (marked)</span>}</div>
+            <div className="pt-1.5 text-[11px]">{allMatch ? <span className="text-emerald-300">✓ Every pick matches the settlement count</span> : <span className="text-amber-300"><Ico e="⚠" /> A pick doesn't match the settlement count (marked)</span>}</div>
           </div>
         )}
         {loaded && !pool && (
@@ -419,7 +420,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
             <div className="mt-2 border-t border-white/[.06] pt-2">
               <div className="mb-1 text-[11px] text-mute">What actually moved</div>
               {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {c.reason}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
-              {!pool && <div className="mt-1 text-[11px]">{moved === 0 ? <span className="text-emerald-300">✓ Nets to zero: every coin won was a coin lost.</span> : <span className="text-amber-300">⚠ Nets to {moved}, not zero.</span>}</div>}
+              {!pool && <div className="mt-1 text-[11px]">{moved === 0 ? <span className="text-emerald-300">✓ Nets to zero: every coin won was a coin lost.</span> : <span className="text-amber-300"><Ico e="⚠" /> Nets to {moved}, not zero.</span>}</div>}
               {pool && <div className="mt-1 text-[11px] text-mute">{pot - (coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)) > 0 ? `${pot - coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)} coin(s) of the pot weren't paid out: a tie that didn't split evenly.` : '✓ The whole pot was paid out.'}</div>}
             </div>
           )}
@@ -505,7 +506,7 @@ function NightDetail({ teamId, day, total, type = 2 }: { teamId: number; day: st
       })}
       <div className="mt-1 flex justify-between border-t border-white/[.06] pt-1">
         <span className="text-mute">Starters' sum</span>
-        <span>{near(sum, total) ? <span className="text-emerald-300">✓ </span> : <span className="text-amber-300">⚠ night total {fmtPts(total, 2)} · </span>}<b className="num text-white">{fmtPts(sum, 2)}</b></span>
+        <span>{near(sum, total) ? <span className="text-emerald-300">✓ </span> : <span className="text-amber-300"><Ico e="⚠" /> night total {fmtPts(total, 2)} · </span>}<b className="num text-white">{fmtPts(sum, 2)}</b></span>
       </div>
     </div>
   );

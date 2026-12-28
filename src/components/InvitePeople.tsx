@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Mail } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { Sheet, Spinner, useAction } from './ui';
+import { Ico } from './Ico';
 
 // Invite people to this pool by name (migration 163): the people you already play with in your other pools and leagues,
 // and anyone by email. Each one with an account finds the invitation on My pools, with an alert in each of their
@@ -29,7 +30,7 @@ export function InvitePeople({ open, onClose, pool }: { open: boolean; onClose: 
     <Sheet open={open} onClose={onClose} title={`Invite people to ${pool}`}>
       {sent ? (
         <div className="space-y-3 py-4 text-center">
-          <div className="text-4xl">✉️</div>
+          <div className="text-4xl"><Ico e="✉️" /></div>
           <div className="font-display text-xl font-extrabold text-white">Invitations sent</div>
           <p className="text-sm text-slate-300">Anyone who already plays on Super Pools finds it on My pools, with an alert in their other pools. Someone new won&apos;t get an email from us, so send them the link too.</p>
           <button type="button" className="btn-gold w-full py-3" onClick={onClose}>Done</button>

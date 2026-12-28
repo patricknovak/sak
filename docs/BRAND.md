@@ -155,6 +155,13 @@ and private), the TV draft board, the box score, the faceoff-circle motif as a f
 icons in gold or ice, the Supercoin as a gold coin carrying the mark. No stock photography of hockey players,
 no generated art, no mascots.
 
+**Clubs' crests in the store app (28 December 2026).** A club's own logo is never drawn in the app, since we hold no licence for one.
+Its place is taken by a crest of ours: the club's colours and letters, and a symbol of its city that the club itself doesn't use, in its
+sport's shape. A new one is drawn, never traced: if a fan could mistake it for the club's mark, or it hints at the club's nickname, it is wrong. The website keeps the clubs' logos.
+
+**Icons.** One weight of line icon with a colour by meaning (gold for prizes, green for right, red for live and out, ice for the rest),
+never an emoji standing in for one. The coin, a team's badge and what people write keep their emoji.
+
 ## 7. Where it applies today
 
 The marketing site, superpoolsai.com (`landing/`, rebuilt 4 November 2026 from `docs/MARKET-REVIEW-2026-11.md`; its

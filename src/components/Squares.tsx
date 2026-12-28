@@ -16,6 +16,7 @@ import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
 import { haptic } from '../lib/native';
+import { clubGlow, readable } from '../lib/format';
 import { momentOf, nextScores, seenOf, type GridNow, type Moment, type NextScore, type Seen } from '../lib/squaresLive';
 import type { Team } from '../lib/types';
 
@@ -52,7 +53,9 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const DT = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const TURN = 110;
 const cellOf = (r: number, c: number) => `sq:${r}:${c}`;
-const clubHue = (c: SqClub | null) => c?.color ?? 'rgb(var(--gold-rgb))';
+// a club's colour behind a digit, and as words: both held bright enough to read on a dark card
+const clubHue = (c: SqClub | null) => (c?.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
+const clubInk = (c: SqClub | null) => (c?.color ? readable(c.color) : 'rgb(var(--gold-rgb))');
 
 // the digits on one edge, for a column or row: one on a 10 by 10 grid, two on a 5 by 5
 const edge = (digits: number[] | undefined, i: number, size: number) => {
@@ -273,24 +276,24 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
 
       {/* the grid */}
       <div className="card p-2.5 sm:p-3">
-        <div className="mb-1.5 flex items-center gap-1.5 pl-7 text-[11px] font-black uppercase tracking-[.14em]" style={{ color: clubHue(top) }}>
+        <div className="mb-1.5 flex items-center gap-1.5 pl-7 text-[11px] font-black uppercase tracking-[.14em]" style={{ color: clubInk(top) }}>
           {top && <Crest c={top} size={18} />} {topName} <span className="text-white/40">{w.score} →</span>
         </div>
         <div className="flex gap-1">
           <div className="flex w-6 shrink-0 items-center justify-center">
-            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase tracking-[.14em] [writing-mode:vertical-rl] rotate-180" style={{ color: clubHue(side) }}>
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase tracking-[.14em] [writing-mode:vertical-rl] rotate-180" style={{ color: clubInk(side) }}>
               {sideName} <span className="text-white/40">{w.score} →</span>
             </span>
           </div>
           <div className="grid min-w-0 flex-1 gap-[3px]" style={{ gridTemplateColumns: `minmax(1.4rem, .7fr) repeat(${size}, minmax(0, 1fr))` }}>
             <div className="grid place-items-center rounded-md bg-white/[.03] text-white/30"><Hash className="h-3 w-3" /></div>
             {Array.from({ length: size }, (_, c) => (
-              <div key={c} className="num grid place-items-center rounded-md py-1 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(top)} 22%, transparent)` }}>
+              <div key={c} className="num grid place-items-center rounded-md py-1 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(top)} 34%, transparent)` }}>
                 {set ? <span className={size === 5 ? 'flex flex-col items-center gap-0.5' : ''}>{edge(set.top, c, size)!.map((d) => <span key={d} className={turn} style={turn ? { animationDelay: `${c * TURN}ms` } : undefined}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
               </div>
             ))}
             {Array.from({ length: size }, (_, r) => [
-              <div key={`h${r}`} className="num grid place-items-center rounded-md px-0.5 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(side)} 22%, transparent)` }}>
+              <div key={`h${r}`} className="num grid place-items-center rounded-md px-0.5 text-[11px] font-black leading-none" style={{ background: `color-mix(in srgb, ${clubHue(side)} 34%, transparent)` }}>
                 {set ? <span className={size === 5 ? 'flex gap-1' : ''}>{edge(set.side, r, size)!.map((d) => <span key={d} className={turn} style={turn ? { animationDelay: `${(size + r) * TURN}ms` } : undefined}>{d}</span>)}</span> : <span className="text-white/40">?</span>}
               </div>,
               ...Array.from({ length: size }, (_, c) => {
@@ -335,7 +338,7 @@ export function SquaresGame({ data, gameId, status, reload, name }: { data: Squa
         </div>
       )}
       {canClaim && toClaim.length + toGive.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[84px] z-40 px-4 md:bottom-6">
+        <div className="above-dock fixed inset-x-0 z-40 px-4">
           <div className="mx-auto flex max-w-md flex-wrap items-center gap-2 rounded-2xl bg-[#0f1a2e]/95 px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] ring-1 ring-white/15 backdrop-blur">
             <span className="min-w-0 flex-1 text-sm text-white">
               {toClaim.length > 0 && <b>{toClaim.length} to claim · {toClaim.length * data.cost} coins</b>}

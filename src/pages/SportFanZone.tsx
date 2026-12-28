@@ -20,7 +20,7 @@ import { ZoneTabs, type ZoneTab } from '../components/fan/ZoneTabs';
 import { sportOptions } from '../components/fan/zoneShare';
 import { sportTheme, sportVars } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
-import { Chips, ClubMark, Head, ShowMore } from '../components/fan/kit';
+import { Chips, ClubMark, ClubPlate, Head, ShowMore } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider, VerdictCall, useVoice } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton, ShareIcon } from '../components/fan/FanShare';
@@ -79,9 +79,9 @@ export default function SportFanZone() {
       <FanVoiceProvider club={club} league={league} dir={dir}>
         {/* the hero: the club, its season so far, its chances and the next game */}
         <div className="relative overflow-hidden rounded-[28px] border p-4 sm:p-6" style={{ borderColor: `rgb(${theme.rgb} / .35)`, background: `radial-gradient(120% 90% at 100% 0%, rgb(${theme.rgb} / .35), transparent 55%), linear-gradient(160deg, ${theme.secondary}, #070b16 75%)` }}>
-          <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.12]"><ClubMark league={league} code={club} logo={dc.logo} size={220} /></div>
+          <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.12]"><ClubMark league={league} code={club} logo={dc.logo} name={dc.name} size={220} /></div>
           <div className="relative flex items-start gap-3">
-            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/95 shadow-lg sm:h-20 sm:w-20"><ClubMark league={league} code={club} logo={dc.logo} size={50} light /></span>
+            <ClubPlate league={league} code={club} logo={dc.logo} name={dc.name} size={50} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: theme.primary }}>{dir.name} · {PAGE_TITLE[tab] ?? 'fan zone'}</div>
               <h1 className="font-display text-[clamp(26px,8vw,40px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
@@ -218,7 +218,7 @@ function NextGame({ c, l }: { c: SportClub; l: SportLeague | null }) {
   return (
     <div className="relative mt-3 flex items-center gap-2.5 rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10 text-xs">
       <CalendarClock className="h-4 w-4 shrink-0 text-mute" />
-      {n.opp && <ClubMark league={c.league} code={n.opp} logo={opp?.logo} size={22} />}
+      {n.opp && <ClubMark league={c.league} code={n.opp} logo={opp?.logo} name={opp?.name} size={22} />}
       <div className="min-w-0 flex-1">
         <div className="text-[10px] uppercase tracking-wider text-mute">Next{n.week ? ` · ${n.week}` : ''}</div>
         <div className="font-semibold leading-snug text-white">{n.home ? 'vs' : '@'} {n.oppName ?? n.opp}{n.at ? <span className="font-normal text-slate-300"> · {kickoff(n.at)}</span> : null}{n.tv ? <span className="font-normal text-mute"> · {n.tv}</span> : null}</div>
@@ -346,7 +346,7 @@ function Outlook({ l, club, a, out, tb, dir, share }: { l: SportLeague; club: st
               <div className="mt-2 space-y-1.5">
                 {Object.entries(ch.opponents).map(([code, p]) => (
                   <div key={code} className="flex items-center gap-2 text-sm">
-                    {code === 'bye' ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[9px] font-black text-white">BYE</span> : <ClubMark league={l.league} code={code} logo={dir.byCode[code]?.logo} size={20} />}
+                    {code === 'bye' ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/10 text-[9px] font-black text-white">BYE</span> : <ClubMark league={l.league} code={code} logo={dir.byCode[code]?.logo} name={dir.byCode[code]?.name} size={20} />}
                     <span className="min-w-0 flex-1 truncate text-slate-200">{code === 'bye' ? 'A bye (the top seed rests)' : dir.byCode[code]?.name ?? code}</span>
                     <span className="num w-11 shrink-0 text-right font-semibold text-white">{chance(p)}</span>
                   </div>
@@ -428,7 +428,7 @@ function Games({ l, a }: { l: SportLeague; a: SportRead }) {
             {[...f.games].reverse().map((g) => (
               <div key={g.at} className="flex w-[64px] shrink-0 flex-col items-center gap-1 rounded-xl bg-black/20 px-1 py-1.5 ring-1 ring-white/[.06]">
                 <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-black ${g.res === 'W' ? 'bg-emerald-400/20 text-emerald-300' : g.res === 'L' ? 'bg-red-400/20 text-red-300' : 'bg-white/10 text-slate-200'}`}>{g.res}</span>
-                <ClubMark league={l.league} code={g.opp} logo={clubs.get(g.opp)?.logo} size={20} />
+                <ClubMark league={l.league} code={g.opp} logo={clubs.get(g.opp)?.logo} name={clubs.get(g.opp)?.name} size={20} />
                 <span className="num text-[11px] font-semibold text-white">{g.us}-{g.them}</span>
                 <span className="text-[9px] text-mute">{g.home ? 'home' : 'away'} · {dayOf(g.at)}</span>
               </div>
@@ -444,7 +444,7 @@ function Games({ l, a }: { l: SportLeague; a: SportRead }) {
             const lose = 1 - g.win - (g.draw ?? 0);
             return (
               <div key={g.at} className="flex items-center gap-2.5 px-3 py-2">
-                <ClubMark league={l.league} code={g.opp} logo={o?.logo} size={26} />
+                <ClubMark league={l.league} code={g.opp} logo={o?.logo} name={o?.name} size={26} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm text-white">{g.home ? 'vs' : '@'} {o?.short ?? g.opp}</div>
                   <div className="text-[11px] text-mute">{kickoff(g.at)}{g.market ? ' · the market' : ''}</div>

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLeague } from '../../lib/store';
 import { joinLobby, leaveLobby, onLobby, sendLobby, useRinkOn, type LobbyGame } from '../../lib/rink/net';
 import { TeamBadge } from '../ui';
+import { Ico } from '../Ico';
 
 interface Invite { id: string; from: number; at: number; game: LobbyGame }
 const LASTS = 45_000;
@@ -45,7 +46,7 @@ export function RinkInvites() {
         <div className="flex items-center gap-3 p-3">
           <div className="relative">
             <TeamBadge team={from} size={44} />
-            <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-[#0b1222] text-sm ring-2 ring-gold/60">{rod ? '🕹️' : '🏒'}</span>
+            <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-[#0b1222] text-sm ring-2 ring-gold/60">{rod ? <Ico e="🕹️" /> : <Ico e="🏒" />}</span>
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">{rod ? 'Rod Hockey' : 'Rink Duel'}</div>

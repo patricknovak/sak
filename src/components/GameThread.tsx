@@ -11,6 +11,7 @@ import { fmtPts, fmtTime } from '../lib/format';
 import { Sheet, TeamBadge } from './ui';
 import { ChatPanel } from './ChatPanel';
 import type { Game } from '../lib/types';
+import { Ico } from './Ico';
 
 export const threadOf = (gameId: number) => `game:${gameId}`;
 // a pool's match on the shared fixtures (soccer, the NFL, baseball's postseason...): its own namespace beside the NHL's
@@ -57,7 +58,7 @@ export function ThreadSheet({ channel, title, head, onClose }: { channel: string
         <div className="flex flex-col gap-3">
           {head}
           <div className="card flex h-[56dvh] min-h-[320px] flex-col overflow-hidden">
-            <div className="border-b border-line px-3 py-2 text-sm font-semibold">💬 The pool’s thread for this game</div>
+            <div className="border-b border-line px-3 py-2 text-sm font-semibold"><Ico e="💬" /> The pool’s thread for this game</div>
             <ChatPanel channel={channel} compact className="flex-1" />
           </div>
         </div>
@@ -125,7 +126,7 @@ export function GameThread({ game, lines, chatOnly }: { game: Pick<Game, 'id'>; 
       {!chatOnly && <LeagueInGame lines={lines} />}
       {!chatOnly && <GameSwings gameId={game.id} />}
       <div className="card flex h-[52dvh] min-h-[320px] flex-col overflow-hidden">
-        <div className="border-b border-line px-3 py-2 text-sm font-semibold">💬 The league’s thread for this game</div>
+        <div className="border-b border-line px-3 py-2 text-sm font-semibold"><Ico e="💬" /> The league’s thread for this game</div>
         <ChatPanel channel={threadOf(game.id)} compact className="flex-1" />
       </div>
     </div>

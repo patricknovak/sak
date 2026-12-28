@@ -12,6 +12,7 @@ import { PlayerFilterBar, useDraftValue, usePlayerFilter, useSimValue } from '..
 import { NeedsStrip, RosterNeeds } from '../components/RosterNeeds';
 import { Headshot, PageHeader, Pos, Section, TeamBadge, TeamName, useToast } from '../components/ui';
 import { ClockRing, POS_BG, celebrate } from '../components/draftkit';
+import { Ico, lead } from '../components/Ico';
 
 type Phase = 'setup' | 'live' | 'done';
 type Tab = 'avail' | 'board' | 'team';
@@ -178,8 +179,8 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             <div className="relative">
               <div className="label mb-1.5 text-white/70">What to run</div>
               <div className="flex flex-wrap gap-1.5">
-                <button className={`tab ${mode === 'real' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('real')}>🎯 Dress rehearsal: the real draft</button>
-                <button className={`tab ${mode === 'custom' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('custom')}>🧪 Custom mock</button>
+                <button className={`tab ${mode === 'real' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('real')}><Ico e="🎯" /> Dress rehearsal: the real draft</button>
+                <button className={`tab ${mode === 'custom' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('custom')}><Ico e="🧪" /> Custom mock</button>
               </div>
               {mode === 'real' && <p className="mt-1.5 text-xs text-white/60">The real order, {league?.draft_rounds} rounds, {league?.snake ? 'snake' : 'straight'}, traded picks where they landed, and everyone’s keepers as saved today ({keptCount} of {teams.length} GMs locked in). Your picks: {myRealPicks.slice(0, 6).map((b) => `#${b.overall}`).join(', ')}{myRealPicks.length > 6 ? '…' : ''}.</p>}
             </div>
@@ -201,7 +202,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             <Opt v={clock} set={setClock} opts={[0, 30, 90]} fmt={(x) => (x ? `${x}s` : 'No clock')} />
           </div>
           <p className="relative text-xs text-white/60">Everyone keeps the keepers they’ve saved so far (or the ones the site would pick for them). The bots draft the best projected player with a little chaos, fill their starting slots, and grab goalies in time. Jump ahead any time with “Sim to my pick”.</p>
-          <button className="btn-primary relative w-full py-3 text-base" disabled={!poolReady} onClick={start}>{poolReady ? (mode === 'real' ? '🎯 Start the dress rehearsal' : '🧪 Start the mock') : 'Loading the player pool…'}</button>
+          <button className="btn-primary relative w-full py-3 text-base" disabled={!poolReady} onClick={start}>{poolReady ? (mode === 'real' ? <><Ico e="🎯" /> Start the dress rehearsal</> : <><Ico e="🧪" /> Start the mock</>) : 'Loading the player pool…'}</button>
           {!poolReady && <p className="relative text-center text-xs text-white/60">Still loading after a few seconds? <button className="underline" onClick={() => location.reload()}>Reload the page</button>.</p>}
         </div>
 
@@ -290,8 +291,8 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             <TeamBadge team={onClock} size={44} />
           </ClockRing>
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{mode === 'real' ? '🎯 Rehearsal' : '🧪 Mock'} · Round {current?.round} · Pick {current?.overall} of {board.length}{current && current.team !== current.original ? ` · via ${team(current.original)?.abbrev}` : ''}</div>
-            <div className="h-display truncate text-xl leading-tight">{myTurn ? '⏰ Your pick!' : <TeamName team={onClock} />}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{mode === 'real' ? <><Ico e="🎯" /> Rehearsal</> : <><Ico e="🧪" /> Mock</>} · Round {current?.round} · Pick {current?.overall} of {board.length}{current && current.team !== current.original ? ` · via ${team(current.original)?.abbrev}` : ''}</div>
+            <div className="h-display truncate text-xl leading-tight">{myTurn ? <><Ico e="⏰" /> Your pick!</> : <TeamName team={onClock} />}</div>
             <div className="text-[11px] text-white/60">{myTurn ? 'Tap Draft on anyone below' : untilMine > 0 ? `You pick in ${untilMine}` : 'Bots are thinking…'}</div>
           </div>
           {myTurn && clock > 0 && <div className={`num font-display text-4xl font-extrabold ${remaining < 10_000 ? 'animate-pulse text-red-400' : ''}`}>{Math.max(0, Math.ceil(remaining / 1000))}</div>}
@@ -307,7 +308,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
       </div>
 
       <div className="flex gap-1">
-        {([['avail', 'Available'], ['board', 'Board'], ['team', 'My team']] as const).map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>)}
+        {([['avail', 'Available'], ['board', 'Board'], ['team', 'My team']] as const).map(([k, l]) => <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
         <button className="tab ml-auto bg-white/[.05]" onClick={() => confirm('Quit this mock?') && setPhase('setup')}>Quit</button>
       </div>
 
@@ -378,7 +379,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
       {flash && flash.pid && (() => {
         const p = players.get(flash.pid);
         return (
-          <div className="pointer-events-none fixed inset-x-0 bottom-28 z-[65] flex justify-center px-4 lg:bottom-8">
+          <div className="above-dock pointer-events-none fixed inset-x-0 z-[65] flex justify-center px-4">
             <div className="animate-pop flex items-center gap-3 rounded-2xl border border-white/15 px-3 py-2 shadow-2xl" style={{ background: `linear-gradient(120deg, ${team(flash.team)?.color}, #0b1222 75%)` }}>
               <Headshot p={p} size={40} />
               <div className="text-sm"><div className="text-[10px] font-bold uppercase tracking-wider text-white/70">#{flash.overall} · {team(flash.team)?.gm_name}</div><div className="font-bold">{p?.name}</div></div>

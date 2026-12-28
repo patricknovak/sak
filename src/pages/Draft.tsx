@@ -19,6 +19,7 @@ import { DraftCall } from '../components/DraftCall';
 import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSounds';
 import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
+import { Ico } from '../components/Ico';
 
 type Tab = 'players' | 'board' | 'queue' | 'team' | 'chat' | 'call';
 
@@ -224,7 +225,7 @@ export default function Draft() {
                           style={pl ? { background: POS_BG[pl.pos], boxShadow: `inset 3px 0 0 ${readable(team(pk.team_id)?.color ?? '#888')}` } : undefined}
                           className={`h-12 w-full rounded-lg border px-1.5 py-1 text-left transition ${isNow ? 'pulse-ring border-goal bg-goal/20' : pl ? 'border-white/10 hover:brightness-125' : 'border-dashed border-white/10'} ${pk.team_id === me?.id && !pl ? 'border-sky-400/60 bg-sky-400/[.06]' : ''}`}>
                           <div className="flex items-center justify-between text-[10px] text-mute">
-                            <span>#{pk.overall}{pk.auto ? ' 🤖' : ''}</span>
+                            <span>#{pk.overall}{pk.auto ? <> <Ico e="🤖" /></> : ''}</span>
                             {traded && <span title={`Owned by ${team(pk.team_id)?.name}`}>→{team(pk.team_id)?.abbrev}</span>}
                           </div>
                           {pl ? (
@@ -288,8 +289,8 @@ export default function Draft() {
         </div>
         {me?.is_commish && (
           <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost" disabled={busy || league?.phase === 'keepers'} onClick={() => confirm('Randomize the draft order? This is the lottery!') && run(() => rpc('draft_randomize_order'), 'Draft order set 🎲')}>🎲 Randomize order</button>
-            <button className="btn-primary" disabled={busy || !draft?.order_set || league?.phase === 'keepers'} onClick={() => confirm('Start the draft now?') && run(() => rpc('draft_start'), 'Draft is live!')}>🟢 Start draft</button>
+            <button className="btn-ghost" disabled={busy || league?.phase === 'keepers'} onClick={() => confirm('Randomize the draft order? This is the lottery!') && run(() => rpc('draft_randomize_order'), 'Draft order set 🎲')}><Ico e="🎲" /> Randomize order</button>
+            <button className="btn-primary" disabled={busy || !draft?.order_set || league?.phase === 'keepers'} onClick={() => confirm('Start the draft now?') && run(() => rpc('draft_start'), 'Draft is live!')}><Ico e="🟢" /> Start draft</button>
           </div>
         )}
       </div>
@@ -307,8 +308,8 @@ export default function Draft() {
           </div>
         </div>
       )}
-      <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl">🧪</span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run tomorrow’s draft now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order, traded picks and everyone’s keepers, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
-      <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl">📋</span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.</span></span><span className="text-sky-300">→</span></Link>
+      <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="🧪" /></span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run tomorrow’s draft now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order, traded picks and everyone’s keepers, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
+      <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="📋" /></span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.</span></span><span className="text-sky-300">→</span></Link>
       <div className="relative mt-3"><DraftCall /></div>
       <div className="relative mt-3"><PushCard hideWhenOn compact /></div>
       <div className="relative mt-4 flex items-center gap-2 text-xs text-white/70">
@@ -325,7 +326,7 @@ export default function Draft() {
   ] as { k: Tab; label: string }[]).filter((t) => !spectator || (t.k !== 'queue' && t.k !== 'team'));
 
   return (
-    <div className={`-mx-3 -my-3 flex flex-col overflow-x-hidden sm:-mx-5 lg:m-0 ${pinned ? 'h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] lg:h-[calc(100dvh-3rem)]' : ''}`}>
+    <div className={`-mx-3 -my-3 flex flex-col overflow-x-hidden sm:-mx-5 lg:m-0 ${pinned ? 'chat-col' : ''}`}>
       {/* clock */}
       {(status === 'live' || status === 'paused') && current ? (
         <div className={`relative overflow-hidden border-b border-white/[.08] px-3 py-2.5 ${myTurn ? 'shadow-[inset_0_0_40px_rgba(239,42,79,.35)]' : ''}`}
@@ -336,10 +337,10 @@ export default function Draft() {
             </ClockRing>
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Round {current.round} · Pick {current.overall} of {board.length}{current.team_id !== current.original_team && ` · via ${team(current.original_team)?.abbrev}`}</div>
-              <div className="h-display truncate text-xl leading-tight">{myTurn ? <span className="text-white">⏰ Your pick!</span> : <TeamName team={team(current.team_id)} />}</div>
+              <div className="h-display truncate text-xl leading-tight">{myTurn ? <span className="text-white"><Ico e="⏰" /> Your pick!</span> : <TeamName team={team(current.team_id)} />}</div>
             </div>
             <div className="shrink-0 text-right">
-              <div className={`num font-display text-5xl font-extrabold leading-none ${clockColor} ${remaining < 10_000 && status !== 'paused' ? 'animate-pulse' : ''}`}>{status === 'paused' ? '⏸' : countdown(remaining)}</div>
+              <div className={`num font-display text-5xl font-extrabold leading-none ${clockColor} ${remaining < 10_000 && status !== 'paused' ? 'animate-pulse' : ''}`}>{status === 'paused' ? <Ico e="⏸" /> : countdown(remaining)}</div>
               {/* the draft room keeps the clock: a pick that runs out is made on the second, and every pick reaches every phone at once */}
               {draftRoom && <div className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[.14em] text-emerald-300" title="Live: every pick reaches every phone the moment it's made"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />Live clock</div>}
             </div>
@@ -352,11 +353,11 @@ export default function Draft() {
         </div>
       ) : status === 'done' ? (
         <div className="border-b border-white/[.08] bg-gradient-to-r from-emerald-500/20 via-emerald-500/5 to-emerald-500/20 px-3 py-4 text-center">
-          <div className="h-display text-gold-shine text-2xl">🏁 Draft complete</div>
+          <div className="h-display text-gold-shine text-2xl"><Ico e="🏁" /> Draft complete</div>
           <div className="text-xs text-mute">{made} picks made. Set your lineup on My Team, then start chirping.</div>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <Link to="/draft?t=analysis" className="btn-gold btn-sm">📈 Full draft analysis</Link>
-            <button className="btn-ghost btn-sm" onClick={() => setReport(true)}>📊 Report card</button>
+            <Link to="/draft?t=analysis" className="btn-gold btn-sm"><Ico e="📈" /> Full draft analysis</Link>
+            <button className="btn-ghost btn-sm" onClick={() => setReport(true)}><Ico e="📊" /> Report card</button>
           </div>
         </div>
       ) : (
@@ -367,9 +368,9 @@ export default function Draft() {
       {me?.is_commish && (status === 'live' || status === 'paused') && (
         <div className="flex gap-1.5 border-b border-line bg-rink/60 px-3 py-1.5">
           <span className="self-center text-[11px] text-mute">Commish:</span>
-          {status === 'live' ? <button className="btn-ghost btn-sm" onClick={() => run(() => rpc('draft_pause'))}>⏸ Pause</button>
-            : <button className="btn-ghost btn-sm" onClick={() => run(() => rpc('draft_resume'))}>▶️ Resume</button>}
-          <button className="btn-ghost btn-sm" onClick={() => confirm('Undo the last pick?') && run(() => rpc('draft_undo'), 'Pick undone')}>↩️ Undo</button>
+          {status === 'live' ? <button className="btn-ghost btn-sm" onClick={() => run(() => rpc('draft_pause'))}><Ico e="⏸" /> Pause</button>
+            : <button className="btn-ghost btn-sm" onClick={() => run(() => rpc('draft_resume'))}><Ico e="▶️" /> Resume</button>}
+          <button className="btn-ghost btn-sm" onClick={() => confirm('Undo the last pick?') && run(() => rpc('draft_undo'), 'Pick undone')}><Ico e="↩️" /> Undo</button>
           {!myTurn && <span className="self-center text-[11px] text-mute">Tap a player → “Pick for team” to draft on someone’s behalf</span>}
         </div>
       )}
@@ -379,9 +380,9 @@ export default function Draft() {
         <div className="scroll-x flex min-w-0 flex-1 gap-1 lg:hidden">
           {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{t.label}</button>)}
         </div>
-        <div className="hidden min-w-0 flex-1 truncate text-xs text-mute lg:block">🔊 Horn when a pick lands, ticks under ten seconds on your clock. 📺 TV mode is the full board for the big screen.</div>
+        <div className="hidden min-w-0 flex-1 truncate text-xs text-mute lg:block"><Ico e="🔊" /> Horn when a pick lands, ticks under ten seconds on your clock. <Ico e="📺" /> TV mode is the full board for the big screen.</div>
         <SoundToggle fallback />
-        <Link to="/draft?t=order" className="btn-ghost btn-sm" title="The full pick order, traded picks and keepers">📋<span className="hidden sm:inline">Draft list</span></Link>
+        <Link to="/draft?t=order" className="btn-ghost btn-sm" title="The full pick order, traded picks and keepers"><Ico e="📋" /><span className="hidden sm:inline">Draft list</span></Link>
         <Link to="/draft/tv" className="btn-ghost btn-sm" title="TV mode: the full board for the big screen"><Tv size={16} /><span className="hidden sm:inline">TV mode</span></Link>
       </div>
 
@@ -403,12 +404,12 @@ export default function Draft() {
               <button className={`tab ${tab !== 'team' ? 'tab-on' : ''}`} onClick={() => setTab('queue')}>Queue</button>
               <button className={`tab ${tab === 'team' ? 'tab-on' : ''}`} onClick={() => setTab('team')}>My team</button>
             </div>
-            {spectator ? <div className="p-4 text-sm text-mute">🍿 You’re watching as a spectator: no queue, no picks, all the chirps.</div> : tab === 'team' ? TeamTab : QueueTab}
+            {spectator ? <div className="p-4 text-sm text-mute"><Ico e="🍿" /> You’re watching as a spectator: no queue, no picks, all the chirps.</div> : tab === 'team' ? TeamTab : QueueTab}
           </div>
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          {showCall ? <DraftCall tall /> : <button className="card flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.04]" onClick={() => setShowCall(true)}><span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300">🎙️</span><span className="flex-1"><span className="block font-semibold">Voice & video</span><span className="text-xs text-mute">Talk while you draft</span></span><span className="text-sky-300">Open</span></button>}
-          <div className="card flex min-h-0 flex-1 flex-col overflow-hidden"><div className="border-b border-line px-3 py-2 text-sm font-semibold">💬 Draft chat</div><ChatPanel channel="draft" compact className="flex-1" /></div>
+          {showCall ? <DraftCall tall /> : <button className="card flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.04]" onClick={() => setShowCall(true)}><span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300"><Ico e="🎙️" /></span><span className="flex-1"><span className="block font-semibold">Voice & video</span><span className="text-xs text-mute">Talk while you draft</span></span><span className="text-sky-300">Open</span></button>}
+          <div className="card flex min-h-0 flex-1 flex-col overflow-hidden"><div className="border-b border-line px-3 py-2 text-sm font-semibold"><Ico e="💬" /> Draft chat</div><ChatPanel channel="draft" compact className="flex-1" /></div>
         </div>
       </div>}
 
@@ -420,7 +421,7 @@ export default function Draft() {
             <div className="animate-pop shine w-full max-w-sm overflow-hidden rounded-3xl border border-white/15 shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)]"
               style={{ background: `radial-gradient(120% 100% at 0% 0%, ${team(flash.team_id)?.color}, #0b1222 70%)` }}>
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/80">
-                <span>🚨 The pick is in</span><span className="num">#{flash.overall}{flash.auto ? ' · auto' : ''}</span>
+                <span><Ico e="🚨" /> The pick is in</span><span className="num">#{flash.overall}{flash.auto ? ' · auto' : ''}</span>
               </div>
               <div className="flex items-center gap-4 p-4">
                 <Headshot p={p} size={76} />
@@ -441,7 +442,7 @@ export default function Draft() {
         <>
           {myTurn && <button className="btn-primary" disabled={busy} onClick={() => draftPlayer(players.get(detail)!)}>Draft {players.get(detail)?.last_name}</button>}
           {me?.is_commish && !myTurn && status === 'live' && (
-            <button className="btn-ghost" disabled={busy} onClick={() => confirm(`Pick ${players.get(detail)?.name} for ${team(current?.team_id)?.name}?`) && draftPlayer(players.get(detail)!)}>🛠️ Pick for {team(current?.team_id)?.abbrev}</button>
+            <button className="btn-ghost" disabled={busy} onClick={() => confirm(`Pick ${players.get(detail)?.name} for ${team(current?.team_id)?.name}?`) && draftPlayer(players.get(detail)!)}><Ico e="🛠️" /> Pick for {team(current?.team_id)?.abbrev}</button>
           )}
           {!spectator && <button className="btn-ghost" onClick={() => toggleQueue(detail)}>{queue.includes(detail) ? '★ Queued' : '☆ Queue'}</button>}
         </>

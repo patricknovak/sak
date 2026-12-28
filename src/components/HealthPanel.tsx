@@ -6,6 +6,7 @@ import { rpc } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { Section } from './ui';
 import { useNow } from '../lib/store';
+import { Ico } from './Ico';
 
 interface Job { job: string; schedule: string; last: string | null; status: string | null }
 interface Health { jobs: Job[]; issues: string[]; phase: string; db_time: string; checked_at: string; scores_ok_at?: string | null; daily_ok_at?: string | null; errors_30m?: number; last_error?: string | null; last_score_row?: string | null; last_bot_post?: string | null; games_today?: number }
@@ -41,7 +42,7 @@ export function HealthPanel() {
               <span className="whitespace-nowrap">{ok ? 'All systems go' : `${h.issues.length} issue${h.issues.length > 1 ? 's' : ''}`}</span>
               <span className="basis-full text-xs font-normal opacity-70 sm:ml-auto sm:basis-auto">checked {when(h.checked_at)} · runs every 30 min, you get a notification when something breaks</span>
             </div>
-            {h.issues.length > 0 && <ul className="mt-2 space-y-1 text-sm text-red-200">{h.issues.map((i) => <li key={i}>⚠️ {i}</li>)}</ul>}
+            {h.issues.length > 0 && <ul className="mt-2 space-y-1 text-sm text-red-200">{h.issues.map((i) => <li key={i}><Ico e="⚠️" /> {i}</li>)}</ul>}
             <div className="mt-3 grid grid-cols-2 gap-1.5 text-xs sm:grid-cols-4">
               {[
                 ['Score sync OK', when(h.scores_ok_at)], [`${brand.bot.name}’s morning post`, when(h.daily_ok_at)], ['Last box-score row', when(h.last_score_row)], ['Last bot post', when(h.last_bot_post)],

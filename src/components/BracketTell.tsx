@@ -16,6 +16,7 @@ import { bracketText, clearBracketTell } from '../lib/bracketTell';
 import type { ShareJob } from '../lib/share';
 import { ShareSheet } from './ShareSheet';
 import { useAction } from './ui';
+import { Ico } from './Ico';
 
 export function BracketTell({ game, onDone }: { game: { id: number; competition: string; to_pick: number; next_lock: string | null }; onDone: () => void }) {
   const { league } = useLeague();
@@ -35,7 +36,7 @@ export function BracketTell({ game, onDone }: { game: { id: number; competition:
       <HoldInstall />
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(var(--gold-rgb)/.22),transparent_70%)]" />
       <div className="relative flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl" aria-hidden>🏆</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl" aria-hidden><Ico e="🏆" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-balance text-lg font-bold leading-tight text-white">{what} is on. Now tell your group.</h2>
           <p className="mt-1 text-sm leading-snug text-slate-300">They can’t fill one in until they know. Send this to the group chat:</p>

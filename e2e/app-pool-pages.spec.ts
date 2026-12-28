@@ -223,7 +223,7 @@ test('on a wide screen the chat sits beside the pool home, and a phone never loa
   await page.reload();
   await expect(page.getByText('Does the favourite win?').first()).toBeVisible({ timeout: 30_000 });
   await expect(chat).toHaveCount(0);
-  await page.getByRole('button', { name: '💬 Chat' }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(chat).toBeVisible();
   expect(pool.errors, `page errors: ${pool.errors.join(' | ')}`).toEqual([]);
 

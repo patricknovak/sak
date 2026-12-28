@@ -16,6 +16,7 @@ import { Section, TeamBadge, useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Crest } from './Crest';
+import { clubGlow } from '../lib/format';
 import { lastGameOf, type Club, type Words } from '../pages/Picks';
 
 export interface BSeries {
@@ -34,6 +35,8 @@ export interface BracketData {
   reseed?: { seeds: Record<string, number>; byes: { conf: string; club: Club }[] } | null;
 }
 
+// a club's colour behind the pick it was given, held bright enough to see
+const fill = (c: { color: string | null }) => (c.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
 const lockText = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'when the first game is set');
 
 // the bracket being filled in, kept on this phone. `base` is the saved bracket it started from: one saved since, on
@@ -200,12 +203,14 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
   return (
     <div className="space-y-4">
       {/* the champion and how far along the bracket is */}
-      <div className="card-hero flex items-center gap-3 p-4">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20"><Trophy className="h-6 w-6 text-gold" /></span>
+      <div className="card-hero relative flex items-center gap-3.5 overflow-hidden p-4" data-champion={champ?.short ?? undefined}
+        style={champ?.color ? { backgroundImage: `linear-gradient(104deg, color-mix(in oklab, ${fill(champ)} 58%, #0b1222) 0%, #101a30 68%)` } : undefined}>
+        {champ ? <span className="relative shrink-0"><Crest c={champ} size={60} /></span>
+          : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20"><Trophy className="h-6 w-6 text-gold" /></span>}
         <div className="min-w-0 flex-1">
-          <div className="label">{actAs ? `${actAs.name}'s champion` : 'Your champion'}</div>
-          <div className="flex items-center gap-2 font-display text-xl font-extrabold text-white">{champ ? <><Crest c={champ} size={24} />{champ.name}</> : <span className="text-white/50">{watching ? 'No bracket this time' : 'Not picked yet'}</span>}</div>
-          <div className="text-[11px] text-mute">{open ? `${done} of ${total} picked · locks ${lockText(data.locks_at)}` : data.locked ? 'Locked' : 'Over'}</div>
+          <div className="label flex items-center gap-1.5 text-white/75">{champ && <Trophy className="h-3.5 w-3.5 text-gold" />}{actAs ? `${actAs.name}'s champion` : 'Your champion'}</div>
+          <div className="text-balance font-display text-2xl font-extrabold leading-tight text-white">{champ ? champ.name : <span className="text-white/50">{watching ? 'No bracket this time' : 'Not picked yet'}</span>}</div>
+          <div className="mt-0.5 text-xs text-white/70">{open ? `${done} of ${total} picked · locks ${lockText(data.locks_at)}` : data.locked ? 'Locked' : 'Over'}</div>
         </div>
         {!open && <Lock className="h-4 w-4 shrink-0 text-mute" />}
       </div>
@@ -247,9 +252,10 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
                         const seed = seedOf(c.id);
                         return (
                           <button key={c.id} type="button" disabled={!open || busy} onClick={() => choose(s, c.id)}
-                            className={`flex min-h-12 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition disabled:cursor-default
-                              ${right ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : wrong ? 'bg-red-500/10 text-red-200/80 ring-red-400/30 line-through' : on ? 'bg-gold/15 text-white ring-gold' : 'bg-white/[.03] text-slate-200 ring-white/10 enabled:hover:bg-white/[.07]'}`}>
-                            <Crest c={c} size={22} />
+                            style={on && !right && !wrong && c.color ? { background: `linear-gradient(104deg, color-mix(in oklab, ${fill(c)} 62%, #0f1729), color-mix(in oklab, ${fill(c)} 26%, #0f1729))`, ['--tw-ring-color' as string]: `color-mix(in oklab, ${fill(c)} 62%, white)` } : undefined}
+                            className={`flex min-h-14 min-w-0 items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold ring-1 transition active:scale-[.985] disabled:cursor-default
+                              ${right ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : wrong ? 'bg-red-500/10 text-red-200/80 ring-red-400/30 line-through' : on ? 'bg-gold/15 text-white ring-gold' : `bg-white/[.03] text-slate-200 ring-white/10 enabled:hover:bg-white/[.07] ${mine ? 'opacity-60' : ''}`}`}>
+                            <Crest c={c} size={30} />
                             <span className="min-w-0 flex-1 text-balance leading-tight">{seed != null && <span className="num mr-1 text-[11px] font-bold text-mute">{seed}</span>}{c.name}</span>
                             {on && !wrong && <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
                           </button>

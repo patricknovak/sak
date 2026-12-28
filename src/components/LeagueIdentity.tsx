@@ -4,7 +4,8 @@ import { hasFeature } from '../lib/features';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { Wordmark } from './Brand';
-import { useAction } from './ui';
+import { useAction, Coin } from './ui';
+import { Ico, lead } from './Ico';
 
 // A league's identity: its name, its wordmark, its colour and the words it uses for its prizes, its coins and its
 // voice. The commissioner sets it on the Commish page; the platform sets the first one when it opens the league.
@@ -70,18 +71,18 @@ export function BrandPreview({ name, brand, compact }: { name: string; brand: Br
         {!compact && (
           <>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className={chip}>🏆 {brand.trophy}</span>
-              <span className={chip}>🥇 {brand.regular}</span>
-              <span className={chip}>🏒 {brand.playoff}</span>
-              <span className={chip}>🥄 {brand.booby}</span>
+              <span className={chip}><Ico e="🏆" /> {brand.trophy}</span>
+              <span className={chip}><Ico e="🥇" /> {brand.regular}</span>
+              <span className={chip}><Ico e="🏒" /> {brand.playoff}</span>
+              <span className={chip}><Ico e="🥄" /> {brand.booby}</span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="tab tab-on">Standings</span>
               <span className="btn-gold btn-sm">Set lineup</span>
-              <span className={chip}>{brand.coin.emoji} 1,000 {brand.coin.name}</span>
+              <span className={chip}><Coin /> 1,000 {brand.coin.name}</span>
             </div>
             <div className="mt-3 flex items-start gap-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-base">{brand.bot.emoji}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-base">{lead(brand.bot.emoji)}</span>
               <div className="min-w-0 rounded-2xl rounded-tl-sm border border-white/10 bg-black/25 px-3 py-2 text-xs text-slate-200">
                 <span className="font-bold text-gold">{brand.bot.name}</span> Puck drops at seven. Lineups lock with the first game, so get yours in.
               </div>
@@ -95,7 +96,7 @@ export function BrandPreview({ name, brand, compact }: { name: string; brand: Br
 
 const Field = ({ label, value, onChange, placeholder, max, className = '' }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; max: number; className?: string }) => (
   <label className={`block min-w-0 ${className}`}>
-    <span className="label">{label}</span>
+    <span className="label">{lead(label)}</span>
     <input className="input mt-1" value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
   </label>
 );

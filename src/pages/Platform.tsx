@@ -19,6 +19,7 @@ import { PoolGamesPlatform } from '../components/PoolGamesPlatform';
 import { GameFix } from '../components/GameFix';
 import { DeletePool } from '../components/DeletePool';
 import { builtSiteKey, doorSwitches, type DoorSwitches } from '../lib/turnstile';
+import { Ico, lead } from '../components/Ico';
 
 interface Row {
   league_id: number; slug: string; name: string; short_name: string; status: 'setup' | 'active' | 'archived'; created_at: string;
@@ -51,7 +52,7 @@ export default function Platform() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Globe2 size={22} className="text-gold" />} title="Platform" sub={`${PRODUCT.name}: every league, and opening the next one`}
-        right={<div className="flex shrink-0 flex-col gap-1.5"><Link to="/costs" className="btn-ghost btn-sm">🧾 Costs</Link><Link to="/calibration" className="btn-ghost btn-sm">🎯 Calibration</Link></div>} />
+        right={<div className="flex shrink-0 flex-col gap-1.5"><Link to="/costs" className="btn-ghost btn-sm"><Ico e="🧾" /> Costs</Link><Link to="/calibration" className="btn-ghost btn-sm"><Ico e="🎯" /> Calibration</Link></div>} />
 
       <div className="grid grid-cols-3 gap-2">
         {[{ v: rows.length, l: rows.length === 1 ? 'League' : 'Leagues' }, { v: live, l: 'Live' }, { v: gms, l: 'GMs signed in' }].map((x) => (
@@ -183,7 +184,7 @@ function LeagueCard({ r, reload }: { r: Row; reload: () => Promise<unknown> }) {
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/60">
           {r.format && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/[.07] px-2 py-0.5 font-semibold text-white/80">
-              {r.format === 'h2h' ? `⚔️ Head-to-head${r.categories ? ` · ${r.categories} categories` : ' · points'}` : r.categories ? `📊 Rotisserie · ${r.categories} categories` : '🏒 Season points'}
+              {r.format === 'h2h' ? <><Ico e="⚔️" /> {`Head-to-head${r.categories ? ` · ${r.categories} categories` : ' · points'}`}</> : r.categories ? <><Ico e="📊" /> {`Rotisserie · ${r.categories} categories`}</> : <><Ico e="🏒" /> Season points</>}
             </span>
           )}
           {r.filled > 0 && (<>
@@ -215,14 +216,14 @@ function LeagueCard({ r, reload }: { r: Row; reload: () => Promise<unknown> }) {
             <div className="mt-4 space-y-2">
               {!r.commish_seated && r.commish_team && (
                 <>
-                  <button className="btn-ghost w-full" disabled={busy} onClick={makeInvite}>✉️ Invite the commissioner</button>
+                  <button className="btn-ghost w-full" disabled={busy} onClick={makeInvite}><Ico e="✉️" /> Invite the commissioner</button>
                   {invite && <div className="break-all rounded-lg bg-black/40 px-2.5 py-2 text-xs text-sky-200">{link(invite)}<span className="mt-1 block text-white/50">Good for 14 days. They make their account from it and land in the league as its commissioner.</span></div>}
                 </>
               )}
               {r.status === 'setup' && (
                 <button className="btn-gold w-full py-3 text-base" disabled={busy || !ready}
                   onClick={() => confirm(`Put ${r.name} live? Its nightly jobs (scores, lineups, ${brand.bot.name}) start tonight.`) && setStatus('active', `${r.name} is live 🏒`)}>
-                  {ready ? '🏒 Go live' : 'Go live once every ! is ticked'}
+                  {ready ? <><Ico e="🏒" /> Go live</> : 'Go live once every ! is ticked'}
                 </button>
               )}
               {r.status === 'active' && <button className="btn-ghost btn-sm w-full" disabled={busy} onClick={() => confirm(`Archive ${r.name}? Its nightly jobs stop; nothing is deleted.`) && setStatus('archived', 'Archived')}>Archive this league</button>}
@@ -292,7 +293,7 @@ function NewLeague({ taken, onMade }: { taken: string[]; onMade: () => Promise<u
           </div>
         </div>
         <p className="text-xs text-mute">It starts with SaK’s rules, roster and scoring, which its commissioner can change, and stays in setup, off the nightly jobs, until you put it live.</p>
-        <button className="btn-gold w-full py-3 text-base" style={themed(gold)} disabled={busy || !ok} onClick={make}>{busy ? <Spinner /> : '✨ Open the league'}</button>
+        <button className="btn-gold w-full py-3 text-base" style={themed(gold)} disabled={busy || !ok} onClick={make}>{busy ? <Spinner /> : <><Ico e="✨" /> Open the league</>}</button>
       </div>
     </div>
   );
@@ -340,7 +341,7 @@ function Requests({ leagues, reload }: { leagues: Row[]; reload: () => Promise<u
         {reqs.slice(0, 12).map((q) => (
           <div key={q.id} className={`card p-3 ${q.status !== 'new' ? 'opacity-60' : ''}`}>
             <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">{q.status === 'opened' ? '✅' : q.status === 'declined' ? '✖️' : '📮'}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">{q.status === 'opened' ? <Ico e="✅" /> : q.status === 'declined' ? '✖️' : <Ico e="📮" />}</span>
               <div className="min-w-0 flex-1">
                 <div className="break-words font-semibold text-slate-100">{q.league_name}</div>
                 <div className="break-words text-xs text-mute">{q.name} · {q.email}</div>
@@ -350,14 +351,14 @@ function Requests({ leagues, reload }: { leagues: Row[]; reload: () => Promise<u
             </div>
             {q.status === 'new' && (
               <div className="mt-3 flex gap-2">
-                <button className="btn-gold btn-sm flex-1" disabled={busy} onClick={() => confirm(`Open ${q.league_name} with ${q.teams} seats?`) && open(q)}>✨ Open it</button>
+                <button className="btn-gold btn-sm flex-1" disabled={busy} onClick={() => confirm(`Open ${q.league_name} with ${q.teams} seats?`) && open(q)}><Ico e="✨" /> Open it</button>
                 <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('platform_close_request', { p_id: q.id, p_status: 'declined' }); await load(); }, 'Declined')}>Decline</button>
               </div>
             )}
             {made[q.id] && (
               <div className="mt-3 space-y-2">
                 <div className="break-all rounded-lg bg-black/40 px-2.5 py-2 text-xs text-sky-200">{made[q.id]}</div>
-                <a className="btn-primary btn-sm w-full" href={mail(q, made[q.id])}>✉️ Email the invite to {q.name.split(/\s+/)[0]}</a>
+                <a className="btn-primary btn-sm w-full" href={mail(q, made[q.id])}><Ico e="✉️" /> Email the invite to {q.name.split(/\s+/)[0]}</a>
               </div>
             )}
           </div>
@@ -392,7 +393,7 @@ function WeekNumbers() {
         {tiles.map(([l, v, all]) => (
           <div key={l} className="rounded-2xl border border-white/[.07] bg-white/[.04] px-2 py-2.5 text-center">
             <div className="num font-display text-2xl font-extrabold leading-none text-white">{v}</div>
-            <div className="label mt-1">{l}</div>
+            <div className="label mt-1">{lead(l)}</div>
             <div className="num mt-0.5 text-[10px] text-mute">{all} all time</div>
           </div>
         ))}

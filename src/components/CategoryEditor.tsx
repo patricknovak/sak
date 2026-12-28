@@ -3,6 +3,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { CATEGORIES, STANDARD_CATEGORIES } from '../lib/categories';
 import { useAction } from './ui';
+import { lead } from './Ico';
 
 // How the league is won: by fantasy points (the scoring below), or by the categories the commissioner picks here
 // (commish_set_categories): rotisserie over the season, or week by week in a head-to-head league (migration 121).
@@ -28,7 +29,7 @@ export function CategoryEditor() {
       <div className="label">How the league is won</div>
       <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[.05] p-1">
         {([['points', '🏒 Fantasy points'], ['roto', h2h ? '📊 Categories' : '📊 Rotisserie']] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setMode(k)} className={`rounded-full px-3 py-2 text-sm font-semibold transition ${mode === k ? 'tab-on' : 'text-mute hover:text-slate-200'}`}>{l}</button>
+          <button key={k} type="button" onClick={() => setMode(k)} className={`rounded-full px-3 py-2 text-sm font-semibold transition ${mode === k ? 'tab-on' : 'text-mute hover:text-slate-200'}`}>{lead(l)}</button>
         ))}
       </div>
       {mode === 'points'

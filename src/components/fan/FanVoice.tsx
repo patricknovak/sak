@@ -17,7 +17,7 @@ import { useLeague } from '../../lib/store';
 import type { FanData } from '../../lib/fanZone';
 import type { SportClub, SportLeague } from '../../lib/fanSport';
 import { Sheet, Spinner, useToast } from '../ui';
-import { ClubMark } from './kit';
+import { ClubPlate } from './kit';
 
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
@@ -96,7 +96,7 @@ function FanSignIn({ open, why, club, dir, onClose, onDone }: { open: boolean; w
     <Sheet open={open} onClose={onClose} title="Add your voice">
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/95 shadow"><ClubMark league={dir.league} code={club} logo={dir.byCode[club]?.logo} size={34} light /></span>
+          <ClubPlate league={dir.league} code={club} logo={dir.byCode[club]?.logo} name={dir.byCode[club]?.name} size={34} box="h-12 w-12" tile="rounded-2xl shadow" />
           <div className="min-w-0">
             <div className="font-display text-lg font-extrabold leading-tight text-white">{club === dir.board ? 'Join the fans' : `Join the ${dirName(dir, club)} fans`}</div>
             <p className="mt-0.5 text-sm leading-snug text-slate-300">{why}</p>

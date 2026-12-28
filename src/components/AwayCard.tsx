@@ -7,6 +7,7 @@ import type { Standing } from '../lib/away';
 import type { AwayLine } from '../lib/awayCalc';
 import type { PoolMarket, PoolPosition } from '../lib/pool';
 import { useLeague } from '../lib/store';
+import { lead } from './Ico';
 
 export function AwayCard() {
   const { kind, me } = useLeague();
@@ -34,7 +35,7 @@ function AwayView({ story, close, foot }: { story: { span: string; lines: AwayLi
         {story.lines.map((l) => {
           const body = (
             <>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/[.06] text-lg" aria-hidden>{l.icon}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/[.06] text-lg" aria-hidden>{lead(l.icon)}</span>
               <span className="min-w-0 flex-1 break-words text-sm leading-snug text-slate-200">{l.text}</span>
               {l.link && <ChevronRight size={16} className="shrink-0 text-mute" aria-hidden />}
             </>

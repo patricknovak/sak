@@ -9,12 +9,13 @@ import { supabase } from '../lib/supabase';
 import type { Game, Transaction } from '../lib/types';
 import { LatestNews, PlayerNewsList, usePlayerNews } from '../components/PlayerNews';
 import { GameStatusBox } from '../components/GameStatus';
-import { ago, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
+import { ago, clubGlow, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
 import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
 import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName } from '../components/ui';
 import { useBrand } from '../lib/brand';
+import { Ico, lead } from '../components/Ico';
 
 interface GameLine { game_id: number; date: string; nhl_team: string; stats: Record<string, number>; fpts: number }
 interface Bio {
@@ -102,15 +103,16 @@ export default function PlayerPage() {
       <button onClick={() => nav(-1)} className="flex items-center gap-1 text-sm text-sky-300"><ArrowLeft size={16} /> Back</button>
 
       {/* hero */}
-      <div className="card-hero overflow-hidden p-0" style={{ '--tc': tc } as React.CSSProperties}>
+      <div className="card-hero overflow-hidden p-0" style={{ '--tc': clubGlow(p.nhl_team, tc) } as React.CSSProperties}>
         {bio?.hero && <img src={bio.hero} alt="" className="absolute inset-0 h-full w-full object-cover object-top opacity-35" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1222] via-[#0b1222]/70 to-transparent" />
-        <NhlLogo abbr={p.nhl_team} size={176} className="pointer-events-none absolute -right-8 -top-6 h-44 w-44 opacity-[.12]" />
+        {/* over the photo the page has to go dark for the words; over the club's own colour it hardly does */}
+        <div className={`absolute inset-0 bg-gradient-to-t ${bio?.hero ? 'from-[#0b1222] via-[#0b1222]/70' : 'from-[#0b1222]/75 via-[#0b1222]/15'} to-transparent`} />
+        <NhlLogo abbr={p.nhl_team} size={176} className="pointer-events-none absolute -right-6 -top-4 h-44 w-44 opacity-[.13]" />
         <div className="relative flex items-end gap-4 p-4 pt-16 sm:p-6 sm:pt-24">
           <Headshot p={p} size={96} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-white/75">
-              <NhlLogo abbr={p.nhl_team} size={18} />{NHL_TEAMS[p.nhl_team ?? ''] ?? 'Not on an NHL roster'}{(bio?.number ?? p.num) != null && <span>· #{bio?.number ?? p.num}</span>}
+              {NHL_TEAMS[p.nhl_team ?? ''] ?? 'Not on an NHL roster'}{(bio?.number ?? p.num) != null && <span>· #{bio?.number ?? p.num}</span>}
             </div>
             {/* sized so the longest word fits its column on a phone (a long surname shrinks instead of splitting mid-word) */}
             <h1 className="h-display text-shine break-words text-[length:min(30px,calc((100vw_-_185px)/(var(--nm)*0.85)))] leading-[.95] sm:text-5xl"
@@ -127,8 +129,8 @@ export default function PlayerPage() {
         <div className="relative flex flex-wrap items-center gap-2 border-t border-white/10 bg-black/25 px-4 py-2.5 text-sm backdrop-blur">
           {ownerTeam ? (
             <><TeamBadge team={ownerTeam} size={24} /><span className="text-white/70">On</span><TeamName team={ownerTeam} link /><Pos p={r!.slot} />
-              {r!.acquired === 'keeper' && <span className="chip">🔒 Keeper</span>}</>
-          ) : <span className="font-semibold text-emerald-300">✅ Free agent in {brand.short}</span>}
+              {r!.acquired === 'keeper' && <span className="chip"><Ico e="🔒" /> Keeper</span>}</>
+          ) : <span className="font-semibold text-emerald-300"><Ico e="✅" /> Free agent in {brand.short}</span>}
           {draftedAt?.overall && <span className="ml-auto text-xs text-white/60">{brand.short} pick #{draftedAt.overall} ({draftedAt.season})</span>}
         </div>
       </div>
@@ -149,7 +151,7 @@ export default function PlayerPage() {
 
       <div className="scroll-x sticky top-[calc(3rem+var(--banner,0px))] z-20 -mx-3 flex gap-1 border-b border-white/[.07] bg-[#070c18]/85 px-3 py-2 backdrop-blur-xl lg:top-[var(--banner,0px)]">
         {([['overview', 'Overview'], ['log', `Game log${log?.length ? ` (${log.length})` : ''}`], ['career', 'Career'], ['news', `News${news?.length ? ` (${news.length})` : ''}`]] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
 
@@ -212,7 +214,7 @@ export default function PlayerPage() {
             {bio?.awards?.length ? (
               <Section icon={<Trophy size={16} className="text-gold" />} title="Hardware">
                 <div className="flex flex-wrap gap-1.5">
-                  {bio.awards.map((a) => <span key={a.trophy} className="chip border-gold/30 bg-gold/10 py-1 text-gold">🏆 {a.trophy}{a.seasons.length > 1 ? ` ×${a.seasons.length}` : ''}</span>)}
+                  {bio.awards.map((a) => <span key={a.trophy} className="chip border-gold/30 bg-gold/10 py-1 text-gold"><Ico e="🏆" /> {a.trophy}{a.seasons.length > 1 ? ` ×${a.seasons.length}` : ''}</span>)}
                 </div>
               </Section>
             ) : null}

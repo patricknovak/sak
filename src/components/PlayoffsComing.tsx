@@ -14,6 +14,7 @@ import { rpc } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import { comingFor } from '../lib/comingEvents';
+import { stop } from '../lib/format';
 import { appLink } from '../lib/host';
 import { comingDates, comingPath } from '../lib/comingDates';
 import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
@@ -27,6 +28,7 @@ import { haptic } from '../lib/native';
 import { isNativeApp } from '../lib/platform';
 import { deliver, deliverFrom } from './AddToCalendar';
 import { useToast } from './ui';
+import { Ico } from './Ico';
 
 const KEY = (league: number, id: string) => `sp-coming-hide:${league}:${id}`;
 const isHidden = (league: number, id: string) => { try { return localStorage.getItem(KEY(league, id)) === '1'; } catch { return false; } };
@@ -103,20 +105,20 @@ export function PlayoffsComing() {
   return (
     <section className="card relative overflow-hidden p-4" aria-label={open ? `${what} is open` : `${what} is coming`}>
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl" aria-hidden>🏆</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl" aria-hidden><Ico e="🏆" /></span>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">{open ? 'Open now' : 'Coming to this pool'}</div>
           <h2 className="mt-0.5 text-balance text-lg font-bold leading-tight text-white">{open ? `${what} is open.` : `${what} opens ${event.opens}.`}</h2>
           {!lead && <p className="mt-1 text-sm leading-snug text-slate-300">
-            {open ? <>It joins this pool with one tap of {host}’s. Nothing here yet? Give them a nudge in the chat. Picks lock {locks}.</>
-              : <>You add it here that night in a tap: same pool, same people, same table. Everyone fills one in before the first game, {locks}. Until then, play what’s on now.</>}
+            {open ? <>It joins this pool with one tap of {host}’s. Nothing here yet? Give them a nudge in the chat. Picks lock {stop(locks)}</>
+              : <>You add it here that night in a tap: same pool, same people, same table. Everyone fills one in before the first game, {stop(locks)} Until then, play what’s on now.</>}
           </p>}
         </div>
         {close}
       </div>
       {lead && <>
         <button type="button" onClick={() => void remind()} className="btn-gold mt-3 flex w-full items-center justify-center gap-2"><CalendarPlus size={16} /> Remind me from my calendar</button>
-        <p className="mt-2.5 text-sm leading-snug text-slate-300"><b className="text-white">We won’t email you when it opens.</b> This puts it in your own calendar for the next morning, with a link back here, and again for the first game, {locks}. {host} adds the bracket that night. Until then, play what’s on now.</p>
+        <p className="mt-2.5 text-sm leading-snug text-slate-300"><b className="text-white">We won’t email you when it opens.</b> This puts it in your own calendar for the next morning, with a link back here, and again for the first game, {stop(locks)} {host} adds the bracket that night. Until then, play what’s on now.</p>
       </>}
       {open ? <Link to="/chat" className="btn-ghost mt-3 flex w-full items-center justify-center">Open the chat</Link>
         : !lead && <button type="button" onClick={() => void remind()} className="btn-ghost mt-3 flex w-full items-center justify-center gap-2"><CalendarPlus size={16} className="text-gold" /> Remind me from my calendar</button>}

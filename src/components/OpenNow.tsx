@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { rpc } from '../lib/supabase';
 import { finalName, finalSoon, inFinal, type PoolEvent } from '../lib/poolGames';
+import { lead } from './Ico';
 
 const EMOJI: Record<string, string> = { mlb: '⚾', nhl: '🏒', soccer: '⚽', nfl: '🏈', nba: '🏀', ncaab: '🏀' };
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -30,7 +31,7 @@ export function OpenNow() {
         {shown.map((e) => (
           <a key={e.competition} href={`#/new?comp=${encodeURIComponent(e.competition)}`}
             className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] px-3 py-2.5 transition hover:bg-white/[.07] active:scale-[.99]">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">{EMOJI[e.sport] ?? '🏆'}</span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">{lead(EMOJI[e.sport] ?? '🏆')}</span>
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-bold leading-tight text-white">{title(e)}</span>
               <span className="block text-[11px] text-white/55">Start a pool · first pick locks {DAY.format(new Date(e.next_lock!))}</span>

@@ -17,7 +17,7 @@ import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { TeamScout } from '../components/TeamScout';
 import { TIMEFRAMES, lineFor, type Timeframe } from '../lib/playerstats';
 import { LineupTools } from '../components/LineupTools';
-import { Headshot, Section, TeamBadge, TeamName, useAction } from '../components/ui';
+import { Headshot, LiveDot, Score, Section, TeamBadge, TeamName, useAction } from '../components/ui';
 import { irOk } from '../lib/lineup';
 import { useLineupKit, useDayPoints, useLines, useForm, addDays, hurt, longDay, monthDay, weekday, type Kit } from '../lib/lineupKit';
 import { FormCard, FormChip } from '../components/lineup/FormCard';
@@ -25,6 +25,7 @@ import { GameLine, SaveProvider, SlotPill, diffMoves, fmt1, useSave } from '../c
 import { OptimizeSheet } from '../components/lineup/OptimizeSheet';
 import { MoveSheet, type MoveGroup, type MoveOption } from '../components/lineup/MoveSheet';
 import { SitStart, useSitStart, type Swap } from '../components/SitStart';
+import { Ico, lead } from '../components/Ico';
 
 // the lineup (the page's first view) comes with the page; every other view, and the full-year forecast at the foot of
 // it, loads the first time it's opened, so a GM checking tonight's lineup doesn't wait for the stats and the planner
@@ -409,7 +410,7 @@ function TeamPage({ kit }: { kit: Kit }) {
               <button type="button" onClick={() => { setSel(null); setInfo(who.p.id); }} className="rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs font-semibold text-sky-300">ⓘ Card</button>
               {/* the pin rides here too, since compact rows leave it out */}
               <button type="button" disabled={working} onClick={() => cyclePin(who)} title="Tap to always start, never start, or unpin"
-                className="rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs font-semibold text-slate-200">{who.r.pin === 'start' ? '📌 Starts' : who.r.pin === 'bench' ? '🚫 Sits' : '📍 Pin'}</button>
+                className="rounded-full bg-white/[.06] px-2.5 py-1.5 text-xs font-semibold text-slate-200">{who.r.pin === 'start' ? <><Ico e="📌" /> Starts</> : who.r.pin === 'bench' ? <><Ico e="🚫" /> Sits</> : <><Ico e="📍" /> Pin</>}</button>
             </div>
           </div>
         ),
@@ -450,19 +451,21 @@ function TeamPage({ kit }: { kit: Kit }) {
     const ln = x ? lines.get(x.p.id) : undefined;
     return (
       <div onClick={() => tap(slot, x)}
-        className={`flex cursor-pointer items-start gap-2 border-l-[3px] px-2 py-2 transition sm:px-2.5 ${isSel ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400' : target ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/60' : tried ? 'bg-violet-500/10 ring-1 ring-inset ring-violet-300/40' : !offseason && x && live ? 'bg-gradient-to-r from-red-500/[.10] to-transparent' : !offseason && x && playing ? 'bg-gradient-to-r from-emerald-500/[.09] to-transparent' : ''} ${offseason || !x ? 'border-transparent' : live ? 'border-goal' : playing ? 'border-emerald-400/80' : starter ? 'border-white/15' : 'border-transparent'}`}>
-        <span className="mt-1"><SlotPill slot={slot} /></span>
+        className={`relative flex cursor-pointer items-center gap-2.5 py-2 pl-3 pr-2.5 transition active:bg-white/[.04] ${isSel ? 'bg-sky-500/20 ring-1 ring-inset ring-sky-400' : target ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/60' : tried ? 'bg-violet-500/10 ring-1 ring-inset ring-violet-300/40' : ''}`}>
+        {/* the bar down his edge: red while his game is on, green when his club plays, grey for a starter with no game */}
+        {!offseason && x && (playing || starter) && <span aria-hidden className={`absolute inset-y-2 left-0 w-[3px] rounded-r-full ${live ? 'bg-red-400 shadow-[0_0_10px_rgba(248,113,113,.9)]' : playing ? 'bg-emerald-400' : 'bg-white/15'}`} />}
+        <SlotPill slot={slot} />
         {x ? (
           <>
             <div className="min-w-0 flex-1">
-              <PlayerRow p={x.p} wrap={!compact} wrapName dim={!offseason && starter && !playing} game={compact && !offseason && playing && !live && !done ? null : ahead ? g ?? null : undefined} badges={!offseason && <>
+              <PlayerRow p={x.p} wrap={!compact} wrapName dim={!offseason && starter && !playing} game={ahead ? g ?? null : undefined} badges={!offseason && <>
                 <FormChip f={formOf(x.p)} />
                 {/* his forward line or defence pair tonight, from the shift charts; the top line in the league's colour */}
                 {ln && /^[LD]/.test(ln) && <span className={`rounded-md px-1.5 py-px text-[9px] font-black ${ln === 'L1' || ln === 'D1' ? 'bg-gold/20 text-gold' : 'bg-white/[.08] text-slate-300'}`} title={ln.startsWith('L') ? `Forward line ${ln.slice(1)}, from the shift charts` : `Defence pair ${ln.slice(1)}, from the shift charts`}>{ln}</span>}
                 {!compact && kit.light(lday) && playing && starter && <span className="rounded-full bg-sky-400/15 px-1.5 py-px text-[9px] font-black uppercase tracking-wider text-sky-200" title="A light night: five games or fewer">Light</span>}
               </>} />
               {parts && (
-                <div className="num mt-1 flex flex-wrap gap-x-2 gap-y-0.5 pl-11 text-[11px] leading-tight text-slate-400">
+                <div className="num mt-1 flex flex-wrap gap-x-2 gap-y-0.5 pl-12 text-[11px] leading-tight text-slate-400">
                   {parts.map((t, i) => <span key={i} className={`whitespace-nowrap ${i === 0 ? 'font-semibold text-slate-200' : ''}`}>{t}</span>)}
                 </div>
               )}
@@ -478,21 +481,18 @@ function TeamPage({ kit }: { kit: Kit }) {
                 <button aria-label={`Pin ${x.p.name}`} title={x.r.pin === 'start' ? 'Pinned: always start' : x.r.pin === 'bench' ? 'Pinned: never start' : 'Pin: tap to always start / never start'}
                   onClick={(e) => { e.stopPropagation(); cyclePin(x); }}
                   className={`relative grid h-8 w-8 place-items-center rounded-lg text-xs transition after:absolute after:-inset-x-2 after:-inset-y-0.5 after:content-[''] hover:bg-white/10 ${x.r.pin ? '' : 'opacity-30'}`}>
-                  {x.r.pin === 'start' ? '📌' : x.r.pin === 'bench' ? '🚫' : '📍'}
+                  {x.r.pin === 'start' ? <Ico e="📌" /> : x.r.pin === 'bench' ? <Ico e="🚫" /> : <Ico e="📍" />}
                 </button>
               )}
             </div>}
-            <div className="flex shrink-0 flex-col items-end gap-1">
+            <div className="flex shrink-0 flex-col items-end gap-0.5">
               {offseason ? <div className="text-sm font-semibold">{fmtPts(x.p.last_fp, 0)}</div>
-                : tp != null || done ? <div className={`text-sm font-semibold ${tp != null && tp > 0 ? 'text-emerald-300' : ''}`}>{fmtPts(tp ?? 0, 1)}{done && <span className="ml-1 text-[10px] font-normal text-mute">final</span>}</div>
-                : live ? <div className="text-xs font-semibold text-goal">● LIVE</div>
-                : playing && compact ? <div className="text-right"><div className="num text-sm font-bold text-emerald-200">{fmt1(kit.expPts(x.p))}<span className="ml-1 text-[9px] font-semibold uppercase tracking-wider text-mute">exp</span></div><div className="whitespace-nowrap text-[10px] text-mute">{g!.home === x.p.nhl_team ? 'vs' : '@'} {g!.home === x.p.nhl_team ? g!.away : g!.home} · {fmtTime(g!.start_utc)}</div></div>
-                : playing ? <div className="text-right"><div className="num text-sm font-bold text-emerald-200">{fmt1(kit.expPts(x.p))}</div><div className="text-[9px] font-semibold uppercase tracking-wider text-mute">exp · {fmtTime(g!.start_utc)}</div></div>
-                : <div className="inline-block whitespace-nowrap rounded-md bg-white/[.06] px-1.5 py-0.5 text-[11px] text-mute">No game</div>}
+                : tp != null || done || live ? <Score n={tp ?? 0} tone={tp != null && tp > 0 ? 'text-emerald-300' : tp != null && tp < 0 ? 'text-red-300' : 'text-slate-300'} under={live ? <span className="inline-flex items-center gap-1 text-red-300"><LiveDot />live</span> : 'final'} title={lk ? 'His game has started: lineup changes reopen tomorrow.' : undefined} />
+                : playing ? <Score n={kit.expPts(x.p)} tone="text-slate-200" under={lk ? <span className="inline-flex items-center gap-0.5"><Ico e="🔒" size={10} />locked</span> : 'expected'} title="Expected points: his projection times the chance he plays" />
+                : <div className="whitespace-nowrap rounded-md bg-white/[.05] px-1.5 py-0.5 text-[11px] text-mute">No game</div>}
               {offseason
                 ? <div className="whitespace-nowrap text-[10px] text-mute">’25-26</div>
                 : !compact && <div className="text-right text-[10px] leading-tight text-mute"><div className="whitespace-nowrap">{fmtPts(season.get(x.p.id)?.fpts ?? 0, 0)} szn</div><div className="whitespace-nowrap">{weekGames(x.p.nhl_team)}g this wk</div></div>}
-              {lk && <span title="Locked: his game has started. Lineup changes reopen tomorrow." className="text-xs">🔒</span>}
             </div>
           </>
         ) : (
@@ -508,7 +508,7 @@ function TeamPage({ kit }: { kit: Kit }) {
       <div className="card-hero p-5 text-center" style={{ '--tc': t.color } as React.CSSProperties}>
         <div className="relative mx-auto w-fit"><TeamBadge team={t} size={64} ring /></div>
         <h1 className="h-display text-shine relative mt-3 text-3xl">{t.name}</h1>
-        <p className="relative mt-1 text-sm text-white/70">🍿 Spectator pass: no roster, no lineup, just a great seat.{mine ? ' Head to the standings, the chat or the side bets.' : ''}</p>
+        <p className="relative mt-1 text-sm text-white/70"><Ico e="🍿" /> Spectator pass: no roster, no lineup, just a great seat.{mine ? ' Head to the standings, the chat or the side bets.' : ''}</p>
         <div className="relative mt-4 flex justify-center gap-2"><Link to="/standings" className="btn-primary">Standings</Link><Link to="/chat" className="btn-ghost">Chat</Link></div>
       </div>
     );
@@ -525,7 +525,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           {t.motto && <div className="line-clamp-2 text-xs italic text-white/60">“{t.motto}”</div>}
         </div>
         <select aria-label="View team" className="relative w-full rounded-xl border border-white/15 bg-black/30 px-2 py-1.5 text-sm backdrop-blur sm:w-auto" value={teamId} onChange={(e) => nav(Number(e.target.value) === me?.id ? '/team' : `/team/${e.target.value}`)}>
-          {teams.map((x) => <option key={x.id} value={x.id}>{x.id === me?.id ? '🏠 My team' : `${x.emoji} ${x.name}`}</option>)}
+          {teams.map((x) => <option key={x.id} value={x.id}>{x.id === me?.id ? 'My team' : `${x.emoji} ${x.name}`}</option>)}
         </select>
       </div>
 
@@ -566,7 +566,7 @@ function TeamPage({ kit }: { kit: Kit }) {
               League tab's board) and says so, since the number beside it turns into the night's real points */}
           <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-white/80"><b className={`num ${playingStarters < starterSlots && benchPlaying.length ? 'text-amber-300' : 'text-emerald-300'}`}>{playingStarters}</b> of {starterSlots} starters play{gameDayStarters === 0 ? ' · a quiet night for your roster' : ''}</span>
-            {nightRank && <button type="button" onClick={() => setView('league')} className="chip border-gold/40 bg-gold/10 text-gold">🏆 Projected {ordinal(nightRank.rank)} of {nightRank.of} {ahead ? `on ${weekday(lday)}` : 'tonight'}</button>}
+            {nightRank && <button type="button" onClick={() => setView('league')} className="chip border-gold/40 bg-gold/10 text-gold"><Ico e="🏆" /> Projected {ordinal(nightRank.rank)} of {nightRank.of} {ahead ? `on ${weekday(lday)}` : 'tonight'}</button>}
           </div>
           <div className="relative mt-1.5 flex gap-1">
             {rows.map((r, i) => {
@@ -596,7 +596,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           {/* best ball (migration 276): the lineup here scores live; once the night is over it counts the best one */}
           {bestBall(league) && !ahead && (
             <div className="relative mt-3 flex items-start gap-2.5 rounded-2xl border border-sky-400/25 bg-sky-400/[.07] p-3 text-[13px] leading-snug text-sky-100">
-              <span className="text-base leading-none">🎯</span>
+              <span className="text-base leading-none"><Ico e="🎯" /></span>
               <span><b className="text-white">Best ball.</b> Your lineup scores live tonight; once the games are over, the night counts the best lineup your players allowed.</span>
             </div>
           )}
@@ -611,31 +611,34 @@ function TeamPage({ kit }: { kit: Kit }) {
               {!trial && <button type="button" onClick={() => setOpt(true)} className="shrink-0 rounded-full bg-amber-300 px-3 py-1 text-xs font-black text-[#0b1220]">Fix</button>}
             </div>
           )}
-          <div className="relative mt-3 grid grid-cols-3 gap-2">
-            {!trial && <>
-              <button className="btn-gold col-span-2 whitespace-nowrap px-2" disabled={working} onClick={() => setOpt(true)}>✨ Best lineup {ahead ? weekday(lday) : 'tonight'}</button>
-              <button className="btn-ghost inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2" disabled={working} title="Try moves without saving them" onClick={() => { setTrial(new Map(saved)); setSel(null); }}><FlaskConical className="h-4 w-4 shrink-0" /> What if</button>
-            </>}
+          {/* the two rows share their width by their words, so "Daily lineups" stays on one line on the narrowest phone */}
+          <div className="relative mt-3 space-y-2 [&_button]:whitespace-nowrap [&>div]:flex [&>div]:gap-2">
+            {!trial && <div>
+              <button className="btn-gold min-w-0 flex-[2] px-2" disabled={working} onClick={() => setOpt(true)}><Ico e="✨" /> Best lineup {ahead ? weekday(lday) : 'tonight'}</button>
+              <button className="btn-ghost inline-flex flex-1 items-center justify-center gap-1.5 px-2" disabled={working} title="Try moves without saving them" onClick={() => { setTrial(new Map(saved)); setSel(null); }}><FlaskConical className="h-4 w-4 shrink-0" /> What if</button>
+            </div>}
+            <div>
             {ahead
-              ? <button className="btn-ghost px-2 text-xs" onClick={() => setLday(kit.today)}>↩︎ Back to today</button>
-              : <button className="btn-ghost px-2 text-xs" onClick={() => document.getElementById('sit-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>⚖️ Sit or start{sitStart.swaps.length ? ` (${sitStart.swaps.length})` : ''}</button>}
-            <button className="btn-ghost px-2 text-xs" onClick={() => { setPlanDay(ahead ? lday : undefined); setView('plan'); }}>📅 Daily lineups</button>
-            <button className="btn-ghost px-2 text-xs" onClick={() => setTools(true)}>⚙️ Tools</button>
+              ? <button className="btn-ghost flex-auto px-1.5 text-xs" onClick={() => setLday(kit.today)}><Ico e="↩" /> Back to today</button>
+              : <button className="btn-ghost flex-auto px-1.5 text-xs" onClick={() => document.getElementById('sit-start')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Ico e="⚖️" /> Sit or start{sitStart.swaps.length ? ` (${sitStart.swaps.length})` : ''}</button>}
+            <button className="btn-ghost flex-auto px-1.5 text-xs" onClick={() => { setPlanDay(ahead ? lday : undefined); setView('plan'); }}><Ico e="📅" /> Daily lineups</button>
+            <button className="btn-ghost flex-auto px-1.5 text-xs" onClick={() => setTools(true)}><Ico e="⚙️" /> Tools</button>
+            </div>
           </div>
           {ahead ? (
             <div className="relative mt-2 text-xs text-mute">
-              📅 Moves save as {weekday(lday)}’s lineup and become the live one that morning; a day without its own carries the last one forward. Auto-pilot leaves a saved day alone.
+              <Ico e="📅" /> Moves save as {weekday(lday)}’s lineup and become the live one that morning; a day without its own carries the last one forward. Auto-pilot leaves a saved day alone.
               {savedAhead?.source === 'own' && <> <button className="font-semibold text-sky-300 hover:underline" disabled={working} onClick={clearDay}>Clear this day</button></>}
             </div>
           ) : <div className="relative mt-2 text-xs text-mute">
-            🔒 Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> ({nextLock.away} @ {nextLock.home})</> : ''}. Auto-pilot <button className="font-semibold text-sky-300 hover:underline" onClick={() => setTools(true)}>{me?.auto_mode && me.auto_mode !== 'off' ? `on · ${{ proj: 'projection', form: 'hot hand', season: 'season avg', ros: 'rest of season' }[me.auto_basis ?? 'proj']}` : 'off'}</button>{roster.some((x) => x.r.pin) && <> · {roster.filter((x) => x.r.pin).length} pinned</>}{st?.bench ? <> · {fmtPts(st.bench)} benched this season</> : null}
+            <Ico e="🔒" /> Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> ({nextLock.away} @ {nextLock.home})</> : ''}. Auto-pilot <button className="font-semibold text-sky-300 hover:underline" onClick={() => setTools(true)}>{me?.auto_mode && me.auto_mode !== 'off' ? `on · ${{ proj: 'projection', form: 'hot hand', season: 'season avg', ros: 'rest of season' }[me.auto_basis ?? 'proj']}` : 'off'}</button>{roster.some((x) => x.r.pin) && <> · {roster.filter((x) => x.r.pin).length} pinned</>}{st?.bench ? <> · {fmtPts(st.bench)} benched this season</> : null}
           </div>}
           {benchTotal > 0 && <div className="relative mt-1 text-xs text-amber-300" title="Points your bench and IR scored today. They don’t count.">{fmtPts(benchTotal)} left on the bench today</div>}
         </div>
       )}
       {mine && league?.phase !== 'season' && league?.phase !== 'keepers' && (
         <button className="card flex w-full items-center gap-3 p-3 text-left text-sm" onClick={() => setTools(true)}>
-          <span className="text-2xl">⚙️</span>
+          <span className="text-2xl"><Ico e="⚙️" /></span>
           <span className="flex-1"><span className="font-semibold">Lineup tools</span><span className="block text-xs text-mute">Auto-pilot {me?.auto_mode && me.auto_mode !== 'off' ? 'on' : 'off'}: set it now and it takes over on opening night</span></span>
           <span className="text-mute">›</span>
         </button>
@@ -651,7 +654,7 @@ function TeamPage({ kit }: { kit: Kit }) {
         locked={sheet?.locked} empty={sheet?.empty} busy={working} day={ahead ? `on ${weekday(lday)}` : 'tonight'}
         foot={trial ? 'Nothing saves until you tap Save in What if.' : ahead ? `Saves as ${weekday(lday)}’s lineup.` : 'One tap makes the move, with an undo.'} />
       {mine && trial && cur === 'lineup' && (
-        <div className="fixed inset-x-0 bottom-[84px] z-40 px-4 md:bottom-6"><div className="mx-auto max-w-md rounded-2xl bg-[#1c1433]/95 p-3 shadow-[0_12px_32px_rgba(0,0,0,.55)] ring-1 ring-violet-300/40 backdrop-blur">
+        <div className="above-dock fixed inset-x-0 z-40 px-4"><div className="mx-auto max-w-md rounded-2xl bg-[#1c1433]/95 p-3 shadow-[0_12px_32px_rgba(0,0,0,.55)] ring-1 ring-violet-300/40 backdrop-blur">
           <div className="flex items-center gap-2 text-sm text-violet-100">
             <FlaskConical className="h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">{trialMoves.length ? <>Trying {trialMoves.length} {trialMoves.length === 1 ? 'move' : 'moves'}: <b className={trialGain >= 0 ? 'text-emerald-300' : 'text-red-300'}>{trialGain >= 0 ? '+' : ''}{fmt1(trialGain)}</b> expected {ahead ? `on ${weekday(lday)}` : 'tonight'}</> : 'What if: move anyone, nothing saves until you say.'}</span>
@@ -663,14 +666,14 @@ function TeamPage({ kit }: { kit: Kit }) {
         </div></div>
       )}
       {league?.phase === 'keepers' && mine && (
-        <Link to="/draft?t=keepers" className="card block bg-amber-500/10 p-3 text-sm text-amber-100">🔒 It’s keeper season: this is your 2025-26 roster. Pick who you keep →</Link>
+        <Link to="/draft?t=keepers" className="card block bg-amber-500/10 p-3 text-sm text-amber-100"><Ico e="🔒" /> It’s keeper season: this is your 2025-26 roster. Pick who you keep →</Link>
       )}
 
       {/* the views, in a row that scrolls sideways on a phone */}
       <div ref={tabRow} className="scroll-x -mx-1 flex items-center gap-1 px-1 pb-0.5">
         {tabs.map((x) => (
           <button key={x.k} type="button" data-on={cur === x.k ? '1' : undefined} className={`tab whitespace-nowrap ${cur === x.k ? 'tab-on' : 'bg-white/[.05]'}`}
-            onClick={() => { if (x.k === 'plan') setPlanDay(undefined); setView(x.k); }}>{x.label}</button>
+            onClick={() => { if (x.k === 'plan') setPlanDay(undefined); setView(x.k); }}>{lead(x.label)}</button>
         ))}
       </div>
       {cur === 'lineup' && (
@@ -678,7 +681,7 @@ function TeamPage({ kit }: { kit: Kit }) {
           <span className="mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Rows</span>
           {([[true, 'Compact'], [false, 'With stats']] as const).map(([on, label]) => (
             <button key={label} type="button" aria-pressed={compact === on} onClick={() => setCompact(on)}
-              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${compact === on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{label}</button>
+              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${compact === on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{lead(label)}</button>
           ))}
           {!compact && <>
             <span className="ml-2 mr-0.5 shrink-0 text-[10px] uppercase tracking-wider text-mute">Stats</span>
@@ -745,7 +748,7 @@ function TeamPage({ kit }: { kit: Kit }) {
               const healed = ir.filter((x) => !irOk(x.p.injury_status));
               return (
                 <div className="mt-1 space-y-1 px-1 text-xs text-mute">
-                  {healed.length > 0 && <div className="rounded-lg bg-emerald-500/10 px-2 py-1.5 text-emerald-200">💪 {healed.map((x) => x.p.name).join(' and ')} {healed.length > 1 ? 'are' : 'is'} off the injury report. {healed.length > 1 ? 'They can' : 'He can'} stay on IR as long as you like; {active >= max ? `to bring ${healed.length > 1 ? 'them' : 'him'} back, drop or trade someone first` : `tap to bring ${healed.length > 1 ? 'them' : 'him'} back`}.</div>}
+                  {healed.length > 0 && <div className="rounded-lg bg-emerald-500/10 px-2 py-1.5 text-emerald-200"><Ico e="💪" /> {healed.map((x) => x.p.name).join(' and ')} {healed.length > 1 ? 'are' : 'is'} off the injury report. {healed.length > 1 ? 'They can' : 'He can'} stay on IR as long as you like; {active >= max ? `to bring ${healed.length > 1 ? 'them' : 'him'} back, drop or trade someone first` : `tap to bring ${healed.length > 1 ? 'them' : 'him'} back`}.</div>}
                   <div>Each player on IR frees a roster spot ({active}/{max} active). IR moves are yours to make: lineup tools and auto-pilot leave IR alone. Bring a player off IR any time, even once his game has started (tonight counts him as he was at puck drop), as long as there's a free spot or someone to swap him with.</div>
                 </div>
               );
@@ -778,7 +781,7 @@ function TeamPage({ kit }: { kit: Kit }) {
         </Section>
       )}
       {mine && <TeamScout teamId={t.id} hideRoster />}
-      {!mine && <div className="text-center text-sm"><Link className="text-sky-300" to={`/trades?with=${teamId}`}>🔄 Propose a trade with <TeamName team={t} /></Link></div>}
+      {!mine && <div className="text-center text-sm"><Link className="text-sky-300" to={`/trades?with=${teamId}`}><Ico e="🔄" /> Propose a trade with <TeamName team={t} /></Link></div>}
       </>}
     </div>
   );

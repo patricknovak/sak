@@ -16,6 +16,7 @@ import { LEVELS, type Level } from '../lib/rod/ai';
 import { WIN_AT } from '../lib/rod/physics';
 import { joinLobby, newMatchId, onLobby, sendLobby } from '../lib/rink/net';
 import { wake } from '../lib/rink/sound';
+import { Ico, lead } from '../components/Ico';
 
 type Record_ = Partial<Record<Level, { w: number; l: number }>>;
 const REC = 'rod-record';
@@ -114,11 +115,11 @@ export default function RodHockey() {
 
   return (
     <div className="space-y-4">
-      <PageHeader icon={<span className="text-xl">🕹️</span>} title="Rod Hockey" sub={`Table hockey. Six players on rods, one thumb, first to ${WIN_AT}.`} />
+      <PageHeader icon={<span className="text-xl"><Ico e="🕹️" /></span>} title="Rod Hockey" sub={`Table hockey. Six players on rods, one thumb, first to ${WIN_AT}.`} />
 
       <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[.04] p-1 ring-1 ring-white/[.07]">
         {([['play', 'Play', Gamepad2], ['stats', 'Standings', BarChart3]] as const).map(([k, label, I]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition ${tab === k ? 'tab-on' : 'text-white/70'}`}><I size={16} />{label}</button>
+          <button key={k} onClick={() => setTab(k)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold transition ${tab === k ? 'tab-on' : 'text-white/70'}`}><I size={16} />{lead(label)}</button>
         ))}
       </div>
 
@@ -132,9 +133,9 @@ export default function RodHockey() {
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">How it plays</div>
             <ul className="mt-1.5 space-y-1.5 text-[13px] leading-snug text-white/85">
-              <li>✨ You run the glowing player, the one nearest the puck.</li>
-              <li>👆 Drag to slide him along his slot. Hold, and he cradles it.</li>
-              <li>💨 Flick toward the net to shoot. Tap for a snap shot. Pass across for the one-timer.</li>
+              <li><Ico e="✨" /> You run the glowing player, the one nearest the puck.</li>
+              <li><Ico e="👆" /> Drag to slide him along his slot. Hold, and he cradles it.</li>
+              <li><Ico e="💨" /> Flick toward the net to shoot. Tap for a snap shot. Pass across for the one-timer.</li>
             </ul>
             {best > 0 && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/[.07] px-2.5 py-1 text-[11px] font-bold text-white/80 ring-1 ring-white/10"><Zap size={12} className="text-gold" /> Your hardest goal: {best} km/h</div>}
           </div>
@@ -157,7 +158,7 @@ export default function RodHockey() {
                   <span className="mt-1 block text-xs leading-snug text-white/70">{l.blurb}</span>
                   <span className="mt-1.5 flex items-center gap-1.5">
                     {[0, 1, 2, 3].map((d) => <span key={d} className={`h-1.5 w-5 rounded-full ${d <= i ? 'bg-gold' : 'bg-white/10'}`} />)}
-                    {r && <span className="num ml-auto text-[11px] font-bold text-white/70">{r.w}–{r.l}{beat ? ' ⭐' : ''}</span>}
+                    {r && <span className="num ml-auto text-[11px] font-bold text-white/70">{r.w}–{r.l}{beat ? <> <Ico e="⭐" /></> : ''}</span>}
                   </span>
                 </span>
               </button>

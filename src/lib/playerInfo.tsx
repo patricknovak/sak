@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PlayerSheet } from '../components/PlayerCard';
+import { SheetBoundary } from '../components/ErrorBoundary';
 
 export type OpenInfo = (id: number, tab?: 'news') => void;
 const Ctx = createContext<OpenInfo | null>(null);
@@ -12,15 +13,15 @@ export const usePlayerInfo = () => useContext(Ctx);
 
 export function PlayerInfoProvider({ children }: { children: ReactNode }) {
   const [info, setInfo] = useState<{ id: number; tab: 'overview' | 'news' } | null>(null);
-  const [used, setUsed] = useState(false);
-  const open = useCallback<OpenInfo>((id, tab) => { setUsed(true); setInfo({ id, tab: tab ?? 'overview' }); }, []);
+  const [used, setUsed] = useState(0);   // how many cards have been opened; none, and the card isn't drawn at all
+  const open = useCallback<OpenInfo>((id, tab) => { setUsed((n) => n + 1); setInfo({ id, tab: tab ?? 'overview' }); }, []);
   // going to another page (the card's "Full player page", a link in it) closes it
   const { pathname } = useLocation();
   useEffect(() => setInfo(null), [pathname]);
   return (
     <Ctx.Provider value={open}>
       {children}
-      {used && <PlayerSheet id={info?.id ?? null} start={info?.tab} onClose={() => setInfo(null)} />}
+      {used > 0 && <SheetBoundary key={used} what="His card" on={!!info} onClose={() => setInfo(null)}><PlayerSheet id={info?.id ?? null} start={info?.tab} onClose={() => setInfo(null)} /></SheetBoundary>}
     </Ctx.Provider>
   );
 }

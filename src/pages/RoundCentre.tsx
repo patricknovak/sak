@@ -18,6 +18,7 @@ import type { PickemData, PkFixture } from '../components/Pickem';
 import { useSticky } from '../lib/sticky';
 import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../components/SportDesk';
 import { follows, usePoolCompetitions } from '../lib/poolOwn';
+import { Ico, lead } from '../components/Ico';
 
 interface Fixture {
   id: number; ext_id?: string; kickoff: string; date: string; state: 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled'; status: string | null; minute: number | null;
@@ -164,7 +165,7 @@ function MatchCard({ f, clubs, sp, pk, sport, on, talk, onThread }: { f: Fixture
       {/* the pool's sheet or grid on this game, a tap away: open until kickoff */}
       {on?.map((x) => ({ ...x, open: x.open && f.state === 'scheduled' && new Date(f.kickoff) > new Date() })).map((x) => (
         <Link key={x.id} to={`/picks?g=${x.id}`} className="flex items-center justify-between gap-2 border-t border-white/[.06] bg-gold/[.06] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-gold/[.1]">
-          <span>{x.kind === 'props' ? '📋 The pool\'s prop sheet' : '🔲 The pool\'s squares'}</span>
+          <span>{x.kind === 'props' ? <><Ico e="📋" /> {'The pool\'s prop sheet'}</> : <><Ico e="🔲" /> {'The pool\'s squares'}</>}</span>
           <span className="text-gold">{x.kind === 'props' ? (x.open ? 'Make your calls →' : 'See the calls →') : (x.open && !x.mine ? 'Claim a square →' : 'See the grid →')}</span>
         </Link>
       ))}
@@ -222,7 +223,7 @@ function Table({ fixtures, clubs, sp, comp }: { fixtures: Fixture[]; clubs: Map<
     <div className="space-y-3">
       {views.length > 1 && (
         <div className={`grid gap-1.5 rounded-2xl bg-black/25 p-1`} style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
-          {views.map(([k, l]) => <button key={k} type="button" onClick={() => setView(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${v === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
+          {views.map(([k, l]) => <button key={k} type="button" onClick={() => setView(k)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${v === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
         </div>
       )}
       <div className={v === 'group' && !sp.draws ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>

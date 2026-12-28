@@ -26,6 +26,8 @@ import { trackFirstCall } from '../lib/analytics';
 // the start page's pickers live in their own file, so a stranger opening #/new doesn't download this page (and the game
 // threads' chat with it) to draw four small things; kept exported from here for everything that already reads them
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
+import { Ico, lead } from '../components/Ico';
+import { clubGlow, onClub, readable, stop } from '../lib/format';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
 // The pool's games (migration 165, docs/POOL-TYPES.md): Pick the series (each series' winner and how many games it
@@ -77,7 +79,9 @@ export function usePoolGames() {
 
 const ordinal = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]); };
 const pts = (n: number) => `${n} ${n === 1 ? 'pt' : 'pts'}`;
-const hue = (c: Club | null | undefined) => c?.color ?? 'rgb(var(--gold-rgb))';
+// a club's colour as a fill, held bright enough to see on a dark card, and as words
+const hue = (c: Club | null | undefined) => (c?.color ? clubGlow(null, c.color) : 'rgb(var(--gold-rgb))');
+const ink = (c: Club | null | undefined) => (c?.color ? readable(c.color) : 'rgb(var(--gold-rgb))');
 // a game's sport words, with baseball's for an older server that doesn't send them; `guess` is where a tiebreaker starts
 export interface Words { start: string; score: string; cap: number }
 // single games all the way (the NFL's playoffs): no lengths to call, and the final is one game
@@ -151,7 +155,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
               </span>
               {s.locked && calls.length > 0 && <span className="num relative shrink-0 text-sm font-black text-white/80">{share(c.id)}%</span>}
               {won && <Trophy className="relative h-5 w-5 shrink-0 text-gold" />}
-              {picked && !s.locked && <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[#0b1220]" style={{ background: hue(c) }}><Check className="h-4 w-4" strokeWidth={3} /></span>}
+              {picked && !s.locked && <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: hue(c), color: onClub(c.color) }}><Check className="h-4 w-4" strokeWidth={3} /></span>}
             </button>
           );
         })}
@@ -190,7 +194,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
                 return (
                   <span key={c.team_id} className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-2.5 pr-2 text-[11px] ring-1 ${c.team_id === board.me ? 'bg-gold/10 ring-gold/30' : 'bg-white/[.04] ring-white/10'}`}>
                     <span className="font-semibold text-white">{name(c.team_id)}</span>
-                    <b className="text-slate-200" style={{ color: hue(cl) }}>{cl?.short} in {c.games}</b>{right && <Check className="h-3 w-3 text-emerald-300" />}
+                    <b className="text-slate-200" style={{ color: ink(cl) }}>{cl?.short} in {c.games}</b>{right && <Check className="h-3 w-3 text-emerald-300" />}
                   </span>
                 );
               })}
@@ -256,7 +260,7 @@ function SeriesGame({ board, reload, name, actAs }: { board: GameBoard; reload: 
           <div className="card flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-white">Total {w.score} in {lastGameOf(tb.label, singles(board))}</div>
-              <div className="text-xs text-mute">{tb.locked ? 'Locked' : `Locks ${lockText(tb.locks_at)}`}. Closest breaks a tie on points.</div>
+              <div className="text-xs text-mute">{stop(tb.locked ? 'Locked' : `Locks ${lockText(tb.locks_at)}`)} Closest breaks a tie on points.</div>
             </div>
             <div className="flex items-center gap-1.5">
               <button type="button" aria-label="One fewer" disabled={tb.locked || busy || tbv <= 0} onClick={() => setRuns(Math.max(0, tbv - 1))} className="grid h-10 w-10 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
@@ -308,7 +312,7 @@ function RankGame({ board, reload, name, actAs }: { board: GameBoard; reload: ()
                 <span className="block break-words font-semibold leading-tight text-white">{c.name}</span>
                 <span className="block text-[11px] text-mute">{!c.alive ? 'Out' : rk.locked ? `${c.wins} ${c.wins === 1 ? 'win' : 'wins'} · up to ${c.left} more` : c.in_field ? 'In the field' : 'Still to qualify'}</span>
               </span>
-              {v != null && <span className="num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black text-[#0b1220]" style={{ background: hue(c) }}>×{v}</span>}
+              {v != null && <span className="num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: hue(c), color: onClub(c.color) }}>×{v}</span>}
               {!rk.locked && (
                 <span className="flex shrink-0 gap-1">
                   <button type="button" aria-label={`Move ${c.name} up`} disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button>
@@ -333,7 +337,7 @@ function RankGame({ board, reload, name, actAs }: { board: GameBoard; reload: ()
           {open && <div className="space-y-1.5 px-3 pb-3">{rk.orders.map((o) => (
             <div key={o.team_id} className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span className="w-20 shrink-0 truncate font-semibold text-white">{name(o.team_id)}</span>
-              {o.order.filter((id) => byId.get(id)?.in_field).map((id) => <span key={id} className="rounded-full bg-white/[.05] px-2 py-0.5 font-bold ring-1 ring-white/10" style={{ color: hue(byId.get(id)) }}>{byId.get(id)?.short}</span>)}
+              {o.order.filter((id) => byId.get(id)?.in_field).map((id) => <span key={id} className="rounded-full bg-white/[.05] px-2 py-0.5 font-bold ring-1 ring-white/10" style={{ color: ink(byId.get(id)) }}>{byId.get(id)?.short}</span>)}
             </div>))}</div>}
         </div>
       )}
@@ -436,7 +440,7 @@ function GameRules({ board }: { board: GameBoard }) {
       </button>
       {open && (
         <ol className="space-y-2 border-t border-white/[.06] px-4 py-3 text-sm leading-snug text-slate-200">
-          {lines.map((l, i) => <li key={i} className="flex gap-2.5"><span className="num mt-px w-4 shrink-0 text-right text-xs font-black text-gold">{i + 1}</span><span className="min-w-0">{l}</span></li>)}
+          {lines.map((l, i) => <li key={i} className="flex gap-2.5"><span className="num mt-px w-4 shrink-0 text-right text-xs font-black text-gold">{i + 1}</span><span className="min-w-0">{lead(l)}</span></li>)}
         </ol>
       )}
     </div>
@@ -498,7 +502,7 @@ function PickemWeeks({ gameId, me, stamp }: { gameId: number; me: number | null;
                 <tr key={r.team_id} className={r.team_id === me ? 'bg-gold/[.06]' : ''}>
                   <td className="sticky left-0 z-10 bg-rink px-2 py-1.5">
                     <span className="flex items-center gap-2"><TeamBadge team={t} size={22} /><span className="max-w-[7.5rem] break-words text-[13px] font-semibold leading-tight text-white">{t?.gm_name ?? t?.name}</span>
-                      {won(r.team_id) > 0 && <span className="num shrink-0 text-[10px] font-black text-gold" title={`${w.word}s won`}>👑{won(r.team_id) > 1 ? won(r.team_id) : ''}</span>}</span>
+                      {won(r.team_id) > 0 && <span className="num shrink-0 text-[10px] font-black text-gold" title={`${w.word}s won`}><Ico e="👑" />{won(r.team_id) > 1 ? won(r.team_id) : ''}</span>}</span>
                   </td>
                   {rounds.map((rd) => {
                     const v = r.weeks[String(rd.round)] ?? 0;
@@ -618,7 +622,7 @@ export default function Picks() {
         </div>
       )}
       {board.status === 'done' ? (
-        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl">🏆</div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${board.title}` : `won ${board.title}`}</div></div></div>
+        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${board.title}` : `won ${board.title}`}</div></div></div>
       ) : mine && !sq && board.kind !== 'streak' && board.kind !== 'sweep' && (
         <div className="grid grid-cols-3 gap-2">
           {[['Rank', ordinal(rank + 1), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'still possible']].map(([k, v, s]) => (
@@ -715,7 +719,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               {board.kind === 'players' && !board.players?.playoffs && (
                 <div className="flex flex-wrap gap-1.5">
                   {[['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']].map(([k, l]) => (
-                    <button key={k} type="button" disabled={picked && k !== len} onClick={() => setLen(k)} className={chip(len === k)}>{l}</button>
+                    <button key={k} type="button" disabled={picked && k !== len} onClick={() => setLen(k)} className={chip(len === k)}>{lead(l)}</button>
                   ))}
                 </div>
               )}
@@ -812,7 +816,7 @@ export function HostGames() {
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl">{KINDS[k].emoji}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-white">{second(e, k) ? 'Second-chance bracket' : KINDS[k].title} <span className="text-mute">· {e.name}</span></div>
-                <div className="text-xs text-mute">{KINDS[k].line} {k === 'wins' ? `Calls lock at the opener, ${lockText(e.wins_lock ?? e.next_lock)}.` : k === 'sweep' ? `The hat is drawn at the first game of the ${e.open_label}, ${lockText(e.next_lock)}.` : k === 'streak' ? 'It starts with the next game and runs as long as the event does.' : k === 'players' ? (e.open_round ? `All through the playoffs, to the Cup; first puck drop ${lockText(e.next_lock)}.` : `From ${e.open_label}, four weeks; first puck drop ${lockText(e.next_lock)}.`) : <>From {k === 'pickem' || k === 'survivor' || k === 'score' ? e.open_label : `the ${e.open_label}`}{k === 'survivor' ? ` to ${e.final_label}` : ''}, first lock {lockText(e.next_lock)}.</>}</div>
+                <div className="text-xs text-mute">{KINDS[k].line} {k === 'wins' ? `Calls lock at the opener, ${stop(lockText(e.wins_lock ?? e.next_lock))}` : k === 'sweep' ? `The hat is drawn at the first game of the ${e.open_label}, ${stop(lockText(e.next_lock))}` : k === 'streak' ? 'It starts with the next game and runs as long as the event does.' : k === 'players' ? (e.open_round ? `All through the playoffs, to the Cup; first puck drop ${stop(lockText(e.next_lock))}` : `From ${e.open_label}, four weeks; first puck drop ${stop(lockText(e.next_lock))}`) : <>From {k === 'pickem' || k === 'survivor' || k === 'score' ? e.open_label : `the ${e.open_label}`}{k === 'survivor' ? ` to ${e.final_label}` : ''}, first lock {stop(lockText(e.next_lock))}</>}</div>
               </div>
             </div>
             {k === 'pickem' && (

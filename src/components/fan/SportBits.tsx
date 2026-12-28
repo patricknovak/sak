@@ -96,7 +96,7 @@ export function RaceTable({ l, out, highlight, conf, grades }: { l: SportLeague;
             <Link key={c.code} to={zonePath(l.league, c.code)} className={`flex items-center gap-2 px-3 py-2 text-sm hover:bg-white/[.03] ${me ? 'bg-white/[.06]' : ''}`} style={me ? { boxShadow: 'inset 3px 0 0 rgb(var(--club-rgb))' } : undefined}>
               <span className="num w-5 text-center text-xs font-bold text-mute">{soccer ? c.seed ?? i + 1 : i + 1}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
-                <ClubMark league={l.league} code={c.code} logo={c.logo} size={22} />
+                <ClubMark league={l.league} code={c.code} logo={c.logo} name={c.name} size={22} />
                 <span className={`truncate ${me ? 'font-bold text-white' : 'text-slate-200'}`}>{c.short ?? c.name}</span>
                 {grades?.[c.code] && <span className="hidden shrink-0 rounded-md bg-white/[.06] px-1 text-[10px] font-bold text-slate-300 min-[400px]:inline">{grades[c.code].grade}</span>}
               </span>
@@ -127,7 +127,7 @@ export function LeaderBoards({ l, cats, n = 5 }: { l: SportLeague; cats?: string
             {c.rows.slice(0, n).map((r, i) => (
               <li key={`${r.id}-${i}`} className="flex items-center gap-2 text-sm">
                 <span className="num w-4 text-center text-[11px] font-bold text-mute">{i + 1}</span>
-                {r.headshot ? <img src={r.headshot} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-full bg-white/[.06] object-cover" /> : r.team ? <ClubMark league={l.league} code={r.team} logo={clubs.get(r.team)?.logo} size={22} /> : <span className="h-7 w-7" />}
+                {r.headshot ? <img src={r.headshot} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-full bg-white/[.06] object-cover" /> : r.team ? <ClubMark league={l.league} code={r.team} logo={clubs.get(r.team)?.logo} name={clubs.get(r.team)?.name} size={22} /> : <span className="h-7 w-7" />}
                 <span className="min-w-0 flex-1 truncate text-slate-200">{r.name}{r.team && <span className="text-mute"> · {r.team}</span>}</span>
                 <span className="num font-bold text-white">{shownValue(l.sport, r.value, r.display)}</span>
               </li>

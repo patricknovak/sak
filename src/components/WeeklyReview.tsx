@@ -30,6 +30,7 @@ import { usePickupStatus, useTradeValuer } from './TradeTools';
 import { useH2H, type Matchup } from './HeadToHead';
 import { PlayerTag } from './PlayerCard';
 import { Headshot, Pos, Section, TeamBadge } from './ui';
+import { Ico, lead } from './Ico';
 
 type Snap = { team_id: number; player_id: number; slot: string; game_id: number; date: string };
 interface Week { key: string; from: string; to: string; live: boolean; n?: number }
@@ -419,7 +420,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
   }, [open, trades, ranks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!week || !review) {
-    return <div className="card flex items-center gap-3 p-4 text-sm text-mute"><span className="text-2xl">🗓️</span><span>The weekly review opens once the season’s first games are in: every team’s week, graded, with what each GM could do next.</span></div>;
+    return <div className="card flex items-center gap-3 p-4 text-sm text-mute"><span className="text-2xl"><Ico e="🗓️" /></span><span>The weekly review opens once the season’s first games are in: every team’s week, graded, with what each GM could do next.</span></div>;
   }
   const order = [...ids].sort((a, b) => (a === me?.id ? -1 : b === me?.id ? 1 : review.teams.get(a)!.rank - review.teams.get(b)!.rank || a - b));
   const all = ids.map((id) => review.teams.get(id)!);
@@ -511,7 +512,7 @@ export function WeeklyReview({ rows, effRows, phase, catMode, cats, isLow }: { r
   // the trade idea row: the deal found, or the partner whose shape fits
   function tradeTip(id: number, tr: { fit: ReturnType<typeof partnerFit>[number] | null; s: TradeIdea | null } | undefined, isMe: boolean) {
     if (!ranks.has(id)) return null;
-    if (!tr) return <div className={`rounded-xl border px-3 py-2 text-xs text-mute ${TONE.info}`}>🔁 Looking for a fair trade…</div>;
+    if (!tr) return <div className={`rounded-xl border px-3 py-2 text-xs text-mute ${TONE.info}`}><Ico e="🔁" /> Looking for a fair trade…</div>;
     const you = isMe ? 'you' : team(id)?.gm_name ?? 'this team';
     const yours = isMe ? 'you’re' : `${team(id)?.gm_name ?? 'this team'} is`;
     if (!tr.s) {
@@ -579,7 +580,7 @@ function GradeChip({ g }: { g: string }) {
 function Tile({ label, value, sub, cls = '' }: { label: string; value: ReactNode; sub?: ReactNode; cls?: string }) {
   return (
     <div className="rounded-xl border border-white/[.06] bg-white/[.04] px-2.5 py-2">
-      <div className="label">{label}</div>
+      <div className="label">{lead(label)}</div>
       <div className={`num font-display text-xl font-extrabold leading-tight ${cls}`}>{value}</div>
       {sub && <div className="text-[11px] leading-snug text-mute">{sub}</div>}
     </div>
@@ -589,7 +590,7 @@ function Tile({ label, value, sub, cls = '' }: { label: string; value: ReactNode
 function Highlight({ icon, label, t, value }: { icon: ReactNode; label: string; t?: Team; value: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-white/[.06] bg-gradient-to-b from-white/[.06] to-white/[.02] px-2 py-2">
-      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase leading-tight tracking-wide text-mute">{icon}<span className="min-w-0">{label}</span></div>
+      <div className="flex items-center gap-1 text-[10px] font-semibold uppercase leading-tight tracking-wide text-mute">{lead(icon)}<span className="min-w-0">{lead(label)}</span></div>
       <div className="mt-1.5 flex items-center gap-1.5"><TeamBadge team={t} size={22} /><span className="min-w-0 break-words text-xs font-bold leading-tight">{t?.gm_name}</span></div>
       <div className="num mt-1 text-xs font-semibold text-slate-200">{value}</div>
     </div>
@@ -621,7 +622,7 @@ function PerfCard({ p, label, value, sub, tone }: { p: Player; label: string; va
     <div className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 ${tone === 'good' ? 'border-emerald-400/20 bg-emerald-400/[.05]' : 'border-sky-400/20 bg-sky-400/[.05]'}`}>
       <Headshot p={p} size={36} />
       <div className="min-w-0 flex-1">
-        <div className={`text-[10px] font-semibold uppercase tracking-wide ${tone === 'good' ? 'text-emerald-300' : 'text-sky-300'}`}>{tone === 'good' ? '🔥' : '🧊'} {label}</div>
+        <div className={`text-[10px] font-semibold uppercase tracking-wide ${tone === 'good' ? 'text-emerald-300' : 'text-sky-300'}`}>{tone === 'good' ? <Ico e="🔥" /> : <Ico e="🧊" />} {lead(label)}</div>
         <div className="text-sm leading-tight"><PlayerTag p={p} /> <span className="text-[11px] text-mute">{p.pos} · {p.nhl_team}</span></div>
         <div className="text-[11px] text-mute">{sub}</div>
       </div>
@@ -634,7 +635,7 @@ function TipRow({ tip }: { tip: Tip }) {
   const k = KIND[tip.kind];
   return (
     <div className={`flex gap-2.5 rounded-xl border px-3 py-2 ${TONE[tip.tone]}`}>
-      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-black/25 text-sm">{k.icon}</span>
+      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-black/25 text-sm">{lead(k.icon)}</span>
       <div className="min-w-0 flex-1">
         <div className="text-[10px] font-semibold uppercase tracking-wide text-mute">{k.label}</div>
         <div className="text-sm font-semibold leading-snug text-slate-100">{tip.title}</div>

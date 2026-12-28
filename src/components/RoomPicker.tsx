@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import type { Lounge } from '../lib/lounge';
+import { Ico } from './Ico';
 
 // which room the chat shows: this pool's own chat or one of its lounges (migration 333), as one pill in the chat's
 // filter row (24 October 2026, Patrick: the chat stacked three bars over the messages; the lounges' own row folded in
@@ -28,7 +29,7 @@ export function RoomPicker({ lounges, room, onChange }: { lounges: Lounge[]; roo
     <div ref={ref} className="relative shrink-0">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Room: ${room ? `the ${room.name} lounge` : `${league?.name ?? 'your pool'}'s chat`}. Change room`}
         className={`relative flex items-center gap-1 rounded-full py-1.5 pl-2 pr-2 text-sm font-bold transition ${room ? 'bg-white text-ice' : 'bg-gold text-[#0b1220] shadow-[0_8px_20px_-10px_rgb(var(--gold-rgb)/.9)]'}`}>
-        <span>{room ? room.emoji : '💬'}</span>
+        <span>{room ? room.emoji : <Ico e="💬" />}</span>
         <span className="max-w-[5.5rem] truncate">{room ? room.name : brand.short}</span>
         <ChevronDown className="h-3.5 w-3.5 opacity-70" />
         {elsewhere && !open && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#070b16]" aria-label="New posts in another room today" />}
@@ -36,7 +37,7 @@ export function RoomPicker({ lounges, room, onChange }: { lounges: Lounge[]; roo
       {open && (
         <div className="animate-pop absolute left-0 top-full z-30 mt-1.5 max-h-[60vh] w-72 overflow-y-auto rounded-2xl border border-white/10 bg-[#121a2e]/95 p-1.5 shadow-2xl backdrop-blur-xl">
           <button type="button" onClick={() => pick(null)} className={row(!room)}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gold/15 text-base ring-1 ring-gold/30">💬</span>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gold/15 text-base ring-1 ring-gold/30"><Ico e="💬" /></span>
             <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{league?.name ?? 'Our chat'}</span><span className="block text-xs text-mute">Your league’s own chat</span></span>
           </button>
           <div className="px-2.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[.14em] text-mute">Lounges, shared with other pools</div>

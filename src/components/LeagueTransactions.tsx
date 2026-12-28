@@ -8,6 +8,7 @@ import type { Player, Transaction } from '../lib/types';
 import { PlayerTag } from './PlayerCard';
 import { GmPicker } from './GmPicker';
 import { Section, TeamBadge } from './ui';
+import { Ico, lead } from './Ico';
 
 // Every move in the league in one place (14 October 2026, Patrick: "a global transactions on the homepage that lets you
 // see all transactions and trades"): adds and drops, trades, the draft and the keepers, filtered by kind and by GM.
@@ -103,7 +104,7 @@ export function LeagueTransactions() {
               const sides = [...new Set(e.rows.map((r) => r.team_id))];
               return (
                 <div key={e.key} className="flex gap-2.5 px-3 py-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-sm ring-1 ring-gold/30">🔄</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/15 text-sm ring-1 ring-gold/30"><Ico e="🔄" /></span>
                   <div className="min-w-0 flex-1 text-sm">
                     <div className="flex items-baseline gap-2"><span className="font-bold text-gold">Trade</span><span className="text-xs text-mute">{ago(e.at, now)}</span></div>
                     {sides.map((s) => {
@@ -130,7 +131,7 @@ export function LeagueTransactions() {
                   <div className="flex items-baseline gap-2"><span className="font-bold text-slate-100">{t?.gm_name ?? 'League'}</span><span className="truncate text-xs text-mute">{t?.name}</span><span className="ml-auto shrink-0 text-xs text-mute">{ago(e.at, now)}</span></div>
                   {[...e.rows].sort((a, b) => (a.type === 'add' ? -1 : 0) - (b.type === 'add' ? -1 : 0) || a.id - b.id).map((r) => (
                     <div key={r.id} className="mt-0.5 flex items-center gap-1.5">
-                      <span className="w-4 shrink-0 text-center text-xs">{ICON[r.type] ?? '•'}</span>
+                      <span className="w-4 shrink-0 text-center text-xs">{lead(ICON[r.type] ?? '•')}</span>
                       <span className="min-w-0">{name(P(r.player_id), r.player_id)} <span className="text-mute">{VERB[r.type] ?? r.type}{r.fee ? ` · $${r.fee}` : ''}</span></span>
                     </div>
                   ))}

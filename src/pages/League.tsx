@@ -13,6 +13,7 @@ import { commishAction } from '../lib/commishLog';
 import { showsFeature, moneyShown } from '../lib/features';
 import { Constitution } from '../components/Constitution';
 import { HistoryEditor } from '../components/HistoryEditor';
+import { Ico, lead } from '../components/Ico';
 
 type Tab = 'history' | 'rules' | 'money' | 'votes' | 'log';   // money moved to its own page (/money)
 
@@ -34,7 +35,7 @@ export default function LeaguePage() {
       {tab === 'history' && sak && <PromoVideo />}
       <div className="scroll-x flex gap-1">
         {([['history', '📜 History'], ['rules', '📘 Rules'], ['votes', '🗳️ Proposals'], ['log', '🛡️ Commish log']] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: k })}>{l}</button>
+          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: k })}>{lead(l)}</button>
         ))}
       </div>
       {tab === 'history' && <HistoryEditor />}
@@ -72,7 +73,7 @@ function History() {
     <div className="space-y-5">
       {/* championship banners in the rafters */}
       <div className="card overflow-hidden p-0">
-        <div className="label flex items-center gap-1.5 px-3 pt-3 text-white/70">🏟️ Raised to the rafters</div>
+        <div className="label flex items-center gap-1.5 px-3 pt-3 text-white/70"><Ico e="🏟️" /> Raised to the rafters</div>
         <div className="scroll-x flex gap-2.5 px-3 pb-4 pt-3">
           {SEASONS.filter((s) => s.rows.length).map((s) => {
             const w = s.rows[0]; const c = gmColor(w.gm);
@@ -81,7 +82,7 @@ function History() {
                 <div className="mx-auto h-2 w-20 rounded-full bg-white/20" />
                 <div className="relative -mt-1 flex h-36 flex-col items-center px-1.5 pt-3 text-center shadow-[0_18px_30px_-16px_rgba(0,0,0,.9)]"
                   style={{ background: `linear-gradient(180deg, ${c}, color-mix(in oklab, ${c} 55%, black))`, clipPath: 'polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%)' }}>
-                  <div className="text-lg">🏆</div>
+                  <div className="text-lg"><Ico e="🏆" /></div>
                   <div className="h-display text-[11px] leading-tight text-white/80">Champions</div>
                   <div className="mt-1 line-clamp-2 text-[11px] font-bold leading-tight text-white">{w.team}</div>
                   <div className="text-[10px] text-white/70">{w.gm}</div>
@@ -97,7 +98,7 @@ function History() {
         {TROPHIES.map((t) => (
           <div key={t.name} className="card relative overflow-hidden p-3">
             <div className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 rounded-full bg-gold/20 blur-2xl" />
-            <div className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-gold/30 to-gold/5 text-3xl ring-1 ring-gold/30">{t.emoji}</div>
+            <div className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-gold/30 to-gold/5 text-3xl ring-1 ring-gold/30"><Ico e={t.emoji} /></div>
             <div className="h-display text-gold-shine mt-2 text-xl">{t.name}</div>
             <div className="text-[11px] text-mute">since {t.since}</div>
             <p className="mt-1 text-sm text-slate-300">{t.desc}</p>
@@ -136,7 +137,7 @@ function History() {
             <div key={s.season} className="card overflow-hidden">
               <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left" onClick={() => setOpen(open === s.season ? null : s.season)}>
                 <span className="h-display w-16 text-lg">{s.season}</span>
-                <span className="flex-1 truncate text-sm">🏆 {s.rows[0].team} <span className="text-mute">({s.rows[0].gm})</span></span>
+                <span className="flex-1 truncate text-sm"><Ico e="🏆" /> {s.rows[0].team} <span className="text-mute">({s.rows[0].gm})</span></span>
                 <span className="text-mute">{open === s.season ? '▾' : '▸'}</span>
               </button>
               {open === s.season && (
@@ -145,7 +146,7 @@ function History() {
                   {s.rows.map((r, i) => (
                     <div key={r.team} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                       <span className="w-5 text-mute">{i + 1}</span>
-                      <span className="flex-1 truncate">{r.team} <span className="text-mute">· {r.gm}</span> {r.peter && '🪣'}</span>
+                      <span className="flex-1 truncate">{r.team} <span className="text-mute">· {r.gm}</span> {r.peter && <Ico e="🪣" />}</span>
                       {moneyShown() && r.prize && <span className="text-xs text-gold">{fmtMoney(r.prize)}</span>}
                       <span className="w-16 text-right font-semibold">{fmtPts(r.points, 1)}</span>
                     </div>
@@ -238,10 +239,10 @@ function Votes() {
             )}
             <div className="mt-2 flex flex-wrap gap-2">
               {live && !rookie && (['yes', 'no', 'abstain'] as const).map((x) => (
-                <button key={x} className={`btn-sm ${my === x ? 'btn-primary' : 'btn-ghost'}`} disabled={busy} onClick={() => run(async () => { await rpc('vote_proposal', { p_id: p.id, p_vote: x }); load(); }, 'Vote recorded')}>{x === 'yes' ? '👍 Yes' : x === 'no' ? '👎 No' : 'Abstain'}</button>
+                <button key={x} className={`btn-sm ${my === x ? 'btn-primary' : 'btn-ghost'}`} disabled={busy} onClick={() => run(async () => { await rpc('vote_proposal', { p_id: p.id, p_vote: x }); load(); }, 'Vote recorded')}>{x === 'yes' ? <><Ico e="👍" /> Yes</> : x === 'no' ? <><Ico e="👎" /> No</> : 'Abstain'}</button>
               ))}
               {p.status === 'open' && !p.cosponsor_team && p.sponsor_team !== me?.id && (
-                <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('cosponsor_proposal', { p_id: p.id }); load(); }, 'Co-sponsored. Voting is open!')}>🤝 Co-sponsor</button>
+                <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('cosponsor_proposal', { p_id: p.id }); load(); }, 'Co-sponsored. Voting is open!')}><Ico e="🤝" /> Co-sponsor</button>
               )}
               {me?.is_commish && (
                 <select className="ml-auto rounded-lg border border-line bg-boards px-2 py-1 text-xs" value="" onChange={(e) => e.target.value && run(async () => { await rpc('close_proposal', { p_id: p.id, p_status: e.target.value }); load(); })}>
@@ -289,7 +290,7 @@ function YearOne() {
       <div className="grid gap-2 sm:grid-cols-2">
         {rows.map(([e, n, d]) => (
           <div key={n} className="card flex items-start gap-3 p-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl">{e}</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl"><Ico e={e} /></span>
             <span className="min-w-0"><span className="block font-semibold text-slate-100">{n}</span><span className="block text-xs text-mute">{d}</span></span>
           </div>
         ))}

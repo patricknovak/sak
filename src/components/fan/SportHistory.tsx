@@ -152,14 +152,14 @@ export function Champions({ h, league, dir, highlight }: { h: SportHistory | nul
       <div className="flex flex-wrap items-center gap-2 border-b border-white/[.06] px-3 py-2"><b className="min-w-0 flex-1 text-sm text-white">{what}</b><span className="text-[11px] text-mute">{list.length} seasons</span></div>
       {most.length > 0 && (
         <div className="scroll-x flex gap-1.5 border-b border-white/[.06] px-3 py-2">
-          {most.map(([code, n]) => <span key={code} className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ${code === highlight ? 'bg-white/[.1] text-white ring-white/20' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><ClubMark league={league} code={code} logo={dir.byCode[code]?.logo} size={14} />{dir.byCode[code]?.short ?? code} <b className="num">{n}</b></span>)}
+          {most.map(([code, n]) => <span key={code} className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ${code === highlight ? 'bg-white/[.1] text-white ring-white/20' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><ClubMark league={league} code={code} logo={dir.byCode[code]?.logo} name={dir.byCode[code]?.name} size={14} />{dir.byCode[code]?.short ?? code} <b className="num">{n}</b></span>)}
         </div>
       )}
       <div className="divide-y divide-white/[.05]">
         {(all ? list : list.slice(0, 10)).map((c) => (
           <div key={`${c.year}${c.label ?? ''}`} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${c.club === highlight ? 'bg-white/[.05]' : ''}`}>
             <span className="num w-16 shrink-0 text-xs text-slate-300">{seasonLabel(league, sport, c.year)}</span>
-            {c.club ? <ClubMark league={league} code={c.club} logo={dir.byCode[c.club]?.logo} size={20} /> : <span className="h-5 w-5 shrink-0 rounded-full bg-white/10" />}
+            {c.club ? <ClubMark league={league} code={c.club} logo={dir.byCode[c.club]?.logo} name={dir.byCode[c.club]?.name} size={20} /> : <span className="h-5 w-5 shrink-0 rounded-full bg-white/10" />}
             <span className={`min-w-0 flex-1 truncate ${c.club === highlight ? 'font-bold text-white' : 'text-slate-200'}`}>{c.name}</span>
             {c.label && <span className="shrink-0 text-[10px] text-mute">{c.label}</span>}
           </div>

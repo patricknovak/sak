@@ -23,6 +23,7 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
+import { Ico, lead } from './Ico';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
@@ -59,7 +60,7 @@ function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void 
     <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); if (url) onOpen(url); }} onKeyDown={(e) => { if (e.key === 'Enter' && url) onOpen(url); }}
       className="relative mb-1 block overflow-hidden rounded-xl bg-white/[.06] ring-1 ring-white/10" style={{ width: w, maxWidth: '100%', aspectRatio: String(Math.max(0.5, Math.min(2.2, ratio))) }}>
       {url ? <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
-        : <span className={`absolute inset-0 grid place-items-center text-xs text-mute ${url === undefined ? 'animate-pulse' : ''}`}>{url === null ? 'Photo unavailable' : '📷'}</span>}
+        : <span className={`absolute inset-0 grid place-items-center text-xs text-mute ${url === undefined ? 'animate-pulse' : ''}`}>{url === null ? 'Photo unavailable' : <Ico e="📷" />}</span>}
     </span>
   );
 }
@@ -300,6 +301,20 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const el = scroller.current;
     if (el && stick.current && lit == null) el.scrollTop = el.scrollHeight;
   }, [msgs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the feed gets shorter when the keyboard opens and taller when it closes: the message at its foot stays there, as in
+  // the phone's own messages, rather than the newest ones going under the composer
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let was = el.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const d = was - el.clientHeight;
+      was = el.clientHeight;
+      if (d) el.scrollTop = stick.current ? el.scrollHeight : el.scrollTop + d;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const toBottom = () => {
     setBelow(0);
     target.current = null;
@@ -585,21 +600,21 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         {chirp && (
           <button type="button" onClick={() => { stick.current = false; setLit(chirp.m.id); }}
             className="mx-auto mb-2 flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-gold/30 bg-gradient-to-r from-gold/[.14] via-gold/[.06] to-transparent px-3 py-2 text-left">
-            <span className="text-xl">🏆</span>
+            <span className="text-xl"><Ico e="🏆" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-black uppercase tracking-[.16em] text-gold">Chirp of the week</span>
-              <span className="block truncate text-sm"><b>{team(chirp.m.team_id)?.gm_name}</b>: {chirp.m.body === IMAGE_BODY ? '📷 a photo' : chirp.m.body}</span>
+              <span className="block truncate text-sm"><b>{team(chirp.m.team_id)?.gm_name}</b>: {chirp.m.body === IMAGE_BODY ? <><Ico e="📷" /> a photo</> : chirp.m.body}</span>
             </span>
             <span className="num shrink-0 rounded-full bg-white/[.08] px-2 py-0.5 text-xs font-bold">{chirp.n} reactions</span>
           </button>
         )}
-        {shown.length === 0 && !isGarry && (!feed || (what === 'all' && !gm)) && <div className="py-10 text-center text-sm text-mute">{kind === 'predict' ? 'No messages yet. Say something about your first call.' : 'No messages yet. Fire the first shot. 🏒'}</div>}
+        {shown.length === 0 && !isGarry && (!feed || (what === 'all' && !gm)) && <div className="py-10 text-center text-sm text-mute">{kind === 'predict' ? 'No messages yet. Say something about your first call.' : <>No messages yet. Fire the first shot. <Ico e="🏒" /></>}</div>}
         {feed && shown.length === 0 && !isGarry && (what !== 'all' || gm) && (
           <div className="py-10 text-center text-sm text-mute">{older ? 'Looking further back…' : `Nothing here yet${gm ? ` from ${gm.gm_name}` : ''}.${gm && !mentions ? ' Turn on “and mentions” to see the league’s lines about them.' : ' Try another filter.'}`}</div>
         )}
         {isGarry && shown.length === 0 && (
           <div className="px-3 py-8 text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30">🎙️</div>
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e="🎙️" /></div>
             <div className="mt-2 font-semibold">Your private line to {bot}</div>
             <div className="mx-auto mt-1 max-w-sm text-sm text-mute">Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets, rules or the prize money. Only you can see this. He’s cheeky, but he knows his stuff.</div>
           </div>
@@ -651,7 +666,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex gap-2 pt-2 ${glow}`}>
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.9)] ring-1 ring-emerald-300/40">🎙️</div>
+                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.9)] ring-1 ring-emerald-300/40"><Ico e="🎙️" /></div>
                   <div className="max-w-[85%]">
                     <div className="mb-0.5 px-1 text-[11px]"><span className="font-semibold text-emerald-300">{bot}</span> <span className="text-mute">· league bot · {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                     <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className="cursor-pointer rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-emerald-900/30 px-3 py-2 text-[15px] leading-snug shadow-[0_8px_24px_-14px_rgba(52,211,153,.8)]">
@@ -716,7 +731,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
       {(garryTyping || typing.length > 0) && (
         <div className="flex items-center gap-2 px-4 pb-1 text-xs">
-          {garryTyping && <span className="flex items-center gap-1 text-emerald-300"><span className="animate-pulse">🎙️</span> {bot} is typing…</span>}
+          {garryTyping && <span className="flex items-center gap-1 text-emerald-300"><span className="animate-pulse"><Ico e="🎙️" /></span> {bot} is typing…</span>}
           {typing.length > 0 && (
             <span className="flex items-center gap-1.5 text-slate-300">
               <span className="flex -space-x-1.5">{typing.slice(0, 3).map((id) => { const t = team(id); return t ? <TeamBadge key={id} team={t} size={16} /> : null; })}</span>
@@ -741,7 +756,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         )}
         {replyTo && (
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-boards px-2 py-1 text-xs">
-            <span className="flex-1 truncate">{tradeOf(replyTo) ? quoteOf(replyTo) : `↩︎ ${quoteOf(replyTo)}`}</span>
+            <span className="flex-1 truncate">{tradeOf(replyTo) ? quoteOf(replyTo) : <><Ico e="↩" /> {`${quoteOf(replyTo)}`}</>}</span>
             <button onClick={() => setReplyTo(null)}>✕</button>
           </div>
         )}
@@ -751,13 +766,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           </div>
         )}
         {feed && me && !replyTo && !editing && (
-          <div className="scroll-x mb-1.5 flex items-center gap-1.5 text-xs">
-            <span className="shrink-0 font-semibold text-mute">To</span>
+          <div role="group" aria-label="Send to" className="scroll-x mb-1.5 flex items-center gap-1.5 text-xs">
+            <span aria-hidden className="shrink-0 font-semibold text-mute">To</span>
             {[{ c: 'general', label: '🔥 Everyone', tip: 'The whole league' }, { c: `garry:${me.id}`, label: `🔒 ${bot}`, tip: `Your private line to ${bot}` },
               ...(what === 'draft' || postTo === 'draft' ? [{ c: 'draft', label: '📋 Draft room', tip: 'The draft room' }] : []),
               ...(gm && gm.id !== me.id && can('dm') ? [{ c: dmWith(gm.id), label: `🔒 ${gm.gm_name}`, tip: `Just you and ${gm.gm_name}` }] : [])].map((d) => (
-              <button key={d.c} type="button" title={d.tip} onClick={() => setTo(d.c)}
-                className={`shrink-0 rounded-full px-2.5 py-1 font-semibold transition ${postTo === d.c ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-300'}`}>{d.label}</button>
+              <button key={d.c} type="button" title={d.tip} aria-pressed={postTo === d.c} onClick={() => setTo(d.c)}
+                className={`shrink-0 rounded-full px-2.5 py-1 font-semibold transition ${postTo === d.c ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-300'}`}>{lead(d.label)}</button>
             ))}
           </div>
         )}
@@ -774,7 +789,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             {!sending && <button type="button" onClick={dropPhoto} aria-label="Remove the photo" className="grid h-8 w-8 place-items-center rounded-full text-mute hover:bg-white/10"><X size={16} /></button>}
           </div>
         )}
-        {muted ? <div className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-center text-sm text-mute">🔇 The commissioner has switched off {postTo.startsWith('dm:') ? 'DMs' : 'chat'} for your spectator pass.</div> : (
+        {muted ? <div className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-center text-sm text-mute"><Ico e="🔇" /> The commissioner has switched off {postTo.startsWith('dm:') ? 'DMs' : 'chat'} for your spectator pass.</div> : (
         <form className="flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); send(text); }}>
           {/* the extras: quick chirps and a poll */}
           <button type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 transition ${tray ? 'rotate-45 text-sky-300' : ''}`} onClick={() => setTray(tray ? null : 'chirps')} title="Chirps and polls" aria-label="Chirps and polls"><Plus size={20} /></button>

@@ -6,11 +6,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Play, Radio } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { hub, type Leaders, type NewsStory } from '../lib/nhlhub';
-import { ago, fmtTime, injuryBack, injuryBadge } from '../lib/format';
+import { ago, injuryBack, injuryBadge } from '../lib/format';
 import { leagueMediaShown } from '../lib/features';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { useOverlay } from '../lib/nhlGame';
+import { status, useOverlay } from '../lib/nhlGame';
 import { Section, TeamBadge, NhlLogo } from './ui';
+import { lead } from './Ico';
+import { ScoreLine } from './GameTile';
+import { hubBout } from '../lib/bout';
 
 type NTeam = { id: number; abbrev: string; name: string; place: string; score: number | null; sog: number | null; logo: string | null; record: string | null };
 type Goal = { name: string; team: string; clip: string | null; goalsToDate: number; playerId: number };
@@ -20,7 +23,6 @@ type Scores = { date: string; prev: string | null; next: string | null; games: T
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 const BRIGHTCOVE = (id: string) => `https://players.brightcove.net/6415718365001/default_default/index.html?videoId=${id}`;
 const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-const status = (g: TopGame) => DONE.has(g.state) ? `Final${g.outcome && g.outcome !== 'REG' ? ' / ' + g.outcome : ''}` : LIVE.has(g.state) ? (g.clock?.intermission ? `Int ${g.period?.n}` : `${g.period?.type === 'REG' ? 'P' + g.period?.n : g.period?.type} ${g.clock?.time ?? ''}`) : fmtTime(g.start);
 
 export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   const { players, owner, team, me, leagueDay } = useLeague();
@@ -73,18 +75,17 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   const topPts = leaders?.skaters?.points?.slice(0, 5) ?? [];
   const seasonOn = topPts.length > 0 && topPts[0].value > 0;
 
+  // the league's GMs with a player in it, under the clock
   const GameRow = ({ g }: { g: TopGame }) => {
-    const live = LIVE.has(g.state), done = DONE.has(g.state);
+    const gms = gmsIn(g), film = leagueMediaShown() && !!(g.recap || g.condensed);
     return (
-      <button className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]" onClick={() => onGame(g)}>
-        <span className={`num w-16 shrink-0 text-xs ${live ? 'font-bold text-red-300' : 'text-mute'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" />}{status(g)}</span>
-        <NhlLogo abbr={g.away.abbrev} src={g.away.logo} size={24} className="h-6 w-6" /><span className="font-semibold">{g.away.abbrev}</span>
-        {(done || live) ? <span className="num font-bold">{g.away.score}</span> : <span className="text-mute">@</span>}
-        {(done || live) && <span className="text-mute">–</span>}
-        {(done || live) && <span className="num font-bold">{g.home.score}</span>}
-        <NhlLogo abbr={g.home.abbrev} src={g.home.logo} size={24} className="h-6 w-6" /><span className="font-semibold">{g.home.abbrev}</span>
-        <span className="ml-auto flex items-center gap-1">{gmsIn(g).slice(0, 4).map((t) => <TeamBadge key={t} team={team(t)} size={13} />)}{leagueMediaShown() && (g.recap || g.condensed) && <Play size={12} className="ml-1 text-sky-300" />}</span>
-      </button>
+      <ScoreLine g={hubBout(g)} onOpen={() => onGame(g)} under={(gms.length > 0 || film) && (
+        <span className="flex items-center justify-center gap-1">
+          {gms.slice(0, 4).map((t) => <TeamBadge key={t} team={team(t)} size={14} />)}
+          {gms.length > 4 && <span className="num text-[10px] font-semibold text-slate-400">+{gms.length - 4}</span>}
+          {film && <Play size={11} className="text-sky-300" />}
+        </span>
+      )} />
     );
   };
 
@@ -93,9 +94,9 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
       {/* the lead: live games first, else tonight's slate, else last night's finals */}
       <Section title={liveGames.length ? '🔴 Live right now' : upcoming.length ? `🏒 Tonight · ${upcoming.length} game${upcoming.length === 1 ? '' : 's'}` : finals.length ? `🏒 Last night` : '🏒 Games'} right={<Link to="/nhl?t=scores" className="text-xs text-sky-300">All scores ›</Link>}>
         {!today ? <div className="card p-4 text-sm text-mute">Loading…</div>
-          : liveGames.length ? <div className="card divide-y divide-white/[.05]">{liveGames.map((g) => <GameRow key={g.id} g={g} />)}</div>
-          : upcoming.length ? <div className="card divide-y divide-white/[.05]">{upcoming.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}{upcoming.length > 6 && <Link to="/nhl?t=scores" className="block px-3 py-2 text-center text-xs text-sky-300">{upcoming.length - 6} more tonight ›</Link>}</div>
-          : finals.length ? <div className="card divide-y divide-white/[.05]">{finals.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}</div>
+          : liveGames.length ? <div className="grid gap-2 sm:grid-cols-2">{liveGames.map((g) => <GameRow key={g.id} g={g} />)}</div>
+          : upcoming.length ? <div className="grid gap-2 sm:grid-cols-2">{upcoming.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}{upcoming.length > 6 && <Link to="/nhl?t=scores" className="block px-3 py-2 text-center text-xs text-sky-300 sm:col-span-2">{upcoming.length - 6} more tonight ›</Link>}</div>
+          : finals.length ? <div className="grid gap-2 sm:grid-cols-2">{finals.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}</div>
           : <div className="card p-4 text-sm text-mute">No NHL games today. The season opens {fmtDay('2026-10-07')}; until then the draft is the main event. <Link to="/draft" className="text-sky-300">Draft room ›</Link></div>}
       </Section>
 
@@ -165,7 +166,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
       )}
 
       <div className="scroll-x flex gap-1.5">
-        {([['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <Link key={k} to={`/nhl?t=${k}`} className="chip shrink-0 py-1.5 text-xs hover:bg-white/[.1]">{l} ›</Link>)}
+        {([['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <Link key={k} to={`/nhl?t=${k}`} className="chip shrink-0 py-1.5 text-xs hover:bg-white/[.1]">{lead(l)} ›</Link>)}
       </div>
       <p className="px-1 text-[11px] text-mute"><Radio size={10} className="inline" /> Scores every 20 seconds while games are on, news every ten minutes, injuries hourly. Badges mark which GM owns a player.</p>
     </div>

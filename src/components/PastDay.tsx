@@ -9,6 +9,7 @@ import { scoringLine } from './GameSheet';
 import { Headshot, Pos } from './ui';
 import type { Game, Player, Roster } from '../lib/types';
 import { useBrand } from '../lib/brand';
+import { Ico } from './Ico';
 
 type Snap = { player_id: number; slot: string; game_id: number };
 type PG = { player_id: number; nhl_team: string | null; fpts: number; stats: Record<string, number> };
@@ -87,7 +88,7 @@ export function PastDay({ day, roster, teamId, onInfo }: { day: string; roster: 
           <div className="flex flex-wrap gap-1.5 text-[11px]">
             <span className="chip">{starters.length} starters with a game</span>
             {benched > 0 && <span className="chip bg-amber-500/15 text-amber-200">{fmtPts(benched, 1)} left on the bench</span>}
-            {best?.pg && <span className="chip bg-emerald-500/15 text-emerald-200">⭐ {best.p?.name} {fmtPts(best.pg.fpts, 1)}</span>}
+            {best?.pg && <span className="chip bg-emerald-500/15 text-emerald-200"><Ico e="⭐" /> {best.p?.name} {fmtPts(best.pg.fpts, 1)}</span>}
           </div>
         )}
       </div>

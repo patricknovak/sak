@@ -3,6 +3,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { historyChanged } from '../lib/history';
 import { Sheet, useAction } from './ui';
+import { Ico } from './Ico';
 
 // A league that played on Fantrax brings its past the same way it comes from ESPN (docs/SUPERPOOLS.md item 9, imports
 // with history): the commissioner pastes each season's Fantrax link, and every season comes back with its final table,
@@ -132,7 +133,7 @@ export function FantraxHistory({ have }: { have: Set<string> }) {
                       <span className="flex flex-wrap items-baseline gap-x-2"><span className="num font-display text-lg font-extrabold text-white">{s.season}</span><span className="text-xs text-mute">{s.teams.length} teams{have.has(s.season) ? ' · already written' : ''}</span></span>
                       <span className="block break-words text-xs text-mute">{s.name}</span>
                       {!ok ? <span className="block text-xs text-mute">{!s.finished || s.season >= current ? 'Still being played: it’s written when it ends.' : 'No final table.'}</span> : <>
-                        <span className="block break-words">🏆 <b>{champ.name}</b>{champ.points != null && <span className="text-mute"> · {champ.points}{s.record ? ' points for' : ''}</span>}</span>
+                        <span className="block break-words"><Ico e="🏆" /> <b>{champ.name}</b>{champ.points != null && <span className="text-mute"> · {champ.points}{s.record ? ' points for' : ''}</span>}</span>
                         <span className="block break-words text-xs text-mute">Last: {last.name}</span>
                         <span className="block text-[11px] text-mute">{known} of {s.teams.length} teams are teams here</span>
                       </>}

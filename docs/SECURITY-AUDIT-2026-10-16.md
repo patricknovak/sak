@@ -25,7 +25,7 @@ dashboard changes were made from the agent session.
 8. **Unused indexes (11)** — leave until a quiet window; drop only with Patrick's yes if they hold production data patterns.
 9. **`rosters_2526_backup` no PK** — drop once the season is safely under way (Patrick's yes; destroys data).
 10. **Strict CSP** — not shipped: the app needs Google Fonts, Supabase, GA4 after consent, and inline boot scripts. Next step: Report-Only CSP on the landing Worker, then tighten.
-11. **Self-host Inter/Barlow** — Core Web Vitals win (drop `fonts.googleapis.com` round trip); larger follow-up than this PR.
+11. **Self-host Inter/Barlow** — done 28 December 2026 (`src/fonts/`): the app asks Google Fonts for nothing.
 12. **satori major (0.15 → 0.62)** — major; Worker OG path is pinned for WASM reasons; leave alone.
 
 ## Secrets check

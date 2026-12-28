@@ -1,6 +1,7 @@
 import { StrictMode, lazy, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import './fonts.css';
 import './index.css';
 import { LeagueProvider, useLeague } from './lib/store';
 import { configured } from './lib/supabase';
@@ -12,7 +13,7 @@ import { LiveRoomProvider } from './lib/liveRoom';
 import { GameSheetProvider } from './components/GameSheet';
 import { AppLockGate } from './components/AppLock';
 import { Spinner, ToastHost } from './components/ui';
-import { ErrorBoundary, reloadForNewVersion } from './components/ErrorBoundary';
+import { ErrorBoundary, SheetBoundary, reloadForNewVersion } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
 import { initAnalytics, trackPageView } from './lib/analytics';
 import { initErrorReports } from './lib/errors';
@@ -21,7 +22,8 @@ import { isProductHost } from './lib/host';
 import { ProductMark } from './components/Brand';
 import { AiAsk } from './components/AiAsk';
 import { signOut } from './lib/guest';
-import { startNative } from './lib/native';
+import { firstPage, startNative } from './lib/native';
+import { startKeyboard } from './lib/keyboard';
 import { startSeatKeep } from './lib/seatKeep';
 import { takeAboutFromLink } from './lib/aboutParam';
 
@@ -96,6 +98,7 @@ const PoolLeaders = lazy(() => import('./pages/Pool').then((m) => ({ default: m.
 const BracketSheet = lazy(() => import('./pages/BracketSheet'));
 const PoolHost = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolHost })));
 import { YahooReturnHandler } from './components/YahooConnect';
+import { Ico } from './components/Ico';
 
 // a #/p/<pool> link followed without a reload: reload, so the pool in the link opens
 function Reopen() {
@@ -114,14 +117,23 @@ function AnalyticsRoute() {
   return null;
 }
 
+// the first page is in place: inside the store app the launch picture can go (src/lib/native.ts)
+function Drawn() {
+  useEffect(firstPage, []);
+  return null;
+}
+
 function App() {
   const { ready, session, me, kind, loadFailed, retryLoad } = useLeague();
   const { pathname } = useLocation();
+  // a slow line keeps the launch picture a second and a half, then shows the page as it stands; the sign-in, an invite
+  // and the other pages outside the routes below have half a second to arrive
+  useEffect(() => { const t = setTimeout(firstPage, ready ? 500 : 1500); return () => clearTimeout(t); }, [ready]);
   if (!configured) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="card max-w-md p-6">
-          <div className="text-4xl">✨</div>
+          <div className="text-4xl"><Ico e="✨" /></div>
           <h1 className="h-display mt-2 text-2xl">{PRODUCT.name}</h1>
           <p className="mt-2 text-sm text-mute">This build has no database configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in <code>.env</code>.</p>
         </div>
@@ -162,7 +174,7 @@ function App() {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="card max-w-md p-6">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-2xl" aria-hidden>📡</div>
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-2xl" aria-hidden><Ico e="📡" /></div>
           <h1 className="mt-3 text-lg font-bold">Can’t reach {PRODUCT.name}</h1>
           <p className="mt-1 text-sm text-slate-300">Your pools are safe. Check your connection and try again; this page tries by itself the moment you’re back online.</p>
           <button type="button" className="btn-gold mt-4 inline-flex" onClick={retryLoad}>Try again</button>
@@ -192,10 +204,11 @@ function App() {
     <Layout>
       <GameSheetProvider>
       <YahooReturnHandler />
-      <RinkInvites />
-      <ShareInSheet />
+      <SheetBoundary><RinkInvites /></SheetBoundary>
+      <SheetBoundary><ShareInSheet /></SheetBoundary>
       <ErrorBoundary key={pathname}>
       <Suspense fallback={<Loading />}>
+        <Drawn />
         <Routes>
           <Route path="/" element={kind === 'predict' ? <PoolHome /> : <Home />} />
           <Route path="/questions" element={<Questions />} />
@@ -269,10 +282,13 @@ function App() {
 
 // inside the store app: links that open it, Android's back, the status bar (src/lib/native.ts); nothing on the web
 void startNative();
+startKeyboard();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
+      {/* the last net: whatever fails outside a page's own boundary, a screen that says so, never a blank one */}
+      <ErrorBoundary>
       <ToastHost>
         <LeagueProvider>
           <AnalyticsRoute />
@@ -284,6 +300,7 @@ createRoot(document.getElementById('root')!).render(
           <ConsentBanner />
         </LeagueProvider>
       </ToastHost>
+      </ErrorBoundary>
     </HashRouter>
   </StrictMode>,
 );

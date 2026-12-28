@@ -10,6 +10,7 @@ import { PRODUCT } from '../lib/brand';
 import { OpenNow } from '../components/OpenNow';
 import { ConsentSlot } from '../components/ConsentBanner';
 import { InviteBox } from '../components/InviteBox';
+import { Ico } from '../components/Ico';
 
 // Sign in with your email and password (Patrick's call, October 2026; every SaK account has its own email since step 2).
 // Forgot your password: the league emails you a code, you type it with a new password, and you're in. The code works
@@ -170,7 +171,7 @@ export default function Login() {
             <input id="pw" className="input relative mt-1" type="password" autoComplete="current-password" autoFocus={!!email} value={pw}
               onChange={(e) => setPw(e.target.value)} placeholder={sak ? 'Your Superleague password' : 'Your password'} />
             {rememberBox}
-            <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || !pw || !okEmail}>{busy ? <Spinner /> : pool || product ? 'Sign in' : '🏒 Drop the puck'}</button>
+            <button className="btn-primary relative mt-4 w-full py-3 text-base" disabled={busy || !pw || !okEmail}>{busy ? <Spinner /> : pool || product ? 'Sign in' : <><Ico e="🏒" /> Drop the puck</>}</button>
             <button type="button" className="relative mt-3 w-full text-center text-sm text-white/60 underline" onClick={() => go('forgot')}>Forgot your password?</button>
           </form>
         ) : mode === 'forgot' ? (
