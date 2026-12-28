@@ -22,7 +22,7 @@ import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../component
 import { attributionFields, noteCtaArrival, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { FantasyStart } from '../components/FantasyStart';
 import { PRODUCT } from '../lib/brand';
-import { joinNote } from '../lib/platform';
+import { joinNote, thisDevice } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
@@ -503,7 +503,7 @@ export default function NewPool() {
     setRemember(true);
     await trackPoolCreated({ id: made.pool?.id, pack: openPack, sport: mode === 'questions' ? null : event?.sport ?? null, kind: mode });
     const { error: se } = await supabase.auth.signInWithPassword({ email: made.email, password: made.password });
-    if (se) { setBusy(false); setErr('Your pool is open, but this phone couldn’t sign in to it. Try again in a minute.'); return; }
+    if (se) { setBusy(false); setErr(`Your pool is open, but this ${thisDevice()} couldn’t sign in to it. Try again in a minute.`); return; }
     await trackSignUp('guest');
     if (made.pool) {
       await startGames(made.pool.id).catch((x) => setErr(`Your pool is open, but its games didn’t start: ${(x as Error).message}. Add them from the Host page.`));
@@ -756,7 +756,7 @@ export default function NewPool() {
                     <div className="mt-2 rounded-xl bg-white/[.05] px-3 py-1">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-[13px] font-semibold text-white">Forgot a pick? The favourite<span className="block text-[11px] font-normal text-white/60">Instead of nothing, when the game starts</span></span>
-                        <Toggle on={missFav} onChange={setMissFav} />
+                        <Toggle name="Forgot a pick? The favourite" on={missFav} onChange={setMissFav} />
                       </div>
                       {missFav && <p className="pb-2 text-[11px] leading-snug text-white/70">{MISSED_LINE}</p>}
                     </div>
@@ -770,7 +770,7 @@ export default function NewPool() {
                       <div className="mt-2 rounded-xl bg-white/[.05] px-3 py-1">
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-white/60">Pick who covers the line, not just who wins</span></span>
-                          <Toggle on={ats} onChange={setAts} />
+                          <Toggle name="Against the spread" on={ats} onChange={setAts} />
                         </div>
                         {ats && <p className="pb-2 text-[11px] leading-snug text-white/70">{ATS_LINE}</p>}
                       </div>
@@ -791,7 +791,7 @@ export default function NewPool() {
                     <p className="mt-2 rounded-xl bg-white/[.05] px-3 py-2 text-xs leading-snug text-white/70">{sheetLabel(sheetGame)}: eight calls on the game, a point each, settled from the score. Everyone's sheet locks at the start.</p>
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/[.05] px-3 py-1">
                       <span className="text-[13px] font-semibold text-white">A sheet on every game after it<span className="block text-[11px] font-normal text-white/60">Each opens by itself a day and a half before the game</span></span>
-                      <Toggle on={everySheet} onChange={setEverySheet} />
+                      <Toggle name="A sheet on every game after it" on={everySheet} onChange={setEverySheet} />
                     </div>
                   </Part>
                 )}
@@ -835,14 +835,14 @@ export default function NewPool() {
               </div>
             ) : member && isGuestEmail(session?.user?.email) ? (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[.06] p-3 text-sm text-white/80">
-                <p>You&apos;re in as {me!.gm_name} on this phone only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat, the invite link and the settling survive a new phone.</p>
+                <p>You&apos;re in as {me!.gm_name} on this {thisDevice()} only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat, the invite link and the settling survive a new {thisDevice()}.</p>
               </div>
             ) : member ? (
               <p className="text-sm text-white/70">You’re signed in as {me!.gm_name}. The pool goes on your account beside the others, on My pools.</p>
             ) : session && !afterSignIn ? (
               isGuestEmail(session.user?.email) ? (
                 <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[.06] p-3 text-sm text-white/80">
-                  <p>You&apos;re in with your fan zone name, on this phone only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat and the invite link survive a new phone.</p>
+                  <p>You&apos;re in with your fan zone name, on this {thisDevice()} only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat and the invite link survive a new {thisDevice()}.</p>
                 </div>
               ) : (
                 <p className="text-sm text-white/70">You&apos;re signed in. The pool starts on this account and shows on My pools.</p>
@@ -857,7 +857,7 @@ export default function NewPool() {
                 </div>
                 {!haveAccount && <input id="np-name" className="input w-full" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" maxLength={40} />}
                 {!haveAccount && !withEmail && (
-                  <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this phone; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
+                  <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this {thisDevice()}; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
                 )}
                 {(haveAccount || withEmail) && <>
                 {/* an account that signs in with Google or Apple: the pool's name and colour wait here for the way back */}
@@ -905,7 +905,7 @@ export default function NewPool() {
       {/* the start button, always in reach: what's still missing (a tap goes there) until the pool can start. #/new is
           drawn outside the app's layout, so there's no dock under it; it sits above the phone's home bar. */}
       {bar && (
-        <div className="px-safe-0 fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0b1220]/90 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)] backdrop-blur-xl">
+        <div className="px-safe-0 fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0b1220] pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,.8)]">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-white/[.06]"><div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
           <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4">
             <div className="min-w-0 flex-1">

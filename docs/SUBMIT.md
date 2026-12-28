@@ -110,8 +110,15 @@ Apps, Super Pools, then the version under "iOS App" on the left.
 **Build**, remove any build that is there, press **+** and pick the one you chose in step 2. If it asks about encryption, the answer is
 already in the build.
 
-**8. Fill in the page.** First take out the pictures that are there and drop the new ones into the iPhone and iPad slots, in the
-order they are numbered. If you made the header, it goes in the product page header's slot. Then paste:
+**8. Fill in the page.** First the pictures. On the Mac, in the repo, this says what is there and what would take its place, and changes nothing:
+
+```
+node scripts/store-pictures.mjs ~/Desktop/super-pools-store --header ~/Desktop/super-pools-header.png
+```
+
+If that reads right, the same line with ` --send` at the end does it: the old ones come off the page and stay in the app's library. Or do it by hand: take out the
+pictures that are there and drop the new ones into the iPhone and iPad slots, in the order they are numbered, and the header into
+the product page header's slot. Then paste:
 
 **Promotional Text** (166 of 170)
 

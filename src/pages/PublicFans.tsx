@@ -52,7 +52,8 @@ export default function PublicFans() {
   const go = (v: string) => { const [lg, c] = v.split('/'); nav(!v ? '/fans' : c ? zonePath(lg, c) : zonePath(lg)); };
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
-    <div className="min-h-dvh">
+    // this frame's own bar is there on a big screen too, so what stays under the bar counts it (src/index.css, --bar)
+    <div className="min-h-dvh [--bar:calc(48px+env(safe-area-inset-top,0px))]">
       <header className="no-print bleed-x-0 sticky top-0 z-30 border-b border-white/[.06] bg-[#070b16]/85 pt-safe backdrop-blur-xl">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 sm:px-5">
           <a href={PRODUCT.url} className="flex shrink-0 items-center gap-1.5" aria-label={PRODUCT.name}><ProductMark size={30} /><span className="hidden sm:block"><Wordmark size="sm" mark={PRODUCT.wordmark} /></span></a>

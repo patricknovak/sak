@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, Shuffle, ListChecks, Lock, ListOrdered, Minus, Plus, Swords, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
 import { HoldInstall } from '../lib/install';
-import { Empty, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
+import { LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
-import { ATS_LINE, KINDS, MISSED_LINE, PICKEM_PRESETS, PRESETS, atsFits, SQUARES_DEFAULT, eventGrids, gridRules, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
+import { ATS_LINE, KINDS, MISSED_LINE, PICKEM_PRESETS, PRESETS, atsFits, SQUARES_DEFAULT, eventGrids, gridRules, type GameKind, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
 import { SquaresGame, SquaresLine, type SquaresData } from '../components/Squares';
 import { PickemGame, type PickemData } from '../components/Pickem';
 import { BracketGame, type BracketData } from '../components/Bracket';
@@ -23,6 +23,7 @@ import { useSurvivor } from './Survivor';
 import { usePredictor } from './Predictor';
 import { follows, playoffOf, usePoolCompetitions } from '../lib/poolOwn';
 import { trackFirstCall } from '../lib/analytics';
+import { placesIn } from '../lib/poolHero';
 // the start page's pickers live in their own file, so a stranger opening #/new doesn't download this page (and the game
 // threads' chat with it) to draw four small things; kept exported from here for everything that already reads them
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
@@ -450,14 +451,15 @@ function GameRules({ board }: { board: GameBoard }) {
 
 function GameTable({ board }: { board: GameBoard }) {
   const { teams } = useLeague();
+  const places = placesIn(board.table);
   return (
     <Section title="The table">
       <div className="card divide-y divide-white/[.05] p-1">
-        {board.table.map((r, i) => {
-          const t = teams.find((x) => x.id === r.team_id);
+        {board.table.map((r) => {
+          const t = teams.find((x) => x.id === r.team_id), place = places.get(r.team_id);
           return (
             <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${r.team_id === board.me ? 'bg-gold/[.06]' : ''}`}>
-              <span className={`num w-5 shrink-0 text-center text-sm font-black ${i === 0 && r.points > 0 ? 'text-gold' : 'text-mute'}`}>{i + 1}</span>
+              <span className={`num w-5 shrink-0 text-center text-sm font-black ${place === 1 ? 'text-gold' : 'text-mute'}`}>{place ?? '–'}</span>
               <TeamBadge team={t} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>
@@ -563,6 +565,21 @@ export function PoolGameCards() {
   );
 }
 
+// a pool with none of these games is played on a page of its own, last one standing or call the score, or in questions:
+// "make my picks" said to Siri lands there (docs/DEVELOPMENT.md §9.149)
+function PlayedElsewhere() {
+  const [to, setTo] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    supabase.from('pool_games').select('kind').in('kind', ['survivor', 'score']).then(({ data }) => data ?? [], () => []).then((d) => {
+      const has = (k: string) => d.some((r) => (r as { kind: string }).kind === k);
+      if (live) setTo(has('survivor') ? '/survivor' : has('score') ? '/predictor' : '/questions');
+    });
+    return () => { live = false; };
+  }, []);
+  return to ? <Navigate to={to} replace /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+}
+
 export default function Picks() {
   const { me, teams } = useLeague();
   const [params, setParams] = useSearchParams();
@@ -585,16 +602,11 @@ export default function Picks() {
       <LoadError what="the pool's games" onRetry={reloadList} />
     </div>
   );
-  if (games && !games.length) return (
-    <div className="space-y-5">
-      <PageHeader icon={<Swords className="h-6 w-6 text-gold" />} title="Picks" sub="Series, rankings and more" />
-      <Empty icon="🏆" title="No games in this pool yet">{me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Add one from the Host page</Link> : 'The host adds them.'}</Empty>
-    </div>
-  );
+  if (games && !games.length) return <PlayedElsewhere />;
   if (board === null) return <LoadError what="this game" onRetry={() => { setBoard(undefined); load(); }} />;
   if (!board) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
-  const rank = board.table.findIndex((r) => r.team_id === board.me);
-  const mine = board.table[rank];
+  const mine = board.table.find((r) => r.team_id === board.me);
+  const place = placesIn(board.table).get(board.me) ?? null;
   const Icon = ICON[board.kind] ?? Swords;
   const winners = (board.winners ?? []).map(name);
   const sq = board.squares;
@@ -626,7 +638,7 @@ export default function Picks() {
         <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${board.title}` : `won ${board.title}`}</div></div></div>
       ) : mine && !sq && board.kind !== 'streak' && board.kind !== 'sweep' && (
         <div className="grid grid-cols-3 gap-2">
-          {[['Rank', ordinal(rank + 1), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'still possible']].map(([k, v, s]) => (
+          {[['Rank', place == null ? '–' : ordinal(place), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'still possible']].map(([k, v, s]) => (
             <div key={k} className="rounded-2xl border border-white/10 bg-white/[.04] p-3">
               <div className="text-[10px] font-bold uppercase tracking-[.18em] text-mute">{k}</div>
               <div className="num mt-0.5 text-2xl font-black text-white">{v}</div>
@@ -702,7 +714,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               {pk && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                   <span className="text-[13px] font-semibold text-white">Forgot a pick? The favourite<span className="block text-[11px] font-normal text-mute">Instead of nothing, when the game starts</span></span>
-                  <Toggle on={missFav} onChange={setMissFav} />
+                  <Toggle name="Forgot a pick? The favourite" on={missFav} onChange={setMissFav} />
                 </div>
               )}
               {pk && (
@@ -714,7 +726,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               {pk && !pk.draws && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                   <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-mute">{picked ? 'Picks are in, so it stays as it is' : 'Pick who covers the line, not just who wins'}</span></span>
-                  <Toggle on={ats} onChange={(v) => { if (!picked) setAts(v); }} />
+                  <Toggle name="Against the spread" on={ats} onChange={(v) => { if (!picked) setAts(v); }} />
                 </div>
               )}
               {board.kind === 'players' && !board.players?.playoffs && (
@@ -753,10 +765,46 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
   );
 }
 
+// from when a new game runs, and when its first pick locks
+const startsWhen = (e: PoolEvent, k: GameKind): string => {
+  const at = stop(lockText(e.next_lock));
+  if (k === 'wins') return `Calls lock at the opener, ${stop(lockText(e.wins_lock ?? e.next_lock))}`;
+  if (k === 'sweep') return `The hat is drawn at the first game of the ${e.open_label}, ${at}`;
+  if (k === 'streak') return 'It starts with the next game and runs as long as the event does.';
+  if (k === 'players') return e.open_round ? `All through the playoffs, to the Cup; first puck drop ${at}` : `From ${e.open_label}, four weeks; first puck drop ${at}`;
+  return `From ${k === 'pickem' || k === 'survivor' || k === 'score' ? e.open_label : `the ${e.open_label}`}${k === 'survivor' ? ` to ${e.final_label}` : ''}, first lock ${at}`;
+};
+
+// one kind of game a host can add: a row that says what it is, opening on its settings (28 December 2026). Every kind
+// used to stand open, so a new host's desk was a wall of forms with sixteen games listed twice, ten screens to the foot
+function Offer({ icon, title, event, line, note, open, onToggle, children }: { icon: string; title: string; event?: string; line: string; note?: string; open: boolean; onToggle?: () => void; children: ReactNode }) {
+  const head = (
+    <>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={icon} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-white">{title}{event && <span className="text-mute"> · {event}</span>}</span>
+        <span className="block text-xs leading-snug text-mute">{open ? line : `${line.split('. ')[0].replace(/\.$/, '')}.`}</span>
+        {note && !open && <span className="mt-0.5 block text-xs font-semibold text-emerald-300">{note}</span>}
+      </span>
+    </>
+  );
+  return (
+    <div className={`card transition-colors ${open && onToggle ? 'border-gold/35' : ''}`}>
+      {onToggle
+        ? <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-3 p-4 text-left">{head}<ChevronDown className={`mt-0.5 h-5 w-5 shrink-0 text-mute transition-transform duration-200 ${open ? 'rotate-180' : ''}`} /></button>
+        : <div className="flex items-start gap-3 p-4">{head}</div>}
+      {open && <div className="space-y-3 px-4 pb-4">{children}</div>}
+    </div>
+  );
+}
+
 // the host adds a game the pool doesn't run yet, on an event that still has a round to start from; squares go on any
 // series still to start that has no grid yet
 
 export function HostGames() {
+  // the row that is open: "The playoffs are open" on the pool's home comes here for the first one (#/host?add=1)
+  const [params] = useSearchParams();
+  const [shown, setShown] = useState<string | null | undefined>(undefined);
   const { games, reload } = usePoolGames();
   const [preset, setPreset] = useState<SeriesPreset>('classic');
   const [pkPreset, setPkPreset] = useState<PickemPreset>('classic');
@@ -808,18 +856,15 @@ export function HostGames() {
     </button>
   );
   if (!games || (!offers.length && !grids.length && !sheets.length && !sheetEvents.length)) return elsewhere > 0 ? <Section title="Add a game">{moreButton}</Section> : null;
+  const keys = [...offers.map(({ e, k }) => `${e.competition}:${k}`), ...(series ? ['squares'] : []), ...(sheet || sheetEvents.length ? ['props'] : [])];
+  const cur = shown === undefined ? (params.get('add') === '1' ? keys[0] : null) : shown;
+  // one row on its own has nothing to fold away from
+  const fold = (key: string) => (keys.length < 2 ? { open: true } : { open: cur === key, onToggle: () => setShown(cur === key ? null : key) });
   return (
     <Section title="Add a game">
       <div className="space-y-2">
         {offers.map(({ e, k }) => (
-          <div key={e.competition + k} className="card space-y-3 p-4">
-            <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS[k].emoji} /></span>
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-white">{second(e, k) ? 'Second-chance bracket' : KINDS[k].title} <span className="text-mute">· {e.name}</span></div>
-                <div className="text-xs text-mute">{KINDS[k].line} {k === 'wins' ? `Calls lock at the opener, ${stop(lockText(e.wins_lock ?? e.next_lock))}` : k === 'sweep' ? `The hat is drawn at the first game of the ${e.open_label}, ${stop(lockText(e.next_lock))}` : k === 'streak' ? 'It starts with the next game and runs as long as the event does.' : k === 'players' ? (e.open_round ? `All through the playoffs, to the Cup; first puck drop ${stop(lockText(e.next_lock))}` : `From ${e.open_label}, four weeks; first puck drop ${stop(lockText(e.next_lock))}`) : <>From {k === 'pickem' || k === 'survivor' || k === 'score' ? e.open_label : `the ${e.open_label}`}{k === 'survivor' ? ` to ${e.final_label}` : ''}, first lock {stop(lockText(e.next_lock))}</>}</div>
-              </div>
-            </div>
+          <Offer key={e.competition + k} {...fold(`${e.competition}:${k}`)} icon={KINDS[k].emoji} title={second(e, k) ? 'Second-chance bracket' : KINDS[k].title} event={e.name} line={`${KINDS[k].line} ${startsWhen(e, k)}`}>
             {k === 'pickem' && (
               <div>
                 <div className="flex flex-wrap gap-1.5">{PICKEM_PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPkPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${pkPreset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
@@ -827,7 +872,7 @@ export function HostGames() {
                 <div className="mt-2 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[13px] font-semibold text-white">Forgot a pick? The favourite<span className="block text-[11px] font-normal text-mute">Instead of nothing, when the game starts</span></span>
-                    <Toggle on={pkMiss} onChange={setPkMiss} />
+                    <Toggle name="Forgot a pick? The favourite" on={pkMiss} onChange={setPkMiss} />
                   </div>
                   {pkMiss && <p className="pb-2 text-[11px] leading-snug text-mute">{MISSED_LINE}</p>}
                 </div>
@@ -839,7 +884,7 @@ export function HostGames() {
                   <div className="mt-2 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-mute">Pick who covers the line, not just who wins</span></span>
-                      <Toggle on={pkAts} onChange={setPkAts} />
+                      <Toggle name="Against the spread" on={pkAts} onChange={setPkAts} />
                     </div>
                     {pkAts && <p className="pb-2 text-[11px] leading-snug text-mute">{ATS_LINE}</p>}
                   </div>
@@ -857,7 +902,7 @@ export function HostGames() {
             {k === 'bracket' && SERIES_SPORTS.includes(e.sport) && (
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                 <span className="text-[13px] font-semibold text-white">Call the games too<span className="block text-[11px] font-normal text-mute">A point more when a series goes exactly as long as you said</span></span>
-                <Toggle on={gamesBonus} onChange={setGamesBonus} />
+                <Toggle name="Call the games too" on={gamesBonus} onChange={setGamesBonus} />
               </div>
             )}
             {k === 'series' && (
@@ -867,33 +912,20 @@ export function HostGames() {
               onClick={() => run(async () => { const gid = await rpc<number>('pool_game_start', { p_kind: k, p_competition: e.competition, p_rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(pkAts && atsFits(e.sport) ? { ats: true } : {}), ...(pkMiss ? { missed: 'favourite' } : {}), ...(pkDrop ? { drop: pkDrop } : {}) } : k === 'bracket' && SERIES_SPORTS.includes(e.sport) ? { games_bonus: gamesBonus ? 1 : 0 } : k === 'survivor' && svLives > 1 ? { lives: svLives } : {} }); if (k === 'survivor') nav('/survivor'); else if (k === 'score') nav('/predictor'); else if (k === 'bracket') { markBracketTell(gid); nav('/'); } else reload(); }, `${KINDS[k].title} is on`)}>
               Start {second(e, k) ? 'the second-chance bracket' : KINDS[k].title.toLowerCase()}
             </button>
-          </div>
+          </Offer>
         ))}
         {series && (
-          <div className="card space-y-3 p-4">
-            <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS.squares.emoji} /></span>
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-white">{KINDS.squares.title} <span className="text-mute">· {series.e.name}</span></div>
-                <div className="text-xs text-mute">{KINDS.squares.line}</div>
-              </div>
-            </div>
+          <Offer {...fold('squares')} icon={KINDS.squares.emoji} title={KINDS.squares.title} event={series.e.name} line={KINDS.squares.line}>
             <SquaresKnobs grids={grids.map((x) => x.s)} on={series.s.id} setOn={setOn} grid={grid} setGrid={setGrid} sport={series.e.sport} />
             <button type="button" className="btn-gold w-full" disabled={busy}
               onClick={() => run(async () => { await rpc('pool_game_start', { p_kind: 'squares', p_competition: series.e.competition, p_rules: { ...grid, ...gridRules(series.s) } }); reload(); setOn(null); }, 'The grid is open')}>
               Open the grid
             </button>
-          </div>
+          </Offer>
         )}
         {(sheet || sheetEvents.length > 0) && (
-          <div className="card space-y-3 p-4">
-            <div className="flex items-start gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl"><Ico e={KINDS.props.emoji} /></span>
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-white">{KINDS.props.title}{sheet ? <span className="text-mute"> · {sheet.e.name}</span> : null}</div>
-                <div className="text-xs text-mute">{KINDS.props.line}</div>
-              </div>
-            </div>
+          <Offer {...fold('props')} icon={KINDS.props.emoji} title={KINDS.props.title} event={sheet?.e.name} line={KINDS.props.line}
+            note={auto.size ? 'Opens by itself before every game' : undefined}>
             {sheet && (
               <>
                 <SheetPicker games={sheets.map((x) => x.s)} on={sheet.s.id} setOn={setSheetOn} />
@@ -911,14 +943,14 @@ export function HostGames() {
                     <div className="text-[13px] font-semibold text-white">Every {e.name} game</div>
                     <div className="text-[11px] leading-snug text-mute">{auto.has(e.competition) ? 'On: each sheet opens a day and a half before the game' : 'A sheet opens by itself before each game'}</div>
                   </div>
-                  <Toggle on={auto.has(e.competition)} onChange={(v) => !busy && run(async () => {
+                  <Toggle name={`Every ${e.name} game`} on={auto.has(e.competition)} onChange={(v) => !busy && run(async () => {
                     const n = await rpc<number>('pool_auto_sheets_set', { p_competition: e.competition, p_on: v });
                     await loadAuto(); if (n) reload();
                   }, v ? 'Sheets will open by themselves' : 'Automatic sheets are off')} />
                 </div>
               ))}
             </div>
-          </div>
+          </Offer>
         )}
         {moreButton}
       </div>

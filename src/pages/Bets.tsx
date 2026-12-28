@@ -10,7 +10,7 @@ import { calledOff, notStarted } from '../lib/sport';
 import { rpc, realtimeChannel, supabase, selectAll } from '../lib/supabase';
 import type { Bet, BetEntry, BetKind, BetProgress, BetStat, CoinBalance, CoinEntry, CoinRace, Player, Team } from '../lib/types';
 import { useBrand } from '../lib/brand';
-import { ago, fmtDate, fmtMoney, fmtPts, gmOf } from '../lib/format';
+import { ago, fmtDate, fmtMoney, fmtPts, gmOf, settleTime } from '../lib/format';
 import { Empty, Section, Sheet, TeamBadge, TeamName, useAction, PageHeader, Coin, Rank } from '../components/ui';
 import { BookOpen, Dices, Lightbulb, Sparkles, Trophy } from 'lucide-react';
 import { useSeasonGames } from '../lib/projections';
@@ -99,7 +99,10 @@ export default function Bets() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('t') as 'side' | 'book' | 'leaders') || 'side';
   const setTab = (t: string) => setParams(t === 'side' ? {} : { t }, { replace: true });
-  const gms = useMemo(() => teams.filter((t) => t.role !== 'spectator'), [teams]);
+  // everyone there is to bet against, and every team there is to bet on: a seat nobody has taken yet can't take a bet,
+  // but its team was drafted and plays
+  const sides = useMemo(() => teams.filter((t) => t.role !== 'spectator'), [teams]);
+  const gms = useMemo(() => sides.filter((t) => t.user_id), [sides]);
   const wins = useMemo(() => windows(league?.season_start ?? null, league?.season_end ?? null, tonightStarted, leagueDay), [league?.season_start, league?.season_end, tonightStarted, leagueDay]);
 
   const load = () => {
@@ -213,7 +216,7 @@ export default function Bets() {
     if (mine[0] && theirs[0] && pickOther) out.push({ icon: '🥊', title: `${mine[0].name} vs ${theirs[0].name}`, why: `Your best against ${gmOf(pickOther)}’s best this week, ${brand.short} points.`, form: { kind: 'player_vs', opponent: String(pickOther.id), title: `${mine[0].name} vs ${theirs[0].name} this week`, playerId: mine[0].id, playerB: theirs[0].id, stat: 'fpts', start: week.start, end: week.end, coins: '75' } });
     if (mine[0]) out.push({ icon: '📈', title: `${mine[0].name} over ${suggestLine(mine[0], 'fpts', week.start, week.end)} ${brand.short} points this week`, why: 'You take the over, whoever bites takes the under.', form: { kind: 'player_ou', opponent: '', title: `${mine[0].name} over ${suggestLine(mine[0], 'fpts', week.start, week.end)} ${brand.short} pts this week`, playerId: mine[0].id, stat: 'fpts', line: suggestLine(mine[0], 'fpts', week.start, week.end), side: 'over', start: week.start, end: week.end, coins: '50' } });
     if (mine[1]) out.push({ icon: '🚨', title: `${mine[1].name} scores tonight`, why: `Over 0.5 goals tonight. Quick, loud, settles tomorrow morning.`, form: { kind: 'player_ou', opponent: '', title: `${mine[1].name} scores tonight`, playerId: mine[1].id, stat: 'g', line: '0.5', side: 'over', start: wins[0].start, end: wins[0].end, coins: '25' } });
-    out.push({ icon: '🎰', title: `Pool: top ${brand.short} team this week`, why: `Everyone in for 50 coins, pick the team that scores most. Pot to the winner.`, form: { kind: 'pool_team', title: `Top ${brand.short} team this week`, teamPick: me.id, start: week.start, end: week.end, entryClose: week.start, coins: '50' } });
+    if (others.length) out.push({ icon: '🎰', title: `Pool: top ${brand.short} team this week`, why: `Everyone in for 50 coins, pick the team that scores most. Pot to the winner.`, form: { kind: 'pool_team', title: `Top ${brand.short} team this week`, teamPick: me.id, start: week.start, end: week.end, entryClose: week.start, coins: '50' } });
     if (neighbour) out.push({ icon: '🏆', title: `Finish above ${gmOf(neighbour)}`, why: 'Final standings. Bragging rights until next September.', form: { kind: 'season', opponent: String(neighbour.id), title: `${gmOf(me)} finishes above ${gmOf(neighbour)}`, coins: '200', amount: '20' } });
     return out;
   }, [me, rosters, players, gms, wins, standings, Math.floor(now / 3_600_000)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -527,7 +530,7 @@ export default function Bets() {
         </Section>
       )}
       {groups.settled.length > 0 && <BetResults bets={groups.settled} entries={entries} />}
-      <p className="text-center text-xs text-mute">How the numbers work: fantasy points come from the NHL box scores, the same ones as the standings. Tracked bets settle at 12:45 UTC (7:45 a.m. ET in winter, 8:45 in summer) the morning after they end, once stat corrections are in. Show the math on any tracked bet to check every game it counts. Ties push. <Link to="/league?t=rules" className="text-sky-300">Rulebook</Link></p>
+      <p className="text-center text-xs text-mute">How the numbers work: fantasy points come from the NHL box scores, the same ones as the standings. Tracked bets settle at {settleTime()} the morning after they end, once stat corrections are in. Show the math on any tracked bet to check every game it counts. Ties push. <Link to="/league?t=rules" className="text-sky-300">Rulebook</Link></p>
       </>}
 
       {/* ───── the math behind one bet */}
@@ -585,7 +588,7 @@ export default function Bets() {
           {f.kind === 'pool_team' && (
             <div>
               <div className="label mb-1">Your pick to score the most</div>
-              <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${(f.teamPick ?? me?.id) === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, teamPick: t.id })}>{t.emoji} {gmOf(t)}</button>)}</div>
+              <div className="flex flex-wrap gap-1.5">{sides.map((t) => <button key={t.id} className={`chip py-1 ${(f.teamPick ?? me?.id) === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, teamPick: t.id })}>{t.emoji} {gmOf(t)}</button>)}</div>
             </div>
           )}
           {isPool(f.kind) && <label className="block text-xs text-mute">Entries close<input type="date" className="input mt-1" value={f.entryClose} max={f.end} onChange={(e) => setF({ ...f, entryClose: e.target.value })} /></label>}
@@ -635,7 +638,7 @@ export default function Bets() {
         {ruling && <Ruling b={ruling} entries={entries.filter((e) => e.bet_id === ruling.id)} onDone={() => { setRuling(null); load(); }} />}
       </Sheet>
       <Sheet open={!!joining} onClose={() => setJoining(null)} title={joining ? `Buy in: ${joining.title}` : ''}>
-        {joining && <JoinPool b={joining} gms={gms} entries={entries.filter((e) => e.bet_id === joining.id)} onDone={() => { setJoining(null); load(); }} />}
+        {joining && <JoinPool b={joining} sides={sides} entries={entries.filter((e) => e.bet_id === joining.id)} onDone={() => { setJoining(null); load(); }} />}
       </Sheet>
     </div>
   );
@@ -661,7 +664,7 @@ function PlayerPick({ value, onPick, label, exclude }: { value: number | null; o
   );
 }
 
-function JoinPool({ b, gms, entries, onDone }: { b: Bet; gms: Team[]; entries: BetEntry[]; onDone: () => void }) {
+function JoinPool({ b, sides, entries, onDone }: { b: Bet; sides: Team[]; entries: BetEntry[]; onDone: () => void }) {
   const { team, players } = useLeague();
   const { busy, run } = useAction();
   const [teamPick, setTeamPick] = useState<number | null>(null);
@@ -672,7 +675,7 @@ function JoinPool({ b, gms, entries, onDone }: { b: Bet; gms: Team[]; entries: B
       <div className="text-sm text-mute">{b.coins} <Coin /> coins to enter · {entries.length} in so far · pot {entries.reduce((s, e) => s + e.coins, 0) + b.coins} with you</div>
       <div className="text-xs text-mute">Already picked: {entries.map((e) => (b.kind === 'pool_team' ? `${gmOf(team(e.team_id))} → ${team(e.choice.team_id!)?.name}` : `${gmOf(team(e.team_id))} → ${players.get(e.choice.player_id!)?.name ?? '?'}`)).join(' · ')}</div>
       {b.kind === 'pool_team'
-        ? <div className="flex flex-wrap gap-1.5">{gms.map((t) => <button key={t.id} className={`chip py-1 ${teamPick === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setTeamPick(t.id)}>{t.emoji} {gmOf(t)}</button>)}</div>
+        ? <div className="flex flex-wrap gap-1.5">{sides.map((t) => <button key={t.id} className={`chip py-1 ${teamPick === t.id ? 'bg-white text-ice' : ''}`} onClick={() => setTeamPick(t.id)}>{t.emoji} {gmOf(t)}</button>)}</div>
         : <PlayerPick label="Your player (no repeats)" value={playerPick} onPick={(id) => { if (taken.has(id)) return; setPlayerPick(id); }} />}
       <button className="btn-primary w-full" disabled={busy || (b.kind === 'pool_team' ? !teamPick : !playerPick)} onClick={() => run(async () => { await rpc('join_pool', { p_bet: b.id, p_choice: b.kind === 'pool_team' ? { team_id: teamPick } : { player_id: playerPick } }); onDone(); }, 'You’re in 🎰')}>Buy in</button>
     </div>

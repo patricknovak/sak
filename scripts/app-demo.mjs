@@ -1,6 +1,6 @@
 // The store app in a simulator with nobody signed in: the made-up world of the App Store's pictures (scripts/store/world.mjs)
 // put inside the packed pages, for a look in the phone's own browser engine and at its own edges.
-//   npm run app:sync && node scripts/app-demo.mjs ios [POND|SUNDAY|SUNDAY_OPEN|AWARDS] ["/,/team,/chat>Everyone"] [seconds a page]
+//   npm run app:sync && node scripts/app-demo.mjs ios [POND|SUNDAY|SUNDAY_OPEN|AWARDS] ["/,/team,/chat>Everyone,/players@900"] [seconds a page]
 // then build and run it in Xcode (or Android Studio, with android). It shows each page in turn and begins again.
 // It only touches the pages packed into this folder, which git ignores and the next `npm run app:sync` writes afresh, as
 // every store build does before it starts: none of this can reach a phone. scripts/app-demo.mjs web <folder> writes the same into a copy of dist/.

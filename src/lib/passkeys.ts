@@ -6,7 +6,7 @@
 // On the product's own addresses only: a passkey belongs to superpoolsai.com, so another address can't use one, and
 // inside the store app the page's address is the app's own (a native sheet would be its own piece of work).
 import { SUPABASE_URL, setRemember, supabase } from './supabase';
-import { isNativeApp } from './platform';
+import { isNativeApp, thisDevice } from './platform';
 
 export type Passkey = { id: string; friendly_name?: string; created_at: string; last_used_at?: string };
 
@@ -30,7 +30,7 @@ const backedOut = (e: unknown) => /NotAllowed|AbortError|cancel|aborted|timed ou
 const say = (e: unknown, fallback: string) => {
   const code = (e as { code?: string })?.code ?? '';
   if (code === 'webauthn_credential_not_found') return 'That passkey isn’t on a Super Pools account. Sign in with your email, then add it on your profile.';
-  if (code === 'webauthn_credential_exists') return 'This phone’s passkey is already on your account.';
+  if (code === 'webauthn_credential_exists') return `This ${thisDevice()}’s passkey is already on your account.`;
   if (code === 'too_many_passkeys') return 'That’s as many passkeys as an account can hold. Remove one first.';
   if (code === 'passkey_disabled') return 'Passkeys aren’t switched on yet.';
   if (code === 'email_not_confirmed') return 'Confirm your email first, then add a passkey.';

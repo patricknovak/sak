@@ -7,7 +7,7 @@ import { NeedsStrip, RosterNeeds } from '../components/RosterNeeds';
 import { useLeague, useNow } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import type { DraftPick, Player } from '../lib/types';
-import { countdown, fmtDateTime, fmtPts, readable } from '../lib/format';
+import { countdown, draftOf, fmtDateTime, fmtPts, readable } from '../lib/format';
 import { ChatPanel } from '../components/ChatPanel';
 import { PlayerRow, PlayerSheet } from '../components/PlayerCard';
 import { PlayerFilterBar, useCategoryValues, useDraftValue, usePlayerFilter } from '../components/PlayerFilters';
@@ -19,7 +19,7 @@ import { DraftCall } from '../components/DraftCall';
 import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSounds';
 import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
-import { Ico } from '../components/Ico';
+import { Ico, lead } from '../components/Ico';
 
 type Tab = 'players' | 'board' | 'queue' | 'team' | 'chat' | 'call';
 
@@ -248,7 +248,7 @@ export default function Draft() {
     <div className="min-h-0 flex-1 overflow-y-auto p-2">
       <div className="card mb-2 flex items-center justify-between gap-2 p-3">
         <div className="text-sm"><div className="font-semibold">Autodraft</div><div className="text-xs text-mute">If on (or your clock runs out) the site picks from your queue, then best available.</div></div>
-        <Toggle on={!!me?.autodraft} onChange={(v) => run(async () => { await rpc('set_autodraft', { p_on: v }); await refresh(['teams']); }, v ? 'Autodraft on 🤖' : 'Autodraft off')} />
+        <Toggle name="Autodraft" on={!!me?.autodraft} onChange={(v) => run(async () => { await rpc('set_autodraft', { p_on: v }); await refresh(['teams']); }, v ? 'Autodraft on 🤖' : 'Autodraft off')} />
       </div>
       {queue.length === 0 && <div className="p-6 text-center text-sm text-mute">Star (☆) players to line them up here. Your queue is private.</div>}
       <div className="card divide-y divide-white/[.06]">
@@ -283,12 +283,13 @@ export default function Draft() {
     <div className="card-hero p-4" style={{ '--tc': '#4cc3ff' } as React.CSSProperties}>
       <div className="relative flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="label text-white/70">Draft night · puck drops in</div>
-          <div className="mt-2">{league?.draft_at ? <Countdown ms={new Date(league.draft_at).getTime() - now} /> : <span className="h-display text-3xl">TBD</span>}</div>
+          <div className="label text-white/70">Draft night{league?.draft_at ? ' · puck drops in' : ''}</div>
+          <div className="mt-2">{league?.draft_at ? <Countdown ms={new Date(league.draft_at).getTime() - now} /> : <span className="h-display text-3xl">No date yet</span>}</div>
           <div className="mt-1 text-xs text-white/60">{[league?.draft_at && fmtDateTime(league.draft_at), `${league?.pick_seconds}s clock`, `${league?.draft_rounds} rounds`, league?.snake ? 'snake' : 'straight'].filter(Boolean).join(' · ')}</div>
         </div>
         {me?.is_commish && (
           <div className="flex flex-wrap gap-2">
+            {!league?.draft_at && <Link to="/commish?to=settings" className="btn-gold"><Ico e="📅" /> Set draft night</Link>}
             <button className="btn-ghost" disabled={busy || league?.phase === 'keepers'} onClick={() => confirm('Randomize the draft order? This is the lottery!') && run(() => rpc('draft_randomize_order'), 'Draft order set 🎲')}><Ico e="🎲" /> Randomize order</button>
             <button className="btn-primary" disabled={busy || !draft?.order_set || league?.phase === 'keepers'} onClick={() => confirm('Start the draft now?') && run(() => rpc('draft_start'), 'Draft is live!')}><Ico e="🟢" /> Start draft</button>
           </div>
@@ -308,7 +309,7 @@ export default function Draft() {
           </div>
         </div>
       )}
-      <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="🧪" /></span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run tomorrow’s draft now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order, traded picks and everyone’s keepers, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
+      <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="🧪" /></span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run {draftOf(league?.draft_at, now)} now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order{(league?.keepers ?? 0) > 0 ? ', traded picks and everyone’s keepers' : ' and any traded picks'}, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
       <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="📋" /></span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.</span></span><span className="text-sky-300">→</span></Link>
       <div className="relative mt-3"><DraftCall /></div>
       <div className="relative mt-3"><PushCard hideWhenOn compact /></div>
@@ -378,7 +379,7 @@ export default function Draft() {
       {/* mobile tabs, plus sounds and the TV board */}
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <div className="scroll-x flex min-w-0 flex-1 gap-1 lg:hidden">
-          {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{t.label}</button>)}
+          {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{lead(t.label)}</button>)}
         </div>
         <div className="hidden min-w-0 flex-1 truncate text-xs text-mute lg:block"><Ico e="🔊" /> Horn when a pick lands, ticks under ten seconds on your clock. <Ico e="📺" /> TV mode is the full board for the big screen.</div>
         <SoundToggle fallback />
@@ -417,7 +418,7 @@ export default function Draft() {
       {flash && (() => {
         const p = players.get(flash.player_id!);
         return (
-          <div className="pointer-events-none fixed inset-x-0 top-20 z-[65] flex justify-center px-4">
+          <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--bar)+32px)] z-[65] flex justify-center px-4">
             <div className="animate-pop shine w-full max-w-sm overflow-hidden rounded-3xl border border-white/15 shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)]"
               style={{ background: `radial-gradient(120% 100% at 0% 0%, ${team(flash.team_id)?.color}, #0b1222 70%)` }}>
               <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[.2em] text-white/80">

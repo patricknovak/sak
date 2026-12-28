@@ -23,7 +23,8 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
-import { Ico, lead } from './Ico';
+import { useHint } from '../lib/hint';
+import { Ico, lead, words } from './Ico';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
@@ -80,8 +81,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // Players named in the chat open their card where the GM is (src/lib/nameTags.ts, docs/DEVELOPMENT.md §9.113): everyone
   // on a roster and the top 400 of the ranking are known, and the league's own people are never taken for a player.
   // A fantasy league only: a pool has no players, and asking the store for them would load the hockey tables.
-  const known = kind === 'predict' ? null : store.players;
+  const pool = kind === 'predict';
+  const known = pool ? null : store.players;
   const openPlayer = usePlayerInfo();
+  // a GM's face and name open their team; nobody in a prediction pool has a team page, so there they open what that
+  // member has said in the chat
+  const sideOf = (id?: number) => (pool ? `/chat?gm=${id}` : `/team/${id}`);
   const names = useMemo(() => {
     if (!known || !known.size || !openPlayer) return null;
     const held = new Set(rosters.map((r) => r.player_id));
@@ -506,6 +511,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // who's typing where this chat shows: the feed shows the main room and the draft room, a channel itself
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
 
+  // the league's own line opens on its mark, drawn like every other icon; a member's emoji stays as they sent it
+  const leagueLine = (body: string) => { const said = words(body); return said === body ? highlight(body) : <>{lead(body.slice(0, body.length - said.length))} {highlight(said)}</>; };
   const highlight = (body: string) =>
     body.split(/(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu).map((part, i) => part.startsWith('👉')
       ? <Link key={i} to={part.replace(/^👉\s*#/u, '').replace(/[.,!?)]+$/, '')} onClick={(e) => e.stopPropagation()} className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-bold text-emerald-200 ring-1 ring-inset ring-emerald-400/40 hover:bg-emerald-400/30">👉 {linkLabel(part.replace(/^👉\s*#/u, ''))}</Link>
@@ -527,6 +534,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const Tag = ({ c }: { c: string }) => { if (!all || (feed && c === 'general')) return null; const t = tagOf(c); return <span className={`rounded px-1 py-px text-[10px] font-semibold ${t.cls}`}>{t.label}</span>; };
   // Garry is "typing" for a bit after someone asks him something
   const isGarry = postTo.startsWith('garry:');
+  // what the empty box says, as much of it as the box has room for
+  const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
+  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply in ${tagOf(replyTo.channel).label}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
+    : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${gm?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
+      : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
   const last = msgs[msgs.length - 1];
   const asked = !!last && last.kind === 'user' && last.team_id === me?.id && (isGarry || new RegExp(`\\b${bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(last.body));
@@ -654,7 +666,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex flex-col items-center py-1 ${glow}`}>
-                  <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {highlight(m.body)}</div>
+                  <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</div>
                   {pollId != null && <PollCard id={pollId} />}
                   {actions(m, false)}
                 </div>
@@ -693,10 +705,10 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           return (
             <Fragment key={m.id}>{sep}
               <div id={`msg-${m.id}`} className={`flex gap-2 ${mine ? 'flex-row-reverse' : ''} ${grouped ? '' : 'pt-2'} ${glow}`}>
-                <div className="w-7 shrink-0">{!grouped && !mine && t && <Link to={`/team/${t.id}`} aria-label={t.name}><TeamBadge team={t} size={28} /></Link>}</div>
+                <div className="w-7 shrink-0">{!grouped && !mine && t && <Link to={sideOf(t.id)} aria-label={pool ? t.gm_name : t.name}><TeamBadge team={t} size={28} /></Link>}</div>
                 <div className={`flex max-w-[80%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!grouped && !mine && (
-                    <div className="mb-0.5 px-1 text-[11px]"><Link to={`/team/${t?.id}`} className="font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
+                    <div className="mb-0.5 px-1 text-[11px]"><Link to={sideOf(t?.id)} className="font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                   )}
                   {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> <span className="text-mute">{ago(m.created_at, now)}</span></div>}
                   {pc ? <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}><PoolInviteCard card={pc} mine={mine} /></div> : <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}
@@ -797,8 +809,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           {!isGarry && <button type="button" className="btn-ghost h-10 w-10 shrink-0 p-0" onClick={() => fileRef.current?.click()} title="Send a photo" aria-label="Send a photo"><ImagePlus size={19} /></button>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           <textarea
-            className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 placeholder:truncate" rows={1} value={text} maxLength={2000}
-            placeholder={photo ? 'Add a caption…' : replyTo && all ? `Reply in ${tagOf(replyTo.channel).label}…` : isGarry ? `Ask ${bot} anything…` : postTo === 'draft' ? 'Chirp the picks…' : postTo.startsWith('dm:') ? `Message ${gm?.gm_name ?? 'them'} privately…` : all ? `Post, or ask ${bot}…` : channel.startsWith('game:') ? 'Talk about the game…' : `Talk trash, or ask ${bot}…`}
+            ref={setBox} className="input max-h-32 min-h-10 min-w-0 flex-1 resize-none py-2 placeholder:truncate" rows={1} value={text} maxLength={2000}
+            placeholder={hint}
             onChange={(e) => { setText(e.target.value); if (me && e.target.value) pingTyping(me.id, postTo); }}
             onPaste={(e) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f && !isGarry) { e.preventDefault(); pickPhoto(f); } }}
             onKeyDown={(e) => {

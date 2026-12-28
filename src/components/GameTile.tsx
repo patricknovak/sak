@@ -1,6 +1,7 @@
 // A game as a scoreboard draws it (28 December 2026, docs/DEVELOPMENT.md §9.144): the two clubs' crests, the score in the
 // display face and the clock, on the two clubs' own colours meeting in the middle. `GameTile` is the small one in a strip
-// that scrolls sideways (the home page on a game night, the live scoreboard); `ScoreLine` is the wide one, club against
+// that scrolls sideways, and grows to share the row on a night with few games or on a wide screen (the home page on a game
+// night, the live scoreboard); `ScoreLine` is the wide one, club against
 // club across the page (NHL centre). What each says comes from `Bout` (src/lib/bout.ts).
 import type { CSSProperties, ReactNode } from 'react';
 import { glowOf, inOrder, type Bout, type Side } from '../lib/bout';
@@ -24,7 +25,7 @@ export function GameTile({ g, onOpen, foot, corner, title }: { g: Bout; onOpen: 
   const [one, two] = inOrder(g);
   return (
     <button type="button" onClick={onOpen} title={title} data-game={g.id}
-      className={`relative w-[156px] shrink-0 snap-start overflow-hidden rounded-[20px] p-3 text-left ring-1 ring-inset transition active:scale-[.98] ${g.live ? 'ring-red-400/45 shadow-[0_14px_34px_-18px_rgba(248,113,113,.65)]' : 'ring-white/[.09]'}`}
+      className={`relative max-w-[236px] flex-[1_0_156px] snap-start overflow-hidden rounded-[20px] p-3 text-left ring-1 ring-inset transition active:scale-[.98] ${g.live ? 'ring-red-400/45 shadow-[0_14px_34px_-18px_rgba(248,113,113,.65)]' : 'ring-white/[.09]'}`}
       style={meet(glowOf(one), glowOf(two))}>
       <span className="flex items-center gap-1.5">
         <span className={`num inline-flex min-w-0 flex-1 items-center gap-1.5 text-[11px] font-bold leading-none ${g.live ? 'text-red-200' : 'text-slate-300'}`}>{g.live && <LiveDot />}{g.label}</span>

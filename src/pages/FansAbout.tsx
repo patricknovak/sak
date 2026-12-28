@@ -90,7 +90,7 @@ export default function FansAbout() {
       <Link to="/fans" className="inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />Every club</Link>
       <div className="px-1">
         <div className="text-[11px] font-bold uppercase tracking-[.22em] text-sky-300">Fan zones</div>
-        <h1 className="font-display text-[clamp(28px,8vw,40px)] font-extrabold italic leading-[.95] text-white">How it works</h1>
+        <h1 className="font-display text-[clamp(28px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">How it works</h1>
         <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">A front office’s read of every club in the NHL, the NFL, the NBA and the Premier League, built in the open from the leagues’ public numbers, with the fans’ own calls, ideas and knowledge beside it.</p>
       </div>
       {SECTIONS.map(({ icon: Icon, title, body }) => (

@@ -24,7 +24,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
           <Ring value={out.playoffs} />
           <div className="min-w-0 flex-1">
             <div className="label">Playoff chances</div>
-            <div className="font-display text-[clamp(28px,9vw,40px)] font-extrabold leading-none text-white">{pct0(out.playoffs)}</div>
+            <div className="font-display text-[clamp(28px,calc(9*var(--vw)),40px)] font-extrabold leading-none text-white">{pct0(out.playoffs)}</div>
             <div className="mt-1 text-sm text-slate-300">Projected <b className="text-white">{out.projected.mid}</b> points <span className="text-mute">({out.projected.low} to {out.projected.high})</span></div>
           </div>
         </div>
@@ -111,7 +111,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
         <div className="mt-3 grid grid-cols-5 gap-1.5">
           {([['Make it', out.playoffs], ['Win round 1', out.rounds.r1], ['Win round 2', out.rounds.r2], ['Reach the Final', out.rounds.conf], ['Win the Cup', out.rounds.cup]] as const).map(([k, v], i) => (
             <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-1.5 py-2 text-center ring-1 ring-white/10">
-              <div className="num font-display text-[clamp(14px,4.2vw,22px)] font-extrabold leading-tight" style={{ color: i === 4 ? 'var(--club)' : 'white' }}>{pct0(v)}</div>
+              <div className="num font-display text-[clamp(14px,calc(4.2*var(--vw)),22px)] font-extrabold leading-tight" style={{ color: i === 4 ? 'var(--club)' : 'white' }}>{pct0(v)}</div>
               <div className="mt-0.5 text-[10px] leading-tight text-mute">{k}</div>
               <div className="mt-1.5 h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: i === 4 ? 'rgb(252 211 77)' : 'rgb(var(--club-rgb))' }} /></div>
             </div>

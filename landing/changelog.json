@@ -16,6 +16,20 @@
    "to": "https://app.superpoolsai.com/#/sports"
   },
   {
+   "date": "2026-12-28",
+   "title": "A player's season, every figure of it",
+   "line": "A player's page showed 0 for this season's points, penalty minutes and game winners, and a goalie's points breakdown left out his starts and his losses.",
+   "body": "A player's page showed 0 for this season's points, penalty minutes and game winners, and a goalie's points breakdown left out his starts and his losses. Every figure now adds up from his own games, and the breakdown matches his total.",
+   "to": "https://app.superpoolsai.com/#/players"
+  },
+  {
+   "date": "2026-12-28",
+   "title": "A long week of picks, day by day",
+   "line": "A hockey or basketball week can be fifty games.",
+   "body": "A hockey or basketball week can be fifty games. Its picks now go by day: tap a day to jump to it, and a day that is over folds to one line with how many you got right. On an iPad or a computer the games sit two across.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
+  {
    "date": "2026-12-27",
    "title": "Invites that work wherever they are opened",
    "line": "Tapped an invite inside Instagram, Facebook or another app?",

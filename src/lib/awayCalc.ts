@@ -82,9 +82,10 @@ export function awayStory(a: AwayIn): { span: string; lines: AwayLine[] } | null
 // against where this device last saw them stand, what has been asked since, who has joined and the chat waiting.
 export interface PoolAwayIn {
   since: string; now: number;
-  // where the member stood in the pool's main game when this device last had the pool open, and where they stand now
-  then: { game: string; rank: number; members: number } | null;
-  place: { game: string; rank: number; members: number } | null;
+  // where the member stood in the pool's main game when this device last had the pool open, and where they stand now;
+  // `level` while nobody is ahead of anybody, when there is no place to have climbed from or to
+  then: { game: string; rank: number; members: number; level?: boolean } | null;
+  place: { game: string; rank: number; members: number; level?: boolean } | null;
   // questions settled since (`called`: the member held an answer; `right`: it was the winning one), void ones left out
   settled: { called: boolean; right: boolean }[];
   // questions asked since that are still open, and whether the member has called each
@@ -106,10 +107,10 @@ export function poolAwayStory(a: PoolAwayIn): { span: string; lines: AwayLine[] 
   const p = a.place, t = a.then && p && a.then.game === p.game ? a.then : null;
   if (p && p.members > 1) {
     const of = `${nth(p.rank)} of ${p.members}`;
-    const moved = t ? t.rank - p.rank : 0;
-    // with nothing to compare against (a first visit on this phone) the place alone isn't news
-    if (t) lines.push({ key: 'place', icon: moved > 0 ? '📈' : moved < 0 ? '📉' : '📍', link: '/leaders',
-      text: moved > 0 ? `You climbed ${moved === 1 ? 'a place' : `${moved} places`} to ${of}.` : moved < 0 ? `You slipped ${moved === -1 ? 'a place' : `${-moved} places`} to ${of}.` : `You’re still ${of}.` });
+    const moved = t && !t.level ? t.rank - p.rank : 0;
+    // with nothing to compare against (a first visit on this phone) the place alone isn't news; the first one there is, is
+    if (t && !p.level) lines.push({ key: 'place', icon: moved > 0 ? '📈' : moved < 0 ? '📉' : '📍', link: '/leaders',
+      text: moved > 0 ? `You climbed ${moved === 1 ? 'a place' : `${moved} places`} to ${of}.` : moved < 0 ? `You slipped ${moved === -1 ? 'a place' : `${-moved} places`} to ${of}.` : t.level ? `You’re ${of}.` : `You’re still ${of}.` });
     const more = t ? p.members - t.members : 0;
     if (more > 0) lines.push({ key: 'joined', icon: '👋', link: '/leaders', text: `${more === 1 ? 'One more person' : `${more} more people`} joined: ${p.members} in the pool now.` });
   }

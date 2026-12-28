@@ -9,6 +9,7 @@ import type { CardBrand } from '../lib/shareCard';
 import type { ShareJob } from '../lib/share';
 import { ShareSheet } from './ShareSheet';
 import { useToast } from './ui';
+import { thisDevice } from '../lib/platform';
 
 // the pool's look for a share card
 export function useCardBrand(): CardBrand {
@@ -27,7 +28,7 @@ export function ShareButton({ label, make, className = 'btn-ghost', heading }: {
     try {
       const j = await make();
       if (j) setJob(j);
-    } catch (e) { if ((e as Error)?.name !== 'AbortError') toast('Couldn’t draw the picture on this phone. Try a screenshot instead.', 'err'); }
+    } catch (e) { if ((e as Error)?.name !== 'AbortError') toast(`Couldn’t draw the picture on this ${thisDevice()}. Try a screenshot instead.`, 'err'); }
     finally { setBusy(false); }
   };
   return (

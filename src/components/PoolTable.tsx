@@ -6,6 +6,7 @@ import { ChevronRight, Dices } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { kindOf, outOfIt, type BoardGame, type BoardRow } from '../lib/poolScoreboard';
+import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
 import { Rank, TeamBadge } from './ui';
 
@@ -64,6 +65,8 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
   const m = g.mine;
   const k = kindOf(g.kind);
   const second = g.rows.find((r) => r.rank > 1);
+  // alone in the pool there is no place to have; with company, there is one once somebody is ahead (28 December 2026)
+  const alone = g.members < 2, level = !alone && allLevel(g, k.coins);
   const need = m && me ? needLine(g, m, me.id, (id) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? 'the leader'; }) : null;
   // coins carry their emoji and run to four figures: a size down so three tiles fit a 360 px phone
   const val = `font-display font-extrabold text-white ${k.coins ? 'text-lg' : 'text-2xl'}`;
@@ -81,19 +84,19 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
         </div>
       </div>
       {m ? (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <div className={tile}><div className="label">Place</div>
-            <div className="flex items-baseline gap-1.5 font-display text-2xl font-extrabold text-white">{ordinal(m.rank)}<Move n={m.move} /></div>
-            <div className="text-[11px] text-mute">of {g.members}</div></div>
+        <div className={`mt-3 grid gap-2 ${alone ? '' : 'grid-cols-3'}`}>
+          {!alone && <div className={tile}><div className="label">Place</div>
+            <div className="flex items-baseline gap-1.5 font-display text-2xl font-extrabold text-white">{level ? '–' : ordinal(m.rank)}<Move n={m.move} /></div>
+            <div className="text-[11px] text-mute">of {g.members}</div></div>}
           <div className={tile}><div className="label">{k.coins ? 'Worth' : 'Score'}</div>
             <div className={`${val} whitespace-nowrap`}><BoardScore g={g} v={m.score} big /></div>
             <div className="text-[11px] text-mute">{m.line ?? ''}</div></div>
-          <div className={tile}><div className="label">{m.rank === 1 ? 'Lead' : 'To first'}</div>
-            <div className={`${val} whitespace-nowrap`}>{m.rank === 1 ? (second ? <BoardScore g={g} v={m.score - second.score} big /> : '–') : <BoardScore g={g} v={m.behind} big />}</div>
-            <div className="text-[11px] text-mute">{m.possible != null && g.status === 'open' ? `${fmt(m.possible)} still possible` : m.rank === 1 ? 'over 2nd' : 'behind'}</div></div>
+          {!alone && <div className={tile}><div className="label">{m.rank === 1 ? 'Lead' : 'To first'}</div>
+            <div className={`${val} whitespace-nowrap`}>{m.rank === 1 ? (second ? <BoardScore g={g} v={m.score - second.score} big /> : 'Level') : <BoardScore g={g} v={m.behind} big />}</div>
+            <div className="text-[11px] text-mute">{m.possible != null && g.status === 'open' ? `${fmt(m.possible)} still possible` : m.rank === 1 ? (second ? 'over 2nd' : 'with everyone') : 'behind'}</div></div>}
         </div>
       ) : <p className="mt-3 text-sm text-mute">You’re watching this one: members’ places are below.</p>}
-      {need && <p className="mt-2.5 text-[13px] leading-snug text-slate-200">{need}</p>}
+      {(alone || (need && !level)) && <p className="mt-2.5 text-[13px] leading-snug text-slate-200">{alone ? 'Just you so far. The table starts when someone joins.' : need}</p>}
       <Link to={g.link} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">Open {g.title.replace(/^The /, 'the ')} <ChevronRight size={14} /></Link>
     </div>
   );
@@ -102,6 +105,7 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
 // one game's table
 export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) => React.ReactNode }) {
   const { teams, me } = useLeague();
+  const level = allLevel(g, kindOf(g.kind).coins);   // nobody ahead of anybody: no medals yet
   return (
     <div className="card divide-y divide-white/[.05] p-1">
       {g.rows.map((r) => {
@@ -111,7 +115,7 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
         const said = r.alive === true && /^(Still in|Won it)$/.test(r.line ?? '') ? null : r.line, more = extra?.(r);
         return (
           <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-3 ${r.team_id === me?.id ? 'bg-gold/[.07]' : ''} ${r.alive === false || out ? 'opacity-70' : ''}`}>
-            <div className="flex w-7 shrink-0 flex-col items-center gap-0.5"><Rank n={r.rank} /><Move n={r.move} size={10} /></div>
+            <div className="flex w-7 shrink-0 flex-col items-center gap-0.5"><Rank n={level ? null : r.rank} /><Move n={r.move} size={10} /></div>
             <TeamBadge team={t} size={36} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -122,7 +126,7 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
               <div className="text-xs text-mute">{said}{said && more ? ' · ' : null}{more}</div>
             </div>
             <div className="shrink-0 text-right">
-              <div className={`num font-display text-xl font-extrabold ${r.rank === 1 ? 'text-gold' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
+              <div className={`num font-display text-xl font-extrabold ${r.rank === 1 && !level ? 'text-gold' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
               {r.possible != null && g.status === 'open' && <div className="text-[11px] text-mute">{fmt(r.possible)} possible</div>}
             </div>
           </div>
@@ -197,7 +201,7 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
           <div className="label">Chance to win</div>
           <div className="flex flex-wrap items-baseline gap-x-2">
             {mine != null ? <span className="font-display text-3xl font-extrabold text-white">{pctOf(mine)}</span> : null}
-            <span className="text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} has the best chance, at ${pctOf(fav)}`}</span>
+            <span className="text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : pctOf(mine) === pctOf(fav) ? `level with ${name(favId)}` : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} has the best chance, at ${pctOf(fav)}`}</span>
           </div>
         </div>
         {/* how it has moved, a day at a time */}

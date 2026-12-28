@@ -9,7 +9,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowRight, BookOpen, CalendarClock, ExternalLink, Flame, HeartPulse, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
-import { ago } from '../lib/format';
+import { ago, agoSaid } from '../lib/format';
 import {
   MEASURES, SPORTS, assess, chance, rankWord, type Chances, type MeasureGroup, type Ranked, type SportClub, type SportLeague, type SportRead,
 } from '../lib/fanSport';
@@ -17,6 +17,7 @@ import { PublicFrame, QUESTION_CALLS, useFanDir, zoneLink, zonePath, type ZonePa
 import type { SportHistory } from '../lib/fanSportHistory';
 import { SportHistorySection } from '../components/fan/SportHistory';
 import { ZoneTabs, type ZoneTab } from '../components/fan/ZoneTabs';
+import { JumpRow } from '../components/JumpRow';
 import { sportOptions } from '../components/fan/zoneShare';
 import { sportTheme, sportVars } from '../data/clubColors';
 import { LoadError, Spinner } from '../components/ui';
@@ -84,7 +85,7 @@ export default function SportFanZone() {
             <ClubPlate league={league} code={club} logo={dc.logo} name={dc.name} size={50} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: theme.primary }}>{dir.name} · {PAGE_TITLE[tab] ?? 'fan zone'}</div>
-              <h1 className="font-display text-[clamp(26px,8vw,40px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
+              <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
               {row && <div className="mt-1 text-sm text-slate-300">{sport === 'soccer' ? `${row.pts ?? 0} pts · ${rankWord(row.seed ?? 0)} in the table` : `${recordOfRow(sport, row)}${c?.standing ? ` · ${c.standing}` : row.div ? ` · ${row.div}` : ''}`}</div>}
             </div>
             {!framed && (
@@ -104,7 +105,7 @@ export default function SportFanZone() {
               ].map(([k, v, sub], i) => (
                 <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
                   <div className="label truncate">{k}</div>
-                  <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,7vw,30px)]' : 'text-[clamp(16px,5vw,22px)]'}`} style={i < 2 ? { color: theme.primary } : undefined}>{v}</div>
+                  <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: theme.primary } : undefined}>{v}</div>
                   <div className="truncate text-[10px] text-mute">{sub}</div>
                 </div>
               ))}
@@ -115,14 +116,7 @@ export default function SportFanZone() {
         </div>
 
         <ZoneTabs base={zonePath(league, club)} tabs={TABS} current={tab} pulse={zonePath(league, club, 'pulse')} />
-        {l && c && sections.length > 0 && (
-          <div className="scroll-x flex gap-1.5">
-            {sections.map(([id, label]) => (
-              <button key={id} type="button" onClick={() => document.getElementById(`fz-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="shrink-0 rounded-full border border-white/10 bg-white/[.05] px-3 py-1.5 text-sm font-semibold text-slate-200 hover:bg-white/[.1]">{label}</button>
-            ))}
-          </div>
-        )}
+        {l && c && sections.length > 0 && <JumpRow club places={sections.map(([id, label]) => [`fz-${id}`, label])} />}
 
         {tab === 'history' ? (
           <>
@@ -173,7 +167,7 @@ export default function SportFanZone() {
 }
 
 function Footnote({ l, c, out, dir }: { l: SportLeague; c: SportClub; out: ReturnType<typeof useLeagueRead>['out']; dir: NonNullable<ReturnType<typeof useFanDir>['dir']> }) {
-  return <p className="px-1 text-[11px] text-mute">Numbers from ESPN&apos;s public feeds and the games as they finish{l.stale || c.at && Date.now() - Date.parse(c.at) > 6 * 3600_000 ? ' (the last copy: the feed is slow to answer)' : ''}, read {ago(c.at, Date.now())} ago. Ranks are among all {l.clubs.length} clubs; the chances play the rest of the season out {out ? out.sims.toLocaleString() : 'a few thousand'} times, each club&apos;s strength its own margin blended with the market&apos;s view before each game. Early in a season the samples are small and the numbers move. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open. Not affiliated with the {dir.name} or its clubs.</p>;
+  return <p className="px-1 text-[11px] text-mute">Numbers from ESPN&apos;s public feeds and the games as they finish{l.stale || c.at && Date.now() - Date.parse(c.at) > 6 * 3600_000 ? ' (the last copy: the feed is slow to answer)' : ''}, read {agoSaid(c.at)}. Ranks are among all {l.clubs.length} clubs; the chances play the rest of the season out {out ? out.sims.toLocaleString() : 'a few thousand'} times, each club&apos;s strength its own margin blended with the market&apos;s view before each game. Early in a season the samples are small and the numbers move. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open. Not affiliated with the {dir.name} or its clubs.</p>;
 }
 
 // a line under the overview's tiles: the first-round opponent or the likeliest place, and what it takes

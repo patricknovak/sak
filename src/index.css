@@ -61,7 +61,12 @@ body::after {
    side, and any phone turned on its side has its camera at one end. The page, and whatever floats over it, keep to what
    is left (--sal, --sar, each side on its own: the strip is on one only); the ice behind them, a sheet's shade and a
    bar's own colour run the whole width. On an ordinary phone held upright both are nothing. */
-:root { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+:root {
+  --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  /* a hundredth of the room a page has, for a number sized to its tile: the same as 1vw on every phone but that one, where
+     the screen is a fifth wider than the page and a date ran out of its box */
+  --vw: calc((100vw - var(--sal) - var(--sar)) / 100);
+}
 #root { min-height: 100dvh; overflow-x: clip; padding-left: var(--sal); padding-right: var(--sar); }
 .fixed.inset-x-0 { left: var(--sal); right: var(--sar); }
 /* px-safe-3 is px-3 on something that covers the whole screen; bleed-x-3 is px-3 on something in the page (a bar, a page
@@ -71,11 +76,18 @@ body::after {
   width: calc(100% + var(--sal) + var(--sar)); margin-left: calc(-1 * var(--sal)); margin-right: calc(-1 * var(--sar));
   padding-left: calc(var(--sal) + --spacing(--value(integer))); padding-right: calc(var(--sar) + --spacing(--value(integer)));
 }
-/* the clock and the battery stay readable while a page with no top bar of its own (the welcome, an invite, the start
-   page) scrolls under them; a screen with no notch has no strip */
+/* the clock and the battery stay readable while a page with no top bar of its own scrolls under them: the welcome, an
+   invite, the start page, and every page on an iPad wide enough for the sidebar. Solid behind the clock itself, or white
+   words went by faintly in it, and gone a little below; a screen with no notch has no strip */
 #root::before {
-  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.2); pointer-events: none;
-  background: linear-gradient(rgb(5 8 15 / .95), rgb(5 8 15 / .86) 72%, transparent);
+  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.35); pointer-events: none;
+  background: linear-gradient(rgb(5 8 15) 70%, transparent);
+}
+/* and comes in as the page starts to move: at rest there is nothing under the clock but the page's own light, and the
+   shade drew a dark band across it. A browser without scroll-driven animations keeps it as it was, always there. */
+@supports (animation-timeline: scroll()) {
+  #root::before { opacity: 0; animation: clock-shade 1s linear both; animation-timeline: scroll(root block); animation-range: 0px 28px; }
+  @keyframes clock-shade { from { opacity: 0 } to { opacity: 1 } }
 }
 /* big monitors: everything a touch larger, so pages fill the screen instead of floating in the middle */
 @media (min-width: 1800px) { html { font-size: 17px; } }
@@ -89,6 +101,18 @@ body::after {
    host's first invite (24 November 2026). It's back the moment the sheet closes. */
 body:has([data-sheet]) [data-consent] { display: none; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+/* the foot of the top bar, with what the phone keeps above it (a big screen has no top bar, and an iPad still keeps its
+   clock): a row that stays while its list scrolls under it stops there, and so does a part of a page a link jumps to.
+   Both used to count the bar's own 48 points alone, so in the iPhone app and on a Home Screen the row slid in behind it. */
+:root { --bar: calc(48px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 1024px) { :root { --bar: env(safe-area-inset-top, 0px); } }
+@utility under-bar { top: calc(var(--bar) + var(--banner, 0px)); }
+@utility scroll-mt-bar { scroll-margin-top: calc(var(--bar) + var(--banner, 0px) + var(--row, 0px) + 14px); }
+/* a long page's row of places (src/components/JumpRow.tsx) stays there too: a part stops under it, and its ground comes in
+   once the page is moving behind it */
+:root:has(.jump-row) { --row: 50px; }
+.jump-row { transition: background-color .2s ease; }
+.jump-row[data-stuck] { background: #070c18; box-shadow: inset 0 -1px rgb(255 255 255 / .07); }
 /* a sheet (src/components/Sheet.tsx) stands clear of the phone's edges and of the home bar, and ends above the keyboard
    (--kb, src/lib/keyboard.ts); on a bigger screen it is a dialog in the middle */
 .sheet-panel {
@@ -159,12 +183,16 @@ html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linea
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 24px 60px -28px color-mix(in oklab, var(--tc, #4cc3ff) 70%, black);
 }
 @utility btn { @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition duration-150 active:scale-[.97] disabled:opacity-40 disabled:pointer-events-none; }
+/* a page's main button: the league's own colour, as docs/BRAND.md has it (red is for alerts); the founding league's is
+   goal red, set by --pri-* below while the page is its (applyBrandColors in src/lib/brand.ts) */
 @utility btn-primary {
-  @apply btn text-white;
-  background: linear-gradient(180deg, #ff4b6b, #d9163c);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 22px -10px rgba(239,42,79,.9);
+  @apply btn;
+  color: var(--pri-ink, var(--color-ice));
+  background: linear-gradient(180deg, var(--pri-hi, var(--gold-btn-hi)), var(--pri-lo, var(--gold-btn-lo)));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,var(--pri-edge, .45)), 0 8px 22px -10px rgb(var(--pri-rgb, var(--gold-rgb)) / .9);
   &:hover { filter: brightness(1.08); }
 }
+:root[data-founding] { --pri-hi: #ff4b6b; --pri-lo: #d9163c; --pri-ink: #fff; --pri-edge: .25; --pri-rgb: 239 42 79; }
 @utility btn-blue {
   @apply btn text-ice;
   background: linear-gradient(180deg, #7dd7ff, #2fb2f2);
@@ -181,6 +209,8 @@ html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linea
 .btn-primary:disabled, .btn-blue:disabled, .btn-gold:disabled, .btn-club:disabled {
   background: rgba(255,255,255,.07); color: rgba(226,232,240,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); opacity: 1;
 }
+/* one floating over the page (a Save bar still waiting for a pick) has a ground of its own, so nothing reads through it */
+.above-dock :is(.btn-primary, .btn-blue, .btn-gold, .btn-club):disabled { background: #1a2338; color: rgba(226,232,240,.68); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 12px 28px -12px rgba(0,0,0,.8); }
 /* a fan zone's own button, in the club's colour (the page sets --club-rgb and --club-ink, src/data/clubColors.ts) */
 @utility btn-club { @apply btn; background: rgb(var(--club-rgb)); color: var(--club-ink, #fff); box-shadow: 0 8px 22px -12px rgb(var(--club-rgb) / .9), inset 0 1px 0 rgba(255,255,255,.28); }
 @utility btn-sm { @apply px-2.5! py-1! text-xs! rounded-lg! min-h-8 min-w-8; }
@@ -209,6 +239,13 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 @layer components {
   :where(button, a).chip { position: relative; }
   :where(button, a).chip::after { content: ''; position: absolute; inset: -7px -3px; }
+}
+/* short facts in a row, a dot between each two and none left hanging where the row wraps: every fact carries its dot in
+   front of it, and the first on a line has it cut off at the row's own edge */
+@utility dots {
+  display: flex; flex-wrap: wrap; column-gap: .95em; overflow: clip;
+  & > * { position: relative; margin-left: -.95em; padding-left: .95em; }
+  & > *::before { content: '·'; position: absolute; left: .33em; color: rgba(255,255,255,.28); }
 }
 @utility h-display { @apply font-display font-extrabold uppercase tracking-[.03em]; }
 @utility label { @apply text-[11px] font-semibold uppercase tracking-[.12em] text-mute; }
@@ -282,7 +319,7 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 .stagger > *:nth-child(4) { animation-delay: .12s } .stagger > *:nth-child(5) { animation-delay: .16s }
 .stagger > *:nth-child(6) { animation-delay: .2s } .stagger > *:nth-child(7) { animation-delay: .24s }
 .stagger > *:nth-child(n+8) { animation-delay: .28s }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(239,42,79,.6) } 100% { box-shadow: 0 0 0 14px rgba(239,42,79,0) } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(var(--pri-rgb, var(--gold-rgb)) / .6) } 100% { box-shadow: 0 0 0 14px rgb(var(--pri-rgb, var(--gold-rgb)) / 0) } }
 .pulse-ring { animation: pulse-ring 1.4s infinite; }
 @keyframes tick-up { 0%, 100% { text-shadow: none } 25% { color: #6ff0b4; text-shadow: 0 0 18px rgba(61,220,151,.75) } }
 @keyframes tick-down { 0%, 100% { text-shadow: none } 25% { color: #ff9aa9; text-shadow: 0 0 18px rgba(255,107,132,.6) } }

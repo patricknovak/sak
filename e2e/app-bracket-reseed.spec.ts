@@ -108,7 +108,7 @@ test('a half-filled bracket is still there after leaving, and goes in whole with
   await expect(page.getByText(/0 of 13 picked/)).toBeVisible({ timeout: 30_000 });
   await card(page, 'AFC WC', 0).getByRole('button', { name: /AFC Seed 2/ }).click();
   await card(page, 'NFC WC', 1).getByRole('button', { name: /NFC Seed 6/ }).click();
-  await expect(page.getByText(/Kept on this phone while you finish/)).toBeVisible();
+  await expect(page.getByText(/Kept on this computer while you finish/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/2 of 13 picked/)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('button', { name: '11 still to pick' })).toBeDisabled();

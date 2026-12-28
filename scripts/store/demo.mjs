@@ -37,12 +37,14 @@ window.WebSocket = class WebSocket extends EventTarget {
   close(code = 1000) { if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.tell(new CloseEvent('close', { code, wasClean: true }))); }
 };
 
-// "/team" is a page, "/team>Tools" the page and then a tap on the first thing that says Tools
+// "/team" is a page, "/team>Tools" the page and then a tap on the first thing that says Tools, "/players@900" the page and
+// then 900 points down it, for what stays under the top bar ("/team@600>Tools": the tap first, then down)
 const show = (step) => {
-  const [path, words] = step.split('>');
+  const [, path, down, words] = /^([^@>]*)(?:@(\d+))?(?:>(.*))?$/.exec(step);
   location.hash = `#${path}`;
   scrollTo(0, 0);
   if (words) setTimeout(() => [...document.querySelectorAll('button, a, [role="button"]')].find((e) => e.offsetParent && e.textContent.includes(words))?.click(), 1800);
+  if (down) setTimeout(() => scrollTo(0, Number(down)), words ? 3000 : 1800);
 };
 let at = 0;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => show(pages[0])); else show(pages[0]);

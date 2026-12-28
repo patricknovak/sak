@@ -125,9 +125,10 @@ export function BankCard() {
   const brand = useBrand();
   const [bank, setBank] = useState<CoinBalance[]>([]);
   useEffect(() => { supabase.from('coin_balances').select('*').then(({ data }) => setBank((data ?? []) as CoinBalance[])); }, []);
-  const rows = [...bank].filter((c) => teams.some((t) => t.id === c.team_id && t.role !== 'spectator')).sort((a, b) => b.balance - a.balance);
+  // a seat nobody has taken yet holds coins, but it isn't anyone in the bank
+  const rows = [...bank].filter((c) => teams.some((t) => t.id === c.team_id && t.role !== 'spectator' && t.user_id)).sort((a, b) => b.balance - a.balance);
   const tie = rows.length > 1 && rows.every((x) => x.balance === rows[0].balance);
-  if (!rows.length) return null;
+  if (rows.length < 2) return null;   // a bank of one says nothing
   return (
     <Section icon={<Coin size={20} />} title={brand.bank} right={<More to="/bets?t=leaders" label="Leaders" />}>
       <div className="card divide-y divide-white/[.06] overflow-hidden" style={{ background: 'linear-gradient(160deg, rgb(var(--gold-rgb)/.10), rgba(15,23,41,.75) 45%)' }}>
@@ -162,7 +163,7 @@ export function TicketsCard() {
               <TeamBadge team={team(t.team_id)} size={20} />
               <div className="min-w-0 flex-1">
                 <div className="truncate"><b>{gmOf(team(t.team_id))}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
-                <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} <Coin /></div>
+                <div className="truncate text-[11px] text-mute">{m ? lead(`${ICON[m.kind]} ${m.title}`) : 'Market'} · {t.coins} <Coin /></div>
               </div>
               <span className={`num shrink-0 font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>{r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}</span>
             </Link>

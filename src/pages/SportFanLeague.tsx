@@ -54,7 +54,7 @@ export default function SportFanLeague({ league }: { league: string }) {
         <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.1]"><ClubMark league={league} code={dir.board} size={230} /></div>
         <div className="relative">
           <div className="flex items-center gap-2"><ClubPlate league={league} code={dir.board} size={32} box="h-11 w-11" /><span className="text-[11px] font-bold uppercase tracking-[.22em]" style={{ color: t.primary }}>Fan zones · free and open</span></div>
-          <h1 className="mt-2 font-display text-[clamp(28px,8.5vw,46px)] font-extrabold italic leading-[.92] text-white">Every {dir.name} club, read like a front office</h1>
+          <h1 className="mt-2 font-display text-[clamp(28px,calc(8.5*var(--vw)),46px)] font-extrabold italic leading-[.92] text-white">Every {dir.name} club, read like a front office</h1>
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">All {dir.clubs.length} clubs from ESPN&apos;s public numbers: the grade, the {sport === 'soccer' ? 'title, Europe and relegation' : 'playoff and title'} chances, the luck, the players and the front office&apos;s bigger questions. Make your calls, post your ideas and build your club&apos;s knowledge base.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a href="#fz-clubs" onClick={(e) => { e.preventDefault(); document.getElementById('fz-clubs')?.scrollIntoView({ behavior: 'smooth' }); }} className="btn-club px-4 py-2.5">Find your club</a>

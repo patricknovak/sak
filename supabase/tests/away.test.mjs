@@ -77,6 +77,10 @@ assert.equal(askedText([{ called: false }, { called: true }]), '2 new questions 
 // a slip; the same place; another main game or a first visit on this phone says nothing about a place
 assert.equal(poolAwayStory({ ...pool, then: { game: 'q', rank: 2, members: 8 }, place: { game: 'q', rank: 3, members: 8 }, unread: 2 }).lines[0].text, 'You slipped a place to 3rd of 8.');
 assert.equal(poolAwayStory({ ...pool, then: { game: 'q', rank: 3, members: 8 }, place: { game: 'q', rank: 3, members: 8 }, unread: 2 }).lines[0].text, 'You’re still 3rd of 8.');
+// everyone level is not a place: nothing to be still in, and the first real one is neither a climb nor a slip
+const LV = { game: 'q', rank: 1, members: 4, level: true };
+assert.deepEqual(poolAwayStory({ ...pool, then: LV, place: { ...LV, members: 6 }, unread: 2 }).lines.map((l) => l.key), ['joined', 'chat']);
+assert.equal(poolAwayStory({ ...pool, then: LV, place: { game: 'q', rank: 3, members: 4 }, unread: 2 }).lines[0].text, 'You’re 3rd of 4.');
 assert.deepEqual(poolAwayStory({ ...pool, then: { game: 'pickem:1', rank: 2, members: 8 }, place: { game: 'q', rank: 3, members: 9 }, unread: 2, asked: [{ called: false }] }).lines.map((l) => l.key), ['asked', 'chat']);
 assert.deepEqual(poolAwayStory({ ...pool, place: { game: 'q', rank: 3, members: 9 }, unread: 2, asked: [{ called: false }] }).lines.map((l) => l.key), ['asked', 'chat']);
 console.log('away: ok');

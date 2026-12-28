@@ -12,13 +12,14 @@ import type { PoolMarket, PoolPosition } from './pool';
 const seenKey = (user: string, league: number) => `sp-seen:${user}:${league}`;
 const heldKey = (user: string, league: number) => `sp-away:${user}:${league}`;
 const snapKey = (user: string, league: number) => `${seenKey(user, league)}:at`;
-// where the member stood in a pool's main game when this device last had the pool open
-export type Standing = { game: string; rank: number; members: number };
+// where the member stood in a pool's main game when this device last had the pool open (`level`: nobody was ahead of anybody)
+export type Standing = { game: string; rank: number; members: number; level?: boolean };
 const good = (x: unknown): x is Standing => !!x && typeof (x as Standing).game === 'string' && Number.isFinite((x as Standing).rank) && Number.isFinite((x as Standing).members);
 const HOLD = 12 * 3.6e6;   // a card not closed stays for the visit, and no longer than half a day
 // once per page load and league: the moment they were last here when that was long enough ago to tell, else null
 const checked = new Map<string, string | null>();
 const subs = new Set<() => void>();
+const fresh = new Set<string>();   // no visit kept on this device before this page load
 
 export function awayCheck(user: string, league: number, now = Date.now()): string | null {
   const k = seenKey(user, league);
@@ -35,11 +36,14 @@ export function awayCheck(user: string, league: number, now = Date.now()): strin
       try { const x = JSON.parse(localStorage.getItem(snapKey(user, league)) ?? 'null') as unknown; then = good(x) ? x : null; } catch { /* nothing kept */ }
       sessionStorage.setItem(heldKey(user, league), JSON.stringify({ since, at: now, then }));
     }
+    if (last || held) fresh.delete(k); else fresh.add(k);
     localStorage.setItem(k, new Date(now).toISOString());
   } catch { /* storage switched off: no card, nothing kept */ }
   checked.set(k, since);
   return since;
 }
+// A first visit is a welcome, not a welcome back.
+export function firstHere(user: string, league: number) { awayCheck(user, league); return fresh.has(seenKey(user, league)); }
 // A pool's home says where the member stands, for the next time they come back (after this visit's check has read the
 // last one); and reads where they stood when they left.
 export function awayNote(user: string, league: number, place: Standing) {

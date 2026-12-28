@@ -11,15 +11,40 @@ import { Sheet, useAction } from './ui';
 // before (a burst of new questions folds into one alert).
 
 type Shape = 'yesno' | 'who' | 'many' | 'each';
-// the questions a show pool asks about each couple the moment the cast is known (docs/POOLS.md §6: written by the host
-// after each drop); one tap fills the pattern and its rule, the host adds the names
-const EACH_PRESETS: { chip: string; title: string; rule: string }[] = [
+// What the pool's questions are about, from the pack they came with (28 December 2026). A couples show asks about each
+// couple, another show about who is left, and anything else (a season, an awards night, the office) about what happened.
+// Every pool's "One for each" used to offer the altar and the reunion.
+export type PoolAbout = 'couples' | 'show' | 'plain';
+export const aboutOf = (packs: (string | null | undefined)[]): PoolAbout => (packs.some((p) => /^love-is-blind/.test(p ?? '')) ? 'couples' : packs.some((p) => /^traitors/.test(p ?? '')) ? 'show' : 'plain');
+// the questions ready to ask once for each name (a couples show's the moment the cast is known, docs/POOLS.md §6: written
+// by the host after each drop); one tap fills the pattern and its rule, the host adds the names
+type Ready = { chip: string; title: string; rule: string };
+const COUPLES: Ready[] = [
   { chip: 'Make it to the altar', title: 'Will {name} make it to the altar?', rule: 'Yes if {name} stand at the altar at a wedding the show airs, whatever they say there.' },
   { chip: 'Both say I do', title: 'Will {name} both say “I do”?', rule: 'Yes if both of {name} say “I do” at the altar, as aired.' },
   { chip: 'Still engaged next drop', title: 'Will {name} still be engaged when the next drop ends?', rule: 'Yes if {name} are still engaged as the last episode of the next drop ends. A split the show airs by then counts as over.' },
   { chip: 'Together at the reunion', title: 'Will {name} be together at the reunion?', rule: 'Yes if {name} say at the reunion that they are together, married or not.' },
   { chip: 'Meet the family goes badly', title: 'Does a family member of {name} say on camera they are against it?', rule: 'Yes if a parent, sibling or other family member of either of {name} says on camera that they do not support the engagement or the wedding.' },
 ];
+const EACH: Record<PoolAbout, Ready[]> = {
+  couples: COUPLES,
+  show: [
+    { chip: 'Make the final', title: 'Does {name} make the final?', rule: 'Yes if {name} is still in the game as the last episode starts, as aired.' },
+    { chip: 'Out this week', title: 'Is {name} out this week?', rule: 'Yes if {name} leaves the game, however it happens, in this week’s episodes, as aired.' },
+    { chip: 'Win it', title: 'Does {name} win?', rule: 'Yes if {name} is named a winner in the last episode, alone or with others.' },
+  ],
+  plain: [
+    { chip: 'Win it', title: 'Does {name} win?', rule: 'Yes if {name} wins, by the official result.' },
+    { chip: 'Turn up', title: 'Does {name} turn up?', rule: 'Yes if {name} is there by the time it starts.' },
+    { chip: 'Beat last time', title: 'Does {name} do better than last time?', rule: 'Yes if the result beats {name}’s last one. The host has both.' },
+  ],
+};
+// the names it asks for, and the group it might go under
+const NAMES: Record<PoolAbout, { label: string; eg: string; group: string }> = {
+  couples: { label: 'The names, one a line (a couple a line)', eg: 'Kara & Tucker\nMia & Jordan\nAva & Leo', group: 'Drop 2 · Oct 21' },
+  show: { label: 'The names, one a line', eg: 'Kara\nJordan\nLeo', group: 'Episode 4' },
+  plain: { label: 'The names, one a line (a person, a team, a film)', eg: 'Sam\nJo\nRiley', group: 'The first round' },
+};
 type ShapeDef = { key: Shape; label: string; icon: typeof CircleHelp; title: string; answers: string; rule: string };
 // the examples a show pool sees (what airs is the answer) and the ones any other pool sees (the office, an awards
 // night, the family): the shape is the same, the words are not
@@ -41,8 +66,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const toInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const shortWhen = (d: Date) => d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-export function AskSheet({ open, onClose, drops, onAsked, show = true }: { open: boolean; onClose: () => void; drops: PoolDrop[]; onAsked: () => void; show?: boolean }) {
+export function AskSheet({ open, onClose, drops, onAsked, about }: { open: boolean; onClose: () => void; drops: PoolDrop[]; onAsked: () => void; about: PoolAbout }) {
   const { busy, run } = useAction();
+  const show = about !== 'plain';
   const SHAPES = show ? SHOW_SHAPES : PLAIN_SHAPES;
   const [shape, setShape] = useState<Shape>('yesno');
   const now = Date.now();
@@ -124,9 +150,9 @@ export function AskSheet({ open, onClose, drops, onAsked, show = true }: { open:
 
         {shape === 'each' && (
           <div>
-            <span className="label">{show ? 'Ready to ask, once the cast is known' : 'Ready to ask'}</span>
+            <span className="label">{about === 'couples' ? 'Ready to ask, once the cast is known' : 'Ready to ask'}</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {EACH_PRESETS.map((q) => (
+              {EACH[about].map((q) => (
                 <button key={q.title} type="button" onClick={() => setF({ ...f, title: q.title, rule: q.rule, answers: 'Yes\nNo' })}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${f.title === q.title ? 'border-gold/60 bg-gold/15 text-white' : 'border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]'}`}>{q.chip}</button>
               ))}
@@ -134,8 +160,8 @@ export function AskSheet({ open, onClose, drops, onAsked, show = true }: { open:
           </div>
         )}
         {shape === 'each' && (
-          <label className="block"><span className="label">The names, one a line (a couple, a contestant, a team)</span>
-            <textarea className="input mt-1 w-full" rows={4} value={f.names} onChange={(e) => setF({ ...f, names: e.target.value })} placeholder={'Kara & Tucker\nMia & Jordan\nAva & Leo'} /></label>
+          <label className="block"><span className="label">{NAMES[about].label}</span>
+            <textarea className="input mt-1 w-full" rows={4} value={f.names} onChange={(e) => setF({ ...f, names: e.target.value })} placeholder={NAMES[about].eg} /></label>
         )}
 
         <label className="block"><span className="label">Answers, one a line (2 to 12)</span>
@@ -146,7 +172,7 @@ export function AskSheet({ open, onClose, drops, onAsked, show = true }: { open:
           <textarea className="input mt-1 w-full" rows={2} value={f.rule} onChange={(e) => setF({ ...f, rule: e.target.value })} placeholder={cur.rule} /></label>
 
         <label className="block"><span className="label">Group (optional)</span>
-          <input className="input mt-1 w-full" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} placeholder="Drop 2 · Oct 21" maxLength={40} /></label>
+          <input className="input mt-1 w-full" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} placeholder={NAMES[about].group} maxLength={40} /></label>
 
         {shape === 'each' && names.length > 0 && (
           <div className="rounded-2xl border border-white/10 bg-white/[.03] p-3">

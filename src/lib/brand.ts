@@ -3,6 +3,7 @@
 // Super Pools is a row in `leagues`, not a fork of the code. A league that hasn't named a prize or its coins gets the
 // product's plain words (`PLAIN`), never SaK's own; SaK's row names every one of them.
 import { useLeague } from './store';
+import { brandShades } from './shades';
 
 export interface Brand {
   wordmark: { a: string; b: string };   // "SAK" + "SUPERLEAGUE"
@@ -78,22 +79,14 @@ export function useBrand(): Brand {
 }
 
 // The league's colour on the page. SaK's gold is what index.css already draws with, so SaK sets nothing; another league's
-// colour replaces the accent and the shades made from it (the shine on the wordmark, the lit tab, the gold buttons).
+// colour replaces the accent and the shades made from it (src/lib/shades.ts: the shine on the wordmark, the lit tab, the
+// buttons). The main button wears the league's colour too (docs/BRAND.md §5); the founding league's own is goal red, as
+// it has been since its first season, which index.css draws while the page carries `data-founding`.
 const GOLD_VARS = ['--color-gold', '--gold-rgb', '--gold-hi', '--gold-soft', '--gold-lo', '--gold-btn-hi', '--gold-btn-lo'];
-const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const hexOf = (c: number[]) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
-const toward = (c: number[], to: number, t: number) => c.map((v) => v + (to - v) * t);
+export { brandShades };
 
-export function brandShades(gold: string) {
-  const c = rgbOf(gold);
-  return {
-    '--color-gold': gold, '--gold-rgb': c.join(' '),
-    '--gold-hi': hexOf(toward(c, 255, 0.68)), '--gold-soft': hexOf(toward(c, 255, 0.72)), '--gold-lo': hexOf(toward(c, 0, 0.3)),
-    '--gold-btn-hi': hexOf(toward(c, 255, 0.4)), '--gold-btn-lo': hexOf(toward(c, 0, 0.1)),
-  } as Record<string, string>;
-}
-
-export function applyBrandColors(gold: string | undefined) {
+export function applyBrandColors(gold: string | undefined, founding = false) {
+  document.documentElement.toggleAttribute('data-founding', founding);
   const root = document.documentElement.style;
   if (!gold || !/^#[0-9a-f]{6}$/i.test(gold) || gold.toLowerCase() === SAK_BRAND.colors.gold) { GOLD_VARS.forEach((v) => root.removeProperty(v)); return; }
   Object.entries(brandShades(gold.toLowerCase())).forEach(([k, v]) => root.setProperty(k, v));

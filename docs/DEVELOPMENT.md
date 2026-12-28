@@ -4509,3 +4509,73 @@ taken out, the bell, the badge and more on each). New pages are looked at closed
 
 **A header for the App Store page.** Since October a product page on iOS 27 can open on a wide picture; ours had none. `scripts/store-header.mjs`
 draws it: a fox and a bison of ours, face to face over a faceoff circle, and "Call it before your friends do" (docs/APP-STORE.md §5).
+
+**The pictures put there by the key.** `scripts/store-pictures.mjs` compares a folder of pictures with the App Store page and, with `--send`, swaps them, with the
+same key a build is signed with (§9.128). Apple moved these calls to its App Asset Library in autumn 2026. A test runs it against a stand-in
+that keeps Apple's rules (docs/APP-STORE.md §5).
+
+### 9.147 The first hour, looked at (28 December 2026)
+
+The redesign (§9.144) was drawn on a league in full season. This is the same look at what someone new sees: the welcome, a pool a minute old, a friend who has
+followed its link, an awards night, a blank pool, a fantasy league with no draft date, all opened on made-up people in the app's shape.
+
+**A pool before anything has happened in it.** Everyone has a row in a game from the minute they join, and the top of the home read that row: a friend who had
+picked nothing was told "Picks: In", "1st of 2" and "53% chance to win", with the one thing to do five cards down. The games' own list knows what waits
+on a member and when it locks, so the page now reads that (`src/lib/poolHero.ts`): "16 to go", the next lock, and a line that opens the game. There is no place
+and no medal while nobody has a point or coins are level (nor on the widget, nor in While you were away), and no chance to win until two are in and one has picked. The Picks page and the Table rank the same way (`placesIn`,
+the database's `_pool_ranked`: points, then the closest tiebreaker). A host's Add a game is one line a game, opened by a tap (`#/host?add=1` opens the first), and
+the ready questions follow what the pool is about (`aboutOf`): an office pool was offered "Will they make it to the altar?".
+
+**A league before its draft.** With no date the home and the draft room counted down to nothing and spoke of "tonight's draft". They say "No date yet" (`draftOf` says tonight's,
+tomorrow's or the draft), and the commissioner is handed "Set draft night", which opens that part of the Commish page (`#/commish?to=settings`; any part's id works). My Team's empty rows
+say the draft fills them, the scoreboard is the night's scores and the way to the draft room, and a seat nobody has taken can't be called out for a bet.
+
+**A long page's places.** The Commish page is some twenty parts. `JumpRow` is a row of them that stays under the top bar, goes to one on a tap and lights the one being read: a
+`Section` with a `place` joins it. The fan zones' pages use it too; their row used to leave with the top of the page.
+
+**Under the bar.** In the iPhone app and on a Home Screen the top bar stands a clock lower, and what stays while a page scrolls had counted 48 points alone: the player search, a player's
+tabs, the keepers' count and the mock draft's clock slid in behind it. `--bar` is the bar with the clock; `under-bar` stops there, `scroll-mt-bar` is where a part a link goes to stops (`--row` more with a row of places).
+A size taken from the screen's width uses `--vw`, a hundredth of the room the page has: on the folding iPhone a date ran out of its tile.
+
+**A league's own colour.** The main button was SaK's goal red in every league. It is the league's own now, and red only in the founding league (`data-founding` on `<html>`). One too
+dark to read on the night ground is lifted until it does (`src/lib/shades.ts`); every colour the picker offers stays as it is. Every page lights a tab in the dock (`src/lib/dockLit.ts`): the list it
+belongs to, or the place you came from.
+
+**No dollars in the app** (§9.70): a pickup's fee showed in two lists there. One place writes a move now (`src/lib/moves.ts`), and the commissioner's switches for money stay on the website.
+
+**Read aloud.** Every page of a league and a pool was swept for a button or a box with no name; eleven switches had none (`Toggle`'s `name`, where the words stand beside it).
+
+**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. Still in the database, for a later migration: a new league that keeps
+nobody drafts 18 rounds for 24 places (the roster editor offers the right number meanwhile), a joiner has the drops a host is paid an hour later, and My pools counts places by coins.
+
+### 9.149 The right page, on every screen (28 December 2026)
+
+The same look again on an iPad, and on what a pool shares with a fantasy league. (§9.146 and §9.148 belong to migrations 414 and 415, written and waiting.)
+
+**What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
+calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.
+
+**A page only one kind of league has.** "My lineup" and "Live scores" on the app's icon, "make my picks" said to Siri, an alert, a bookmark: each goes straight to a page, whichever league is open. A hockey lineup
+opened inside a pool about a TV show, empty. `PageOf` (`src/components/PageOf.tsx`, used in `main.tsx`) wraps such a page: with the right kind open it is simply the page; otherwise it opens in the member's one
+league that has it, asks "Which league?" when there are several (`withPage` in `src/lib/pageOf.ts`: ones being played ahead of ones being set up, none they only watch for a page about their own team), and goes to
+the open league's own nearest page when there is none. A league that won't open is tried once (`mayTry`). A pool with no games to pick opens its survivor, its scores or its questions for "Picks", and a member's face in a pool goes to
+their side of the chat, never to a lineup.
+
+**Hockey inside a pool.** NHL centre, the game sheet and a player's card were written for a fantasy league, and in a pool they spoke of your starters, of rosters nobody has and of players to add, with a column of fantasy points. With
+`kind` 'predict' they leave all of it out: the injury report is the players people know, the top of NHL centre counts goals, and a player is his own numbers (`ownLine` in `src/lib/playerstats.ts`: points for a skater, wins for a goalie).
+
+**A week of fifty games.** Pick'em was drawn on the NFL's sixteen. Past twelve games a round's days have names, past twenty there is a row of them to go to (`JumpRow`), and a day that is over folds to a line with how many were right. The cards
+sit two across from 700 points.
+
+**A player's season, every figure of it.** `player_season` keeps the eleven figures most leagues score. The player page asked it for all of them and printed what wasn't there as 0: 85 points read "P 0", and "Where his points
+come from" left out what it couldn't see, so Vasilevskiy's added up to 36 of his 58 (starts, losses and overtime losses are in SaK's scoring). The store's season line now carries the windows' figures too, the page adds up his own games
+(`sumGames`), and one that nobody keeps for him has no tile. The category pickup advisor read the same table: a stat it lacks leaves last season's pace alone, where it had counted a season of nothing.
+
+**No dollars in the app** (§9.70), in words as well: a rule, a trophy's story or a line of history that names a sum loses that sentence there (`withoutSums`, `src/lib/features.ts`), and the page says such rules are on the website; the editor always
+opens the whole of it. The Money page is called Pickups there and has only those, and the founding league's tour leaves out what is about dollars (`web` on a feature).
+
+**Smaller things.** The night's game tiles share a wide row instead of leaving half of it empty, a player's game log keeps its dates in view as it goes sideways, and a pool's sidebar no longer carries a hockey season.
+A wide iPad has no top bar, so what stands behind its clock is `#root::before`, solid now: words went by faintly in it. A league's badge is its short name up to four letters and its initials past that (`badgeLetters`, `src/lib/badge.ts`),
+the chat box's hint is the longest that box shows whole (`useHint`, `src/lib/hint.ts`), and on the scoreboard a starter's line keeps each number with its unit and has a third of the row with the chat beside it.
+
+**Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.

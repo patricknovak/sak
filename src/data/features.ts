@@ -1,7 +1,8 @@
 // Everything the SaK site does, for the League Features page and the promo video.
 // `key` is stable: GM comments are stored against it, so don't rename keys once shipped.
+// `web`: about the league's dollars, which the store app doesn't show (docs/DEVELOPMENT.md §9.70); the page leaves it out there.
 
-export interface Feature { key: string; icon: string; title: string; blurb: string; points: string[]; to?: string; isNew?: boolean }
+export interface Feature { key: string; icon: string; title: string; blurb: string; points: string[]; to?: string; isNew?: boolean; web?: boolean }
 export interface FeatureGroup { key: string; title: string; icon: string; tagline: string; features: Feature[] }
 
 export const FEATURE_GROUPS: FeatureGroup[] = [
@@ -96,8 +97,10 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         points: ['Team of the Week pockets 50 St. Patrick coins', 'Power rankings blend the last 14 days with the standings, with movement arrows', 'Posted to the chat every Monday morning'] },
       { key: 'book', icon: '📖', title: 'Garry’s Book: the coin sportsbook', to: '/bets?t=book', isNew: true, blurb: 'Bet St. Patrick coins on tonight’s NHL games and stats at real odds. Opens every morning, settles itself from the box scores.',
         points: ['Every game day at 9:35 ET: moneyline (odds from each club’s points percentage this season plus home ice), total goals over/under 6.5, overtime yes/no, and a SaK-points over/under on the two best SaK-rostered skaters in each game', 'Decimal and American odds shown; 5 to 500 coins a ticket, 500 max per market; the payout is previewed before you place it', 'Settles itself once the game is final: winners get stake × odds, postponed games and scratched players are refunded, ties go to the under', 'Commish specials: the commissioner can open a market on anything verifiable (a hat trick this week, a shutout tonight, who trades first) with custom odds and settle it by hand', 'Garry posts the slate when it opens and who’s up and down when it settles', 'Book leaderboard with record, net, ROI, streaks and titles: 🎯 Sharp, 🐳 Whale, 💥 Big hit'] },
-      { key: 'bets', icon: '🎲', title: 'Side bets, pools, odds and the cash tab', to: '/bets', isNew: true, blurb: 'Eight ways to put your coins, or real money, where your mouth is. Lay odds, track it live, settles itself.',
-        points: ['Bet on anything, fantasy points head-to-head, final standings, a player over/under, player vs player, or your own team over a line', 'Odds on any bet: lay 2:1, 3:1 or 5:1 (or take 1:2, 1:3) so the two stakes differ; the card shows exactly who risks what', 'Pools everyone buys into: top SaK team of the week, or pick a player (no repeats), pot to the winner', 'Windows in one tap: tonight, this week, next 7 days, this month, the season', 'Suggested lines from the player’s pace, and a “Bet ideas for you” shelf built from your roster and the standings', 'Live numbers on every tracked bet, straight from the box scores; settles automatically at 8:45 a.m. ET, ties push', 'Everyone started with 1,000 St. Patrick coins; Garry pays 25 to the Dangler of the Day and 50 to the Team of the Week', 'Leaders tab: the bank, the Book standings and the cash tab netting out who owes whom on real-money bets', 'Untaken bets expire after 7 days (a pool, if nobody else buys in) and any coins you put up are freed; every open bet shows its countdown'] },
+      { key: 'bets', icon: '🎲', title: 'Side bets, pools and odds', to: '/bets', isNew: true, blurb: 'Eight ways to put your coins where your mouth is. Lay odds, track it live, settles itself.',
+        points: ['Bet on anything, fantasy points head-to-head, final standings, a player over/under, player vs player, or your own team over a line', 'Odds on any bet: lay 2:1, 3:1 or 5:1 (or take 1:2, 1:3) so the two stakes differ; the card shows exactly who risks what', 'Pools everyone buys into: top SaK team of the week, or pick a player (no repeats), pot to the winner', 'Windows in one tap: tonight, this week, next 7 days, this month, the season', 'Suggested lines from the player’s pace, and a “Bet ideas for you” shelf built from your roster and the standings', 'Live numbers on every tracked bet, straight from the box scores; settles automatically at 8:45 a.m. ET, ties push', 'Everyone started with 1,000 St. Patrick coins; Garry pays 25 to the Dangler of the Day and 50 to the Team of the Week', 'Leaders tab: the bank and the Book standings', 'Untaken bets expire after 7 days (a pool, if nobody else buys in) and any coins you put up are freed; every open bet shows its countdown'] },
+      { key: 'cash-tab', icon: '💸', title: 'The cash tab', to: '/bets?t=leaders', web: true, blurb: 'A side bet can be for real money too. The site keeps the tally, the GMs settle it between them.',
+        points: ['Who owes whom, netted out across every cash bet, so one payment clears it', 'Sits under the coin bank on the Leaders tab'] },
       { key: 'player-alerts', icon: '🚑', title: 'Player alerts', isNew: true, blurb: 'Your guys’ big nights and bad news, straight to you.',
         points: ['Injury status changes for anyone on your roster, on and off the report', 'Hat tricks, four-point nights and shutouts by your starters', 'Team of the Week bonus and idea updates', 'In the bell and on your phone when alerts are on'] },
       { key: 'alerts', icon: '🔔', title: 'Phone alerts', to: '/profile', blurb: 'Buzzes for your draft turn, trade offers, mentions and big moments.',
@@ -109,9 +112,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     ],
   },
   {
-    key: 'league', title: 'The league', icon: '🏛️', tagline: 'Since 2013: the money, the history and the rules',
+    key: 'league', title: 'The league', icon: '🏛️', tagline: 'Since 2013: the history, the rules and how it runs',
     features: [
-      { key: 'money', icon: '💰', title: 'Money: prize pools, balances and the SaK Fund', to: '/money', isNew: true, blurb: 'Every dollar in the open: $200 a GM, $25 of it to the SaK Fund, the rest to three pots.',
+      { key: 'money', icon: '💰', title: 'Money: prize pools, balances and the SaK Fund', to: '/money', isNew: true, web: true, blurb: 'Every dollar in the open: $200 a GM, $25 of it to the SaK Fund, the rest to three pots.',
         points: ['The Johnson (regular season) 50%, the Playoff Cup 25%, the SAK Cup (full year) 25%; each pays 1st, 2nd and 3rd, with who’d collect if it ended today', 'Your balance: winnings net against next season’s entry, so one e-Transfer settles it either way', 'Who owes what across the league, every line behind it, and what the commish has to collect and pay out', 'The SaK Fund: TSLA shares priced every weekday in Canadian dollars, cash, every movement, and each GM’s share', 'Free-agent pickups left for every team, and a link to the side-bet cash tab'] },
       { key: 'trade-extras', icon: '🎟️', title: 'Trade pickups and St. Patrick coins', to: '/trades', isNew: true, blurb: 'Unused free-agent pickups and St. Patrick coins can go in a trade, like players and picks.',
         points: ['10 free pickups for the regular season and playoffs, plus 3 more for everyone when the playoffs start', 'Put pickups or coins on either side of an offer; the site checks you have them to give'] },
@@ -130,5 +133,3 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     ],
   },
 ];
-
-export const ALL_FEATURES = FEATURE_GROUPS.flatMap((g) => g.features);

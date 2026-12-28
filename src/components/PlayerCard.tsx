@@ -9,6 +9,7 @@ import type { Game, Player } from '../lib/types';
 import { clubGlow, injuryBack, fmtDate, fmtPts, fmtTime, gameLine, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
 import { Headshot, LiveDot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
 import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
+import { ownLately, ownLine } from '../lib/playerstats';
 import { ProjOutlook } from './ProjOutlook';
 import { LatestNews, PlayerNewsList, usePlayerNews } from './PlayerNews';
 import { GameStatusBox, GameStatusChip, NewsDot } from './GameStatus';
@@ -104,7 +105,9 @@ interface GameLine { game_id: number; date: string; nhl_team: string; stats: Rec
 
 // `start`: the tab it opens on ('news' when a GM tapped the news dot)
 export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: number | null; onClose: () => void; actions?: ReactNode; start?: 'overview' | 'news' }) {
-  const { players, owner, team, league, season } = useLeague();
+  const { players, owner, team, league, season, kind } = useLeague();
+  // in a prediction pool nobody owns him and he's worth no fantasy points: the card is his own numbers
+  const pool = kind === 'predict';
   const brand = useBrand();
   const nav = useNavigate();
   const p = id ? players.get(id) : undefined;
@@ -143,10 +146,10 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
             {p.num != null && <span className="chip">#{p.num}</span>}
             {!p.nhl_team && <span className="chip">Free agent (NHL)</span>}
           </div>
-          <div className="mt-2 flex items-center gap-2 text-sm">
+          {!pool && <div className="mt-2 flex items-center gap-2 text-sm">
             {r ? (<><TeamBadge team={team(r.team_id)} size={22} /><TeamName link team={team(r.team_id)} /><Pos p={r.slot} /></>)
               : <span className="text-emerald-300 font-semibold">Available</span>}
-          </div>
+          </div>}
         </div>
       </div>
 
@@ -168,17 +171,17 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
               <table className="w-full text-right text-xs">
                 <thead className="bg-boards/60 text-mute">
                   <tr>
-                    <th className="px-2 py-1.5 text-left">Season</th><th className="px-2 text-gold">{brand.short}</th><th className="px-1">Team</th>
+                    <th className="px-2 py-1.5 text-left">Season</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}<th className="px-1">Team</th>
                     {(isGoalie ? ['gp', 'gs', 'w', 'l', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk']).map((k) => <th key={k} className="px-1">{STAT_LABELS[k]}</th>)}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[.06]">
                   {career.map((c) => {
-                    const fp = careerPoints(c, league?.scoring[isGoalie ? 'goalie' : 'skater'] ?? {});
+                    const fp = pool ? null : careerPoints(c, league?.scoring[isGoalie ? 'goalie' : 'skater'] ?? {});
                     const sz = String(c.season);
                     return (
                       <tr key={sz}>
-                        <td className="px-2 py-1.5 text-left">{sz.slice(0, 4)}-{sz.slice(6)}</td><td className="px-2 font-semibold text-gold">{fmtPts(fp)}</td><td className="px-1 text-mute">{String(c.team ?? '')}</td>
+                        <td className="px-2 py-1.5 text-left">{sz.slice(0, 4)}-{sz.slice(6)}</td>{!pool && <td className="px-2 font-semibold text-gold">{fmtPts(fp)}</td>}<td className="px-1 text-mute">{String(c.team ?? '')}</td>
                         {(isGoalie ? ['gp', 'gs', 'w', 'l', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk']).map((k) => <td key={k} className="px-1">{careerCell(c[k])}</td>)}
                       </tr>
                     );
@@ -187,7 +190,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
               </table>
             </div>
           )}
-          <p className="mt-1 text-[11px] text-mute">{brand.short} column = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk']) ? ' A dash is a figure the NHL no longer publishes; a season missing one this league scores has no total.' : ''}</p>
+          <p className="mt-1 text-[11px] text-mute">{!pool && `${brand.short} column = fantasy points under this league’s current scoring. `}Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk']) ? ` A dash is a figure the NHL no longer publishes${pool ? '' : '; a season missing one this league scores has no total'}.` : ''}</p>
         </div>
       )}
 
@@ -195,12 +198,20 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
 
       {tab === 'overview' && <>
       <LatestNews items={news} onMore={() => setTab('news')} />
+      {pool ? (
+        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          {([['This season', ownLine(isGoalie, s?.gp, s?.totals)], ['Last 14 days', ownLately(isGoalie, log)], ['Last season', ownLine(isGoalie, p.last_stats?.gp, p.last_stats)]] as const).map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-boards/60 p-2"><div className="label">{k}</div><div className="font-display text-xl font-bold">{v.big}</div><div className="text-[11px] leading-snug text-mute">{v.sub}</div></div>
+          ))}
+        </div>
+      ) : <>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-boards/60 p-2"><div className="label">This season</div><div className="flex items-end gap-1.5"><span className="font-display text-xl font-bold">{fmtPts(s?.fpts)}</span>{log.length > 1 && <Sparkline values={[...log].reverse().map((g) => g.fpts)} color={NHL_COLORS[p.nhl_team ?? ''] ?? '#4cc3ff'} width={56} height={20} />}</div><div className="text-[11px] text-mute">{s?.gp ?? 0} GP</div></div>
         <div className="rounded-xl bg-boards/60 p-2"><div className="label">Last season</div><div className="font-display text-xl font-bold">{fmtPts(p.last_fp)}</div><div className="text-[11px] text-mute">{p.last_stats?.gp ?? 0} GP</div></div>
         <div className="rounded-xl bg-boards/60 p-2"><div className="label">Projection</div><div className="font-display text-xl font-bold">{fmtPts(p.proj, 0)}</div><div className="text-[11px] text-mute">Rank #{p.rank ?? '—'}</div></div>
       </div>
       <ProjOutlook p={p} />
+      </>}
 
       {p.last_stats && (
         <div className="mt-3">
@@ -224,7 +235,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
               <div key={g.game_id} className="flex items-center gap-2.5 px-3 py-2 text-xs">
                 <span className="w-[4.75rem] shrink-0 text-mute">{fmtDate(g.date)}</span>
                 <span className="min-w-0 flex-1 leading-snug text-slate-200">{gameLine(g.stats).map((x, i, all) => <Fragment key={x}><span className="whitespace-nowrap">{x}{i < all.length - 1 ? ' ·' : ''}</span>{' '}</Fragment>)}</span>
-                <span className={`shrink-0 font-display text-base font-extrabold leading-none ${g.fpts < 0 ? 'text-red-300' : 'text-white'}`}>{fmtPts(g.fpts, 2)}</span>
+                {!pool && <span className={`shrink-0 font-display text-base font-extrabold leading-none ${g.fpts < 0 ? 'text-red-300' : 'text-white'}`}>{fmtPts(g.fpts, 2)}</span>}
               </div>
             ))}
           </div>
@@ -242,8 +253,11 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   );
 }
 
-// add / drop / trade buttons for a player, used by the quick-view sheet and the player page
-export function PlayerActions({ p, onDone }: { p: Player; onDone?: () => void }) {
+// add / drop / trade buttons for a player, used by the quick-view sheet and the player page (a prediction pool has none)
+export function PlayerActions(props: { p: Player; onDone?: () => void }) {
+  return useLeague().kind === 'predict' ? null : <Actions {...props} />;
+}
+function Actions({ p, onDone }: { p: Player; onDone?: () => void }) {
   const { owner, me, league, refresh } = useLeague();
   const nav = useNavigate();
   const { busy, run } = useAction();

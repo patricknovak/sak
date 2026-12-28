@@ -28,6 +28,7 @@ import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, gameLabel, storeBout } from '../lib/bout';
+import { thisDevice } from '../lib/platform';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
 const SideChat = lazy(() => import('../components/SideChat'));
@@ -273,7 +274,9 @@ export default function Scoreboard() {
     }
     return m;
   }, [rows, me?.id]);
-  const raceOn = !catMode && !past && league?.format !== 'h2h' && (league?.features as Record<string, unknown> | null | undefined)?.guillotine !== true && standings.length > 0;
+  // a league that hasn't drafted has no lineups to follow: its scoreboard is the night's games and the way to its draft
+  const undrafted = !past && (league?.phase === 'keepers' || league?.phase === 'predraft' || league?.phase === 'draft') && !rows.some((r) => r.lines.length);
+  const raceOn = !catMode && !past && !undrafted && league?.format !== 'h2h' && (league?.features as Record<string, unknown> | null | undefined)?.guillotine !== true && standings.length > 0;
   // one player's line on a team card: his club's crest, his name (a tap opens his card where you are), the slot he
   // fills, who his club plays (vs at home, @ away) and where that game stands, his scoring and his points.
   // Bench lines are dimmed and their points shown in amber.
@@ -290,8 +293,9 @@ export default function Scoreboard() {
       <div key={l.player_id} role="button" tabIndex={0} onClick={card} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card(); } }}
         className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 transition hover:bg-white/[.03] focus-visible:bg-white/[.05] focus-visible:outline-none ${bench ? 'bg-amber-500/[.02]' : ''}`}>
         <ClubTile abbr={club} size={26} dim={bench} />
-        {/* stacked on a phone; on a wide screen the name, the game and the scoring sit in columns */}
-        <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,14rem)_minmax(0,1fr)] md:items-center md:gap-4">
+        {/* stacked on a phone; on a wide screen the name, the game and the scoring sit in columns, each a share of the
+            card: with the chat beside it on an iPad, two fixed columns left the scoring a hundred points and three lines */}
+        <div className="min-w-0 flex-1 md:grid md:grid-cols-[min(31%,15rem)_min(33.5%,14rem)_minmax(0,1fr)] md:items-center md:gap-4">
           <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-tight ${bench ? 'opacity-80' : ''}`}>
             {p ? <PlayerTag p={p} className="break-words" /> : <span className="font-semibold text-mute">Player {l.player_id}</span>}
             <Pos p={l.slot} className={`px-1 py-0 ${bench ? 'opacity-70' : ''}`} />
@@ -312,7 +316,7 @@ export default function Scoreboard() {
               {mu.result && <span className={`rounded px-1 text-[9px] font-extrabold leading-[14px] ${mu.result === 'W' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-red-400/15 text-red-300'}`}>{mu.result}</span>}
             </div>
           )}
-          {(line || mu?.live || mu?.final) && <div className="mt-0.5 text-[11px] leading-tight text-mute md:mt-0 md:text-xs">{line || (mu?.final ? 'no scoring' : 'no scoring yet')}</div>}
+          {(line || mu?.live || mu?.final) && <div className="dots mt-0.5 text-[11px] leading-tight text-mute md:mt-0 md:text-xs">{(line || (mu?.final ? 'no scoring' : 'no scoring yet')).split(' · ').map((f) => <span key={f} className="whitespace-nowrap">{f}</span>)}</div>}
         </div>
         {/* a line that just moved glows for a couple of minutes with what it gained */}
         {(() => { const f = feed.flash.get(l.player_id); return f && now - f.at < 120_000 && f.d !== 0 ? <span className={`num shrink-0 animate-pop rounded-md px-1.5 py-px text-[11px] font-extrabold ${f.d > 0 ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/40' : 'bg-red-400/15 text-red-200'}`}>{f.d > 0 ? '+' : ''}{fmtPts(f.d)}</span> : null; })()}
@@ -352,7 +356,7 @@ export default function Scoreboard() {
       {behind && (
         <button type="button" onClick={() => { refreshAll(); }} disabled={sync.busy}
           className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 font-bold text-amber-200 ring-1 ring-amber-300/30 sm:ml-auto">
-          {sync.busy ? 'Updating…' : !sync.online ? 'Offline · try again' : 'Not live on this phone · Update now'}
+          {sync.busy ? 'Updating…' : !sync.online ? 'Offline · try again' : `Not live on this ${thisDevice()} · Update now`}
         </button>
       )}
     </div>
@@ -372,7 +376,12 @@ export default function Scoreboard() {
         </div>} />
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
       {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="text-sky-300">Performance page</Link>.</div>}
-      {!past && league?.phase !== 'season' && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The season hasn’t started. Once it does, this page follows every game night live: NHL scores up top, your starters’ points below.</div>}
+      {!past && league && league.phase !== 'season' && (
+        <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">
+          {league.phase === 'offseason' ? `The season hasn’t started. Once it does, this page follows every game night live: ${nhl} scores up top, your starters’ points below.`
+            : <>Your league hasn’t drafted yet. From draft night on, your starters’ points show here under tonight’s scores. <Link to="/draft" className="font-semibold text-sky-300">Draft room →</Link></>}
+        </div>
+      )}
 
       {strip.length > 0 && (
         <div className="scroll-x to-edge -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
@@ -410,9 +419,9 @@ export default function Scoreboard() {
             : !past && <NightTicker events={feed.events} players={players} team={team} me={me} live={anyLive} />}
         </div>
       )}
-      {!past && liveRoomOn(league) && <LiveRoomCard slate={slate} onGame={(id) => { const g = slate.find((x) => x.id === id); if (g) openGame(g); }} />}
+      {!past && !undrafted && liveRoomOn(league) && <LiveRoomCard slate={slate} onGame={(id) => { const g = slate.find((x) => x.id === id); if (g) openGame(g); }} />}
 
-      <Section title={catMode ? (past ? `Categories on ${fmtDate(today)}` : 'Tonight’s categories') : past ? `Points on ${fmtDate(today)}` : 'Tonight’s points'} right={updated}>
+      {!undrafted && <Section title={catMode ? (past ? `Categories on ${fmtDate(today)}` : 'Tonight’s categories') : past ? `Points on ${fmtDate(today)}` : 'Tonight’s points'} right={updated}>
         {updatedLine}
         <div className="space-y-2.5">
           {ordered.map(({ t, lines, pts, done, playing, left, benchLines, bench, benchScored, benchSeason }, i) => {
@@ -422,7 +431,7 @@ export default function Scoreboard() {
             const rank = rankOf(t.id);
             const n = Math.max(1, lines.length);
             return (
-              <div key={t.id} id={`sb-${t.id}`} className={`card scroll-mt-20 overflow-hidden ${t.id === me?.id ? 'ring-1 ring-sky-400/40' : ''}`}>
+              <div key={t.id} id={`sb-${t.id}`} className={`card scroll-mt-bar overflow-hidden ${t.id === me?.id ? 'ring-1 ring-sky-400/40' : ''}`}>
                 <button className="relative flex w-full items-center gap-2.5 p-3 text-left" aria-expanded={isOpen} onClick={() => setShut(flip(shut, t.id))}>
                   <span className="num w-5 shrink-0 text-center text-sm font-bold text-mute">{i + 1}</span>
                   <TeamBadge team={t} size={36} />
@@ -482,10 +491,9 @@ export default function Scoreboard() {
             );
           })}
         </div>
-      </Section>
+      </Section>}
 
-
-      {benchAny && (
+      {benchAny && !undrafted && (
         <Section title="🪑 Left on the bench" right={<span className="text-xs text-mute">shown, never counted</span>}>
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
@@ -516,7 +524,7 @@ export default function Scoreboard() {
         </Section>
       )}
       <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl"><Ico e="🏒" /></span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
-      {past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
+      {undrafted ? null : past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
         : <p className="px-1 text-center text-[11px] text-mute">Scores and clocks follow the NHL within seconds; points follow its box scores, about once a minute, and every page here shows each change the moment it lands.</p>}
     </div>
       {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}

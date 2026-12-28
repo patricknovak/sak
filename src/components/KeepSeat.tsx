@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { isGuestEmail } from '../lib/guest';
 import { Spinner } from './ui';
+import { thisDevice } from '../lib/platform';
 
 // `host`: the pool's host started with just a name (15 December 2026); without an email a lost or wiped phone is a pool
 // nobody can settle or invite into, so the card says so in the host's terms
@@ -46,7 +47,7 @@ export function KeepSeat({ host = false }: { host?: boolean }) {
     const signedIn = await supabase.auth.signInWithPassword({ email: login, password: pw });
     try { localStorage.setItem('sak-last-email', login); } catch { /* nothing to remember with */ }
     setBusy(false);
-    if (signedIn.error) { setErr(`Your email is saved, but this phone couldn’t sign in again (${signedIn.error.message}). Sign in from the main page as ${login}.`); return; }
+    if (signedIn.error) { setErr(`Your email is saved, but this ${thisDevice()} couldn’t sign in again (${signedIn.error.message}). Sign in from the main page as ${login}.`); return; }
     setDone(login);
   };
 
@@ -57,8 +58,8 @@ export function KeepSeat({ host = false }: { host?: boolean }) {
         <div className="min-w-0 flex-1">
           <div className="font-display text-lg font-extrabold leading-tight text-white">{host ? 'Keep your pool' : 'Keep your place'}</div>
           <p className="mt-0.5 text-sm leading-snug text-slate-300">{host
-            ? 'Your pool lives on this phone only. Add an email so you can run it from any device, and so a lost phone never leaves your friends without a host.'
-            : 'You\u2019re in on this phone only. Add an email to sign in anywhere, and your calls and coins come with you.'}</p>
+            ? `Your pool lives on this ${thisDevice()} only. Add an email so you can run it from any device, and so a lost ${thisDevice()} never leaves your friends without a host.`
+            : `You’re in on this ${thisDevice()} only. Add an email to sign in anywhere, and your calls and coins come with you.`}</p>
         </div>
       </div>
       {!open ? (

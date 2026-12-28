@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc } from '../lib/supabase';
-import { ago, countdown } from '../lib/format';
+import { ago, agoSaid, countdown } from '../lib/format';
 import { poolLink } from '../lib/host';
 import { Section } from './ui';
 
@@ -89,7 +89,7 @@ export function PoolTest() {
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: p.color ?? '#f7c548', boxShadow: `0 0 10px ${p.color ?? '#f7c548'}` }} />
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold text-white">{p.name} {p.self_started && <span className="chip ml-1 text-[10px] text-sky-200">self-started</span>}</span>
-                    <span className="block text-[11px] text-mute">{p.players} player{p.players === 1 ? '' : 's'} · {p.open} open · {p.settled} settled{p.last_call ? ` · last call ${ago(p.last_call)} ago` : ''}</span>
+                    <span className="block text-[11px] text-mute">{p.players} player{p.players === 1 ? '' : 's'} · {p.open} open · {p.settled} settled{p.last_call ? ` · last call ${agoSaid(p.last_call)}` : ''}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="num block font-display text-xl font-extrabold leading-none text-white">{p.calls_7d}</span>

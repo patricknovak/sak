@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy, Download, QrCode, Share2 } from 'lucide-react';
 import { canShare, copyText, fileOf, canShareFile, onPhone, qrDataUrl, savePicture, shareNative, targets, type ShareJob } from '../lib/share';
 import { Sheet, Spinner, useToast } from './ui';
+import { thisDevice } from '../lib/platform';
 
 export interface ShareOption { key: string; label: string; hint?: string; make: () => Promise<ShareJob> | ShareJob }
 
@@ -25,7 +26,7 @@ export function ShareSheet({ open, onClose, job, options, heading = 'Share', onS
     if (!open || !opt || made[opt.key] || drawing.current === opt.key) return;
     drawing.current = opt.key;
     setBusy(true);
-    Promise.resolve().then(() => opt.make()).then((j) => setMade((m) => ({ ...m, [opt.key]: j })), (e: Error) => { if (e?.name !== 'AbortError') toast('Couldn’t draw the picture on this phone. Try a screenshot instead.', 'err'); })
+    Promise.resolve().then(() => opt.make()).then((j) => setMade((m) => ({ ...m, [opt.key]: j })), (e: Error) => { if (e?.name !== 'AbortError') toast(`Couldn’t draw the picture on this ${thisDevice()}. Try a screenshot instead.`, 'err'); })
       .finally(() => { drawing.current = null; setBusy(false); });
   }, [open, opt, made, toast]);
   useEffect(() => { if (!open) { setPicked(0); setQr(false); setCopied(false); } }, [open]);
@@ -95,7 +96,7 @@ export function ShareSheet({ open, onClose, job, options, heading = 'Share', onS
             ))}
           </div>
         )}
-        {cur?.blob && <p className="text-[11px] leading-snug text-mute">The picture is drawn on your phone and goes only where you send it. Posting it to a story or a group chat with the link under it gets people straight to the page.</p>}
+        {cur?.blob && <p className="text-[11px] leading-snug text-mute">The picture is drawn on your {thisDevice()} and goes only where you send it. Posting it to a story or a group chat with the link under it gets people straight to the page.</p>}
       </div>
     </Sheet>
   );

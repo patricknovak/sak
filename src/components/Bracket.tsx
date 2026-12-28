@@ -19,6 +19,7 @@ import { Crest } from './Crest';
 import { hueOf } from '../lib/clubOf';
 import { clubGlow } from '../lib/format';
 import { lastGameOf, type Club, type Words } from '../pages/Picks';
+import { thisDevice } from '../lib/platform';
 
 export interface BSeries {
   id: number; round: number; label: string; short: string | null; best_of: number; pos: number; next: number | null;
@@ -309,7 +310,7 @@ export function BracketGame({ gameId, data, status, reload, actAs, words }: {
               )}
             </div>
           )}
-          {onPhone && done > 0 && done < total && <p className="px-1 text-xs leading-relaxed text-mute">Kept on this phone while you finish. Only a full bracket counts, so lock it in before the first game.</p>}
+          {onPhone && done > 0 && done < total && <p className="px-1 text-xs leading-relaxed text-mute">Kept on this {thisDevice()} while you finish. Only a full bracket counts, so lock it in before the first game.</p>}
           <button type="button" className="btn-gold w-full py-3" disabled={busy || done < total || (!dirty && !actAs && !!data.mine)} onClick={save}>
             {done < total ? `${total - done} still to pick` : actAs ? `Save ${actAs.name}'s bracket` : data.mine ? (dirty ? 'Save my changes' : 'Your bracket is in') : 'Lock in my bracket'}
           </button>

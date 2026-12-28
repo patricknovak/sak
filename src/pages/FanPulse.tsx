@@ -71,7 +71,7 @@ function Pulse({ club }: { club: string }) {
           <ClubPlate league={v.league} code={club} logo={logo} name={name} size={42} box="h-14 w-14" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: 'var(--club)' }}>Fan pulse · {seasonLabel(p.season)}</div>
-            <h1 className="font-display text-[clamp(26px,8vw,38px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
+            <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),38px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
             <p className="mt-1 text-sm text-slate-300">What {p.people} fan{p.people === 1 ? '' : 's'} think{p.people === 1 ? 's' : ''}, as of {fmtDate(p.at.slice(0, 10))}.</p>
           </div>
         </div>

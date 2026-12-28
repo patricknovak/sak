@@ -16,7 +16,7 @@ type Club = { abbrev: string; name: string; logo: string | null };
 const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export function GameLines({ gameId, date, live, away, home, onOpen }: { gameId: number; date?: string; live: boolean; away: Club; home: Club; onOpen?: () => void }) {
-  const { owner, team, players, me } = useLeague();
+  const { owner, team, players, me, kind } = useLeague();
   const [lines, setLines] = useState<Lines | null>(null);
   const [failed, setFailed] = useState(false);
   const [side, setSide] = useState<'away' | 'home'>('away');
@@ -46,7 +46,7 @@ export function GameLines({ gameId, date, live, away, home, onOpen }: { gameId: 
         <div className="flex items-center justify-between gap-1">
           <span className="font-display text-lg font-extrabold leading-none text-white/80">{p.num}</span>
           {t ? <span title={`${t.gm_name}'s player`} className="inline-flex items-center gap-0.5 rounded-full bg-black/35 py-px pl-px pr-1 text-[9px] font-bold text-slate-200"><TeamBadge team={t} size={13} />{t.abbrev}</span>
-            : inPool ? <span title="Free agent in this league" className="rounded-full bg-emerald-500/20 px-1.5 py-px text-[9px] font-bold text-emerald-300">FA</span> : null}
+            : inPool && kind !== 'predict' ? <span title="Free agent in this league" className="rounded-full bg-emerald-500/20 px-1.5 py-px text-[9px] font-bold text-emerald-300">FA</span> : null}
         </div>
         <div className="mt-0.5 text-[13px] font-bold leading-tight text-slate-100 [overflow-wrap:normal]">{p.name}</div>
         <div className="mt-auto flex flex-wrap items-center gap-1 pt-1">

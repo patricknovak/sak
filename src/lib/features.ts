@@ -1,5 +1,5 @@
 import type { League } from './types';
-import { isNativeApp } from './platform';
+import { isNativeApp } from './platform.ts';
 
 // What a league uses beyond the game itself: money (entry fees, prize pots, who owes what) and a league fund. Both
 // are options a commissioner turns on in League settings; SaK has both. A league row without the features column
@@ -18,6 +18,14 @@ export const bestBall = (league: League | null | undefined) => league?.features?
 // Every screen that draws a dollar asks this (or showsFeature); hasFeature stays what the league chose, for saving.
 export const moneyShown = () => !isNativeApp();
 export const showsFeature = (league: League | null | undefined, f: Feature) => moneyShown() && hasFeature(league, f);
+
+// A league's own written words in the app: a rule, a trophy's story or a line of its history that names a sum ("$1 per
+// point") leaves out the sentence with the sum in it. The words themselves are never changed; an editor opens the whole of them.
+const SUM = /[$€£]\s?\d|\d\s?(dollars|bucks)\b/i;
+// a sentence ends at a stop with space after it, so "$1.50" stays in one piece, or at the end of its line
+const SENTENCE = /[^\n]+?(?:[.!?](?=\s|$)|(?=\n)|$)\s*/g;
+export const namesSum = (text: string) => !moneyShown() && SUM.test(text);
+export const withoutSums = (text: string) => (namesSum(text) ? (text.match(SENTENCE) ?? []).filter((x) => !SUM.test(x)).join('').trim() : text);
 
 // The NHL's clips, recaps and team radio play from the NHL's own players, whose terms are the reader's to keep and
 // don't cover an app in a store (docs/WATCH-LIVE.md §6; Apple's rule 5.2.2 asks for the permission in writing). The

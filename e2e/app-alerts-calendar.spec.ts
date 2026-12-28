@@ -67,12 +67,13 @@ async function mock(page: Page, opts: { prefs: 'missing' | string[]; cal?: 'miss
   });
 }
 
-test.describe('What rings your phone', () => {
+test.describe('What rings your phone, or whatever it is read on', () => {
   test('a pool member sees the pool’s groups, and a switch saves the list of what is off', async ({ page }) => {
     const seen: { muted?: string[] } = {};
     await mock(page, { prefs: ['results'] }, seen);
     await page.goto('./#/profile');
-    await expect(page.getByText('What rings your phone')).toBeVisible({ timeout: 30_000 });
+    // it names what it is read on, and these journeys run in a computer's browser
+    await expect(page.getByText('What rings your computer')).toBeVisible({ timeout: 30_000 });
     const results = page.getByRole('switch', { name: 'Results' });
     const chat = page.getByRole('switch', { name: 'Mentions' });
     await expect(results).toHaveAttribute('aria-checked', 'false');
@@ -90,7 +91,7 @@ test.describe('What rings your phone', () => {
     await mock(page, { prefs: 'missing' }, {});
     await page.goto('./#/profile');
     await expect(page.getByText('Sign out').first()).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('What rings your phone')).toHaveCount(0);
+    await expect(page.getByText(/What rings your/)).toHaveCount(0);
   });
 });
 

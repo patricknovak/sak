@@ -6,6 +6,7 @@ import { useLeague } from '../lib/store';
 import { signOut } from '../lib/guest';
 import { ProductMark } from './Brand';
 import { useToast } from './ui';
+import { thisDevice } from '../lib/platform';
 
 // Face ID to open the app (docs/DEVELOPMENT.md §9.88). The cover goes up when the app opens and when it comes back
 // after more than a minute away, and comes down when the phone recognises its owner. Signed out there is nothing to
@@ -47,7 +48,7 @@ export function AppLockGate() {
           <span className="relative grid h-20 w-20 place-items-center"><ProductMark size={80} /></span>
         </div>
         <h1 className="mt-5 text-lg font-bold">{PRODUCT.name} is locked</h1>
-        <p className="mt-1 text-sm text-slate-300">You asked this phone to check it’s you before the app opens.</p>
+        <p className="mt-1 text-sm text-slate-300">You asked this {thisDevice()} to check it’s you before the app opens.</p>
         <button type="button" className="btn-gold mt-5 inline-flex items-center gap-2" onClick={() => void ask()}><Lock className="h-4 w-4" /> Unlock</button>
         <button type="button" className="mt-4 text-xs text-mute underline" onClick={() => void signOut()}>Sign out instead</button>
       </div>
@@ -79,7 +80,7 @@ export function AppLockRow() {
       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06]"><Lock className="h-4 w-4 text-gold" /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">Ask for {word} to open the app</span>
-        <span className="mt-0.5 block text-xs leading-snug text-mute">On this phone only. It asks when the app opens and after a minute away.</span>
+        <span className="mt-0.5 block text-xs leading-snug text-mute">On this {thisDevice()} only. It asks when the app opens and after a minute away.</span>
       </span>
       <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-gold' : 'bg-white/15'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />

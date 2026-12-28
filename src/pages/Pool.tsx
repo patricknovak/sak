@@ -11,11 +11,11 @@ import { bracketToTell } from '../lib/bracketTell';
 import { comingFor, comingSay } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Crown, Flame, Link2, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
+import { CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { poolTitle, useBrand } from '../lib/brand';
 import { rpc } from '../lib/supabase';
-import { ago, countdown } from '../lib/format';
+import { ago, agoSaid, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
 import { Empty, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
@@ -24,7 +24,7 @@ import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
 import { hasTrackedFirstCall, newPoolPath, track } from '../lib/analytics';
 import { SurvivorCard } from './Survivor';
-import { AskSheet } from '../components/AskSheet';
+import { aboutOf, AskSheet } from '../components/AskSheet';
 import { WriteSheet, keepPoolAbout, keepPoolPhoto, takePoolAbout, takePoolPhoto } from '../components/WriteSheet';
 import { dropLinkAbout } from '../lib/aboutParam';
 import { PoolHowTo } from '../components/PoolHowTo';
@@ -53,7 +53,8 @@ import { isNativeApp } from '../lib/platform';
 import { LeagueFeatures } from '../components/LeagueFeatures';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import type { PoolEvent } from '../lib/poolGames';
-import { HostGames, PoolGameCards, usePoolGames } from './Picks';
+import { HostGames, lockText, PoolGameCards, usePoolGames } from './Picks';
+import { allLevel, chancesTell, firstJob, myChanceTells, nextLock, picksTile, waitingOn } from '../lib/poolHero';
 import { kindOf, lockLink, usePoolAhead, usePoolScoreboard, type AheadLock } from '../lib/poolScoreboard';
 import { Lock } from 'lucide-react';
 import { useKept } from '../lib/keepState';
@@ -66,6 +67,8 @@ import { Ico, lead } from '../components/Ico';
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
 const SideChat = lazy(() => import('../components/SideChat'));
 const SIDE_KEY = 'sp-pool-chat';
+// a lock more than a couple of days off is a date, not a countdown
+const LOCK_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
 function useLeaders() {
   // opens on what the phone last had (keepState.ts); a read that fails leaves it
@@ -133,7 +136,8 @@ export function PoolHome() {
   const myChance = me ? chances?.get(me.id) : undefined;
   // where the member stands in the main game, for "While you were away" (undefined until the table is in)
   const mainKey = main?.key, mainRank = main?.mine?.rank, mainOf = main?.members, tableIn = board !== undefined;
-  const place = useMemo(() => (!tableIn ? undefined : mainKey != null && mainRank != null && mainOf != null ? { game: mainKey, rank: mainRank, members: mainOf } : null), [tableIn, mainKey, mainRank, mainOf]);
+  const level = !!main && allLevel(main, kindOf(main.kind).coins);
+  const place = useMemo(() => (!tableIn ? undefined : mainKey != null && mainRank != null && mainOf != null ? { game: mainKey, rank: mainRank, members: mainOf, ...(level ? { level } : {}) } : null), [tableIn, mainKey, mainRank, mainOf, level]);
   const mine = leaders?.find((l) => l.team_id === me?.id);
   const open = (markets ?? []).filter((m) => isOpen(m, now));
   // the day's last call: what closes within the day and which of it the member hasn't called (a drop night's questions
@@ -173,7 +177,7 @@ export function PoolHome() {
   // the Home Screen widget in the store app: this pool's place and its soonest deadline (src/lib/glance.ts)
   const soonest = open.slice().sort((a, b) => a.closes_at.localeCompare(b.closes_at))[0];
   useGlance(!league || !me || board === undefined || ahead === undefined || markets === null ? undefined : poolGlance({
-    league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score,
+    league: league.name, color: brand.colors.gold, rank: main?.mine?.rank, members: main?.members, score: main?.mine?.score, level,
     unit: main?.kind === 'questions' ? brand.coin.name.toLowerCase() : 'pts',
     lock: lock ? { round: lock.round, at: lock.at, route: lockLink(lock) } : null,
     closing: soonest ? { at: soonest.closes_at, n: open.filter((m) => m.closes_at === soonest.closes_at).length } : null, lockMissing }), league?.league_id);
@@ -189,6 +193,10 @@ export function PoolHome() {
   useLockNight(lockOn && me && league ? { league: league.league_id, day: etToday(), name: brand.short, team: me.name, color: brand.colors.gold, route: '/',
     words: { pointsWord: 'in the pool', rankWord: 'in the pool', dayWord: 'Today', liveWord: 'live', leftWord: 'to start' } } : null, lockState);
   const gamesOnly = !!games?.length && markets !== null && !markets.length;
+  // what waits on the member in the games, and the soonest lock on any of them (src/lib/poolHero.ts): the pool's week
+  // ahead reaches only to tomorrow, the games' own list as far as their next lock
+  const job = waitingOn(games)[0], picks = picksTile(games ?? []);
+  const lockAt = Math.min(lock ? new Date(lock.at).getTime() : Infinity, nextLock(games, now) ?? Infinity);
   // the host's questions pool with nothing asked yet and no games to pick: the first question comes first
   const blank = !!me?.is_commish && markets !== null && !markets.length && games !== null && !games.length;
   // a host still alone in the pool: the invite is the one thing to do, so it leads (a rank of one tells nobody anything)
@@ -232,13 +240,13 @@ export function PoolHome() {
           {gamesOnly ? (
             // a sports pool with no questions is about its picks, not its coins: the next lock and the picks made
             <>
-              <Link to={lock ? lockLink(lock) : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Next lock</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{lock ? countdown(new Date(lock.at).getTime() - now) : main?.title ? 'Soon' : '–'}</div></Link>
-              <Link to="/picks" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main ? lead(`${kindOf(main.kind).icon} Picks`) : 'Picks'}</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{main?.mine ? 'In' : 'None yet'}</div></Link>
+              <Link to={lock ? lockLink(lock) : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Next lock</div><div className="whitespace-nowrap font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white">{!Number.isFinite(lockAt) ? (main?.status === 'open' ? 'Soon' : '–') : lockAt - now < 2 * 864e5 ? countdown(lockAt - now) : LOCK_DAY.format(lockAt)}</div></Link>
+              <Link to={job ? `/picks?g=${job.id}` : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Picks</div><div className={`whitespace-nowrap font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold ${picks.left ? 'text-gold' : 'text-emerald-300'}`}>{picks.text}</div></Link>
             </>
           ) : (
             <>
-              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">To spend</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white"><Coins n={coins} /></div></div>
-              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">Worth</div><div className="font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white"><Coins n={mine?.worth} /></div></div>
+              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">To spend</div><div className="font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white"><Coins n={coins} /></div></div>
+              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">Worth</div><div className="font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white"><Coins n={mine?.worth} /></div></div>
             </>
           )}
           {alone ? (
@@ -248,19 +256,20 @@ export function PoolHome() {
             </button>
           ) : (
           <Link to="/leaders" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main && board!.games.length > 1 ? lead(`${kindOf(main.kind).icon} Rank`) : 'Rank'}</div>
-            <div className="flex items-baseline gap-1 font-display text-[clamp(17px,5.2vw,24px)] font-extrabold text-white">{main?.mine ? main.mine.rank : '–'}<span className="text-sm font-bold text-mute">of {main?.members ?? '–'}</span><Move n={main?.mine?.move} /></div></Link>
+            <div className="flex items-baseline gap-1 font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white">{main?.mine && !level ? main.mine.rank : '–'}<span className="text-sm font-bold text-mute">of {main?.members ?? '–'}</span><Move n={main?.mine?.move} /></div></Link>
           )}
         </div>
         {!gamesOnly && <p className="mt-2 text-[11px] text-mute">{brand.coin.name} are play coins, never real money.</p>}
-        {/* a newcomer with no pick yet: the first pick is the first thing to do, whether it locks tonight or next week */}
-        {gamesOnly && me?.role === 'gm' && main && !main.mine && !lock && (
-          <Link to="/picks" className="mt-3 flex items-center gap-3 rounded-2xl bg-gold/15 px-3 py-2.5 ring-1 ring-gold/40 hover:bg-gold/20">
-            <Lock className="h-5 w-5 shrink-0 text-gold" />
-            <div className="min-w-0 flex-1 text-sm leading-snug"><b className="text-white">Make your first pick</b><div className="text-xs text-mute">{main.title}</div></div>
+        {/* something still to pick and nothing locking before tomorrow: the next pick is the first thing to do (what locks
+            within the day has its own line below) */}
+        {me?.role === 'gm' && job && !lock && (
+          <Link to={`/picks?g=${job.id}`} className="mt-3 flex items-center gap-3 rounded-2xl bg-gold/15 px-3 py-2.5 ring-1 ring-gold/40 hover:bg-gold/20">
+            <ListChecks className="h-5 w-5 shrink-0 text-gold" />
+            <div className="min-w-0 flex-1 text-sm leading-snug"><b className="text-white">{firstJob(job).title}</b><div className="text-xs text-mute">{[job.title, firstJob(job).left].filter(Boolean).join(': ')}{job.next_lock && <span className="block">Next lock {lockText(job.next_lock)}</span>}</div></div>
             <span className="shrink-0 text-sm font-bold text-gold">Pick →</span>
           </Link>
         )}
-        {main && myChance != null && (
+        {main && myChance != null && myChanceTells(main) && (
           <Link to={`/leaders?g=${encodeURIComponent(main.key)}`} className="mt-2 flex items-center gap-2 rounded-2xl bg-black/20 px-3 py-2 text-sm ring-1 ring-white/10 hover:bg-black/30">
             <Dices className="h-4 w-4 shrink-0 text-gold" />
             <span className="min-w-0 flex-1 text-slate-200"><b className="font-display text-base font-extrabold text-white">{myChance > 0 && myChance < 0.01 ? '<1%' : `${Math.round(myChance * 100)}%`}</b> chance to win {main.title}</span>
@@ -446,7 +455,7 @@ function AskFirstCard({ onAsked }: { onAsked: () => void }) {
         </div>
       </div>
       <WriteSheet open={writing} onClose={() => { setWriting(false); keepPoolAbout(''); keepPoolPhoto(null); dropLinkAbout(); }} onAsked={onAsked} start={about} startPhoto={photo} />
-      <AskSheet open={asking} onClose={() => setAsking(false)} drops={drops} onAsked={onAsked} show={false} />
+      <AskSheet open={asking} onClose={() => setAsking(false)} drops={drops} onAsked={onAsked} about="plain" />
     </div>
   );
 }
@@ -736,7 +745,7 @@ export function Question() {
           {m.outcomes.map((o) => <span key={o.key} className="flex items-center gap-1.5 text-xs font-semibold"><span className="h-2 w-2 rounded-full" style={{ background: answerColor(m, o.key) }} />{o.label} <b className="num" style={{ color: answerColor(m, o.key) }}>{pct(p[o.key])}</b></span>)}
         </div>
         <PriceChart m={m} trades={ts} />
-        <div className="mt-1 text-right text-[11px] text-mute">{ts.length} call{ts.length === 1 ? '' : 's'} · opened {ago(m.created_at)}</div>
+        <div className="mt-1 text-right text-[11px] text-mute">{ts.length} call{ts.length === 1 ? '' : 's'} · opened {agoSaid(m.created_at)}</div>
       </div>
 
       <div className="space-y-2">
@@ -953,7 +962,7 @@ export function PoolLeaders() {
   const best = useMemo(() => bestCall(markets ?? [], positions), [markets, positions]);
   const games = board?.games ?? [];
   const g = games.find((x) => x.key === params.get('g')) ?? games[0];
-  const chances = useChances(g);
+  const played = useChances(g), chances = g && chancesTell(g) ? played : null;
   const shareBoard = () => g && shareCard({ kind: 'leaders', brand: cardBrand, title: g.title,
     rows: g.rows.slice(0, 6).map((r) => { const t = teams.find((x) => x.id === r.team_id); const k = kindOf(g.kind);
       return { name: t?.gm_name ?? t?.name ?? '', worth: r.score, rank: r.rank, label: k.coins ? undefined : `${Number.isInteger(r.score) ? r.score : r.score.toFixed(1)} ${k.unit(r.score)}`, color: t?.color ?? cardBrand.color, me: r.team_id === me?.id }; }) },
@@ -962,7 +971,7 @@ export function PoolLeaders() {
     <div className="space-y-5">
       <PageHeader icon={<Crown className="h-6 w-6 text-gold" />} title="Table" sub={games.length > 1 ? 'Every game in the pool, ranked. The arrows show today’s moves.' : 'Where everyone stands. The arrows show today’s moves.'} />
       {board === undefined ? <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" /> : !g ? (
-        <Empty icon="🏁" title="No games yet">{me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Start one</Link> : 'The host is setting the pool up. Check back soon.'}</Empty>
+        <Empty icon="🏁" title="Nothing to rank yet">{me?.is_commish ? <>The table starts with the first question or game.<Link to="/host" className="btn-gold mx-auto mt-3 block w-fit">Add the first one</Link></> : 'The host is setting the pool up. Check back soon.'}</Empty>
       ) : (
         <>
           <GameChips games={games} sel={g.key} onPick={(key) => setParams({ g: key }, { replace: true })} />
@@ -1031,9 +1040,9 @@ export function PoolHost() {
   const [open, setOpen] = useState(false);
   const [writing, setWriting] = useState(false);
   if (!me?.is_commish) return <Empty icon="🔒" title="For the host">Only the pool’s host asks and settles the questions.</Empty>;
-  // a pool about a show settles from what airs (its questions came from a show's pack); any other pool settles from
-  // what happened
-  const show = (markets ?? []).some((m) => !!m.pack && !/^(nhl|nfl|nba|mlb|epl|premier|mls|march|ncaa|world-series|soccer)/.test(m.pack));
+  // a pool about a show settles from what airs (its questions came from a show's pack); any other pool, an awards night's
+  // too, settles from what happened
+  const about = aboutOf((markets ?? []).map((m) => m.pack)), show = about !== 'plain';
   const waiting = (markets ?? []).filter((m) => m.status === 'open' && !isOpen(m, now) && !m.source);
   // what's next for the host, in order (a drop night for a first-time host: the questions close by themselves, then
   // they wait to be settled, then the coins drop, then the couple questions get asked)
@@ -1041,12 +1050,12 @@ export function PoolHost() {
   const nextDrop = drops.find((d) => new Date(d.at).getTime() > now);
   const next: { icon: string; text: string; to?: string; act?: () => void }[] = [
     ...(soon.length ? [{ icon: '⏳', text: `${soon.length === 1 ? 'One question closes' : `${soon.length} questions close`} ${closesIn(soon[0], now).replace(/^Closes /, '')}. Nothing to do until then: the pool nudges anyone who hasn’t called.`, to: '/questions' }] : []),
-    ...(waiting.length ? [{ icon: '⚖️', text: `${waiting.length === 1 ? 'One question has' : `${waiting.length} questions have`} closed and wait on you: settle each from what aired, by its rule.`, to: `/q/${waiting[0].id}` }] : []),
+    ...(waiting.length ? [{ icon: '⚖️', text: `${waiting.length === 1 ? 'One question has closed and waits on you: settle it' : `${waiting.length} questions have closed and wait on you: settle each`} ${show ? 'from what aired, ' : ''}by its rule.`, to: `/q/${waiting[0].id}` }] : []),
     ...(nextDrop ? [{ icon: '🪙', text: `${nextDrop.amount} ${brand.coin.name.toLowerCase()} for everyone in ${countdown(new Date(nextDrop.at).getTime() - now)} (${nextDrop.note}).` }] : []),
     ...(show ? [] : [{ icon: '✨', text: 'Have questions written for you: say what’s coming up and read the draft before the pool sees it.', act: () => setWriting(true) }]),
     !markets?.length
       ? { icon: '✍️', text: 'Ask your first question. A yes or no, a who, or a how many; it closes when you say.', act: () => setOpen(true) }
-      : show
+      : about === 'couples'
         ? { icon: '✍️', text: 'Something to ask? Once the cast is known, the couple questions are ready under Ask, One for each.', act: () => setOpen(true) }
         : { icon: '✍️', text: 'Something to ask? Tap Ask: a yes or no, a who, a how many, or one for each name.', act: () => setOpen(true) },
   ];
@@ -1061,12 +1070,12 @@ export function PoolHost() {
           return n.to ? <Link key={i} to={n.to} className={cls}>{inner}</Link> : n.act ? <button key={i} type="button" onClick={n.act} className={`${cls} w-full`}>{inner}</button> : <div key={i} className={cls}>{inner}</div>;
         })}
       </div>
-      <Section title={`Waiting on you (${waiting.length})`}>
+      {!!markets?.length && <Section title={`Waiting on you (${waiting.length})`}>
         {waiting.length ? <div className="space-y-2">{waiting.map((m) => <Link key={m.id} to={`/q/${m.id}`} className="card flex items-center justify-between gap-3 p-3"><span className="min-w-0 break-words font-semibold">{m.title}</span><span className="shrink-0 text-sm text-gold">Settle →</span></Link>)}</div>
           : <div className="card p-4 text-sm text-mute">Nothing to settle. Questions land here when they close.</div>}
-      </Section>
+      </Section>}
       {/* the pool home's "the playoffs are open" card lands here (#/host?add=1) */}
-      <div ref={addRef} className="scroll-mt-20"><HostGames /></div>
+      <div ref={addRef} className="scroll-mt-bar"><HostGames /></div>
       <HostCrown />
       <SoccerRounds onAdded={reload} />
       <Section title="Coin drops">
@@ -1080,14 +1089,14 @@ export function PoolHost() {
           <button type="button" className="btn-ghost" disabled={busy || drop.note.length < 2} onClick={() => run(async () => { await rpc('pool_add_drop', { p_amount: Number(drop.amount), p_note: drop.note, p_at: drop.at ? new Date(drop.at).toISOString() : null }); setDrop({ amount: '250', note: '', at: '' }); reload(); }, `Dropped ${drop.amount} ${brand.coin.name.toLowerCase()}`)}>Drop now</button>
         </div>
       </Section>
-      <Section title="All questions">
+      {!!markets?.length && <Section title="All questions">
         <div className="card divide-y divide-white/[.05] p-1">
-          {(markets ?? []).map((m) => <Link key={m.id} to={`/q/${m.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"><span className="min-w-0 break-words">{m.title}</span><span className="shrink-0 text-xs text-mute">{closesIn(m, now)}</span></Link>)}
+          {markets.map((m) => <Link key={m.id} to={`/q/${m.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"><span className="min-w-0 break-words">{m.title}</span><span className="shrink-0 text-xs text-mute">{closesIn(m, now)}</span></Link>)}
         </div>
-      </Section>
-      <AskSheet open={open} onClose={() => setOpen(false)} drops={drops} onAsked={reload} show={show} />
+      </Section>}
+      <AskSheet open={open} onClose={() => setOpen(false)} drops={drops} onAsked={reload} about={about} />
       <WriteSheet open={writing} onClose={() => setWriting(false)} onAsked={reload} />
-      <div className="flex items-center gap-2 px-1 text-xs text-mute"><Trophy className="h-4 w-4" /> {show ? 'Questions about a show are about what airs.' : 'Close a question before the answer is known; settle it by the rule you wrote.'}</div>
+      {!!markets?.length && <div className="flex items-center gap-2 px-1 text-xs text-mute"><Trophy className="h-4 w-4 shrink-0" /> {show ? 'Questions about a show are about what airs.' : 'Close a question before the answer is known; settle it by the rule you wrote.'}</div>}
       <PoolSeats onLink={() => setDoor((n) => n + 1)} />
       <PoolDoor changed={door} />
       <Section title="Pool settings"><LeagueFeatures only={['usage']} /></Section>

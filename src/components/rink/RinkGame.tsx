@@ -508,7 +508,7 @@ export function RinkGame({ me, mode, league, teams, ice, onExit, onResult, onRec
         {phase === 'count' && count === 0 && <div className="rink-pop pointer-events-none absolute inset-0 grid place-items-center font-display text-7xl font-extrabold uppercase text-gold drop-shadow-[0_0_30px_rgb(var(--gold-rgb)/.8)]">Drop it!</div>}
         {banner && (
           <div key={banner.id} className="rink-pop pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center">
-            <div className={`font-display text-[clamp(2.5rem,14vw,3.75rem)] leading-none font-extrabold uppercase tracking-wide ${banner.tone === 'for' ? 'text-gold drop-shadow-[0_0_28px_rgb(var(--gold-rgb)/.9)]' : banner.tone === 'fire' ? 'rink-fire-text' : 'text-rose-300 drop-shadow-[0_0_24px_rgba(255,59,92,.8)]'}`}>{banner.big}</div>
+            <div className={`font-display text-[clamp(2.5rem,calc(14*var(--vw)),3.75rem)] leading-none font-extrabold uppercase tracking-wide ${banner.tone === 'for' ? 'text-gold drop-shadow-[0_0_28px_rgb(var(--gold-rgb)/.9)]' : banner.tone === 'fire' ? 'rink-fire-text' : 'text-rose-300 drop-shadow-[0_0_24px_rgba(255,59,92,.8)]'}`}>{banner.big}</div>
             {banner.small && <div className="mt-2 inline-block rounded-full bg-[#05080f]/75 px-3 py-1 text-sm font-semibold text-white">{banner.small}</div>}
           </div>
         )}

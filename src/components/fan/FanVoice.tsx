@@ -18,6 +18,7 @@ import type { FanData } from '../../lib/fanZone';
 import type { SportClub, SportLeague } from '../../lib/fanSport';
 import { Sheet, Spinner, useToast } from '../ui';
 import { ClubPlate } from './kit';
+import { thisDevice } from '../../lib/platform';
 
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
@@ -130,7 +131,7 @@ function FanSignIn({ open, why, club, dir, onClose, onDone }: { open: boolean; w
         <button type="button" onClick={() => { setMode(mode === 'name' ? 'email' : 'name'); setErr(''); }} className="w-full text-center text-sm font-semibold text-sky-300">
           {mode === 'name' ? 'Have a Super Pools account? Sign in with your email' : 'No account? Just use a name'}
         </button>
-        <p className="text-[11px] leading-snug text-mute">No email needed: you stay signed in on this phone, and you can add an email any time to keep your name everywhere. Posts are public under your first name and initial; votes and calls only ever count in the totals. Kept in the United States. <a href="#/privacy" className="underline">Privacy</a> · <a href="#/terms" className="underline">Terms</a></p>
+        <p className="text-[11px] leading-snug text-mute">No email needed: you stay signed in on this {thisDevice()}, and you can add an email any time to keep your name everywhere. Posts are public under your first name and initial; votes and calls only ever count in the totals. Kept in the United States. <a href="#/privacy" className="underline">Privacy</a> · <a href="#/terms" className="underline">Terms</a></p>
       </div>
     </Sheet>
   );
@@ -203,7 +204,7 @@ function KeepFan({ onDone }: { onDone: () => void }) {
     }
     await supabase.auth.signInWithPassword({ email: login, password: pw });
     try { localStorage.setItem('sak-last-email', login); } catch { /* nothing to remember with */ }
-    setBusy(false); toast('Your name is yours on any phone now'); onDone();
+    setBusy(false); toast('Your name is yours on any device now'); onDone();
   };
   return (
     <form onSubmit={save} className="mt-2 space-y-2">

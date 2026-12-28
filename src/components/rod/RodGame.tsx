@@ -704,7 +704,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
         )}
         {banner && (
           <div key={banner.id} className="rod-pop pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center">
-            <div className={`font-display text-[clamp(2.4rem,13vw,3.6rem)] font-extrabold uppercase leading-none tracking-wide ${banner.tone === 'for' ? 'text-gold drop-shadow-[0_0_28px_rgb(var(--gold-rgb)/.9)]' : banner.tone === 'info' ? 'text-white/90 drop-shadow-[0_0_18px_rgba(120,200,255,.7)]' : 'text-rose-300 drop-shadow-[0_0_24px_rgba(255,59,92,.8)]'}`}>{banner.big}</div>
+            <div className={`font-display text-[clamp(2.4rem,calc(13*var(--vw)),3.6rem)] font-extrabold uppercase leading-none tracking-wide ${banner.tone === 'for' ? 'text-gold drop-shadow-[0_0_28px_rgb(var(--gold-rgb)/.9)]' : banner.tone === 'info' ? 'text-white/90 drop-shadow-[0_0_18px_rgba(120,200,255,.7)]' : 'text-rose-300 drop-shadow-[0_0_24px_rgba(255,59,92,.8)]'}`}>{banner.big}</div>
             {banner.small && <div className="mt-2 inline-block rounded-full bg-[#05080f]/75 px-3 py-1 text-sm font-semibold text-white">{banner.small}</div>}
           </div>
         )}

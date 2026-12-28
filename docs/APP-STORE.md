@@ -233,8 +233,13 @@ the iOS 27.1 SDK or later, which ours is; sent sooner, they put a "made for iPho
 `node scripts/app-demo.mjs ios POND "/,/team,/scoreboard" 8` (a world, its pages, seconds on each), then build and run in Xcode. Its answers are the
 pictures' own (`scripts/store/answers.mjs`). It changes only the packed pages, which git ignores and every store build writes afresh.
 
-App Store Connect keeps all of these in its App Asset Library since autumn 2026. A script that sends them uses `appAssetLibraryImages` and
-`appAssetLibraryPlacements`; the older `appScreenshots` calls are on their way out.
+**Putting them on the page.** `node scripts/store-pictures.mjs <folder>`, with `--header <file.png>` for the header, says what the page has and what would
+take its place, and changes nothing. With `--send` it does it, and only when Patrick asks. It uses the App Store Connect key on the Mac
+that builds (§9.128). Every picture goes up first and the page is touched once Apple has taken them all; the old ones come off the page and
+stay in the app's library at Apple. It leaves alone a version that is with Apple, submits nothing, and a second run sends nothing twice. Apple's own list says
+which place takes which size, so a folder with the folding iPhone's sizes works the same way. It uses the App Asset Library
+([Apple](https://developer.apple.com/documentation/appstoreconnectapi/understanding-the-app-asset-library)), which took over from the
+`appScreenshots` calls in autumn 2026. `supabase/tests/store-pictures.test.mjs` runs it against a stand-in with Apple's rules; it has not been run on the real page yet.
 
 ## 6. What could get it turned down, most likely first
 

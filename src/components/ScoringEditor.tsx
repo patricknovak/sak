@@ -140,15 +140,16 @@ export function ScoringEditor() {
                       <span className="text-xs text-mute">pts</span>
                     </label>
                   )}
-                  <Toggle on={s.on} onChange={(v) => set(side, k, { on: v, value: v && !s.value ? '1' : s.value })} />
+                  <Toggle name={label} on={s.on} onChange={(v) => set(side, k, { on: v, value: v && !s.value ? '1' : s.value })} />
                 </div>
               );
             })}
           </div>
         </div>
       ))}
-      <div className="above-dock sticky z-[35] flex items-center gap-2 rounded-2xl border border-white/10 bg-[#141e36]/95 p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] backdrop-blur">
-        <span className="flex-1 text-xs text-mute">ⓘ Nothing changes until you save. Saving re-scores the whole season.</span>
+      {/* it follows the page only once there is something to save */}
+      <div className={`flex items-center gap-2 rounded-2xl border border-white/10 p-2 ${dirty ? 'above-dock sticky z-[35] bg-[#141e36] shadow-[0_12px_32px_rgba(0,0,0,.5)]' : 'bg-white/[.03]'}`}>
+        <span className="flex-1 text-xs text-mute">Nothing changes until you save. Saving re-scores the whole season.</span>
         <button className="btn-ghost" disabled={!dirty || busy} onClick={() => setDraft(fromLeague)}>Cancel</button>
         <button className="btn-primary" disabled={!dirty || invalid || busy} onClick={save}>Save changes</button>
       </div>

@@ -24,6 +24,7 @@ import {
   type ScoreDay, type SportsLeague, type Story,
 } from '../lib/sports';
 import { Ico } from '../components/Ico';
+import { thisDevice } from '../lib/platform';
 
 // ── A league's scores, day by day
 function LeagueScores({ league }: { league: SportsLeague }) {
@@ -235,7 +236,7 @@ function PickLeagues({ open, onClose, list, toggle }: { open: boolean; onClose: 
   return (
     <Sheet open={open} onClose={onClose} title="What you follow">
       <div className="space-y-4">
-        <p className="text-sm text-mute">Their games and headlines come together on My sports. To follow a club, open its league here and tap Clubs. Kept on this phone.</p>
+        <p className="text-sm text-mute">Their games and headlines come together on My sports. To follow a club, open its league here and tap Clubs. Kept on this {thisDevice()}.</p>
         {clubs.length > 0 && <div className="space-y-1.5"><div className="text-[10px] font-black uppercase tracking-[.16em] text-mute">Your clubs</div><div className="flex flex-wrap gap-1.5">{clubs.map((c) => <button key={c.league + c.id} type="button" onClick={() => flip(c)} aria-label={`Stop following ${c.name}`} className="rounded-full bg-gold px-3 py-2 text-sm font-bold text-[#0b1220]">{c.name} <X size={13} className="inline align-[-2px]" /></button>)}</div></div>}
         <div className="space-y-1.5"><div className="text-[10px] font-black uppercase tracking-[.16em] text-mute">Pick clubs from</div><div className="flex flex-wrap gap-1.5">{SPORTS_LEAGUES.filter((l) => list.includes(l.key) && !l.event).map((l) => <Link key={l.key} to={`/sports/${l.key}?tab=clubs`} onClick={onClose} className="rounded-full bg-white/[.04] px-3 py-2 text-sm font-bold text-white/80 ring-1 ring-white/10">{l.mark} {l.short} ›</Link>)}</div></div>
         {groups.map((g) => (

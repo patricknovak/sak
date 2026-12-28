@@ -4,11 +4,16 @@ import { useLeague, useNow } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
-import { ALL_FEATURES, FEATURE_GROUPS, type Feature } from '../data/features';
+import { FEATURE_GROUPS, type Feature } from '../data/features';
+import { moneyShown } from '../lib/features';
 import { CHANGELOG } from '../data/changelog';
 import { PageHeader, TeamBadge, useAction } from '../components/ui';
 import { PromoVideo } from '../components/PromoVideo';
 import { Ico, lead } from '../components/Ico';
+
+// the store app shows no dollars, so its tour leaves out what is about them (docs/DEVELOPMENT.md §9.70)
+const GROUPS = FEATURE_GROUPS.map((g) => ({ ...g, features: g.features.filter((f) => moneyShown() || !f.web) }));
+const BUILT = GROUPS.reduce((n, g) => n + g.features.length, 0);
 
 interface Comment { id: number; feature_key: string; team_id: number; body: string; created_at: string }
 interface Idea { id: number; team_id: number; title: string; body: string | null; status: Status; commish_note: string | null; created_at: string }
@@ -176,7 +181,7 @@ export default function Features() {
     <div className="space-y-4">
       {pool
         ? <PageHeader icon="💡" title="Ideas" sub="Tell us what would make the pool better, and vote on what others ask for. We read every one." />
-        : <PageHeader icon="💡" title="League features" sub={tour ? `${ALL_FEATURES.length} features built so far. Tell us what you think and what to build next.` : 'What’s new in the app, and your league’s ideas board: tell us what to build next.'} />}
+        : <PageHeader icon="💡" title="League features" sub={tour ? `${BUILT} features built so far. Tell us what you think and what to build next.` : 'What’s new in the app, and your league’s ideas board: tell us what to build next.'} />}
 
       {!pool && <div className="flex flex-wrap gap-1">
         {tour && <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🧰" /> What’s built</button>}
@@ -223,7 +228,7 @@ export default function Features() {
             </div>
             <button className="btn-primary relative w-full sm:w-auto" onClick={() => setParams({ t: 'ideas' })}><Ico e="💡" /> Suggest a feature</button>
           </div>
-          {FEATURE_GROUPS.map((g) => (
+          {GROUPS.map((g) => (
             <section key={g.key}>
               <div className="mb-2.5 px-1">
                 <h2 className="h-display flex items-center gap-2 text-lg"><span>{lead(g.icon)}</span>{g.title}</h2>

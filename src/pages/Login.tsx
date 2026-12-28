@@ -118,7 +118,7 @@ export default function Login() {
         <div className="mb-8 text-center">
           <div className="relative mx-auto mb-4 h-24 w-24">
             <div className="absolute inset-0 animate-glow rounded-[28px] bg-gold/40 blur-2xl" />
-            {other ? <span className="relative"><LeagueCrest short={host.short_name} /></span>
+            {other ? <span className="relative"><LeagueCrest short={host.short_name} name={host.name} /></span>
               : product ? <span className="relative grid h-24 w-24 place-items-center"><ProductMark size={96} /></span>
               : <img src="./icon.svg" alt="" className="relative h-24 w-24 drop-shadow-2xl" />}
           </div>

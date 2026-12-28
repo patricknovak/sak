@@ -20,6 +20,18 @@ export const nativePlatform = (): 'ios' | 'android' | 'web' => {
 // said beside an invite: on the web there is no app to get first; inside the app that would read as a slight on itself
 export const joinNote = () => (isNativeApp() ? 'They can join in a browser too.' : 'No app to download.');
 
+// What the thing in the member's hand is called, for a sentence that names it ("Get alerts on your iPad", docs/DEVELOPMENT.md
+// §9.149). A page said "phone" on an iPad, where Apple's own reviewers often read it, and on a computer. An iPad's browser
+// calls itself a Mac and gives itself away by taking touches; the store app is never on a computer worth the name.
+export type Device = 'phone' | 'iPad' | 'tablet' | 'computer';
+export function deviceOf(ua: string, touches: number, app = false): Device {
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touches > 1)) return 'iPad';
+  if (/Android/.test(ua) && !/Mobile/.test(ua)) return 'tablet';
+  if (app || /iPhone|iPod|Android|Mobi/.test(ua)) return 'phone';
+  return 'computer';
+}
+export const thisDevice = (): Device => (typeof navigator === 'undefined' ? 'phone' : deviceOf(navigator.userAgent, navigator.maxTouchPoints ?? 0, isNativeApp()));
+
 // the address the site acts as: the one app's inside the store app, this page's own everywhere else
 export const siteHostname = () => (isNativeApp() ? APP_HOST : typeof location !== 'undefined' ? location.hostname : '');
 

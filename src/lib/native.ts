@@ -7,7 +7,7 @@
 //  - press and hold the app's icon for My lineup, Live scores, Chat and My pools (ios SceneDelegate.swift)
 //  - the icon carries how many alerts are unread, cleared when the app opens
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
-import { isNativeApp, linkToRoute, nativePlatform } from './platform';
+import { isNativeApp, linkToRoute, nativePlatform, thisDevice } from './platform';
 import { loadCrests } from './crestLoad';
 import { followTextSize } from './textSize';
 import { actionPath } from '../../supabase/functions/_shared/alertActions';
@@ -137,7 +137,7 @@ async function listen() {
     await rpc('push_device_register', { p_platform: nativePlatform(), p_token: value, p_version: appVersion }).catch(() => undefined);
     waiting?.(value); waiting = null; failed = null;
   });
-  await PushNotifications.addListener('registrationError', (e) => { failed?.(new Error(e.error || 'The phone wouldn’t sign up for alerts.')); waiting = null; failed = null; });
+  await PushNotifications.addListener('registrationError', (e) => { failed?.(new Error(e.error || `This ${thisDevice()} wouldn’t sign up for alerts.`)); waiting = null; failed = null; });
   // a tap on an alert opens its page (the push function sends the page as `route`)
   // and a button under it opens that button's page in the same league (supabase/functions/_shared/alertActions.ts)
   await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification, actionId }) => {
@@ -161,13 +161,13 @@ export async function nativePushGranted() {
 
 // ask (the first time), sign the phone up, and wait for its token
 export async function enableNativePush() {
-  if (!nativePushAvailable()) throw new Error('Alerts on this phone come with the next app update.');
+  if (!nativePushAvailable()) throw new Error(`Alerts on this ${thisDevice()} come with the next app update.`);
   await ready();
   const { PushNotifications } = await import('@capacitor/push-notifications');
   let p = await PushNotifications.checkPermissions();
   if (p.receive === 'prompt' || p.receive === 'prompt-with-rationale') p = await PushNotifications.requestPermissions();
-  if (p.receive !== 'granted') throw new Error('Alerts are off for Super Pools. Turn them on in the phone’s Settings, under Notifications.');
-  const token = new Promise<string>((ok, no) => { waiting = ok; failed = no; setTimeout(() => no(new Error('The phone didn’t answer. Try again in a moment.')), 15_000); });
+  if (p.receive !== 'granted') throw new Error('Alerts are off for Super Pools. Turn them on in Settings, under Notifications.');
+  const token = new Promise<string>((ok, no) => { waiting = ok; failed = no; setTimeout(() => no(new Error(`This ${thisDevice()} didn’t answer. Try again in a moment.`)), 15_000); });
   await PushNotifications.register();
   return token;
 }

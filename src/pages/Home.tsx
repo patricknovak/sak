@@ -16,6 +16,7 @@ import { PushCard } from '../components/PushCard';
 import { BankCard, BetResultsCard, LastNightCard, More, NhlNewsCard, NhlTopCard, TicketsCard } from '../components/HomeCards';
 import { LeagueWeekCard } from '../components/WeekCard';
 import { AwayCard } from '../components/AwayCard';
+import { firstHere } from '../lib/away';
 import { bare, useBrand } from '../lib/brand';
 import { WatchCard } from '../components/WatchCard';
 import { LiveRoomCard } from '../components/LiveRoomCard';
@@ -26,7 +27,7 @@ import { liveRoomOn } from '../lib/features';
 import { chatKinds } from '../lib/chatFilter';
 import { useKept } from '../lib/keepState';
 import { useGameSheet } from '../components/GameSheet';
-import { Ico } from '../components/Ico';
+import { Ico, lead } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, storeBout } from '../lib/bout';
 
@@ -45,7 +46,7 @@ function Waiting({ e, to, act, children }: { e: string; to: string; act: string 
 }
 
 export default function Home() {
-  const { me, league, teams, spectators, team, standings: regular, playoffs, rosters, players, draft, picks, gamesByTeam, online, dayPoints, games, leagueDay } = useLeague();
+  const { session, me, league, teams, spectators, team, standings: regular, playoffs, rosters, players, draft, picks, gamesByTeam, online, dayPoints, games, leagueDay } = useLeague();
   const gameSheet = useGameSheet();
   const brand = useBrand();
   const sport = useSport();
@@ -102,6 +103,11 @@ export default function Home() {
   const myBets = bets.filter((b) => b.creator_team === me?.id || b.opponent_team === me?.id || (b.status === 'open' && !b.opponent_team));
   const myTrades = trades.filter((t) => t.to_team === me?.id || t.from_team === me?.id || (t.parties ?? []).includes(me?.id ?? -1) || (me?.is_commish && t.status === 'accepted'));
 
+  // a first visit on this device is welcomed; "back" is for someone who has been here
+  const hello = session && league && firstHere(session.user.id, league.league_id) ? 'Welcome' : 'Welcome back';
+  // the wire's words without the link they carry; the league's own lines have their mark drawn like every other icon
+  const said = (body: string) => body.replace(/\s*👉\s*#\/\S+/gu, '');
+
   const lastRows = lastSeason?.rows ?? [];
   const top = phase === 'season' ? Math.max(1, ...table.map((s) => Number(s.points))) : Math.max(1, ...lastRows.map((r) => r.points));
   // who's in the barn right now: GMs first, then spectators
@@ -153,8 +159,8 @@ export default function Home() {
         <div className="relative flex items-center gap-3.5">
           <TeamBadge team={me ?? undefined} size={60} ring />
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-white/70">Welcome back, {me?.gm_name}</div>
-            <div className="h-display text-shine break-words text-[clamp(22px,7.6vw,30px)] leading-[1.05] sm:text-4xl">{me?.name}</div>
+            <div className="text-xs font-semibold text-white/70">{hello}, {me?.gm_name}</div>
+            <div className="h-display text-shine break-words text-[clamp(22px,calc(7.6*var(--vw)),30px)] leading-[1.05] sm:text-4xl">{me?.name}</div>
             {me?.motto && <div className="line-clamp-2 pr-1 text-xs italic text-white/70">“{me.motto}”</div>}
           </div>
         </div>
@@ -170,8 +176,8 @@ export default function Home() {
           {phase === 'keepers' && me?.role !== 'spectator' && (
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur">
               <div className="label flex items-center gap-1.5 text-white/70"><Lock size={12} /> Keeper deadline</div>
-              <div className="mt-2">{league?.keeper_deadline ? <Countdown ms={new Date(league.keeper_deadline).getTime() - now} size="md" /> : <span className="h-display text-2xl">TBD</span>}</div>
-              <div className="mt-1 text-xs text-white/60">{league?.keeper_deadline && fmtDateTime(league.keeper_deadline)} · keep up to {league?.keepers}</div>
+              <div className="mt-2">{league?.keeper_deadline ? <Countdown ms={new Date(league.keeper_deadline).getTime() - now} size="md" /> : <span className="h-display text-2xl">No date yet</span>}</div>
+              <div className="mt-1 text-xs text-white/60">{[league?.keeper_deadline && fmtDateTime(league.keeper_deadline), `keep up to ${league?.keepers}`].filter(Boolean).join(' · ')}</div>
               <Link to="/draft?t=keepers" className={`mt-3 w-full ${me?.keepers_submitted ? 'btn-ghost' : 'btn-primary pulse-ring'}`}>
                 {me?.keepers_submitted ? <><Ico e="✅" /> Keepers set · edit</> : <><Ico e="🔒" /> Pick your keepers</>}
               </Link>
@@ -180,9 +186,15 @@ export default function Home() {
           {(phase === 'predraft' || (phase === 'keepers' && league?.draft_at)) && draft?.status === 'scheduled' && (
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur">
               <div className="label flex items-center gap-1.5 text-white/70"><ClipboardList size={12} /> Draft night</div>
-              <div className="mt-2">{league?.draft_at ? <Countdown ms={new Date(league.draft_at).getTime() - now} size="md" /> : <span className="h-display text-2xl">TBD</span>}</div>
-              <div className="mt-1 text-xs text-white/60">{league?.draft_at && fmtDateTime(league.draft_at)} · {league?.pick_seconds}s clock · {league?.draft_rounds} rounds</div>
-              <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2"><Link to="/draft" className="btn-blue"><Ico e="📋" /> Draft room</Link><Link to="/draft?t=order" className="btn-ghost" title="Pick order, traded picks and keepers"><Ico e="🔢" /> Order</Link><Link to="/draft?t=mock" className="btn-ghost"><Ico e="🧪" /> Mock draft</Link></div>
+              <div className="mt-2">{league?.draft_at ? <Countdown ms={new Date(league.draft_at).getTime() - now} size="md" /> : <span className="h-display text-2xl">No date yet</span>}</div>
+              <div className="mt-1 text-xs text-white/60">{[league?.draft_at && fmtDateTime(league.draft_at), `${league?.pick_seconds}s clock`, `${league?.draft_rounds} rounds`].filter(Boolean).join(' · ')}</div>
+              {/* the draft room first, then the two to get ready with; a commissioner with no date set has that to do first */}
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {!league?.draft_at && me?.is_commish && <Link to="/commish?to=settings" className="btn-gold col-span-2"><Ico e="📅" /> Set draft night</Link>}
+                <Link to="/draft" className={`col-span-2 ${!league?.draft_at && me?.is_commish ? 'btn-ghost' : 'btn-blue'}`}><Ico e="📋" /> Draft room</Link>
+                <Link to="/draft?t=order" className="btn-ghost" title="Pick order, traded picks and keepers"><Ico e="🔢" /> Order</Link>
+                <Link to="/draft?t=mock" className="btn-ghost"><Ico e="🧪" /> Mock draft</Link>
+              </div>
             </div>
           )}
           {(draft?.status === 'live' || draft?.status === 'paused') && (
@@ -278,7 +290,7 @@ export default function Home() {
           // a league in its first season: the field, seat by seat, until the draft makes it a table
           <div className="space-y-2">
           {me?.is_commish && teams.some((t) => !t.user_id) && (
-            <Link to="/commish" className="card-hero flex items-center gap-3 p-3.5">
+            <Link to="/commish?to=invites" className="card-hero flex items-center gap-3 p-3.5">
               <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-xl"><Ico e="✉️" /></span>
               <span className="relative min-w-0 flex-1">
                 <span className="block font-semibold text-white">{teams.filter((t) => !t.user_id).length} seat{teams.filter((t) => !t.user_id).length === 1 ? '' : 's'} still open</span>
@@ -288,16 +300,27 @@ export default function Home() {
             </Link>
           )}
           <div className="card divide-y divide-white/[.06] overflow-hidden">
-            {teams.map((t) => (
+            {teams.filter((t) => t.user_id).map((t) => (
               <div key={t.id} className="flex items-center gap-3 px-3 py-2.5">
                 <TeamBadge team={t} size={30} />
                 <div className="min-w-0 flex-1">
                   <div className="break-words text-sm font-bold">{t.name}</div>
-                  <div className="text-xs text-mute">{t.user_id ? `GM ${t.gm_name}` : 'Open seat'}</div>
+                  <div className="text-xs text-mute">GM {t.gm_name}</div>
                 </div>
-                {t.user_id ? <span className="chip text-emerald-300">In</span> : <span className="chip">Waiting</span>}
+                <span className="chip text-emerald-300">In</span>
               </div>
             ))}
+            {/* the seats still to fill, together: a row each made a new league's home a page of the same line */}
+            {teams.some((t) => !t.user_id) && (
+              <div className="px-3 py-3">
+                <div className="label">Waiting for a GM</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {teams.filter((t) => !t.user_id).map((t) => (
+                    <span key={t.id} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/15 bg-white/[.03] py-1 pl-1 pr-2.5 text-xs font-semibold text-slate-300"><TeamBadge team={t} size={20} />{t.name}</span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           </div>
           ) : (
@@ -338,7 +361,7 @@ export default function Home() {
                       <span className={`font-bold ${m.kind === 'bot' ? 'text-emerald-300' : 'text-slate-200'}`}>{m.kind === 'bot' ? brand.bot.name : m.kind === 'system' ? 'League' : team(m.team_id)?.gm_name}</span>
                       <span className="text-mute">{ago(m.created_at, now)}</span>
                     </div>
-                    <div className={`line-clamp-1 whitespace-pre-line text-sm ${m.kind === 'system' ? 'text-slate-300' : 'text-slate-100'}`}>{m.body.replace(/\s*👉\s*#\/\S+/gu, '')}</div>
+                    <div className={`line-clamp-1 whitespace-pre-line text-sm ${m.kind === 'system' ? 'text-slate-300' : 'text-slate-100'}`}>{m.kind === 'system' ? lead(said(m.body), true) : said(m.body)}</div>
                   </div>
                 </Link>
               ))}

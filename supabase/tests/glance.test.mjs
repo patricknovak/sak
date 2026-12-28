@@ -18,6 +18,11 @@ const q = poolGlance({ league: 'Pod Squad', color: '#fb7185', rank: 1, members: 
 assert.equal(q.next, '2 questions close');
 assert.equal(q.route, '/picks');
 assert.equal(q.place, '', 'first of one tells nobody anything');
+// nobody has a point, or a coin more than anybody else: everyone is first, so nobody is
+const placeOf = (a) => poolGlance({ league: 'x', color: '#fff', unit: 'pts', members: 4, ...a }, now).place;
+assert.deepEqual([placeOf({ rank: 1, score: 0 }), placeOf({ rank: 1, score: 3 }), placeOf({ rank: 2, score: 0 })], ['', '1st', '2nd']);
+assert.deepEqual([placeOf({ rank: 1, score: 1000, unit: 'coins', level: true }), placeOf({ rank: 1, score: 1200, unit: 'coins', level: false })], ['', '1st']);
+assert.equal(fantasyGlance({ league: 'New', color: '#fff', table: true, rank: 1, points: 0, teams: 8, games: [], scheduled: ['FUT'] }, now).place, '', 'a season not begun');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts', closing: { at: '2026-12-22T00:00:00Z', n: 1 } }, now).next, 'A question closes');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts' }, now).next, '');
 

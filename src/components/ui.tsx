@@ -129,10 +129,11 @@ export function LoadError({ what, onRetry }: { what: string; onRetry?: () => voi
 }
 
 // a title that opens with an icon's emoji ('🎯 Lineup check') draws the icon in place of the accent bar
-export function Section({ title, right, children, className = '', icon, id }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string; icon?: ReactNode; id?: string }) {
+// `place` is what the page's row of places calls this part (src/components/JumpRow.tsx); it needs an `id` to go to
+export function Section({ title, right, children, className = '', icon, id, place }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string; icon?: ReactNode; id?: string; place?: string }) {
   const own = leads(title);
   return (
-    <section id={id} className={`${id ? 'scroll-mt-20' : ''} ${className}`}>
+    <section id={id} data-place={place} className={`${id ? 'scroll-mt-bar' : ''} ${className}`}>
       <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
         <h2 className="h-display flex items-center gap-2 text-lg text-slate-100">
           {icon != null ? lead(icon) : !own && <span className="accent-bar h-4 w-1 rounded-full" />}
@@ -195,9 +196,10 @@ export function useAction() {
 }
 
 // a switch; with `row` it is a line of settings, the words on the left and the switch at the right-hand edge
-export function Toggle({ on, onChange, label, row }: { on: boolean; onChange: (v: boolean) => void; label?: ReactNode; row?: boolean }) {
+// one whose words stand beside it, not in it, says them as `name`, for a phone read aloud
+export function Toggle({ on, onChange, label, row, name }: { on: boolean; onChange: (v: boolean) => void; label?: ReactNode; row?: boolean; name?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`flex min-h-10 items-center text-left text-sm ${row ? 'w-full flex-row-reverse justify-between gap-4' : 'gap-2.5'}`}>
+    <button type="button" role="switch" aria-checked={on} aria-label={name} onClick={() => onChange(!on)} className={`flex min-h-10 items-center text-left text-sm ${row ? 'w-full flex-row-reverse justify-between gap-4' : 'gap-2.5'}`}>
       <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ${on ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_0_14px_-2px_rgba(52,211,153,.7)]' : 'bg-white/[.13] ring-1 ring-inset ring-white/10'}`}>
         <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,.45)] transition-[left] duration-200 ${on ? 'left-[22px]' : 'left-0.5'}`} />
       </span>
@@ -312,7 +314,9 @@ export function Move({ n, size = 12 }: { n: number | null | undefined; size?: nu
     : <span className="inline-flex items-center gap-px text-[11px] font-bold leading-none text-red-300" title={`Down ${-n} today`}><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M19 12l-7 7-7-7" /></svg>{-n}</span>;
 }
 
-export function Rank({ n }: { n: number }) {
+// a place: a medal for the first three, and a dash while there are no places to have
+export function Rank({ n }: { n: number | null }) {
+  if (n == null) return <span className="grid h-7 w-7 shrink-0 place-items-center font-display text-lg font-bold text-mute">–</span>;
   const medal = ['from-[#fff1b8] via-[#f7c548] to-[#b97c06] text-[#3b2a00]', 'from-white via-[#cfd8ea] to-[#8a97b3] text-[#1b2438]', 'from-[#ffd2a8] via-[#d98b4a] to-[#8a4b1c] text-[#2e1606]'][n - 1];
   if (!medal) return <span className="num grid h-7 w-7 shrink-0 place-items-center font-display text-lg font-bold text-mute">{n}</span>;
   return <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br font-display text-base font-extrabold shadow-[0_4px_12px_-4px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.6)] ${medal}`}>{n}</span>;
