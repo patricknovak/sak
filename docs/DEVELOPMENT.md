@@ -4660,7 +4660,11 @@ still reading its numbers left you at its top, since the browser tries only once
 never scrolls the window to its own top. A tap on the place in the dock you are already on does, as in the phone's own apps. What goes to a part of a page calls `goToPart(id)`, which waits for a page still held and stays on the part while the last of the page comes in: a link to an invite, to a step of the commissioner's
 setup or to a fan's post had gone by a guessed pause.
 
+**The page behind a swipe.** An iPhone draws the page you are swiping back to from a picture it took as you left, and only if the browser may put that page back in its place itself (`history.scrollRestoration` is `auto`). The first version of `PagePlace` said `manual` for good, so for the
+hours it was live a swipe back in Safari pulled an empty dark sheet across, which stayed for half a second after the finger lifted; the real gesture in the simulator showed it, and nothing in this container's Chromium could. So on Apple's browsers every step is left on `auto`, and taken off it for the one moment the browser
+would make its own try, which comes straight after `popstate`: the picture is there, and the old page still never moves before the new one is drawn. Nothing else sets `scrollRestoration`.
+
 **One question where there were twelve.** The frame asked the server a dozen counts each time a pool opened, to know which places belong in its menu, and kept none of them, so a pool's dock said Questions for a moment before it said Picks. `usePoolRuns` (`src/lib/poolRuns.ts`) is one small read shared by everyone who
 wants to know, and kept: the pool's games, the events they are on, and whether it has asked a question. The events a pool could be played on are `usePoolEvents`. The Sports centre's last answer to each question stays for the visit with its age on it, so going back to a board shows it at once (`useFeed`).
 
-**Held** by the same two tests: a second opening at its top and a return in its place, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.
+**Held** by the same two tests: a second opening at its top and a return in its place, each step left the way an iPhone wants it, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.

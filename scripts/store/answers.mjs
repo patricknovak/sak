@@ -10,8 +10,9 @@ export function answer(pool, { method, url, body }) {
   const u = new URL(url), path = u.pathname;
   if (path.endsWith('/auth/v1/user')) return USER;
   if (path.includes('/auth/v1/')) return {};
+  // the sports data, whether it is asked of the app's own address or straight of the function
+  if (path.startsWith('/api/') || path.endsWith('/functions/v1/nhl-hub')) return pool.hub?.[u.searchParams.get('task')] ?? {};
   if (path.includes('/functions/v1/')) return pool.fn?.[path.split('/').pop()] ?? {};
-  if (path.startsWith('/api/')) return pool.hub?.[u.searchParams.get('task')] ?? {};
   const what = path.split('/rest/v1/')[1] ?? '';
   if (what.startsWith('rpc/')) { const name = what.slice(4), f = pool.rpc?.[name]; return typeof f === 'function' ? f(body) : f ?? (LISTS.test(name) ? [] : null); }
   if (method !== 'GET' && method !== 'HEAD') return [];
