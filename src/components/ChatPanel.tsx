@@ -27,6 +27,7 @@ import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
 import { useFoot } from '../lib/foot';
+import { showsFeature } from '../lib/features';
 import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
 
@@ -752,7 +753,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           <div className="px-3 py-8 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e={brand.bot.emoji} /></div>
             <div className="mt-2 font-semibold">Your private line to {bot}</div>
-            <div className="mx-auto mt-1 max-w-sm text-sm text-mute">Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets, rules or the prize money. Only you can see this. He’s cheeky, but he knows his stuff.</div>
+            <div className="mx-auto mt-1 max-w-sm text-sm text-mute">{pool ? 'Ask who’s winning, what closes next, how your calls are doing, what you missed or how the pool scores.'
+              : `Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets${showsFeature(league, 'money') ? ', rules or the prize money' : ' or the rules'}.`} Only you can see this. Expect some cheek.</div>
           </div>
         )}
         {shown.map((m, i) => {
