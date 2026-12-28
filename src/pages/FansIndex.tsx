@@ -3,10 +3,11 @@
 // the Premier League beside the NHL since migration 338, each with its own page at #/fans/<league>), then the NHL's
 // clubs by division with their line in the table and how busy their fans are, and the NHL's own: the fans' calls for
 // the Cup and the awards, the league-wide board and the knowledge base. How it all works is #/fans/about.
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Code2, Flame, Lightbulb, Megaphone, Users } from 'lucide-react';
-import { hub } from '../lib/nhlhub';
+import { useKeptHub } from '../lib/hubKeep';
+import { useLast } from '../lib/keepState';
 import { fanDir, fanIndex, fanLeaguesIndex, fanLink, useFanLeagues, zonePath, type FanDir, type FanIndex, type FanLeague, type FanLeagueRow } from '../lib/fanVoice';
 import { DIVISIONS, clubTheme, clubVars, leagueTheme, sportVars } from '../data/clubColors';
 import { NHL_TEAMS } from '../lib/format';
@@ -31,11 +32,11 @@ const FALLBACK_LEAGUES: FanLeagueRow[] = [
 const SPORT_WORD: Record<string, string> = { hockey: 'Hockey', football: 'Football', basketball: 'Basketball', soccer: 'Football (soccer)' };
 
 export default function FansIndex() {
-  const [idx, setIdx] = useState<FanIndex>({});
-  const [league, setLeague] = useState<FanLeague | null>(null);
+  const [idx, setIdx] = useLast<FanIndex>('fans.index', {});
+  const league = useKeptHub<FanLeague>('fan-league', {}, 'nhl').data;
   const leagues = useFanLeagues();
-  const [lidx, setLidx] = useState<Record<string, { people: number; posts: number; week: number; clubs: number }>>({});
-  const [dirs, setDirs] = useState<Record<string, FanDir>>({});
+  const [lidx, setLidx] = useLast<Record<string, { people: number; posts: number; week: number; clubs: number }>>('fans.leagues', {});
+  const [dirs, setDirs] = useLast<Record<string, FanDir>>('fans.clubs', {});
   const { search } = useLocation();
   const post = Number(new URLSearchParams(search).get('post')) || null;
   // the club the fan last opened: an NHL club (EDM) or another league's (nfl/KC)
@@ -44,14 +45,13 @@ export default function FansIndex() {
   useEffect(() => {
     document.title = 'Fan zones · Super Pools';
     fanIndex().then(setIdx, () => {});
-    hub<FanLeague>('fan-league').then(setLeague, () => {});
     fanLeaguesIndex().then(setLidx, () => {});
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true;
     for (const x of leagues ?? []) fanDir(x.key).then((d) => { if (live) setDirs((m) => ({ ...m, [x.key]: d })); }, () => {});
     return () => { live = false; };
-  }, [leagues]);
+  }, [leagues]); // eslint-disable-line react-hooks/exhaustive-deps
   const mineDir = mineLeague ? dirs[mineLeague] : null;
   const mineName = mineClub ? (mineLeague === 'nhl' ? NHL_TEAMS[mineClub] : mineDir?.byCode[mineClub]?.name) : null;
   useEffect(() => { if (post) goToPart('fz-league'); }, [post]);

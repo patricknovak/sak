@@ -7,7 +7,7 @@ import { type ClubGoalie, type ClubPerson, type ClubSkater, type Leaders, type N
 import { useKeptHub } from '../lib/hubKeep';
 import { ago, fmtPts, fmtTime, injuryBack, injuryBadge, INJURY_LIST, NHL_COLORS, NHL_TEAMS } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Section, Sheet, TeamBadge, TeamName, NhlLogo, slides } from './ui';
+import { Facts, Section, Sheet, TeamBadge, TeamName, NhlLogo, slides } from './ui';
 import { PlayerRow } from './PlayerCard';
 import { Held, Shimmer } from './Held';
 import { ExternalLink, Flame } from 'lucide-react';
@@ -91,7 +91,7 @@ export function LeadersTab() {
         <div key={r.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
           <span className="num fits-5 text-right text-xs text-mute">{i + 1}</span>
           {r.headshot ? <img src={r.headshot} alt="" className="h-8 w-8 rounded-full object-cover" style={{ background: NHL_COLORS[r.team] ?? '#334' }} loading="lazy" /> : <span className="h-8 w-8 rounded-full bg-white/10" />}
-          <div className="min-w-0 flex-1 break-words leading-snug"><Name id={r.id} name={r.name} className="font-semibold" /><Owner id={r.id} /> <span className="text-xs text-mute">{r.pos} · {r.team}</span></div>
+          <div className="min-w-0 flex-1 break-words leading-snug"><Name id={r.id} name={r.name} className="font-semibold" /><Owner id={r.id} /> <span className="whitespace-nowrap text-xs text-mute">{r.pos} · {r.team}</span></div>
           <span className="num font-bold">{fmtVal(k, r.value)}</span>
         </div>
       ))}
@@ -106,7 +106,7 @@ export function LeadersTab() {
             {hot.map(({ p, w }, i) => (
               <div key={p!.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                 <span className="num fits-5 text-right text-xs text-mute">{i + 1}</span>
-                <div className="min-w-0 flex-1 break-words leading-snug"><Link to={`/player/${p!.id}`} className="font-semibold hover:underline">{p!.name}</Link><Owner id={p!.id} /> <span className="text-xs text-mute">{p!.pos} · {p!.nhl_team}{!owner.has(p!.id) && ' · free agent'}</span></div>
+                <div className="min-w-0 flex-1 break-words leading-snug"><Link to={`/player/${p!.id}`} className="font-semibold hover:underline">{p!.name}</Link><Owner id={p!.id} /> <span className="inline-block align-bottom text-xs text-mute"><Facts of={[p!.pos, p!.nhl_team, !owner.has(p!.id) && 'free agent']} /></span></div>
                 <span className="num text-xs text-mute">{w!.gp} GP</span><span className="num fits-14 text-right font-bold">{fmtPts(w!.fpts / w!.gp, 2)}<span className="text-[10px] font-normal text-mute">/g</span></span>
               </div>
             ))}
@@ -146,7 +146,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
     <div className="flex items-center gap-2 px-3 py-1.5 text-sm">
       {p.headshot ? <img src={p.headshot} alt="" className="h-8 w-8 rounded-full object-cover" style={{ background: NHL_COLORS[open ?? ''] ?? '#334' }} loading="lazy" /> : <span className="h-8 w-8 rounded-full bg-white/10" />}
       <span className="num fits-6 text-xs text-mute">{p.num}</span>
-      <div className="min-w-0 flex-1 break-words leading-snug"><Name id={p.id} name={p.name} className="font-semibold" /><Owner id={p.id} /> <span className="text-xs text-mute">{p.pos} · {p.shoots}</span></div>
+      <div className="min-w-0 flex-1 break-words leading-snug"><Name id={p.id} name={p.name} className="font-semibold" /><Owner id={p.id} /> <span className="whitespace-nowrap text-xs text-mute">{p.pos} · {p.shoots}</span></div>
       <span className="hidden text-xs text-mute sm:block">{ht(p.ht)} · {p.wt} lb · {age(p.born)} · {p.country}</span>
     </div>
   );

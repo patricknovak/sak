@@ -79,10 +79,10 @@ export function SweepGame({ gameId, data, status, reload }: { gameId: number; da
       <Section title={data.drawn ? 'Who holds whom' : 'In the hat'}>
         <div className="card divide-y divide-white/[.05] p-1">
           {data.field.map((c) => (
-            <div key={c.id} className={`flex items-center gap-3 px-3 py-2.5 ${c.alive ? '' : 'opacity-70'} ${data.mine.includes(c.id) ? 'rounded-xl bg-gold/[.06]' : ''}`}>
-              <Crest c={c} size={30} />
+            <div key={c.id} className={`flex items-center gap-3 px-3 py-2.5 ${data.mine.includes(c.id) ? 'rounded-xl bg-gold/[.06]' : ''}`}>
+              <span className={`shrink-0 ${c.alive ? '' : 'faded'}`}><Crest c={c} size={30} /></span>
               <div className="min-w-0 flex-1">
-                <div className="break-words text-sm font-bold leading-tight text-white">{c.name}</div>
+                <div className={`break-words text-sm font-bold leading-tight ${c.alive ? 'text-white' : 'text-mute'}`}>{c.name}</div>
                 <div className="text-[11px] text-mute">{data.champion === c.id ? 'Champions' : c.alive ? roundsWord(c.won) : 'Out'}</div>
               </div>
               {data.drawn && (c.holders.length ? (

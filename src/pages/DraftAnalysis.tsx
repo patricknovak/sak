@@ -33,8 +33,9 @@ export function useDraftAnalysis() {
   const games = useSeasonGames();
   const nhl = useNhlOdds();
   const from = etToday(), on = [from, details, games, nhl, players, teams, rosters, picks, draft?.season, league, standings, playoffs];
-  // what was worked out before a score moved stays up until the new numbers are in; another league's never shows
-  const [known, setKnown] = useState(() => (unchanged(on) ? last : null));
+  // what was worked out before a score moved stays up until the new numbers are in, on a page opened again too; another
+  // league's never shows
+  const [known, setKnown] = useState(last);
   useEffect(() => {
     if (!details || !games || !nhl || !players.size || !league) return;
     if (unchanged(on)) { setKnown(last); return; }

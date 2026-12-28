@@ -1,8 +1,8 @@
 // The home screen's windows into the rest of the site: tonight around the NHL, the league's coin bank, the latest
 // Book tickets and the latest side-bet results. Each shows a handful of rows and leads to its own page; one with nothing
 // to show yet (no coins, no tickets, no settled bets) stays off the page instead of filling Home with empty cards.
-import { useKept } from '../lib/keepState';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useKept, useLast } from '../lib/keepState';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useLeague } from '../lib/store';
@@ -121,8 +121,8 @@ export function LastNightCard() {
 export function BankCard() {
   const { teams, team, me } = useLeague();
   const brand = useBrand();
-  const [bank, setBank] = useState<CoinBalance[]>([]);
-  useEffect(() => { supabase.from('coin_balances').select('*').then(({ data }) => setBank((data ?? []) as CoinBalance[])); }, []);
+  const [bank, setBank] = useLast<CoinBalance[]>('home.bank', []);
+  useEffect(() => { supabase.from('coin_balances').select('*').then(({ data }) => { if (data) setBank(data as CoinBalance[]); }); }, [setBank]);
   // a seat nobody has taken yet holds coins, but it isn't anyone in the bank
   const rows = [...bank].filter((c) => teams.some((t) => t.id === c.team_id && t.role !== 'spectator' && t.user_id)).sort((a, b) => b.balance - a.balance);
   const tie = rows.length > 1 && rows.every((x) => x.balance === rows[0].balance);
@@ -177,21 +177,22 @@ export function TicketsCard() {
 export function BetResultsCard() {
   const brand = useBrand();
   const { team } = useLeague();
-  const [bets, setBets] = useState<Bet[] | null>(null);
-  const [entries, setEntries] = useState<BetEntry[]>([]);
+  const [bets, setBets] = useLast<Bet[]>('home.settled', []);
+  const [entries, setEntries] = useLast<BetEntry[]>('home.settled.in', []);
   useEffect(() => {
     supabase.from('bets').select('*').eq('status', 'settled').order('settled_at', { ascending: false }).limit(5).then(async ({ data }) => {
-      const list = (data ?? []) as Bet[];
+      if (!data) return;
+      const list = data as Bet[];
       const pools = list.filter((b) => b.kind.startsWith('pool')).map((b) => b.id);
       if (pools.length) { const { data: es } = await supabase.from('bet_entries').select('*').in('bet_id', pools); setEntries((es ?? []) as BetEntry[]); }
       setBets(list);
     });
-  }, []);
-  if (!bets?.length) return null;
+  }, [setBets, setEntries]);
+  if (!bets.length) return null;
   return (
     <Section title="📜 Bet results" right={<More to="/bets" label="Side bets" />}>
       <div className="card divide-y divide-white/[.06]">
-        {(bets ?? []).map((b) => {
+        {bets.map((b) => {
           const m = betMoves(b, entries);
           const winners = [...m.entries()].filter(([, x]) => x.won === true).sort((a, c) => c[1].coins - a[1].coins);
           return (

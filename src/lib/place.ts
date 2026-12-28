@@ -25,7 +25,7 @@ function keep() {
 
 // the entry's own key; one the router didn't make (the first page of a visit, an address set by an alert) is given one
 let named = 0;
-function entryKey(key: string): string {
+export function entryKey(key: string): string {
   const now = (history.state as { key?: string } | null)?.key;
   if (key !== 'default') return key;
   if (now) return now;

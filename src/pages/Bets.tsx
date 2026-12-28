@@ -11,7 +11,7 @@ import { rpc, realtimeChannel, supabase, selectAll } from '../lib/supabase';
 import type { Bet, BetEntry, BetKind, BetProgress, BetStat, CoinBalance, CoinEntry, CoinRace, Player, Team } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { ago, fmtDate, fmtMoney, fmtPts, gmOf, settleTime } from '../lib/format';
-import { Empty, Section, Sheet, TeamBadge, TeamName, useAction, PageHeader, Coin, Rank } from '../components/ui';
+import { Empty, Facts, Section, Sheet, TeamBadge, TeamName, useAction, PageHeader, Coin, Rank } from '../components/ui';
 import { BookOpen, Dices, Lightbulb, Sparkles, Trophy } from 'lucide-react';
 import { useSeasonGames } from '../lib/projections';
 import { betWinDetail, type OddsCtx, type WinDetail } from '../lib/betodds';
@@ -306,8 +306,8 @@ export default function Bets() {
           <div className="min-w-0 flex-1">
             <div className="font-semibold leading-snug">{b.title}</div>
             <div className="text-xs text-mute">
-              <span className="mr-1 whitespace-nowrap rounded bg-white/[.06] px-1 text-[10px]">{lead(kind?.icon)} {kind?.label}</span>
-              {pool ? <><TeamName link team={team(b.creator_team)} /> opened it</> : <><TeamName link team={team(b.creator_team)} /> vs {b.opponent_team ? <TeamName link team={team(b.opponent_team)} /> : <span className="text-amber-300">anyone</span>}</>} · {ago(b.created_at, now)}
+              <Facts of={[<><span className="mr-1 whitespace-nowrap rounded bg-white/[.06] px-1 text-[10px]">{lead(kind?.icon)} {kind?.label}</span>
+                {pool ? <><TeamName link team={team(b.creator_team)} /> opened it</> : <><TeamName link team={team(b.creator_team)} /> vs {b.opponent_team ? <TeamName link team={team(b.opponent_team)} /> : <span className="text-amber-300">anyone</span>}</>}</>, ago(b.created_at, now)]} />
             </div>
           </div>
           {(b.amount || b.stake || b.coins > 0) && (
@@ -498,7 +498,7 @@ export default function Bets() {
 
       {can('bets') && me?.role !== 'spectator' && gms.length > 1 && (
         <div className="card p-3">
-          <div className="mb-2 text-sm font-semibold"><Ico e="⚔️" /> Call someone out <span className="font-normal text-mute">· most points this week, 50 <Coin />, even money</span></div>
+          <div className="mb-2 text-sm font-semibold"><Ico e="⚔️" /> Call someone out <span className="block text-xs font-normal text-mute">Most points this week, 50 <Coin />, even money</span></div>
           <div className="scroll-x flex gap-2">
             {gms.filter((t) => t.id !== me?.id).map((t) => (
               <button key={t.id} className="flex w-[68px] shrink-0 flex-col items-center gap-1 rounded-xl border border-white/[.08] bg-white/[.03] px-1 py-2 text-[11px] transition hover:border-sky-400/50 active:scale-95" onClick={() => quick(t.id)}>

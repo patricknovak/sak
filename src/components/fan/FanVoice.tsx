@@ -14,11 +14,13 @@ import {
 } from '../../lib/fanVoice';
 import { isGuestEmail } from '../../lib/guest';
 import { useLeague } from '../../lib/store';
+import { useLast } from '../../lib/keepState';
 import type { FanData } from '../../lib/fanZone';
 import type { SportClub, SportLeague } from '../../lib/fanSport';
 import { Sheet, Spinner, useToast } from '../ui';
 import { ClubPlate } from './kit';
 import { thisDevice } from '../../lib/platform';
+import { signed } from '../../lib/format';
 
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
@@ -34,14 +36,14 @@ export function FanVoiceProvider({ club, league = 'nhl', dir, children }: { club
   const d = dir ?? NHL_DIR;
   const { me, signedIn, refresh } = useFanMe();
   const toast = useToast();
-  const [pulse, setPulse] = useState<FanPulse | null>(null);
+  const [pulse, setPulse] = useLast<FanPulse | null>(`fan.pulse:${league}:${club}`, null);
   const [tick, setTick] = useState(0);
   const [why, setWhy] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    fanPulse(club, undefined, league).then((p) => { if (live) setPulse(p); }, () => { if (live) setPulse(null); });
+    fanPulse(club, undefined, league).then((p) => { if (live) setPulse(p); }, () => undefined);
     return () => { live = false; };
-  }, [club, league, tick, signedIn]);
+  }, [club, league, tick, signedIn]); // eslint-disable-line react-hooks/exhaustive-deps
   const call = useCallback((topic: string, choice: string | null) => {
     if (!signedIn) { setWhy('Sign in to make your call. Just a name will do.'); return; }
     // the fan's own pick shows at once; every fan's split follows from the database
@@ -50,7 +52,7 @@ export function FanVoiceProvider({ club, league = 'nhl', dir, children }: { club
       ...p, calls: { ...p.calls, [topic]: { total: r.total, choices: r.choices } },
       mine: Object.fromEntries(Object.entries({ ...(p.mine ?? {}), [topic]: r.mine ?? '' }).filter(([, x]) => x)),
     }), (e) => { toast((e as Error).message, 'err'); setTick((n) => n + 1); });
-  }, [club, league, signedIn, toast]);
+  }, [club, league, signedIn, toast, setPulse]);
   const value = useMemo<Voice>(() => ({
     league, sport: d.sport, board: d.board, dir: d,
     club, me, signedIn, refreshMe: refresh, pulse, reloadPulse: () => setTick((n) => n + 1), call,
@@ -168,7 +170,7 @@ export function FanMeBar() {
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold" style={{ background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{(v.me?.name ?? '?').slice(0, 1)}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-mute">You&apos;re in as</div>
-          <div className="flex flex-wrap items-baseline gap-x-2"><b className="text-white">{v.me?.name ?? '…'}</b><span className="text-[11px] text-mute">{v.me ? `${v.me.posts} post${v.me.posts === 1 ? '' : 's'} · ${v.me.calls} call${v.me.calls === 1 ? '' : 's'} · ${v.me.score >= 0 ? '+' : ''}${v.me.score} from votes` : ''}</span></div>
+          <div className="flex flex-wrap items-baseline gap-x-2"><b className="text-white">{v.me?.name ?? '…'}</b><span className="text-[11px] text-mute">{v.me ? `${v.me.posts} post${v.me.posts === 1 ? '' : 's'} · ${v.me.calls} call${v.me.calls === 1 ? '' : 's'}${v.me.score ? ` · ${signed(v.me.score, 0)} from votes` : ''}` : ''}</span></div>
         </div>
         <button type="button" onClick={() => { setName(v.me?.given ?? ''); setEdit(!edit); }} className="btn-ghost btn-sm" aria-label="Change the name others see"><PencilLine className="h-3.5 w-3.5" /></button>
       </div>

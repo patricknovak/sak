@@ -3098,8 +3098,8 @@ now, on a pool's home, **Keep my calendar up to date**: the member's own calenda
 reads it again every few hours, so next week's lock turns up with its reminder and nobody taps anything.
 
 - **The address is the key** (migration 401, `calendar_feeds`): a calendar app can't sign in, so each seat gets a
-  64-character token when its member first asks (`calendar_link`; `calendar_link(true)` only peeks, which is how the
-  button knows the database can answer). `calendar_link_reset` makes a new one and shuts the old. A seat that changes
+  64-character token when its member first asks (`calendar_link`; `calendar_link(true)` only peeks, which is how
+  Profile knows there is an address to change). `calendar_link_reset` makes a new one and shuts the old. A seat that changes
   hands loses its address (`_teams_forget_devices`), which covers a deleted account too.
 - **What the address opens** (`calendar_feed(p_token)`, open to the public key on purpose): the pool's name and web
   name, `pool_ahead`'s locks for two weeks with who has still to pick taken out, and the open questions closing in
@@ -3109,7 +3109,8 @@ reads it again every few hours, so next week's lock turns up with its reminder a
   `poolDeadlines` and `ics` as the button's file, plus a four-hour refresh hint; never cached, never indexed.
 - **The button** (`KeepCalendar` in `AddToCalendar.tsx`): an iPhone, iPad or Mac is handed `webcal://`, which Calendar
   asks about before subscribing (the store app's web view passes it to the phone); anywhere else Google Calendar's
-  add-by-address page. Until 401 was live (applied and verified 21 December 2026) the peek failed and the button was not drawn.
+  add-by-address page. Until 401 was live (applied and verified 21 December 2026) the button asked first and wasn't drawn;
+  since 28 December it is drawn with the rest of the hero, which its answer used to push down (§9.155).
 - Checked: the flow test's section (two leagues, a wrong token, a reset, a seat changing hands, the table closed to the
   web), `calendar.test.mjs`, the address itself under the Worker (`worker/test/calendar.test.mjs`, in `npm run test:live`), three journeys in `e2e/app-alerts-calendar.spec.ts`, the pool's home at 360 and 390. Not
   checked: a real calendar app subscribing, which needs 401 live and the Worker deployed. Apple's Calendar refreshes a
@@ -4473,7 +4474,8 @@ club and the channels hockey is on, even in one about awards night: there it is 
 questions come only where there is hockey (`useRinkOn`).
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
-at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).
+at 05:19 UTC, has all of it with the first set of crests; 1.0.1 (10), sent the same day at 16:57 UTC from `a9df6e2`, has the second, the new icon and
+everything up to §9.153.
 
 ### 9.145 The folding iPhone, and a header for the App Store page (28 December 2026)
 
@@ -4719,3 +4721,25 @@ A read of the whole app as Apple's reviewer would use it, before the first submi
 - A fan post's report no longer promises that three reports take it down: a well-liked post needs more (migration 339).
 
 **Held** by `e2e/app-store-review.spec.ts` and the fan board part of `flow.sql`.
+
+### 9.155 Going back, all of it there; and an offer that waits (28 December 2026)
+
+A page opened whole (§9.152) and came back to its place (§9.153), and then still moved. What the store has, and what a page keeps with `useKept`, is there at once; but a part that reads something for itself (who has said what about a trade, the night's goals, a
+league's invite links) started from nothing each time it was drawn, and grew under the thumb a third of a second after the reader had been put back. Measured as before, on a processor slowed to a quarter: going back to the Commish page moved it by 1.00, the scoreboard by 0.60, Home by 0.32, a pool host's desk by 0.12, and a dozen others by
+0.03 to 0.11. Of the forty pages gone back to, at two depths each, none now moves by more than 0.005.
+
+**What a part last had.** `useLast(name, first)` (`src/lib/keepState.ts`) takes the place of `useState` for a read that a part of a page makes for itself: the part drawn again starts from its last answer this visit, and the fresh one lands over it. In memory only, per account, league and name; the name says what was asked and about what (a day, a
+club, a GM). A read that didn't come back leaves what is there. Where the read fills a form (`LeagueIdentity`, `GarryShaper`), what is being typed when it lands stays. The three loaders behind every page's projections are one (`shared` in `src/lib/projections.ts`) and start from their last answer too.
+
+**A trade half built.** The trade builder forgot everything when its page was left: go and look at a player, come back to an empty offer. With a deal in the address (a suggestion from the finder, a counter-offer) it came back as the address had it, and what the GM had changed since was gone. `useOffer` (`src/lib/useOffer.ts`) keeps the offer for the
+visit, one for each GM and one for several teams, with its message, coins, pickups, drops and Future Considerations. An address says its piece once for each step of the visit that carries it (`fill`, `src/lib/tradeDraft.ts`): one with a deal in it takes the offer's place, one that only asks for a player (Propose trade on his card) joins it, one that
+only names the GM opens it as it stands. Whoever has moved since is left out of it, it is gone once it is sent, and Start over clears it.
+
+**The calendar buttons come with the hero.** Keep my calendar up to date waited to hear that the database could make the address, a check from the day before migration 401 was live, and pushed a pool's home down by a line when it had. It is drawn at once; an address that can't be made says so when it is asked for, and the file is still there.
+
+**Short facts, wrapped.** `Facts` (`src/components/ui.tsx`) sets a list of them, or a line already written with its dots, in `dots`, so no line starts or ends on one: a player's figures in the trade builder, a goalie's in the fan zone, a table's line in a pool, the scoreboard's teams. A figure nobody has is left out of a line like that. `fmtPts`
+puts no minus on nothing (a quiet week had read "-0"). In a pool's table, a sweepstake, a bracket's champions and last one standing, whoever is out has a grey mark and quiet words, as §9.151 has it, where the row had been see-through. A photo stands exactly as tall as the two letters that wait for it (`Mug`), and a page of the Sports centre that
+can't be read says so where it had shimmered for good. A headline's picture has its place from the first (`StoryCard`), the sport's mark in it until the picture comes and for good where it can't be had; the row had closed up. On an iPad held upright the first
+story stands beside its picture, which had filled the screen.
+
+**Held** by `trade-draft.test.mjs`, a journey that builds half an offer, goes to look at two players and comes back, and two that go back to a GM's and a host's fullest pages with every read slow; the three fail on the version before.

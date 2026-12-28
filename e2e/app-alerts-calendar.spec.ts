@@ -127,11 +127,12 @@ test.describe('Deadlines to the calendar', () => {
     await expect(page.getByText('Your calendar will ask to subscribe.')).toBeVisible();
   });
 
-  test('a database that can’t answer yet shows only the file button', async ({ page }) => {
+  test('an address that can’t be made says so, and the file is still there', async ({ page }) => {
     await mock(page, { prefs: [], cal: 'missing' }, {});
     await page.goto('./#/');
-    await expect(page.getByRole('button', { name: 'Add the deadlines to my calendar' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('button', { name: 'Keep my calendar up to date' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Keep my calendar up to date' }).click({ timeout: 30_000 });
+    await expect(page.getByText('Couldn’t set up the calendar.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add the deadlines to my calendar' })).toBeVisible();
   });
 
   test('Profile offers a new address only to a member who has one, and asks twice', async ({ page }) => {

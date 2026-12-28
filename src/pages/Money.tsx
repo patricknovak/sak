@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Wallet } from 'lucide-react';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { realtimeChannel, rpc, selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtMoney } from '../lib/format';
 import { PLACES, potsOf, prizes, type PotKey } from '../lib/prizes';
@@ -31,24 +32,25 @@ export default function Money() {
   const POTS = potsOf(brand);
   const peter = `${bare(brand.booby)} Punishment`;
   const { busy, run } = useAction();
-  const [lines, setLines] = useState<LedgerLine[]>([]);
-  const [bal, setBal] = useState<MoneyBalance[]>([]);
-  const [fund, setFund] = useState<FundStatus | null>(null);
-  const [fundRead, setFundRead] = useState(false);   // the fund's row came back (or there is none): stop the skeleton
-  const [fundLines, setFundLines] = useState<FundLine[]>([]);
-  const [prices, setPrices] = useState<{ date: string; value_cad: number }[]>([]);
-  const [pickups, setPickups] = useState<PickupStatus[]>([]);
-  const [open, setOpen] = useState<number | null>(me?.id ?? null);
+  const [lines, setLines] = useLast<LedgerLine[]>('money.lines', []);
+  const [bal, setBal] = useLast<MoneyBalance[]>('money.balances', []);
+  const [fund, setFund] = useLast<FundStatus | null>('money.fund', null);
+  const [fundRead, setFundRead] = useLast('money.fund.in', false);   // the fund's row came back (or there is none): stop the skeleton
+  const [fundLines, setFundLines] = useLast<FundLine[]>('money.fund.lines', []);
+  const [prices, setPrices] = useLast<{ date: string; value_cad: number }[]>('money.fund.prices', []);
+  const [pickups, setPickups] = useLast<PickupStatus[]>('money.pickups', []);
+  const [open, setOpen] = useLast<number | null>('money.open', me?.id ?? null);
   const [sheet, setSheet] = useState<null | 'line' | 'fund' | 'price' | 'settings' | 'pay'>(null);
   const commish = !!me?.is_commish;
 
+  // a read that doesn't come back leaves the page as it stands
   const load = () => {
     selectAll<LedgerLine>('ledger', '*', 1000, ['id']).then((r) => setLines(r.map((l) => ({ ...l, amount: Number(l.amount) })).sort((a, b) => b.id - a.id)), () => {});
-    supabase.from('money_balances').select('*').then(({ data }) => setBal(((data ?? []) as MoneyBalance[]).map((b) => ({ ...b, balance: Number(b.balance), owes: Number(b.owes), owed: Number(b.owed), paid_in: Number(b.paid_in), paid_out: Number(b.paid_out) }))));
-    supabase.from('fund_status').select('*').maybeSingle().then(({ data, error }) => { if (!error) setFundRead(true); setFund(data ? { ...(data as FundStatus), shares: Number(data.shares), cash: Number(data.cash), stock_cad: Number(data.stock_cad), net_cad: Number(data.net_cad), owed_back: Number(data.owed_back), price_usd: data.price_usd == null ? null : Number(data.price_usd), fx_usdcad: data.fx_usdcad == null ? null : Number(data.fx_usdcad) } : null); });
-    supabase.from('fund_ledger').select('*').order('date', { ascending: false }).order('id', { ascending: false }).then(({ data }) => setFundLines(((data ?? []) as FundLine[]).map((l) => ({ ...l, cash: Number(l.cash), shares: Number(l.shares) }))));
-    supabase.from('fund_prices').select('date,value_cad').order('date').then(({ data }) => setPrices(((data ?? []) as { date: string; value_cad: number }[]).map((p) => ({ ...p, value_cad: Number(p.value_cad) }))));
-    supabase.from('pickup_status').select('*').then(({ data }) => setPickups((data ?? []) as PickupStatus[]));
+    supabase.from('money_balances').select('*').then(({ data }) => { if (data) setBal((data as MoneyBalance[]).map((b) => ({ ...b, balance: Number(b.balance), owes: Number(b.owes), owed: Number(b.owed), paid_in: Number(b.paid_in), paid_out: Number(b.paid_out) }))); });
+    supabase.from('fund_status').select('*').maybeSingle().then(({ data, error }) => { if (error) return; setFundRead(true); setFund(data ? { ...(data as FundStatus), shares: Number(data.shares), cash: Number(data.cash), stock_cad: Number(data.stock_cad), net_cad: Number(data.net_cad), owed_back: Number(data.owed_back), price_usd: data.price_usd == null ? null : Number(data.price_usd), fx_usdcad: data.fx_usdcad == null ? null : Number(data.fx_usdcad) } : null); });
+    supabase.from('fund_ledger').select('*').order('date', { ascending: false }).order('id', { ascending: false }).then(({ data }) => { if (data) setFundLines((data as FundLine[]).map((l) => ({ ...l, cash: Number(l.cash), shares: Number(l.shares) }))); });
+    supabase.from('fund_prices').select('date,value_cad').order('date').then(({ data }) => { if (data) setPrices((data as { date: string; value_cad: number }[]).map((p) => ({ ...p, value_cad: Number(p.value_cad) }))); });
+    supabase.from('pickup_status').select('*').then(({ data }) => { if (data) setPickups(data as PickupStatus[]); });
   };
   useEffect(() => {
     load();

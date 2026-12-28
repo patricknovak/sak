@@ -195,7 +195,8 @@ function MySports({ leagues, onPick }: { leagues: SportsLeague[]; onPick: () => 
   const m = useMany(teams);
   const today = etDate(useNow(60_000));
   const liveNow = teams.flatMap((l) => (m.boards.get(l.key)?.games ?? []).filter((g) => g.state === 'in').map((g) => ({ g, l })));
-  const loaded = m.at != null;
+  // asked, and answered or not: with nothing to show, each league says it didn't load
+  const loaded = m.at != null || m.stale;
   // the leagues playing today first, then the ones whose next day is soonest
   const boards = teams.map((l) => ({ l, b: m.boards.get(l.key) ?? null, d: boardDay(m.boards.get(l.key)?.games ?? [], today) }));
   const rank = (x: (typeof boards)[number]) => (x.d?.day === today ? 0 : x.d && x.d.day > today ? 1 : x.d ? 2 : 3);

@@ -10,7 +10,7 @@ import type { Player, Standing, Team } from '../lib/types';
 import { fmtPts, ordinal, readable, gmOf } from '../lib/format';
 import { leagueMediaShown } from '../lib/features';
 import { gamesOf } from '../lib/lineup';
-import { onRefresh } from '../lib/store';
+import { useKeptHub } from '../lib/hubKeep';
 import { Headshot, TeamBadge } from './ui';
 import { PlayerTag } from './PlayerCard';
 import { Video } from './LiveWatch';
@@ -324,24 +324,22 @@ export function NightTicker({ events, players, team, me, live }: { events: Night
 // ---------- the night's goals ----------
 // Every goal of the night that a rostered player scored or set up, from the NHL's own scores feed (nhl-hub, cached at
 // the edge: one read for the whole slate), so the list is full the moment the page opens, not only what changed while
-// it was open. Read again each minute while a game is on; a night in the books reads once.
+// it was open: it opens on the copy this phone last had (the home page reads the same answer), read again behind it and
+// each minute while a game is on; a night in the books reads once.
 type FeedGoal = { period: number; time: string; playerId: number; name: string; team: string; strength: string; away: number; home: number; assists: { playerId: number; name: string }[]; clip?: string | number | null };
 type FeedGame = { id: number; start: string; state: string; home: { abbrev: string }; away: { abbrev: string }; goals?: FeedGoal[] };
 export type NightGoal = { key: string; at: number; game: FeedGame; goal: FeedGoal; people: { id: number; name: string; role: 'g' | 'a'; team_id: number; bench: boolean; pts: number }[] };
 
 export function useNightGoals(day: string, live: boolean, owner: (id: number) => { team_id: number; bench: boolean } | null,
   scoring: { skater: Record<string, number>; goalie: Record<string, number> } | undefined, isGoalie: (id: number) => boolean) {
-  const [games, setGames] = useState<FeedGame[] | null>(null);
+  const feed = useKeptHub<{ games?: FeedGame[] }>('scores', { date: day }, day), again = useRef(feed.retry);
+  again.current = feed.retry;
   useEffect(() => {
-    let dead = false;
-    const read = () => import('../lib/nhlhub').then(({ hub }) => hub<{ games?: FeedGame[] }>('scores', { date: day })).then((s) => { if (!dead) setGames(s?.games ?? []); }, () => { if (!dead) setGames((g) => g ?? []); });
-    read();
-    // a full update by hand reads the night's goals again too
-    const off = onRefresh(read);
-    if (!live) return () => { dead = true; off(); };
-    const i = setInterval(() => { if (document.visibilityState === 'visible') read(); }, 60_000);
-    return () => { dead = true; clearInterval(i); off(); };
-  }, [day, live]);
+    if (!live) return;
+    const i = setInterval(() => { if (document.visibilityState === 'visible') again.current(); }, 60_000);
+    return () => clearInterval(i);
+  }, [live]);
+  const none = !feed.data && feed.failed, games = useMemo(() => (feed.data ? feed.data.games ?? [] : none ? [] : null), [feed.data, none]);
   return useMemo(() => {
     if (!games) return null;
     const out: NightGoal[] = [];

@@ -4,7 +4,7 @@
 // seasons against the league, his ranks among the league's goalies), the plan, and the market. src/lib/fanOffice.ts.
 import { useState } from 'react';
 import { usePlayerInfo } from '../../lib/playerInfo';
-import { NhlLogo } from '../ui';
+import { Facts, NhlLogo } from '../ui';
 import { fmtDate, signed } from '../../lib/format';
 import type { Blame, GoaliePlan, GoalieRead, MarketGoalie } from '../../lib/fanOffice';
 import { Head, ShareBar, pctStr } from './kit';
@@ -92,7 +92,7 @@ function GoalieCard({ r, owner, gone }: { r: GoalieRead; owner: (id: number) => 
         {r.headshot ? <img src={r.headshot} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full bg-white/[.06] object-cover ring-2" style={{ '--tw-ring-color': 'rgb(var(--club-rgb) / .5)' } as React.CSSProperties} /> : <span className="h-14 w-14 shrink-0 rounded-full bg-white/[.06]" />}
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5"><b className="text-lg text-white">{r.name}</b>{owner(r.id)}{gone && <span className="rounded-full bg-white/[.06] px-2 py-0.5 text-[11px] font-bold text-slate-300 ring-1 ring-inset ring-white/15">{gone.split(':')[0]}</span>}</span>
-          <span className="block text-[12px] text-mute">{r.age != null ? `${r.age} · ` : ''}{r.gs} starts · {r.w}-{r.l}-{r.otl} · {sv(r.svp)} · {r.gaa.toFixed(2)} GAA</span>
+          <span className="block text-[12px] text-mute"><Facts of={[r.age, `${r.gs} starts`, `${r.w}-${r.l}-${r.otl}`, sv(r.svp), `${r.gaa.toFixed(2)} GAA`]} /></span>
           <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${TONE[r.verdict.tone]}`}>{r.verdict.label}</span>
         </span>
         <span className="shrink-0 text-right">

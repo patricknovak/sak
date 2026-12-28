@@ -15,7 +15,8 @@ const NUMBERS = new Map<string, Intl.NumberFormat>();
 const numbered = (v: number, least: number, most: number) => {
   const k = `${least}-${most}`;
   let f = NUMBERS.get(k);
-  if (!f) NUMBERS.set(k, f = new Intl.NumberFormat(undefined, { minimumFractionDigits: least, maximumFractionDigits: most }));
+  // 'negative': a hair below nothing is written 0, never "-0"
+  if (!f) NUMBERS.set(k, f = new Intl.NumberFormat(undefined, { minimumFractionDigits: least, maximumFractionDigits: most, signDisplay: 'negative' }));
   return f.format(v);
 };
 

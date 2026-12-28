@@ -7,7 +7,7 @@ import { rpc, realtimeChannel, supabase } from '../lib/supabase';
 import type { DraftPick, Player, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts } from '../lib/format';
 import { PlayerRow, PlayerTag } from '../components/PlayerCard';
-import { Empty, Section, TeamBadge, TeamName, useAction, PageHeader, Coin } from '../components/ui';
+import { Empty, Facts, Section, TeamBadge, TeamName, useAction, PageHeader, Coin } from '../components/ui';
 import { FutureConsiderations, FutureConsiderationsField, useFutureConsiderationsOn } from '../components/FutureConsiderations';
 import { AfterNo, TradeAnalysis, TradeCompare, TradeFinder, TradeFit, useTradeValuer, usePickupStatus, type BuildSpec } from '../components/TradeTools';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from '../components/TradeScout';
@@ -19,7 +19,9 @@ import { Repeat2 } from 'lucide-react';
 import { useBrand } from '../lib/brand';
 import { Ico, lead } from '../components/Ico';
 import { Held } from '../components/Held';
-import { useKept } from '../lib/keepState';
+import { useKept, useLast } from '../lib/keepState';
+import { isBlank, type MItem } from '../lib/tradeDraft';
+import { useOffer } from '../lib/useOffer';
 
 // choosing who goes to make room: the weakest first, tap to swap one for another
 function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need: number; value: Set<number>; onChange: (v: Set<number>) => void; worth: (p: Player) => number }) {
@@ -38,9 +40,6 @@ function DropPick({ pool, need, value, onChange, worth }: { pool: Player[]; need
   );
 }
 
-
-// a multi-team builder line: one asset, where it comes from and where it goes
-type MItem = { from: number; to: number; player_id?: number; pick_id?: number };
 
 // how the league's trades are filtered. A countered offer was replaced by its counter, so it fell through with the rest
 type ListView = 'open' | 'done' | 'dead' | 'all';
@@ -65,58 +64,43 @@ export default function Trades() {
   const { busy, run } = useAction();
   const [known, setTrades, notRead] = useKept<Trade[] | null>('trades', null);
   const trades = known ?? NO_TRADES;
-  const partner = params.get('with') ? Number(params.get('with')) : null;
-  const ids = (k: string) => (params.get(k) ?? '').split(',').filter(Boolean).map(Number);
-  const [give, setGive] = useState<Set<number>>(new Set(ids('give')));
-  const [get, setGet] = useState<Set<number>>(new Set(ids('get')));
-  const [givePicks, setGivePicks] = useState<Set<number>>(new Set(ids('givePicks')));
-  const [getPicks, setGetPicks] = useState<Set<number>>(new Set(ids('getPicks')));
-  const [note, setNote] = useState('');
-  const [future, setFuture] = useState('');
+  // the offer in the builder, kept until it is sent (src/lib/tradeDraft.ts)
+  const { partner, mode, setMode, offer, change, clear } = useOffer();
+  const { note, future, extras, parties, drops: myDrops } = offer;
   const fcOn = useFutureConsiderationsOn();
   // only sent when there's something in it, so an offer never depends on the line being in the database yet
   const fcArg = () => (fcOn && future.trim() ? { p_future: future.trim() } : {});
   // unused free-agent pickups and the league's coins can go in a deal too
-  const [extras, setExtras] = useState({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 });
   const pkStatus = usePickupStatus();
-  const [coinFree, setCoinFree] = useState<Map<number, number>>(new Map());
+  const [coinFree, setCoinFree] = useLast<Map<number, number>>('trades.coins', new Map());
   useEffect(() => {
-    supabase.from('coin_balances').select('team_id,balance,escrow').then(({ data }) => setCoinFree(new Map((data ?? []).map((c: { team_id: number; balance: number; escrow: number }) => [c.team_id, Number(c.balance) - Number(c.escrow)]))));
+    supabase.from('coin_balances').select('team_id,balance,escrow').then(({ data }) => { if (data) setCoinFree(new Map(data.map((c: { team_id: number; balance: number; escrow: number }) => [c.team_id, Number(c.balance) - Number(c.escrow)]))); });
   }, []);
   const pkLeft = (t: number) => pkStatus.find((x) => x.team_id === t)?.remaining ?? 0;
   const { v: valuer, rosterMax, sched, irOf, irCap, irAny } = useTradeValuer();
   const extrasN = extras.givePk + extras.getPk + extras.giveCoins + extras.getCoins;
-  const [mode, setMode] = useState<'two' | 'multi'>(params.get('multi') ? 'multi' : 'two');
   // scouting while you pick: what shows beside each player, a peek under any of them, and a side-by-side tray
   const scout = useScout({}, 'trades');
   const sctx = useScoutCtx();
   const [peek, setPeek] = useState<number | null>(null);
-  const [compare, setCompare] = useState<Set<number>>(new Set());
+  const [compare, setCompare] = useLast<Set<number>>('trades.compare', new Set());
   const compareList = [...compare].map((id) => players.get(id)).filter((p): p is Player => !!p);
   const ownerOf = (id: number) => rosters.find((r) => r.player_id === id)?.team_id ?? 0;
-  const [parties, setParties] = useState<number[]>([]);
-  const [mitems, setMitems] = useState<MItem[]>([]);
-  useEffect(() => {
-    setGive(new Set(ids('give'))); setGet(new Set(ids('get'))); setGivePicks(new Set(ids('givePicks'))); setGetPicks(new Set(ids('getPicks')));
-    setExtras({ givePk: Number(params.get('givePk') ?? 0) || 0, getPk: Number(params.get('getPk') ?? 0) || 0,
-      giveCoins: Number(params.get('giveCoins') ?? 0) || 0, getCoins: Number(params.get('getCoins') ?? 0) || 0 });
-  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
   // the builder can show one position (or only picks) at a time
   const [posFilter, setPosFilter] = useSticky<string>('trades:pos', 'all');
-  // the players you name to drop when the deal leaves you over the roster limit
-  const [myDrops, setMyDrops] = useState<Set<number>>(new Set());
 
   const load = () => supabase.from('trades').select('*, trade_items(*)').order('id', { ascending: false }).limit(60)
     .then(({ data }) => (data ? setTrades(data as Trade[]) : notRead([])));
   // each trade's lines in the chat (the offer, the agreement, the deal done) and how many comments they have: the card
   // links to the talk
-  const [talk, setTalk] = useState<Map<number, { line: number; n: number }>>(new Map());
+  const [talk, setTalk] = useLast<Map<number, { line: number; n: number }>>('trades.talk', new Map());
   const talked = trades.map((t) => t.id).join(',');
   useEffect(() => {
-    if (!talked) { setTalk(new Map()); return; }
+    if (!talked) return;
     (async () => {
       const { data: lines } = await supabase.from('messages').select('id, meta').eq('kind', 'system').eq('channel', 'general').in('meta->>trade', talked.split(','));
-      const ls = (lines ?? []) as { id: number; meta: { trade?: number } }[];
+      if (!lines) return;
+      const ls = lines as { id: number; meta: { trade?: number } }[];
       const { data: cs } = ls.length ? await supabase.from('messages').select('reply_to').eq('deleted', false).in('reply_to', ls.map((l) => l.id)) : { data: [] };
       const n = new Map<number, number>();
       for (const c of (cs ?? []) as { reply_to: number }[]) n.set(c.reply_to, (n.get(c.reply_to) ?? 0) + 1);
@@ -141,6 +125,10 @@ export default function Trades() {
   });
   const mine = me ? assets(me.id) : { players: [], picks: [] };
   const theirs = partner ? assets(partner) : { players: [], picks: [] };
+  // what is in the deal, less anyone (or any pick) that has moved since it was put there
+  const still = (ids: Set<number>, have: { id: number }[]) => { const on = [...ids].filter((id) => have.some((x) => x.id === id)); return on.length === ids.size ? ids : new Set(on); };
+  const give = still(offer.give, mine.players), get = still(offer.get, theirs.players), givePicks = still(offer.givePicks, mine.picks), getPicks = still(offer.getPicks, theirs.picks);
+  const mitems = offer.items.filter((i) => (i.player_id ? ownerOf(i.player_id) : picks.find((k) => k.id === i.pick_id)?.team_id) === i.from);
   const flip = (s: Set<number>, set: (x: Set<number>) => void, id: number) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); set(n); };
   const valueOf = (ids: Set<number>) => [...ids].reduce((t, id) => t + (season.get(id)?.fpts ?? players.get(id)?.proj ?? 0), 0);
   const pastDeadline = league?.trade_deadline && now > new Date(league.trade_deadline).getTime();
@@ -152,13 +140,11 @@ export default function Trades() {
     await rpc('propose_trade', { p_to: partner, p_give: [...give], p_get: [...get], p_give_picks: [...givePicks], p_get_picks: [...getPicks], p_note: note || null,
       p_give_pickups: extras.givePk, p_get_pickups: extras.getPk, p_give_coins: extras.giveCoins, p_get_coins: extras.getCoins, p_drops: needDrops > 0 ? [...myDrops] : [],
       ...(countering && countering.from_team === partner ? { p_counter: countering.id } : {}), ...fcArg() });
-    setGive(new Set()); setGet(new Set()); setGivePicks(new Set()); setGetPicks(new Set()); setNote(''); setFuture(''); setParams({}); setExtras({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 }); setMyDrops(new Set());
-    load();
+    clear(); setParams({}); load();
   }, countering ? 'Counter-offer sent' : 'Trade offer sent');
   const proposeMulti = () => run(async () => {
     await rpc('propose_multi_trade', { p_items: mitems, p_note: note || null, p_drops: needDropsM > 0 ? [...myDrops] : [], ...fcArg() });
-    setMitems([]); setParties([]); setNote(''); setFuture(''); setMyDrops(new Set());
-    load();
+    clear(); load();
   }, 'Multi-team offer sent 📨');
 
   // analysis inputs for the two-team builder
@@ -195,18 +181,17 @@ export default function Trades() {
   const dropPool = dropOrder(myAfterNow, myAfterNow.filter((p) => me && mine.players.includes(p) && !irOf(me.id).has(p.id)), valuer);
   useEffect(() => {
     // start from the weakest players; the GM can swap in anyone else
-    if (need === 0) { if (myDrops.size) setMyDrops(new Set()); return; }
+    if (need === 0) { if (myDrops.size) change({ drops: new Set() }); return; }
     const keep = [...myDrops].filter((id) => dropPool.some((p) => p.id === id)).slice(0, need);
     for (const p of dropPool) { if (keep.length >= need) break; if (!keep.includes(p.id)) keep.push(p.id); }
-    if (keep.length !== myDrops.size || keep.some((id) => !myDrops.has(id))) setMyDrops(new Set(keep));
+    if (keep.length !== myDrops.size || keep.some((id) => !myDrops.has(id))) change({ drops: new Set(keep) });
   }, [need, dropPool.map((p) => p.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   const mitem = (from: number, key: 'player_id' | 'pick_id', id: number) => mitems.find((i) => i.from === from && i[key] === id);
   const toggleM = (from: number, key: 'player_id' | 'pick_id', id: number) => {
     const cur = mitem(from, key, id);
-    if (cur) setMitems(mitems.filter((i) => i !== cur));
-    else setMitems([...mitems, { from, to: allParties.find((t) => t !== from)!, [key]: id }]);
+    change({ items: cur ? mitems.filter((i) => i !== cur) : [...mitems, { from, to: allParties.find((t) => t !== from)!, [key]: id }] });
   };
-  const setDest = (item: MItem, to: number) => setMitems(mitems.map((i) => (i === item ? { ...i, to } : i)));
+  const setDest = (item: MItem, to: number) => change({ items: mitems.map((i) => (i === item ? { ...i, to } : i)) });
 
   // what a side sends, line by line; a player is a tag that opens his card (injury, tonight, news) right here
   const describe = (t: Trade, side: number, to?: number) => (t.trade_items ?? []).filter((i) => !i.release && i.from_team === side && (to == null || i.to_team === to)).map((i): { k: string; n: React.ReactNode } => {
@@ -336,19 +321,20 @@ export default function Trades() {
     );
   };
 
-  // the one-line résumé under each player in the builder: this season if it's started, else last season
-  const statBlurb = (p: Player) => {
+  // the short résumé under each player in the builder: this season if it's started, else last season; a figure nobody has
+  // (the NHL's older reports are gone) is left out
+  const statFacts = (p: Player): string[] => {
     const s = season.get(p.id);
     const t = (s && s.gp ? s.totals : p.last_stats) as Record<string, number | null> | null;
     const gp = s && s.gp ? s.gp : (p.last_stats?.gp ?? 0);
-    if (!t || !gp) return 'no NHL games';
-    const tag = s && s.gp ? '' : '’25-26 ';
-    const fp = `${fmtPts(s && s.gp ? s.fpts : p.last_fp, 1)} FP, `;
-    return p.pos === 'G' ? `${tag}${fp}${gp} GP, ${t.w ?? 0} W, ${t.sa ? ((t.sv ?? 0) / (t.sa as number)).toFixed(3).replace(/^0/, '') : '–'} SV%, ${t.sho ?? 0} SO`
-      : `${tag}${fp}${gp} GP, ${t.g ?? 0} G, ${t.a ?? 0} A, ${t.ppp ?? 0} PPP, ${t.sog ?? 0} SOG, ${t.hit ?? 0} H, ${t.blk ?? 0} B`;
+    if (!t || !gp) return ['no NHL games'];
+    const of = (...kinds: [string, string][]) => kinds.flatMap(([k, name]) => (t[k] == null ? [] : [`${t[k]} ${name}`]));
+    const fp = s && s.gp ? s.fpts : p.last_fp;
+    return [...(s && s.gp ? [] : ['’25-26']), ...(fp == null ? [] : [`${fmtPts(fp, 1)} FP`]), `${gp} GP`,
+      ...(p.pos !== 'G' ? of(['g', 'G'], ['a', 'A'], ['ppp', 'PPP'], ['sog', 'SOG'], ['hit', 'H'], ['blk', 'B'])
+        : [...of(['w', 'W']), ...(t.sa ? [`${((t.sv ?? 0) / t.sa).toFixed(3).replace(/^0/, '')} SV%`] : []), ...of(['sho', 'SO'])])];
   };
   const buildFromFinder = (b: BuildSpec) => {
-    setMode('two');
     const q: Record<string, string> = { with: String(b.partner), give: b.give.map((x) => x.id).join(','), get: b.get.map((x) => x.id).join(',') };
     if (b.givePicks?.length) q.givePicks = b.givePicks.map((k) => k.id).join(',');
     if (b.getPicks?.length) q.getPicks = b.getPicks.map((k) => k.id).join(',');
@@ -372,9 +358,7 @@ export default function Trades() {
     if (sum(theirsOut, 'pickups')) q.getPk = String(sum(theirsOut, 'pickups'));
     if (sum(mineOut, 'coins')) q.giveCoins = String(sum(mineOut, 'coins'));
     if (sum(theirsOut, 'coins')) q.getCoins = String(sum(theirsOut, 'coins'));
-    setMode('two');
-    setParams(q);
-    setFuture(t.future_considerations ?? '');
+    setParams(q, { state: { future: t.future_considerations ?? '' } });
     // the builder is further down the page: take the GM there once it has the deal in it
     window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
@@ -392,9 +376,7 @@ export default function Trades() {
     if (sum(theirsOut, 'pickups')) q.getPk = String(sum(theirsOut, 'pickups'));
     if (sum(mineOut, 'coins')) q.giveCoins = String(sum(mineOut, 'coins'));
     if (sum(theirsOut, 'coins')) q.getCoins = String(sum(theirsOut, 'coins'));
-    setMode('two');
-    setParams(q);
-    setFuture(t.future_considerations ?? '');
+    setParams(q, { state: { future: t.future_considerations ?? '' } });
     window.setTimeout(() => document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
   };
   // after a no: under the offering GM's own declined two-team offer of the last two weeks (AfterNo in TradeTools)
@@ -413,7 +395,7 @@ export default function Trades() {
           <div key={p.id} className={`px-2 py-1.5 ${on ? 'bg-sky-500/15' : ''}`}>
             <div className="flex items-center gap-2">
               <input type="checkbox" checked={on} onChange={() => onFlip('player_id', p.id)} className="h-4 w-4 shrink-0 accent-sky-400" aria-label={`${p.name} in the deal`} />
-              <div className="min-w-0 flex-1"><PlayerRow p={p} sub={<span className="ml-1">· {statBlurb(p)}</span>} /></div>
+              <div className="min-w-0 flex-1"><PlayerRow p={p} sub={<span className="basis-full"><Facts of={statFacts(p)} /></span>} /></div>
               {on && dest?.('player_id', p.id)}
               <button aria-pressed={cmp} type="button" title={cmp ? 'Take out of the comparison' : 'Compare side by side'} aria-label={`Compare ${p.name}`} onClick={() => { const n = new Set(compare); n.has(p.id) ? n.delete(p.id) : n.add(p.id); setCompare(n); }}
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border text-sm ${cmp ? 'border-gold/60 bg-gold/20' : 'border-white/10 text-mute'}`}><Ico e="⚖️" /></button>
@@ -460,7 +442,7 @@ export default function Trades() {
   const dropBox = need > 0 && (
     <div className="space-y-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
       <div className="text-xs text-amber-100"><Ico e="✂️" /> You'd have {rosterMax + need} active players, {need} over the limit. Pick {need === 1 ? 'who goes' : `the ${need} who go`} with the trade (only if it goes through). The weakest you can spare is picked to start:</div>
-      <DropPick pool={dropPool} need={need} value={myDrops} onChange={setMyDrops} worth={valuer.player} />
+      <DropPick pool={dropPool} need={need} value={myDrops} onChange={(drops) => change({ drops })} worth={valuer.player} />
     </div>
   );
 
@@ -535,7 +517,7 @@ export default function Trades() {
 
       {me?.role !== 'spectator' && !pastDeadline && league?.phase !== 'draft' && (
         <Section title="🧭 Who needs what" right={<span className="text-xs text-mute">position ranks, best partners</span>}>
-          <TradeFit onPick={(t) => { setMode('two'); setParams({ with: String(t) }); document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+          <TradeFit onPick={(t) => { setParams({ with: String(t) }); document.getElementById('trade-builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
         </Section>
       )}
 
@@ -552,6 +534,7 @@ export default function Trades() {
             <div className="flex flex-wrap gap-1">
               <button aria-pressed={mode === 'two'} className={`tab ${mode === 'two' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('two')}>Two teams</button>
               <button aria-pressed={mode === 'multi'} className={`tab ${mode === 'multi' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setMode('multi')}>Three or more teams</button>
+              {!isBlank(offer) && <button type="button" className="reach ml-auto self-center px-1 text-xs text-mute hover:text-white" onClick={() => { clear(); if (partner) setParams({ with: String(partner) }, { replace: true }); }}>Start over</button>}
             </div>
 
             {mode === 'two' && (
@@ -573,8 +556,8 @@ export default function Trades() {
                     {posBar}
                     {compareList.length > 0 && <TradeCompare moving={compareList.map((p) => ({ p, to: ownerOf(p.id) }))} title="Side by side" showTo={false} onClear={() => setCompare(new Set())} />}
                     <div className="grid gap-3 sm:grid-cols-2">
-                      {[{ label: 'You send', tid: me!.id, a: mine, sel: give, set: setGive, psel: givePicks, pset: setGivePicks, pk: 'givePk' as const, cn: 'giveCoins' as const },
-                        { label: `${team(partner)?.gm_name} sends`, tid: partner, a: theirs, sel: get, set: setGet, psel: getPicks, pset: setGetPicks, pk: 'getPk' as const, cn: 'getCoins' as const }].map((col) => (
+                      {[{ label: 'You send', tid: me!.id, a: mine, sel: give, set: (give: Set<number>) => change({ give }), psel: givePicks, pset: (givePicks: Set<number>) => change({ givePicks }), pk: 'givePk' as const, cn: 'giveCoins' as const },
+                        { label: `${team(partner)?.gm_name} sends`, tid: partner, a: theirs, sel: get, set: (get: Set<number>) => change({ get }), psel: getPicks, pset: (getPicks: Set<number>) => change({ getPicks }), pk: 'getPk' as const, cn: 'getCoins' as const }].map((col) => (
                         <div key={col.label} className="min-w-0">
                           <div className="label mb-1 flex justify-between"><span>{col.label}</span><span>{fmtPts(valueOf(col.sel), 0)} pts value</span></div>
                           {assetList({ tid: col.tid, players: col.a.players, picks: col.a.picks,
@@ -583,10 +566,10 @@ export default function Trades() {
                           <div className="mt-2 grid grid-cols-2 gap-2">
                             <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute"><Ico e="🎟️" /> Free-agent pickups <span className="text-slate-400">({pkLeft(col.tid)} left)</span>
                               <input className="input mt-1 py-1" type="number" min={0} max={pkLeft(col.tid)} value={extras[col.pk] || ''} placeholder="0"
-                                onChange={(e) => setExtras({ ...extras, [col.pk]: Math.max(0, Math.min(pkLeft(col.tid), Math.floor(Number(e.target.value) || 0))) })} /></label>
+                                onChange={(e) => change({ extras: { ...extras, [col.pk]: Math.max(0, Math.min(pkLeft(col.tid), Math.floor(Number(e.target.value) || 0))) } })} /></label>
                             <label className="rounded-xl border border-white/[.08] bg-white/[.03] px-2 py-1.5 text-[11px] text-mute"><Coin /> {brand.coin.name} <span className="text-slate-400">({Math.max(0, coinFree.get(col.tid) ?? 0)} free)</span>
                               <input className="input mt-1 py-1" type="number" min={0} max={Math.max(0, coinFree.get(col.tid) ?? 0)} value={extras[col.cn] || ''} placeholder="0"
-                                onChange={(e) => setExtras({ ...extras, [col.cn]: Math.max(0, Math.min(Math.max(0, coinFree.get(col.tid) ?? 0), Math.floor(Number(e.target.value) || 0))) })} /></label>
+                                onChange={(e) => change({ extras: { ...extras, [col.cn]: Math.max(0, Math.min(Math.max(0, coinFree.get(col.tid) ?? 0), Math.floor(Number(e.target.value) || 0))) } })} /></label>
                           </div>
                         </div>
                       ))}
@@ -594,8 +577,8 @@ export default function Trades() {
                     {irNote}
                     {dropBox}
                     <TradeAnalysis sides={twoSides} />
-                    <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-                    {fcOn && <FutureConsiderationsField value={future} onChange={setFuture} />}
+                    <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => change({ note: e.target.value })} />
+                    {fcOn && <FutureConsiderationsField value={future} onChange={(future) => change({ future })} />}
                     {extrasN > 0 && <div className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs text-slate-300">Also in the deal: {[extras.givePk && `you send ${extras.givePk} pickup${extras.givePk > 1 ? 's' : ''}`, extras.giveCoins && `you send ${extras.giveCoins} coins`, extras.getPk && `you get ${extras.getPk} pickup${extras.getPk > 1 ? 's' : ''}`, extras.getCoins && `you get ${extras.getCoins} coins`].filter(Boolean).join(' · ')}. Pickups are this season's free adds; a spare one is worth more to a GM who's out of them than to you.</div>}
                     <button className="btn-primary w-full" disabled={busy || give.size + get.size + givePicks.size + getPicks.size + extrasN === 0 || myDrops.size !== needDrops} onClick={propose}>{countering && countering.from_team === partner ? 'Send counter-offer to' : 'Send offer to'} {team(partner)?.name}</button>
                     {give.size > 0 && get.size === 0 && getPicks.size + extras.getPk + extras.getCoins > 0 && <div className="text-center text-[11px] text-mute">Players for picks, pickups or coins, nothing back: that works. Their roster has to have room, or they'll name a drop when they accept.</div>}
@@ -611,7 +594,7 @@ export default function Trades() {
                   {teams.filter((t) => t.id !== me.id).map((t) => {
                     const on = parties.includes(t.id);
                     return (
-                      <button aria-pressed={on} key={t.id} onClick={() => { const n = on ? parties.filter((x) => x !== t.id) : [...parties, t.id]; setParties(n); setMitems(mitems.filter((i) => [me.id, ...n].includes(i.from) && [me.id, ...n].includes(i.to))); }}
+                      <button aria-pressed={on} key={t.id} onClick={() => { const n = on ? parties.filter((x) => x !== t.id) : [...parties, t.id]; change({ parties: n, items: mitems.filter((i) => [me.id, ...n].includes(i.from) && [me.id, ...n].includes(i.to)) }); }}
                         className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm ${on ? 'border-white bg-white text-ice' : 'border-line bg-boards'}`}>
                         <TeamBadge team={t} size={20} />{t.gm_name}{on && ' ✓'}
                       </button>
@@ -656,8 +639,8 @@ export default function Trades() {
                     {irNote}
                     {dropBox}
                     <TradeAnalysis sides={multiSides} />
-                    <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-                    {fcOn && <FutureConsiderationsField value={future} onChange={setFuture} />}
+                    <input className="input" placeholder="Sweeten it with a message (optional)" value={note} onChange={(e) => change({ note: e.target.value })} />
+                    {fcOn && <FutureConsiderationsField value={future} onChange={(future) => change({ future })} />}
                     <button className="btn-primary w-full" disabled={busy || mitems.length === 0 || !allParties.every((t) => mitems.some((i) => i.from === t || i.to === t)) || myDrops.size !== needDropsM} onClick={proposeMulti}>
                       Send {allParties.length}-team offer to {parties.map((t) => team(t)?.gm_name).join(' and ')}
                     </button>

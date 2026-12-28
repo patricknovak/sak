@@ -3,7 +3,8 @@
 // comes from scripts/store/world.mjs, and any other address is refused. Each screen is then set in its picture
 // (scripts/store/poster.mjs), at the sizes App Store Connect takes: 1206 by 2622 for the iPhone, 2064 by 2752 for the iPad.
 //   npm run build && node scripts/store-screenshots.mjs <folder> [home,bracket,...]
-// DEVICE=iphone or DEVICE=ipad draws one of the two; RAW=1 keeps the bare screens beside the pictures.
+// DEVICE=iphone or DEVICE=ipad draws one of the two; RAW=1 keeps the bare screens beside the pictures; CHANNEL=chrome draws
+// with the Chrome already on this computer, in place of Playwright's own browser.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { poster, SIZE } from './store/poster.mjs';
@@ -115,7 +116,7 @@ async function picture(browser, name, s) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.CHANNEL });
 const todo = Object.keys(DEVICES).filter((d) => !process.env.DEVICE || process.env.DEVICE === d).flatMap((d) => SCENES.filter((s) => !ONLY || ONLY.includes(s.key)).map((s) => [d, { ...s, ...s[d], pop: { ...s.pop, ...s[d]?.pop } }]));
 // three at a time: each is a page of its own
 await Promise.all([0, 1, 2].map(async () => { for (let t = todo.shift(); t; t = todo.shift()) await picture(browser, ...t); }));

@@ -9,7 +9,7 @@ import { calledOff, hasStarted, isFinal, isLive, type SportConfig } from '../lib
 import { selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, stop } from '../lib/format';
 import { clubLogosShown } from '../lib/features';
-import { NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
+import { Facts, NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
 import { PlayerTag } from '../components/PlayerCard';
 import { usePlayerInfo } from '../lib/playerInfo';
 import type { Game } from '../lib/types';
@@ -30,7 +30,7 @@ import { GameTile } from '../components/GameTile';
 import { byStage, gameLabel, storeBout } from '../lib/bout';
 import { thisDevice } from '../lib/platform';
 import { Held } from '../components/Held';
-import { useKept } from '../lib/keepState';
+import { useKept, useLast } from '../lib/keepState';
 import { part } from '../lib/part';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
@@ -126,7 +126,7 @@ export default function Scoreboard() {
   const chatBeside = sideRoom && !sideOff;
   const goTo = (d: string) => { const day = d > leagueDay ? leagueDay : d; if (day === home) params.delete('day'); else params.set('day', day); setParams(params, { replace: true }); };
   // the store holds games from yesterday on; an older night reads its own slate once
-  const [old, setOld] = useState<{ day: string; games: Game[] }>({ day: '', games: [] });
+  const [old, setOld] = useLast<{ day: string; games: Game[] }>('scoreboard.slate', { day: '', games: [] });
   const oldGames = old.games, stored = games.some((g) => g.date === today);
   useEffect(() => {
     if (stored) return;
@@ -165,14 +165,14 @@ export default function Scoreboard() {
   const { unread } = useUnread();
   const [checked, setChecked] = useState<number | null>(null);
   // every team's starters show; a tap on a team folds them away, and its bench opens on request
-  const [shut, setShut] = useState<Set<number>>(new Set());
-  const [benchOn, setBenchOn] = useState<Set<number>>(new Set());
+  const [shut, setShut] = useLast<Set<number>>('scoreboard.shut', new Set());
+  const [benchOn, setBenchOn] = useLast<Set<number>>('scoreboard.benches', new Set());
   const flip = (set: Set<number>, id: number, on?: boolean) => { const n = new Set(set); if (on ?? !n.has(id)) n.add(id); else n.delete(id); return n; };
   const sheet = useGameSheet();
   // a live game opens on the game and its box score (13 November 2026, Patrick); a finished one with talk in its
   // thread opens on the thread, the rest on the game
   const openGame = (g: Game) => sheet.open(g.id, { tab: !isLive(sport, g.state) && (threads.get(g.id) ?? 0) > 0 ? 'thread' : 'game' });
-  const [benchDays, setBenchDays] = useState<BenchDay[]>([]);
+  const [benchDays, setBenchDays] = useLast<BenchDay[]>('scoreboard.bench', []);
   const openInfo = usePlayerInfo();
   const navigate = useNavigate();
 
@@ -198,8 +198,8 @@ export default function Scoreboard() {
   // every earlier night's bench, for the season tally (tonight's comes from the box scores below)
   useEffect(() => {
     selectAll<BenchDay>('team_bench_daily', 'team_id,date,points,game_type', 1000, ['date', 'team_id', 'game_type'])
-      .then((r) => setBenchDays(r.map((x) => ({ ...x, points: Number(x.points) }))), () => setBenchDays([]));
-  }, [today]);
+      .then((r) => setBenchDays(r.map((x) => ({ ...x, points: Number(x.points) }))), () => undefined);
+  }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gameOf = (nhl: string | null) => slate.find((g) => g.home === nhl || g.away === nhl);
   const pgBy = useMemo(() => new Map(pgs.map((p) => [`${p.game_id}:${p.player_id}`, p])), [pgs]);
@@ -453,13 +453,10 @@ export default function Scoreboard() {
                     <div className="break-words font-bold leading-tight">{t.name}</div>
                     <div className="mt-0.5 text-xs text-mute">{t.gm_name}{rank ? ` · ${ordinal(rank)} overall` : ''}</div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-mute">
-                      {lines.length === 0 ? <span>{past ? 'No starters with a game' : 'No starters with a game tonight'}</span> : <>
-                        {playing > 0 && <span className="whitespace-nowrap font-semibold text-live">{playing} playing ·</span>}
-                        <span className="whitespace-nowrap">{done} done ·</span>
-                        <span className="whitespace-nowrap">{left} to come</span>
-                      </>}
+                      {lines.length === 0 ? <span>{past ? 'No starters with a game' : 'No starters with a game tonight'}</span>
+                        : <Facts of={[playing > 0 && <span className="font-semibold text-live">{playing} playing</span>, `${done} done`, `${left} to come`,
+                          !catMode && !isOpen && top.map((l) => `${players.get(l.player_id)?.last_name} ${fmtPts(l.pts)}`).join(', ')]} />}
                       {!catMode && benchScored && <span className="num whitespace-nowrap rounded-md border border-amber-400/25 bg-amber-500/10 px-1.5 text-[10px] font-semibold leading-[18px] text-amber-200" title="Points on the bench and IR: shown, never counted"><Ico e="🪑" /> {fmtPts(bench)} benched</span>}
-                      {!catMode && !isOpen && top.length > 0 && <span>· {top.map((l) => `${players.get(l.player_id)?.last_name} ${fmtPts(l.pts)}`).join(', ')}</span>}
                     </div>
                     {night && lines.some((l) => l.pg) && (
                       <div className="mt-1 flex flex-wrap gap-1">

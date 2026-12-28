@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarPlus, CalendarSync } from 'lucide-react';
 import { useLeague } from '../lib/store';
+import { useLast } from '../lib/keepState';
 import { rpc } from '../lib/supabase';
 import { appLink } from '../lib/host';
 import { ics, leagueDates, poolDeadlines } from '../lib/ics';
@@ -72,23 +73,15 @@ export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket
 
 // "Keep my calendar up to date" beside it (migration 401, §9.89): the same deadlines as a calendar the phone subscribes
 // to, read again by its calendar app every few hours, so next week's lock arrives without another tap. The address
-// carries the seat's own key (calendar_link), so the button is here only once the database can answer it.
+// carries the seat's own key (calendar_link), made the first time a member asks for it.
 const apple = () => /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent);
 export const calendarAddress = (token: string) => `${APP_URL}cal/${token}.ics`;
 
 export function KeepCalendar({ className = '' }: { className?: string }) {
   const { league } = useLeague();
   const toast = useToast();
-  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const lid = league?.league_id;
-  useEffect(() => {
-    let on = true;
-    setReady(false);
-    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then(() => { if (on) setReady(true); }).catch(() => { /* not live yet, or no seat here */ });
-    return () => { on = false; };
-  }, [lid]);
-  if (!league || !ready) return null;
+  if (!league) return null;
   const go = async () => {
     if (busy) return;
     setBusy(true);
@@ -118,16 +111,16 @@ export function KeepCalendar({ className = '' }: { className?: string }) {
 export function CalendarAddressRow() {
   const { league } = useLeague();
   const toast = useToast();
-  const [has, setHas] = useState(false);
+  const [has, setHas] = useLast('calendar.address', false);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const lid = league?.league_id;
   useEffect(() => {
     let on = true;
-    setHas(false); setSure(false);
-    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* not live yet, or no seat here */ });
+    setSure(false);
+    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* no seat here, or no line */ });
     return () => { on = false; };
-  }, [lid]);
+  }, [lid]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!league || !has) return null;
   const reset = async () => {
     if (busy) return;

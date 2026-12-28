@@ -35,6 +35,20 @@ export function useKept<T>(name: string, initial: T): [T, (v: T) => void, (v: T)
   return [v, set, fail];
 }
 
+// A read that a part of a page makes for itself, in place of `useState`: the part drawn again (its page gone back to, a tab
+// opened a second time) starts from what it last had this visit, so what is under it stands where the reader left it, and the
+// fresh read lands over that (28 December 2026, docs/DEVELOPMENT.md §9.155). `name` says what was asked, and about what (a
+// team, a day): another name starts from its own. In memory only; what is worth opening the app on is `useKept`.
+export function useLast<T>(name: string, initial: T): [T, (v: T | ((was: T) => T)) => void] {
+  const { session, league } = useLeague();
+  const key = `last:${session?.user.id ?? ''}:${league?.league_id ?? 0}:${name}`;
+  const [, draw] = useState(0);
+  const first = useRef(initial);
+  const now = useCallback(() => (pages.has(key) ? (pages.get(key) as T) : first.current), [key]);
+  const set = useCallback((v: T | ((was: T) => T)) => { pages.set(key, typeof v === 'function' ? (v as (was: T) => T)(now()) : v); draw((n) => n + 1); }, [key, now]);
+  return [now(), set];
+}
+
 // What is read once per thing (a player): kept for the visit only, never written to the phone, so opened again it is there at
 // once and read again behind it (28 December 2026, docs/DEVELOPMENT.md §9.152). `read` answers null when it didn't come back.
 // [what was read, whether it didn't come back and there is nothing to show]; `name` null reads nothing.

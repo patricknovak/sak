@@ -83,7 +83,7 @@ export function PoolRoomCard({ room, today = false }: { room: PoolRoom; today?: 
         </span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-[15px] font-extrabold uppercase leading-none tracking-wide">Live room</div>
-          <div className="mt-1 text-[11px] leading-tight text-mute">{!room.live ? 'Getting the latest scores' : anyLive ? 'Every score and every climb, as it lands' : `${room.fixtures.length} game${room.fixtures.length === 1 ? '' : 's'} today on your pool's events`}</div>
+          <div className="mt-1 text-[11px] leading-tight text-balance text-mute">{!room.live ? 'Getting the latest scores' : anyLive ? 'Every score and every climb, as it lands' : `${room.fixtures.length} game${room.fixtures.length === 1 ? '' : 's'} today on your pool's events`}</div>
         </div>
         {watching.length > 0 && (
           <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => t!.gm_name).join(', ')}>

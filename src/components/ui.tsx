@@ -58,7 +58,8 @@ export function Mug({ src, name, abbr, size = 40, bare }: { src?: string | null;
   if (bare || size < 28 || !abbr) return face;
   const own = clubLogosShown(), b = Math.round(size * (size < 60 ? 0.47 : 0.36));
   return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+    // set in the middle of its line: on the baseline a photo stood six points taller than the initials it takes over from
+    <span className="relative inline-block shrink-0 align-middle" style={{ width: size, height: size }}>
       {face}
       <span className={`absolute -bottom-0.5 -right-1 grid place-items-center ${own ? 'rounded-full bg-[#0b1222] ring-1 ring-white/20' : 'drop-shadow-[0_1px_2px_rgba(0,0,0,.75)]'}`} style={{ width: b, height: b }}>
         <NhlLogo abbr={abbr} size={own ? Math.round(b * 0.82) : b} />
@@ -226,6 +227,13 @@ export function Fit({ text, max = 24, coin, unit, className = '' }: { text: stri
       {coin && <><Coin />{' '}</>}{text}{unit && <span className="ml-1 font-sans text-[.58em] font-bold text-mute">{unit}</span>}
     </span>
   );
+}
+
+// short facts in a row, a dot between each two and none left hanging where the row wraps (`dots` in index.css): a list of them,
+// or a line already written with its dots
+export function Facts({ of }: { of: string | ReactNode[] }) {
+  const facts = typeof of === 'string' ? of.split(' · ') : of.filter((f) => f || f === 0);
+  return <span className="dots">{facts.map((f, i) => <span key={i}>{f}</span>)}</span>;
 }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {

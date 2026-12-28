@@ -6,7 +6,7 @@ import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
 import { HoldInstall } from '../lib/install';
-import { Fit, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction, slides } from '../components/ui';
+import { Facts, Fit, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction, slides } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
@@ -22,7 +22,7 @@ import { WinsGame, type WinsData } from '../components/WinTotals';
 import { useSurvivor } from './Survivor';
 import { usePredictor } from './Predictor';
 import { follows, playoffOf, usePoolCompetitions, usePoolEvents } from '../lib/poolOwn';
-import { useKept } from '../lib/keepState';
+import { useKept, useLast } from '../lib/keepState';
 import { Shimmer, useHolding } from '../components/Held';
 import { trackFirstCall } from '../lib/analytics';
 import { placesIn } from '../lib/poolHero';
@@ -466,8 +466,8 @@ function GameTable({ board }: { board: GameBoard }) {
               <TeamBadge team={t} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>
-                <div className="text-[11px] text-mute">{board.kind === 'squares' ? `${r.picked} ${r.picked === 1 ? 'square' : 'squares'} · ${r.right} ${r.right === 1 ? 'hit' : 'hits'}`
-                  : `${board.kind === 'series' ? (singles(board) ? `${r.right} right · ${r.picked} picked` : `${r.right} right · ${r.exact} with the length · ${r.picked} picked`) : board.kind === 'pickem' ? `${r.right} right · ${r.picked} picked` : board.kind === 'bracket' ? (r.picked ? `${r.right} right` : board.bracket?.locked ? 'No bracket' : 'No bracket yet') : board.kind === 'props' ? (r.picked ? `${r.right} right` : 'No sheet yet') : board.kind === 'streak' ? (r.picked ? `${r.exact} now · ${r.right} right from ${r.picked}` : 'Nothing picked yet') : board.kind === 'sweep' ? (r.picked ? `${r.right} of ${r.picked} still in` : board.sweep?.drawn ? 'Joined after the draw' : 'In the hat') : board.kind === 'wins' ? (!r.picked ? 'Nothing called yet' : r.right || board.wins?.decided ? `${r.right} right from ${r.picked} called` : `${r.picked} of ${board.wins?.clubs.length ?? r.picked} called`) : r.picked ? 'Ranked' : 'Not ranked yet'}${r.possible != null && board.kind !== 'streak' && board.kind !== 'sweep' ? ` · up to ${r.possible}` : ''}`}</div>
+                <div className="text-[11px] text-mute"><Facts of={board.kind === 'squares' ? `${r.picked} ${r.picked === 1 ? 'square' : 'squares'} · ${r.right} ${r.right === 1 ? 'hit' : 'hits'}`
+                  : `${board.kind === 'series' ? (singles(board) ? `${r.right} right · ${r.picked} picked` : `${r.right} right · ${r.exact} with the length · ${r.picked} picked`) : board.kind === 'pickem' ? `${r.right} right · ${r.picked} picked` : board.kind === 'bracket' ? (r.picked ? `${r.right} right` : board.bracket?.locked ? 'No bracket' : 'No bracket yet') : board.kind === 'props' ? (r.picked ? `${r.right} right` : 'No sheet yet') : board.kind === 'streak' ? (r.picked ? `${r.exact} now · ${r.right} right from ${r.picked}` : 'Nothing picked yet') : board.kind === 'sweep' ? (r.picked ? `${r.right} of ${r.picked} still in` : board.sweep?.drawn ? 'Joined after the draw' : 'In the hat') : board.kind === 'wins' ? (!r.picked ? 'Nothing called yet' : r.right || board.wins?.decided ? `${r.right} right from ${r.picked} called` : `${r.picked} of ${board.wins?.clubs.length ?? r.picked} called`) : r.picked ? 'Ranked' : 'Not ranked yet'}${r.possible != null && board.kind !== 'streak' && board.kind !== 'sweep' ? ` · up to ${r.possible}` : ''}`} /></div>
               </div>
               <span className="num shrink-0 text-xl font-black text-white">{r.points}</span>
             </div>
@@ -484,8 +484,8 @@ function GameTable({ board }: { board: GameBoard }) {
 interface Weeks { word: string; drop?: number; rounds: { round: number; done: boolean; winners: number[] }[]; rows: { team_id: number; weeks: Record<string, number>; dropped?: number[] }[] }
 function PickemWeeks({ gameId, me, stamp }: { gameId: number; me: number | null; stamp: string }) {
   const { teams } = useLeague();
-  const [w, setW] = useState<Weeks | null>(null);
-  useEffect(() => { rpc<Weeks>('pool_pickem_weeks', { p_game: gameId }).then(setW, () => setW(null)); }, [gameId, stamp]);
+  const [w, setW] = useLast<Weeks | null>(`pickem.weeks:${gameId}`, null);
+  useEffect(() => { rpc<Weeks>('pool_pickem_weeks', { p_game: gameId }).then(setW, () => undefined); }, [gameId, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!w || w.rounds.length === 0) return null;
   const rounds = [...w.rounds].reverse();
   const total = (r: Weeks['rows'][number]) => Object.entries(r.weeks).reduce((a, [k, b]) => a + (r.dropped?.includes(Number(k)) ? 0 : b), 0);

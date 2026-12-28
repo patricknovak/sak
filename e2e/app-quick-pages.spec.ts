@@ -1,5 +1,5 @@
 import { expect, type Page, test } from './fixtures';
-import { fantasy, json, open, PLAYERS, pool, seat, SEATS } from './member';
+import { fantasy, IN_DAYS, json, open, PLAYERS, pool, seat, SEATS } from './member';
 import { NHL } from '../src/lib/sport';
 
 // How a page arrives (28 December 2026, docs/DEVELOPMENT.md §9.152 and §9.153), with Supabase mocked: in one piece, so
@@ -336,5 +336,41 @@ for (const [who, world, answers, pages] of [
     await page.waitForTimeout(2600);
     const { by, what } = await jumps.so_far();
     expect.soft(by, `${at}\n${what.join('\n')}`).toBeLessThan(0.02);
+  });
+});
+
+// ---- and a page gone back to is whole at once: the parts that read for themselves start from what they last had
+const MOVES = Array.from({ length: 14 }, (_, i) => ({ id: 90 - i, league_id: 5, season: '2026-27', type: i % 3 ? 'add' : 'drop', team_id: (i % 4) + 1, player_id: 100 + i, other_team: null, fee: 0, note: null, created_at: new Date(Date.now() - (i + 1) * 36e5).toISOString() }));
+const hosted = () => ({ ...pool([seat(1, 'Marcus', 'Marcus', 'mine', { is_commish: true }), seat(2, 'Dana', 'Dana', 'taken'), seat(3, 'Priya', 'Priya', 'taken')]), league_invites: [{ code: 'k', uses: 2, max_uses: 50, expires_at: IN_DAYS(60) }] });
+const weekly = { word: 'Week', rounds: [{ round: 16, done: true, winners: [1] }], rows: rows.map((r) => ({ team_id: r.team_id, weeks: { 16: r.score } })) };
+const HEALTH = { jobs: [], issues: [], phase: 'season', db_time: IN_DAYS(0), checked_at: IN_DAYS(0) };
+for (const [who, world, answers, pages] of [
+  ['a GM', () => ({ ...season(), transactions: MOVES }), { is_platform_admin: false, commish_health: HEALTH, commish_accounts: SEATS.map((t) => ({ team_id: t.id, gm_name: t.gm_name, team_name: t.name, role: 'gm', login_email: null, stand_in: true, last_sign_in: null })) }, ['/', '/commish']],
+  ['a pool’s host', hosted, { ...calls, pool_game_board: board(17, 'Lantern Bay'), pool_pickem_weeks: weekly }, ['/', '/picks', '/host']],
+] as const) test(`the pages ${who} goes back to are whole at once`, async ({ page }) => {
+  const jumps = await watchJumps(page);
+  await open(page, world() as Record<string, unknown>, answers);
+  let n = 0;
+  await page.route(/\/(rest|functions)\/v1\//, async (route) => { await new Promise((go) => setTimeout(go, 80 + ((n++ * 7) % 11) * 80)); return route.fallback().catch(() => {}); });
+  const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await page.goto('./#/profile');
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 });
+  for (const at of pages) await test.step(at, async () => {
+    await page.evaluate((to) => { location.hash = `#${to}`; }, at);
+    await page.waitForTimeout(2600);
+    // (and a finger is slower than the screen: the page has been drawn where it stands by the time anything is tapped)
+    await page.evaluate(() => new Promise((drawn) => { window.scrollTo(0, document.documentElement.scrollHeight - innerHeight - 60); requestAnimationFrame(() => requestAnimationFrame(drawn)); }));
+    const [left, was] = [await top(page), await tall()];
+    expect(left, `${at} is taller than the screen`).toBeGreaterThan(200);
+    await page.evaluate(() => { location.hash = '#/profile'; });
+    await page.waitForTimeout(1200);
+    await jumps.from();
+    await page.goBack();
+    await expect.poll(() => top(page)).toBe(left);
+    expect.soft(Math.abs(await tall() - was), `${at} as tall as it was left`).toBeLessThan(4);
+    await page.waitForTimeout(1500);
+    const { by, what } = await jumps.so_far();
+    expect.soft(by, `${at}\n${what.join('\n')}`).toBeLessThan(0.02);
+    expect(await top(page)).toBe(left);
   });
 });

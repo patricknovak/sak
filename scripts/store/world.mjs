@@ -108,7 +108,7 @@ const SQUARES = { id: 62, me: 1, kind: 'squares', title: 'Sunday squares', statu
 const SUNDAY_CHAT = chat(5, [
   [2, 'Doors at my place are open. Bring something that isn’t chips.', 214], [4, 'So, chips.', 211], [6, 'I have the Foxes going all the way and I will not be taking questions.', 150],
   [5, 'Leo you had them going all the way last year', 148], [6, 'And I will be right eventually', 147], [8, 'Just resting my eyes', 74],
-  [3, 'It is the SECOND quarter', 73], [1, 'My square just hit at the half. Twenty coins, thank you, thank you.', 58], [2, 'Enjoy second place, Alex', 6], [1, 'One field goal and I’m in front again', 4], [4, 'My square is in front RIGHT NOW', 2]]);
+  [3, 'It is the SECOND quarter', 73], [1, 'My square just hit at the half. Twenty coins, thank you, thank you.', 58], [2, 'Enjoy second place, Alex. The view is good from up here.', 6], [1, 'One field goal and I’m in front again. Not that I’m counting.', 4], [4, 'My square is in front RIGHT NOW', 2]]);
 const SUNDAY_LAUGHS = [[8, 8, 1], [8, 8, 2], [8, 8, 5], [7, 7, 1], [7, 7, 4], [7, 7, 6]];
 
 export const SUNDAY = { id: 5, seats: CREW, room: ROOM, watching: [1, 2, 4, 5, 6],

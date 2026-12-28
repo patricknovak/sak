@@ -10,7 +10,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { kindOf, outOfIt, type BoardGame, type BoardRow } from '../lib/poolScoreboard';
 import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
-import { Fit, Rank, TeamBadge } from './ui';
+import { Facts, Fit, Rank, TeamBadge } from './ui';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -119,23 +119,23 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
     <div className="card divide-y divide-white/[.05] p-1">
       {g.rows.map((r) => {
         const t = teams.find((x) => x.id === r.team_id);
-        const out = outOfIt(g, r);
+        const out = outOfIt(g, r), gone = r.alive === false || out;
         // the chip already says "Still in" or "Won it": the line only adds what the chip doesn't
         const said = r.alive === true && /^(Still in|Won it)$/.test(r.line ?? '') ? null : r.line, more = extra?.(r);
         return (
-          <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-3 ${r.team_id === me?.id ? 'bg-gold/[.07]' : ''} ${r.alive === false || out ? 'opacity-70' : ''}`}>
+          <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-3 ${r.team_id === me?.id ? 'bg-gold/[.07]' : ''}`}>
             <div className="flex w-7 shrink-0 flex-col items-center gap-0.5"><Rank n={level ? null : r.rank} /><Move n={r.move} size={10} /></div>
-            <TeamBadge team={t} size={36} />
+            <span className={`shrink-0 ${gone ? 'faded' : ''}`}><TeamBadge team={t} size={36} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</span>
+                <span className={`break-words font-semibold ${gone ? 'text-mute' : 'text-white'}`}>{t?.gm_name ?? t?.name}</span>
                 {r.alive === true && <span className="rounded-full bg-emerald-400/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/30">{g.status === 'done' ? 'Won it' : 'Still in'}</span>}
                 {out && <span className="rounded-full bg-white/[.06] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-mute ring-1 ring-white/10">Can’t catch first</span>}
               </div>
-              <div className="text-xs text-mute">{said}{said && more ? ' · ' : null}{more}</div>
+              <div className="text-xs text-mute"><Facts of={[said, more]} /></div>
             </div>
             <div className="shrink-0 text-right">
-              <div className={`num font-display text-xl font-extrabold ${r.rank === 1 && !level ? 'text-gold' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
+              <div className={`num font-display text-xl font-extrabold ${r.rank === 1 && !level ? 'text-gold' : gone ? 'text-mute' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
               {r.possible != null && g.status === 'open' && <div className="text-[11px] text-mute">up to {fmt(r.possible)}</div>}
             </div>
           </div>
