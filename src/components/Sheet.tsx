@@ -28,6 +28,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   const panel = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const thrown = useRef(false);   // already on its way out under the finger: no second slide
+  const opener = useRef<HTMLElement | null>(null);   // what had the keyboard as it opened
   const titleId = useId();
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     if (!held++) { pageWas = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     const p = panel.current;
     const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    opener.current = from;
     // a box inside that takes the keyboard as the sheet opens keeps it
     if (p && !p.contains(from)) p.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -73,7 +75,15 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
       away();
       if (!--held) document.body.style.overflow = pageWas;
       window.removeEventListener('keydown', onKey);
-      const at = document.activeElement;
+    };
+  }, [open]);
+  // and the keyboard goes back once the page has been drawn without it: given back during a drawing it is lost, since React
+  // puts it where it was before that drawing, in the sheet that is sliding away
+  useEffect(() => {
+    if (!open) return;
+    const p = panel.current;
+    return () => {
+      const at = document.activeElement, from = opener.current;
       if (from?.isConnected && (!at || at === document.body || p?.contains(at))) from.focus({ preventScroll: true });
     };
   }, [open]);

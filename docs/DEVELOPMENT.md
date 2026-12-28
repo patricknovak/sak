@@ -4774,3 +4774,18 @@ where more was said than a page holds it never joins the two ends over the gap. 
 on a slow phone Escape or Android's Back in between went to nothing.
 
 **Held** by `line.test.mjs`, `waiting.test.mjs`, `saved-days.test.mjs`, `book-shelf.test.mjs`, `left-off.test.mjs`, and `e2e/app-no-signal.spec.ts`: the league opened in a tunnel, four pages read on a dead Wi-Fi, a day ahead, a queue, a reply and the league's rules saved through one, the chat after a break, and one market moving. All eleven of its journeys fail on the version before.
+
+### 9.157 The app ran off the screen (28 December 2026)
+
+On Patrick's iPhone 17 Pro Max (build 11) every page was cut off on the right and could be dragged sideways, with the dock below the foot of the screen. Measured from his pictures, it was our ordinary page drawn 1.111 times its size.
+
+**An iPhone draws a web page larger when a text box with letters under 16 points takes the keyboard**, by 16 over their size, and leaves it so after. His phone's text is set small, so the app's words are at 90% and a 16 point box was 14.4: 16 / 14.4 is 1.111. In a browser two fingers put the page back. Inside the app nothing could: Capacitor switches the pinch off the
+moment a zoom begins. Seen in a simulator (iPhone 17 Pro Max, iOS 27.2) by tapping into the chat's box and going back to Home: 1.111 with the phone's text at small, 1.064 at medium. By the same rule a box of smaller letters (the chat's search, a new poll) does it at any text size. Every build up to 11 has it.
+
+- **The app's page can't be zoomed** (`heldStill` in `scripts/app-web.mjs`): its copy says `maximum-scale=1`, and a page it can't be written into stops the build. The website's page doesn't say it, since people zoom in to read there.
+- **The words' size goes on the body, never on `<html>`** (`src/lib/textSize.ts`). There an iPhone counts a rem by the resized letters too, so every gap, row and column went up and down with the words, and a column that already grows with them (`fits-8`) grew twice. Now the words change and the page around them keeps its size, which is what §9.151 was measured with.
+- After both, the same walk leaves the page at exactly the width of the screen at the four sizes tried, small to the largest, and every page was measured again at 440, 402, 390 and 360 points and on an iPad.
+
+**To see it again:** `xcrun simctl ui <device> content_size small`, focus a text box, and read `visualViewport.scale`, which should stay 1. Chromium never does this, so no journey can show it.
+
+**Held** by `app-page.test.mjs` (the app's copy and the site's) and the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open).

@@ -107,7 +107,9 @@ Two things in one repo:
 - The store app (20 December 2026, docs/DEVELOPMENT.md §9.66): the same site in a Capacitor 9 shell for iPhone, iPad and
   Android (`capacitor.config.ts`, `ios/`, `android/`; `npm run app:sync`, Node 24). Inside it the page runs at
   `capacitor://localhost`, so code that reads the address to build a link, open a live room or decide whether this is the
-  product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone; native
+  product asks `src/lib/platform.ts` (`isNativeApp`, `siteHostname`, `liveOrigin`), never `location.hostname` alone. An iPhone
+  zooms a page in when a text box with letters under 16 points is tapped, so the app's copy of the page can't be zoomed
+  (`heldStill` in `scripts/app-web.mjs`, §9.157), and the phone's text size is set on the body, never on `<html>`; native
   pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
   Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
   in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,

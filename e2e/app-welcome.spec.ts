@@ -100,3 +100,23 @@ test('the welcome is the first screen inside the store app too', async ({ page }
   await expect(page.getByRole('heading', { name: 'Run a pool for your group' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Set on <html> the words' size also changed what an iPhone counts as a rem, and every gap, row and column with it
+// (docs/DEVELOPMENT.md §9.157). The sample letter is given the sizes an iPhone answers with, which Chromium doesn't know.
+test('inside the app the words follow the phone’s text size, and the page around them keeps its own', async ({ page }) => {
+  await open(page, { inApp: true });
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const s = document.createElement('style');
+    s.id = 'phone-text';
+    s.textContent = '[data-text-size] { font-size: 15.3px !important }';
+    document.head.append(s);
+  }));
+  await page.setViewportSize({ width: 440, height: 956 });
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Run a pool for your group' })).toBeVisible({ timeout: 30_000 });
+  const set = () => page.evaluate(() => [document.body, document.documentElement].map((e) => e.style.getPropertyValue('-webkit-text-size-adjust')).concat(document.documentElement.style.getPropertyValue('--tz')));
+  expect(await set()).toEqual(['90%', '', '0.9']);
+  // moved in Settings with the app open
+  await page.evaluate(() => { document.getElementById('phone-text')!.textContent = '[data-text-size] { font-size: 23px !important }'; });
+  await expect.poll(set).toEqual(['130%', '', '1.3']);
+});
