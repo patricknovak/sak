@@ -153,10 +153,9 @@ Squares: members claim squares on a grid with Supercoins, and the digits are dra
 the game starts.
 
 Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app
-purchases, and Super Pools awards no prizes. The app shows no dollar amounts.
+purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
 
-Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message to
-report it or to block its writer; a blocked member's messages disappear from every list. Reports reach the pool's
+Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's
 host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no
 tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 

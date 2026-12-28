@@ -51,6 +51,7 @@ if (configured) startSeatKeep();
 // A page only fetched ahead of time can wait: it is asked for again when it is opened (part.tsx)
 window.addEventListener('vite:preloadError', (e) => { if (!onlyAhead() && reloadForNewVersion()) e.preventDefault(); });
 import Login from './pages/Login';
+import { AccountFoot } from './components/DeleteAccount';
 import { InviteBox } from './components/InviteBox';
 import { NoPoolWords } from './components/NoPoolWords';
 import { YahooReturnHandler } from './components/YahooConnect';
@@ -148,6 +149,7 @@ function App() {
           {/* the invite may be in another app's messages: a box to paste it, as on the welcome (docs/DEVELOPMENT.md §9.116) */}
           <InviteBox className="mt-4" />
           <p className="mt-4 text-xs text-mute">Running a fantasy league somewhere else? <a className="text-sky-300 underline" href="#/start">Ask us to set it up</a>. · <button type="button" className="underline" onClick={() => signOut()}>Sign out</button></p>
+          <AccountFoot />
         </div>
       </div>
     );

@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Crown, Shield, Trash2, UserX } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
-import { Section, Sheet, Spinner } from './ui';
+import { Section, Sheet, Spinner, useToast } from './ui';
+import { blockCount, unblockEveryone } from '../lib/blocks';
 import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
 
@@ -49,6 +50,29 @@ export function DeleteAccount() {
       </div>
       {plan && <DeleteAccountSheet plan={plan} bot={brand.bot.name} open={open} onClose={() => setOpen(false)} />}
     </Section>
+  );
+}
+
+// An account with no seat anywhere (a fan's, or someone who left their last pool) never reaches Profile, so the "no
+// pool" page carries the same two ways out: delete the account, and let go of everyone it blocked.
+export function AccountFoot() {
+  const brand = useBrand();
+  const toast = useToast();
+  const [plan, setPlan] = useState<DeletePreview | null | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  const [blocked, setBlocked] = useState(0);
+  useEffect(() => {
+    rpc<DeletePreview>('account_delete_preview').then(setPlan, () => setPlan(null));
+    blockCount().then((n) => setBlocked(n ?? 0), () => {});
+  }, []);
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-mute">
+      {blocked > 0 && <button type="button" className="reach underline" onClick={() => unblockEveryone().then(() => { setBlocked(0); toast('Unblocked'); }, () => toast('Couldn’t do that just now', 'err'))}>Unblock everyone ({blocked})</button>}
+      {plan === null
+        ? <a className="reach underline" href="mailto:hello@superpoolsai.com?subject=Delete%20my%20account">Delete my account</a>
+        : <button type="button" className="reach underline" disabled={!plan} onClick={() => setOpen(true)}>Delete my account</button>}
+      {plan && <DeleteAccountSheet plan={plan} bot={brand.bot.name} open={open} onClose={() => setOpen(false)} />}
+    </div>
   );
 }
 

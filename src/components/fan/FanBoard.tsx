@@ -1,11 +1,11 @@
 // The fans' board and knowledge base (migration 337, 25 October 2026): ideas, questions, insights and fixes, voted up
 // or down, and the facts fans add about the club and the league. Anyone reads; a post, a vote or a report needs a fan's
 // account (useVoice().ask opens the sign-in). A platform admin marks a fact checked or a fix made, with a note, and takes
-// down what breaks the rules; three reports take a post down on their own.
+// down what breaks the rules; enough reports take a post down on their own.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Flag, Link2, Plus, Share2, ShieldCheck, Trash2 } from 'lucide-react';
+import { Ban, ChevronDown, ChevronUp, Flag, Link2, Plus, Share2, ShieldCheck, Trash2 } from 'lucide-react';
 import {
-  KINDS, dirName, fanBoard, fanModerate, fanPost, fanRemove, fanReport, fanVote, shareLink, topicsFor, zoneLink,
+  KINDS, dirName, fanBlock, fanBoard, fanModerate, fanPost, fanRemove, fanReport, fanVote, shareLink, topicsFor, zoneLink,
   type FanKind, type FanPost, type Sort,
 } from '../../lib/fanVoice';
 import { supabase } from '../../lib/supabase';
@@ -23,7 +23,7 @@ const GROUND: Record<string, string> = { hockey: 'at the rink', football: 'at th
 const DONE: Record<FanKind, string> = { idea: 'Noted', ask: 'Answered', insight: 'Checked', fact: 'Checked', fix: 'Fixed' };
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 
-export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (p: FanPost) => void; onGone: (id: number) => void; lit?: boolean }) {
+export function PostCard({ p, onChange, onGone, onBlock, lit }: { p: FanPost; onChange: (p: FanPost) => void; onGone: (id: number) => void; onBlock?: () => void; lit?: boolean }) {
   const v = useVoice()!;
   const toast = useToast();
   const now = useNow(60_000);
@@ -44,11 +44,15 @@ export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (
   };
   const report = async () => {
     if (!v.signedIn) { v.ask('Sign in to report a post.'); return; }
-    if (!window.confirm('Report this post? Three reports take it down, and the fan zones’ editors read every one.')) return;
+    if (!window.confirm('Report this post? The fan zones’ editors read every report, and enough of them take a post down.')) return;
     try {
       const r = await fanReport(p.id);
       if (r === 'removed' || r === 'gone') { onGone(p.id); toast('Taken down. Thanks for keeping the board clean'); } else toast('Reported. Thanks for keeping the board clean');
     } catch (e) { toast((e as Error).message, 'err'); }
+  };
+  const block = async () => {
+    if (!window.confirm('Block whoever wrote this? You won’t see their posts or messages anywhere in Super Pools.')) return;
+    try { await fanBlock(p.id); onGone(p.id); onBlock?.(); toast('Blocked. You won’t see their posts.'); } catch (e) { toast((e as Error).message, 'err'); }
   };
   const remove = async () => {
     if (!window.confirm(p.own ? 'Take your post down?' : 'Take this post down for breaking the rules?')) return;
@@ -91,6 +95,7 @@ export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (
           <button type="button" onClick={share} className="reach inline-flex items-center gap-1 hover:text-white"><Share2 className="h-3 w-3" />Share</button>
           {p.own ? <button type="button" onClick={remove} className="reach inline-flex items-center gap-1 hover:text-white"><Trash2 className="h-3 w-3" />Take down</button>
             : <button type="button" onClick={report} className="reach inline-flex items-center gap-1 hover:text-white"><Flag className="h-3 w-3" />Report</button>}
+          {p.block && <button type="button" onClick={block} className="reach inline-flex items-center gap-1 hover:text-white"><Ban className="h-3 w-3" />Block</button>}
           {v.me?.admin && (
             <>
               <button type="button" onClick={check} className="font-semibold text-emerald-300">{p.status === 'checked' ? 'Reopen' : `Mark ${DONE[p.kind].toLowerCase()}`}</button>
@@ -160,7 +165,7 @@ export function FanBoard({ post }: { post?: number | null }) {
         </div>
         <button type="button" onClick={() => add(here)} className="btn-club btn-sm ml-auto shrink-0 px-3!"><Plus className="h-3.5 w-3.5" />{KIND[here].one}</button>
       </div>
-      {shared && !posts?.some((x) => x.id === shared.id) && <PostCard p={shared} lit onChange={setShared} onGone={() => setShared(null)} />}
+      {shared && !posts?.some((x) => x.id === shared.id) && <PostCard p={shared} lit onChange={setShared} onGone={() => setShared(null)} onBlock={() => setTick((n) => n + 1)} />}
       {posts == null ? <div className="flex justify-center py-6"><Spinner /></div>
         : failed && posts.length === 0 ? (
           <div className="card p-5 text-center">
@@ -173,7 +178,7 @@ export function FanBoard({ post }: { post?: number | null }) {
             <p className="mt-1 text-sm text-slate-300">{empty}</p>
             <span className="btn-club btn-sm mt-3 inline-flex px-3!"><Plus className="h-3.5 w-3.5" />Add {KIND[here].one.toLowerCase()}</span>
           </button>
-        ) : posts.map((p) => <PostCard key={p.id} p={p} lit={p.id === post} onChange={change} onGone={gone} />)}
+        ) : posts.map((p) => <PostCard key={p.id} p={p} lit={p.id === post} onChange={change} onGone={gone} onBlock={() => setTick((n) => n + 1)} />)}
       {more && <button type="button" onClick={() => void loadMore()} className="btn-ghost w-full">Show more</button>}
       <FanCompose open={compose != null} kind={compose ?? 'idea'} onClose={() => setCompose(null)} onPosted={(k) => { setCompose(null); setKind(k === 'fact' ? kind : (k as typeof kind)); setSort('new'); setTick((n) => n + 1); }} />
     </div>
@@ -239,7 +244,7 @@ export function FanCompose({ open, kind, onClose, onPosted }: { open: boolean; k
           <span className="label">{k === 'fact' || k === 'fix' ? 'Source (helps it get checked)' : 'A link that backs it up (optional)'}</span>
           <input className="input mt-1" type="url" inputMode="url" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
         </label>
-        <p className="text-[11px] leading-snug text-mute">Be specific and fair: no personal attacks, nothing you wouldn&apos;t say {GROUND[v.sport] ?? 'at the game'}. It shows as {v.me?.name ?? 'your first name and initial'}; three reports take a post down.</p>
+        <p className="text-[11px] leading-snug text-mute">Be specific and fair: no personal attacks, nothing you wouldn&apos;t say {GROUND[v.sport] ?? 'at the game'}. It shows as {v.me?.name ?? 'your first name and initial'}; enough reports take a post down.</p>
         <button className="btn-club w-full py-2.5" disabled={busy || !ok}>{busy ? <Spinner /> : 'Post it'}</button>
       </form>
     </Sheet>
@@ -262,13 +267,13 @@ export function FanKnowledge() {
             <div className="text-3xl"><Ico e="📚" /></div>
             <p className="mt-1 text-sm text-slate-300">{v.club === v.board ? 'The league’s knowledge base is empty so far.' : `Nothing in the ${dirName(v.dir, v.club)} knowledge base yet.`} Add a record, a story or a piece of trivia, with a source if you have one.</p>
           </button>
-        ) : club.posts.map((p) => <PostCard key={p.id} p={p} onChange={club.change} onGone={club.gone} />)}
+        ) : club.posts.map((p) => <PostCard key={p.id} p={p} onChange={club.change} onGone={club.gone} onBlock={() => setTick((n) => n + 1)} />)}
       {club.more && <button type="button" onClick={() => void club.loadMore()} className="btn-ghost w-full">More facts</button>}
       <button type="button" onClick={add} className="btn-club w-full py-2.5"><Plus className="h-4 w-4" />Add a fact</button>
       {v.club !== v.board && (nhl.posts?.length ?? 0) > 0 && (
         <div className="space-y-2 pt-2">
           <div className="label px-1">From around the league</div>
-          {nhl.posts!.map((p) => <PostCard key={p.id} p={p} onChange={nhl.change} onGone={nhl.gone} />)}
+          {nhl.posts!.map((p) => <PostCard key={p.id} p={p} onChange={nhl.change} onGone={nhl.gone} onBlock={() => setTick((n) => n + 1)} />)}
         </div>
       )}
       <FanCompose open={compose} kind="fact" onClose={() => setCompose(false)} onPosted={() => { setCompose(false); setTick((n) => n + 1); }} />

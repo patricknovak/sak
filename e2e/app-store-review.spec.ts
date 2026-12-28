@@ -383,3 +383,59 @@ test('a pool’s chat says co-host, never co-commissioner', async ({ page }) => 
   await expect(page.getByText('Sam is now a co-host.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/co-commissioner/)).toHaveCount(0);
 });
+
+// 28 December 2026 (docs/DEVELOPMENT.md §9.154): what a walk through the app as Apple's reviewer turned up.
+for (const inApp of [true, false]) {
+  test(`how to see every game ${inApp ? 'names no price in the app' : 'has its prices on the site'}`, async ({ page }) => {
+    await open(page, inApp);
+    await hockey(page);
+    await page.goto('./#/nhl?t=scores');
+    await page.getByText('How to see every game').click({ timeout: 30_000 });
+    const guide = page.locator('details', { hasText: 'How to see every game' });
+    for (const country of ['🇺🇸 US', '🇨🇦 Canada']) {
+      await guide.getByRole('button', { name: country }).click();
+      await expect(guide.getByRole('button', { name: 'Open' }).first()).toBeVisible();
+      if (inApp) expect(await guide.innerText()).not.toMatch(/\$\s?\d/); else expect(await guide.innerText()).toMatch(/\$\d/);
+    }
+  });
+
+  test(`draft night’s built-in call ${inApp ? 'stays out of the app, which never asks for the microphone' : 'is on the site'}`, async ({ page }) => {
+    await open(page, inApp);
+    await fantasy(page);
+    await page.route(/\/rest\/v1\/league(\?|$)/, (route) => route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'draft', format: 'season', features: {}, info: {}, draft_at: new Date(Date.now() + 86_400_000).toISOString(), scoring: { skater: { g: 3, a: 2 }, goalie: { w: 4 } }, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } })));
+    await page.goto('./#/draft');
+    await expect(page.getByText('Your cheat sheet').first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Draft night voice & video')).toHaveCount(inApp ? 0 : 1);
+  });
+}
+
+test('someone in no pool can delete their account and let go of who they blocked', async ({ page }) => {
+  await open(page, true);
+  await page.route('**/rest/v1/teams**', (route) => route.fulfill(json([])));
+  await page.route('**/rest/v1/rpc/account_delete_preview', (route) => route.fulfill(json({ email: USER.email, admin: false, seats: [], posts: 0 })));
+  await page.route('**/rest/v1/rpc/my_block_count', (route) => route.fulfill(json(2)));
+  await page.route('**/rest/v1/rpc/chat_unblock_all', (route) => route.fulfill(json(2)));
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Unblock everyone (2)' }).click({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: /Unblock everyone/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('button', { name: 'Delete my account for good' })).toBeDisabled();
+  await page.getByPlaceholder('DELETE').fill('delete');
+  await expect(page.getByRole('button', { name: 'Delete my account for good' })).toBeEnabled();
+});
+
+test('a fan’s post can be reported and its writer blocked', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  const post = { id: 41, league: 'nhl', club: 'EDM', kind: 'idea', topic: 'lines', title: 'A rude idea', body: '', source: null, author: 'Sam R.', season: 20262027, ups: 1, downs: 0, status: 'open', note: null, at: new Date().toISOString(), mine: null, own: false, block: true };
+  let blocked = false;
+  await page.route('**/rest/v1/rpc/fan_board', (route) => route.fulfill(json(blocked ? [] : [post])));
+  await page.route('**/rest/v1/rpc/fan_block', (route) => { expect(route.request().postDataJSON()).toEqual({ p_post: 41 }); blocked = true; return route.fulfill(json(true)); });
+  page.on('dialog', (d) => void d.accept());
+  await page.goto('./#/fans/EDM');
+  await expect(page.getByText('A rude idea').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#post-41').getByRole('button', { name: 'Report' })).toBeVisible();
+  await page.locator('#post-41').getByRole('button', { name: 'Block' }).click();
+  await expect(page.getByText('A rude idea')).toHaveCount(0);
+  expect(blocked).toBe(true);
+});

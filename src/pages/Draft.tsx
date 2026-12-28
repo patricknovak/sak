@@ -15,7 +15,7 @@ import { Countdown, Headshot, Sheet, Pos, TeamBadge, TeamName, TeamStack, Toggle
 import { ClockRing, POS_BG, celebrate, useWide } from '../components/draftkit';
 import { PushCard } from '../components/PushCard';
 import { DraftReport } from '../components/DraftReport';
-import { DraftCall } from '../components/DraftCall';
+import { DraftCall, callOffered } from '../components/DraftCall';
 import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSounds';
 import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
@@ -311,7 +311,7 @@ export default function Draft() {
       )}
       <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="🧪" /></span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run {draftOf(league?.draft_at, now)} now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order{(league?.keepers ?? 0) > 0 ? ', traded picks and everyone’s keepers' : ' and any traded picks'}, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
       <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="📋" /></span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.</span></span><span className="text-sky-300">→</span></Link>
-      <div className="relative mt-3"><DraftCall /></div>
+      {callOffered(league?.info) && <div className="relative mt-3"><DraftCall /></div>}
       <div className="relative mt-3"><PushCard hideWhenOn compact /></div>
       <div className="relative mt-4 flex items-center gap-2 text-xs text-white/70">
         <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />
@@ -323,7 +323,7 @@ export default function Draft() {
 
   const tabs: { k: Tab; label: string }[] = ([
     { k: 'players', label: 'Players' }, { k: 'board', label: 'Board' }, { k: 'queue', label: `Queue${queue.length ? ` (${queue.length})` : ''}` },
-    { k: 'team', label: 'My team' }, { k: 'chat', label: 'Chat' }, { k: 'call', label: '🎙️ Call' },
+    { k: 'team', label: 'My team' }, { k: 'chat', label: 'Chat' }, ...(callOffered(league?.info) ? [{ k: 'call' as const, label: '🎙️ Call' }] : []),
   ] as { k: Tab; label: string }[]).filter((t) => !spectator || (t.k !== 'queue' && t.k !== 'team'));
 
   return (
@@ -409,7 +409,7 @@ export default function Draft() {
           </div>
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          {showCall ? <DraftCall tall /> : <button className="card flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.04]" onClick={() => setShowCall(true)}><span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300"><Ico e="🎙️" /></span><span className="flex-1"><span className="block font-semibold">Voice & video</span><span className="text-xs text-mute">Talk while you draft</span></span><span className="text-sky-300">Open</span></button>}
+          {!callOffered(league?.info) ? null : showCall ? <DraftCall tall /> : <button className="card flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.04]" onClick={() => setShowCall(true)}><span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/15 text-emerald-300"><Ico e="🎙️" /></span><span className="flex-1"><span className="block font-semibold">Voice & video</span><span className="text-xs text-mute">Talk while you draft</span></span><span className="text-sky-300">Open</span></button>}
           <div className="card flex min-h-0 flex-1 flex-col overflow-hidden"><div className="border-b border-line px-3 py-2 text-sm font-semibold"><Ico e="💬" /> Draft chat</div><ChatPanel channel="draft" compact className="flex-1" /></div>
         </div>
       </div>}

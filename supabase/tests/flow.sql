@@ -8394,6 +8394,15 @@ select pg_temp.expect('the platform admin hears of it', exists (select 1 from no
   where t.user_id = '00000000-0000-0000-0000-000000000001' and n.kind = 'fan_report' and n.link = '/fans/EDM?post=' || current_setting('t.fp')));
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
 set role authenticated;
+-- and a block (migration 416): whoever wrote it is gone from the board, the club's best and the index, until unblocked
+select pg_temp.expect('a reader may block its writer', (select (e->>'block')::boolean from jsonb_array_elements(fan_board('EDM')) e where (e->>'id')::bigint = current_setting('t.fp')::bigint));
+select pg_temp.expect('and does', fan_block(current_setting('t.fp')::bigint));
+select pg_temp.expect('the post is gone from their board', not exists (select 1 from jsonb_array_elements(fan_board('EDM')) e where (e->>'id')::bigint = current_setting('t.fp')::bigint));
+select pg_temp.expect('and from the club''s best', (fan_pulse('EDM')->'top')::text not like '%"id": ' || current_setting('t.fp') || ',%');
+select pg_temp.expect('and from the index', coalesce(fan_index()->'EDM'->'top'->>'id', '') <> current_setting('t.fp'));
+select pg_temp.expect('one block', my_block_count() = 1);
+select pg_temp.expect('unblocked', chat_unblock_all() = 1);
+select pg_temp.expect('and it is back', exists (select 1 from jsonb_array_elements(fan_board('EDM')) e where (e->>'id')::bigint = current_setting('t.fp')::bigint));
 select pg_temp.expect('a second report', fan_report(current_setting('t.fp')::bigint) = 'reported');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', false);
 -- the first report came from a name-only fan made today: kept for the editors, but it doesn't count toward a take-down
