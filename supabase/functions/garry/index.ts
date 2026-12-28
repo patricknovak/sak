@@ -1124,7 +1124,7 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
   if (gFacts) { const g = JSON.stringify(gFacts); extraBeats.push({ kind: 'guillotine', weight: 20, text: `The guillotine: ${g}`, gms: teams.filter((t) => g.includes(t.gm_name)).map((t) => t.gm_name), players: [], nums: (g.match(/\d+(?:\.\d+)?/g) ?? []).map((x) => x.replace(/\.0+$/, '')) }); }
   const told = [...extraBeats, ...pickBeats(all, 6)];
   const scores = scoreBeats(nightRows);
-  const head = `${L.brand.bot.emoji} ${bot()}'s ${playoffs ? 'playoff ' : ''}${when === 'night' ? 'final horn' : 'morning skate'}, ${yesterday}.`;
+  const head = `${L.brand.bot.emoji} ${bot()}'s ${playoffs ? 'playoff ' : ''}${when === 'night' ? 'final horn' : 'morning skate'}, ${new Date(`${yesterday}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })}.`;
   const fallback = plainWrap(head, told.slice(0, 4));
   // every rostered player's name, so the wrap names only the ones its stories are about (the 15 November wrap's "unless
   // someone decides to start Vladar again" was about nobody's night)

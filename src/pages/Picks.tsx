@@ -87,7 +87,7 @@ const ink = (c: Club | null | undefined) => { const own = hueOf(c); return own ?
 export interface Words { start: string; score: string; cap: number }
 // single games all the way (the NFL's playoffs): no lengths to call, and the final is one game
 export const singles = (b: { rounds?: { best_of: number }[] }) => !!b.rounds?.length && b.rounds.every((r) => r.best_of === 1);
-export const lastGameOf = (label: string, single: boolean) => (single ? `the ${label}` : `the last game of the ${label}`);
+export const lastGameOf = (label: string, single: boolean) => `${single ? 'the' : 'the last game of the'} ${label.replace(/^the /i, '')}`;
 export const wordsOf = (b: { words?: Words }) => {
   const w = b.words ?? { start: 'first pitch', score: 'runs', cap: 60 };
   // a starting guess near a typical game's total: football's 45, basketball's 140 (its cap is 300), hockey's 6
