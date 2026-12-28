@@ -19,10 +19,9 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. The build is 1.0.1 (12).** The page still says 11, whose pages could be zoomed off the screen by tapping a text box (docs/DEVELOPMENT.md §9.157).
-12 has the fix and everything else merged by then. Once it is in TestFlight and has been tried (step 3), take 11 off under **Build** on the version page and
-add 12. Builds 5 to 11 are not for Apple. If the words or the photos under "For you to decide" change, it takes one more build, 13. On the Mac, on an up to
-date `main` with Node 24: `scripts/ios-release.sh check`, then
+**2. The build is 1.0.1 (12), and it is on the version page** since 28 December 2026, from `b3707b3` (pull request 518). Builds 5 to 11 are not for
+Apple: in 11 a tapped text box drew the pages larger than the screen, and they stayed so (docs/DEVELOPMENT.md §9.157). If the words
+or the photos under "For you to decide" change, it takes one more build, 13. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under

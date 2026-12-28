@@ -122,7 +122,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
             </div>
           )}
           <form className="flex items-center gap-2 border-t border-white/[.06] p-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input flex-1" placeholder={`Ask ${name}: “something on McDavid tonight”, “a safe 50”, “who’s everyone on?”`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} disabled={busy} />
+            <input className="input flex-1" aria-label={`Ask ${name} about the Book`} placeholder={`Ask ${name} for a bet`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} disabled={busy} />
             <button type="submit" className="btn-blue h-10 w-10 shrink-0 p-0" disabled={busy || !text.trim()} aria-label="Ask"><Send size={16} /></button>
           </form>
           <p className="px-3 pb-2 text-[10px] text-mute">Picks are {name}’s opinion on coins, not advice on anything real. Nothing is placed until you tap. This chat stays on your {thisDevice()}.</p>

@@ -6,6 +6,10 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '📱', tag: 'everyone', title: 'The page stays put when you type', to: '/chat',
+    body: 'On an iPhone, tapping a text box could make the whole page jump larger and run off the side of the screen. It doesn\'t now, in the app or in the phone\'s own browser. Search in the chat has the whole row to itself too, so you can read what you are looking for.' },
+  { date: '2026-12-28', icon: '⚖️', tag: 'everyone', title: 'Two players, side by side', to: '/team',
+    body: 'Compare two players on My Team is drawn as a matchup: both faces in their clubs\' colours, their whole names, tonight\'s game, and a bar for every number, so you can see who is ahead and by how much. Tap a face for his card, or Change to weigh somebody else.' },
   { date: '2026-12-28', icon: '📶', tag: 'everyone', title: 'It opens with no signal', to: '/',
     body: 'In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it. A page it can\'t reach says so in plain words, and everything brings itself up to date when the signal is back, with nothing to tap. The chat catches up on what was said while your phone slept, and a message that didn\'t send goes back in the box, still an answer to whoever it was for.' },
   { date: '2026-12-28', icon: '🗓️', tag: 'everyone', title: 'Undo a whole week of lineups', to: '/team',

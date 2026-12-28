@@ -62,12 +62,14 @@ export function Head({ id, title, sub, right, share }: { id: string; title: stri
 
 // The way to another club's zone: a small button with the device's own list behind it. A select on its own writes out the
 // club it is on, which the title beside it has just said and needs the room for.
-export function ClubPicker({ value, onPick, clubs }: { value: string; onPick: (code: string) => void; clubs: [code: string, name: string][] }) {
+// `low` is for a header of small buttons; a longer list, in groups, comes as `children`.
+export function ClubPicker({ value, onPick, clubs, low, children }: { value: string; onPick: (code: string) => void; clubs?: [code: string, name: string][]; low?: boolean; children?: ReactNode }) {
   return (
-    <span className="relative flex h-9 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/30 pl-3.5 pr-2.5 text-xs font-semibold text-white focus-within:ring-2 focus-within:ring-white/70">
+    <span className={`relative flex ${low ? 'h-8 pl-3 pr-2' : 'h-9 pl-3.5 pr-2.5'} shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/30 text-xs font-semibold text-white focus-within:ring-2 focus-within:ring-white/70`}>
       <span aria-hidden>Clubs</span><ChevronDown className="h-3.5 w-3.5 text-slate-300" aria-hidden />
       <select aria-label="Pick a club" value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-base opacity-0">
-        {clubs.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        {children}
+        {clubs?.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
     </span>
   );

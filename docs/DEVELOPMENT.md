@@ -4788,4 +4788,18 @@ moment a zoom begins. Seen in a simulator (iPhone 17 Pro Max, iOS 27.2) by tappi
 
 **To see it again:** `xcrun simctl ui <device> content_size small`, focus a text box, and read `visualViewport.scale`, which should stay 1. Chromium never does this, so no journey can show it.
 
-**Held** by `app-page.test.mjs` (the app's copy and the site's) and the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open).
+**The website does it too**, for a box whose own letters are small. Tapped by hand in the simulator's Safari, and from the Home Screen, letters of 12, 14 and 15 points drew the page at 1.334, 1.143 and 1.066, whether the box was tapped or a button opened it; 16 points never did, nor did a drop-down of any size. Two fingers still put the page
+back there, but nobody should have to. So whatever is typed in has letters of 16 points in an iPhone's browser, one rule in `src/index.css` that names our small sizes. The other way, holding the page at `maximum-scale=1` for the second a tap takes, worked as well and was left alone: it runs on every tap, and the stylesheet runs on none.
+
+**Held** by `app-page.test.mjs` (the app's copy and the site's), the last journey in `e2e/app-welcome.spec.ts` (the size on the body, followed while the app is open) and `typed-boxes.test.mjs`, which reads every box in the site and fails on a small size the rule doesn't name.
+
+### 9.158 Words a phone was cutting (28 December 2026)
+
+Measuring every box for §9.157 turned up what a phone cuts short inside one. A drop-down writes out its choice on one line and cuts what doesn't fit, with nothing to say so.
+
+- **Compare two players** (`src/components/SitStart.tsx`) stood on two drop-downs side by side, and most hockey names are longer than half a phone. It is a matchup now: both faces on their clubs' colours (`clash`), the whole name under each, tonight's game, and the one to start ringed in the league's colour. A row is a label with a bar for each
+  side, growing from the middle, so a glance down the card says who is ahead and by how much. A face is a tap to his card, and neither list offers the other side's player.
+- **A list whose choice is drawn beside it is a small button** with the phone's own list laid unseen over it, as the fan zones' `ClubPicker` was. The two players' Change is one, and the fan zones' public header is another: it was cutting "Vegas Golden Knights" under a title that said it whole.
+- **The chat's search has the row to itself.** The way to another room stands aside while a search is open. At 360 points the box had 143 of them.
+- **A hint in a box of one line is about thirty letters or fewer.** Eight were longer and lost their point on every phone; what mattered in them is a line of its own or is gone.
+- **A new pool's invite is shown once.** The link had a box of its own and stood again in the message under it. Now it is the message, the link in it, and holding it down selects the whole of it.

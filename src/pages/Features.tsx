@@ -242,7 +242,7 @@ export default function Features() {
           {!can('ideas') && <div className="card p-4 text-sm text-mute"><Ico e="🔇" /> Suggesting and voting is switched off for your spectator pass. You can still read everything.</div>}
           {can('ideas') && <form className="card space-y-2 p-3.5" onSubmit={(e) => { e.preventDefault(); suggest(); }}>
             <div className="font-bold"><Ico e="💡" /> {pool ? 'Suggest an idea' : 'Suggest a feature'}</div>
-            <input className="input" placeholder={pool ? 'What would make the pool better? (e.g. a question for every couple)' : 'What should we build? (e.g. Weekly head-to-head side pot)'} maxLength={120} value={idea.title} onChange={(e) => setIdea({ ...idea, title: e.target.value })} />
+            <input className="input" placeholder={pool ? 'What would make the pool better?' : 'What should we build?'} maxLength={120} value={idea.title} onChange={(e) => setIdea({ ...idea, title: e.target.value })} />
             <textarea className="input min-h-20" placeholder="Details (optional): how would it work, why would it be fun?" maxLength={2000} value={idea.body} onChange={(e) => setIdea({ ...idea, body: e.target.value })} />
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-mute">Posting it tells the {pool ? 'pool' : 'league'} chat so people can vote.</span>

@@ -387,6 +387,52 @@ test('a player named in a chat message opens his card over the chat', async ({ p
   expect(errors).toEqual([]);
 });
 
+// Two of a GM's own players side by side on My Team (docs/DEVELOPMENT.md §9.158): each by his face and his whole name, the
+// phone's own list behind a small button. A list drawn as a box cut the name of whoever was picked, on every phone.
+test('two players are weighed by their whole names, each picked from the phone’s own list', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json([player(11, 'Bartholomew Quillfeather-Northwind', 'C', 'EDM'), player(12, 'Maximiliano Halloway', 'D', 'VAN'), player(13, 'Jamie Stone', 'G', 'TOR')])));
+  await page.goto('/#/team');
+  const card = page.locator('#sit-start'), first = card.getByLabel('First player'), second = card.getByLabel('Second player');
+  // nobody is on this bench, so the first of the two is the GM's to pick against the weakest of the starters
+  await expect(card.getByText('Pick two of your players to see who should play.')).toBeVisible({ timeout: 30_000 });
+  await expect(second).toHaveValue('11');
+  await first.selectOption('12');
+  await expect(card.getByText('Expected this week')).toBeVisible();
+  for (const who of ['Bartholomew Quillfeather-Northwind', 'Maximiliano Halloway']) {
+    const name = card.getByRole('button').getByText(who, { exact: true });
+    await expect(name).toBeVisible();
+    expect(await name.evaluate((e) => [e.scrollWidth - e.clientWidth, getComputedStyle(e).textOverflow]), `${who} is written whole`).toEqual([0, 'clip']);
+  }
+  // nobody is weighed against himself
+  await expect(second.locator('option[value="12"]')).toHaveCount(0);
+  await expect(first.locator('option[value="11"]')).toHaveCount(0);
+  await second.selectOption('13');
+  await expect(card.getByRole('button').getByText('Jamie Stone', { exact: true })).toBeVisible();
+  // his face is the way to his card, as everywhere else
+  await card.getByRole('button', { name: /^Maximiliano/ }).click();
+  await expect(page.locator('[data-sheet]').getByText('Maximiliano Halloway').first()).toBeVisible({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+});
+
+// The chat's search needs the width more than the way to another room does: on a small phone it had 143 points of 360
+test('the chat’s search has the row on a small phone, and opens the message it finds', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/#/chat');
+  await expect(page.getByText('Northwind is carrying that team')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Search the chat' }).click();
+  const box = page.getByPlaceholder('Search the chat…');
+  await expect(box).toBeFocused();
+  expect((await box.boundingBox())!.width).toBeGreaterThan(200);
+  await box.fill('carrying');
+  await page.getByRole('button', { name: /Northwind is carrying that team/ }).click();
+  await expect(box).toHaveCount(0);
+  await expect(page.getByText('Northwind is carrying that team').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 // Fixing a message (docs/DEVELOPMENT.md §9.114): the writer's own words, for fifteen minutes
 test('a GM fixes a typo in a message just sent, and an old message stays as it is', async ({ page }) => {
   const { errors } = await open(page);

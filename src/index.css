@@ -234,6 +234,12 @@ select.input {
   background-repeat: no-repeat; background-position: right .6rem center; background-size: 1.05rem;
   padding-right: 2rem;
 }
+/* An iPhone's browser draws the whole page larger when a box with letters under 16 points is tapped, by 16 over their size,
+   and leaves it so until two fingers put it back (docs/DEVELOPMENT.md §9.157). So whatever is typed in has letters of 16
+   there. A drop-down opens a menu of its own and never does it; the app's page can't be drawn larger, so it keeps ours. */
+@supports (-webkit-touch-callout: none) {
+  html:not(.native-app) :is(input, textarea):is(.text-xs, .text-sm, .text-\[15px\]) { font-size: 16px; }
+}
 /* a tick box the same way: a rounded square that fills with the league's colour */
 input[type='checkbox'] {
   appearance: none; flex-shrink: 0; width: 1.3rem; height: 1.3rem; margin: 0; border-radius: .45rem; cursor: pointer;
