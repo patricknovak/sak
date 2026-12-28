@@ -4396,13 +4396,26 @@ season, then redrawn. No migration.
 **The clubs' crests.** §9.137 took the clubs' own logos out of the store app and left letters. We have no licence for a club's mark, and
 a switch that brought them back after approval would break 2.3.1. So the app has crests of our own:
 
-- `src/data/crestArt.ts`: 124 clubs of the NHL, NFL, NBA and MLB, each a symbol of its city that the club itself doesn't use, on the
-  club's colours with its letters; 131 soccer clubs by their shirt. Each sport has its own shape (a hockey shield, football's six
-  sides, a ball, home plate, a soccer badge). A club with no drawing gets its feed's colour and its letters.
-- `src/lib/crest.ts` draws one as an SVG address (under 26 points the symbol alone); `src/lib/crestLoad.ts` loads it before the app's first
-  page, and on the website only when a logo is missing. The website keeps the clubs' own logos.
+- `src/data/crests/`: an emblem for each of the 124 clubs of the NHL, NFL, NBA and MLB, the shirts of 131 soccer clubs with the feed's
+  letters on the chest, a mark for each league (its game's gear, never its shield), and a cut stone with its letters for any other club.
+- `src/lib/crestKit.ts` turns one into an SVG: a left half and its mirror, flat facets in the club's exact colours moved lighter or darker,
+  a dark line and a pale one round it. `src/lib/crest.ts` finds a club's and hands out its address (under 26 points without the fine
+  detail or a shirt's letters); `src/lib/crestLoad.ts` loads it all before the app's first page, and on the website only when a logo is
+  missing. The website keeps the clubs' own logos.
 - Drawn by `Crest`, `NhlLogo` and `ClubMark` as before, by `Mug` (a player's face with his club on the corner) and on shared pictures.
-  `supabase/tests/crest.test.mjs` holds them: every club has one, no two in a league look alike, letters and symbols read (3 to 1), nothing typed or fetched.
+  `supabase/tests/crest.test.mjs` holds them: every club has one, no two in a league are the same drawing, none has letters on it but a
+  shirt or a stone, none is cut off at its edge, nothing is typed or fetched.
+- `scripts/crests.mjs` is the drawing board: `sheet nhl` lays a league out large, small and as a watermark; `fit nhl` measures each
+  emblem's square again, which a changed drawing needs.
+
+They were drawn twice that day. The first set was a badge in one shape a sport, with the club's letters and a symbol of its city that the club
+itself doesn't use, and nobody knew the clubs by it. Patrick: "Why are the club crests so different from the originals", then "Let's make some
+amazingly beautiful designs as replacements. Ideally they should be better than the originals but something that is still recognizable to the
+teams they represent". He saw twelve in the new style and chose every club, told that they sit closer to the real logos and that Apple could look
+harder. So an emblem may show what a club is named for now, never as the club shows it: the rule is in docs/BRAND.md §6. All 124 were then laid beside
+every mark their clubs have used, alternates and old ones too, and 32 that had landed near one were drawn again from another idea (Toronto's was a leaf
+with the CN Tower for a stem; it is the tower now, a leaf turned out on each side of its foot). The same look at the feeds found two clubs in new colours,
+the Blues and the Jazz, and theirs moved with them on the website too (`src/data/clubColors.ts`, `clubHues.ts`, `NHL_COLORS`).
 
 **One icon set.** Emoji stood in for icons in some 140 places, and Apple's guidelines ask for its emoji not to be used as
 interface (5.2.5). `Ico` (`src/components/Ico.tsx`) draws each as a line icon in one weight with a colour by meaning; `lead('🔥 Everyone')` turns a
@@ -4448,4 +4461,4 @@ for Android's status bar), and SaK has its crest back while it is the league ope
 SaK's alerts). An installed copy on Android has the mark in every league, since its manifest is one file. Held by `supabase/tests/home-icon.test.mjs`.
 
 Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`. Build 1.0.1 (9), sent to TestFlight on 28 December 2026
-at 05:19 UTC, has all of it.
+at 05:19 UTC, has all of it with the first set of crests; the second needs 1.0.1 (10).

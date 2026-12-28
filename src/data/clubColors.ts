@@ -29,7 +29,7 @@ export const CLUB_COLORS: Record<string, { accent: string; deep?: string }> = {
   PIT: { accent: '#FCB514', deep: '#111111' },
   SEA: { accent: '#99D9D9', deep: '#001628' },
   SJS: { accent: '#006D75', deep: '#111111' },
-  STL: { accent: '#002F87', deep: '#041E42' },
+  STL: { accent: '#0070B9', deep: '#041E42' },
   TBL: { accent: '#002868' },
   TOR: { accent: '#00205B' },
   UTA: { accent: '#6CACE4', deep: '#010101' },

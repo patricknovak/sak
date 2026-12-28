@@ -214,7 +214,7 @@ for (const inApp of [true, false]) {
     await page.goto('./#/sports/nfl');
     await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Bills').first()).toBeVisible();
-    // in the app the club has the crest we drew for it (src/data/crestArt.ts), on the site its own logo
+    // in the app the club has the crest we drew for it (src/data/crests), on the site its own logo
     const crest = page.locator('img[data-crest="KC"]').first();
     if (inApp) { await expect(crest).toBeVisible(); expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/); expect(await crest.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); }
     else await expect(crest).toHaveCount(0);
