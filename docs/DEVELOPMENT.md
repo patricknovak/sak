@@ -4495,8 +4495,13 @@ is painted to the edges from inside a page (the top bar, the start page's ground
 it has (`@container`) and no longer by the width of the screen.
 
 **The dock stands in it.** Apple's own tabs do, so the page has the whole height: `src/lib/strip.ts` sees a strip on one side only (a phone on its side keeps
-both ends clear, and an Android's camera or buttons are narrower) and writes `data-strip` on `<html>`. There the dock is upright and never folds, the chat's box sits
-on the home bar, and a row that slides sideways fades where it meets the strip while there is more of it. It follows the phone as it is folded, turned or put beside another app.
+both ends clear, and an Android's camera or buttons are narrower) and writes `data-strip` on `<html>`. There the dock is upright and never folds, and the chat's box sits
+on the home bar. It follows the phone as it is folded, turned or put beside another app.
+
+**A row that slides sideways** (`scroll-x`) fades at the side where there is more of it, on every phone: tabs, filters and tables were cut off square, a pill at a time.
+It follows the finger by itself (a scroll-driven animation; iOS before 26 keeps the plain edge), a table's pinned first column stays solid, and a row
+that runs off the screen's own edge says so with `to-edge` and has none. A tab opened from a link is brought clear of the fade (`src/lib/tabsInView.ts`). In the
+chat the people pill is only its picture until a GM is picked, so the filters after it have room to be read.
 
 **Held** by `strip.test.mjs`, and by a journey in `e2e/app-fantasy-league.spec.ts` that goes through the four poses and lists anything written or
 tapped in the strip. The same list was read for every page of a league and a pool on a made-up season and for ten pages before sign-in (nothing; with the padding

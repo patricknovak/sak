@@ -4,12 +4,15 @@
 // `scroll-x` class and a mark on the tab that is on.
 import { useEffect } from 'react';
 
+const FADE = 24;
 const ON = '.tab-on, [data-on="1"], [aria-selected="true"], [aria-current="page"]';
 function centre(strip: Element, smooth: boolean) {
   const on = strip.querySelector<HTMLElement>(ON);
   if (!on || strip.scrollWidth <= strip.clientWidth) return;
   const s = strip.getBoundingClientRect(), b = on.getBoundingClientRect();
-  if (!smooth && b.left >= s.left && b.right <= s.right) return;
+  // whole, and not under the fade at a side there is more on (src/index.css)
+  const l = strip.scrollLeft > 0 ? FADE : 0, r = strip.scrollLeft < strip.scrollWidth - strip.clientWidth - 1 ? FADE : 0;
+  if (!smooth && b.left >= s.left + l && b.right <= s.right - r) return;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   strip.scrollBy({ left: b.left - s.left - (s.width - b.width) / 2, behavior: smooth && !still ? 'smooth' : 'instant' });
 }

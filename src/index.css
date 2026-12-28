@@ -135,14 +135,6 @@ html[data-strip='right'] .dock { right: 0; width: var(--sar); }
 html[data-strip='left'] .dock { left: 0; width: var(--sal); }
 /* the top bar ends where the strip begins, or its line would run on behind the camera */
 html[data-strip] .top-bar { width: auto; margin-inline: 0; padding-inline: 0; }
-/* and a row that slides sideways fades out there while there is more of it, where an ordinary phone's edge would cut it */
-@property --fade { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@keyframes row-fade { from { --fade: 0px } to { --fade: 22px } }
-@supports (animation-timeline: scroll()) {
-  html[data-strip] .scroll-x { animation: row-fade linear both; animation-timeline: scroll(self inline); }
-  html[data-strip='right'] .scroll-x { mask-image: linear-gradient(to left, transparent, #000 var(--fade)); animation-direction: reverse; animation-range: calc(100% - 22px) 100%; }
-  html[data-strip='left'] .scroll-x { mask-image: linear-gradient(to right, transparent, #000 var(--fade)); animation-range: 0px 22px; }
-}
 /* solid from the foot of the screen to just inside the bar, so no line of the page is read in the strip the phone keeps for
    its home bar (a tenth of a line's brightness is still a line on a dark screen); above the bar it fades out */
 .dock-shade.fixed { left: 0; right: 0; }
@@ -255,6 +247,27 @@ input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 
 .scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scroll-x::-webkit-scrollbar { display: none; }
+/* the glow under a lit pill has no room in a row that slides: cut off at its foot, it was a pale box at the pill's corners */
+.scroll-x .tab-on { box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+/* A row that slides sideways fades at the side where there is more of it, so nothing in it is cut off square and it says there
+   is more (28 December 2026, docs/DEVELOPMENT.md §9.145). A table's pinned first column stays solid, and a row that runs off
+   the screen's own edge (to-edge) has no need of it, except at a folding iPhone's strip. It follows the finger by itself; a
+   phone that can't do that (iOS before 26) keeps the plain edge. */
+@property --more-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --more-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes more-l { from { --more-l: 0px } to { --more-l: 24px } }
+@keyframes more-r { from { --more-r: 24px } to { --more-r: 0px } }
+@supports (animation-timeline: scroll()) {
+  .scroll-x {
+    mask-image: linear-gradient(to right, transparent, #000 var(--more-l), #000 calc(100% - var(--more-r)), transparent);
+    animation: more-l 1s linear both, more-r 1s linear both; animation-timeline: scroll(self inline); animation-range: 0px 24px, calc(100% - 24px) 100%;
+  }
+  .scroll-x:has(.sticky) { animation-name: none, more-r; }
+  .scroll-x.to-edge { mask-image: none; animation-name: none, none; }
+  html[data-strip] .scroll-x.to-edge { mask-image: linear-gradient(to right, transparent, #000 var(--more-l), #000 calc(100% - var(--more-r)), transparent); }
+  html[data-strip='right'] .scroll-x.to-edge { animation-name: none, more-r; }
+  html[data-strip='left'] .scroll-x.to-edge { animation-name: more-l, none; }
+}
 * { scrollbar-width: thin; scrollbar-color: #243152 transparent; }
 
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }

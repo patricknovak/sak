@@ -112,7 +112,7 @@ export function OtherCrews() {
       {mine.length > 0 && (
         <div className="relative px-4 pb-2">
           <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-mute">Your pools</div>
-          <div className="scroll-x -mx-4 flex gap-2 px-4">
+          <div className="scroll-x to-edge -mx-4 flex gap-2 px-4">
             {mine.map((p) => {
               const c = p.brand.colors?.gold && /^#[0-9a-f]{6}$/i.test(p.brand.colors.gold) ? p.brand.colors.gold : '#f7c548';
               const s = p.summary;

@@ -107,18 +107,18 @@ export default function Chat() {
         <div className="relative flex min-h-0 flex-1 flex-col lg:card lg:overflow-hidden"><LoungePanel key={room.key} lounge={room} picker={<RoomPicker lounges={lounges ?? []} room={room} onChange={goRoom} />} /></div>
       ) : (<>
       {/* above the chat below it: the card's blur makes a layer of its own, which hid the GM list on a wide screen */}
-      <div className="relative z-20 shrink-0 border-b border-white/[.07] lg:card lg:mb-3 lg:border-b-0">
+      <div className="@container relative z-20 shrink-0 border-b border-white/[.07] lg:card lg:mb-3 lg:border-b-0">
         <div className="flex items-center gap-1.5 px-2 py-2">
           {/* which room: this league's own chat or a lounge it shares with every pool following the same league or show */}
           {!!lounges?.length && <RoomPicker lounges={lounges} room={null} onChange={goRoom} />}
           {/* who: everyone, or one GM (their posts, their DMs with you, and every league line that names them) */}
-          <GmPicker value={gm?.id ?? null} onChange={(id) => set(what, id, mentions)} />
+          <GmPicker brief value={gm?.id ?? null} onChange={(id) => set(what, id, mentions)} />
           <span className="h-5 w-px shrink-0 bg-white/10" />
           {/* what: one kind of message */}
           <div ref={chips} className={`scroll-x min-w-0 flex-1 gap-1.5 ${searching ? 'hidden' : 'flex'}`}>
             {kinds.map((k) => (
               <button key={k.k} data-on={what === k.k ? '1' : undefined} onClick={() => set(k.k, gm?.id ?? null, mentions)}
-                className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${what === k.k ? 'bg-white text-ice shadow-[0_6px_18px_-8px_rgba(255,255,255,.6)]' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>
+                className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${what === k.k ? 'bg-white text-ice' : 'border border-white/[.07] bg-white/[.05] text-slate-300'}`}>
                 {k.k === 'garry' ? <Ico e={brand.bot.emoji} /> : k.icon ? <Ico e={k.icon} /> : null}{k.label.replace('{bot}', brand.bot.name)}
               </button>
             ))}

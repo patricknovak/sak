@@ -223,7 +223,7 @@ export default function Home() {
       {/* a game night opens on its scores: what's on first, each tile the game's own sheet a tap away (§9.144) */}
       {night.length > 0 && (
         <Section title={night.some((g) => isLive(sport, g.state)) ? '🔴 Live right now' : night.every((g) => isFinal(sport, g.state) || calledOff(sport, g.state)) ? '🏒 Tonight’s finals' : `🏒 Tonight · ${night.length} game${night.length === 1 ? '' : 's'}`} right={<More to="/nhl?t=scores" label="All scores" />}>
-          <div className="scroll-x -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
+          <div className="scroll-x to-edge -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
             {night.map((g) => {
               const mine = playingTonight.filter((x) => x.g.id === g.id).length;
               return <GameTile key={g.id} g={storeBout(sport, g)} onOpen={() => gameSheet.open(g.id)} title="Open the game: its box score, its thread and where to watch"

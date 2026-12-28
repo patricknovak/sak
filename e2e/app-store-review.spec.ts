@@ -317,7 +317,7 @@ for (const inApp of [true, false]) {
 }
 
 // (28 December 2026, docs/DEVELOPMENT.md §9.144)
-test('a link to a tab far along a row opens with that tab in view', async ({ page }) => {
+test('a link to a tab far along a row opens with that tab in view, clear of the fade at the row’s ends', async ({ page }) => {
   await open(page, true);
   await hockey(page);
   await page.setViewportSize({ width: 360, height: 780 });
@@ -325,6 +325,16 @@ test('a link to a tab far along a row opens with that tab in view', async ({ pag
   const on = page.locator('.scroll-x .tab-on, .scroll-x [aria-selected="true"], .scroll-x [data-on="1"]').first();
   await expect(on).toBeVisible({ timeout: 30_000 });
   await expect.poll(async () => { const b = (await on.boundingBox())!; return b.x >= 0 && b.x + b.width <= 360; }).toBe(true);
+  // the row fades at a side there is more of it on (src/index.css), and the lit tab is clear of that
+  const fade = (slideTo?: number) => on.evaluate((tab, x) => {
+    const row = tab.closest('.scroll-x')!, css = getComputedStyle(row), lit = tab.getBoundingClientRect(), box = row.getBoundingClientRect();
+    if (x != null) row.scrollLeft = x;
+    const left = parseFloat(css.getPropertyValue('--more-l')), right = parseFloat(css.getPropertyValue('--more-r'));
+    return { left, right, clear: lit.left >= box.left + left - 0.5 && lit.right <= box.right - right + 0.5 };
+  }, slideTo);
+  await expect.poll(() => fade()).toEqual({ left: 24, right: 24, clear: true });
+  await expect.poll(() => fade(0)).toMatchObject({ left: 0, right: 24 });
+  await expect.poll(() => fade(9999)).toMatchObject({ left: 24, right: 0 });
 });
 
 test('a picture shared from an NHL club’s fan zone in the app has our own crest, never the NHL’s', async ({ page }) => {

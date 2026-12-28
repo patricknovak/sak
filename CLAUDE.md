@@ -38,7 +38,7 @@ Two things in one repo:
   (`src/components/Ico.tsx`), never a bare emoji (a member's own emoji stays one); a new one joins its table. A game is a `Bout`
   (`src/lib/bout.ts`, any sport's) drawn by `GameTile` or `ScoreLine`; a club's colour is `hueOf(club)` (`src/lib/clubOf.ts`: most rows of `clubs` have none); a player's face is `Mug` or `Headshot`, his club on its corner; a club's colour
   behind something goes through `clubGlow`, two in one bar through `versus`. A number that changes while you watch is `Tick`; an on and off is `Toggle`.
-  A row of tabs carries the class `scroll-x` and opens on the lit one. What floats over a page sits `above-dock`. What opens over a page from
+  A row of tabs carries the class `scroll-x` and opens on the lit one; it fades by itself where there is more of it, and one that runs off the screen's own edge adds `to-edge`. What floats over a page sits `above-dock`. What opens over a page from
   outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.
   A folding iPhone keeps a strip down one side for its camera and clock (§9.145): a page and anything `fixed inset-x-0` keep out of it by themselves, what covers
   the whole screen takes `px-safe-N` in place of `px-N`, what is painted to the edges from inside a page takes `bleed-x-N`, and the dock stands in the strip (`src/lib/strip.ts`).
