@@ -12,6 +12,8 @@ import { NHL } from '../../src/data/crests/nhl.ts';
 export const NOW = new Date('2027-01-18T02:41:00Z');
 const MIN = 60e3, H = 60 * MIN, D = 24 * H;
 const iso = (ms) => new Date(NOW.getTime() + ms).toISOString();
+// a time on the clock in the East, so many days on from that night: games start and questions close on the hour or near it
+const on = (day, hour, min = 0) => (day * 24 + hour - 21) * H + (min - 41) * MIN;
 
 // ---- the clubs: letters, name, colour, an emblem of ours and what it is repainted in ----
 const CLUBS = [
@@ -60,10 +62,10 @@ const hold = (market_id, team_id, outcome, shares, cost) => ({ market_id, team_i
 const chat = (league_id, lines) => lines.map(([team_id, body, ago, more], i) => ({ id: i + 1, league_id, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: iso(-ago * MIN), ...more }));
 
 // ---- Sunday Crew: the bracket, the squares, the questions, the table and the talk ----
-const LATE = { id: 901, competition: 'made-up', kickoff: iso(-3 * H), home_club: club('VAL').id, away_club: club('HAR').id, state: 'live', minute: '4th 6:42', home_score: 20, away_score: 24 };
+const LATE = { id: 901, competition: 'made-up', kickoff: iso(on(0, 18, 30)), home_club: club('VAL').id, away_club: club('HAR').id, state: 'live', minute: '4th 6:42', home_score: 20, away_score: 24 };
 const FIXTURES = [LATE,
-  { id: 902, competition: 'made-up', kickoff: iso(-2.6 * H), home_club: club('RID').id, away_club: club('BAY').id, state: 'live', minute: '3rd 1:15', home_score: 17, away_score: 16 },
-  { id: 903, competition: 'made-up', kickoff: iso(-7 * H), home_club: club('OLD').id, away_club: club('IRO').id, state: 'final', minute: null, home_score: 13, away_score: 27 }];
+  { id: 902, competition: 'made-up', kickoff: iso(on(0, 19, 30)), home_club: club('RID').id, away_club: club('BAY').id, state: 'live', minute: '3rd 1:15', home_score: 17, away_score: 16 },
+  { id: 903, competition: 'made-up', kickoff: iso(on(0, 17, 30)), home_club: club('OLD').id, away_club: club('IRO').id, state: 'final', minute: null, home_score: 13, away_score: 27 }];
 const ROOM = { fixtures: FIXTURES, clubs: ['HAR', 'VAL', 'BAY', 'RID', 'OLD', 'IRO'].map(club), table: null, swings: [
   { id: 1, at: iso(-64 * MIN), kind: 'g', fixture: 903, score: [27, 13], state: 'final', minute: null },
   { id: 2, at: iso(-26 * MIN), kind: 't', team: 3, from: 5, to: 4, title: 'Sunday Crew questions' },
@@ -75,13 +77,13 @@ const SUNDAY_BOARD = { crown: '61', games: [
   table('questions', 'questions', 'Sunday Crew questions', '/questions', true, [[2, 1284, 0], [1, 1251, 1], [5, 1197, -1], [3, 1160, 1], [4, 1112, -1], [6, 1038, 0], [7, 964, 0], [8, 905, 0]]),
   table('62', 'squares', 'Sunday squares', '/picks?g=62', false, [[4, 60, 0], [1, 40, 0], [8, 20, 0], [2, 0, 0], [3, 0, 0], [5, 0, 0], [6, 0, 0], [7, 0, 0]])] };
 const SUNDAY_ASKS = [
-  ask(1, 5, 'Is Uncle Rob asleep before the final whistle?', 'The couch', [['Yes', 58], ['No', 6]], -3 * H, 'The host calls it. Eyes closed for a full minute counts.'),
-  ask(2, 5, 'Who wins it all?', 'The big one', [['Harbour Lights', 52], ['Iron Works', 40], ['Valley Foxes', 24], ['Bay Orcas', 6]], -3 * H, 'Settled by the final.'),
-  ask(3, 5, 'Which snack runs out first?', 'The couch', [['Wings', 44], ['Nachos', 30], ['The veggie tray', -30]], -3 * H, 'The host calls it.')];
+  ask(1, 5, 'Is Uncle Rob asleep before the final whistle?', 'The couch', [['Yes', 58], ['No', 6]], on(0, 18, 30), 'The host calls it. Eyes closed for a full minute counts.'),
+  ask(2, 5, 'Who wins it all?', 'The big one', [['Harbour Lights', 52], ['Iron Works', 40], ['Valley Foxes', 24], ['Bay Orcas', 6]], on(0, 18, 30), 'Settled by the final.'),
+  ask(3, 5, 'Which snack runs out first?', 'The couch', [['Wings', 44], ['Nachos', 30], ['The veggie tray', -30]], on(0, 18, 30), 'The host calls it.')];
 
 // eight clubs down to one, each pick on the card
-const LOCK = 6 * D - 5 * H;
-const game = (id, round, pos, label, short, points, next, high, low) => ({ id, round, pos, label, short, best_of: 1, points, next, high: high && club(high), low: low && club(low), high_wins: 0, low_wins: 0, winner: null, state: 'scheduled', starts_at: iso(LOCK + (pos % 2) * 3.5 * H + Math.floor(pos / 2) * D) });
+const STARTS = [[6, 16, 30], [6, 20, 15], [7, 15], [7, 18, 30], [14, 15], [14, 18, 30], [21, 18, 30]].map((t) => on(...t)), LOCK = STARTS[0];
+const game = (id, round, pos, label, short, points, next, high, low) => ({ id, round, pos, label, short, best_of: 1, points, next, high: high && club(high), low: low && club(low), high_wins: 0, low_wins: 0, winner: null, state: 'scheduled', starts_at: iso(STARTS[pos]) });
 const BRACKET = { id: 61, me: 1, kind: 'bracket', title: 'The bracket', status: 'open', winners: null, competition: 'made-up', competition_name: 'The playoffs', words: { cap: 150, score: 'points', start: 'kickoff' },
   rules: { points: { 1: 1, 2: 2, 3: 4 }, preset: 'classic', tiebreak: true, from_round: 1, games_bonus: 0 },
   rounds: [{ label: 'Quarter-finals', round: 1, best_of: 1 }, { label: 'Semi-finals', round: 2, best_of: 1 }, { label: 'Final', round: 3, best_of: 1 }],
@@ -126,13 +128,13 @@ export const SUNDAY_OPEN = { ...SUNDAY, tables: { ...SUNDAY.tables, pool_markets
 
 // ---- Awards Night: questions about anything, and the ones written for the host ----
 const AWARDS_ASKS = [
-  ask(11, 6, 'Which film wins the big one?', 'Awards night', [['Paper Lanterns', 66], ['The Long Winter', 44], ['Northbound', 20], ['Salt and Sky', -16]], 26 * H, 'Settled by the winner read out on the night.'),
-  ask(12, 6, 'Does the show run past three hours?', 'The night', [['Yes', 55], ['No', 20]], 26 * H, 'Timed from the opening to the last speech.')];
+  ask(11, 6, 'Which film wins the big one?', 'Awards night', [['Paper Lanterns', 66], ['The Long Winter', 44], ['Northbound', 20], ['Salt and Sky', -16]], on(1, 20), 'Settled by the winner read out on the night.'),
+  ask(12, 6, 'Does the show run past three hours?', 'The night', [['Yes', 55], ['No', 20]], on(1, 20), 'Timed from the opening to the last speech.')];
 const DRAFT = { ok: true, result: { name: 'Awards Night', note: null, questions: [
-  { title: 'Which film wins the big one?', outcomes: ['Paper Lanterns', 'The Long Winter', 'Northbound', 'Salt and Sky'], rule: 'Settled by the winner read out on the night.', category: 'The big one', closes_at: iso(26 * H) },
-  { title: 'Who falls asleep on the couch first?', outcomes: ['Dad', 'Uncle Rob', 'Grandma', 'Nobody'], rule: 'The host calls it. Eyes closed for a full minute counts.', category: 'The family', closes_at: iso(28 * H) },
-  { title: 'Does the show run past three hours?', outcomes: ['Yes', 'No'], rule: 'Timed from the opening to the last speech.', category: 'The night', closes_at: iso(26 * H) },
-  { title: 'Does a winner thank their dog?', outcomes: ['Yes', 'No'], rule: 'Any winner, by name.', category: 'The night', closes_at: iso(26 * H) }] } };
+  { title: 'Which film wins the big one?', outcomes: ['Paper Lanterns', 'The Long Winter', 'Northbound', 'Salt and Sky'], rule: 'Settled by the winner read out on the night.', category: 'The big one', closes_at: iso(on(1, 20)) },
+  { title: 'Who falls asleep on the couch first?', outcomes: ['Dad', 'Uncle Rob', 'Grandma', 'Nobody'], rule: 'The host calls it. Eyes closed for a full minute counts.', category: 'The family', closes_at: iso(on(1, 22)) },
+  { title: 'Does the show run past three hours?', outcomes: ['Yes', 'No'], rule: 'Timed from the opening to the last speech.', category: 'The night', closes_at: iso(on(1, 20)) },
+  { title: 'Does a winner thank their dog?', outcomes: ['Yes', 'No'], rule: 'Any winner, by name.', category: 'The night', closes_at: iso(on(1, 20)) }] } };
 export const AWARDS = { id: 6, seats: FAMILY,
   league: { league_id: 6, id: 6, name: 'Awards Night', season: '2026', phase: 'season', format: 'season', features: {} },
   row: { brand: { wordmark: { a: 'AWARDS', b: 'NIGHT' }, colors: { gold: '#fb7185' }, coin: { name: 'Supercoins', emoji: '🪙' }, tagline: 'Awards night with the family', trophy: 'The Crown', booby: 'The Wooden Spoon', bot: { name: 'Super Pools', emoji: '✨' } }, short_name: 'Awards Night', sport: 'nhl', kind: 'predict', slug: 'awards-night' },
@@ -142,11 +144,11 @@ export const AWARDS = { id: 6, seats: FAMILY,
 
 // ---- the Pond League: fantasy hockey, a Sunday night with two games on ----
 const DAY = '2027-01-17';
-const NIGHT = [['HAR', 'RID', -4.7, 'OFF', 2, 4, '3', '00:00'], ['TWI', 'KIN', -2.2, 'LIVE', 3, 3, '3', '08:14'], ['BAY', 'PIN', -1.7, 'LIVE', 1, 4, '2', '02:10'], ['SUM', 'NOR', 19 / 60, 'FUT', null, null, null, null]];
+const NIGHT = [['HAR', 'RID', on(0, 17), 'OFF', 2, 4, '3', '00:00'], ['TWI', 'KIN', on(0, 19, 30), 'LIVE', 3, 3, '3', '08:14'], ['BAY', 'PIN', on(0, 20), 'LIVE', 1, 4, '2', '02:10'], ['SUM', 'NOR', on(0, 22), 'FUT', null, null, null, null]];
 const RINKS = ['HAR', 'RID', 'TWI', 'KIN', 'BAY', 'PIN', 'SUM', 'NOR', 'RAV', 'COA'];
-const slate = NIGHT.map(([away, home, at_, state, away_score, home_score, period, clock], i) => ({ id: 2026020701 + i, date: DAY, start_utc: iso(at_ * H), away, home, state, away_score, home_score, period, clock }));
+const slate = NIGHT.map(([away, home, at_, state, away_score, home_score, period, clock], i) => ({ id: 2026020701 + i, date: DAY, start_utc: iso(at_), away, home, state, away_score, home_score, period, clock }));
 const ahead = Array.from({ length: 14 }, (_, d) => Array.from({ length: [2, 5, 3, 4, 2, 5, 3][d % 7] }, (_, i) => ({ id: 2026020710 + d * 5 + i, date: new Date(Date.parse(`${DAY}T12:00Z`) + (d + 1) * D).toISOString().slice(0, 10),
-  start_utc: iso((d + 1) * D - (2.7 - (i % 3) * 0.5) * H), away: RINKS[(i * 2 + d * 3) % 10], home: RINKS[(i * 2 + d * 3 + 1) % 10], state: 'FUT', away_score: null, home_score: null, period: null, clock: null }))).flat();
+  start_utc: iso(on(d + 1, 19, (i % 3) * 30)), away: RINKS[(i * 2 + d * 3) % 10], home: RINKS[(i * 2 + d * 3 + 1) % 10], state: 'FUT', away_score: null, home_score: null, period: null, clock: null }))).flat();
 const GMS = [['Barn Owls', '#0ea5e9', '🦉', 'Alex'], ['Top Shelf', '#e11d48', '🥅', 'Dana'], ['Lake Effect', '#8b5cf6', '🌨️', 'Maya'], ['Rink Rats', '#059669', '🐀', 'Sam'], ['Morning Skate', '#d97706', '⛸️', 'Priya'], ['Overtime Heroes', '#ea580c', '⏱️', 'Leo'], ['Blue Liners', '#0d9488', '🏒', 'Jo'], ['Snow Angels', '#64748b', '❄️', 'Rob']].map(seat(7));
 const FIRST = ['Casey', 'Rowan', 'Quinn', 'Emery', 'Micah', 'Noel', 'Remy', 'Ollie', 'Finn', 'Otis', 'Arlo', 'Hugo', 'Milo', 'Ezra', 'Theo', 'Jules', 'Kit'];
 const A = ['North', 'Winter', 'Ash', 'Fair', 'Birch', 'Stone', 'Lark', 'Raven', 'Frost', 'Elm', 'Hazel', 'Thorn', 'Wind', 'Clear'], B = ['wood', 'ridge', 'field', 'brook', 'mere', 'ley', 'ham', 'croft'];
@@ -174,7 +176,16 @@ export const POND = { id: 7, seats: GMS,
     pickup_status: { used: 6, allowed: 30 },
     standings: [[1, 1306.3], [3, 1313.4], [6, 1293.1], [2, 1274.4], [5, 1251.2], [4, 1240.3], [7, 1198.4], [8, 1162.2]].map(([team_id, before]) => [team_id, round(before + tonight(team_id, false))]).sort((a, b) => b[1] - a[1]).map(([team_id, points], i) => ({ team_id, points, today: tonight(team_id, false), yesterday: round(14 + rnd() * 16), last7: round(120 + rnd() * 50), games: 430, rank: i + 1, moves: 4 + i, bench: 200 + i * 11, bench_today: tonight(team_id, true), league_id: 7 })) },
   rpc: {},
-  // the night's goals, one for each man with one on his sheet
-  hub: { scores: { date: DAY, games: slate.map((g) => { let away = 0, home = 0; const scorers = played.filter((x) => x.game_id === g.id && x.stats.g).slice(0, (g.away_score ?? 0) + (g.home_score ?? 0));
-    return { id: g.id, start: g.start_utc, state: g.state, home: { abbrev: g.home }, away: { abbrev: g.away }, tv: [], goals: scorers.map((x, i) => { const at_ = x.nhl_team === g.away; if (at_) away++; else home++; const who = men.find((m) => m.p.id === x.player_id).p, mates = played.filter((y) => y.nhl_team === x.nhl_team && y.stats.a && y !== x).slice(i % 2, (i % 2) + 1).map((y) => { const m = men.find((z) => z.p.id === y.player_id).p; return { playerId: m.id, name: m.name }; });
-      return { period: 1 + Math.floor((i * 3) / Math.max(1, scorers.length)), time: `${String(3 + ((i * 7) % 16)).padStart(2, '0')}:${String((i * 23) % 60).padStart(2, '0')}`, playerId: who.id, name: who.name, team: x.nhl_team, strength: i % 4 === 1 ? 'pp' : 'ev', away, home, assists: mates }; }) }; }) } } };
+  // the night's goals, as many a side as its score and none ahead of its clock, each by a man with one on his sheet while there are any
+  hub: { scores: { date: DAY, games: slate.map((g) => {
+    const count = { away: g.away_score ?? 0, home: g.home_score ?? 0 }, all = count.away + count.home, so = { away: 0, home: 0 };
+    const [left, secs] = (g.clock ?? '20:00').split(':').map(Number), gone = (Number(g.period ?? 1) * 20 - left) * 60 - secs;
+    const goals = Array.from({ length: all }, (_, i) => {
+      const side = so.away / count.away <= so.home / count.home || so.home === count.home ? 'away' : 'home', club_ = g[side];
+      const scored = played.filter((x) => x.game_id === g.id && x.nhl_team === club_ && x.stats.g)[so[side]++]; if (!scored) return null;
+      const helped = played.filter((x) => x.nhl_team === club_ && x.stats.a && x !== scored), at_ = Math.floor((gone * (i + 1)) / (all + 1)) + ((i * 37) % 60);
+      const who = (x) => men.find((m) => m.p.id === x.player_id).p;
+      return { period: 1 + Math.floor(at_ / 1200), time: `${String(Math.floor(at_ / 60) % 20).padStart(2, '0')}:${String(at_ % 60).padStart(2, '0')}`, playerId: scored.player_id, name: who(scored).name, team: club_,
+        strength: i % 4 === 1 ? 'pp' : 'ev', ...so, assists: helped.slice(i % 2, (i % 2) + 1).map((x) => ({ playerId: x.player_id, name: who(x).name })) };
+    });
+    return { id: g.id, start: g.start_utc, state: g.state, home: { abbrev: g.home }, away: { abbrev: g.away }, tv: [], goals: goals.filter(Boolean) }; }) } } };

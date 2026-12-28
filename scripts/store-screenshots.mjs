@@ -76,6 +76,12 @@ async function screen(browser, name, s) {
   await page.goto(`https://app.superpoolsai.com/#${s.path}`);
   await page.waitForTimeout(2400);
   if (s.step) await s.step(page);
+  // a day and a time to pick are the phone's own control: written here as an iPhone writes them, not in this browser's boxes
+  await page.evaluate(() => { for (const el of document.querySelectorAll('input[type=datetime-local]')) {
+    const d = new Date(el.value), said = document.createElement('div');
+    said.className = el.className; said.textContent = `${d.toLocaleDateString(undefined, { dateStyle: 'medium' })} at ${d.toLocaleTimeString(undefined, { timeStyle: 'short' })}`;
+    el.style.display = 'none'; el.after(said);
+  } });
   // the dock would be cut in half by the picture's edge, and what a phone blurs away under the top bar is left sharp here
   await page.addStyleTag({ content: '[data-dock],.dock-shade{display:none!important}header.sticky{background:#05080f!important}' });
   // the first box around some words that is wide enough and has corners of its own, in points
