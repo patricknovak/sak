@@ -70,7 +70,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
     const { error } = await supabase.from('draft_queue').insert({ team_id: me.id, player_id: p.id, pos: queue.size });
     if (error) { toast(error.message, 'err'); return; }
     setQueue(new Set([...queue, p.id]));
-    toast(`${p.name} added to your queue ⭐`);
+    toast(`${p.name} added to your queue`);
   };
 
   const listFor = (slot: StartSlot) => pool.filter((p) => (slot === 'G' ? p.pos === 'G' : p.pos !== 'G' && (slot === 'Util' || p.elig.includes(slot)))).slice(0, 10);

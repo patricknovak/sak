@@ -6,7 +6,7 @@ import { useLeague, useSport } from '../lib/store';
 import { leagueMediaShown } from '../lib/features';
 import { hub } from '../lib/nhlhub';
 import { supabase } from '../lib/supabase';
-import { fmtPts, fmtTime, STAT_LABELS, teamLogo } from '../lib/format';
+import { fmtPts, fmtTime, NHL_TEAMS, STAT_LABELS, teamLogo } from '../lib/format';
 import { countryOf, verdict, watchOptions } from '../lib/watch';
 import { DONE, LIVE, fmtDay, overlay, periodName, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
 import { NET, Video, WatchBox } from './LiveWatch';
@@ -21,7 +21,7 @@ import type { Game as DbGame } from '../lib/types';
 import { Ico, lead } from './Ico';
 
 // a game the feed hasn't answered for yet, drawn from the games table: enough for the header and the tabs
-const club = (abbrev: string, score: number | null): NTeam => ({ id: 0, abbrev, name: abbrev, place: '', score, sog: null, logo: teamLogo(abbrev), radio: null, record: null });
+const club = (abbrev: string, score: number | null): NTeam => ({ id: 0, abbrev, name: NHL_TEAMS[abbrev] ?? abbrev, place: '', score, sog: null, logo: teamLogo(abbrev), radio: null, record: null });
 const fromDb = (g: DbGame): HubGame => ({
   id: g.id, date: g.date, type: 2, state: g.state, scheduleState: 'OK', start: g.start_utc, venue: '', period: null, clock: null,
   home: club(g.home, g.home_score), away: club(g.away, g.away_score), outcome: null, tv: [], goals: [], recap: null, condensed: null, link: null,

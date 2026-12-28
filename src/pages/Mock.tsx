@@ -159,7 +159,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
     const best = mySteals[0];
     const body = `🧪 ${mode === 'real' ? 'Dress rehearsal of tomorrow’s draft' : `Mock draft from slot ${order.indexOf(me.id) + 1}`}: graded ${g.grade} (${g.rank}${['st', 'nd', 'rd'][g.rank - 1] ?? 'th'} of ${order.length}).${best ? ` Steal: ${best.player.name} at #${best.overall}.` : ''} Draft night can’t come fast enough.`;
     const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: me.id, body });
-    if (error) toast(error.message, 'err'); else toast('Posted to Trash Talk 🔥');
+    if (error) toast(error.message, 'err'); else toast('Posted to Trash Talk');
   };
 
   if (!me) return null;

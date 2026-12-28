@@ -42,12 +42,13 @@ export function ago(iso: string, now = Date.now()) {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+// its parts are held together by hard spaces: "locks in 21h" and "17m" on two lines reads as two times
 export function countdown(ms: number) {
   if (ms <= 0) return '0:00';
   const s = Math.floor(ms / 1000);
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  if (d > 0) return `${d}d ${h}h ${m}m`;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  if (d > 0) return `${d}d\u00a0${h}h\u00a0${m}m`;
+  if (h > 0) return `${h}h\u00a0${String(m).padStart(2, '0')}m`;
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 

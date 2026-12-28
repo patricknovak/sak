@@ -149,7 +149,7 @@ export default function Trades() {
       ...(countering && countering.from_team === partner ? { p_counter: countering.id } : {}), ...fcArg() });
     setGive(new Set()); setGet(new Set()); setGivePicks(new Set()); setGetPicks(new Set()); setNote(''); setFuture(''); setParams({}); setExtras({ givePk: 0, getPk: 0, giveCoins: 0, getCoins: 0 }); setMyDrops(new Set());
     load();
-  }, countering ? 'Counter-offer sent 📨' : 'Trade offer sent 📨');
+  }, countering ? 'Counter-offer sent' : 'Trade offer sent');
   const proposeMulti = () => run(async () => {
     await rpc('propose_multi_trade', { p_items: mitems, p_note: note || null, p_drops: needDropsM > 0 ? [...myDrops] : [], ...fcArg() });
     setMitems([]); setParties([]); setNote(''); setFuture(''); setMyDrops(new Set());

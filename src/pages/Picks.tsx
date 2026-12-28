@@ -600,7 +600,7 @@ export default function Picks() {
   const sq = board.squares;
   const pk = board.pickem;
   const sub = pk ? `${pk.ats ? 'Against the spread · ' : ''}${pk.confidence ? 'Confidence: number your picks, a right one earns its number' : 'A point for every right pick'}`
-    : sq ? `${sq.cost} coins a square · ${sq.pay_when === 'innings' ? 'pays after the 3rd, 6th and final' : sq.pay_when === 'quarters' ? 'pays every quarter' : sq.pay_when === 'periods' ? 'pays every period' : 'pays on the final score'}`
+    : sq ? `${sq.cost} ${sq.cost === 1 ? 'coin' : 'coins'} a square · ${sq.pay_when === 'innings' ? 'pays after the 3rd, 6th and final' : sq.pay_when === 'quarters' ? 'pays every quarter' : sq.pay_when === 'periods' ? 'pays every period' : 'pays on the final score'}`
     : board.kind === 'series'
     ? (board.rules.exact_only ? 'Winner and length both right, or nothing' : `Points by round: ${board.rounds.map((r) => (board.rules.points?.[String(r.round)] ?? 1) + (singles(board) ? board.rules.length?.[String(r.round)] ?? 0 : 0)).join('-')}${singles(board) ? '' : `, plus ${board.rounds.map((r) => board.rules.length?.[String(r.round)]).join('-')} for the length`}`)
     : board.players ? `One player from each of ${board.players.boxes.length} boxes · goals and assists`

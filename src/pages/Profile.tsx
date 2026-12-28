@@ -71,7 +71,7 @@ export default function Profile() {
         <TeamBadge team={{ ...me, ...f } as Team} size={64} ring />
         <div className="relative min-w-0">
           <div className="h-display text-shine break-words text-[clamp(21px,7.4vw,28px)] leading-[1.05]">{f.name}</div>
-          <div className="text-sm text-white/70">{pool ? me.gm_name : `GM ${me.gm_name}`}{me.is_commish && (pool ? ' · Host' : ' · Commissioner')} · since {me.joined_season}</div>
+          <div className="text-sm text-white/70">{pool ? me.gm_name : `GM ${me.gm_name}`}{me.is_commish && (pool ? ' · Host' : ' · Commissioner')}{me.joined_season ? ` · since ${me.joined_season}` : ''}</div>
         </div>
       </div>
 
