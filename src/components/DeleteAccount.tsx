@@ -8,6 +8,7 @@ import { ArrowRight, Crown, Shield, Trash2, UserX } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
 import { Section, Sheet, Spinner } from './ui';
 import { useBrand } from '../lib/brand';
+import { Ico } from './Ico';
 
 export type SeatPlan = {
   league_id: number; league: string; kind: string; team: string; role: string; hosts: boolean;
@@ -78,7 +79,7 @@ export function DeleteAccountSheet({ plan, bot, open, onClose }: { plan: DeleteP
     return (
       <Sheet open={open} onClose={() => {}} title="Your account is deleted">
         <div className="space-y-3 py-2 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/[.06] text-2xl">👋</div>
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/[.06] text-2xl"><Ico e="👋" /></div>
           <p className="text-sm text-slate-300">Everything is cleared and you’re signed out. Backups roll off within seven days. Thanks for playing.</p>
         </div>
       </Sheet>

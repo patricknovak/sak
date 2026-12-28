@@ -7,6 +7,7 @@ import { ago } from '../lib/format';
 import { poolLink } from '../lib/host';
 import { KINDS, type GameKind } from '../lib/poolGames';
 import { Section } from './ui';
+import { Ico } from './Ico';
 
 interface Game { id: number; kind: string; title: string; status: 'open' | 'done'; competition: string; locked: boolean; pickers: number; last: string | null }
 // `auto`: the names of the events it opens prop sheets on by itself
@@ -35,7 +36,7 @@ export function PoolGamesPlatform() {
               <div className="divide-y divide-white/[.05] border-t border-white/[.06]">
                 {p.games.map((g) => (
                   <div key={g.id} className={`flex items-center gap-2.5 px-3.5 py-2 ${g.status === 'done' ? 'opacity-60' : ''}`}>
-                    <span className="w-5 shrink-0 text-center">{emoji(g.kind)}</span>
+                    <span className="w-5 shrink-0 text-center"><Ico e={emoji(g.kind)} /></span>
                     <span className="min-w-0 flex-1 break-words text-[13px] leading-snug text-slate-200">{g.title}</span>
                     <span className="num shrink-0 text-[11px] text-mute">{g.pickers}/{p.players}</span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ring-1 ${g.status === 'done' ? 'text-mute ring-white/10' : g.locked ? 'text-sky-200 ring-sky-300/30' : 'text-emerald-200 ring-emerald-300/30'}`}>
@@ -44,7 +45,7 @@ export function PoolGamesPlatform() {
                   </div>
                 ))}
                 {p.auto.length > 0 && (
-                  <div className="px-3.5 py-2 text-[11px] text-mute">📋 Sheets open by themselves on {p.auto.join(', ')}</div>
+                  <div className="px-3.5 py-2 text-[11px] text-mute"><Ico e="📋" /> Sheets open by themselves on {p.auto.join(', ')}</div>
                 )}
               </div>
             )}

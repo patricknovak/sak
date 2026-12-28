@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { HealthPanel } from '../components/HealthPanel';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
-import { fmtDateTime } from '../lib/format';
+import { fmtDateTime, stop } from '../lib/format';
 import { Section, TeamBadge, Toggle, useAction, PageHeader } from '../components/ui';
 import { bannedTopScorers } from '../lib/keepers';
 import { fmtPts } from '../lib/format';
@@ -24,6 +24,7 @@ import { CategoryEditor } from '../components/CategoryEditor';
 import { FormatEditor } from '../components/FormatEditor';
 import { inviteLink } from '../lib/host';
 import { shareOrCopy } from '../lib/share';
+import { Ico, lead } from '../components/Ico';
 
 // datetime-local <-> ISO in the viewer's zone
 const toLocal = (iso: string | null) => {
@@ -114,12 +115,12 @@ export default function Commish() {
       {platformAdmin && (
         <div className="grid gap-2 sm:grid-cols-2">
           <Link to="/platform" className="card flex items-center gap-3 p-3 text-sm hover:bg-white/[.06]">
-            <span className="text-xl">🌐</span>
+            <span className="text-xl"><Ico e="🌐" /></span>
             <span className="flex-1"><span className="font-semibold">Platform</span><span className="block text-xs text-mute">Every league on Super Pools, and opening the next one</span></span>
             <span className="text-mute">›</span>
           </Link>
           <Link to="/costs" className="card flex items-center gap-3 p-3 text-sm hover:bg-white/[.06]">
-            <span className="text-xl">🧾</span>
+            <span className="text-xl"><Ico e="🧾" /></span>
             <span className="flex-1"><span className="font-semibold">Running costs</span><span className="block text-xs text-mute">What SaK and Super Pools cost to run, by day, month, feature and league</span></span>
             <span className="text-mute">›</span>
           </Link>
@@ -161,7 +162,7 @@ export default function Commish() {
       <Section id="keepers" title="🔒 Keepers">
         <div className="card space-y-3 p-3">
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {teams.map((t) => <div key={t.id} className="flex items-center gap-2 rounded-lg bg-boards/60 px-2 py-1.5 text-sm"><TeamBadge team={t} size={20} />{t.gm_name}<span className="ml-auto">{t.keepers_submitted ? '✅' : '⏳'}</span></div>)}
+            {teams.map((t) => <div key={t.id} className="flex items-center gap-2 rounded-lg bg-boards/60 px-2 py-1.5 text-sm"><TeamBadge team={t} size={20} />{t.gm_name}<span className="ml-auto">{t.keepers_submitted ? <Ico e="✅" /> : <Ico e="⏳" />}</span></div>)}
           </div>
           <button className="btn-primary" disabled={busy || league?.phase !== 'keepers'}
             onClick={() => confirm('Finalize keepers? Non-kept players are released to the draft pool and teams that haven’t submitted get their best eligible players. This can’t be undone.') && run(async () => { await rpc('finalize_keepers'); await refresh(); }, 'Keepers finalized 📋')}>
@@ -186,12 +187,12 @@ export default function Commish() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => run(() => rpc('draft_set_order', { p_order: order }), 'Order saved')}>Save this order</button>
-            <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => confirm('Randomize?') && run(() => rpc('draft_randomize_order'), 'Randomized 🎲')}>🎲 Randomize</button>
-            <button className="btn-primary" disabled={busy || !draft?.order_set || status === 'live' || league?.phase === 'keepers'} onClick={() => confirm('Start the draft?') && run(() => rpc('draft_start'), 'Draft is live')}>🟢 Start draft</button>
-            {status === 'live' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_pause'))}>⏸ Pause</button>}
-            {status === 'paused' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_resume'))}>▶️ Resume</button>}
-            <button className="btn-ghost" disabled={busy} onClick={() => confirm('Undo the last pick?') && run(() => rpc('draft_undo'), 'Undone')}>↩️ Undo last pick</button>
-            <button className="btn-ghost text-red-300" disabled={busy} onClick={() => confirm('RESET the whole draft board? All drafted players go back to the pool (keepers stay). Use for mock drafts.') && run(async () => { await rpc('draft_reset'); await refresh(); }, 'Draft reset')}>🔄 Reset draft (mock)</button>
+            <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => confirm('Randomize?') && run(() => rpc('draft_randomize_order'), 'Randomized 🎲')}><Ico e="🎲" /> Randomize</button>
+            <button className="btn-primary" disabled={busy || !draft?.order_set || status === 'live' || league?.phase === 'keepers'} onClick={() => confirm('Start the draft?') && run(() => rpc('draft_start'), 'Draft is live')}><Ico e="🟢" /> Start draft</button>
+            {status === 'live' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_pause'))}><Ico e="⏸" /> Pause</button>}
+            {status === 'paused' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_resume'))}><Ico e="▶️" /> Resume</button>}
+            <button className="btn-ghost" disabled={busy} onClick={() => confirm('Undo the last pick?') && run(() => rpc('draft_undo'), 'Undone')}><Ico e="↩️" /> Undo last pick</button>
+            <button className="btn-ghost text-red-300" disabled={busy} onClick={() => confirm('RESET the whole draft board? All drafted players go back to the pool (keepers stay). Use for mock drafts.') && run(async () => { await rpc('draft_reset'); await refresh(); }, 'Draft reset')}><Ico e="🔄" /> Reset draft (mock)</button>
           </div>
           <div className="label pt-2">Traded pick: reassign owner</div>
           <div className="flex flex-wrap gap-2">
@@ -244,7 +245,7 @@ export default function Commish() {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.snake} onChange={(e) => setS({ ...s, snake: e.target.checked })} className="h-4 w-4 accent-sky-400" />Snake draft</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.top_scorer_rule} onChange={(e) => setS({ ...s, top_scorer_rule: e.target.checked })} className="h-4 w-4 accent-sky-400" />Top scorer can’t be kept</label>
           <div className="sm:col-span-2"><button className="btn-primary" disabled={busy} onClick={save}>Save settings</button>
-            <span className="ml-2 text-xs text-mute">Times shown in your time zone. Draft currently {league?.draft_at ? fmtDateTime(league.draft_at) : 'unscheduled'}.</span></div>
+            <span className="ml-2 text-xs text-mute">Times shown in your time zone. Draft currently {stop(league?.draft_at ? fmtDateTime(league.draft_at) : 'unscheduled')}</span></div>
         </div>
       </Section>
 
@@ -343,7 +344,7 @@ export default function Commish() {
                   <Toggle on={on('active')} onChange={(v) => flip('active', v)} label={<span className="text-xs">{on('active') ? 'Active' : 'Paused'}</span>} /></div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                   {([['chat', '💬 Chat'], ['dm', '✉️ DMs'], ['bets', '🎲 Bets'], ['ideas', '💡 Ideas']] as const).map(([k, l]) => (
-                    <Toggle key={k} on={on(k)} onChange={(v) => flip(k, v)} label={<span className="text-xs">{l}</span>} />
+                    <Toggle key={k} on={on(k)} onChange={(v) => flip(k, v)} label={<span className="text-xs">{lead(l)}</span>} />
                   ))}
                 </div>
               </div>
@@ -382,7 +383,7 @@ function KeepersForTeam() {
       <p className="text-xs text-mute">For a GM who can’t get the Keepers page to work: pick his team, tick up to {max} (never his top scorer), save. He’s notified and can still change them himself until you finalize.</p>
       <select className="input" value={teamId} onChange={(e) => setTeamId(Number(e.target.value))}>
         <option value={0}>Choose a team…</option>
-        {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.name} · {t.gm_name}{t.keepers_submitted ? ' ✅' : ' ⏳'}</option>)}
+        {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.name} · {t.gm_name}{t.keepers_submitted ? ' · sent' : ' · waiting'}</option>)}
       </select>
       {teamId > 0 && (
         <>
@@ -436,7 +437,7 @@ function SignInEmails() {
               {t && <TeamBadge team={t} size={26} />}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{r.gm_name} <span className="text-xs font-normal text-mute">{r.role === 'spectator' ? 'spectator' : r.team_name}</span></div>
-                <div className={`truncate text-xs ${r.stand_in ? 'text-amber-300' : 'text-emerald-300'}`}>{r.stand_in ? '⚠️ ' : '✓ '}{r.login_email}</div>
+                <div className={`truncate text-xs ${r.stand_in ? 'text-amber-300' : 'text-emerald-300'}`}>{r.stand_in ? <Ico e="⚠️" /> : '✓ '}{r.login_email}</div>
               </div>
               <div className="shrink-0 text-right text-[10px] text-mute">{r.last_sign_in ? `signed in ${fmtDateTime(r.last_sign_in)}` : 'never signed in'}</div>
             </div>
@@ -495,7 +496,7 @@ function Invites() {
           </div>
         )) : <div className="text-sm text-mute">Every seat has a GM.</div>}
         {open.length > 1 && <button className="btn-gold w-full" disabled={busy} onClick={makeAll}>Make a link for every open seat</button>}
-        <button className="btn-ghost w-full" disabled={busy} onClick={() => make(null)}>🍿 Make a spectator link</button>
+        <button className="btn-ghost w-full" disabled={busy} onClick={() => make(null)}><Ico e="🍿" /> Make a spectator link</button>
         {made && <div className="break-all rounded-lg bg-black/30 px-2 py-1.5 text-xs text-sky-200">{link(made)}</div>}
       </div>
       {rows.length > 0 && (
@@ -503,7 +504,7 @@ function Invites() {
           {rows.map((i) => (
             <div key={i.code} className={`flex items-center gap-2 px-3 py-2 text-xs ${live(i) ? '' : 'opacity-50'}`}>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold text-slate-200">{i.role === 'spectator' ? '🍿 Spectator' : teams.find((t) => t.id === i.team_id)?.name ?? 'Seat'}</div>
+                <div className="truncate font-semibold text-slate-200">{i.role === 'spectator' ? <><Ico e="🍿" /> Spectator</> : teams.find((t) => t.id === i.team_id)?.name ?? 'Seat'}</div>
                 <div className="text-mute">{i.revoked ? 'cancelled' : i.uses >= i.max_uses ? 'used' : new Date(i.expires_at).getTime() < Date.now() ? 'expired' : `${i.uses}/${i.max_uses} used · until ${fmtDateTime(i.expires_at)}`}</div>
               </div>
               {live(i) && <>

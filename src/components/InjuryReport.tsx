@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Player } from '../lib/types';
 import { ago, daysUntil, etToday, fmtDate, inDays, INJURY_LIST } from '../lib/format';
+import { Ico } from './Ico';
 
 // The injury report on a player's card and page: what it is, which list he's on, when he's expected back and how many
 // of his team's games that is, the latest note and the report's full write-up. All of it comes from the injury report
@@ -33,7 +34,7 @@ export function InjuryReport({ p, big }: { p: Player; big?: boolean }) {
   return (
     <div className={`${big ? 'card' : 'mt-3 rounded-xl border'} border-red-400/30 p-3 text-sm`} style={{ background: 'linear-gradient(135deg, rgba(239,42,79,.14), rgba(15,23,41,.8) 60%)' }}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-bold text-red-300">{susp ? '🚫' : '🩹'} {p.injury_status}</span>
+        <span className="font-bold text-red-300">{susp ? <Ico e="🚫" /> : <Ico e="🩹" />} {p.injury_status}</span>
         {listTag && <span className="chip border-red-800 bg-red-900/50 text-red-200">{listTag}</span>}
         {p.injury_date && <span className="ml-auto text-xs text-mute">updated {ago(p.injury_date)}</span>}
       </div>

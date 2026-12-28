@@ -57,6 +57,12 @@ body::after {
   background-size: cover; background-position: center;
 }
 #root { min-height: 100dvh; overflow-x: clip; }
+/* the clock and the battery stay readable while a page with no top bar of its own (the welcome, an invite, the start
+   page) scrolls under them; a screen with no notch has no strip */
+#root::before {
+  content: ''; position: fixed; inset: 0 0 auto; z-index: 19; height: calc(env(safe-area-inset-top) * 1.2); pointer-events: none;
+  background: linear-gradient(rgb(5 8 15 / .95), rgb(5 8 15 / .86) 72%, transparent);
+}
 /* big monitors: everything a touch larger, so pages fill the screen instead of floating in the middle */
 @media (min-width: 1800px) { html { font-size: 17px; } }
 @media (min-width: 2300px) { html { font-size: 18px; } }
@@ -69,7 +75,44 @@ body::after {
    host's first invite (24 November 2026). It's back the moment the sheet closes. */
 body:has([data-sheet]) [data-consent] { display: none; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-.mb-nav { margin-bottom: calc(84px + env(safe-area-inset-bottom)); }
+/* a sheet (src/components/Sheet.tsx) stands clear of the phone's edges and of the home bar, and ends above the keyboard
+   (--kb, src/lib/keyboard.ts); on a bigger screen it is a dialog in the middle */
+.sheet-panel {
+  --gap: max(8px, calc(env(safe-area-inset-bottom) - 16px));
+  margin: 0 8px max(var(--gap), calc(var(--kb, 0px) + 8px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - 20px - max(var(--gap), calc(var(--kb, 0px) + 8px)));
+  border-radius: 30px;
+  transition: margin-bottom .25s cubic-bezier(.2,.7,.2,1), max-height .25s cubic-bezier(.2,.7,.2,1);
+  animation: sheet-in .4s cubic-bezier(.32,.72,0,1) backwards;
+}
+.sheet-shade { animation: shade-in .28s ease-out backwards; }
+@keyframes sheet-in { from { transform: translateY(calc(100% + 40px)) } }
+@keyframes shade-in { from { opacity: 0 } }
+@media (min-width: 640px) {
+  .sheet-panel { margin: 0 16px; max-height: min(92dvh, calc(100dvh - var(--kb, 0px) - 32px)); border-radius: 26px; animation: dialog-in .2s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes dialog-in { from { transform: scale(.97); opacity: 0 } }
+}
+.mb-nav { margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
+/* what sits over the foot of a page (a Save bar, the radio, what you just undid) stands on top of the dock, whatever the
+   phone keeps for its home bar; with the keyboard up, on top of that; on a big screen there is no dock */
+:root { --dock: calc(80px + env(safe-area-inset-bottom)); }
+html[data-typing] { --dock: calc(var(--kb, 0px) + 10px); }
+@media (min-width: 1024px) { :root { --dock: 24px; } }
+main:has(.chat-col) { margin-bottom: 0; }
+/* a page that is one column to the foot of the screen (the chat, the draft room): it ends above the dock, and while
+   something is being typed above the keyboard, moving with it */
+.chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - 84px - env(safe-area-inset-bottom)); transition: height .25s cubic-bezier(.2,.7,.2,1); }
+html[data-typing] .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - var(--kb, 0px)); }
+@media (min-width: 1024px) {
+  .chat-col, html[data-typing] .chat-col { height: calc(100dvh - 24px - max(24px, env(safe-area-inset-top) + 12px) - var(--banner, 0px) - var(--kb, 0px)); }
+}
+@utility above-dock { bottom: var(--dock); transition: bottom .25s cubic-bezier(.2,.7,.2,1); }
+.dock, .dock-shade { transition: transform .26s cubic-bezier(.3,.7,.3,1), opacity .2s; }
+html[data-typing] .dock { transform: translateY(130%); opacity: 0; pointer-events: none; }
+html[data-typing] .dock-shade { opacity: 0; }
+/* solid from the foot of the screen to just inside the bar, so no line of the page is read in the strip the phone keeps for
+   its home bar (a tenth of a line's brightness is still a line on a dark screen); above the bar it fades out */
+.dock-shade { --at: env(safe-area-inset-bottom); height: calc(112px + var(--at)); background: linear-gradient(to top, #05080f calc(var(--at) + 14px), rgb(5 8 15 / .9) calc(var(--at) + 34px), rgb(5 8 15 / .58) calc(var(--at) + 66px), transparent 100%); }
 
 /* glass cards: a whisper of light on top, deep shadow below. No backdrop blur (23 October 2026): Home carried about 20
    blurred layers and My Team dozens, over a near-flat background where the blur showed nothing, and every one cost a
@@ -107,10 +150,32 @@ body:has([data-sheet]) [data-consent] { display: none; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 8px 22px -10px rgb(var(--gold-rgb) / .9);
 }
 @utility btn-ghost { @apply btn border border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]; }
+/* a button that can't be pressed yet is flat and quiet, never a muddy shade of its own colour */
+.btn-primary:disabled, .btn-blue:disabled, .btn-gold:disabled, .btn-club:disabled {
+  background: rgba(255,255,255,.07); color: rgba(226,232,240,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); opacity: 1;
+}
 /* a fan zone's own button, in the club's colour (the page sets --club-rgb and --club-ink, src/data/clubColors.ts) */
 @utility btn-club { @apply btn; background: rgb(var(--club-rgb)); color: var(--club-ink, #fff); box-shadow: 0 8px 22px -12px rgb(var(--club-rgb) / .9), inset 0 1px 0 rgba(255,255,255,.28); }
 @utility btn-sm { @apply px-2.5! py-1! text-xs! rounded-lg! min-h-8 min-w-8; }
 @utility input { @apply w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[16px] text-white outline-none transition placeholder:text-mute focus:border-sky-400/70 focus:bg-black/40 focus:ring-4 focus:ring-sky-400/10; }
+/* a drop-down in the app's own dress: every browser draws its arrow another way, and an iPhone's is hardly there */
+select.input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239fb0d4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .6rem center; background-size: 1.05rem;
+  padding-right: 2rem;
+}
+/* a tick box the same way: a rounded square that fills with the league's colour */
+input[type='checkbox'] {
+  appearance: none; flex-shrink: 0; width: 1.3rem; height: 1.3rem; margin: 0; border-radius: .45rem; cursor: pointer;
+  border: 1.5px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .05) center / 78% no-repeat; transition: background-color .15s, border-color .15s;
+}
+input[type='checkbox']:checked {
+  border-color: transparent; background-color: rgb(var(--gold-rgb));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1220' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.6 4.6L19 7.4'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+input[type='checkbox']:disabled { opacity: .45; cursor: default; }
 @utility chip { @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[.05] px-2 py-0.5 text-[11px] font-semibold text-slate-300; }
 /* a chip that does something keeps its look and gains a thumb's tap area around it (23 October 2026: the window and
    filter chips were 21 px tall). In the components layer, so a chip's own position classes still win. */
@@ -127,6 +192,22 @@ body:has([data-sheet]) [data-consent] { display: none; }
 @utility tab { @apply shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold text-mute transition hover:text-slate-200; }
 @utility tab-on { @apply text-ice hover:text-ice; background: linear-gradient(180deg, var(--gold-soft), var(--color-gold)); box-shadow: 0 6px 18px -8px rgb(var(--gold-rgb) / .8), inset 0 1px 0 rgba(255,255,255,.6); }
 @utility num { font-variant-numeric: tabular-nums; }
+/* the interface's icons (src/components/Ico.tsx): as tall as the words, on their line, the shapes with an inside lightly
+   filled, each in the colour of what it is; on a button, a tab, a chip or a pill it takes the words' own colour */
+@layer components {
+  .ico { display: inline-block; flex-shrink: 0; vertical-align: -.2em; }
+  .ico-duo > * { fill: currentColor; fill-opacity: .2; }
+  .ico-gold { color: var(--color-gold); }
+  .ico-fire { color: #ff9f4a; }
+  .ico-ice { color: #6fcfff; }
+  .ico-rose { color: #ff6b84; }
+  .ico-win { color: #3ddc97; }
+  .ico-violet { color: #b59bff; }
+  .ico-silver { color: #c6d1e8; }
+  .ico-bronze { color: #d9975b; }
+  .ico-quiet { color: #8f9cbd; }
+  :where(.btn, .btn-primary, .btn-blue, .btn-gold, .btn-club, .tab-on, .bg-gold, .bg-white, .bg-sky-500) .ico { color: inherit; }
+}
 /* silver-ice gradient for big headings */
 @utility text-shine {
   background: linear-gradient(180deg, #ffffff 20%, #b9c7e6 100%);
@@ -155,6 +236,10 @@ body:has([data-sheet]) [data-consent] { display: none; }
 .stagger > *:nth-child(n+8) { animation-delay: .28s }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(239,42,79,.6) } 100% { box-shadow: 0 0 0 14px rgba(239,42,79,0) } }
 .pulse-ring { animation: pulse-ring 1.4s infinite; }
+@keyframes tick-up { 0%, 100% { text-shadow: none } 25% { color: #6ff0b4; text-shadow: 0 0 18px rgba(61,220,151,.75) } }
+@keyframes tick-down { 0%, 100% { text-shadow: none } 25% { color: #ff9aa9; text-shadow: 0 0 18px rgba(255,107,132,.6) } }
+.tick-up { animation: tick-up 1.4s ease-out; }
+.tick-down { animation: tick-down 1.4s ease-out; }
 @keyframes goal-flash { 0%, 100% { background: transparent } 50% { background: rgba(239,42,79,.18) } }
 .goal-flash { animation: goal-flash .6s ease-in-out 3; }
 @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }

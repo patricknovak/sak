@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, FlaskConical, LineChart, ListOrdered, Lock, NotebookPen, Tv } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { PageHeader, Skeleton } from '../components/ui';
+import { lead } from '../components/Ico';
 
 const Draft = lazy(() => import('./Draft'));
 const Keepers = lazy(() => import('./Keepers'));
@@ -49,7 +50,7 @@ export default function DraftCentre() {
       <div className="scroll-x flex gap-1">
         {tabs.map((t) => (
           <button key={t.k} className={`tab flex shrink-0 items-center gap-1.5 ${tab === t.k ? 'tab-on' : ''}`} onClick={() => go(t.k)}>
-            {t.icon}{t.label}{t.k === 'room' && live && <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />}
+            {lead(t.icon)}{t.label}{t.k === 'room' && live && <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />}
           </button>
         ))}
       </div>

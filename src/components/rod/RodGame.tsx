@@ -18,6 +18,7 @@ import { newBrain, think, type LevelInfo } from '../../lib/rod/ai';
 import { muted, setMuted, sfx, wake } from '../../lib/rink/sound';
 import { newMatchId } from '../../lib/rink/net';
 import type { GoalKind, RodInput, RodMsg, RodPhase, RodState } from '../../lib/rod/net';
+import { Ico, lead } from '../Ico';
 
 export type RodMode =
   | { kind: 'cpu'; level: LevelInfo }
@@ -677,11 +678,11 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
       <div className="pt-safe shrink-0 px-3">
         <div className="flex h-14 items-center gap-2.5">
           {mode.kind === 'cpu'
-            ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-rose-800 text-lg shadow-[0_0_18px_-4px_#ff3b5c]">{mode.level.emoji}</span>
+            ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-rose-500 to-rose-800 text-lg shadow-[0_0_18px_-4px_#ff3b5c]">{lead(mode.level.emoji)}</span>
             : <span className="shrink-0 rounded-full p-[2px] ring-2 ring-rose-400 shadow-[0_0_14px_-3px_#ff3b5c]"><TeamBadge team={opp ?? undefined} size={32} /></span>}
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate text-sm font-bold">{oppName}</div>
-            <div className="truncate text-[11px] text-white/55">{sub} · <span className="num">{sog[theirSide]}</span> {sog[theirSide] === 1 ? 'shot' : 'shots'}</div>
+            <div className="truncate text-[11px] text-white/55">{lead(sub)} · <span className="num">{sog[theirSide]}</span> {sog[theirSide] === 1 ? 'shot' : 'shots'}</div>
           </div>
           <div className="num w-10 text-right font-display text-4xl font-extrabold tabular-nums text-rose-300 drop-shadow-[0_0_12px_rgba(255,59,92,.6)]">{theirScore}</div>
         </div>
@@ -696,8 +697,8 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
           <div className="pointer-events-none absolute inset-x-3 top-[60%] flex justify-center">
             <div className="rod-pop max-w-sm rounded-2xl border border-gold/30 bg-[#05080f]/85 px-3 py-2 text-[12px] leading-snug text-white/90 shadow-xl backdrop-blur">
               <div className="mb-0.5 text-[10px] font-black uppercase tracking-[.16em] text-gold">How to play</div>
-              <div>👆 <b>Drag</b> to slide your glowing player along his slot. Hold and he cradles the puck.</div>
-              <div>💨 <b>Flick</b> toward the net to shoot. <b>Tap</b> for a quick snap shot.</div>
+              <div><Ico e="👆" /> <b>Drag</b> to slide your glowing player along his slot. Hold and he cradles the puck.</div>
+              <div><Ico e="💨" /> <b>Flick</b> toward the net to shoot. <b>Tap</b> for a quick snap shot.</div>
             </div>
           </div>
         )}
@@ -726,7 +727,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
         )}
         {phase === 'gone' && (
           <Overlay>
-            <div className="text-4xl">📡</div>
+            <div className="text-4xl"><Ico e="📡" /></div>
             <div className="mt-1 font-display text-2xl font-extrabold uppercase">{oppName} left the table</div>
             <p className="mt-1 text-sm text-white/70">The game stops here. {myScore}–{theirScore} when they went.</p>
             <button className="btn-gold mt-4" onClick={onExit}>Back to the lobby</button>
@@ -734,7 +735,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
         )}
         {phase === 'taken' && (
           <Overlay>
-            <div className="text-4xl">🏒</div>
+            <div className="text-4xl"><Ico e="🏒" /></div>
             <div className="mt-1 font-display text-2xl font-extrabold uppercase">Someone beat you to it</div>
             <p className="mt-1 text-sm text-white/70">Another member took this challenge first. Throw down one of your own.</p>
             <button className="btn-gold mt-4" onClick={onExit}>Back to the lobby</button>
@@ -742,7 +743,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
         )}
         {phase === 'over' && result && (
           <Overlay>
-            <div className="text-5xl">{result.won ? '🏆' : '🥅'}</div>
+            <div className="text-5xl">{result.won ? <Ico e="🏆" /> : <Ico e="🥅" />}</div>
             <div className={`mt-1 font-display text-4xl font-extrabold uppercase ${result.won ? 'text-gold' : 'text-white'}`}>{result.won ? 'You win' : `${oppName} wins`}</div>
             <div className="num mt-1 font-display text-5xl font-extrabold tabular-nums">{result.sc[0]}<span className="mx-2 text-white/40">–</span>{result.sc[1]}</div>
             <div className="mx-auto mt-3 grid max-w-xs grid-cols-3 gap-2 text-left">
@@ -784,7 +785,7 @@ export function RodGame({ me, mode, league, teams, ice, onExit, onResult, onReco
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-2xl bg-white/[.06] px-2.5 py-2 ring-1 ring-white/10">
-      <div className="text-[9px] font-black uppercase tracking-[.14em] text-white/50">{label}</div>
+      <div className="text-[9px] font-black uppercase tracking-[.14em] text-white/50">{lead(label)}</div>
       <div className="num text-base font-bold leading-tight">{value}</div>
       {sub && <div className="text-[10px] text-white/45">{sub}</div>}
     </div>

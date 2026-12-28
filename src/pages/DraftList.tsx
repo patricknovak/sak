@@ -11,6 +11,7 @@ import { useHistory } from '../lib/history';
 import { PlayerRow } from '../components/PlayerCard';
 import { PageHeader, Section, TeamBadge, TeamName, Toggle, useAction } from '../components/ui';
 import type { DraftPick } from '../lib/types';
+import { Ico } from '../components/Ico';
 
 type Comment = { id: number; feature_key: string; team_id: number; body: string; created_at: string };
 const KEY = 'draft-list';
@@ -172,7 +173,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
                 <div className="mb-1.5 flex items-center gap-2"><TeamBadge team={t} size={24} /><TeamName team={t} link className="font-semibold" /><span className="ml-auto text-xs text-mute">{t.gm_name}</span></div>
                 {keepersFinal
                   ? (ks.length ? <div className="space-y-1.5">{ks.map((p) => <PlayerRow key={p.id} p={p} />)}</div> : <div className="text-xs text-mute">No keepers</div>)
-                  : <div className="text-sm">{t.keepers_submitted ? '✅ Keepers submitted' : '⏳ Not submitted yet'}</div>}
+                  : <div className="text-sm">{t.keepers_submitted ? <><Ico e="✅" /> Keepers submitted</> : <><Ico e="⏳" /> Not submitted yet</>}</div>}
               </div>
             );
           })}

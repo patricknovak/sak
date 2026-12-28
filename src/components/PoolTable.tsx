@@ -15,6 +15,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 // up or down since the day began (drawn in ui, shared with the league's standings)
 export { Move } from './ui';
 import { Move } from './ui';
+import { Ico, lead } from './Ico';
 
 // a score as its kind counts it: coins, points or weeks survived
 export function BoardScore({ g, v, big }: { g: BoardGame; v: number; big?: boolean }) {
@@ -31,7 +32,7 @@ export function GameChips({ games, sel, onPick }: { games: BoardGame[]; sel: str
       {games.map((g) => (
         <button key={g.key} type="button" onClick={() => onPick(g.key)}
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${g.key === sel ? 'bg-gold text-ice ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10 hover:bg-white/[.08]'}`}>
-          <span aria-hidden>{g.crown ? '👑' : kindOf(g.kind).icon}</span>{g.title}
+          <Ico e={g.crown ? '👑' : kindOf(g.kind).icon} plain={g.key === sel} className="shrink-0" />{g.title}
           {g.status === 'done' && <span className={`rounded-full px-1.5 py-px text-[9px] uppercase tracking-wider ${g.key === sel ? 'bg-black/15' : 'bg-white/10 text-mute'}`}>Final</span>}
         </button>
       ))}
@@ -70,10 +71,10 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
   return (
     <div className="relative overflow-hidden rounded-3xl border border-gold/25 p-4" style={{ background: 'radial-gradient(120% 120% at 0% 0%, rgb(var(--gold-rgb)/.22), transparent 60%), linear-gradient(160deg,#18142c,#0b1222 75%)' }}>
       <div className="flex items-start gap-3">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl" aria-hidden>{k.icon}</span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl" aria-hidden>{lead(k.icon)}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold uppercase tracking-[.2em] text-gold">
-            {g.crown && !solo && <span>👑 Main game</span>}<span className={g.status === 'open' ? 'text-emerald-300' : 'text-mute'}>{g.status === 'open' ? '● On' : 'Final'}</span>
+            {g.crown && !solo && <span><Ico e="👑" /> Main game</span>}<span className={g.status === 'open' ? 'text-emerald-300' : 'text-mute'}>{g.status === 'open' ? '● On' : 'Final'}</span>
           </div>
           <div className="break-words font-display text-xl font-extrabold leading-tight text-white">{g.title}</div>
           <p className="mt-0.5 text-xs leading-snug text-mute">{k.blurb}</p>

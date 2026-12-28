@@ -27,6 +27,9 @@ export const fmtTime = (iso: string) =>
 export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+// a sentence that ends on a time. A Canadian or British phone writes "7:30 p.m.", which has its own full stop already
+export const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
+
 export const fmtDate = (d: string) =>
   new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -70,6 +73,38 @@ export const NHL_COLORS: Record<string, string> = {
   VAN: '#00843D', VGK: '#B4975A', WPG: '#041E42', WSH: '#C8102E',
 };
 
+// a club's colour as light behind its game: several clubs' first colour is a navy that disappears on these pages and one
+// is a pale blue that glares, so the shade is held between the two and the hue kept
+const LIGHT = new Map<string, string>();
+export function clubGlow(abbr: string | null | undefined, hex = (abbr && NHL_COLORS[abbr]) || '#33415C') {
+  const had = LIGHT.get(hex);
+  if (had) return had;
+  const n = parseInt(hex.slice(1), 16), [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const h = d === 0 ? 0 : 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  const out = `hsl(${Math.round(h)} ${Math.round(Math.min(sat, 0.85) * 100)}% ${Math.round(Math.max(0.34, Math.min(0.5, l)) * 100)}%)`;
+  LIGHT.set(hex, out);
+  return out;
+}
+
+// two clubs side by side in one bar or on one card: each in its own colour, except that the second turns pale when the
+// two would read as one (Dallas and New England are both navy, Las Vegas and Atlanta's black are both grey)
+export function versus(a: string | null | undefined, b: string | null | undefined): [string, string] {
+  const one = clubGlow(null, a ?? undefined), two = clubGlow(null, b ?? undefined);
+  const read = (c: string) => (/hsl\((\d+) (\d+)%/.exec(c) ?? []).slice(1).map(Number);
+  const [h1, s1] = read(one), [h2, s2] = read(two);
+  const grey1 = s1 < 18, grey2 = s2 < 18, gap = Math.min(Math.abs(h1 - h2), 360 - Math.abs(h1 - h2));
+  return [one, (grey1 && grey2) || (!grey1 && !grey2 && gap < 26) ? '#cbd5e1' : two];
+}
+
+// what is written on a club's own colour: white, or the night colour on a pale one (Pittsburgh's gold)
+export const onClub = (hex: string | null | undefined) => {
+  if (!hex) return '#0b1220';
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 140 ? '#0b1220' : '#fff';
+};
+
 export const teamLogo = (abbr: string | null | undefined) =>
   abbr ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_dark.svg` : '';
 
@@ -88,6 +123,17 @@ export const STAT_LABELS: Record<string, string> = {
   gwg: 'GWG', sog: 'SOG', fow: 'FW', fol: 'FL', hit: 'HIT', blk: 'BLK',
   gs: 'GS', w: 'W', l: 'L', ga: 'GA', sa: 'SA', sv: 'SV', sho: 'SO', otl: 'OTL', gp: 'GP',
 };
+
+// one night in a player's log, what matters first and in the same order every night: "1 G · 1 A · +2 · 4 SOG · 8 of 16 FO".
+// Points are left out beside the goals and assists that make them, and shots against beside the saves
+const NIGHT = ['w', 'l', 'otl', 'sho', 'sv', 'ga', 'g', 'a', 'ppp', 'shp', 'gwg', 'pm', 'sog', 'hit', 'blk', 'pim'];
+const ALONE = new Set(['w', 'l', 'otl', 'sho']);
+export function gameLine(stats: Record<string, number | null | undefined>): string[] {
+  const n = (k: string) => Number(stats[k] ?? 0);
+  const out = NIGHT.filter((k) => n(k) !== 0).map((k) => (k === 'pm' ? `${n(k) > 0 ? '+' : '\u2212'}${Math.abs(n(k))}` : ALONE.has(k) ? STAT_LABELS[k] : `${n(k)} ${STAT_LABELS[k]}`));
+  if (n('fow') + n('fol') > 0) out.push(`${n('fow')} of ${n('fow') + n('fol')} FO`);
+  return out;
+}
 
 // every stat the scoring editor offers, in Yahoo's order
 export const SCORING_STATS: { skater: [string, string][]; goalie: [string, string][] } = {
@@ -144,3 +190,6 @@ export function gmOf(t: Seat | null | undefined): string | undefined;
 export function gmOf(t: Seat | null | undefined) {
   return !t ? undefined : t.gm_name === 'Open seat' ? t.name : t.gm_name;
 }
+
+// names in a sentence: "Sam", "Sam and Jo", "Sam, Jo and Priya"
+export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);

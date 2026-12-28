@@ -11,10 +11,11 @@ import { fanDir, fanIndex, fanLeaguesIndex, fanLink, useFanLeagues, zonePath, ty
 import { DIVISIONS, clubTheme, clubVars, leagueTheme, sportVars } from '../data/clubColors';
 import { NHL_TEAMS } from '../lib/format';
 import { NhlLogo } from '../components/ui';
-import { ClubMark, Head } from '../components/fan/kit';
+import { ClubMark, ClubPlate, Head } from '../components/fan/kit';
 import { FanCalls, FanMeBar, FanVoiceProvider } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton } from '../components/fan/FanShare';
+import { Ico } from '../components/Ico';
 
 const CLUB_KEY = 'sp-fan-club';
 const rankWord = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
@@ -70,7 +71,7 @@ export default function FansIndex() {
           <h1 className="mt-1.5 font-display text-[clamp(30px,9vw,48px)] font-extrabold italic leading-[.92] text-white">Every club, read like a front office</h1>
           <p className="mt-2 max-w-xl text-[15px] leading-snug text-slate-300">The NHL, the NFL, the NBA and the Premier League: deep analysis of every club from the leagues&apos; public numbers, with the playoff and title chances, the luck, the players and the moves. Make your calls, post your ideas and build your club&apos;s knowledge base. The fan pulse shows the club, and everyone, what its fans think.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {mineClub && mineName && <Link to={zonePath(mineLeague, mineClub)} className="btn-club px-4 py-2.5" style={mineLeague === 'nhl' ? clubVars(mineClub) : sportVars(mineDir?.byCode[mineClub]?.color, mineDir?.byCode[mineClub]?.alt)}><ClubMark league={mineLeague} code={mineClub} logo={mineDir?.byCode[mineClub]?.logo} size={18} />{mineName}<ArrowRight className="h-4 w-4" /></Link>}
+            {mineClub && mineName && <Link to={zonePath(mineLeague, mineClub)} className="btn-club px-4 py-2.5" style={mineLeague === 'nhl' ? clubVars(mineClub) : sportVars(mineDir?.byCode[mineClub]?.color, mineDir?.byCode[mineClub]?.alt)}><ClubMark league={mineLeague} code={mineClub} logo={mineDir?.byCode[mineClub]?.logo} name={mineDir?.byCode[mineClub]?.name} size={18} />{mineName}<ArrowRight className="h-4 w-4" /></Link>}
             <a href="#fz-leagues" onClick={(e) => { e.preventDefault(); document.getElementById('fz-leagues')?.scrollIntoView({ behavior: 'smooth' }); }} className={mineName ? 'btn-ghost px-4 py-2.5' : 'btn-club px-4 py-2.5'}>Find your club</a>
             <Link to="/fans/about" className="btn-ghost px-4 py-2.5"><BookOpen className="h-4 w-4" />How it works</Link>
             <ShareButton url={fanLink()} title="Fan zones" text="Every NHL, NFL, NBA and Premier League club read like a front office, free and open, with the fans' own calls and ideas." className="btn-ghost px-4 py-2.5" />
@@ -95,10 +96,10 @@ export default function FansIndex() {
                 className="group relative flex min-h-[132px] flex-col overflow-hidden rounded-2xl border p-3 transition hover:-translate-y-0.5"
                 style={{ borderColor: `rgb(${t.rgb} / .35)`, background: `radial-gradient(120% 100% at 100% 0%, rgb(${t.rgb} / .28), transparent 60%), linear-gradient(160deg, ${t.secondary}, #070b16 85%)` }}>
                 <div className="flex items-center gap-2">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/95"><ClubMark league={x.key} code={x.key.toUpperCase()} size={30} light /></span>
+                  <ClubPlate league={x.key} code={x.key.toUpperCase()} size={30} box="h-10 w-10" tile="rounded-xl" />
                   <span className="min-w-0"><b className="block font-display text-lg font-extrabold leading-tight text-white">{x.name}</b><span className="block text-[11px] text-slate-400">{SPORT_WORD[x.sport] ?? x.sport}</span></span>
                 </div>
-                <div className="mt-2 flex -space-x-1.5">{logos.map((c) => <span key={c.code} className="grid h-6 w-6 place-items-center rounded-full bg-white/95 ring-2 ring-[#0b1222]"><ClubMark league={x.key} code={c.code} logo={c.logo} size={16} light /></span>)}</div>
+                <div className="mt-2 flex -space-x-1.5">{logos.map((c) => <ClubPlate key={c.code} league={x.key} code={c.code} logo={c.logo} name={c.name} size={16} box="h-6 w-6" tile="rounded-full ring-2 ring-[#0b1222]" />)}</div>
                 <div className="mt-auto flex items-center gap-1 pt-2 text-[11px]" style={{ color: t.primary }}>
                   <span className="font-semibold">{n?.clubs ?? d?.clubs.length ?? ''} clubs</span>
                   {n?.people ? <span className="ml-auto flex items-center gap-0.5 font-semibold"><Users className="h-3 w-3" />{n.people}</span> : <span className="ml-auto text-mute group-hover:text-slate-300">Open</span>}
@@ -121,12 +122,12 @@ export default function FansIndex() {
                   <Link key={c} to={`/fans/${c}`} className="group relative flex min-h-[112px] flex-col overflow-hidden rounded-2xl border p-2.5 transition hover:-translate-y-0.5"
                     style={{ borderColor: `rgb(${t.rgb} / .3)`, background: `radial-gradient(120% 100% at 100% 0%, rgb(${t.rgb} / .22), transparent 60%), linear-gradient(160deg, ${t.secondary}, #070b16 85%)` }}>
                     <div className="flex items-center gap-2">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/95"><NhlLogo abbr={c} size={26} light /></span>
+                      <ClubPlate league="nhl" code={c} size={26} box="h-9 w-9" tile="rounded-xl" />
                       <span className="min-w-0 flex-1 text-[13px] font-bold leading-tight text-white">{NHL_TEAMS[c]}</span>
                     </div>
                     {r && <div className="num mt-2 text-[12px] text-slate-300">{r.w}-{r.l}-{r.otl} · <b className="text-white">{r.pts} pts</b> · {rankWord(r.divRank)}</div>}
                     <div className="mt-auto flex items-center gap-1 pt-1.5 text-[11px]" style={{ color: t.primary }}>
-                      {x?.top ? <span className="line-clamp-1 min-w-0 text-slate-300">💡 {x.top.title}</span> : <span className="text-mute group-hover:text-slate-300">Open the zone</span>}
+                      {x?.top ? <span className="line-clamp-1 min-w-0 text-slate-300"><Ico e="💡" /> {x.top.title}</span> : <span className="text-mute group-hover:text-slate-300">Open the zone</span>}
                       {x?.people ? <span className="ml-auto flex shrink-0 items-center gap-0.5 font-semibold"><Users className="h-3 w-3" />{x.people}</span> : null}
                     </div>
                   </Link>

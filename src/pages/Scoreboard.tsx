@@ -5,9 +5,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
-import { calledOff, extraTime, hasStarted, isFinal, isLive, periodShort, type SportConfig } from '../lib/sport';
+import { calledOff, hasStarted, isFinal, isLive, type SportConfig } from '../lib/sport';
 import { selectAll, supabase } from '../lib/supabase';
-import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, teamLogo } from '../lib/format';
+import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, stop } from '../lib/format';
 import { clubLogosShown } from '../lib/features';
 import { NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
 import { PlayerTag } from '../components/PlayerCard';
@@ -25,6 +25,9 @@ import { useUnread } from '../components/Layout';
 import { HornToggle, LiveRace, NightGoals, NightStars, NightTicker, YourNight, goalHorn, useHorn, useNightFeed, useNightGoals, type NightEvent } from '../components/LiveNight';
 import { useToast } from '../components/ui';
 import { ROOMY, useMedia } from '../lib/useMedia';
+import { Ico } from '../components/Ico';
+import { GameTile } from '../components/GameTile';
+import { byStage, gameLabel, storeBout } from '../lib/bout';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
 const SideChat = lazy(() => import('../components/SideChat'));
@@ -34,13 +37,6 @@ type Snap = { team_id: number; player_id: number; slot: string; game_id: number 
 type PG = { player_id: number; game_id: number; fpts: number; stats: Record<string, number>; nhl_team: string | null; updated_at?: string | null };
 type BenchDay = { team_id: number; date: string; points: number; game_type: number };
 
-function gameLabel(sport: SportConfig, g: Game) {
-  if (sport.states.postponed.includes(g.state)) return 'Postponed';
-  if (sport.states.cancelled.includes(g.state)) return 'Cancelled';
-  if (isFinal(sport, g.state)) return 'Final';
-  if (isLive(sport, g.state)) return `${periodShort(sport, g.period)} ${g.clock ?? ''}`.trim() || 'Live';
-  return fmtTime(g.start_utc);
-}
 const BENCH = ['BN', 'IR'];
 // the NHL game id carries its kind: 2026020123 is a regular-season game, 2026030111 a playoff game
 const isPlayoffGame = (g: Game) => String(g.id).slice(4, 6) === '03';
@@ -55,25 +51,24 @@ function matchup(sport: SportConfig, g: Game, club: string | null | undefined) {
   const my = home ? g.home_score : g.away_score, their = home ? g.away_score : g.home_score;
   const live = isLive(sport, g.state), final = isFinal(sport, g.state);
   const off = sport.states.postponed.includes(g.state) || sport.states.cancelled.includes(g.state);
-  const extra = final && extraTime(g.period) ? `/${g.period}` : '';
   const scored = (live || final) && my != null && their != null;
   return {
     home, opp, live, final, off,
     score: scored ? `${my}–${their}` : null,
     tone: !scored || my === their ? 'text-slate-200' : my! > their! ? 'text-emerald-300' : 'text-red-300',
     result: final && scored && my !== their ? (my! > their! ? 'W' : 'L') : null,
-    status: final ? `Final${extra}` : gameLabel(sport, g),
+    status: gameLabel(sport, g),
   };
 }
-// a club's crest in a small tile (its letters in the store app); without the logo (offline, a new club) its abbreviation in its colour
+// a club's logo in a small tile of its colour; in the store app our own crest, which has a shape and needs no tile
 function ClubTile({ abbr, size = 30, dim }: { abbr?: string | null; size?: number; dim?: boolean }) {
-  const [err, setErr] = useState(false);
   const c = (abbr && NHL_COLORS[abbr]) || '#243152';
+  const box = { width: size + 6, height: size + 6 };
+  if (abbr && !clubLogosShown()) return <span className={`grid shrink-0 place-items-center ${dim ? 'opacity-60' : ''}`} title={abbr} style={box}><NhlLogo abbr={abbr} size={size + 6} /></span>;
   return (
     <span className={`grid shrink-0 place-items-center rounded-xl ring-1 ring-inset ring-white/[.07] ${dim ? 'opacity-60' : ''}`} title={abbr ?? undefined}
-      style={{ width: size + 6, height: size + 6, background: `radial-gradient(circle at 50% 35%, color-mix(in oklab, ${c} 28%, transparent), rgba(255,255,255,.02) 75%)` }}>
-      {abbr && !clubLogosShown() ? <NhlLogo abbr={abbr} size={size} /> : abbr && !err ? <img src={teamLogo(abbr)} alt={abbr} width={size} height={size} loading="lazy" onError={() => setErr(true)} />
-        : <span className="text-[9px] font-extrabold tracking-wide text-slate-200">{abbr ?? '–'}</span>}
+      style={{ ...box, background: `radial-gradient(circle at 50% 35%, color-mix(in oklab, ${c} 28%, transparent), rgba(255,255,255,.02) 75%)` }}>
+      {abbr ? <NhlLogo abbr={abbr} size={size} /> : <span className="text-[9px] font-extrabold tracking-wide text-slate-200">–</span>}
     </span>
   );
 }
@@ -149,11 +144,7 @@ export default function Scoreboard() {
   // the scores strip leads with what's on (24 October 2026, Patrick): games under way, then the ones still to come, then
   // the finals, each in puck-drop order, so late in the evening the night's live games are first; an earlier night reads
   // in order
-  const strip = useMemo(() => {
-    if (past) return slate;
-    const rank = (g: (typeof slate)[number]) => (isLive(sport, g.state) ? 0 : isFinal(sport, g.state) || calledOff(sport, g.state) ? 2 : 1);
-    return [...slate].sort((a, b) => rank(a) - rank(b) || a.start_utc.localeCompare(b.start_utc));
-  }, [slate, past, sport]);
+  const strip = useMemo(() => (past ? slate : [...slate].sort(byStage(sport))), [slate, past, sport]);
   const [polledSnaps, setSnaps] = useState<Snap[]>([]);
   const [pastPgs, setPastPgs] = useState<PG[]>([]);
   const snaps: Snap[] = roomNight?.snaps ?? polledSnaps;
@@ -376,45 +367,28 @@ export default function Scoreboard() {
           <button className="btn-ghost btn-sm px-2" aria-label="Previous day" disabled={!!seasonStart && addDays(today, -1) < seasonStart} onClick={() => goTo(addDays(today, -1))}><ChevronLeft size={16} /></button>
           <button className="btn-ghost btn-sm px-2" aria-label="Next day" disabled={today >= leagueDay} onClick={() => goTo(addDays(today, 1))}><ChevronRight size={16} /></button>
           {past && !held && <button className="btn-ghost btn-sm" onClick={() => goTo(leagueDay)}>Tonight</button>}
-          {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}>💬 Chat</button>}
+          {sideRoom && sideOff && <button className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button>}
         </div>} />
       {held && <HeldNote until={hold?.until ?? null} tonight={games.filter((g) => g.date === leagueDay && !calledOff(sport, g.state)).length} onTonight={() => goTo(leagueDay)} />}
       {past && !held && <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-3 text-sm text-slate-300">A night that is in the books: the lineups as they were locked at each puck drop and every point that counted. Step back further with the arrows, or review any stretch on the <Link to="/performance" className="text-sky-300">Performance page</Link>.</div>}
       {!past && league?.phase !== 'season' && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The season hasn’t started. Once it does, this page follows every game night live: NHL scores up top, your starters’ points below.</div>}
 
       {strip.length > 0 && (
-        <div className="scroll-x flex gap-2">
+        <div className="scroll-x -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
           {strip.map((g) => {
-            const live = isLive(sport, g.state);
+            const st = stake.get(g.id), talk = threads.get(g.id) ?? 0, fresh = unread(threadOf(g.id));
             return (
-              <button type="button" key={g.id} onClick={() => openGame(g)} title="Open the game: its thread, box score and where to watch"
-                className={`w-40 shrink-0 rounded-2xl border p-2.5 text-left transition hover:border-sky-400/50 ${live ? 'border-goal/40 bg-goal/[.07]' : 'border-white/[.07] bg-white/[.03]'}`}>
-                <div className={`mb-1.5 text-[10px] font-bold uppercase tracking-wider ${live ? 'text-goal' : 'text-mute'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-goal align-middle" />}{gameLabel(sport, g)}</div>
-                {[[g.away, g.away_score], [g.home, g.home_score]].map(([abbr, score]) => (
-                  <div key={String(abbr)} className="flex items-center gap-1.5 py-0.5 text-sm"><NhlLogo abbr={String(abbr)} size={18} /><span className="flex-1 font-semibold">{abbr}</span><span className="num font-bold">{score ?? ''}</span></div>
-                ))}
-                {live && (() => {
-                  // how far through regulation the game is: three 20-minute periods, the clock counting down
-                  const per = Number(g.period) || 3, [mm, ss] = (g.clock ?? '20:00').split(':').map(Number);
-                  const gone = Math.min(60, (per - 1) * 20 + (20 - (mm || 0) - (ss || 0) / 60));
-                  return <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-goal" style={{ width: `${(gone / 60) * 100}%` }} /></div>;
-                })()}
-                {(stake.get(g.id)?.all ?? 0) > 0 && (
-                  <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold">
-                    <span className="rounded-full bg-white/[.06] px-1.5 text-slate-300" title="League starters in this game">👥 {stake.get(g.id)!.all}</span>
-                    {(stake.get(g.id)?.mine ?? 0) > 0 && <span className="rounded-full bg-sky-400/20 px-1.5 text-sky-100" title="Your starters in this game">you {stake.get(g.id)!.mine}</span>}
-                  </div>
+              <GameTile key={g.id} g={storeBout(sport, g)} onOpen={() => openGame(g)} title="Open the game: its thread, box score and where to watch"
+                corner={talk > 0 && (
+                  <span className={`relative inline-flex items-center gap-1 rounded-full px-1.5 py-1 text-[10px] font-semibold leading-none ${fresh ? 'bg-goal/30 text-white' : 'bg-white/10 text-slate-200'}`} title="Messages in this game's thread">
+                    <Ico e="💬" size={11} plain /> <span className="num">{talk}</span>
+                    {fresh && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-goal" />}
+                  </span>
                 )}
-                <div className="mt-1 flex items-center justify-between gap-1 text-[10px]">
-                  <span className="text-sky-300">{live || isFinal(sport, g.state) ? 'Box score ›' : 'Preview ›'}</span>
-                  {(threads.get(g.id) ?? 0) > 0 && (
-                    <span className={`relative inline-flex items-center gap-0.5 rounded-full px-1.5 font-semibold ${unread(threadOf(g.id)) ? 'bg-goal/20 text-white' : 'bg-white/[.06] text-slate-300'}`} title="Messages in this game's thread">
-                      💬 <span className="num">{threads.get(g.id)}</span>
-                      {unread(threadOf(g.id)) && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-goal" />}
-                    </span>
-                  )}
-                </div>
-              </button>
+                foot={(st?.all ?? 0) > 0 && <>
+                  <span className="rounded-full bg-black/30 px-1.5 py-1 text-slate-200" title="League starters in this game">{st!.all} starters</span>
+                  {st!.mine > 0 && <span className="rounded-full bg-sky-300/90 px-1.5 py-1 font-bold text-[#06101f]" title="Your starters in this game">you {st!.mine}</span>}
+                </>} />
             );
           })}
         </div>
@@ -460,7 +434,7 @@ export default function Scoreboard() {
                         <span className="whitespace-nowrap">{done} done ·</span>
                         <span className="whitespace-nowrap">{left} to come</span>
                       </>}
-                      {!catMode && benchScored && <span className="num whitespace-nowrap rounded-md border border-amber-400/25 bg-amber-500/10 px-1.5 text-[10px] font-semibold leading-[18px] text-amber-200" title="Points on the bench and IR: shown, never counted">🪑 {fmtPts(bench)} benched</span>}
+                      {!catMode && benchScored && <span className="num whitespace-nowrap rounded-md border border-amber-400/25 bg-amber-500/10 px-1.5 text-[10px] font-semibold leading-[18px] text-amber-200" title="Points on the bench and IR: shown, never counted"><Ico e="🪑" /> {fmtPts(bench)} benched</span>}
                       {!catMode && !isOpen && top.length > 0 && <span>· {top.map((l) => `${players.get(l.player_id)?.last_name} ${fmtPts(l.pts)}`).join(', ')}</span>}
                     </div>
                     {night && lines.some((l) => l.pg) && (
@@ -492,7 +466,7 @@ export default function Scoreboard() {
                         <button type="button" aria-expanded={benchOpen} onClick={() => setBenchOn(flip(benchOn, t.id))}
                           className="flex w-full items-center gap-2 bg-amber-500/[.06] px-3 py-2 text-left text-[11px] transition hover:bg-amber-500/[.09]">
                           <span className="min-w-0 flex-1">
-                            <span className="block font-semibold uppercase tracking-wider text-amber-200">🪑 Bench & IR · {benchLines.length}</span>
+                            <span className="block font-semibold uppercase tracking-wider text-amber-200"><Ico e="🪑" /> Bench & IR · {benchLines.length}</span>
                             <span className="block text-mute"><span className="num text-amber-200/90">{fmtPts(bench)} {past ? 'that night' : 'tonight'} · {fmtPts(benchSeason)} {playoffNight ? 'playoffs' : 'season'}</span> · shown, never counted</span>
                           </span>
                           <span className="shrink-0 text-[10px] font-semibold text-amber-200/80">{benchOpen ? 'Hide' : 'Show'}</span>
@@ -540,7 +514,7 @@ export default function Scoreboard() {
           </div>
         </Section>
       )}
-      <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl">🏒</span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
+      <Link to="/nhl" className="card flex items-center gap-3 p-3 text-sm transition active:scale-[.99]"><span className="text-2xl"><Ico e="🏒" /></span><span className="flex-1"><span className="font-semibold">Every NHL game, live</span><span className="block text-xs text-mute">Scores, goals with highlight clips, box scores, standings, schedule and team radio.</span></span><span className="text-mute">›</span></Link>
       {past ? <p className="px-1 text-center text-[11px] text-mute">Final box scores. Stat corrections from the NHL can still move a line for up to a month.</p>
         : <p className="px-1 text-center text-[11px] text-mute">Scores and clocks follow the NHL within seconds; points follow its box scores, about once a minute, and every page here shows each change the moment it lands.</p>}
     </div>
@@ -556,7 +530,7 @@ function HeldNote({ until, tonight, onTonight }: { until: number | null; tonight
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-sky-400/20 bg-gradient-to-r from-sky-500/[.10] to-white/[.02] p-3 text-sm">
       <div className="min-w-0 flex-1 basis-56 leading-snug text-slate-200">
         {drop != null
-          ? <>Last night’s finals stay up until <b className="text-white">{fmtTime(new Date(until!).toISOString())}</b>, two hours before tonight’s first puck drop at {fmtTime(new Date(drop).toISOString())}.</>
+          ? <>Last night’s finals stay up until <b className="text-white">{fmtTime(new Date(until!).toISOString())}</b>, two hours before tonight’s first puck drop at {stop(fmtTime(new Date(drop).toISOString()))}</>
           : <>No NHL games tonight, so last night’s finals stay up all day.</>}
       </div>
       {tonight > 0 && <button type="button" className="btn-ghost btn-sm shrink-0 whitespace-nowrap ring-1 ring-sky-400/30" onClick={onTonight}>Tonight’s {tonight} game{tonight > 1 ? 's' : ''} ›</button>}

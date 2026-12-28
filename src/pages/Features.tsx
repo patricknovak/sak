@@ -7,6 +7,7 @@ import { ALL_FEATURES, FEATURE_GROUPS, type Feature } from '../data/features';
 import { CHANGELOG } from '../data/changelog';
 import { PageHeader, TeamBadge, useAction } from '../components/ui';
 import { PromoVideo } from '../components/PromoVideo';
+import { Ico, lead } from '../components/Ico';
 
 interface Comment { id: number; feature_key: string; team_id: number; body: string; created_at: string }
 interface Idea { id: number; team_id: number; title: string; body: string | null; status: Status; commish_note: string | null; created_at: string }
@@ -147,7 +148,7 @@ export default function Features() {
     return (
       <div className="card p-3.5">
         <div className="flex items-start gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[.05] text-2xl ring-1 ring-white/10">{f.icon}</div>
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/[.05] text-2xl ring-1 ring-white/10">{lead(f.icon)}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className="font-bold">{f.title}</h3>
@@ -160,7 +161,7 @@ export default function Features() {
           {f.points.map((p) => <li key={p} className="relative before:absolute before:-left-3 before:top-2 before:h-1 before:w-1 before:rounded-full before:bg-sky-400/70">{p}</li>)}
         </ul>
         <div className="mt-2.5 flex items-center gap-2 pl-14">
-          <button className="btn-ghost btn-sm" onClick={() => toggle(f.key)}>💬 {n ? `${n} comment${n > 1 ? 's' : ''}` : 'Comment'}</button>
+          <button className="btn-ghost btn-sm" onClick={() => toggle(f.key)}><Ico e="💬" /> {n ? `${n} comment${n > 1 ? 's' : ''}` : 'Comment'}</button>
           {f.to && <Link to={f.to} className="btn-ghost btn-sm">Open →</Link>}
         </div>
         {open === f.key && Thread({ k: f.key })}
@@ -175,11 +176,11 @@ export default function Features() {
         : <PageHeader icon="💡" title="League features" sub={tour ? `${ALL_FEATURES.length} features built so far. Tell us what you think and what to build next.` : 'What’s new in the app, and your league’s ideas board: tell us what to build next.'} />}
 
       {!pool && <div className="flex flex-wrap gap-1">
-        {tour && <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}>🧰 What’s built</button>}
-        {!tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}>🆕 What’s new</button>}
-        <button className={`tab ${tab === 'ideas' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'ideas' })}>🗳️ Ideas{ideas.length ? ` (${ideas.length})` : ''}</button>
+        {tour && <button className={`tab ${tab === 'built' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🧰" /> What’s built</button>}
+        {!tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({})}><Ico e="🆕" /> What’s new</button>}
+        <button className={`tab ${tab === 'ideas' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'ideas' })}><Ico e="🗳️" /> Ideas{ideas.length ? ` (${ideas.length})` : ''}</button>
         {tour && <button className={`tab relative ${tab === 'new' ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setParams({ t: 'new' })}>
-          🆕 What’s new{seen < newest && tab !== 'new' && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_8px_rgb(var(--gold-rgb)/.9)]" />}
+          <Ico e="🆕" /> What’s new{seen < newest && tab !== 'new' && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold shadow-[0_0_8px_rgb(var(--gold-rgb)/.9)]" />}
         </button>}
       </div>}
 
@@ -193,7 +194,7 @@ export default function Features() {
                   <li key={c.title} className="relative">
                     <span className="absolute -left-[21px] top-4 h-2.5 w-2.5 rounded-full bg-gold ring-4 ring-ice" />
                     <div className="card flex items-start gap-3 p-3">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl">{c.icon}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl">{lead(c.icon)}</span>
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-slate-100">{c.title}</div>
                         <p className="mt-0.5 text-sm text-mute">{c.body}</p>
@@ -217,12 +218,12 @@ export default function Features() {
               <div className="h-display text-xl">Got an idea?</div>
               <div className="text-white/70">Suggest a feature and the league votes on it. The most-wanted ideas get built first.</div>
             </div>
-            <button className="btn-primary relative w-full sm:w-auto" onClick={() => setParams({ t: 'ideas' })}>💡 Suggest a feature</button>
+            <button className="btn-primary relative w-full sm:w-auto" onClick={() => setParams({ t: 'ideas' })}><Ico e="💡" /> Suggest a feature</button>
           </div>
           {FEATURE_GROUPS.map((g) => (
             <section key={g.key}>
               <div className="mb-2.5 px-1">
-                <h2 className="h-display flex items-center gap-2 text-lg"><span>{g.icon}</span>{g.title}</h2>
+                <h2 className="h-display flex items-center gap-2 text-lg"><span>{lead(g.icon)}</span>{g.title}</h2>
                 <div className="text-xs text-mute">{g.tagline}</div>
               </div>
               <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">{g.features.map((f) => <Fragment key={f.key}>{FeatureCard({ f })}</Fragment>)}</div>
@@ -233,9 +234,9 @@ export default function Features() {
 
       {tab === 'ideas' && (
         <>
-          {!can('ideas') && <div className="card p-4 text-sm text-mute">🔇 Suggesting and voting is switched off for your spectator pass. You can still read everything.</div>}
+          {!can('ideas') && <div className="card p-4 text-sm text-mute"><Ico e="🔇" /> Suggesting and voting is switched off for your spectator pass. You can still read everything.</div>}
           {can('ideas') && <form className="card space-y-2 p-3.5" onSubmit={(e) => { e.preventDefault(); suggest(); }}>
-            <div className="font-bold">💡 {pool ? 'Suggest an idea' : 'Suggest a feature'}</div>
+            <div className="font-bold"><Ico e="💡" /> {pool ? 'Suggest an idea' : 'Suggest a feature'}</div>
             <input className="input" placeholder={pool ? 'What would make the pool better? (e.g. a question for every couple)' : 'What should we build? (e.g. Weekly head-to-head side pot)'} maxLength={120} value={idea.title} onChange={(e) => setIdea({ ...idea, title: e.target.value })} />
             <textarea className="input min-h-20" placeholder="Details (optional): how would it work, why would it be fun?" maxLength={2000} value={idea.body} onChange={(e) => setIdea({ ...idea, body: e.target.value })} />
             <div className="flex items-center justify-between gap-2">
@@ -264,9 +265,9 @@ export default function Features() {
                     </div>
                     <div className="text-[11px] text-mute">{t && <>{t.emoji} {t.gm_name} · </>}{ago(i.created_at, now)}</div>
                     {i.body && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-300">{i.body}</p>}
-                    {i.commish_note && <div className="mt-2 rounded-lg border-l-2 border-amber-400/60 bg-amber-400/[.06] px-2 py-1 text-xs text-amber-100">🛠️ Commish: {i.commish_note}</div>}
+                    {i.commish_note && <div className="mt-2 rounded-lg border-l-2 border-amber-400/60 bg-amber-400/[.06] px-2 py-1 text-xs text-amber-100"><Ico e="🛠️" /> Commish: {i.commish_note}</div>}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <button className="btn-ghost btn-sm" onClick={() => toggle(k)}>💬 {n ? `${n} comment${n > 1 ? 's' : ''}` : 'Comment'}</button>
+                      <button className="btn-ghost btn-sm" onClick={() => toggle(k)}><Ico e="💬" /> {n ? `${n} comment${n > 1 ? 's' : ''}` : 'Comment'}</button>
                       {me?.is_commish && (
                         <select aria-label="Set status" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={i.status} onChange={(e) => setStatus(i, e.target.value as Status)}>
                           {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}

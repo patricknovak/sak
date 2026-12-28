@@ -6,6 +6,7 @@ import { fmtPts, injuryBack } from '../lib/format';
 import { PlayerTag } from './PlayerCard';
 import { Headshot, Pos, useAction } from './ui';
 import { scoutNums, useScoutCtx } from './TradeScout';
+import { Ico } from './Ico';
 
 // Adding a free agent: the player coming in at the top with his numbers, then your roster with the same numbers,
 // weakest first, so you can see who he'd replace. With room on the roster dropping is optional (a GM may still want
@@ -50,7 +51,7 @@ export function AddPlayerPanel({ p, onCancel, onDone }: { p: Player; onCancel: (
     <div className="mt-3 space-y-2 rounded-xl border border-sky-400/30 bg-sky-500/[.06] p-2.5">
       <div className="flex items-center gap-2">
         <Headshot p={p} size={34} />
-        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1 text-sm">➕ <PlayerTag p={p} /> <Pos p={p.pos} /></div><div className="text-[11px] text-mute">{p.nhl_team}{injuryBack(p.injury_return) ? <span className="text-red-300"> · {injuryBack(p.injury_return)}</span> : ''}</div></div>
+        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1 text-sm"><Ico e="➕" /> <PlayerTag p={p} /> <Pos p={p.pos} /></div><div className="text-[11px] text-mute">{p.nhl_team}{injuryBack(p.injury_return) ? <span className="text-red-300"> · {injuryBack(p.injury_return)}</span> : ''}</div></div>
       </div>
       {nums(inN, p.proj)}
       <div className="text-xs text-slate-300">

@@ -6,6 +6,7 @@ import { rpc } from '../lib/supabase';
 import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { HostResult, useOverrides } from '../components/HostResult';
+import { Ico } from '../components/Ico';
 
 // Call the score (migration 158): every player calls the score of every match in a matchweek, each call open until its
 // kick-off. The exact score is 3 points, the right result 1, and one banker a week counts double. Points land at the
@@ -97,7 +98,7 @@ export function PredictorCard() {
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/15"><Target className="h-6 w-6 text-gold" /></span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-white">Call the score</span>
-        <span className="block text-xs text-mute">{board.status === 'done' ? (won ? 'You won it 🏆' : 'The season is done')
+        <span className="block text-xs text-mute">{board.status === 'done' ? (won ? <>You won it <Ico e="🏆" /></> : 'The season is done')
           : `${board.competition_name} · matchweek ${board.gameweek}${mine ? ` · ${ordinal(rank + 1)}, ${pts(mine.points)}` : ''}`}</span>
       </span>
       {board.status === 'open' && me?.role === 'gm' && (todo > 0
@@ -162,7 +163,7 @@ export default function Predictor() {
         sub={board.status === 'done' ? `${board.competition_name} · the season is done` : `${board.competition_name} · exact score 3, result 1, banker ×2`} />
 
       {board.status === 'done' ? (
-        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl">🏆</div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Called it best all season</div></div></div>
+        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Called it best all season</div></div></div>
       ) : mine && (
         <div className="grid grid-cols-3 gap-2">
           {[['Rank', `${ordinal(rank + 1)}`, `of ${board.table.length}`], ['Season', String(mine.points), mine.points === 1 ? 'point' : 'points'], [`MW${board.gameweek}`, String(mine.week), `${mine.exact} spot on`]].map(([k, v, s]) => (
@@ -279,7 +280,7 @@ export default function Predictor() {
       </Section>
 
       {canCall && dirty && (
-        <div className="fixed inset-x-0 bottom-[76px] z-30 px-4 md:bottom-6">
+        <div className="above-dock fixed inset-x-0 z-40 px-4">
           <div className="mx-auto max-w-md">
             <button type="button" className="btn-gold w-full py-3 text-base shadow-[0_10px_30px_rgba(0,0,0,.45)]" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save my calls'}</button>
           </div>

@@ -7,8 +7,9 @@ import { useLeague, useSport } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { rpc, supabase } from '../lib/supabase';
 import type { BookPreview, BookRequest, BookSuggestion, BookTemplate, ClubRace, Game, MarketOption, Player } from '../lib/types';
-import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS } from '../lib/format';
+import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS, stop } from '../lib/format';
 import { Coin, Headshot, Spinner, useAction } from './ui';
+import { Ico, lead } from './Ico';
 
 const TEMPLATES: { key: BookTemplate; icon: string; label: string; blurb: string }[] = [
   { key: 'game', icon: '🏒', label: 'A game', blurb: 'Moneyline, total or overtime on a game later in the week. Settles from the final like tonight’s.' },
@@ -95,7 +96,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
           <div className="scroll-x flex gap-1">
             {suggestions.map((s, i) => (
               <button key={i} className={`chip shrink-0 py-1 ${JSON.stringify(req) === JSON.stringify((({ label: _l, why: _w, group: _g, ...r }) => r)(s)) ? 'bg-sky-500 text-ice' : ''}`} title={s.why} onClick={() => useSuggestion(s)}>
-                {s.group === 'games' ? '🏒' : s.group === 'players' ? '🏁' : '🏆'} {s.label}
+                {s.group === 'games' ? <Ico e="🏒" /> : s.group === 'players' ? <Ico e="🏁" /> : <Ico e="🏆" />} {s.label}
               </button>
             ))}
           </div>
@@ -103,7 +104,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       )}
 
       <div className="scroll-x flex gap-1">
-        {TEMPLATES.map((t) => <button key={t.key} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${req.template === t.key ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => choose(t.key)}>{t.icon} {t.label}</button>)}
+        {TEMPLATES.map((t) => <button key={t.key} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${req.template === t.key ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => choose(t.key)}>{lead(t.icon)} {t.label}</button>)}
       </div>
       <p className="text-xs text-mute">{tpl.blurb}</p>
 
@@ -155,7 +156,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
                   </button>
                 ))}
               </div>
-              <div className="text-[11px] text-mute">{preview.note} Tickets until {fmtDateTime(preview.closes_at)}.</div>
+              <div className="text-[11px] text-mute">{preview.note} Tickets until {stop(fmtDateTime(preview.closes_at))}</div>
             </div>
           )}
         </div>
@@ -172,7 +173,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
           </div>
           {pick && <div className="flex items-center justify-between rounded-xl bg-white/[.04] px-3 py-2 text-sm"><span className="text-mute">Pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={14} /> {pay} <span className="text-xs text-mute">(+{pay - stake})</span></span></div>}
           <button className="btn-primary w-full" disabled={busy || pricing || !pick || stake < 5 || stake > 500} onClick={ask}>{pick ? `Open it: ${stake} ${brand.coin.emoji} on ${pick.label}` : 'Pick a side to open the market'}</button>
-          <p className="text-center text-xs text-mute">Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500 {brand.coin.emoji}.</p>
+          <p className="text-center text-xs text-mute">Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500 <Coin />.</p>
         </>
       )}
     </div>
@@ -193,7 +194,7 @@ function GamePicker({ req, set, today }: { req: BookRequest; set: (p: Partial<Bo
   return (
     <div className="space-y-2">
       <div className="flex gap-1.5">
-        {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{l}</button>)}
+        {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
       </div>
       {!games && <div className="flex items-center gap-2 text-sm text-mute"><Spinner /> Loading the schedule…</div>}
       {games && days.length === 0 && <div className="text-sm text-mute">No games on the schedule in the next two weeks.</div>}
@@ -260,7 +261,7 @@ function StatPicker({ req, set, players }: { req: BookRequest; set: (p: Partial<
   const goalie = first ? players.get(first)?.pos === 'G' : false;
   const stats = goalie ? GOALIE_STATS : SKATER_STATS;
   useEffect(() => { if (!stats.some(([k]) => k === req.stat)) set({ stat: stats[0][0] }); }, [goalie]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="scroll-x flex gap-1">{stats.map(([k, l]) => <button key={k} className={`chip shrink-0 py-1 ${req.stat === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ stat: k })}>{l}</button>)}</div>;
+  return <div className="scroll-x flex gap-1">{stats.map(([k, l]) => <button key={k} className={`chip shrink-0 py-1 ${req.stat === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ stat: k })}>{lead(l)}</button>)}</div>;
 }
 
 // the window a race runs over: presets, or any two dates

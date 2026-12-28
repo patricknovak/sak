@@ -1,14 +1,14 @@
 import { StandingsTable } from '../components/StandingsTable';
 import { RotoMini } from '../components/RotoStandings';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive } from '../lib/sport';
 import { hurt } from '../lib/lineup';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import type { Bet, Message, Trade } from '../lib/types';
 import { ago, fmtDateTime, fmtPts, ordinal, readable } from '../lib/format';
-import { Countdown, Rank, Section, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
+import { Countdown, Rank, Score, Section, Stat, TeamBadge, TeamName, TeamStack } from '../components/ui';
 import { ArrowRight, ClipboardList, Lock, Megaphone, MessageCircle, Radio, Trophy } from 'lucide-react';
 import { PlayerRow, usePlayerSheet } from '../components/PlayerCard';
 import { useHistory } from '../lib/history';
@@ -26,9 +26,23 @@ import { liveRoomOn } from '../lib/features';
 import { chatKinds } from '../lib/chatFilter';
 import { useKept } from '../lib/keepState';
 import { useGameSheet } from '../components/GameSheet';
+import { Ico } from '../components/Ico';
+import { GameTile } from '../components/GameTile';
+import { byStage, storeBout } from '../lib/bout';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
 const H2HHome = lazy(() => import('../components/HeadToHead').then((m) => ({ default: m.H2HHome })));
+
+// something waiting on this GM, or on someone else: one line, the ones to answer with the word that says so
+function Waiting({ e, to, act, children }: { e: string; to: string; act: string | null; children: ReactNode }) {
+  return (
+    <Link to={to} className="flex items-center gap-3 px-3 py-2.5 text-sm transition hover:bg-white/[.03] active:bg-white/[.05]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg"><Ico e={e} /></span>
+      <span className="min-w-0 flex-1 leading-snug">{children}</span>
+      {act ? <span className="shrink-0 rounded-full bg-gold/15 px-2.5 py-1 text-xs font-bold text-gold ring-1 ring-inset ring-gold/40">{act}</span> : <ArrowRight size={15} className="shrink-0 text-mute" />}
+    </Link>
+  );
+}
 
 export default function Home() {
   const { me, league, teams, spectators, team, standings: regular, playoffs, rosters, players, draft, picks, gamesByTeam, online, dayPoints, games, leagueDay } = useLeague();
@@ -37,7 +51,6 @@ export default function Home() {
   const sport = useSport();
   // by the second for the keeper and draft countdowns; in season only the wire's "5m ago" moves
   const now = useNow(league?.phase === 'season' && draft?.status !== 'live' ? 30000 : 1000);
-  const nav = useNavigate();
   const { open, sheet } = usePlayerSheet();
   // the wire, the open bets and the trades in play open on what this phone last saw (§9.87), the fresh read behind them
   const [feed, setFeed] = useKept<Message[]>('home.feed', []);
@@ -103,6 +116,7 @@ export default function Home() {
   })();
 
   // tonight's starters, the first thing a GM opens Home for: above the standings on a phone, beside them on a wide screen
+  const night = phase === 'season' ? games.filter((g) => g.date === leagueDay).sort(byStage(sport)) : [];
   const tonightCard = phase === 'season' && (
     <Section title="Tonight" right={<More to="/team" label="Lineup" />}>
       <div className="card divide-y divide-white/[.06]">
@@ -110,18 +124,20 @@ export default function Home() {
         {playingTonight.map(({ r, p, g }) => (
           <div key={p.id} className="px-3 py-2">
             {/* points once his game is on; a dash until then, so a zero always means a quiet night and never "not yet" */}
-            <PlayerRow p={p} onClick={() => open(p.id)} right={<div className="text-right"><div className="text-[10px] text-mute">{r.slot}</div><div className={`num font-bold ${hasStarted(sport, g.state) ? '' : 'text-mute'}`}>{hasStarted(sport, g.state) ? fmtPts(dayPoints.get(p.id)?.fpts ?? 0, 1) : '–'}</div></div>} />
+            <PlayerRow p={p} onClick={() => open(p.id)} right={hasStarted(sport, g.state)
+              ? <Score n={dayPoints.get(p.id)?.fpts ?? 0} tone={(dayPoints.get(p.id)?.fpts ?? 0) > 0 ? 'text-emerald-300' : (dayPoints.get(p.id)?.fpts ?? 0) < 0 ? 'text-red-300' : 'text-slate-300'} under={r.slot} />
+              : <div className="text-right"><div className="font-display text-[21px] font-extrabold leading-none text-mute">–</div><div className="mt-1 text-[10px] font-semibold leading-none text-mute">{r.slot}</div></div>} />
           </div>
         ))}
         {hurtStarters.length > 0 && (
           <Link to="/team" className="flex items-center gap-2 bg-red-500/10 px-3 py-2.5 text-xs text-red-200">
-            <span className="min-w-0 flex-1">🚑 {hurtStarters.slice(0, 3).map((x) => x.p.last_name).join(', ')}{hurtStarters.length > 3 ? ` and ${hurtStarters.length - 3} more` : ''} {hurtStarters.length > 1 ? 'are' : 'is'} in your lineup and hurt</span>
+            <span className="min-w-0 flex-1"><Ico e="🚑" /> {hurtStarters.slice(0, 3).map((x) => x.p.last_name).join(', ')}{hurtStarters.length > 3 ? ` and ${hurtStarters.length - 3} more` : ''} {hurtStarters.length > 1 ? 'are' : 'is'} in your lineup and hurt</span>
             <span className="shrink-0 font-semibold">Fix ›</span>
           </Link>
         )}
         {benchedPlaying.length > 0 && idleStarters.length > 0 && (
           <Link to="/team" className="flex items-center gap-2 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
-            <span className="min-w-0 flex-1">⚠️ {benchedPlaying.length} on the bench with a game ({benchedPlaying.slice(0, 3).map((p) => p.last_name).join(', ')}{benchedPlaying.length > 3 ? '…' : ''}) while {idleStarters.length} {idleStarters.length === 1 ? 'starter sits' : 'starters sit'} idle</span>
+            <span className="min-w-0 flex-1"><Ico e="⚠️" /> {benchedPlaying.length} on the bench with a game ({benchedPlaying.slice(0, 3).map((p) => p.last_name).join(', ')}{benchedPlaying.length > 3 ? '…' : ''}) while {idleStarters.length} {idleStarters.length === 1 ? 'starter sits' : 'starters sit'} idle</span>
             <span className="shrink-0 font-semibold">Fix ›</span>
           </Link>
         )}
@@ -139,16 +155,16 @@ export default function Home() {
           <div className="min-w-0">
             <div className="text-xs font-semibold text-white/70">Welcome back, {me?.gm_name}</div>
             <div className="h-display text-shine break-words text-[clamp(22px,7.6vw,30px)] leading-[1.05] sm:text-4xl">{me?.name}</div>
-            {me?.motto && <div className="line-clamp-2 text-xs italic text-white/70">“{me.motto}”</div>}
+            {me?.motto && <div className="line-clamp-2 pr-1 text-xs italic text-white/70">“{me.motto}”</div>}
           </div>
         </div>
 
         <div className="relative mt-5 grid gap-3 sm:grid-cols-2">
           {me?.role === 'spectator' && (
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur sm:col-span-2">
-              <div className="label text-white/70">🍿 Spectator pass</div>
+              <div className="label text-white/70"><Ico e="🍿" /> Spectator pass</div>
               <p className="mt-1.5 text-sm text-white/80">You’ve got a seat in the barn: watch the draft, follow the standings, talk trash and put {brand.coin.name} on side bets. No roster to set, no {bare(brand.booby)} to fear.</p>
-              <div className="mt-3 flex flex-wrap gap-2"><Link to="/chat" className="btn-primary">💬 Trash Talk</Link><Link to="/bets" className="btn-ghost">🎲 Side bets</Link><Link to="/league" className="btn-ghost">📜 Rules & history</Link></div>
+              <div className="mt-3 flex flex-wrap gap-2"><Link to="/chat" className="btn-primary"><Ico e="💬" /> Trash Talk</Link><Link to="/bets" className="btn-ghost"><Ico e="🎲" /> Side bets</Link><Link to="/league" className="btn-ghost"><Ico e="📜" /> Rules & history</Link></div>
             </div>
           )}
           {phase === 'keepers' && me?.role !== 'spectator' && (
@@ -157,7 +173,7 @@ export default function Home() {
               <div className="mt-2">{league?.keeper_deadline ? <Countdown ms={new Date(league.keeper_deadline).getTime() - now} size="md" /> : <span className="h-display text-2xl">TBD</span>}</div>
               <div className="mt-1 text-xs text-white/60">{league?.keeper_deadline && fmtDateTime(league.keeper_deadline)} · keep up to {league?.keepers}</div>
               <Link to="/draft?t=keepers" className={`mt-3 w-full ${me?.keepers_submitted ? 'btn-ghost' : 'btn-primary pulse-ring'}`}>
-                {me?.keepers_submitted ? '✅ Keepers set · edit' : '🔒 Pick your keepers'}
+                {me?.keepers_submitted ? <><Ico e="✅" /> Keepers set · edit</> : <><Ico e="🔒" /> Pick your keepers</>}
               </Link>
             </div>
           )}
@@ -166,7 +182,7 @@ export default function Home() {
               <div className="label flex items-center gap-1.5 text-white/70"><ClipboardList size={12} /> Draft night</div>
               <div className="mt-2">{league?.draft_at ? <Countdown ms={new Date(league.draft_at).getTime() - now} size="md" /> : <span className="h-display text-2xl">TBD</span>}</div>
               <div className="mt-1 text-xs text-white/60">{league?.draft_at && fmtDateTime(league.draft_at)} · {league?.pick_seconds}s clock · {league?.draft_rounds} rounds</div>
-              <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2"><Link to="/draft" className="btn-blue">📋 Draft room</Link><Link to="/draft?t=order" className="btn-ghost" title="Pick order, traded picks and keepers">🔢 Order</Link><Link to="/draft?t=mock" className="btn-ghost">🧪 Mock draft</Link></div>
+              <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2"><Link to="/draft" className="btn-blue"><Ico e="📋" /> Draft room</Link><Link to="/draft?t=order" className="btn-ghost" title="Pick order, traded picks and keepers"><Ico e="🔢" /> Order</Link><Link to="/draft?t=mock" className="btn-ghost"><Ico e="🧪" /> Mock draft</Link></div>
             </div>
           )}
           {(draft?.status === 'live' || draft?.status === 'paused') && (
@@ -180,7 +196,7 @@ export default function Home() {
           {phase === 'season' && mine && (
             <div className="grid grid-cols-3 gap-2 sm:col-span-2">
               <Stat label={inPlayoffs ? 'Playoff rank' : 'Rank'} value={ordinal(mine.rank)} sub={`of ${teams.length}`} />
-              <Stat label={inPlayoffs ? 'Playoff pts' : 'Points'} value={fmtPts(mine.points)} sub={leader && leader.team_id !== me?.id ? `${fmtPts(leader.points - mine.points)} back` : 'Leading 👑'} />
+              <Stat label={inPlayoffs ? 'Playoff pts' : 'Points'} value={fmtPts(mine.points)} sub={leader && leader.team_id !== me?.id ? `${fmtPts(leader.points - mine.points)} back` : 'Leading'} />
               <Stat label="Today" value={fmtPts(myStarters.reduce((t, x) => t + (dayPoints.get(x.p.id)?.fpts ?? 0), 0))} sub={`${playingTonight.length} playing`} />
             </div>
           )}
@@ -204,6 +220,19 @@ export default function Home() {
         )}
       </div>
 
+      {/* a game night opens on its scores: what's on first, each tile the game's own sheet a tap away (§9.144) */}
+      {night.length > 0 && (
+        <Section title={night.some((g) => isLive(sport, g.state)) ? '🔴 Live right now' : night.every((g) => isFinal(sport, g.state) || calledOff(sport, g.state)) ? '🏒 Tonight’s finals' : `🏒 Tonight · ${night.length} game${night.length === 1 ? '' : 's'}`} right={<More to="/nhl?t=scores" label="All scores" />}>
+          <div className="scroll-x -mx-3 flex snap-x scroll-px-3 gap-2.5 px-3 pb-1 sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:mx-0 lg:px-0">
+            {night.map((g) => {
+              const mine = playingTonight.filter((x) => x.g.id === g.id).length;
+              return <GameTile key={g.id} g={storeBout(sport, g)} onOpen={() => gameSheet.open(g.id)} title="Open the game: its box score, its thread and where to watch"
+                corner={mine > 0 && <span className="rounded-full bg-sky-300/90 px-1.5 py-1 text-[10px] font-bold leading-none text-[#06101f]">you {mine}</span>} />;
+            })}
+          </div>
+        </Section>
+      )}
+
       <PushCard hideWhenOn compact />
 
       {/* back after a couple of days: what moved while they were gone (§9.103) */}
@@ -220,23 +249,20 @@ export default function Home() {
       )}
 
       {(myTrades.length > 0 || myBets.some((b) => b.status === 'open' && b.opponent_team === me?.id)) && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {myTrades.map((t) => (
-            <button key={t.id} onClick={() => nav('/trades')} className="card flex items-center gap-3 p-3 text-left transition active:scale-[.98]">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-400/15 text-xl ring-1 ring-sky-400/30">🔄</span>
-              <div className="text-sm">
+        <div className="card divide-y divide-white/[.06]">
+          {myTrades.map((t) => {
+            const toMe = t.status === 'proposed' && (t.parties ? !(t.accepted_by ?? []).includes(me?.id ?? -1) && t.from_team !== me?.id : t.to_team === me?.id);
+            return (
+              <Waiting key={t.id} e="🔄" to="/trades" act={toMe ? 'Answer' : t.status === 'accepted' && me?.is_commish ? 'Review' : null}>
                 {t.parties && t.status === 'proposed' ? <><TeamName team={team(t.from_team)} /> proposed a {t.parties.length}-team trade{(t.accepted_by ?? []).includes(me?.id ?? -1) ? ' (you accepted)' : ''}</>
                   : t.to_team === me?.id && t.status === 'proposed' ? <><TeamName team={team(t.from_team)} /> sent you a trade offer</>
                   : t.status === 'accepted' ? <>Trade awaiting commish review: <TeamName team={team(t.from_team)} /> ↔ <TeamName team={team(t.to_team)} /></>
                   : <>Your offer to <TeamName team={team(t.to_team)} /> is pending</>}
-              </div>
-            </button>
-          ))}
+              </Waiting>
+            );
+          })}
           {myBets.filter((b) => b.status === 'open' && b.opponent_team === me?.id).map((b) => (
-            <button key={b.id} onClick={() => nav('/bets')} className="card flex items-center gap-3 p-3 text-left transition active:scale-[.98]">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-400/15 text-xl ring-1 ring-emerald-400/30">🎲</span>
-              <div className="text-sm"><TeamName team={team(b.creator_team)} /> challenged you: <span className="font-semibold">{b.title}</span></div>
-            </button>
+            <Waiting key={b.id} e="🎲" to="/bets" act="Answer"><TeamName team={team(b.creator_team)} /> challenged you: <span className="font-semibold">{b.title}</span></Waiting>
           ))}
         </div>
       )}
@@ -253,7 +279,7 @@ export default function Home() {
           <div className="space-y-2">
           {me?.is_commish && teams.some((t) => !t.user_id) && (
             <Link to="/commish" className="card-hero flex items-center gap-3 p-3.5">
-              <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-xl">✉️</span>
+              <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 text-xl"><Ico e="✉️" /></span>
               <span className="relative min-w-0 flex-1">
                 <span className="block font-semibold text-white">{teams.filter((t) => !t.user_id).length} seat{teams.filter((t) => !t.user_id).length === 1 ? '' : 's'} still open</span>
                 <span className="block text-xs text-white/70">Send each GM an invite link from the Commish page. Seats still open on draft night are picked for automatically.</span>
@@ -283,7 +309,7 @@ export default function Home() {
                     <Rank n={i + 1} />
                     {t ? <TeamBadge team={t} size={30} /> : <div className="h-[30px] w-[30px]" />}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-bold">{r.team} {i === 0 && '🏆'} {r.peter && '🪣'}</div>
+                      <div className="truncate text-sm font-bold">{r.team} {i === 0 && <Ico e="🏆" />} {r.peter && <Ico e="🪣" />}</div>
                       <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/[.06]"><div className="h-full rounded-full" style={{ width: `${(r.points / top) * 100}%`, background: t ? `linear-gradient(90deg, ${readable(t.color)}, color-mix(in oklab, ${readable(t.color)} 60%, white))` : '#4cc3ff' }} /></div>
                     </div>
                     <div className="num font-display text-lg font-extrabold">{fmtPts(r.points, 2)}</div>
@@ -304,8 +330,8 @@ export default function Home() {
               {feed.length === 0 && <div className="p-3 text-sm text-mute">Quiet in here. Someone chirp somebody.</div>}
               {feed.map((m) => (
                 <Link to={`/chat?m=${m.id}`} key={m.id} className="flex items-start gap-2.5 rounded-xl px-2 py-1 transition hover:bg-white/[.04]">
-                  {m.kind === 'system' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-sm">📢</span>
-                    : m.kind === 'bot' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.8)]">🎙️</span>
+                  {m.kind === 'system' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-sm"><Ico e="📢" /></span>
+                    : m.kind === 'bot' ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-400 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.8)]"><Ico e="🎙️" /></span>
                     : <TeamBadge team={team(m.team_id)} size={32} />}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2 text-[11px]">
@@ -330,7 +356,8 @@ export default function Home() {
           <LastNightCard />
           {/* the last seven days as a card to share (§9.98) */}
           <LeagueWeekCard />
-          {phase === 'season' && <NhlTopCard />}
+          {/* a day with no games: last night's finals (a game night's are at the top) */}
+          {phase === 'season' && !night.length && <NhlTopCard />}
           <BankCard />
           <TicketsCard />
           <BetResultsCard />
@@ -340,7 +367,7 @@ export default function Home() {
               <div className="card divide-y divide-white/[.06]">
                 {myBets.filter((b) => b.status === 'accepted').map((b) => (
                   <Link to="/bets" key={b.id} className="flex items-center gap-2 px-3 py-2.5 text-sm">
-                    <span>🎲</span><span className="flex-1 truncate font-medium">{b.title}</span>
+                    <span><Ico e="🎲" /></span><span className="flex-1 truncate font-medium">{b.title}</span>
                     <span className="text-xs text-mute">vs {team(b.creator_team === me?.id ? b.opponent_team : b.creator_team)?.gm_name}</span>
                   </Link>
                 ))}

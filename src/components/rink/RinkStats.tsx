@@ -10,6 +10,7 @@ import { Section, Sheet, Skeleton, TeamBadge } from '../ui';
 import { rinkStats, savePct, shootPct, type LeagueRecords, type PlayerStats, type RinkGameRow, type RinkLevel } from '../../lib/rink/stats';
 import { LEVELS as AIR_LEVELS } from '../../lib/rink/ai';
 import { LEVELS as ROD_LEVELS } from '../../lib/rod/ai';
+import { Ico, lead } from '../Ico';
 
 export type TableGame = 'air' | 'rod';
 const levelsOf = (game: TableGame) => (game === 'rod' ? ROD_LEVELS : AIR_LEVELS);
@@ -50,7 +51,7 @@ export function RinkStats({ teams, me, refresh, game = 'air' }: { teams: Team[];
   if (missing || !players.length) {
     return (
       <div className="card p-6 text-center">
-        <div className="text-4xl">📊</div>
+        <div className="text-4xl"><Ico e="📊" /></div>
         <div className="mt-2 font-display text-xl font-extrabold uppercase">{missing ? 'The standings are on their way' : 'No games on the board yet'}</div>
         <p className="mx-auto mt-1 max-w-xs text-sm text-mute">{missing ? 'Every game played from here on will count. Check back soon.' : 'Finish a game against the computer or a member and it lands here: goals, own goals, goals against, the lot.'}</p>
       </div>
@@ -116,7 +117,7 @@ function MyLine({ p, total, onOpen }: { p: PlayerStats; total: number; onOpen: (
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2"><span className="num font-display text-3xl font-extrabold">{Math.round(p.rating)}</span><span className="text-xs text-mute">rating</span><Trend p={p} /></div>
           <div className="mt-1 text-sm text-white/80">{p.all.w}–{p.all.l} · {p.all.gf} goals, {p.all.ga} against{p.all.own ? ` · ${p.all.own} own` : ''}</div>
-          {p.streak && p.streak.n > 1 && <div className={`mt-1 text-xs font-bold ${p.streak.kind === 'W' ? 'text-emerald-300' : 'text-rose-300'}`}>{p.streak.kind === 'W' ? '🔥' : '🧊'} {p.streak.n} {p.streak.kind === 'W' ? 'wins' : 'losses'} in a row</div>}
+          {p.streak && p.streak.n > 1 && <div className={`mt-1 text-xs font-bold ${p.streak.kind === 'W' ? 'text-emerald-300' : 'text-rose-300'}`}>{p.streak.kind === 'W' ? <Ico e="🔥" /> : <Ico e="🧊" />} {p.streak.n} {p.streak.kind === 'W' ? 'wins' : 'losses'} in a row</div>}
         </div>
       </div>
     </button>
@@ -129,7 +130,7 @@ function Records({ r, team, game }: { r: LeagueRecords; team: (id: number | null
   if (r.rally && game === 'air') items.push({ icon: <Flame size={15} className="text-orange-400" />, label: 'Longest rally', value: `${r.rally.n} exchanges`, who: r.rally.teams.map((t) => team(t)?.name ?? '').join(' v ') });
   if (r.rout) items.push({ icon: <Target size={15} className="text-sky-300" />, label: 'Biggest win', value: `${r.rout.gf}–${r.rout.ga}`, who: `${team(r.rout.team)?.name ?? ''} over ${r.rout.vs != null ? team(r.rout.vs)?.name ?? '' : levelName(r.rout.level, game)?.who ?? 'the computer'}` });
   if (r.sniper) items.push({ icon: <Target size={15} className="text-emerald-300" />, label: 'Sniper', value: pctS(r.sniper.pct), who: `${team(r.sniper.team)?.name ?? ''} · ${r.sniper.shots} shots` });
-  if (r.wall) items.push({ icon: <span className="text-sm">🧱</span>, label: 'Brick wall', value: `${pctS(r.wall.pct)} saves`, who: `${team(r.wall.team)?.name ?? ''} · ${r.wall.shots} faced` });
+  if (r.wall) items.push({ icon: <span className="text-sm"><Ico e="🧱" /></span>, label: 'Brick wall', value: `${pctS(r.wall.pct)} saves`, who: `${team(r.wall.team)?.name ?? ''} · ${r.wall.shots} faced` });
   if (r.ownGoals) items.push({ icon: <span className="text-sm">🙈</span>, label: 'Own goal king', value: `${r.ownGoals.n} own goals`, who: team(r.ownGoals.team)?.name ?? '' });
   return (
     <div>
@@ -140,7 +141,7 @@ function Records({ r, team, game }: { r: LeagueRecords; team: (id: number | null
         <div className="grid grid-cols-2 gap-2">
           {items.map((x) => (
             <div key={x.label} className="card p-3">
-              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[.14em] text-mute">{x.icon}{x.label}</div>
+              <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[.14em] text-mute">{lead(x.icon)}{x.label}</div>
               <div className="num mt-1 font-display text-xl font-extrabold leading-tight">{x.value}</div>
               <div className="text-xs leading-snug text-white/70">{x.who}</div>
             </div>
@@ -154,7 +155,7 @@ function Records({ r, team, game }: { r: LeagueRecords; team: (id: number | null
 function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-white/[.05] px-3 py-2 ring-1 ring-white/[.07]">
-      <div className="text-[10px] font-black uppercase tracking-[.12em] text-mute">{label}</div>
+      <div className="text-[10px] font-black uppercase tracking-[.12em] text-mute">{lead(label)}</div>
       <div className="num text-lg font-bold leading-tight">{value}</div>
       {sub && <div className="text-[11px] text-mute">{sub}</div>}
     </div>

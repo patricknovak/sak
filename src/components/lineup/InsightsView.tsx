@@ -8,6 +8,7 @@ import { addDays, hurt, isStart, monthDay, useForm, weekday, type Form, type Kit
 import { Headshot } from '../ui';
 import { GameStatusChip } from '../GameStatus';
 import { fmt1 } from './bits';
+import { lead } from '../Ico';
 
 type Eff = { team_id: number; date: string; game_type: number; points: number; best: number };
 
@@ -157,7 +158,7 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
           <div className="grid gap-3 sm:grid-cols-2">
             {[{ list: hot, icon: <Flame className="h-4 w-4 text-orange-300" />, label: 'Hot' }, { list: cold, icon: <Snowflake className="h-4 w-4 text-sky-300" />, label: 'Cold' }].map((c) => c.list.length > 0 && (
               <div key={c.label}>
-                <div className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[.16em] text-mute">{c.icon} {c.label}</div>
+                <div className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[.16em] text-mute">{lead(c.icon)} {c.label}</div>
                 {c.list.map((f) => (
                   <button key={f.x.p.id} type="button" onClick={() => onInfo(f.x.p.id)} className="flex w-full items-center gap-2 py-1 text-left">
                     <Headshot p={f.x.p} size={24} /><span className="min-w-0 flex-1 break-words text-xs font-semibold text-white">{f.x.p.name}</span>

@@ -18,6 +18,7 @@ import { Headshot, TeamName, useAction } from './ui';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { GameStatusChip, NewsDot } from './GameStatus';
 import { PastDay } from './PastDay';
+import { Ico, lead } from './Ico';
 
 type Row = { r: Roster; p: Player };
 const START: Slot[] = ['C', 'LW', 'RW', 'D', 'Util', 'G'];
@@ -374,10 +375,10 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
         </div>
         <div className="flex flex-wrap gap-1.5 text-[11px]">
           <span className="chip">{playingNow} of {roster.filter((x) => gameFor(x.p, day)).length} with games in the lineup</span>
-          {benchedPlaying.length > 0 && <span className="chip bg-amber-500/15 text-amber-200">⚠️ {benchedPlaying.length} benched with a game</span>}
+          {benchedPlaying.length > 0 && <span className="chip bg-amber-500/15 text-amber-200"><Ico e="⚠️" /> {benchedPlaying.length} benched with a game</span>}
           {idleStarters.length > 0 && <span className="chip bg-white/[.05] text-mute">{idleStarters.length} starters idle</span>}
           {emptyOnGameDay > 0 && <span className="chip bg-amber-500/15 text-amber-200">{emptyOnGameDay} empty starting slot{emptyOnGameDay > 1 ? 's' : ''}</span>}
-          {over.map((o) => <span key={o} className="chip bg-red-500/20 text-red-200">⛔ {o}</span>)}
+          {over.map((o) => <span key={o} className="chip bg-red-500/20 text-red-200"><Ico e="⛔" /> {o}</span>)}
         </div>
         {readOnly ? (
           <div className="flex items-center gap-2 rounded-xl border border-white/[.07] bg-white/[.03] px-2.5 py-2 text-[11px] text-slate-300">
@@ -408,7 +409,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
         <div className="card space-y-2 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="font-semibold">Start / sit{day === today ? ' today' : ` · ${monthDay(day)}`}</div>
-            {toStart.length === 0 ? <span className="chip bg-emerald-500/15 text-emerald-200">✅ This is already the best lineup for the day</span>
+            {toStart.length === 0 ? <span className="chip bg-emerald-500/15 text-emerald-200"><Ico e="✅" /> This is already the best lineup for the day</span>
               : <span className="chip bg-sky-500/15 text-sky-100">+{fmtPts(bestPts - dayPts, 1)} projected pts with {toStart.length} change{toStart.length > 1 ? 's' : ''}</span>}
             {toStart.length > 0 && <button className="btn-blue btn-sm ml-auto" onClick={() => setDraft(best)}><Sparkles size={14} /> Make these changes</button>}
           </div>
@@ -459,13 +460,13 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                 <div className="flex items-center justify-between border-b border-white/[.06] px-2 py-1.5"><span className="label">Head to head{day === today ? ' today' : ` · ${monthDay(day)}`}</span><button className="text-xs text-mute" onClick={() => setCmp([])}>Close</button></div>
                 <div className="scroll-x"><table className="w-full text-xs">
                   <thead><tr><th className="px-2 py-1 text-left text-mute" />{ps.map((x) => <th key={x.p.id} className={`px-2 py-1 text-left ${x === top ? 'text-emerald-300' : ''}`}>{x.p.name}{x === top ? ' ✓' : ''}<div className="text-[10px] font-normal text-mute">{x.p.elig.join('/')} · now {slots.get(x.p.id)}</div></th>)}</tr></thead>
-                  <tbody className="divide-y divide-white/[.05]">{rowsC.map(([l, f]) => <tr key={l}><td className="whitespace-nowrap px-2 py-1 text-mute">{l}</td>{ps.map((x) => <td key={x.p.id} className="num whitespace-nowrap px-2 py-1">{f(x.p)}</td>)}</tr>)}</tbody>
+                  <tbody className="divide-y divide-white/[.05]">{rowsC.map(([l, f]) => <tr key={l}><td className="whitespace-nowrap px-2 py-1 text-mute">{lead(l)}</td>{ps.map((x) => <td key={x.p.id} className="num whitespace-nowrap px-2 py-1">{f(x.p)}</td>)}</tr>)}</tbody>
                 </table></div>
                 <div className="px-2 py-1.5 text-[11px] text-slate-300">Verdict: start <b>{top.p.name}</b>{gameFor(top.p, day) ? '' : ' (nobody here plays this day)'}. {details?.get(top.p.id)?.proj_meta?.factors?.[0]?.text ?? ''}</div>
               </div>
             );
           })()}
-          <p className="text-[11px] text-mute">Expected points = projected points per game × the chance he plays: how often he dresses (goalies: starts), halved for day-to-day, with a hurt goalie's starts going to his healthy partner. Tick ⚖️ on any two to four players in the grid to compare them head to head.</p>
+          <p className="text-[11px] text-mute">Expected points = projected points per game × the chance he plays: how often he dresses (goalies: starts), halved for day-to-day, with a hurt goalie's starts going to his healthy partner. Tick <Ico e="⚖️" /> on any two to four players in the grid to compare them head to head.</p>
         </div>
       )}
 
@@ -519,7 +520,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                       <div className="flex items-center gap-1.5">
                         <Headshot p={p} size={22} />
                         <div className="min-w-0">
-                          <div className="truncate font-semibold text-slate-100"><button aria-label={`Compare ${p.name}`} title="Compare" onClick={() => toggleCmp(p.id)} className={`mr-1 ${cmp.includes(p.id) ? '' : 'opacity-30 hover:opacity-80'}`}>⚖️</button><button className="hover:underline" title="Injury, game-day status, news and stats" onClick={() => setInfo(p.id)}>{p.name}</button>{r.pin === 'start' ? ' 📌' : r.pin === 'bench' ? ' 🚫' : ''}{lk ? ' 🔒' : ''} <GameStatusChip id={p.id} date={day} onClick={() => setInfo(p.id)} /> <NewsDot id={p.id} onClick={() => setInfo(p.id, 'news')} /></div>
+                          <div className="truncate font-semibold text-slate-100"><button aria-label={`Compare ${p.name}`} title="Compare" onClick={() => toggleCmp(p.id)} className={`mr-1 ${cmp.includes(p.id) ? '' : 'opacity-30 hover:opacity-80'}`}><Ico e="⚖️" /></button><button className="hover:underline" title="Injury, game-day status, news and stats" onClick={() => setInfo(p.id)}>{p.name}</button>{r.pin === 'start' ? <> <Ico e="📌" /></> : r.pin === 'bench' ? <> <Ico e="🚫" /></> : ''}{lk ? <> <Ico e="🔒" /></> : ''} <GameStatusChip id={p.id} date={day} onClick={() => setInfo(p.id)} /> <NewsDot id={p.id} onClick={() => setInfo(p.id, 'news')} /></div>
                           <div className="truncate text-[10px] text-mute">{p.elig.join('/')} · {p.nhl_team}{p.injury_status ? <button type="button" className="text-red-300 hover:underline" title="The injury report" onClick={() => setInfo(p.id)}> · {p.injury_status}{injuryBack(p.injury_return) ? `, ${injuryBack(p.injury_return)}` : ''}</button> : ''}</div>
                         </div>
                       </div>

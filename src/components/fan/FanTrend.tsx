@@ -78,7 +78,7 @@ function WindowTile({ w, label, kind, scores }: { w: TrendWindow; label: string;
             <span className="num whitespace-nowrap text-[11px] font-semibold">{pts(w.vsSeason)} vs season</span>
           </div>
           <div className="mt-1 text-[11px] leading-snug text-mute">
-            <span className="num text-slate-300">{w.gf.toFixed(1)}–{w.ga.toFixed(1)}</span> {scores} a game{kind === 'hockey' ? ` · ${Math.round(w.pct * 164)}-pt pace` : ''}
+            <span className="num text-slate-300">{w.gf.toFixed(1)}–{w.ga.toFixed(1)}</span> {scores} a game{kind === 'hockey' && <> · <span className="whitespace-nowrap">{Math.round(w.pct * 164)}-pt pace</span></>}
             {w.before && <><br />the {w.days === 14 ? 'two weeks' : 'month'} before: <span className="num text-slate-300">{Math.round(w.before.pct * 100)}%</span></>}
           </div>
         </>

@@ -18,6 +18,7 @@ import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { PRODUCT_SHARE_URL } from '../lib/brand';
 import { haptic } from '../lib/native';
+import { Ico, lead } from './Ico';
 
 export type NightLine = { player_id: number; slot: string; pts: number; pg?: { fpts: number; stats: Record<string, number> } };
 export type NightRow = { t: Team; lines: NightLine[]; pts: number; done: number; playing: number; left: number; doneIds: Set<number>; playingIds: Set<number> };
@@ -259,7 +260,7 @@ export function NightStars({ rows, players, past }: { rows: NightRow[]; players:
   const medal = ['🥇', '🥈', '🥉'];
   return (
     <div className="card p-3">
-      <div className="mb-2 text-[11px] font-black uppercase tracking-[.16em] text-mute">⭐ Stars of the night{past ? '' : ' so far'}</div>
+      <div className="mb-2 text-[11px] font-black uppercase tracking-[.16em] text-mute"><Ico e="⭐" /> Stars of the night{past ? '' : ' so far'}</div>
       <div className="grid grid-cols-3 gap-2">
         {stars.map(({ l, t }, i) => {
           const p = players.get(l.player_id);
@@ -299,7 +300,7 @@ export function NightTicker({ events, players, team, me, live }: { events: Night
             const mine = !!me && e.team_id === me.id;
             return (
               <div key={e.id} className={`flex items-center gap-2.5 px-3 py-2 ${mine && !e.bench ? 'bg-gradient-to-r from-goal/[.14] to-transparent' : ''} ${Date.now() - e.at < 20_000 ? 'animate-pop' : ''}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg ${e.big ? 'bg-goal/20 ring-1 ring-goal/40' : 'bg-white/[.05] ring-1 ring-white/10'}`}>{e.icon}</span>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg ${e.big ? 'bg-goal/20 ring-1 ring-goal/40' : 'bg-white/[.05] ring-1 ring-white/10'}`}>{lead(e.icon)}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-1.5 text-sm leading-tight">
                     <span className={`font-extrabold ${e.big ? 'text-white' : 'text-slate-200'}`}>{e.what}</span>
@@ -370,7 +371,7 @@ export function NightGoals({ goals, players, team, me, live, past }: { goals: Ni
   const shown = all ? goals : goals.slice(0, 6);
   // the goal's highlight, played in place under its row (the NHL posts it a few minutes after the goal)
   const [watching, setWatching] = useState<string | null>(null);
-  const per = (n: number) => (n <= 3 ? `P${n}` : n === 4 ? 'OT' : 'SO');
+  const per = (n: number) => ['', '1st', '2nd', '3rd', 'OT'][n] ?? 'SO';
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-white/[.06] px-3 py-2">
@@ -394,13 +395,13 @@ export function NightGoals({ goals, players, team, me, live, past }: { goals: Ni
                 <span key={`${p.role}${p.id}`} className={`inline-flex items-center gap-1 ${p.bench ? 'opacity-70' : ''}`}>
                   {pl ? <PlayerTag p={pl} className="font-semibold" /> : <span className="font-semibold">{p.name}</span>}
                   {t && <TeamBadge team={t} size={14} />}
-                  <span className={`num rounded px-1 text-[10px] font-extrabold ${p.bench ? 'bg-amber-500/10 text-amber-200' : 'bg-emerald-400/15 text-emerald-200'}`}>{p.pts ? `+${fmtPts(p.pts)}` : p.role === 'g' ? 'goal' : 'assist'}{p.bench ? ' 🪑' : ''}</span>
+                  <span className={`num rounded px-1 text-[10px] font-extrabold ${p.bench ? 'bg-amber-500/10 text-amber-200' : 'bg-emerald-400/15 text-emerald-200'}`}>{p.pts ? `+${fmtPts(p.pts)}` : p.role === 'g' ? 'goal' : 'assist'}{p.bench ? <> <Ico e="🪑" /></> : ''}</span>
                 </span>
               );
             };
             return (
               <div key={x.key} className={`flex items-start gap-2.5 px-3 py-2 ${mine ? 'bg-gradient-to-r from-goal/[.14] to-transparent' : ''}`}>
-                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg ${scorer ? 'bg-goal/20 ring-1 ring-goal/40' : 'bg-white/[.05] ring-1 ring-white/10'}`}>{scorer ? '🚨' : '🍎'}</span>
+                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg ${scorer ? 'bg-goal/20 ring-1 ring-goal/40' : 'bg-white/[.05] ring-1 ring-white/10'}`}>{scorer ? <Ico e="🚨" /> : <Ico e="🍎" />}</span>
                 <div className="min-w-0 flex-1 text-sm leading-snug">
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     {scorer ? tag(scorer) : <span className="text-slate-300">Goal by {x.goal.name}</span>}

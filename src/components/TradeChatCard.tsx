@@ -13,8 +13,9 @@ import { FutureConsiderations } from './FutureConsiderations';
 import { useBrand } from '../lib/brand';
 import type { Message, Reaction, Trade, TradeItem } from '../lib/types';
 import { PlayerTag } from './PlayerCard';
-import { TeamBadge } from './ui';
+import { TeamBadge, Coin } from './ui';
 import { IMAGE_BODY } from '../lib/chatMedia';
+import { Ico } from './Ico';
 
 // the reactions a trade gets: fleeced first
 export const TRADE_REACTIONS = ['🐑', '🔥', '🤡', '😂', '💀'];
@@ -59,8 +60,8 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
   const dest = (i: TradeItem) => i.to_team ?? parts.find((x) => x !== i.from_team) ?? i.from_team;
   const label = (i: TradeItem) => {
     if (i.player_id) { const p = players.get(i.player_id); return p ? <PlayerTag p={p} /> : <span>A player</span>; }
-    if (i.pickups) return <span>🎟️ {i.pickups} pickup{i.pickups > 1 ? 's' : ''}</span>;
-    if (i.coins) return <span>{brand.coin.emoji} {i.coins} {brand.coin.name}</span>;
+    if (i.pickups) return <span><Ico e="🎟️" /> {i.pickups} pickup{i.pickups > 1 ? 's' : ''}</span>;
+    if (i.coins) return <span><Coin /> {i.coins} {brand.coin.name}</span>;
     const k = picks.find((x) => x.id === i.pick_id);
     return <span>{k ? `${k.season} round ${k.round} pick${k.original_team !== i.from_team ? ` (via ${team(k.original_team)?.abbrev ?? '?'})` : ''}` : 'A draft pick'}</span>;
   };
@@ -84,7 +85,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
   return (
     <div className="w-full max-w-md overflow-hidden rounded-2xl border border-gold/30 bg-gradient-to-br from-gold/[.13] via-[#131d35] to-[#0e1629] text-left shadow-[0_10px_30px_-16px_rgb(var(--gold-rgb)/.9)]">
       <div className="flex items-center gap-2 border-b border-white/[.07] px-3 py-2">
-        <span className="text-lg leading-none">{done ? '🔄' : offer ? '📨' : '🤝'}</span>
+        <span className="text-lg leading-none">{done ? <Ico e="🔄" /> : offer ? <Ico e="📨" /> : <Ico e="🤝" />}</span>
         <span className="h-display text-sm font-black uppercase tracking-[.14em] text-gold">{done ? 'Trade!' : counter ? 'Counter-offer' : offer ? 'Trade offer' : 'Trade agreed'}</span>
         {parts.length > 2 && <span className="text-[11px] text-mute">{parts.length}-team deal</span>}
         {st && <span className={`ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${st.cls}`}>{st.label}</span>}
@@ -109,7 +110,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
                   {gets.map((i) => <li key={i.id} className="flex gap-1"><span className="text-gold">+</span><span className="min-w-0">{label(i)}{parts.length > 2 && <span className="text-mute"> from {team(i.from_team)?.abbrev}</span>}</span></li>)}
                   {gets.length === 0 && <li className="text-mute">nothing</li>}
                 </ul>
-                {drops.map((i) => <div key={i.id} className="mt-1 text-xs text-amber-200">✂️ drops {players.get(i.player_id!)?.name ?? 'a player'}</div>)}
+                {drops.map((i) => <div key={i.id} className="mt-1 text-xs text-amber-200"><Ico e="✂️" /> drops {players.get(i.player_id!)?.name ?? 'a player'}</div>)}
               </div>
             );
           })}
@@ -117,7 +118,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
       )}
       {waitingOnMe && (
         <Link to="/trades" className="flex items-center gap-2 border-t border-sky-400/20 bg-sky-500/10 px-3 py-2 text-sm font-bold text-sky-100">
-          📬 This offer is to you<span className="ml-auto text-xs font-semibold">Answer it →</span>
+          <Ico e="📬" /> This offer is to you<span className="ml-auto text-xs font-semibold">Answer it →</span>
         </Link>
       )}
       {trade?.future_considerations && <div className="border-t border-white/[.07] px-3 py-2"><FutureConsiderations text={trade.future_considerations} /></div>}
@@ -132,7 +133,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
             return (
               <button key={c.id} type="button" onClick={() => onJump(c.id)} className="flex w-full items-start gap-1.5 text-left text-[13px] leading-snug">
                 <span className="mt-px shrink-0"><TeamBadge team={t} size={16} /></span>
-                <span className="min-w-0 break-words"><b className="font-semibold">{t?.gm_name}</b> {c.body === IMAGE_BODY ? '📷 Photo' : c.body}</span>
+                <span className="min-w-0 break-words"><b className="font-semibold">{t?.gm_name}</b> {c.body === IMAGE_BODY ? <><Ico e="📷" /> Photo</> : c.body}</span>
               </button>
             );
           })}

@@ -13,6 +13,7 @@ import { spanRange, usePoolWeek, weekRange, weekStory, type WeekLine } from '../
 import { forCard, h2hWeekStory, leagueWeekStory, useH2HWeek, useLeagueWeek } from '../lib/leagueWeek';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { Section } from './ui';
+import { lead } from './Ico';
 
 // `url` is where the picture's words point: a pool's own join link when none is given, the product for a league
 // `span` is the week's own dates when it isn't the seven days to `to` (a head-to-head league's week)
@@ -28,7 +29,7 @@ function WeekView({ story, to, note, url, span }: { story: WeekLine[]; to: strin
           {story.map((l, i) => {
             const body = (
               <>
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xl ${i === 0 ? 'bg-gold/15 ring-1 ring-gold/30' : 'bg-white/[.06]'}`} aria-hidden>{l.icon}</span>
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xl ${i === 0 ? 'bg-gold/15 ring-1 ring-gold/30' : 'bg-white/[.06]'}`} aria-hidden>{lead(l.icon)}</span>
                 <span className="min-w-0 flex-1">
                   <span className={`block text-[11px] font-bold uppercase tracking-[.16em] ${i === 0 ? 'text-gold' : 'text-mute'}`}>{l.label}</span>
                   <span className="mt-0.5 flex items-center gap-1.5">

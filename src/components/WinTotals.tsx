@@ -160,7 +160,7 @@ export function WinsGame({ gameId, data, status, reload, actAs }: { gameId: numb
       </Section>
 
       {canCall && !editing && (dirty || (!actAs && made === 0)) && (
-        <div className="sticky bottom-24 z-10">
+        <div className="above-dock sticky z-[35]">
           <button type="button" className="btn-gold w-full py-3 shadow-[0_12px_30px_-10px_rgba(0,0,0,.8)]" disabled={busy || !dirty || (!!actAs && made === 0)} onClick={save}>
             {dirty ? (actAs ? `Add ${made} ${made === 1 ? 'call' : 'calls'} for ${actAs.name}` : made === 0 ? 'Take back my calls' : `Save my ${made} ${made === 1 ? 'call' : 'calls'}`) : `${n - made} ${n - made === 1 ? 'team' : 'teams'} still to call`}
           </button>

@@ -4386,3 +4386,54 @@ Read against ESPN's own answers on 28 December 2026 (`site.api.espn.com` is on t
 tables, schedules, rosters, rankings, and games before, during and after, in seven sports.
 
 Next: the CFL (ESPN's data stops at 2022) and the PWHL (a source to find for both), and an alert when a followed club starts or finishes (needs the list on the server).
+
+### 9.144 The app, made beautiful (28 December 2026)
+
+Patrick: "Review ios app in detail and improve it on all fronts. ideally also find a way to add in team logos and improve the
+visuals throughout. The app should be amazing and beautiful". Every main screen was photographed at 390 points on a made-up
+season, then redrawn. No migration.
+
+**The clubs' crests.** §9.137 took the clubs' own logos out of the store app and left letters. We have no licence for a club's mark, and
+a switch that brought them back after approval would break 2.3.1. So the app has crests of our own:
+
+- `src/data/crestArt.ts`: 124 clubs of the NHL, NFL, NBA and MLB, each a symbol of its city that the club itself doesn't use, on the
+  club's colours with its letters; 131 soccer clubs by their shirt. Each sport has its own shape (a hockey shield, football's six
+  sides, a ball, home plate, a soccer badge). A club with no drawing gets its feed's colour and its letters.
+- `src/lib/crest.ts` draws one as an SVG address (under 26 points the symbol alone); `src/lib/crestLoad.ts` loads it before the app's first
+  page, and on the website only when a logo is missing. The website keeps the clubs' own logos.
+- Drawn by `Crest`, `NhlLogo` and `ClubMark` as before, by `Mug` (a player's face with his club on the corner) and on shared pictures.
+  `supabase/tests/crest.test.mjs` holds them: every club has one, no two in a league look alike, letters and symbols read (3 to 1), nothing typed or fetched.
+
+**One icon set.** Emoji stood in for icons in some 140 places, and Apple's guidelines ask for its emoji not to be used as
+interface (5.2.5). `Ico` (`src/components/Ico.tsx`) draws each as a line icon in one weight with a colour by meaning; `lead('🔥 Everyone')` turns a
+label that opens with an emoji into the icon and the words. People's own emoji (a team's badge, a reaction, a message) stay emoji.
+
+**The pages.**
+
+- A game is one thing everywhere: `Bout` (`src/lib/bout.ts`), drawn by `GameTile` (a strip) and `ScoreLine` (across the page) on the two
+  clubs' colours meeting (`clash`). A fantasy league's home opens on tonight's games; the scoreboard, NHL centre and the game sheet use the same pieces. Periods are words ("2nd 10:36", never "P2").
+- A pool's day (`PoolRoomCard`) is the same tiles in every sport (`poolBout`; soccer names the home side first), above what is still to come. The
+  feeds that fill `clubs` send a logo and no colour, so on the live data a bracket's picks, a match's halves and the split bars were all the league's
+  gold and the day's games had grey dots: `hueOf` (`src/lib/clubOf.ts`) gives a club its row's colour or ours (`src/data/clubHues.ts`, one a club, held to
+  its crest by the same test). New UI that draws a club's colour asks it, never `c.color`; the pool's room at the edge now sends the logo too.
+- The Sports centre (§9.143) has the same look: a game's card and its page stand on the two clubs' colours, the chance to win, how the game
+  swung and the team numbers are drawn in them, and a club's schedule shows a crest for each opponent (`clubIn`, `glowIn` in `src/lib/sports.ts`
+  say which sport the letters belong to; the feed sends an opponent with no logo). Soccer names the home side first there too (`homeFirst`).
+- Numbers that move, move: `Tick` runs a score up with a glow; `Score` is a lineup row's number with what it is under it. The
+  player's page and card, the bracket's champion and a pick'em match are on the club's own colour (`clubGlow`, held between too dark and glaring; `versus` keeps two clubs apart in one bar).
+- Charts are drawn at the width they have (`useWidth`), so their words are 11 points and not 5. `Toggle` is a real switch; tick boxes, drop-downs and a button that can't be pressed yet have the app's look.
+- A row of tabs opens with the lit one in view (`useTabsInView`: a strip needs the class `scroll-x`).
+
+**How it moves.** The dock (`src/components/Dock.tsx`) folds its names away while a page is read and steps aside for the keyboard
+(`src/lib/keyboard.ts`: `html[data-typing]` and `--kb`; in the iPhone app the keyboard slides over the page and never shoves it). A sheet is dragged away by its top (`src/components/Sheet.tsx`).
+Fonts are in the build (`src/fonts/`), the launch picture stays until the first page is drawn, and the phone's text size setting is followed (`src/lib/textSize.ts`),
+also when it changes with the app open. With the form bar gone there is no Done over the keys: a tap on the page or a list pulled down puts them away (`putAway`).
+A page with no top bar of its own (the welcome, an invite) fades under the clock (`#root::before`), and `.dock-shade` is solid below the dock, so
+nothing is half read in the strip a phone keeps for its home bar.
+
+**Found on the way.** A game, a player's card and a challenge open outside the page's error screen, so a game the feed
+answered badly blanked the whole app: each now has `SheetBoundary`, and the root has a last `ErrorBoundary`. Yahoo's developer set-up steps were shown to any commissioner, Apple's reviewer
+among them. "7:30 p.m.." where a Canadian phone's time ended a sentence (`stop`). Best lineup listed players with no game that night as moves.
+The newest iPhones are 402 and 440 points wide, where a zone's four tiles in a row cut "Playoffs" off: a row of four starts at 480 (check 402 and 440 too, not only 360 and 390).
+
+Held by the crest test and the journeys at the end of `e2e/app-fantasy-league.spec.ts`.

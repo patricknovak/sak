@@ -25,6 +25,7 @@ import { PRODUCT } from '../lib/brand';
 import { joinNote } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
+import { Ico, lead } from '../components/Ico';
 
 // "Start a pool" (#/new), open to anyone, in steps (docs/POOL-TYPES.md §4). First what you're starting: a sports pool,
 // a questions pool or a fantasy league (migration 242: a league of your own, its choices made up front). Then, for a
@@ -568,7 +569,7 @@ export default function NewPool() {
 
             {folded('type') ? (
               <Step id="type" title="Starting" onChange={() => go('type')}
-                summary={<>{MODES.find((m) => m.key === mode)!.emoji} {MODES.find((m) => m.key === mode)!.title}</>} />
+                summary={<><Ico e={MODES.find((m) => m.key === mode)!.emoji} /> {MODES.find((m) => m.key === mode)!.title}</>} />
             ) : (
             <Step id="type" title="What are you starting?">
               <div className="grid gap-2">
@@ -582,7 +583,7 @@ export default function NewPool() {
                       go(m.key === 'fantasy' ? 'details' : mode === m.key && following ? (event && !kinds.length ? 'kinds' : 'details') : 'follow');
                     }}
                       className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{m.emoji}</span>
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: `rgb(${rgb(color)} / .18)` }}><Ico e={m.emoji} /></span>
                       <span className="min-w-0 flex-1"><span className="block font-semibold text-white">{m.title}</span><span className="mt-0.5 block text-xs leading-snug text-white/60">{m.line}</span></span>
                       {on && <Check size={18} className="mt-1 shrink-0 text-emerald-300" />}
                     </button>
@@ -596,7 +597,7 @@ export default function NewPool() {
 
             {mode === 'sports' && shown('follow') && (folded('follow') ? (
               <Step id="follow" title="Following" onChange={() => go('follow')}
-                summary={<>{SPORT_EMOJI[event?.sport ?? ''] ?? '🏆'} {followLine}</>} />
+                summary={<>{lead(SPORT_EMOJI[event?.sport ?? ''] ?? '🏆')} {followLine}</>} />
             ) : (
             <Step id="follow" title="What are you following?">
               <div className="grid gap-2">
@@ -613,10 +614,10 @@ export default function NewPool() {
                     .map((k) => KINDS[k].title.replace(/^The (.)/, (_, c: string) => c.toUpperCase())).concat(e.pack ? ['Questions'] : []);
                   return (
                     <div key={e.competition} className="contents">
-                    {head && <div className="mt-1 px-1 text-[10px] font-black uppercase tracking-[.18em] text-white/50">{SPORT_EMOJI[e.sport] ?? '🏆'} {SPORT_NAME[e.sport] ?? e.sport}{soon && <span className="text-gold"> · Final soon</span>}</div>}
+                    {head && <div className="mt-1 px-1 text-[10px] font-black uppercase tracking-[.18em] text-white/50">{lead(SPORT_EMOJI[e.sport] ?? '🏆')} {SPORT_NAME[e.sport] ?? e.sport}{soon && <span className="text-gold"> · Final soon</span>}</div>}
                     <button type="button" onClick={() => { choose({ type: 'event', comp: e.competition }); go('kinds'); }}
                       className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{SPORT_EMOJI[e.sport] ?? '🏆'}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{lead(SPORT_EMOJI[e.sport] ?? '🏆')}</span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-balance font-semibold text-white">{e.name}{live && <span className="rounded-full bg-red-500/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-red-200 ring-1 ring-red-400/30">Live now</span>}</span>
                         {plays.length > 0 && <span className="mt-0.5 block text-[12px] font-semibold leading-snug text-white/85">{plays.join(' · ')}</span>}
@@ -637,7 +638,7 @@ export default function NewPool() {
 
             {mode === 'questions' && shown('follow') && (folded('follow') ? (
               <Step id="follow" title="Questions" onChange={() => go('follow')}
-                summary={<>{(following?.type === 'pack' && chosen?.icon) || (following?.type === 'blank' ? '✍️' : '🔮')} {followLine}</>} />
+                summary={<>{(following?.type === 'pack' && chosen?.icon) || (following?.type === 'blank' ? <Ico e="✍️" /> : <Ico e="🔮" />)} {followLine}</>} />
             ) : (
             <Step id="follow" title="Which questions?">
               <div className="grid gap-2">
@@ -647,7 +648,7 @@ export default function NewPool() {
                   return (
                     <button key={o.key} type="button" onClick={() => { choose(o.f); go('details'); }}
                       className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `rgb(${rgb(color)} / .18)`, color }}>{o.icon ? <span className="text-lg leading-none">{o.icon}</span> : o.key !== 'blank' ? <Sparkles size={18} /> : <Plus size={18} />}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `rgb(${rgb(color)} / .18)`, color }}>{o.icon ? <span className="text-lg leading-none">{lead(o.icon)}</span> : o.key !== 'blank' ? <Sparkles size={18} /> : <Plus size={18} />}</span>
                       <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-balance font-semibold text-white">{o.name}{o.soon && <span className="rounded-full bg-amber-400/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-amber-200 ring-1 ring-amber-400/30">Closing soon</span>}</span><span className="block text-xs text-white/60">{o.sub}</span></span>
                       {on && <Check size={18} className="shrink-0 text-emerald-300" />}
                     </button>
@@ -670,7 +671,7 @@ export default function NewPool() {
                     return (
                       <button key={k.key} type="button" aria-pressed={on} onClick={() => toggle(k.key)}
                         className={`flex items-start gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{k.emoji}</span>
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}><Ico e={k.emoji} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-white">{k.title}
                             <span className="rounded-full px-1.5 py-px text-[10px] font-bold uppercase tracking-wider ring-1" style={{ color, background: `rgb(${rgb(color)} / .12)`, borderColor: color }}>{k.badge}</span>
@@ -692,7 +693,7 @@ export default function NewPool() {
                     <div className="grid gap-1.5 px-2 pb-2">
                       {KIND_ORDER.filter((k) => !offered.includes(k)).map((k) => (
                         <div key={k} className="flex items-start gap-3 rounded-xl bg-white/[.03] p-2.5 opacity-70">
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[.06] text-base">{KINDS[k].emoji}</span>
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/[.06] text-base"><Ico e={KINDS[k].emoji} /></span>
                           <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-sm font-semibold text-white">{KINDS[k].title}<Lock size={11} className="text-white/50" /></span>
                             <span className="block text-[11px] leading-snug text-white/60">{KINDS[k].line}</span>
                             <span className="mt-0.5 block text-[11px] font-semibold leading-snug" style={{ color }}>{KIND_WHEN[k]}</span></span>
@@ -734,10 +735,10 @@ export default function NewPool() {
                 {kinds.includes('players') && (
                   <Part title={event.open_round ? 'Its size' : 'Its size and nights'}>
                     <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {([['classic', 'Ten boxes of six'], ['quick', 'Five boxes of five']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, preset: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.preset === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
+                      {([['classic', 'Ten boxes of six'], ['quick', 'Five boxes of five']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, preset: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.preset === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
                     </div>
                     {!event.open_round && <div className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {([['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, length: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.length === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{l}</button>)}
+                      {([['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, length: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.length === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
                     </div>}
                     <p className="mt-2 text-sm leading-snug text-white/80">{box.preset === 'classic' ? 'Seven boxes of forwards, two of defence and one of goalies: sixty of the league’s best to choose from.' : 'Three boxes of forwards, one of defence and one of goalies: quick to fill in.'} {event.open_round ? 'Every playoff game from the first puck drop to the Cup; a player whose club is knocked out has nothing more to add.' : box.length === 'week' ? 'Seven nights from the first puck drop.' : box.length === 'month' ? 'Four weeks from the first puck drop.' : 'Every night to the end of the regular season.'}</p>
                   </Part>
@@ -891,7 +892,7 @@ export default function NewPool() {
         {mode !== 'fantasy' && <div className="mt-6 grid gap-2">
           {(mode === 'questions' ? QUESTION_STEPS : STEPS).map(([icon, t, d]) => (
             <div key={t} className="flex items-start gap-3 rounded-2xl border border-white/[.06] bg-white/[.03] p-3">
-              <span className="text-xl leading-none">{icon}</span>
+              <span className="text-xl leading-none">{lead(icon)}</span>
               <span className="min-w-0"><span className="block text-sm font-semibold text-white">{t}</span><span className="block text-xs text-mute">{d}</span></span>
             </div>
           ))}

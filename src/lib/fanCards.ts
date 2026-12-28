@@ -37,7 +37,7 @@ const IMG = () => (isNativeApp() ? `${APP_URL}api/img` : '/api/img');
 const CORS_OK = /^https:\/\/a\.espncdn\.com\//;
 function loadImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null);
-  const src = CORS_OK.test(url) ? url : EDGE ? `${IMG()}?u=${encodeURIComponent(url)}` : null;
+  const src = url.startsWith('data:') || CORS_OK.test(url) ? url : EDGE ? `${IMG()}?u=${encodeURIComponent(url)}` : null;
   if (!src) return Promise.resolve(null);
   return new Promise((res) => {
     const img = new Image();
@@ -46,6 +46,14 @@ function loadImage(url: string | null | undefined): Promise<HTMLImageElement | n
     img.src = src;
     setTimeout(() => res(null), 6000);
   });
+}
+// with no logo to draw (the store app draws none, clubLogosShown) our own crest for the club takes its place
+async function ourCrest(club: CardClub) {
+  const art = await import('./crest').catch(() => null);
+  if (!art) return { crest: null, symbol: null };
+  const c = { name: club.name, short: club.code, sport: club.league, color: club.color };
+  const [crest, symbol] = await Promise.all([loadImage(art.crestUrl(c, 144)), loadImage(art.symbolUrl(c))]);
+  return { crest, symbol };
 }
 const hexRgb = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgba = (hex: string, a: number) => { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; };
@@ -60,10 +68,13 @@ async function frame(ctx: Ctx, club: CardClub, eyebrow: string) {
   g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, club.color); g.addColorStop(1, rgba(club.color, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, 14, H);
   // the logo, large and faint, off the bottom right
   const [light, dark] = await Promise.all([loadImage(club.logo), loadImage(club.logoDark ?? club.logo)]);
-  if (dark) { ctx.save(); ctx.globalAlpha = 0.1; ctx.drawImage(dark, W - 560, H - 640, 620, 620); ctx.restore(); }
-  // the header: the logo on a white tile, the club, the eyebrow
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(72, 72, 132, 132, 30); ctx.fill();
+  const ours = light ? null : await ourCrest(club);
+  const faint = dark ?? ours?.symbol;
+  if (faint) { ctx.save(); ctx.globalAlpha = 0.1; ctx.drawImage(faint, W - 560, H - 640, 620, 620); ctx.restore(); }
+  // the header: the logo on a white tile (our crest needs none), the club, the eyebrow
+  if (!ours?.crest) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(72, 72, 132, 132, 30); ctx.fill(); }
   if (light) ctx.drawImage(light, 86, 86, 104, 104);
+  else if (ours?.crest) ctx.drawImage(ours.crest, 64, 64, 148, 148);
   else { ctx.fillStyle = club.deep; ctx.font = `900 ${club.code.length > 3 ? 40 : 50}px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillText(club.code, 138, 156); ctx.textAlign = 'left'; }
   ctx.font = `800 30px ${SANS}`; ctx.fillStyle = club.color; ctx.fillText(eyebrow.toUpperCase().split('').join(' '), 232, 118);
   const name = fit(ctx, club.name.toUpperCase(), W - 232 - 72, 2, 70, 44, (px) => `italic 900 ${px}px ${DISPLAY}`);

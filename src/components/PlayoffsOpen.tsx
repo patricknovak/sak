@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { rpc } from '../lib/supabase';
+import { stop } from '../lib/format';
 import { markBracketTell } from '../lib/bracketTell';
 import { SERIES_SPORTS } from './PoolStartKnobs';
 import { useAction } from './ui';
@@ -16,6 +17,7 @@ import { useLeague } from '../lib/store';
 import { HoldInstall } from '../lib/install';
 import { playoffOf, usePoolCompetitions } from '../lib/poolOwn';
 import { KINDS, eventGrids, finalName, inFinal, type PoolEvent } from '../lib/poolGames';
+import { lead } from './Ico';
 
 const EMOJI: Record<string, string> = { nfl: '🏈', nba: '🏀', mlb: '⚾', nhl: '🏒', soccer: '⚽', ncaab: '🏀' };
 const KEY = (league: number, comp: string) => `sp-playoffs-hide:${league}:${comp}`;
@@ -55,7 +57,7 @@ export function PlayoffsOpen({ onAdded }: { onAdded: () => void }) {
     <section className="card relative overflow-hidden p-0" aria-label={`${name} ${many(name) ? 'are' : 'is'} open`}>
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(var(--gold-rgb)/.22),transparent_70%)]" />
       <div className="relative flex items-start gap-3 px-4 pt-4">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl">{EMOJI[e.sport] ?? '🏆'}</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold/15 text-2xl">{lead(EMOJI[e.sport] ?? '🏆')}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-black uppercase tracking-[.18em] text-gold">Open now · for the host</div>
           <h2 className="mt-0.5 text-balance text-lg font-bold leading-tight text-white">{name} {many(name) ? 'are' : 'is'} open. Add {many(name) ? 'them' : 'it'} to this pool.</h2>
@@ -63,7 +65,7 @@ export function PlayoffsOpen({ onAdded }: { onAdded: () => void }) {
         <button type="button" onClick={hide} aria-label="Not now" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><X size={16} /></button>
       </div>
       <div className="relative px-4 pb-4 pt-2">
-        <p className="text-sm leading-snug text-slate-300">Same pool, same people, same table. The first pick locks {WHEN.format(new Date(e.next_lock!))}.</p>
+        <p className="text-sm leading-snug text-slate-300">Same pool, same people, same table. The first pick locks {stop(WHEN.format(new Date(e.next_lock!)))}</p>
         {plays.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{plays.map((p) => <span key={p} className="rounded-full bg-white/[.06] px-2.5 py-1 text-[11px] font-semibold text-white/80 ring-1 ring-white/10">{p}</span>)}</div>}
         {bracket && <HoldInstall />}
         {bracket && <button type="button" className="btn-gold mt-3 w-full" disabled={busy} onClick={() => void add()}>Add the bracket</button>}

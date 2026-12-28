@@ -8,6 +8,8 @@
 //  - the icon carries how many alerts are unread, cleared when the app opens
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
 import { isNativeApp, linkToRoute, nativePlatform } from './platform';
+import { loadCrests } from './crestLoad';
+import { followTextSize } from './textSize';
 import { actionPath } from '../../supabase/functions/_shared/alertActions';
 
 let started = false;
@@ -22,9 +24,10 @@ export async function startNative() {
   if (started || !isNativeApp()) return;
   started = true;
   document.documentElement.classList.add('native-app');
-  const [{ App }, { StatusBar, Style }, { SplashScreen }] = await Promise.all([
-    import('@capacitor/app'), import('@capacitor/status-bar'), import('@capacitor/splash-screen'),
-  ]);
+  // the clubs' crests are ours in the app (src/lib/crest.ts): in hand before the first page draws one
+  void loadCrests();
+  followTextSize();
+  const [{ App }, { StatusBar, Style }] = await Promise.all([import('@capacitor/app'), import('@capacitor/status-bar')]);
 
   // the link that started the app, then every link that brings it to the front. The phone keeps naming the last link
   // for as long as the app runs, and the page reloads on its own (into a pool, after a join), so a link already
@@ -53,7 +56,22 @@ export async function startNative() {
   StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
   // alerts already allowed: sign this phone up again (after the first screen, never in its way)
   setTimeout(() => { void refreshNativePush(); }, 4000);
-  SplashScreen.hide().catch(() => undefined);
+}
+
+// The launch picture stays up until there is a page behind it (28 December 2026). It used to go on a timer, and a phone
+// that took longer showed a blank night-coloured screen in between. main.tsx calls this when the first page is in place;
+// the letters and the crests get a moment to be ready, so nothing changes shape as it fades. index.html takes the picture
+// down after six seconds whatever happens, so a page that fails to start is never hidden behind it.
+let revealed = false;
+export function firstPage() {
+  if (revealed || !isNativeApp()) return;
+  revealed = true;
+  const ready = Promise.all([document.fonts?.ready, loadCrests()]).catch(() => undefined);
+  void Promise.race([ready, new Promise((r) => setTimeout(r, 500))]).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      void import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 260 })).catch(() => undefined);
+    }));
+  });
 }
 
 // a tap you can feel; nothing on the web. Every toast carries one (components/ui.tsx), so an action that also asks for

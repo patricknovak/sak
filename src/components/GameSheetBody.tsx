@@ -8,15 +8,17 @@ import { hub } from '../lib/nhlhub';
 import { supabase } from '../lib/supabase';
 import { fmtPts, fmtTime, STAT_LABELS, teamLogo } from '../lib/format';
 import { countryOf, verdict, watchOptions } from '../lib/watch';
-import { DONE, LIVE, fmtDay, overlay, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
+import { DONE, LIVE, fmtDay, overlay, periodName, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
 import { NET, Video, WatchBox } from './LiveWatch';
-import { Section, Sheet, TeamBadge, NhlLogo } from './ui';
+import { LiveDot, Mug, NhlLogo, Section, Sheet, TeamBadge, Tick } from './ui';
+import { clash } from './GameTile';
 import { GameSwings, GameThread, LeagueInGame, useThreadCounts } from './GameThread';
 import { GameLines } from './GameLines';
 import { GameBook } from './Book';
 import { VerdictPill } from './NhlGameCard';
 import { useGameSheet, type GameTab } from './GameSheet';
 import type { Game as DbGame } from '../lib/types';
+import { Ico, lead } from './Ico';
 
 // a game the feed hasn't answered for yet, drawn from the games table: enough for the header and the tabs
 const club = (abbrev: string, score: number | null): NTeam => ({ id: 0, abbrev, name: abbrev, place: '', score, sog: null, logo: teamLogo(abbrev), radio: null, record: null });
@@ -50,7 +52,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   // league watching the same game costs one call to the function)
   useEffect(() => {
     let alive = true;
-    const load = () => hub<Detail>('game', { id: String(id) }).then((r) => { if (alive && r) setD(r); }, () => {});
+    const load = () => hub<Detail>('game', { id: String(id) }).then((r) => { if (alive && r?.home && r.away) setD(r); }, () => {});
     load();
     const i = live ? window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30_000) : 0;
     return () => { alive = false; if (i) window.clearInterval(i); };
@@ -135,23 +137,27 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
     <Sheet open onClose={onClose} wide title={<span className="flex items-center gap-2">{x.away.abbrev} @ {x.home.abbrev} <span className={`text-xs font-normal ${live ? 'text-goal' : 'text-mute'}`}>{status(x)}</span></span>}>
       <div className="space-y-3">
         {/* the score */}
-        <div className={`relative overflow-hidden rounded-2xl p-3 ring-1 ${live ? 'bg-gradient-to-b from-goal/[.12] to-white/[.03] ring-goal/30' : 'bg-white/[.04] ring-white/[.06]'}`}>
+        <div className={`relative overflow-hidden rounded-[22px] px-3 pb-3 pt-4 ring-1 ring-inset ${live ? 'ring-red-400/40' : 'ring-white/10'}`} style={clash(x.away.abbrev, x.home.abbrev, 58)}>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <TeamSide t={x.away} live={live} done={done} />
             <div className="text-center">
-              <div className="num font-display text-4xl font-extrabold leading-none">{x.away.score ?? '–'}<span className="text-mute"> : </span>{x.home.score ?? '–'}</div>
-              <div className={`mt-1 text-[11px] font-bold uppercase tracking-wider ${live ? 'text-goal' : 'text-mute'}`}>{live && <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-goal align-middle" />}{status(x)}</div>
+              <div className="flex items-center justify-center gap-3 font-display text-[52px] font-extrabold leading-none text-white">
+                <span className={done && (x.away.score ?? 0) < (x.home.score ?? 0) ? 'text-white/50' : ''}>{x.away.score != null ? <Tick n={x.away.score} digits={0} /> : '–'}</span>
+                <span className="text-2xl text-white/35">:</span>
+                <span className={done && (x.home.score ?? 0) < (x.away.score ?? 0) ? 'text-white/50' : ''}>{x.home.score != null ? <Tick n={x.home.score} digits={0} /> : '–'}</span>
+              </div>
+              <div className={`num mt-1.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold leading-none ${live ? 'bg-red-500/25 text-red-100' : 'bg-black/30 text-slate-200'}`}>{live && <LiveDot />}{status(x)}</div>
             </div>
             <TeamSide t={x.home} live={live} done={done} right />
           </div>
-          <div className="mt-2 text-center text-[11px] text-mute">{x.venue ? `${x.venue} · ` : ''}{date ? fmtDay(date) : ''} · {fmtTime(x.start)}{x.tv.length > 0 && <> · 📺 {x.tv.map((t) => `${NET[t.network] ?? t.network}${t.country === 'CA' ? ' 🇨🇦' : t.country === 'US' ? ' 🇺🇸' : ''}`).join(', ')}</>}</div>
+          <div className="mt-3 text-center text-[11px] leading-snug text-white/65">{x.venue ? `${x.venue} · ` : ''}{date ? fmtDay(date) : ''} · {fmtTime(x.start)}{x.tv.length > 0 && <> · <Ico e="📺" /> {x.tv.map((t) => `${NET[t.network] ?? t.network}${t.country === 'CA' ? ' 🇨🇦' : t.country === 'US' ? ' 🇺🇸' : ''}`).join(', ')}</>}</div>
         </div>
 
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[.07] bg-white/[.03] p-1">
           {TABS.map(([k, icon, label]) => (
             <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k}
               className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-bold leading-tight transition ${tab === k ? 'bg-white text-ice shadow-[0_6px_18px_-8px_rgba(255,255,255,.6)]' : 'text-slate-300 hover:bg-white/[.05]'}`}>
-              <span className="text-base leading-none">{icon}</span>{label}
+              <span className="text-base leading-none">{lead(icon)}</span>{lead(label)}
               {k === 'thread' && talk > 0 && <span className={`num absolute right-1 top-1 rounded-full px-1.5 text-[10px] ${tab === k ? 'bg-black/15' : 'bg-sky-400/25 text-sky-100'}`}>{talk}</span>}
             </button>
           ))}
@@ -166,20 +172,19 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
 
             <LeagueInGame lines={rows} />
             <GameSwings gameId={id} />
-            {talk > 0 && tab === 'game' && <button type="button" onClick={() => setTab('thread')} className="flex w-full items-center gap-2 rounded-2xl bg-white/[.04] px-3 py-2 text-left text-sm ring-1 ring-white/[.07] hover:bg-white/[.06]"><span>💬</span><span className="min-w-0 flex-1 text-slate-200">{talk} {talk === 1 ? 'message' : 'messages'} in the league’s thread for this game</span><span className="text-sky-300">›</span></button>}
+            {talk > 0 && tab === 'game' && <button type="button" onClick={() => setTab('thread')} className="flex w-full items-center gap-2 rounded-2xl bg-white/[.04] px-3 py-2 text-left text-sm ring-1 ring-white/[.07] hover:bg-white/[.06]"><span><Ico e="💬" /></span><span className="min-w-0 flex-1 text-slate-200">{talk} {talk === 1 ? 'message' : 'messages'} in the league’s thread for this game</span><span className="text-sky-300">›</span></button>}
 
             {(d?.scoring?.some((p) => p.goals.length) || x.goals.length > 0) && (
               <Section title="Scoring">
                 <div className="card divide-y divide-white/[.05]">
                   {(d?.scoring ?? [{ period: 0, type: 'REG', goals: x.goals }]).flatMap((p) => p.goals.map((gl, i) => (
                     <div key={`${p.period}-${i}`} className="flex items-center gap-2 px-3 py-2 text-sm">
-                      {gl.mugshot ? <img src={gl.mugshot} alt="" className="h-9 w-9 rounded-full bg-white/10 object-cover" /> : <span className="h-9 w-9 rounded-full bg-white/10" />}
+                      <Mug src={gl.mugshot} name={gl.name} abbr={gl.team} size={38} />
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold leading-tight"><Name pid={gl.playerId} name={gl.name} /> <span className="text-xs font-normal text-mute">({gl.goalsToDate})</span><Owner pid={gl.playerId} />{gl.strength !== 'ev' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px] uppercase">{gl.strength}</span>}{gl.modifier && gl.modifier !== 'none' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px]">{gl.modifier.replace(/-/g, ' ')}</span>}</div>
-                        <div className="text-xs leading-snug text-mute">{gl.assists.length ? gl.assists.map((a) => `${a.name} (${a.n})`).join(', ') : 'Unassisted'} · {p.period ? (p.type === 'REG' ? `P${p.period}` : p.type) : gl.type === 'REG' ? `P${gl.period}` : gl.type} {gl.time}</div>
+                        <div className="text-xs leading-snug text-mute">{gl.assists.length ? gl.assists.map((a) => `${a.name} (${a.n})`).join(', ') : 'Unassisted'} · <span className="whitespace-nowrap">{periodName({ period: p.period ? { n: p.period, type: p.type ?? 'REG' } : { n: gl.period ?? 0, type: gl.type ?? 'REG' } })} {gl.time}</span></div>
                       </div>
-                      <span className="num text-xs text-mute">{gl.team}</span>
-                      <span className="num w-10 text-right text-sm font-bold">{gl.away}-{gl.home}</span>
+                      <span className="num font-display w-11 text-right text-xl font-extrabold leading-none text-white">{gl.away}–{gl.home}</span>
                       {media && gl.clip && <button type="button" className="btn-ghost btn-sm px-2" title="Watch the goal" onClick={() => setVideo({ id: gl.clip!, title: `${gl.name} goal` })}><Play size={14} /></button>}
                     </div>
                   )))}
@@ -195,7 +200,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
                 <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                   {d.stars.map((s) => (
                     <div key={s.star} className="card flex items-center gap-2 p-2 text-xs">
-                      {s.headshot ? <img src={s.headshot} alt="" className="h-9 w-9 rounded-full bg-white/10 object-cover" /> : null}
+                      <Mug src={s.headshot} name={s.name} abbr={s.team} size={38} />
                       <div className="min-w-0"><div className="font-semibold leading-tight">{'⭐'.repeat(s.star)} <Name pid={s.playerId} name={s.name} /><Owner pid={s.playerId} /></div><div className="text-mute">{s.team} · {s.pos === 'G' ? `${s.svp != null ? s.svp.toFixed(3).replace(/^0/, '') : ''} SV%, ${s.ga} GA` : `${s.g}G ${s.a}A`}</div></div>
                     </div>
                   ))}
@@ -236,10 +241,10 @@ function useBrandShort() {
 function TeamSide({ t, live, done, right }: { t: NTeam; live: boolean; done: boolean; right?: boolean }) {
   return (
     <div className={`flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-2 ${right ? 'sm:flex-row-reverse sm:text-right' : 'sm:text-left'}`}>
-      <NhlLogo abbr={t.abbrev} src={t.logo} size={44} className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
+      <NhlLogo abbr={t.abbrev} src={t.logo} size={60} />
       <div className="min-w-0">
-        <div className="text-sm font-bold leading-tight">{t.place ? <><span className="hidden sm:inline">{t.place} </span>{t.name}</> : t.name}</div>
-        <div className="text-[11px] text-mute">{t.sog != null && (live || done) ? `${t.sog} shots` : t.record ?? t.abbrev}</div>
+        <div className="text-[15px] font-bold leading-tight text-white">{t.place ? <><span className="hidden sm:inline">{t.place} </span>{t.name}</> : t.name}</div>
+        <div className="text-[11px] text-white/65">{t.sog != null && (live || done) ? `${t.sog} shots` : t.record ?? t.abbrev}</div>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { PRODUCT } from '../lib/brand';
 import { Spinner } from '../components/ui';
 import { themed } from '../components/LeagueIdentity';
 import { ProductMark } from '../components/Brand';
+import { Ico, lead } from '../components/Ico';
 
 // "Start your league" (#/start), open to anyone, signed in or not: the way a commissioner asks Super Pools for a league
 // until sign-up is self-serve. The request lands in the Platform page's inbox (request_league), and the league comes
@@ -46,7 +47,7 @@ export default function Start() {
         {sent ? (
           <div className="card-hero p-6 text-center">
             <div className="relative">
-              <div className="text-5xl">🏒</div>
+              <div className="text-5xl"><Ico e="🏒" /></div>
               <h1 className="h-display text-shine mt-3 text-3xl leading-none">We’ll be in touch</h1>
               <p className="mt-3 text-sm text-white/80">We’ll set up <b>{f.league.trim()}</b> and email <b>{f.email.trim().toLowerCase()}</b> a link to take your commissioner’s seat, usually within a day. From there you name it, invite your GMs and set your draft.</p>
               {/* the wait for the email needn't be a dead end: a pool opens now, for the same group chat */}
@@ -83,13 +84,13 @@ export default function Start() {
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {PLAYS.map(([k, l]) => (
                       <button key={k} type="button" onClick={() => setF({ ...f, plays: f.plays === k ? '' : k })}
-                        className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${f.plays === k ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.05] text-slate-200 hover:bg-white/[.09]'}`}>{l}</button>
+                        className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${f.plays === k ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.05] text-slate-200 hover:bg-white/[.09]'}`}>{lead(l)}</button>
                     ))}
                   </div>
                 </div>
                 <label className="block"><span className="label text-white/70">Anything we should know</span>
                   <textarea className="input mt-1 min-h-20 text-sm" maxLength={1000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Keepers, how many seasons you’ve run, when you draft…" /></label>
-                <button className="btn-gold w-full py-3 text-base" disabled={busy || !ok}>{busy ? <Spinner /> : '✨ Ask for my league'}</button>
+                <button className="btn-gold w-full py-3 text-base" disabled={busy || !ok}>{busy ? <Spinner /> : <><Ico e="✨" /> Ask for my league</>}</button>
                 <p className="text-center text-[11px] leading-snug text-white/50">We use your name and email only to set up your league and write back, and keep them in the United States. <a href="#/privacy" className="underline">Privacy</a> · <a href="#/terms" className="underline">Terms</a></p>
               </div>
             </form>

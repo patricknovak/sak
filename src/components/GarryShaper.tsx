@@ -8,6 +8,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { fmtDateTime } from '../lib/format';
 import { useAction } from './ui';
 import type { GarryMemory } from '../lib/types';
+import { Ico } from './Ico';
 
 type State = { briefing: string | null; briefing_updated_at: string | null; persona: string | null; persona_updated_at: string | null; learned_at: string | null };
 
@@ -77,7 +78,7 @@ export function GarryShaper() {
             {file.length === 0 && <div className="py-2 text-sm text-mute">Nothing yet. He learns from the chat after replies and with the morning post.</div>}
             {file.map((m) => (
               <div key={m.id} className="flex items-start gap-2 py-1.5 text-sm">
-                <span className="chip shrink-0">{m.weight >= 3 ? '📌' : m.kind === 'gag' ? '🔁' : m.kind === 'lesson' ? '📚' : '🧠'}</span>
+                <span className="chip shrink-0">{m.weight >= 3 ? <Ico e="📌" /> : m.kind === 'gag' ? <Ico e="🔁" /> : m.kind === 'lesson' ? <Ico e="📚" /> : <Ico e="🧠" />}</span>
                 <span className="min-w-0 flex-1"><span className="text-mute">{m.team_id ? team(m.team_id)?.gm_name ?? 'someone' : 'league'} · </span>{m.content}</span>
                 <button className="shrink-0 text-xs text-mute hover:text-red-300" onClick={() => run(async () => { await rpc('garry_forget', { p_id: m.id }); load(); }, 'Struck')}>Forget</button>
               </div>

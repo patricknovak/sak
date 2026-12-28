@@ -12,6 +12,7 @@ import { supabase } from '../lib/supabase';
 import { yahoo, openYahoo, SCORING, type YLeague } from '../lib/yahoo';
 import { Empty, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
 import { ConnectYahoo, YahooMark, useYahooStatus } from '../components/YahooConnect';
+import { Ico } from '../components/Ico';
 
 interface PoolLink { id: number; team_id: number; label: string; url: string; provider: string | null; sort: number }
 
@@ -28,7 +29,7 @@ const providerOf = (url: string) => PROVIDERS.find((p) => p.match.test(url))?.ke
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 
 function ProviderMark({ p, size = 28 }: { p?: typeof PROVIDERS[number]; size?: number }) {
-  if (!p) return <span className="grid shrink-0 place-items-center rounded-lg bg-white/[.08] text-base" style={{ width: size, height: size }}>🔗</span>;
+  if (!p) return <span className="grid shrink-0 place-items-center rounded-lg bg-white/[.08] text-base" style={{ width: size, height: size }}><Ico e="🔗" /></span>;
   return <span className="grid shrink-0 place-items-center rounded-lg font-display font-black text-white" style={{ width: size, height: size, background: p.color, fontSize: p.mark.length > 2 ? size * .34 : size * .55 }}>{p.mark}</span>;
 }
 
@@ -63,7 +64,7 @@ export default function Yahoo() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={<span className="text-2xl">🏒</span>} title="My pools" sub={`Every other pool you play in, one tap from ${brand.short}`}
+      <PageHeader icon={<span className="text-2xl"><Ico e="🏒" /></span>} title="My pools" sub={`Every other pool you play in, one tap from ${brand.short}`}
         right={<button className="btn-primary btn-sm" onClick={() => setEditing({ label: '', url: '' })}><Plus size={14} /> Add a pool</button>} />
 
       <Section title="Quick open">
@@ -162,7 +163,7 @@ function LeagueCard({ l }: { l: YLeague }) {
   const rec = me && me.w != null ? `${me.w}-${me.l ?? 0}${me.t ? `-${me.t}` : ''}` : null;
   return (
     <Link to={`/yahoo/${l.key}`} className={`card flex items-center gap-3 p-3 transition active:scale-[.98] ${l.finished ? 'opacity-70' : ''}`}>
-      {l.logo ? <img src={l.logo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/[.06] text-2xl">🏒</div>}
+      {l.logo ? <img src={l.logo} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" /> : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/[.06] text-2xl"><Ico e="🏒" /></div>}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5"><span className="truncate font-semibold">{l.name}</span>{me?.commissioner && <span className="chip shrink-0 bg-amber-400/15 text-amber-200">Commish</span>}{l.finished && <span className="chip shrink-0">Finished</span>}</div>
         <div className="truncate text-xs text-mute">{l.season}-{String(Number(l.season) + 1).slice(2)} · {l.teams ?? '?'} teams · {SCORING[l.scoring] ?? l.scoring}{l.week && !l.finished ? ` · Week ${l.week}` : ''}{l.draft && l.draft !== 'postdraft' ? ` · ${l.draft === 'predraft' ? 'Draft pending' : l.draft}` : ''}</div>

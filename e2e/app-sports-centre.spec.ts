@@ -97,6 +97,9 @@ test('a club followed leads My sports, and its stories have their own filter', a
   await expect(page.getByRole('heading', { name: 'Your clubs' })).toBeVisible();
   await expect(page.getByText('at Raiders').or(page.getByText('v Raiders'))).toBeVisible();
   await expect(page.getByText("M. Rashford 31', 78' (pen)")).toBeVisible();
+  // soccer names the home side first, football the visitors
+  await expect(page.getByRole('link', { name: /Forest.*Man United/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Cowboys.*Jaguars/ })).toBeVisible();
   await expect(page.getByText('The Winter Open')).toBeVisible();
   await page.getByRole('button', { name: 'Your clubs · 1' }).click();
   await expect(page.getByText('Chiefs lock up the top seed')).toBeVisible();

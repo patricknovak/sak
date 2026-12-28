@@ -22,6 +22,7 @@ import { marketChances } from '../lib/betodds';
 import { ticketOutcome } from '../lib/betresults';
 import { useBrand } from '../lib/brand';
 import { useBook } from '../lib/book';
+import { Ico, lead } from './Ico';
 
 const KIND: Record<MarketKind, { icon: string; label: string }> = { winner: { icon: '🏒', label: 'Moneyline' }, total: { icon: '🥅', label: 'Total goals' }, ot: { icon: '⏱️', label: 'Overtime' }, prop: { icon: '⭐', label: 'Player prop' }, custom: { icon: '🎯', label: 'Commish special' }, future: { icon: '🔮', label: 'Season future' }, season_prop: { icon: '📅', label: 'Season prop' }, race: { icon: '🏁', label: 'Race' } };
 const SEASON = new Set<MarketKind>(['future', 'season_prop']);
@@ -146,7 +147,7 @@ export function BookTab() {
         <span className="num font-display text-lg font-extrabold text-gold">{price.toFixed(2)} <span className="text-[10px] font-normal text-mute">{american(price)}</span></span>
         {moved && <span className="text-[10px] text-mute">opened {Number(o.odds).toFixed(2)} {price < Number(o.odds) ? '▼' : '▲'}</span>}
         {(() => { const c = chanceOf(m)?.[o.key]; return c != null && m.status === 'open' ? <span className="text-[10px] text-slate-300">{Math.round(c * 100)}% to hit{new Date(m.closes_at).getTime() <= now ? ' · live' : ''}</span> : null; })()}
-        {yours > 0 && <span className="text-[10px] text-sky-200">you: {yours} {brand.coin.emoji}</span>}
+        {yours > 0 && <span className="text-[10px] text-sky-200">you: {yours} <Coin /></span>}
         {backers.length > 0 && <span className="mt-0.5 flex items-center gap-0.5">{backers.slice(0, 5).map((t) => <TeamBadge key={t.id} team={team(t.team_id)} size={12} />)}</span>}
       </button>
     );
@@ -155,9 +156,9 @@ export function BookTab() {
   const MarketRow = ({ m }: { m: Market }) => (
     <div className="px-3 py-2">
       <div className="mb-1.5 flex items-center gap-2 text-xs text-mute">
-        <span>{KIND[m.kind].icon} {KIND[m.kind].label}</span>
+        <span>{lead(KIND[m.kind].icon)} {KIND[m.kind].label}</span>
         <span className="min-w-0 flex-1 truncate font-medium text-white">{m.kind === 'prop' || ((m.kind === 'season_prop' || m.subject.template === 'player_line') && m.subject.player_id) ? <Link to={`/player/${m.subject.player_id}`} className="hover:underline">{m.kind === 'prop' ? pname(m.subject.player_id) : m.title}</Link> : m.title}{m.kind === 'prop' && m.subject.owner ? <span className="text-mute"> · {team(m.subject.owner)?.abbrev}</span> : null}</span>
-        {m.status === 'open' && <span className="shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? '🔴 in play' : 'no more bets') : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
+        {m.status === 'open' && <span className="shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? <><Ico e="🔴" /> in play</> : 'no more bets') : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
       </div>
       <div className={m.options.length > 3 ? 'grid grid-cols-2 gap-1.5 sm:grid-cols-4' : 'flex gap-1.5'}>{m.options.map((o) => <OptionBtn key={o.key} m={m} o={o} />)}</div>
       {m.kind === 'future' && <div className="mt-1 text-[11px] text-mute">Odds move with the standings; a ticket keeps the odds it was placed at.</div>}
@@ -189,7 +190,7 @@ export function BookTab() {
           const won = m.status === 'settled' ? m.winner_key === t.pick : null;
           return (
             <span key={t.id} className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] ${t.team_id === me?.id ? 'border-sky-400/50 bg-sky-500/10' : 'border-white/[.08] bg-white/[.03]'}`}>
-              <TeamBadge team={team(t.team_id)} size={12} />{gmOf(team(t.team_id))}: {t.coins} {brand.coin.emoji} on {o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)}{t.placed_live ? ' live' : ''} → {Math.round(t.coins * t.odds)}
+              <TeamBadge team={team(t.team_id)} size={12} />{gmOf(team(t.team_id))}: {t.coins} <Coin /> on {o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)}{t.placed_live ? ' live' : ''} → {Math.round(t.coins * t.odds)}
               {pct != null && <b className={pct >= 0.5 ? 'text-emerald-300' : 'text-amber-200'}>{Math.round(pct * 100)}%</b>}
               {won != null && <b className={won ? 'text-emerald-300' : 'text-red-300'}>{won ? 'won' : 'lost'}</b>}
             </span>
@@ -205,7 +206,7 @@ export function BookTab() {
     const net = my.reduce((s, t) => s + ((t.payout ?? 0) - t.coins), 0);
     return (
       <div className="flex items-center gap-2 px-3 py-2 text-sm">
-        <span className="shrink-0">{KIND[m.kind].icon}</span>
+        <span className="shrink-0">{lead(KIND[m.kind].icon)}</span>
         <div className="min-w-0 flex-1">
           <div className="truncate">{m.title}</div>
           <div className="text-[11px] text-mute">
@@ -224,11 +225,11 @@ export function BookTab() {
         <BookOpen size={22} className="text-sky-300" />
         <div className="min-w-0 flex-1 text-sm">
           <div className="font-semibold">{brand.bot.name}’s Book</div>
-          <div className="text-xs text-mute">Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500 {brand.coin.emoji} a ticket.</div>
+          <div className="text-xs text-mute">Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500 <Coin /> a ticket.</div>
         </div>
         {mine && (mine.bets > 0 || mine.open_coins > 0) && (
           <div className="text-right text-xs text-mute">
-            <div><span className={`num font-display text-lg font-extrabold ${mine.net > 0 ? 'text-emerald-300' : mine.net < 0 ? 'text-red-300' : 'text-white'}`}>{mine.net > 0 ? '+' : ''}{mine.net}</span> {brand.coin.emoji} lifetime</div>
+            <div><span className={`num font-display text-lg font-extrabold ${mine.net > 0 ? 'text-emerald-300' : mine.net < 0 ? 'text-red-300' : 'text-white'}`}>{mine.net > 0 ? '+' : ''}{mine.net}</span> <Coin /> lifetime</div>
             <div>{mine.wins}-{mine.bets - mine.wins}{mine.open_coins ? ` · ${mine.open_coins} riding` : ''}</div>
           </div>
         )}
@@ -243,7 +244,7 @@ export function BookTab() {
       {open.length > 0 && (
         <div className="scroll-x flex gap-1">
           {([['all', 'Everything'], ['race', '🏆 NHL & races'], ['future', '🔮 Season'], ['winner', '🏒 Moneylines'], ['total', '🥅 Totals'], ['ot', '⏱️ Overtime'], ['prop', '⭐ Props'], ['custom', '🎯 Specials']] as const).filter(([k]) => k === 'all' || open.some((m) => m.kind === k || (k === 'future' && m.kind === 'season_prop'))).map(([k, l]) => (
-            <button key={k} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${filter === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setFilter(k)}>{l}</button>
+            <button key={k} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${filter === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setFilter(k)}>{lead(l)}</button>
           ))}
         </div>
       )}
@@ -287,8 +288,8 @@ export function BookTab() {
               const net = settled ? (t.payout ?? 0) - t.coins : null;
               return (
                 <div key={t.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <span className="shrink-0">{m ? KIND[m.kind].icon : '🎟️'}</span>
-                  <div className="min-w-0 flex-1"><div className="truncate">{m?.title ?? 'Market'}</div><div className="text-[11px] text-mute">{o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)} · {t.coins} {brand.coin.emoji} → {Math.round(t.coins * t.odds)} · {ago(t.created_at, now)}</div></div>
+                  <span className="shrink-0">{m ? KIND[m.kind].icon : <Ico e="🎟️" />}</span>
+                  <div className="min-w-0 flex-1"><div className="truncate">{m?.title ?? 'Market'}</div><div className="text-[11px] text-mute">{o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)} · {t.coins} <Coin /> → {Math.round(t.coins * t.odds)} · {ago(t.created_at, now)}</div></div>
                   <span className={`num shrink-0 font-semibold ${net == null ? 'text-sky-200' : net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : 'text-mute'}`}>{net == null ? 'open' : m?.status === 'void' ? 'void' : `${net > 0 ? '+' : ''}${net}`}</span>
                 </div>
               );
@@ -316,7 +317,7 @@ export function BookTab() {
               <div className="text-lg font-bold">{betting.o.label}</div>
               <div className="num font-display text-3xl font-extrabold text-gold">{priceOf(betting.m, betting.o).toFixed(2)} <span className="text-sm font-normal text-mute">{american(priceOf(betting.m, betting.o))}</span></div>
               {Math.abs(priceOf(betting.m, betting.o) - Number(betting.o.odds)) >= 0.05 && <div className="text-xs text-mute">opened at {Number(betting.o.odds).toFixed(2)}</div>}
-              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-goal">🔴 In play: you get the Book’s price at the moment you tap</div>}
+              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-goal"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap</div>}
             </div>
             <div>
               <div className="label mb-1">Stake (you have <AvailableCoins /> available)</div>
@@ -326,7 +327,7 @@ export function BookTab() {
               </div>
             </div>
             <div className="flex items-center justify-between rounded-xl bg-white/[.04] px-3 py-2 text-sm"><span className="text-mute">Pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={14} /> {Math.round(stake * priceOf(betting.m, betting.o))} <span className="text-xs text-mute">(+{Math.round(stake * priceOf(betting.m, betting.o)) - stake})</span></span></div>
-            <button className="btn-primary w-full" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} {brand.coin.emoji} on {betting.o.label}</button>
+            <button className="btn-primary w-full" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} <Coin /> on {betting.o.label}</button>
             <p className="text-center text-xs text-mute">{LONG.has(betting.m.kind) ? `Open until ${fmtDate(betting.m.closes_at.slice(0, 10))}; settles when the ${betting.m.kind === 'race' ? 'race' : 'season'} has the answer.` : new Date(betting.m.closes_at).getTime() <= now ? 'Open in play until the last two minutes of regulation.' : `Puck drop ${fmtTime(betting.m.closes_at)}, then in play until the last two minutes.`} Stakes leave your bank now; tickets can’t be cancelled. Max 500 a market.</p>
           </div>
         )}
@@ -343,11 +344,10 @@ export function BookTab() {
 }
 
 function AvailableCoins() {
-  const brand = useBrand();
   const { me } = useLeague();
   const [n, setN] = useState<number | null>(null);
   useEffect(() => { if (me) supabase.from('coin_balances').select('balance,escrow').eq('team_id', me.id).maybeSingle().then(({ data }) => setN(data ? data.balance - data.escrow : null)); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{n ?? '…'} {brand.coin.emoji}</>;
+  return <>{n ?? '…'} <Coin /></>;
 }
 
 function NewMarket({ onDone }: { onDone: () => void }) {
@@ -423,14 +423,13 @@ export function BookLeaders() {
           );
         })}
       </div>
-      <p className="px-1 text-xs text-mute">Net coins won or lost at the Book. 🎯 Sharp: best return per coin staked (3+ tickets). 🐳 Whale: most coins put through. 💥 Big hit: a single ticket that cleared 200.</p>
+      <p className="px-1 text-xs text-mute">Net coins won or lost at the Book. <Ico e="🎯" /> Sharp: best return per coin staked (3+ tickets). 🐳 Whale: most coins put through. 💥 Big hit: a single ticket that cleared 200.</p>
     </div>
   );
 }
 
 // every ticket anyone has placed at the Book: who, on what, for how much, and how it went
 export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: MarketBet[] }) {
-  const brand = useBrand();
   const { team, teams, me } = useLeague();
   const [who, setWho] = useState<number | 'all'>('all');
   const [all, setAll] = useState(false);
@@ -449,7 +448,7 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
         {totals.map(({ t, net, w, l, open }) => (
           <button key={t.id} className={`chip shrink-0 items-center gap-1 py-1 ${who === t.id ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho(t.id)}>
             <TeamBadge team={t} size={14} />{gmOf(t)} <b className={net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : ''}>{net > 0 ? '+' : ''}{net}</b>
-            <span className="text-[10px] text-mute">{w}-{l}{open ? ` · ${open} open` : ''}</span>
+            <span className="text-[10px] text-mute">{w}-{lead(l)}{open ? ` · ${open} open` : ''}</span>
           </button>
         ))}
       </div>
@@ -463,7 +462,7 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
               <TeamBadge team={team(t.team_id)} size={22} />
               <div className="min-w-0 flex-1">
                 <div className="truncate"><b>{gmOf(team(t.team_id))}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
-                <div className="truncate text-[11px] text-mute">{m ? `${KIND[m.kind].icon} ${m.title}` : 'Market'} · {t.coins} {brand.coin.emoji} to win {Math.round(t.coins * t.odds) - t.coins} · {fmtDate(m?.date ?? t.created_at.slice(0, 10))}</div>
+                <div className="truncate text-[11px] text-mute">{m ? lead(`${KIND[m.kind].icon} ${m.title}`) : 'Market'} · {t.coins} <Coin /> to win {Math.round(t.coins * t.odds) - t.coins} · {fmtDate(m?.date ?? t.created_at.slice(0, 10))}</div>
               </div>
               <span className={`num shrink-0 text-right font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>
                 {r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}
@@ -540,7 +539,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
         ) : <span className="w-full truncate text-xs font-semibold text-slate-200">{o.label}</span>}
         <span className={`num font-display font-extrabold leading-tight text-gold ${big ? 'text-2xl' : 'text-lg'}`}>{p.toFixed(2)}</span>
         <span className="text-[10px] text-mute">{american(p)}{c != null ? ` · ${Math.round(c * 100)}%` : ''}</span>
-        {yours > 0 && <span className="absolute -top-1.5 right-1 rounded-full bg-sky-500 px-1.5 text-[9px] font-bold text-ice">{yours} {brand.coin.emoji}</span>}
+        {yours > 0 && <span className="absolute -top-1.5 right-1 rounded-full bg-sky-500 px-1.5 text-[9px] font-bold text-ice">{yours} <Coin /></span>}
       </button>
     );
   };
@@ -558,10 +557,10 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
       </div>
       <div className="flex items-center justify-between text-xs"><span className="text-mute">You have <AvailableCoins /> · pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={13} /> {Math.round(stake * price(m, pick.o))} <span className="text-mute">(+{Math.round(stake * price(m, pick.o)) - stake})</span></span></div>
       <div className="flex gap-2">
-        <button className="btn-primary flex-1" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} {brand.coin.emoji}</button>
+        <button className="btn-primary flex-1" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} <Coin /></button>
         <button className="btn-ghost" onClick={() => setPick(null)}>Cancel</button>
       </div>
-      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-goal">🔴 In play: you get the Book’s price at the moment you tap.</div>}
+      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-goal"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap.</div>}
     </div>
   );
 
@@ -580,8 +579,8 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
       <BookOpen className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 text-gold/[.06]" aria-hidden />
       <div className="relative space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="font-display text-lg font-extrabold">📖 {brand.bot.name}’s Book</div>
-          <div className="text-right text-[11px] text-mute">{inPlay ? <span className="font-semibold text-goal">🔴 In play</span> : winner ? `${capFirst(sport.words.start)} ${fmtTime(winner.closes_at)}` : ''}{canBet && <div>You have <AvailableCoins /></div>}</div>
+          <div className="font-display text-lg font-extrabold"><Ico e="📖" /> {brand.bot.name}’s Book</div>
+          <div className="text-right text-[11px] text-mute">{inPlay ? <span className="font-semibold text-goal"><Ico e="🔴" /> In play</span> : winner ? `${capFirst(sport.words.start)} ${fmtTime(winner.closes_at)}` : ''}{canBet && <div>You have <AvailableCoins /></div>}</div>
         </div>
         {winner && (
           <div>
@@ -633,7 +632,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
                 const m = [...ms, ...settled].find((x) => x.id === t.market_id)!;
                 const o = m.options.find((x) => x.key === t.pick);
                 const won = m.status === 'settled' ? m.winner_key === t.pick : null;
-                return <span key={t.id} className={`rounded-full border px-2 py-0.5 text-[11px] ${won === true ? 'border-emerald-400/50 bg-emerald-500/10 text-emerald-200' : won === false ? 'border-red-400/40 bg-red-500/10 text-red-200' : 'border-sky-400/40 bg-sky-500/10'}`}>{t.coins} {brand.coin.emoji} on {m.kind === 'prop' ? `${players.get(m.subject.player_id!)?.name.split(' ').slice(-1)[0]} ` : ''}{o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)} → {Math.round(t.coins * t.odds)}{won != null ? (won ? ' · won' : ' · lost') : ''}</span>;
+                return <span key={t.id} className={`rounded-full border px-2 py-0.5 text-[11px] ${won === true ? 'border-emerald-400/50 bg-emerald-500/10 text-emerald-200' : won === false ? 'border-red-400/40 bg-red-500/10 text-red-200' : 'border-sky-400/40 bg-sky-500/10'}`}>{t.coins} <Coin /> on {m.kind === 'prop' ? `${players.get(m.subject.player_id!)?.name.split(' ').slice(-1)[0]} ` : ''}{o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)} → {Math.round(t.coins * t.odds)}{won != null ? (won ? ' · won' : ' · lost') : ''}</span>;
               })}
             </div>
           </div>

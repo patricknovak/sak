@@ -14,6 +14,7 @@ import { openPool } from '../lib/host';
 import { KINDS, finalName, finalSoon, inFinal, type GameKind, type PoolEvent } from '../lib/poolGames';
 import { useLeague } from '../lib/store';
 import { isNativeApp } from '../lib/platform';
+import { Ico, lead } from './Ico';
 
 type Mine = { league_id: number; slug: string; name: string; short: string | null; kind: 'fantasy' | 'predict'; here: boolean; role: string; brand: { colors?: { gold?: string } }; summary?: { rank?: number; of?: number; open?: number; closing?: number } };
 
@@ -135,7 +136,7 @@ export function OtherCrews() {
             <Link key={e.competition} to={`/new?comp=${encodeURIComponent(e.competition)}&kind=${k}&src=league_home`}
               className="group flex min-w-0 flex-col rounded-2xl border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] p-3 transition hover:border-gold/40 active:scale-[.98]">
               <span className="flex items-center gap-1.5">
-                <span className="text-xl leading-none">{SPORT_EMOJI[e.sport] ?? '🏆'}</span>
+                <span className="text-xl leading-none">{lead(SPORT_EMOJI[e.sport] ?? '🏆')}</span>
                 <span className="min-w-0 break-words text-sm font-extrabold leading-tight">{short(e)}</span>
               </span>
               <span className="mt-1.5 text-[13px] font-semibold leading-snug text-slate-100">{KINDS[k]?.title ?? 'A pool'}</span>
@@ -145,7 +146,7 @@ export function OtherCrews() {
         </div>
       )}
       <Link to="/new?type=questions&src=league_home" className="relative flex items-center gap-2.5 border-t border-white/[.06] px-4 py-3 text-sm transition hover:bg-white/[.03]">
-        <span className="text-lg">🔮</span>
+        <span className="text-lg"><Ico e="🔮" /></span>
         <span className="min-w-0 flex-1"><span className="font-semibold">Anything else</span><span className="block text-xs text-mute">A show, an awards night, the office bake-off: ask your own questions.</span></span>
         <ArrowRight size={16} className="shrink-0 text-mute" />
       </Link>

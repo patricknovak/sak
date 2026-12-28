@@ -17,7 +17,7 @@ import { useLeague } from '../../lib/store';
 import type { FanData } from '../../lib/fanZone';
 import type { SportClub, SportLeague } from '../../lib/fanSport';
 import { Sheet, Spinner, useToast } from '../ui';
-import { ClubMark } from './kit';
+import { ClubPlate } from './kit';
 
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
@@ -96,7 +96,7 @@ function FanSignIn({ open, why, club, dir, onClose, onDone }: { open: boolean; w
     <Sheet open={open} onClose={onClose} title="Add your voice">
       <div className="space-y-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/95 shadow"><ClubMark league={dir.league} code={club} logo={dir.byCode[club]?.logo} size={34} light /></span>
+          <ClubPlate league={dir.league} code={club} logo={dir.byCode[club]?.logo} name={dir.byCode[club]?.name} size={34} box="h-12 w-12" tile="rounded-2xl shadow" />
           <div className="min-w-0">
             <div className="font-display text-lg font-extrabold leading-tight text-white">{club === dir.board ? 'Join the fans' : `Join the ${dirName(dir, club)} fans`}</div>
             <p className="mt-0.5 text-sm leading-snug text-slate-300">{why}</p>
@@ -345,7 +345,7 @@ export function FanCalls({ d, league, sport }: { d?: FanData | null; league?: Fa
         <span className="font-semibold text-slate-300">{v.signedIn ? `Your calls: ${made} of ${shown.length}` : `${shown.length} calls for the season`}</span>
         <span className="text-mute sm:hidden">Swipe for them all</span>
       </div>
-      <div className="scroll-x flex snap-x snap-mandatory items-start gap-2 pb-1 sm:grid sm:grid-cols-2 sm:items-stretch sm:overflow-visible">
+      <div className="scroll-x flex snap-x snap-mandatory items-stretch gap-2 pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible">
         {shown.map((def) => <div key={def.key} className="flex w-[86%] max-w-[340px] shrink-0 snap-center sm:w-auto sm:max-w-none"><CallCard def={def} options={optionsFor(def)} /></div>)}
       </div>
     </div>

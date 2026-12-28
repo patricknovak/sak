@@ -1,6 +1,7 @@
 import { useLeague } from '../lib/store';
 import { STATUS_LABEL } from '../../supabase/functions/_shared/gameday';
 import type { PlayerStatus } from '../lib/types';
+import { Ico } from './Ico';
 
 // will he play? a compact chip for lineups and player lists, and a full box for the player card
 const CHIP: Record<PlayerStatus['status'], { short: string; cls: string }> = {
@@ -29,7 +30,7 @@ export function NewsDot({ id, onClick }: { id: number; onClick?: () => void }) {
   return (
     <button type="button" aria-label="Recent news" title={`${n} news update${n > 1 ? 's' : ''} in the last 48 hours`}
       onClick={(e) => { if (onClick) { e.stopPropagation(); onClick(); } }}
-      className={`relative -m-1 shrink-0 p-1 text-[11px] leading-none ${onClick ? 'cursor-pointer rounded-md hover:bg-white/10' : ''}`}>📰<span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-sky-400" /></button>
+      className={`relative -m-1 shrink-0 p-1 text-[11px] leading-none ${onClick ? 'cursor-pointer rounded-md hover:bg-white/10' : ''}`}><Ico e="📰" /><span className="absolute right-0 top-0 h-1.5 w-1.5 rounded-full bg-sky-400" /></button>
   );
 }
 
@@ -45,7 +46,7 @@ export function GameStatusBox({ id }: { id: number }) {
         const c = CHIP[s.status];
         return (
           <div key={s.date} className={`mt-3 rounded-xl border p-3 text-sm ${c.cls}`}>
-            <div className="font-semibold">📋 Tonight: {STATUS_LABEL[s.status]}{s.opponent ? ` ${s.opponent}` : ''}</div>
+            <div className="font-semibold"><Ico e="📋" /> Tonight: {STATUS_LABEL[s.status]}{s.opponent ? ` ${s.opponent}` : ''}</div>
             {s.note && <p className="mt-0.5 text-slate-200">{s.note}</p>}
             <div className="mt-1 text-[11px] opacity-70">Checked {new Date(s.updated_at).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })} · starting goalies from ESPN, updated every 15 minutes</div>
           </div>

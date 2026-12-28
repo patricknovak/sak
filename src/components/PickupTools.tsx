@@ -17,6 +17,7 @@ import { useCategoryValues } from './PlayerFilters';
 import { useRoto } from './RotoStandings';
 import { buildModel, categoryDelta, contribution, perGame, scorePerGame, isGoalieCat } from '../lib/catpickup';
 import { categoryOf, fmtCat } from '../lib/categories';
+import { Ico } from './Ico';
 
 const addDays = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const hurt = (p: Player) => !!p.injury_status && /^(out|ir|injured|long|suspen)/i.test(p.injury_status);
@@ -153,10 +154,10 @@ export function PickupAdvisor() {
                   <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setDetail(i.add.id)}>
                     <Headshot p={i.add} size={36} />
                     <span className="min-w-0">
-                      <span className="block break-words font-semibold">➕ {i.add.name} <span className="text-[11px] font-normal text-mute">{i.add.elig.join('/')} · {i.add.nhl_team}</span></span>
+                      <span className="block break-words font-semibold"><Ico e="➕" /> {i.add.name} <span className="text-[11px] font-normal text-mute">{i.add.elig.join('/')} · {i.add.nhl_team}</span></span>
                       <span className="block text-[11px] text-slate-300">{i.games} games{model && rates ? bestAt(model, rates.get(i.add.id) ?? null, i.add) : ` · ${i.exp.toFixed(2)} expected/game`}{i.filled >= 1 ? ` · fills ${Math.round(i.filled)} empty slot-night${Math.round(i.filled) > 1 ? 's' : ''}` : ''}</span>
                       {f && !catOn && <span className={`block truncate text-[11px] ${toneCls[f.tone]}`}>{toneIcon[f.tone]} <span className="text-slate-300">{f.text}</span></span>}
-                      <span className="block break-words text-[11px] text-mute">{i.drop ? <>➖ drop {i.drop.name} ({i.drop.elig.join('/')}{catOn ? '' : `, ${i.dropExp.toFixed(2)}/game`})</> : 'you have an open roster spot'}</span>
+                      <span className="block break-words text-[11px] text-mute">{i.drop ? <><Ico e="➖" /> drop {i.drop.name} ({i.drop.elig.join('/')}{catOn ? '' : `, ${i.dropExp.toFixed(2)}/game`})</> : 'you have an open roster spot'}</span>
                     </span>
                   </button>
                   <div className="text-right"><div className="num text-lg font-bold text-emerald-300">+{catOn ? `${i.gain.toFixed(1)}%` : fmtPts(i.gain, 1)}</div><div className="text-[10px] text-mute">{catOn ? 'categories' : 'pts'}, {h ? `${h} days` : 'season'}</div></div>
@@ -247,7 +248,7 @@ export function RosterVsAvailable() {
     <div className="space-y-2">
       <div className="card flex flex-wrap items-center gap-2 p-3">
         <select className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value={tid} onChange={(e) => setTid(Number(e.target.value))}>
-          {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.id === me?.id ? '🏠 My team' : `${t.emoji} ${t.name}`}</option>)}
+          {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.id === me?.id ? 'My team' : `${t.emoji} ${t.name}`}</option>)}
         </select>
         <div className="scroll-x flex gap-1">{metrics.map((m) => <button key={m.k} onClick={() => setMetric(m.k)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${metric === m.k ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{m.label}</button>)}</div>
         <div className="w-full text-[11px] text-mute">Each position: {team(tid)?.gm_name}’s players next to the five best free agents there. Green = a free agent better than {team(tid)?.gm_name}’s weakest player at that position.</div>

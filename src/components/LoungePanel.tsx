@@ -10,6 +10,7 @@ import { rpc } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { myPosts, useLoungeFeed, type Lounge } from '../lib/lounge';
 import { LoadError, Spinner, useToast } from './ui';
+import { lead } from './Ico';
 
 // a steady colour per name, so a regular is recognisable at a glance
 const HUES = [200, 160, 280, 330, 30, 260, 100, 15];
@@ -88,14 +89,14 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
           : failed ? <LoadError what="the lounge" onRetry={reload} />
           : shown.length === 0 ? (
             <div className="px-4 py-12 text-center">
-              <div className="text-4xl">{lounge.emoji}</div>
+              <div className="text-4xl">{lead(lounge.emoji)}</div>
               <div className="mt-2 font-semibold text-white">{onlyMine ? 'Nobody from your pool has posted here yet' : 'Nobody has said a word yet'}</div>
               <div className="mt-1 text-sm text-mute">{canPost ? 'Start it off: a take, a question, a bold call.' : 'It opens to your posts from a pool that follows it.'}</div>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-center gap-1.5 pb-1 text-center text-[11px] text-mute">
-                <span>{lounge.emoji}</span><span><b className="font-semibold text-slate-300">The {lounge.name} lounge</b> · everyone on Super Pools following {following(lounge.name)}</span>
+                <span>{lead(lounge.emoji)}</span><span><b className="font-semibold text-slate-300">The {lounge.name} lounge</b> · everyone on Super Pools following {following(lounge.name)}</span>
               </div>
               {more && !onlyMine && <button type="button" onClick={earlier} className="mx-auto block rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-slate-300 hover:bg-white/[.06]">Earlier posts</button>}
               {shown.map((m) => {

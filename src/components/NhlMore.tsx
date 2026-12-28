@@ -9,6 +9,7 @@ import { usePlayerInfo } from '../lib/playerInfo';
 import { Section, Sheet, TeamBadge, TeamName, NhlLogo } from './ui';
 import { PlayerRow } from './PlayerCard';
 import { ExternalLink, Flame } from 'lucide-react';
+import { lead } from './Ico';
 
 const SKATER_CATS: [string, string][] = [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists'], ['plusMinus', '+/-'], ['goalsPp', 'PP goals'], ['goalsSh', 'SH goals'], ['penaltyMins', 'PIM'], ['faceoffLeaders', 'Faceoff %']];
 const GOALIE_CATS: [string, string][] = [['wins', 'Wins'], ['savePctg', 'Save %'], ['goalsAgainstAverage', 'GAA'], ['shutouts', 'Shutouts']];
@@ -38,7 +39,7 @@ export function NewsTab() {
   return (
     <div className="space-y-3">
       <div className="scroll-x flex items-center gap-1">
-        {([['all', 'All'], ['mine', '⭐ My players'], ['trades', '🔄 Moves & signings'], ['NHL.com', 'NHL.com'], ['Sportsnet', 'Sportsnet'], ['ESPN', 'ESPN']] as const).map(([k, l]) => <button key={k} className={chip(filter === k)} onClick={() => setFilter(k)}>{l}</button>)}
+        {([['all', 'All'], ['mine', '⭐ My players'], ['trades', '🔄 Moves & signings'], ['NHL.com', 'NHL.com'], ['Sportsnet', 'Sportsnet'], ['ESPN', 'ESPN']] as const).map(([k, l]) => <button key={k} className={chip(filter === k)} onClick={() => setFilter(k)}>{lead(l)}</button>)}
         <Link to="/news" className="ml-auto shrink-0 text-xs text-sky-300">Injury report ›</Link>
       </div>
       {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">News didn’t load: {err}</div>}
@@ -110,11 +111,11 @@ export function LeadersTab() {
         </Section>
       )}
       <Section title="Skaters" right={<span className="text-xs text-mute">NHL leaders{data ? '' : ' · loading…'}</span>}>
-        <div className="scroll-x mb-2 flex gap-1">{SKATER_CATS.map(([k, l]) => <button key={k} className={chip(cat === k)} onClick={() => setCat(k)}>{l}</button>)}</div>
+        <div className="scroll-x mb-2 flex gap-1">{SKATER_CATS.map(([k, l]) => <button key={k} className={chip(cat === k)} onClick={() => setCat(k)}>{lead(l)}</button>)}</div>
         {data?.skaters[cat] && <List rows={data.skaters[cat]} k={cat} />}
       </Section>
       <Section title="Goalies">
-        <div className="scroll-x mb-2 flex gap-1">{GOALIE_CATS.map(([k, l]) => <button key={k} className={chip(gcat === k)} onClick={() => setGcat(k)}>{l}</button>)}</div>
+        <div className="scroll-x mb-2 flex gap-1">{GOALIE_CATS.map(([k, l]) => <button key={k} className={chip(gcat === k)} onClick={() => setGcat(k)}>{lead(l)}</button>)}</div>
         {data?.goalies[gcat] && <List rows={data.goalies[gcat]} k={gcat} />}
       </Section>
       <p className="px-1 text-[11px] text-mute">Every stat for every player, sortable by any timeframe, is on the <Link to="/players" className="text-sky-300">Players page</Link>. Badges mark {brand.short} owners; names link to player pages. {team(0) ? '' : ''}</p>
@@ -185,7 +186,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
             <Section title={`Roster (${club.roster.forwards.length + club.roster.defense.length + club.roster.goalies.length})`} right={<span className="text-xs text-mute">{[...club.roster.forwards, ...club.roster.defense, ...club.roster.goalies].filter((p) => owner.has(p.id)).length} on {brand.short} rosters</span>}>
               {([['Forwards', club.roster.forwards], ['Defense', club.roster.defense], ['Goalies', club.roster.goalies]] as const).map(([label, list]) => (
                 <div key={label} className="mb-2">
-                  <div className="mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-mute">{label}</div>
+                  <div className="mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-mute">{lead(label)}</div>
                   <div className="card divide-y divide-white/[.05]">{[...list].sort((a, b) => a.num - b.num).map((p) => <Person key={p.id} p={p} />)}</div>
                 </div>
               ))}

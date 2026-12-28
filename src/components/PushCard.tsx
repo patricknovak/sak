@@ -6,6 +6,7 @@ import { pushOn, disablePush, enablePush, isIOS, isStandalone, pushSupported, se
 import { useAction } from './ui';
 import { isNativeApp } from '../lib/platform';
 import { isGuestEmail } from '../lib/guest';
+import { Ico } from './Ico';
 
 // "Not now" on the offer: kept on this phone, with the day it was said
 const SNOOZE = 'sak-push-later', SNOOZE_DAYS = 30;
@@ -71,7 +72,7 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
           {!supported && hideWhenOn && <div className="mt-2.5"><button className="btn-ghost btn-sm" onClick={notNow}>Got it</button></div>}
           {supported && (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {!on && <button className="btn-blue btn-sm" disabled={busy} onClick={() => run(turnOn, 'Alerts on. We just sent you a test 🔔')}>🔔 Turn on alerts</button>}
+              {!on && <button className="btn-blue btn-sm" disabled={busy} onClick={() => run(turnOn, 'Alerts on. We just sent you a test 🔔')}><Ico e="🔔" /> Turn on alerts</button>}
               {!on && hideWhenOn && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => notNow(), 'No problem. Alerts are on your Profile whenever you want them')}>Not now</button>}
               {on && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { const r = await sendTestPush(); if (!r.sent) throw new Error('Couldn’t reach this device. Turn alerts off and on again.'); }, 'Test sent 🔔')}>Send a test</button>}
               {on && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await disablePush(); setOn(false); }, 'Alerts off for this device')}>Turn off</button>}

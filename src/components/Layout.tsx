@@ -1,7 +1,7 @@
 import { ConsentSlot } from './ConsentBanner';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { haptic } from '../lib/native';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useTabsInView } from '../lib/tabsInView';
 import { useUsage } from '../lib/usage';
 import { useSeenStamp } from '../lib/away';
 import { setIconBadge } from '../lib/webBadge';
@@ -15,6 +15,7 @@ import { noteMarks, noteSince } from '../lib/chatSince';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS } from '../lib/format';
 import { currentSubscription } from '../lib/push';
+import { Dock } from './Dock';
 import { Sheet, TeamBadge } from './ui';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
@@ -22,8 +23,9 @@ import { PullToRefresh, SyncChip } from './SyncChip';
 import { useRinkOn } from '../lib/rink/net';
 import { PRODUCT } from '../lib/brand';
 import {
-  Bell, ClipboardList, Dices, Home, Landmark, Lightbulb, LogOut, Menu, MessageCircle, Radio, Repeat2, Search, Shield, Target,
+  Bell, ClipboardList, Dices, Home, Landmark, Lightbulb, LogOut, MessageCircle, Radio, Repeat2, Search, Shield, Target,
   Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick, Globe2 } from 'lucide-react';
+import { Ico, lead } from './Ico';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
 // Find anything (⌘K, docs/DEVELOPMENT.md §9.111), loaded the first time it is opened
@@ -109,6 +111,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // the shell re-draws every page when it ticks: by the second only while the draft clock is running
   const now = useNow(draft?.status === 'live' || draft?.status === 'paused' ? 1000 : 30000);
   const loc = useLocation();
+  useTabsInView(loc.pathname + loc.search);
   const nav = useNavigate();
   useUsage(!!me, league?.league_id);
   useSeenStamp();   // when this member was last here, kept on the device for "While you were away" (§9.103)
@@ -341,7 +344,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="lg:flex" style={{ '--banner': banner ? '2.25rem' : '0px' } as React.CSSProperties}>
       {/* desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/[.06] bg-[#091020]/70 p-4 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/[.06] bg-[#091020]/70 p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+.5rem))] backdrop-blur-xl lg:flex">
         <button onClick={() => nav('/')} className="mb-7 flex items-center gap-3 px-1">
           <LeagueMark size={44} className="drop-shadow-[0_6px_16px_rgb(var(--gold-rgb)/.45)]" />
           <Wordmark size="sm" tagline={[brand.tagline, league?.season].filter(Boolean).join(" · ")} className="text-left" />
@@ -372,7 +375,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <SyncChip wide className="mt-3 self-start" />
         <div className="mt-3 flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/[.07] bg-white/[.03] p-2.5">
           <TeamBadge team={me ?? undefined} size={36} />
-          <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{me?.name}</div><div className="text-xs text-mute">{kind === 'predict' ? me?.gm_name : `GM ${me?.gm_name}`}</div></div>
+          <div className="min-w-0 flex-1"><div className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{me?.name}</div><div className="truncate text-xs text-mute">{kind === 'predict' ? me?.gm_name : `GM ${me?.gm_name}`}</div></div>
           <button className="btn-ghost btn-sm relative" onClick={openNotif} aria-label="Notifications"><Bell size={16} />{unreadN > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold">{unreadN}</span>}</button>
           <button className="btn-ghost btn-sm" onClick={() => signOut()} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
         </div>
@@ -405,7 +408,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* you're on the clock */}
         {banner && current && (
           <button onClick={() => nav('/draft')} className={`sticky top-12 z-20 flex h-9 w-full items-center justify-center gap-2 truncate px-3 text-sm font-bold shadow-lg lg:top-0 ${myTurn ? 'bg-gradient-to-r from-rose-600 via-goal to-rose-600 text-white' : 'bg-gradient-to-r from-sky-500 to-cyan-400 text-ice'}`}>
-            {myTurn ? '⏰ You’re on the clock!' : '🟢 Draft is live'} · Pick #{current.overall} · <span className="num">{countdown(remaining)}</span> → Draft room
+            {myTurn ? <><Ico e="⏰" /> You’re on the clock!</> : <><Ico e="🟢" /> Draft is live</>} · Pick #{current.overall} · <span className="num">{countdown(remaining)}</span> → Draft room
           </button>
         )}
 
@@ -417,38 +420,22 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
-        <main key={`${loc.pathname}#${pageGen}`} className="page-in mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:py-6 xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
+        <main key={`${loc.pathname}#${pageGen}`} className="page-in mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:pb-6 lg:pt-[max(1.5rem,calc(env(safe-area-inset-top)+.75rem))] xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
         {/* on Home, a phone browser's member is asked once to add the app to the Home Screen (full screen, alerts) */}
         {loc.pathname === '/' && <InstallPrompt />}
         {/* pull down at the top of a page to update it (not over the table games, where a thumb drags the whole screen) */}
         <PullToRefresh off={loc.pathname.startsWith('/rink') || loc.pathname.startsWith('/rod')} />
       </div>
 
-      {/* mobile dock */}
-      <nav data-dock className="pb-safe fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden">
-        <div style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }} className="mb-2 grid h-16 rounded-[22px] border border-white/10 bg-[#0d1528]/80 shadow-[0_18px_40px_-12px_rgba(0,0,0,.9),inset_0_1px_0_rgba(255,255,255,.07)] backdrop-blur-2xl">
-          {items.map((i) => {
-            const a = isActive(i.to);
-            return (
-              <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => haptic('light')} className="relative flex flex-col items-center justify-center gap-1">
-                <span className={`grid h-8 w-11 place-items-center rounded-full transition-all duration-200 ${a ? 'bg-gradient-to-b from-gold/30 to-white/[.06] text-gold shadow-[0_0_18px_-4px_rgb(var(--gold-rgb)/.7)]' : i.to === '/scoreboard' && gamesLive ? 'text-goal' : 'text-slate-400'}`}>
-                  <i.icon size={20} strokeWidth={a ? 2.4 : 2} />
-                </span>
-                <span className={`whitespace-nowrap text-[10px] font-bold tracking-wide ${a ? 'text-white' : 'text-mute'}`}>{i.short ?? i.label}</span>
-                {i.to === '/chat' && chatUnread && (chatCount > 0
-                  ? <span className="absolute right-[18%] top-1 grid h-4 min-w-4 place-items-center rounded-full border-2 border-[#0d1528] bg-goal px-1 text-[9px] font-bold leading-none text-white">{chatCount > 99 ? '99+' : chatCount}</span>
-                  : <span className="absolute right-[24%] top-2 h-2.5 w-2.5 rounded-full border-2 border-[#0d1528] bg-goal" />)}
-                {i.to === '/draft' && draft?.status === 'live' && <span className="absolute right-[24%] top-2 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#0d1528] bg-emerald-400" />}
-                {i.to === '/scoreboard' && gamesLive && <span className="absolute right-[22%] top-2 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#0d1528] bg-goal shadow-[0_0_8px_rgba(239,42,79,.9)]" />}
-              </NavLink>
-            );
-          })}
-          <button onClick={() => setMore(true)} className="flex flex-col items-center justify-center gap-1">
-            <span className="grid h-8 w-11 place-items-center rounded-full text-slate-400"><Menu size={20} /></span>
-            <span className="text-[10px] font-bold tracking-wide text-mute">More</span>
-          </button>
-        </div>
-      </nav>
+      <Dock onMore={() => setMore(true)} more={more || moreItems.some((i) => isActive(i.to))}
+        items={items.map((i) => ({
+          to: i.to, label: i.short ?? i.label, icon: i.icon, active: isActive(i.to), live: i.to === '/scoreboard' && gamesLive,
+          badge: i.to === '/chat' && chatUnread ? (chatCount > 0
+            ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-goal px-1 text-[9px] font-bold leading-none text-white">{chatCount > 99 ? '99+' : chatCount}</span>
+            : <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 rounded-full border-2 border-[#101a31] bg-goal" />)
+            : i.to === '/draft' && draft?.status === 'live' ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-emerald-400" />
+              : i.to === '/scoreboard' && gamesLive ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-goal shadow-[0_0_8px_rgba(239,42,79,.9)]" /> : null,
+        }))} />
 
       <Sheet open={more} onClose={() => setMore(false)} title="More">
         <div className="space-y-4">
@@ -487,7 +474,7 @@ export function Layout({ children }: { children: ReactNode }) {
               const go = () => { setBell(false); if (player && playerInfo) playerInfo(Number(player[1])); else if (n.link) nav(n.link); };
               return (
                 <button key={n.id} className={`-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-xl px-2 py-2.5 text-left ${isNew ? 'bg-gold/[.07]' : ''}`} onClick={go}>
-                  <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-base">{mark?.[1] ?? nKind[n.kind] ?? '🔔'}
+                  <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-base">{lead(mark?.[1] ?? nKind[n.kind] ?? '🔔')}
                     {isNew && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#0f1729]" aria-label="New" />}
                   </span>
                   <span className={`min-w-0 flex-1 break-words text-sm ${isNew ? 'font-semibold text-white' : 'text-slate-300'}`}>{mark ? n.body.slice(mark[0].length) : n.body}</span>
@@ -508,7 +495,7 @@ function HostNotice() {
   if (!hostElsewhere || !host) return null;
   return (
     <div className="mb-3 flex items-start gap-2.5 rounded-2xl border border-sky-300/20 bg-sky-400/10 px-3 py-2.5 text-sm text-sky-100">
-      <span className="text-lg leading-none">🧭</span>
+      <span className="text-lg leading-none"><Ico e="🧭" /></span>
       <span className="min-w-0 flex-1">This is <b>{host.name}</b>’s address, and you’re not in that {host.kind === 'predict' ? 'pool' : 'league'}, so you’re seeing your own{league?.name ? <>: <b>{league.name}</b></> : ''}. To join it, open the invite link {host.kind === 'predict' ? 'the host' : 'its commissioner'} sent you. <Link to="/pools" className="font-semibold underline">My pools</Link></span>
     </div>
   );

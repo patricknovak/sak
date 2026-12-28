@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { Crest } from '../Crest';
 import { Fresh } from '../Fresh';
 import { useNow } from '../../lib/store';
-import { dayName, etDate, useFeed, type ClubRow, type Move, type RankRow, type SportsLeague } from '../../lib/sports';
+import { clubIn, dayName, etDate, useFeed, type ClubRow, type Move, type RankRow, type SportsLeague } from '../../lib/sports';
 import { Bones, Heading, Trouble } from './GameCard';
 import { FollowClub } from './ClubView';
 
@@ -21,7 +21,7 @@ export function LeagueClubs({ league: l }: { league: SportsLeague }) {
       {feed.data.teams.length > 12 && <Find q={q} setQ={setQ} what="club" />}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{teams.slice(0, 60).map((t) => (
         <div key={t.id} className="card flex items-center gap-2 p-2 pl-3">
-          <Link to={`/sports/${l.key}/team/${t.id}`} className="flex min-w-0 flex-1 items-center gap-2.5"><Crest c={{ name: t.name, short: t.abbrev, logo: t.logo, color: t.color }} size={30} /><span className="min-w-0 text-sm font-semibold leading-tight text-white">{t.name}</span></Link>
+          <Link to={`/sports/${l.key}/team/${t.id}`} className="flex min-w-0 flex-1 items-center gap-2.5"><Crest c={clubIn(l, t)} size={32} /><span className="min-w-0 text-sm font-semibold leading-tight text-white">{t.name}</span></Link>
           <FollowClub small c={{ league: l.key, id: t.id, name: t.name, short: t.short, abbrev: t.abbrev, logo: t.logo, color: t.color }} />
         </div>
       ))}</div>

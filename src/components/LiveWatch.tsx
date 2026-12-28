@@ -6,6 +6,7 @@ import { ExternalLink, Headphones, Play, Tv } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { watchOptions, playerFor, PROVIDERS, type TvPrefs } from '../lib/watch';
+import { Ico, lead } from './Ico';
 
 // the NHL's team radio streams live under lowercase team codes this season ('/tor/20262027/tor-radio.m3u8'); the schedule
 // still hands out uppercase ones ('/TOR/...'), which the stream host refuses (403), so the player asks for lowercase
@@ -58,7 +59,7 @@ export function WatchBox({ watch, channels, sn }: { watch: ReturnType<typeof wat
   const btn = (have: boolean) => `btn-sm inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-sm font-semibold ${have ? 'border-sky-400/50 bg-sky-500/15 text-sky-100' : 'border-white/10 bg-white/[.04] text-slate-300'}`;
   return (
     <div className="rounded-xl border border-white/[.08] bg-white/[.03] p-2.5">
-      <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-mute"><span>Watch live</span>{channels.length > 0 && <span className="normal-case tracking-normal">📺 {channels.join(' · ')}</span>}</div>
+      <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-mute"><span>Watch live</span>{channels.length > 0 && <span className="normal-case tracking-normal"><Ico e="📺" /> {channels.join(' · ')}</span>}</div>
       {goesStraight(sn, me?.tv) && <div className="mb-2"><GameFeeds feeds={sn!} /></div>}
       <div className="flex flex-wrap gap-1.5">
         {player && <button className={btn(true)} onClick={() => openTab(player.url)} title={player.how}><Tv size={14} /> {player.name} <span className="text-[10px] font-normal text-sky-200/80">your {me?.tv?.provider}</span><ExternalLink size={11} className="opacity-60" /></button>}
@@ -109,7 +110,7 @@ export function RadioPlayer({ url, label, onClose }: { url: string; label: strin
   return (
     <div className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-sm">
       <Headphones size={16} className="shrink-0 text-emerald-300" />
-      <div className="min-w-0 flex-1"><div className="truncate font-semibold">{label} radio</div>{err && <div className="text-xs text-amber-200">{err}</div>}</div>
+      <div className="min-w-0 flex-1"><div className="truncate font-semibold">{lead(label)} radio</div>{err && <div className="text-xs text-amber-200">{err}</div>}</div>
       <audio ref={ref} controls className="h-8 max-w-[45%]" />
       <button className="text-xs text-mute" onClick={onClose}>✕</button>
     </div>

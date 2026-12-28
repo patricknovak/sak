@@ -21,6 +21,7 @@ import { comingOnLink } from '../lib/comingEvents';
 import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
 import { isNativeApp } from '../lib/platform';
 import { isStandalone } from '../lib/push';
+import { Ico } from '../components/Ico';
 
 // The page an invite link opens (#/join/<code>), signed in or not. It shows what the invite is for, then:
 // someone new makes their account right here (the `join` edge function makes it and seats them in one go);
@@ -282,7 +283,7 @@ export default function Join({ code }: { code: string }) {
               ? [['🏆', 'A table and a crown'], ['🎯', 'Make your calls'], ['🆓', 'Free, never money']]
               : [[pv.brand?.coin?.emoji || PRODUCT.coin.emoji, `1,000 ${(pv.brand?.coin?.name || PRODUCT.coin.name).toLowerCase()} to start`], ['🔮', 'Call what happens next'], ['🆓', 'Free, never money']]).map(([e, t]) => (
               <div key={t} className="rounded-2xl border border-white/10 bg-white/[.04] px-2 py-2.5">
-                <div className="text-xl leading-none">{e}</div>
+                <div className="grid justify-items-center text-xl leading-none"><Ico e={e} size={24} /></div>
                 <div className="mt-1.5 text-balance text-[12px] font-semibold leading-tight text-slate-200">{t}</div>
               </div>
             ))}
@@ -291,7 +292,7 @@ export default function Join({ code }: { code: string }) {
 
         {/* the event this pool is waiting on (?next= on the link): what a friend was told about in the group chat */}
         {pv?.ok && pool && coming && (
-          <p className="mb-4 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.04] px-3.5 py-2.5 text-sm font-semibold leading-snug text-white"><span aria-hidden className="text-xl leading-none">🏆</span>{coming}</p>
+          <p className="mb-4 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[.04] px-3.5 py-2.5 text-sm font-semibold leading-snug text-white"><span aria-hidden className="text-xl leading-none"><Ico e="🏆" /></span>{coming}</p>
         )}
 
         {pv?.ok && pool && fromReminder && mode === 'new' && !codeFor && (

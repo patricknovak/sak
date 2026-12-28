@@ -94,7 +94,7 @@ test('inside the app the AI is named and allowed before the first message reache
   await expect(sheet(page)).toHaveCount(0);
   // taken back on the profile, the next message asks again
   await page.goto('./#/profile');
-  await page.getByRole('button', { name: /Let the AI read what I write/ }).click();
+  await page.getByRole('switch', { name: /Let the AI read what I write/ }).click();
   await page.goto('./#/chat');
   await say(page, 'Hello again');
   await expect(sheet(page)).toBeVisible();
@@ -208,13 +208,16 @@ test('signing in from the first step of a new pool says what happens next', asyn
 });
 
 for (const inApp of [true, false]) {
-  test(`the Sports centre ${inApp ? 'names the clubs without their logos in the app' : 'has the clubs’ logos on the site'}`, async ({ page }) => {
+  test(`the Sports centre ${inApp ? 'draws our own crests in the app, never the clubs’ logos' : 'has the clubs’ logos on the site'}`, async ({ page }) => {
     await open(page, inApp);
     marks.length = 0;
     await page.goto('./#/sports/nfl');
     await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Bills').first()).toBeVisible();
-    await expect(page.getByText('KC', { exact: true })).toHaveCount(inApp ? 1 : 0);
+    // in the app the club has the crest we drew for it (src/data/crestArt.ts), on the site its own logo
+    const crest = page.locator('img[data-crest="KC"]').first();
+    if (inApp) { await expect(crest).toBeVisible(); expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/); expect(await crest.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); }
+    else await expect(crest).toHaveCount(0);
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sports-${inApp ? 'app' : 'site'}.png` });
     await page.getByRole('tab', { name: 'Standings' }).or(page.getByRole('button', { name: 'Standings' })).first().click();
     await expect(page.getByText('AFC West')).toBeVisible();
@@ -224,7 +227,7 @@ for (const inApp of [true, false]) {
 }
 
 // 26 December 2026, Patrick: the NHL's crests come out of the store app too (§9.137). Every screen that draws one is
-// opened here in the app, where no crest may be asked for and the club's letters stand in, and on the site, which keeps
+// opened here in the app, where none may be asked for and the crest we drew stands in (§9.144), and on the site, which keeps
 // them: a screen that asks for none there isn't testing anything.
 const ROW = (abbrev: string, name: string, div: string) => ({ abbrev, name, common: name, logo: NHL_LOGO(abbrev), conf: 'Western', confAbbrev: 'W', div, divAbbrev: div[0], gp: 39, w: 27, l: 8, otl: 4, pts: 58, pct: 0.74, row: 20, rw: 18, gf: 140, ga: 100, diff: 40, home: '10-2-1', away: '10-2-1', l10: '9-1-0', streak: 'W3', clinch: null });
 const NIGHT = { ...SCORES, games: [...SCORES.games, { ...game(3, 'LIVE'), home: club('BOS', 1), away: club('SEA', 1) }] };
@@ -278,7 +281,7 @@ const NHL_SCREENS: [name: string, path: string, club: string, league?: 'fantasy'
 ];
 for (const inApp of [true, false]) {
   for (const [name, path, code, league] of NHL_SCREENS) {
-    test(`${name}: ${inApp ? 'the app has the NHL clubs’ letters, no crests' : 'the site has the NHL’s crests'}`, async ({ page }) => {
+    test(`${name}: ${inApp ? 'the app has our own crests, never the NHL’s' : 'the site has the NHL’s crests'}`, async ({ page }) => {
       await open(page, inApp);
       await hockey(page);
       if (league) await fantasy(page);
@@ -290,13 +293,26 @@ for (const inApp of [true, false]) {
       if (inApp) {
         expect(crests).toEqual([]);
         await expect(page.locator('img[src*="/logos/"]')).toHaveCount(0);
-        await expect(page.locator(`[data-club="${code}"]`).first()).toBeAttached();
+        const crest = page.locator(`[data-club="${code}"] img, img[data-crest="${code}"]`).first();
+        await expect(crest).toBeAttached();
+        expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
       } else expect(crests.length).toBeGreaterThan(0);
     });
   }
 }
 
-test('a picture shared from an NHL club’s fan zone in the app has its letters, no crest', async ({ page }) => {
+// (28 December 2026, docs/DEVELOPMENT.md §9.144)
+test('a link to a tab far along a row opens with that tab in view', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('./#/nhl?t=standings');
+  const on = page.locator('.scroll-x .tab-on, .scroll-x [aria-selected="true"], .scroll-x [data-on="1"]').first();
+  await expect(on).toBeVisible({ timeout: 30_000 });
+  await expect.poll(async () => { const b = (await on.boundingBox())!; return b.x >= 0 && b.x + b.width <= 360; }).toBe(true);
+});
+
+test('a picture shared from an NHL club’s fan zone in the app has our own crest, never the NHL’s', async ({ page }) => {
   await open(page, true);
   await hockey(page);
   crests.length = 0;

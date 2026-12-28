@@ -18,11 +18,12 @@ import { useOverlay } from '../lib/nhlGame';
 import type { Bet, BetEntry, CoinBalance, MarketKind } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { moneyShown } from '../lib/features';
+import { Ico, lead } from './Ico';
 
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 const ICON: Record<MarketKind, string> = { winner: '🏒', total: '🥅', ot: '⏱️', prop: '⭐', custom: '🎯', future: '🔮', season_prop: '📅', race: '🏁' };
 // a section's link: small to look at, a thumb's height to tap
-export const More = ({ to, label }: { to: string; label: string }) => <Link to={to} className="-my-2 flex items-center gap-1 py-2.5 pl-2 text-xs font-semibold text-sky-300">{label}<ArrowRight size={13} /></Link>;
+export const More = ({ to, label }: { to: string; label: string }) => <Link to={to} className="-my-2 flex items-center gap-1 py-2.5 pl-2 text-xs font-semibold text-sky-300">{lead(label)}<ArrowRight size={13} /></Link>;
 const status = (g: TopGame) => DONE.has(g.state) ? `Final${g.outcome && g.outcome !== 'REG' ? ' / ' + g.outcome : ''}` : LIVE.has(g.state) ? (g.clock?.intermission ? `Int ${g.period?.n}` : `${g.period?.type === 'REG' ? 'P' + g.period?.n : g.period?.type} ${g.clock?.time ?? ''}`) : fmtTime(g.start);
 
 // NHL centre, top: live games first, else tonight's slate, else last night's finals
@@ -128,7 +129,7 @@ export function BankCard() {
   const tie = rows.length > 1 && rows.every((x) => x.balance === rows[0].balance);
   if (!rows.length) return null;
   return (
-    <Section title={`${brand.coin.emoji} ${brand.bank}`} right={<More to="/bets?t=leaders" label="Leaders" />}>
+    <Section icon={<Coin size={20} />} title={brand.bank} right={<More to="/bets?t=leaders" label="Leaders" />}>
       <div className="card divide-y divide-white/[.06] overflow-hidden" style={{ background: 'linear-gradient(160deg, rgb(var(--gold-rgb)/.10), rgba(15,23,41,.75) 45%)' }}>
         {rows.map((c, i) => (
           <Link to="/bets?t=leaders" key={c.team_id} className={`flex items-center gap-2.5 px-3 py-1.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
@@ -145,7 +146,6 @@ export function BankCard() {
 
 // the latest tickets at the Book and what they did
 export function TicketsCard() {
-  const brand = useBrand();
   const { team, me } = useLeague();
   const { markets, tickets } = useBook();
   const byId = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
@@ -162,7 +162,7 @@ export function TicketsCard() {
               <TeamBadge team={team(t.team_id)} size={20} />
               <div className="min-w-0 flex-1">
                 <div className="truncate"><b>{gmOf(team(t.team_id))}</b> · {o?.label ?? t.pick} <span className="text-mute">@ {Number(t.odds).toFixed(2)}</span></div>
-                <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} {brand.coin.emoji}</div>
+                <div className="truncate text-[11px] text-mute">{m ? `${ICON[m.kind]} ${m.title}` : 'Market'} · {t.coins} <Coin /></div>
               </div>
               <span className={`num shrink-0 font-semibold ${r.label === 'won' ? 'text-emerald-300' : r.label === 'lost' ? 'text-red-300' : 'text-mute'}`}>{r.label === 'open' ? 'open' : r.label === 'void' ? 'void' : `${r.net! > 0 ? '+' : ''}${r.net}`}</span>
             </Link>
@@ -199,7 +199,7 @@ export function BetResultsCard() {
             <Link to="/bets" key={b.id} className="block px-3 py-1.5 text-sm">
               <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-semibold">{b.title}</span><span className="shrink-0 text-[11px] text-mute">{b.settled_at ? fmtDate(b.settled_at.slice(0, 10)) : ''}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
-                {b.push ? <span className="text-mute">🤝 Push</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
+                {b.push ? <span className="text-mute"><Ico e="🤝" /> Push</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
                   <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{gmOf(team(t))} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ${brand.coin.emoji}` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
                 ))}
               </div>
@@ -225,18 +225,18 @@ export function NhlNewsCard() {
   if (!top.length) return null;
   const now = Date.now();
   return (
-    <Section icon={<span className="text-base leading-none">📰</span>} title="NHL news" right={<More to="/nhl?t=news" label="All news" />}>
+    <Section icon={<span className="text-base leading-none"><Ico e="📰" /></span>} title="NHL news" right={<More to="/nhl?t=news" label="All news" />}>
       <div className="card divide-y divide-white/[.05] overflow-hidden">
         {top.map((s) => {
           const yours = mine.some((n) => `${s.headline} ${s.summary}`.toLowerCase().includes(n));
           return (
             <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className="flex items-start gap-3 px-3 py-2.5 transition hover:bg-white/[.03] active:bg-white/[.05]">
               {s.image ? <img src={s.image} alt="" loading="lazy" className="h-14 w-20 shrink-0 rounded-lg object-cover ring-1 ring-white/10" />
-                : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg bg-white/[.05] text-xl ring-1 ring-white/10">🏒</span>}
+                : <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg bg-white/[.05] text-xl ring-1 ring-white/10"><Ico e="🏒" /></span>}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-mute">
                   <b className="font-semibold text-slate-300">{s.source}</b><span>{ago(s.date, now)}</span>
-                  {yours && <span className="rounded-full bg-gold/20 px-1.5 py-px text-[10px] font-bold text-gold ring-1 ring-gold/40">⭐ Your player</span>}
+                  {yours && <span className="rounded-full bg-gold/20 px-1.5 py-px text-[10px] font-bold text-gold ring-1 ring-gold/40"><Ico e="⭐" /> Your player</span>}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-white">{s.headline}</span>
               </span>

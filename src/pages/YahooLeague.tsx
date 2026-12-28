@@ -10,6 +10,7 @@ import { yahoo, nhlAbbr, openYahoo, BENCH, SCORING, type YLeagueFull, type YMatc
 import { Empty, PageHeader, Section, Sheet, Spinner, useAction } from '../components/ui';
 import { YahooMark, useYahooStatus } from '../components/YahooConnect';
 import { YahooRosters } from '../components/YahooRosters';
+import { Ico, lead } from '../components/Ico';
 
 type Tab = 'standings' | 'matchups' | 'team' | 'players' | 'moves' | 'manage' | 'more';
 const shift = (d: string, n: number) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -50,7 +51,7 @@ export default function YahooLeague() {
           {me.url && <a href={me.url} target="_blank" rel="noreferrer" className="btn btn-sm"><ExternalLink size={14} /></a>}
         </div>
       )}
-      <div className="scroll-x flex gap-1.5">{tabs.map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="scroll-x flex gap-1.5">{tabs.map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}</div>
 
       {tab === 'standings' && <StandingsTab L={L} />}
       {tab === 'matchups' && L.matchups && <MatchupsTab L={L} />}
@@ -99,7 +100,7 @@ function ManageTab({ L, writeOk }: { L: YLeagueFull; writeOk: boolean | null }) 
       <div className="grid gap-2 sm:grid-cols-2">
         {items.filter(([, , u]) => u).map(([icon, label, url]) => (
           <button key={label} className="card flex items-center gap-3 px-3 py-3 text-left text-sm transition active:scale-[.98]" onClick={() => openYahoo(url!)}>
-            <span className="text-xl">{icon}</span><span className="flex-1 font-semibold">{label}</span><ExternalLink size={14} className="text-mute" />
+            <span className="text-xl">{lead(icon)}</span><span className="flex-1 font-semibold">{lead(label)}</span><ExternalLink size={14} className="text-mute" />
           </button>
         ))}
       </div>
@@ -119,7 +120,7 @@ function StandingsTab({ L }: { L: YLeagueFull }) {
           {L.teams.map((t) => (
             <tr key={t.key} className={`border-t border-white/[.06] ${t.mine ? 'bg-sky-500/10' : ''}`}>
               <td className="num px-2 py-2 text-mute">{t.rank ?? ''}{t.clinched ? '*' : ''}</td>
-              <td className="py-2"><div className="flex items-center gap-2">{t.logo ? <img src={t.logo} alt="" className="h-7 w-7 rounded-md object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-md bg-white/[.06] text-xs">🏒</span>}<div className="min-w-0"><div className="truncate font-medium">{t.name}{t.commissioner || t.commishNames.length ? <span className="ml-1 text-[10px] text-amber-200" title="Commissioner">👑</span> : null}</div><div className="truncate text-[11px] text-mute">{t.managers.join(', ')}</div></div></div></td>
+              <td className="py-2"><div className="flex items-center gap-2">{t.logo ? <img src={t.logo} alt="" className="h-7 w-7 rounded-md object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-md bg-white/[.06] text-xs"><Ico e="🏒" /></span>}<div className="min-w-0"><div className="truncate font-medium">{t.name}{t.commissioner || t.commishNames.length ? <span className="ml-1 text-[10px] text-amber-200" title="Commissioner"><Ico e="👑" /></span> : null}</div><div className="truncate text-[11px] text-mute">{t.managers.join(', ')}</div></div></div></td>
               {h2h && <td className="num px-2 py-2 text-right">{rec(t) ?? '—'}</td>}
               <td className="num px-2 py-2 text-right">{t.pf ?? t.points ?? '—'}</td>
               {h2h && <td className="num hidden px-2 py-2 text-right text-mute sm:table-cell">{t.pa ?? '—'}</td>}
@@ -156,13 +157,13 @@ function MatchupsTab({ L }: { L: YLeagueFull }) {
       {m && m.length === 0 && !busy && <Empty title="No matchups that week" />}
       {m?.map((x, i) => (
         <div key={i} className={`card p-3 ${x.teams.some((t) => t.mine) ? 'ring-1 ring-sky-400/40' : ''}`}>
-          <div className="mb-1 flex items-center justify-between text-[11px] text-mute"><span>{x.playoffs ? '🏆 Playoffs' : x.consolation ? 'Consolation' : ''}</span><span>{x.status === 'postevent' ? 'Final' : x.status === 'midevent' ? 'Live' : 'Upcoming'}</span></div>
+          <div className="mb-1 flex items-center justify-between text-[11px] text-mute"><span>{x.playoffs ? <><Ico e="🏆" /> Playoffs</> : x.consolation ? 'Consolation' : ''}</span><span>{x.status === 'postevent' ? 'Final' : x.status === 'midevent' ? 'Live' : 'Upcoming'}</span></div>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             {x.teams.slice(0, 2).flatMap((t, j) => [j === 1 ? <span key="mid" /> : null, ((t, j) => {
               const won = x.winner === t.key;
               return (
                 <div key={t.key} className={`flex min-w-0 items-center gap-2 ${j === 1 ? 'flex-row-reverse text-right' : ''}`}>
-                  {t.logo ? <img src={t.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[.06]">🏒</span>}
+                  {t.logo ? <img src={t.logo} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[.06]"><Ico e="🏒" /></span>}
                   <div className="min-w-0"><div className={`truncate text-sm font-semibold ${won ? 'text-gold' : ''}`}>{t.name}</div><div className="truncate text-[11px] text-mute">{rec(t) ?? t.managers[0] ?? ''}</div></div>
                 </div>
               );
@@ -193,7 +194,7 @@ function PlayerRow({ p, right, plays }: { p: YPlayer; right?: React.ReactNode; p
     <div className="flex items-center gap-2 py-1.5">
       {p.headshot ? <img src={p.headshot} alt="" className="h-9 w-9 shrink-0 rounded-full bg-white/[.06] object-cover" loading="lazy" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[.06] text-xs">{p.pos}</span>}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 truncate text-sm"><span className="truncate font-medium">{p.name}</span>{p.status && <span className="chip bg-red-500/15 text-red-200" title={p.injury ?? p.statusFull ?? ''}>{p.status}</span>}{plays && <span className="chip bg-emerald-500/15 text-emerald-200" title="Plays on this date">🏒 today</span>}</div>
+        <div className="flex items-center gap-1.5 truncate text-sm"><span className="truncate font-medium">{p.name}</span>{p.status && <span className="chip bg-red-500/15 text-red-200" title={p.injury ?? p.statusFull ?? ''}>{p.status}</span>}{plays && <span className="chip bg-emerald-500/15 text-emerald-200" title="Plays on this date"><Ico e="🏒" /> today</span>}</div>
         <div className="truncate text-[11px] text-mute">{p.team}{p.num ? ` #${p.num}` : ''} · {p.pos}{p.owner?.type === 'team' ? ` · ${p.owner.teamName}` : p.owner?.type === 'waivers' ? ` · Waivers${p.owner.waiverDate ? ` until ${p.owner.waiverDate}` : ''}` : ''}{p.owned != null ? ` · ${p.owned}% owned` : ''}</div>
       </div>
       {right}
@@ -258,7 +259,7 @@ function TeamTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk: b
             })}
           </div>
           {changed.length > 0 && (
-            <div className="sticky bottom-20 z-10 flex items-center gap-2 rounded-2xl border border-sky-400/30 bg-ice/95 p-2 shadow-lg backdrop-blur lg:bottom-4">
+            <div className="above-dock sticky z-[35] flex items-center gap-2 rounded-2xl border border-sky-400/30 bg-ice/95 p-2 shadow-lg backdrop-blur">
               <div className="flex-1 text-xs">{changed.length} change{changed.length === 1 ? '' : 's'}{problems.length ? <span className="block text-red-200">Too many: {problems.join(', ')}</span> : null}</div>
               <button className="btn btn-sm" onClick={() => setMoves({})}>Reset</button>
               <button className="btn-primary btn-sm" disabled={busy || problems.length > 0} onClick={save}>Save to Yahoo</button>
@@ -295,7 +296,7 @@ function PlayersTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk
     <div className="space-y-2">
       <input className="input" placeholder="Search players…" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} />
       <div className="scroll-x flex gap-1.5">
-        {([['FA', 'Free agents'], ['W', 'Waivers'], ['A', 'All']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${status === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setStatus(k); reset(); }}>{l}</button>)}
+        {([['FA', 'Free agents'], ['W', 'Waivers'], ['A', 'All']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${status === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setStatus(k); reset(); }}>{lead(l)}</button>)}
         <span className="mx-1 w-px shrink-0 bg-white/10" />
         <button className={`tab shrink-0 ${!pos ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(''); reset(); }}>Any</button>
         {positions.map((p) => <button key={p} className={`tab shrink-0 ${pos === p ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(p); reset(); }}>{p}</button>)}
@@ -356,7 +357,7 @@ function TxCard({ t, me, commish, onAct, busy }: { t: YTransaction; me: YTeam; c
   const label = t.type === 'add/drop' ? 'Add / drop' : t.type === 'pending_trade' ? 'Trade proposal' : t.type === 'commish' ? 'Commissioner' : t.type.charAt(0).toUpperCase() + t.type.slice(1);
   return (
     <div className="card p-3">
-      <div className="flex items-center justify-between text-[11px] text-mute"><span>{label}{t.status && t.status !== 'successful' ? ` · ${t.status}` : ''}</span><span>{t.at ? new Date(t.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
+      <div className="flex items-center justify-between text-[11px] text-mute"><span>{lead(label)}{t.status && t.status !== 'successful' ? ` · ${t.status}` : ''}</span><span>{t.at ? new Date(t.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}</span></div>
       {t.trader && t.tradee && <div className="mt-1 text-sm font-semibold">{t.trader.name} ⇄ {t.tradee.name}</div>}
       <div className="mt-1 space-y-0.5 text-sm">
         {t.players.map((p) => (
@@ -374,7 +375,7 @@ function TxCard({ t, me, commish, onAct, busy }: { t: YTransaction; me: YTeam; c
           {mineOut && t.status === 'proposed' && <><button className="btn-primary btn-sm" disabled={busy} onClick={() => onAct('accept', t)}>Accept</button><button className="btn btn-sm" disabled={busy} onClick={() => onAct('reject', t)}>Reject</button></>}
           {mineIn && t.status === 'proposed' && <button className="btn btn-sm" disabled={busy} onClick={() => onAct('cancel', t)}>Withdraw</button>}
           {!mineIn && !mineOut && t.status === 'accepted' && <button className="btn btn-sm" disabled={busy} onClick={() => onAct('vote_against', t)}>Vote against</button>}
-          {commish && t.status === 'accepted' && <><button className="btn-gold btn-sm" disabled={busy} onClick={() => onAct('allow', t)}>👑 Approve</button><button className="btn btn-sm" disabled={busy} onClick={() => onAct('disallow', t)}>👑 Veto</button></>}
+          {commish && t.status === 'accepted' && <><button className="btn-gold btn-sm" disabled={busy} onClick={() => onAct('allow', t)}><Ico e="👑" /> Approve</button><button className="btn btn-sm" disabled={busy} onClick={() => onAct('disallow', t)}><Ico e="👑" /> Veto</button></>}
         </div>
       )}
       {t.type === 'waiver' && (mineIn || t.players.some((p) => p.toKey === me.key)) && <div className="mt-2"><button className="btn btn-sm" disabled={busy} onClick={() => onAct('cancel', t)}>Cancel claim</button></div>}
@@ -459,7 +460,7 @@ function MoreTab({ L }: { L: YLeagueFull }) {
       <YahooRosters L={L} />
       <Section title="On Yahoo">
         <div className="grid gap-1.5 sm:grid-cols-2">
-          {links.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noreferrer" className="card flex items-center justify-between px-3 py-2.5 text-sm"><span>{l}</span><ExternalLink size={14} className="text-mute" /></a>)}
+          {links.map(([l, u]) => <a key={l} href={u} target="_blank" rel="noreferrer" className="card flex items-center justify-between px-3 py-2.5 text-sm"><span>{lead(l)}</span><ExternalLink size={14} className="text-mute" /></a>)}
           {L.me?.url && <a href={L.me.url} target="_blank" rel="noreferrer" className="card flex items-center justify-between px-3 py-2.5 text-sm"><span>My team page</span><ExternalLink size={14} className="text-mute" /></a>}
         </div>
         <p className="mt-2 text-xs text-mute">Yahoo’s API covers lineups, adds, drops, claims and trades (including commissioner approvals). Everything else a commissioner does, such as editing settings, scores, keepers or managers, still happens on Yahoo’s own pages, so those are one tap away above.</p>

@@ -3,6 +3,7 @@ import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import { fmtPts } from '../lib/format';
 import { TeamBadge, TeamName } from './ui';
+import { Ico } from './Ico';
 
 // The guillotine (migration 278): every Monday, once Sunday's games are final, the team with the fewest points that
 // week is cut and its players go back to free agency. The card shows the week so far, lowest first (the one on the
@@ -48,7 +49,7 @@ export function GuillotineCard() {
   return (
     <div className="card relative overflow-hidden p-4" style={{ background: 'linear-gradient(140deg, rgba(244,63,94,.14), rgba(15,23,41,.85) 55%)' }}>
       <div className="flex items-baseline justify-between gap-2">
-        <div className="label flex items-center gap-1.5 text-rose-300"><span className="text-base leading-none">🪓</span> The guillotine</div>
+        <div className="label flex items-center gap-1.5 text-rose-300"><span className="text-base leading-none"><Ico e="🪓" /></span> The guillotine</div>
         <span className="text-[11px] text-mute">{winner ? 'Done' : `${alive.length} left`}</span>
       </div>
       {winner ? (

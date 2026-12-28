@@ -149,7 +149,7 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
       </Section>
 
       {open && (dirty || actAs || !data.mine) && (
-        <div className="sticky bottom-20 z-10">
+        <div className="above-dock sticky z-[35]">
           <button type="button" className="btn-gold w-full py-3 shadow-xl shadow-black/40"
             disabled={busy || made < data.questions.length || tot === '' || Number(tot) > cap || (!dirty && !actAs && !!data.mine)} onClick={save}>
             {made < data.questions.length ? `${data.questions.length - made} ${data.questions.length - made === 1 ? 'call' : 'calls'} still to make`

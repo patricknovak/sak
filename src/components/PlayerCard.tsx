@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { Sparkline } from './charts';
 import { useNavigate } from 'react-router-dom';
@@ -6,8 +6,8 @@ import { useLeague, useSport } from '../lib/store';
 import { isFinal, isLive, periodShort } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { Game, Player } from '../lib/types';
-import { injuryBack, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
-import { Headshot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
+import { clubGlow, injuryBack, fmtDate, fmtPts, fmtTime, gameLine, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
+import { Headshot, LiveDot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
 import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
 import { ProjOutlook } from './ProjOutlook';
 import { LatestNews, PlayerNewsList, usePlayerNews } from './PlayerNews';
@@ -15,6 +15,7 @@ import { GameStatusBox, GameStatusChip, NewsDot } from './GameStatus';
 import { InjuryReport } from './InjuryReport';
 import { useBrand } from '../lib/brand';
 import { useWatchlist } from '../lib/watchlist';
+import { Ico, lead } from './Ico';
 
 // the add chooser (his numbers beside your roster's, with the scouting behind them) loads when a GM taps Add
 const AddPlayerPanel = lazy(() => import('./AddPlayer').then((m) => ({ default: m.AddPlayerPanel })));
@@ -41,8 +42,9 @@ export function PlayerTag({ p, className = '' }: { p: Player; className?: string
 // where the opponent and the puck drop matter most)
 // `onInfo`: the injury, tonight's status and the news dot open the player's card where the row is (a trade, a lineup),
 // with the news tab first when it was the news dot, so a GM can weigh it without leaving the page
-// `wrapName`: only the name and its chips wrap (the trade lists, where an injury and the news dot share a phone's width
-// with the name), and the stat line stays on one
+// `wrapName`: the name and its chips wrap (the trade lists and the compact lineup, where an injury and the news dot share a
+// phone's width with the name), and the opponent with the clock goes whole to a line of its own when the positions leave
+// it no room
 // badges: small marks drawn right after the name (the lineup's forward line or pair, a light night)
 // game: the game to show beside him (null for none); left out, it's his club's game tonight
 export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wrapName, badges, game }: { p: Player; right?: ReactNode; onClick?: () => void; sub?: ReactNode; dim?: boolean; onInfo?: (tab?: 'news') => void; wrap?: boolean; wrapName?: boolean; badges?: ReactNode; game?: Game | null }) {
@@ -55,7 +57,7 @@ export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wr
   const live = g && isLive(sport, g.state);
   return (
     <div onClick={onClick} className={`flex min-w-0 items-center gap-2.5 ${onClick ? 'cursor-pointer' : ''} ${dim ? 'opacity-45' : ''}`}>
-      <Headshot p={p} size={wrap ? 34 : 38} />
+      <Headshot p={p} size={wrap ? 38 : 40} />
       <div className="min-w-0 flex-1">
         <div className={wrap || wrapName ? 'flex flex-wrap items-center gap-x-1.5 gap-y-0.5' : 'flex items-center gap-1.5'}>
           <span className={wrap || wrapName ? 'break-words font-semibold leading-tight' : 'truncate font-semibold'}>{p.name}</span>
@@ -73,15 +75,15 @@ export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wr
           <GameStatusChip id={p.id} onClick={onInfo ? () => onInfo() : undefined} />
           <NewsDot id={p.id} onClick={onInfo ? () => onInfo('news') : undefined} />
         </div>
-        <div className={wrap ? 'mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute' : 'flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs text-mute'}>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><NhlLogo abbr={p.nhl_team} size={14} />
-          <span>{p.nhl_team ?? 'FA'}</span>
+        <div className={wrap ? 'mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute' : `flex min-w-0 items-center gap-x-1.5 text-xs text-mute ${wrapName ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap'}`}>
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span className="font-semibold text-slate-400">{p.nhl_team ?? 'FA'}</span>
           <span>·</span>
           <span>{p.elig.join('/')}</span></span>
           {opp && (
-            <span className={`${wrap ? 'whitespace-nowrap rounded-md bg-white/[.06] px-1.5 py-px' : 'ml-1 truncate'} ${live ? 'font-semibold text-goal' : 'text-slate-300'}`}>
-              {opp} {live ? `· ${periodShort(sport, g!.period)} ${g!.clock ?? ''}`
-                : isFinal(sport, g!.state) ? '· Final' : '· ' + fmtTime(g!.start_utc)}
+            <span className={`inline-flex items-center gap-1 ${wrap ? 'whitespace-nowrap rounded-md bg-white/[.06] px-1.5 py-px' : wrapName ? 'whitespace-nowrap' : 'ml-0.5 truncate'} ${live ? 'font-semibold text-red-300' : 'text-slate-300'}`}>
+              {live && <LiveDot />}<span className="truncate">{opp} · {live ? `${periodShort(sport, g!.period)} ${g!.clock ?? ''}`
+                : isFinal(sport, g!.state) ? 'Final' : fmtTime(g!.start_utc)}</span>
             </span>
           )}
           {sub}
@@ -131,15 +133,15 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   const keys = isGoalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sa', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'pim', 'ppg', 'ppp', 'shp', 'gwg', 'sog', 'fow', 'hit', 'blk'];
   return (
     <Sheet open={!!id} onClose={onClose} title={<span className="flex items-center gap-2"><NhlLogo abbr={p.nhl_team} size={22} />{NHL_TEAMS[p.nhl_team ?? ''] ?? 'Player'}</span>}>
-      <div className="card-hero -mx-1 flex items-center gap-4 p-4" style={{ '--tc': NHL_COLORS[p.nhl_team ?? ''] ?? '#4cc3ff' } as React.CSSProperties}>
+      <div className="card-hero -mx-1 flex items-center gap-4 p-4" style={{ '--tc': clubGlow(p.nhl_team, NHL_COLORS[p.nhl_team ?? ''] ?? '#4cc3ff') } as React.CSSProperties}>
         <NhlLogo abbr={p.nhl_team} size={144} className="pointer-events-none absolute -right-6 -top-4 h-36 w-36 opacity-[.12]" />
         <Headshot p={p} size={84} />
         <div className="relative min-w-0 flex-1">
-          <div className="h-display text-shine truncate text-2xl leading-tight">{p.name}</div>
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="h-display text-shine break-words text-[length:min(27px,calc((100vw_-_190px)/(var(--nm)*0.8)))] leading-none" style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {p.elig.map((e) => <Pos key={e} p={e} />)}
             {p.num != null && <span className="chip">#{p.num}</span>}
-            <span className="chip">{NHL_TEAMS[p.nhl_team ?? ''] ?? 'Free agent (NHL)'}</span>
+            {!p.nhl_team && <span className="chip">Free agent (NHL)</span>}
           </div>
           <div className="mt-2 flex items-center gap-2 text-sm">
             {r ? (<><TeamBadge team={team(r.team_id)} size={22} /><TeamName link team={team(r.team_id)} /><Pos p={r.slot} /></>)
@@ -153,7 +155,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
 
       <div className="mt-3 flex gap-1">
         {([['overview', 'Overview'], ['career', 'Career'], ['news', `News${news?.length ? ` (${news.length})` : ''}`]] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
 
@@ -219,12 +221,10 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
           <div className="label mb-1">Game log</div>
           <div className="divide-y divide-white/[.06] rounded-xl border border-line">
             {log.map((g) => (
-              <div key={g.game_id} className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
-                <span className="w-20 text-mute">{fmtDate(g.date)}</span>
-                <span className="flex-1 truncate text-slate-300">
-                  {Object.entries(g.stats).filter(([k, v]) => v && k !== 'sa').map(([k, v]) => `${v} ${STAT_LABELS[k] ?? k}`).join(' · ') || '—'}
-                </span>
-                <span className="font-semibold">{fmtPts(g.fpts, 2)}</span>
+              <div key={g.game_id} className="flex items-center gap-2.5 px-3 py-2 text-xs">
+                <span className="w-[4.75rem] shrink-0 text-mute">{fmtDate(g.date)}</span>
+                <span className="min-w-0 flex-1 leading-snug text-slate-200">{gameLine(g.stats).map((x, i, all) => <Fragment key={x}><span className="whitespace-nowrap">{x}{i < all.length - 1 ? ' ·' : ''}</span>{' '}</Fragment>)}</span>
+                <span className={`shrink-0 font-display text-base font-extrabold leading-none ${g.fpts < 0 ? 'text-red-300' : 'text-white'}`}>{fmtPts(g.fpts, 2)}</span>
               </div>
             ))}
           </div>
@@ -235,7 +235,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
 
       <div className="mt-4 flex flex-wrap gap-2">
         {actions}
-        <button className="btn-blue" onClick={() => { onClose(); nav(`/player/${p.id}`); }}>📇 Full player page</button>
+        <button className="btn-blue" onClick={() => { onClose(); nav(`/player/${p.id}`); }}><Ico e="📇" /> Full player page</button>
       </div>
       <PlayerActions p={p} onDone={onClose} />
     </Sheet>
@@ -259,7 +259,7 @@ export function PlayerActions({ p, onDone }: { p: Player; onDone?: () => void })
     <>
       <div className="mt-4 flex flex-wrap gap-2">
         {!r && inSeason && me && me.role !== 'spectator' && !adding && (
-          <button className="btn-primary" disabled={busy} onClick={() => setAdding(true)}>➕ Add</button>
+          <button className="btn-primary" disabled={busy} onClick={() => setAdding(true)}><Ico e="➕" /> Add</button>
         )}
         {mine && ['season', 'predraft'].includes(league?.phase ?? '') && (
           <button className="btn-ghost text-red-300" disabled={busy}
@@ -268,7 +268,7 @@ export function PlayerActions({ p, onDone }: { p: Player; onDone?: () => void })
           </button>
         )}
         {r && me && !mine && (
-          <button className="btn-ghost" onClick={() => { onDone?.(); nav(`/trades?with=${r.team_id}&get=${p.id}`); }}>🔄 Propose trade</button>
+          <button className="btn-ghost" onClick={() => { onDone?.(); nav(`/trades?with=${r.team_id}&get=${p.id}`); }}><Ico e="🔄" /> Propose trade</button>
         )}
         {watch.on && !mine && (
           <button className={watching ? 'btn-ghost border-gold/40 bg-gold/10 text-gold' : 'btn-ghost'} aria-pressed={watching}

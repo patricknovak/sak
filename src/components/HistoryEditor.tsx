@@ -8,6 +8,7 @@ import { parsePastedTable } from '../lib/historyPaste';
 import { YahooHistory } from './YahooHistory';
 import { EspnHistory } from './EspnHistory';
 import { FantraxHistory } from './FantraxHistory';
+import { Ico } from './Ico';
 
 // The commissioner writes the league's past seasons in (commish_set_season): a league that played for years somewhere
 // else brings its champions, final tables and last places, and the History tab fills in from them. A season starts from
@@ -54,13 +55,13 @@ export function HistoryEditor() {
   return (
     <>
       <div className="card flex flex-wrap items-center gap-3 p-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl">📜</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl"><Ico e="📜" /></span>
         <div className="min-w-0 flex-1 basis-48 text-sm">
           <div className="font-semibold text-slate-100">The league’s past</div>
           <div className="text-xs text-mute">Played before {league.season}? Write in each season’s final table and the banners, titles and last places fill in.</div>
         </div>
         <select className="input w-auto shrink-0 py-2 text-sm" value="" onChange={(e) => e.target.value && open(e.target.value)} aria-label="Pick a season to write in">
-          <option value="">✏️ A past season…</option>
+          <option value="">A past season…</option>
           {options.map((s) => <option key={s} value={s}>{s}{have.has(s) ? ' ✓' : ''}</option>)}
         </select>
         <div className="grid w-full gap-2 sm:grid-cols-2 xl:grid-cols-3"><YahooHistory have={have} /><EspnHistory have={have} /><FantraxHistory have={have} /></div>
@@ -71,7 +72,7 @@ export function HistoryEditor() {
           <p className="text-xs text-mute">Top to bottom is first to last; move teams with the arrows. Points and prize money are optional. Tick the team that finished last ({brand.booby}).</p>
           {paste == null ? (
             <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[.03] p-3 text-left transition hover:bg-white/[.06]" onClick={() => setPaste('')}>
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg">📋</span>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg"><Ico e="📋" /></span>
               <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Paste the final table</span><span className="block text-xs text-mute">Copy it from Yahoo, ESPN, Fantrax, CBS or a spreadsheet, one team a line, and the rows fill in.</span></span>
             </button>
           ) : (
@@ -98,7 +99,7 @@ export function HistoryEditor() {
             {rows.map((r, i) => (
               <div key={i} className={`rounded-xl border p-2 ${i === 0 ? 'border-gold/40 bg-gold/[.06]' : 'border-white/10 bg-white/[.03]'}`}>
                 <div className="flex items-center gap-2">
-                  <span className="num w-7 shrink-0 text-center font-display text-xl font-extrabold text-white/80">{i === 0 ? '🏆' : i + 1}</span>
+                  <span className="num w-7 shrink-0 text-center font-display text-xl font-extrabold text-white/80">{i === 0 ? <Ico e="🏆" /> : i + 1}</span>
                   <input className="input min-w-0 flex-1 py-1.5 text-sm font-semibold" placeholder="Team" maxLength={60} value={r.team_name} onChange={(e) => set(i, { team_name: e.target.value })} />
                   <button type="button" className="btn-ghost btn-sm shrink-0" aria-label="Up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="btn-ghost btn-sm shrink-0" aria-label="Down" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>

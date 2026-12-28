@@ -11,6 +11,7 @@ import { PickupAdvisor, RosterVsAvailable } from '../components/PickupTools';
 import { Search } from 'lucide-react';
 import { useWatchlist } from '../lib/watchlist';
 import { GmPicker } from '../components/GmPicker';
+import { Ico, lead } from '../components/Ico';
 
 export default function Players() {
   const nav = useNavigate();
@@ -59,7 +60,7 @@ export default function Players() {
         sub={<>Roster {used}/{Object.entries(league?.roster ?? {}).reduce((t, [k, v]) => t + (k === 'IR' ? 0 : v), 0)}{onIr > 0 && ` · ${onIr} on IR`} {league?.phase !== 'season' && '· pickups open after the draft'}</>} />
       <div className="scroll-x flex gap-1">
         {([['browse', '🔍 Browse'], ['advisor', '✨ Pickup advisor'], ['compare', '⚖️ Roster vs available']] as const).map(([k, l]) => (
-          <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{l}</button>
+          <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
       {tab === 'advisor' ? <PickupAdvisor /> : tab === 'compare' ? <RosterVsAvailable /> : <>
@@ -67,7 +68,7 @@ export default function Players() {
         <PlayerFilterBar pf={pf}>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" />
           {([['avail', 'Available'], ...(coming.length ? [['coming', '🔓 Coming available']] as const : []), ...(watch.on ? [['watch', `★ Watch list${watch.ids.size ? ` ${watch.ids.size}` : ''}`]] as const : []), ['vs', '⚖️ GM vs available'], ['taken', 'Rostered'], ['all', 'All']] as const).map(([k, l]) => (
-            <button key={k} className={`tab px-2.5 py-1 ${shown === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setWho(k)}>{l}</button>
+            <button key={k} className={`tab px-2.5 py-1 ${shown === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setWho(k)}>{lead(l)}</button>
           ))}
           <span className="mx-1 h-5 w-px shrink-0 bg-line" />
           <button className={`tab px-2.5 py-1 ${!table ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView('list')}>List</button>
@@ -90,7 +91,7 @@ export default function Players() {
       {table ? (
         <StatTable list={list.slice(0, limit)} pf={pf} onPlayer={(id) => nav(`/player/${id}`)}
           mark={(p) => (isVs(p) ? vsTeam!.color : undefined)}
-          badge={(p) => { const r = owner.get(p.id); const f = fromTeam(p); return f ? <span className="ml-1 font-semibold text-emerald-300" title={`${f.name}’s top scorer last season: can’t be kept`}>🔓 {f.abbrev}</span> : r ? <span className="ml-1 font-semibold" style={{ color: team(r.team_id)?.color }}>{team(r.team_id)?.abbrev}</span> : null; }} />
+          badge={(p) => { const r = owner.get(p.id); const f = fromTeam(p); return f ? <span className="ml-1 font-semibold text-emerald-300" title={`${f.name}’s top scorer last season: can’t be kept`}><Ico e="🔓" /> {f.abbrev}</span> : r ? <span className="ml-1 font-semibold" style={{ color: team(r.team_id)?.color }}>{team(r.team_id)?.abbrev}</span> : null; }} />
       ) : (
         <div className="card divide-y divide-white/[.06] xl:columns-2 xl:gap-0 2xl:columns-3">
           {list.slice(0, limit).map((p, i) => {
@@ -108,10 +109,11 @@ export default function Players() {
                   </button>
                 ) : <span className="w-6 text-center text-[11px] text-mute">{i + 1}</span>}
                 <div className="min-w-0 flex-1"><PlayerRow p={p} /></div>
-                {fromTeam(p) ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-200" title={`${fromTeam(p)!.name}’s top scorer last season: can’t be kept`}>🔓 {fromTeam(p)!.abbrev}</span> : r && <TeamBadge team={team(r.team_id)} size={22} />}
-                <div className="w-[4.5rem] text-right">
-                  <div className="num text-sm font-semibold">{pf.fmt(p)}</div>
-                  <div className="whitespace-nowrap text-[10px] text-mute">{pf.label}{l?.gp != null && pf.stat !== 'gp' ? ` · ${l.gp} GP` : ''}</div>
+                {fromTeam(p) ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-200" title={`${fromTeam(p)!.name}’s top scorer last season: can’t be kept`}><Ico e="🔓" /> {fromTeam(p)!.abbrev}</span> : r && <TeamBadge team={team(r.team_id)} size={22} />}
+                {/* what the number is and over what stretch is on the chips above; here only how many games it took */}
+                <div className="min-w-12 shrink-0 text-right" title={pf.label}>
+                  <div className="num font-display text-[21px] font-extrabold leading-none text-white">{pf.fmt(p)}</div>
+                  {l?.gp != null && pf.stat !== 'gp' && <div className="num mt-1 whitespace-nowrap text-[10px] font-semibold leading-none text-mute">{l.gp} GP</div>}
                 </div>
               </div>
             );

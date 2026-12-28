@@ -11,6 +11,7 @@ import { rpc } from '../lib/supabase';
 import { usePlayerInfo } from '../lib/playerInfo';
 import type { Player } from '../lib/types';
 import { Headshot, NhlLogo, Pos, Section, TeamBadge, useAction } from './ui';
+import { Ico } from './Ico';
 
 export interface BoxPlayer {
   id: number; name: string; pos: string; team: string; headshot: string | null; injury: string | null;
@@ -84,7 +85,7 @@ export function BoxPoolGame({ gameId, data, status, reload, actAs }: {
       {/* the team so far, and the window */}
       <div className="card-hero p-4">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl">🏒</span>
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold/20 text-2xl"><Ico e="🏒" /></span>
           <div className="min-w-0 flex-1">
             <div className="label">{actAs ? `${actAs.name}'s team` : 'Your team'}</div>
             <div className="font-display text-xl font-extrabold text-white">
@@ -181,7 +182,7 @@ export function BoxPoolGame({ gameId, data, status, reload, actAs }: {
         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-mute"><Check className="h-3.5 w-3.5 text-emerald-300" /> Your team is in. Change any box until the first puck drop.</p>
       )}
       {open && (dirty || actAs || !data.mine) && (
-        <div className="sticky bottom-20 z-10">
+        <div className="above-dock sticky z-[35]">
           <button type="button" className="btn-gold w-full py-3 shadow-xl shadow-black/40" disabled={busy || done < total || (!dirty && !actAs && !!data.mine)} onClick={save}>
             {done < total ? `${total - done} ${total - done === 1 ? 'box' : 'boxes'} still to pick` : actAs ? `Save ${actAs.name}'s team` : data.mine ? (dirty ? 'Save my changes' : 'Your team is in') : 'Lock in my team'}
           </button>

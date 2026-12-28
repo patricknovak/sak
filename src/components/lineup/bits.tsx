@@ -40,8 +40,8 @@ export function GameLine({ p, g, compact }: { p: Player; g: Game | undefined; co
       <NhlLogo abbr={opp} size={14} className="h-3.5 w-3.5 shrink-0" />
       <b className="font-semibold text-slate-200">{opp}</b>
       {!compact && (started
-        ? <span className={`num inline-flex items-center gap-1 font-bold ${live ? 'text-red-300' : 'text-white'}`}>{live && <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-400" /></span>}{mine}-{theirs}{live ? ` · ${periodShort(sport, g.period)}` : ' F'}</span>
-        : <span className="text-mute">{new Date(g.start_utc).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>)}
+        ? <span className={`num inline-flex items-center gap-1 whitespace-nowrap font-bold ${live ? 'text-red-300' : 'text-white'}`}>{live && <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-400" /></span>}{mine}-{theirs}{live ? ` · ${periodShort(sport, g.period)}` : ' F'}</span>
+        : <span className="whitespace-nowrap text-mute">{new Date(g.start_utc).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>)}
     </span>
   );
 }
@@ -93,7 +93,7 @@ export function SaveProvider({ kit, children }: { kit: Kit; children: ReactNode 
     <UndoCtx.Provider value={{ save, busy }}>
       {children}
       {(undo || err) && (
-        <div className="fixed inset-x-0 bottom-[84px] z-40 px-4 md:bottom-6">
+        <div className="above-dock fixed inset-x-0 z-40 px-4">
           <div className={`mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm shadow-[0_12px_32px_rgba(0,0,0,.5)] ring-1 backdrop-blur ${err ? 'bg-red-950/90 text-red-100 ring-red-400/40' : 'bg-[#0f1a2e]/95 text-white ring-white/15'}`}>
             <span className="min-w-0 flex-1">{err ?? <>✓ {undo!.label}<span className="block text-[11px] text-mute">Saved</span></>}</span>
             {undo && !err && <button type="button" onClick={doUndo} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white ring-1 ring-white/20"><Undo2 className="h-3.5 w-3.5" /> Undo</button>}

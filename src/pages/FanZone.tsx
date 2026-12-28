@@ -23,7 +23,7 @@ import { ahead, champion, crease, deepRecs, division, form, historyFacts, outloo
 import { CLUB_LORE } from '../data/clubHistory';
 import { LoadError, NhlLogo, Spinner, TeamBadge } from '../components/ui';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Chips, Head } from '../components/fan/kit';
+import { Chips, ClubPlate, Head } from '../components/fan/kit';
 import { FanForm, FanOutlook } from '../components/fan/FanOutlook';
 import { FanSplits, FanStyle } from '../components/fan/FanSplits';
 import { CreaseDeep, LuckWatch, Milestones, PlayerTable, Usage } from '../components/fan/FanPlayersDeep';
@@ -145,7 +145,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
       <div className="relative overflow-hidden rounded-[28px] border p-4 sm:p-6" style={{ borderColor: `rgb(${colors.rgb} / .35)`, background: `radial-gradient(120% 90% at 100% 0%, rgb(${colors.rgb} / .35), transparent 55%), linear-gradient(160deg, ${colors.secondary}, #070b16 75%)` }}>
         <div className="pointer-events-none absolute -right-8 -top-8 opacity-[.12]"><NhlLogo abbr={club} size={220} /></div>
         <div className="relative flex items-start gap-3">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/95 shadow-lg sm:h-20 sm:w-20"><NhlLogo abbr={club} size={52} light /></span>
+          <ClubPlate league="nhl" code={club} size={52} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: colors.primary }}>{lore ? `${lore.nickname} · ` : ''}{PAGE_TITLE[tab] ?? 'fan zone'}</div>
             <h1 className="font-display text-[clamp(26px,8vw,40px)] font-extrabold italic leading-[.95] text-white">{data?.name ?? NHL_TEAMS[club] ?? club}</h1>
@@ -160,7 +160,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
           )}
         </div>
         {data?.standing && a && (
-          <div className="relative mt-4 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+          <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
             {[
               ['Grade', a.grade, 'so far'],
               ['Playoffs', deep?.out ? pctWord(deep.out.playoffs) : '–', deep?.out ? `~${deep.out.projected.mid} pts · Cup ${pctWord(deep.out.rounds.cup)}` : ''],
@@ -301,7 +301,7 @@ function Chances({ out, club }: { out: NonNullable<ReturnType<typeof outlook>>; 
   return (
     <section className="space-y-3">
       <Head id="chances" title="The chances" sub={`The rest of the season played ${out.sims.toLocaleString()} times, the spring too.`} right={<Link to={`/fans/${club}/outlook`} className="flex shrink-0 items-center gap-1 text-sm font-semibold" style={{ color: 'var(--club)' }}>The outlook<ArrowRight className="h-3.5 w-3.5" /></Link>} />
-      <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
         {([['Playoffs', out.playoffs, `~${out.projected.mid} pts`], ['Win the division', out.division, out.seeds[0] ? `${pctWord(out.seeds[0].chance)} first` : ''], ['Reach the Final', out.rounds.final, `conference ${pctWord(out.rounds.conf)}`], ['Stanley Cup', out.rounds.cup, fav ? `favourite ${fav.abbrev} ${pctWord(fav.cup)}` : '']] as const).map(([k, v, sub], i) => (
           <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
             <div className="label truncate">{k}</div>
@@ -388,7 +388,7 @@ function GameChip({ g, club, label }: { g: FanData['recent'][number]; club: stri
       <NhlLogo abbr={opp} size={22} />
       <div className="min-w-0 flex-1">
         <div className="text-[10px] uppercase tracking-wider text-mute">{label}</div>
-        <div className="truncate font-semibold text-white">{home ? 'vs' : '@'} {opp}{done ? <span className={won ? ' text-emerald-300' : ' text-red-300'}> {won ? 'W' : 'L'} {us}-{them}{g.outcome && g.outcome !== 'REG' ? ` ${g.outcome}` : ''}</span> : <span className="text-slate-300"> · {fmtDate(g.date)}</span>}</div>
+        <div className="flex flex-wrap gap-x-1.5 font-semibold leading-tight text-white"><span className="whitespace-nowrap">{home ? 'vs' : '@'} {opp}</span>{done ? <span className={`whitespace-nowrap ${won ? 'text-emerald-300' : 'text-red-300'}`}>{won ? 'W' : 'L'} {us}-{them}{g.outcome && g.outcome !== 'REG' ? ` ${g.outcome}` : ''}</span> : <span className="whitespace-nowrap text-slate-300">{fmtDate(g.date)}</span>}</div>
       </div>
     </div>
   );

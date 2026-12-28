@@ -4,6 +4,7 @@ import { rpc } from '../lib/supabase';
 import { TeamBadge, useAction } from './ui';
 import { inviteLink } from '../lib/host';
 import { shareOrCopy } from '../lib/share';
+import { Ico } from './Ico';
 
 // Every GM seat in the league, for its commissioners: who runs the league with you (co-commissioners have every power
 // you have), and handing over a team whose GM has gone. A handover keeps the team as it is (roster, picks, coins,
@@ -33,7 +34,7 @@ export function SeatManager() {
                 <div className="break-words text-sm font-semibold">{t.name}</div>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-mute">
                   {t.user_id ? t.gm_name : 'Open seat'}
-                  {t.is_commish && <span className="rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-gold">🛡️ Commissioner</span>}
+                  {t.is_commish && <span className="rounded-full bg-gold/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wide text-gold"><Ico e="🛡️" /> Commissioner</span>}
                   {mine && <span className="text-[10px] uppercase tracking-wide text-white/40">you</span>}
                 </div>
               </div>
@@ -45,11 +46,11 @@ export function SeatManager() {
                           && run(async () => { await rpc('commish_set_cocommish', { p_team: t.id, p_on: false }); await refresh(['teams']); }, mine ? 'You stepped down' : 'Commissioner role removed')}>{mine ? 'Step down' : 'Remove role'}</button>
                     : <button className="btn-ghost btn-sm" disabled={busy}
                         onClick={() => confirm(`Make ${t.gm_name} a co-commissioner? They get every power on this page.`)
-                          && run(async () => { await rpc('commish_set_cocommish', { p_team: t.id, p_on: true }); await refresh(['teams']); }, `${t.gm_name} is a co-commissioner`)}>🛡️ Co-commish</button>}
+                          && run(async () => { await rpc('commish_set_cocommish', { p_team: t.id, p_on: true }); await refresh(['teams']); }, `${t.gm_name} is a co-commissioner`)}><Ico e="🛡️" /> Co-commish</button>}
                   {!t.is_commish && !mine && (
                     <button className="btn-ghost btn-sm" disabled={busy}
                       onClick={() => confirm(`Hand ${t.name} to a new GM? ${t.gm_name} comes off the team today and loses access to it. The team keeps everything, and you get an invite link for its next GM.`)
-                        && run(async () => { const code = await rpc<string>('commish_vacate_seat', { p_team: t.id }); setHanded({ team: t.name, code }); await refresh(['teams']); await share(code); }, 'Seat opened; invite link copied')}>🪑 Hand over</button>
+                        && run(async () => { const code = await rpc<string>('commish_vacate_seat', { p_team: t.id }); setHanded({ team: t.name, code }); await refresh(['teams']); await share(code); }, 'Seat opened; invite link copied')}><Ico e="🪑" /> Hand over</button>
                   )}
                 </div>
               )}

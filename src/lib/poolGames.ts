@@ -121,7 +121,7 @@ export const KINDS: Record<GameKind, { title: string; badge: string; line: strin
     time: 'Three minutes a round',
   },
   squares: {
-    title: 'Squares', badge: 'Pure luck', emoji: '🔢',
+    title: 'Squares', badge: 'Pure luck', emoji: '🔲',
     line: 'Claim squares on a grid with coins. The digits are drawn when it fills; the last digit of each side’s score names the winning square at each checkpoint: innings in baseball, quarters in football.',
     time: 'Ten seconds',
   },

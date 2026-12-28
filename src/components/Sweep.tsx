@@ -5,11 +5,13 @@
 import { Crown, Shuffle } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
+import { stop } from '../lib/format';
 import { Crest } from './Crest';
 import { Section, TeamBadge, useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import type { Club } from '../pages/Picks';
+import { Ico } from './Ico';
 
 export interface SweepClub extends Club { won: number; alive: boolean; holders: number[] }
 export interface SweepData {
@@ -39,11 +41,11 @@ export function SweepGame({ gameId, data, status, reload }: { gameId: number; da
         <div className="card-hero relative overflow-hidden p-5 text-center">
           <div className="pointer-events-none absolute -left-8 -top-8 h-36 w-36 rounded-full bg-gold/15 blur-2xl" />
           <div className="relative">
-            <div className="text-5xl">🎩</div>
+            <div className="text-5xl"><Ico e="🎩" /></div>
             <div className="h-display mt-2 text-2xl text-white">The hat is full</div>
             <p className="mx-auto mt-1 max-w-xs text-sm text-slate-300">
               {data.field.length} clubs from the {data.round_label ?? 'round'} on, dealt at random to the {data.players} {data.players === 1 ? 'player' : 'players'} in the pool
-              {data.locks_at ? ` at the first game, ${when(data.locks_at)}` : ''}. Nothing to pick: hold the champion and you win it.
+              {data.locks_at ? stop(` at the first game, ${when(data.locks_at)}`) : '.'} Nothing to pick: hold the champion and you win it.
             </p>
             {me?.is_commish && status === 'open' && (
               <button type="button" className="btn-gold mx-auto mt-4 inline-flex items-center gap-2" disabled={busy || data.players < 2} onClick={draw}>

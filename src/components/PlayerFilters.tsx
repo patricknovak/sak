@@ -11,6 +11,7 @@ import { Headshot, Pos } from './ui';
 import { injuryBack, injuryBadge } from '../lib/format';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useSticky } from '../lib/sticky';
+import { Ico } from './Ico';
 
 export interface Filter { q: string; pos: 'ALL' | PosT; tf: Timeframe; stat: string; perGame: boolean; hideInjured: boolean; nhl: string; minGp: number }
 const DEFAULT: Filter = { q: '', pos: 'ALL', tf: 'proj', stat: 'fp', perGame: false, hideInjured: false, nhl: '', minGp: 0 };
@@ -137,7 +138,7 @@ export function PlayerFilterBar({ pf, compact, hideSearch, children }: { pf: Pla
           {tf === 'proj' ? <option value="fp">{pf.byCat ? 'Category value' : 'Projected points'}</option> : tf === 'ros' ? <option value="fp">Rest-of-season points</option> : statsFor(goalie).map((s) => <option key={s.k} value={s.k}>{s.label}</option>)}
         </select>
         {!projLike(tf) && <button className={chip(f.perGame)} onClick={() => set({ perGame: !f.perGame })} title="Per game">/GP</button>}
-        <button className={chip(f.hideInjured)} onClick={() => set({ hideInjured: !f.hideInjured })}>🚑 {f.hideInjured ? 'hidden' : 'hide'}</button>
+        <button className={chip(f.hideInjured)} onClick={() => set({ hideInjured: !f.hideInjured })}><Ico e="🚑" /> {f.hideInjured ? 'hidden' : 'hide'}</button>
         {!compact && (
           <select aria-label="NHL team" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-xs" value={f.nhl} onChange={(e) => set({ nhl: e.target.value })}>
             <option value="">All NHL teams</option>

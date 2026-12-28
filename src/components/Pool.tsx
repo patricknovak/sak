@@ -8,14 +8,13 @@ import { rpc } from '../lib/supabase';
 import { countdown, ago } from '../lib/format';
 import { useBrand } from '../lib/brand';
 import { answerColor, isOpen, pct, prices, quoteBuy, quoteSell, type PoolMarket, type PoolPosition, type PoolTrade } from '../lib/pool';
-import { Sheet, TeamBadge, useAction } from './ui';
+import { Sheet, TeamBadge, useAction, Coin } from './ui';
 import { trackFirstCall } from '../lib/analytics';
 
 // the pool's coin, with its name ("1,250 Goblets" / "1,000 Supercoins"); null means still loading, not zero
 export function Coins({ n, className = '' }: { n: number | null | undefined; className?: string }) {
-  const brand = useBrand();
-  if (n == null) return <span className={`num whitespace-nowrap text-mute ${className}`}>{brand.coin.emoji} –</span>;
-  return <span className={`num whitespace-nowrap ${className}`}>{brand.coin.emoji} {Math.round(n).toLocaleString()}</span>;
+  if (n == null) return <span className={`num whitespace-nowrap text-mute ${className}`}><Coin /> –</span>;
+  return <span className={`num whitespace-nowrap ${className}`}><Coin /> {Math.round(n).toLocaleString()}</span>;
 }
 
 // how long until a question closes, in words
@@ -163,9 +162,9 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
               <span className="label">Your stake</span>
-              <span className="text-xs text-mute">You have <b className="text-slate-200">{brand.coin.emoji} {coins.toLocaleString()}</b> · up to {room.toLocaleString()} here</span>
+              <span className="text-xs text-mute">You have <b className="text-slate-200"><Coin /> {coins.toLocaleString()}</b> · up to {room.toLocaleString()} here</span>
             </div>
-            <div className="num text-center font-display text-5xl font-extrabold" style={{ color }}>{brand.coin.emoji} {amount}</div>
+            <div className="num text-center font-display text-5xl font-extrabold" style={{ color }}><Coin /> {amount}</div>
             <input type="range" min={0} max={room} step={5} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="w-full" style={{ accentColor: color }} aria-label="Stake" />
             <div className="flex flex-wrap gap-1.5">
               {[25, 50, 100, 250].filter((v) => v <= room).map((v) => <button key={v} type="button" className="btn-ghost btn-sm" onClick={() => setAmount(v)}>{v}</button>)}
@@ -173,7 +172,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
             </div>
             {buy && (
               <div className="rounded-2xl border border-white/[.07] bg-white/[.03] p-3 text-sm">
-                <div className="flex justify-between"><span className="text-mute">If it&apos;s {label}</span><b className="num text-emerald-300">{brand.coin.emoji} {Math.floor(buy.shares).toLocaleString()}</b></div>
+                <div className="flex justify-between"><span className="text-mute">If it&apos;s {label}</span><b className="num text-emerald-300"><Coin /> {Math.floor(buy.shares).toLocaleString()}</b></div>
                 <div className="mt-1 flex justify-between"><span className="text-mute">The chance moves</span><b className="num">{pct(p[key])} → <span style={{ color }}>{pct(buy.after[key])}</span></b></div>
               </div>
             )}
@@ -186,7 +185,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
             <div className="flex gap-1.5">{[0.25, 0.5, 1].map((v) => <button key={v} type="button" className="btn-ghost btn-sm" onClick={() => setSellShare(v)}>{v === 1 ? 'All' : `${v * 100}%`}</button>)}</div>
             {sell && (
               <div className="rounded-2xl border border-white/[.07] bg-white/[.03] p-3 text-sm">
-                <div className="flex justify-between"><span className="text-mute">You get back</span><b className="num text-emerald-300">{brand.coin.emoji} {sell.coins.toLocaleString()}</b></div>
+                <div className="flex justify-between"><span className="text-mute">You get back</span><b className="num text-emerald-300"><Coin /> {sell.coins.toLocaleString()}</b></div>
                 <div className="mt-1 flex justify-between"><span className="text-mute">The chance moves</span><b className="num">{pct(p[key])} → {pct(sell.after[key])}</b></div>
               </div>
             )}
@@ -195,7 +194,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
         <button type="button" className="btn-gold w-full py-3.5 text-base" disabled={busy || (side === 'buy' ? amount < 1 : !sell)} onClick={go}>
           {side === 'buy' ? `Call it: ${label}` : `Sell for ${brand.coin.emoji} ${sell?.coins ?? 0}`}
         </button>
-        <p className="text-center text-[11px] leading-relaxed text-mute">A share of the right answer pays {brand.coin.emoji} 1. Prices move with every call, so the earlier and bolder, the bigger the payout. {brand.coin.name} have no cash value, ever.</p>
+        <p className="text-center text-[11px] leading-relaxed text-mute">A share of the right answer pays <Coin /> 1. Prices move with every call, so the earlier and bolder, the bigger the payout. {brand.coin.name} have no cash value, ever.</p>
       </div>
     </Sheet>
   );
@@ -204,7 +203,6 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
 // the latest calls in the pool, as a feed
 export function CallsFeed({ trades, markets, limit = 8 }: { trades: PoolTrade[]; markets: PoolMarket[]; limit?: number }) {
   const { teams } = useLeague();
-  const brand = useBrand();
   const byId = new Map(markets.map((m) => [m.id, m]));
   const rows = trades.slice(0, limit);
   if (!rows.length) return <div className="card p-4 text-sm text-mute">No calls yet. The first one sets the price.</div>;
@@ -223,7 +221,7 @@ export function CallsFeed({ trades, markets, limit = 8 }: { trades: PoolTrade[];
               <b style={{ color: c }}>{lbl}</b>
               <div className="break-words text-xs text-mute">{m.title}</div>
             </div>
-            <div className="shrink-0 text-right text-xs text-mute"><div className="num font-semibold text-slate-300">{brand.coin.emoji} {Math.abs(t.coins)}</div>{ago(t.created_at)}</div>
+            <div className="shrink-0 text-right text-xs text-mute"><div className="num font-semibold text-slate-300"><Coin /> {Math.abs(t.coins)}</div>{ago(t.created_at)}</div>
           </Link>
         );
       })}

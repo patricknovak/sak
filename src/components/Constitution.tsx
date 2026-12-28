@@ -8,6 +8,7 @@ import { showsFeature } from '../lib/features';
 import { fmtDateTime, fmtMoney } from '../lib/format';
 import { prizes } from '../lib/prizes';
 import { Sheet, useAction } from './ui';
+import { Ico } from './Ico';
 
 // The league's constitution on the League page. The rules that are settings (teams, roster, keepers, the draft, trades,
 // pickups, money) are read straight from the settings, so they are always what the league actually runs on. Under them,
@@ -69,7 +70,7 @@ export function Constitution() {
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {facts.map(([e, t, d]) => (
               <div key={t} className="flex items-start gap-2.5 rounded-xl bg-black/25 px-3 py-2">
-                <span className="text-lg leading-6">{e}</span>
+                <span className="text-lg leading-6"><Ico e={e} /></span>
                 <span className="min-w-0"><span className="block text-xs font-bold uppercase tracking-wider text-white/60">{t}</span><span className="block break-words text-sm text-white">{d}</span></span>
               </div>
             ))}
@@ -95,7 +96,7 @@ export function Constitution() {
           )}
           {me?.is_commish && (
             <button className="btn-ghost w-full" onClick={() => setEdit(sections.length ? sections.map((x) => ({ ...x, items: [...x.items] })) : STARTER.map((x) => ({ ...x, items: [...x.items] })))}>
-              ✏️ {sections.length ? 'Edit the league’s rules' : 'Write the league’s rules'}
+              <Ico e="✏️" /> {sections.length ? 'Edit the league’s rules' : 'Write the league’s rules'}
             </button>
           )}
         </div>

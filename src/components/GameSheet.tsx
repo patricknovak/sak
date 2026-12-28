@@ -7,6 +7,7 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { STAT_LABELS } from '../lib/format';
 import type { HubGame } from '../lib/nhlGame';
+import { SheetBoundary } from './ErrorBoundary';
 
 // the sheet itself loads the first time a game is opened, so the app's first page stays light
 const GameSheet = lazy(() => import('./GameSheetBody'));
@@ -27,9 +28,9 @@ export function GameSheetProvider({ children }: { children: ReactNode }) {
   return (
     <GameCtx.Provider value={value}>
       {children}
-      {at && <Suspense fallback={null}><GameSheet id={at.id} hint={at.hint} tab={at.tab} onClose={() => setAt(null)} /></Suspense>}
+      {at && <SheetBoundary key={at.id} what="That game" onClose={() => setAt(null)}><Suspense fallback={null}><GameSheet id={at.id} hint={at.hint} tab={at.tab} onClose={() => setAt(null)} /></Suspense></SheetBoundary>}
       {/* team radio, playing on whatever page the GM moves to */}
-      {radio && <div className="fixed inset-x-0 bottom-[84px] z-[60] px-4 md:bottom-6"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><Suspense fallback={null}><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></Suspense></div></div>}
+      {radio && <SheetBoundary key={radio.url}><div className="above-dock fixed inset-x-0 z-[60] px-4"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><Suspense fallback={null}><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></Suspense></div></div></SheetBoundary>}
     </GameCtx.Provider>
   );
 }

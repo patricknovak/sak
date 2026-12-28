@@ -7,6 +7,7 @@ import { Fresh } from '../Fresh';
 import { useNow } from '../../lib/store';
 import { useFeed, type EventDay, type EventPart, type Match, type SportEvent, type SportsLeague } from '../../lib/sports';
 import { Bones, Heading, Trouble, hide, time } from './GameCard';
+import { Ico } from '../Ico';
 
 const isEventDay = (d: EventDay) => Array.isArray(d?.events);
 const Flag = ({ src }: { src: string | null }) => (src ? <img src={src} alt="" className="h-4 w-4 shrink-0 rounded-sm object-contain" loading="lazy" onError={hide} /> : null);
@@ -43,7 +44,7 @@ function Part({ p }: { p: EventPart }) {
           <tbody>{p.rows.slice(0, all ? 200 : 20).map((r, i) => (
             <tr key={i} className="border-t border-white/[.04]">
               <td className="w-10 py-2 pl-3 text-left text-xs font-bold text-mute">{r.pos}</td>
-              <td className="py-2 pr-2"><span className="flex items-center gap-2"><Flag src={r.flag} /><span className="font-semibold text-white">{r.name}{r.winner && ' 🏆'}{r.sub && <span className="block text-[11px] font-normal text-mute">{r.sub}</span>}</span></span></td>
+              <td className="py-2 pr-2"><span className="flex items-center gap-2"><Flag src={r.flag} /><span className="font-semibold text-white">{r.name}{r.winner && <> <Ico e="🏆" /></>}{r.sub && <span className="block text-[11px] font-normal text-mute">{r.sub}</span>}</span></span></td>
               {(p.cols.length > 0 || r.value) && <td className={`px-2 text-right font-black ${/^-/.test(r.value ?? '') ? 'text-emerald-300' : 'text-white'}`}>{r.value}</td>}
               {p.cols.map((_, k) => <td key={k} className="px-1.5 text-right text-xs text-slate-300">{r.cells[k] ?? ''}</td>)}
             </tr>
@@ -106,7 +107,7 @@ export function EventTile({ l }: { l: SportsLeague }) {
   const p = e?.parts[opening(e.parts)];
   return (
     <Link to={`/sports/${l.key}`} className={`card block space-y-2 p-3 ${e?.state === 'in' ? 'ring-1 ring-red-400/30' : ''}`}>
-      <div className="flex items-center gap-2"><span>{l.mark}</span><span className="font-bold text-white">{l.name}</span><ChevronRight size={14} className="ml-auto text-mute" /></div>
+      <div className="flex items-center gap-2"><Ico e={l.mark} size={17} /><span className="font-bold text-white">{l.name}</span><ChevronRight size={14} className="ml-auto text-mute" /></div>
       {!e ? <div className="text-xs text-mute">{data ? 'Nothing on this week' : err ? 'Didn’t load' : 'Loading…'}</div> : (
         <>
           <div className="text-sm font-semibold text-white">{e.name}<span className={`block text-[11px] font-bold ${e.state === 'in' ? 'text-red-300' : 'text-mute'}`}>{e.state === 'pre' ? span(e.at, e.end) : [p && e.parts.length > 1 ? p.title : null, p?.detail ?? e.detail].filter(Boolean).join(' · ')}</span></div>

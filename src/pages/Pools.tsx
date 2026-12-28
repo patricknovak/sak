@@ -14,6 +14,7 @@ import { countdown, fmtPts, ordinal } from '../lib/format';
 import { Empty, LoadError, PageHeader, Section, Skeleton, useAction } from '../components/ui';
 import { DeletePool } from '../components/DeletePool';
 import { trackJoinGroup } from '../lib/analytics';
+import { Ico } from '../components/Ico';
 
 interface PoolSummary {
   rank?: number; of?: number; points?: number; today?: number; back?: number; record?: string;
@@ -132,7 +133,7 @@ function Invitations({ list, reload }: { list: Invite[]; reload: () => void }) {
           return (
             <div key={i.code} className="relative overflow-hidden rounded-3xl border p-4" style={{ borderColor: `${c}55`, background: `radial-gradient(120% 120% at 0% 0%, ${c}33, transparent 60%), linear-gradient(160deg,#151a2e,#0b1222 75%)` }}>
               <div className="flex items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-xl" style={{ background: `${c}26` }}>✉️</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-xl" style={{ background: `${c}26` }}><Ico e="✉️" /></span>
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-bold uppercase tracking-[.18em]" style={{ color: c }}>{i.host ? `${i.host} invited you` : 'You’re invited'}</div>
                   <div className="break-words font-display text-xl font-extrabold leading-tight text-white">{i.name}</div>
@@ -185,7 +186,7 @@ export default function Pools() {
       <Section title="Start something new">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <a href="#/new?type=sports" className="card group flex flex-col items-start gap-2 p-4 transition hover:border-white/20">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-400/15 text-xl ring-1 ring-emerald-300/25">🏆</span>
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-400/15 text-xl ring-1 ring-emerald-300/25"><Ico e="🏆" /></span>
             <b className="text-[15px]">A sports pool</b>
             <span className="text-sm text-mute">Pick’em, brackets, series picks, last one standing, Call the score, squares, prop sheets or the hockey box pool, on a league that’s on now.</span>
             <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-semibold text-emerald-300">Start one <ArrowRight size={14} /></span>

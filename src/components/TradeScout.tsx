@@ -12,6 +12,7 @@ import { TIMEFRAMES, fmtStat, lineFor, minSample, rosPoints, statDef, statValue,
 import { gamesOf, rosPerGame } from '../lib/lineup';
 import { useProjDetails, useSeasonGames, toneCls, toneIcon } from '../lib/projections';
 import type { Game } from '../lib/types';
+import { Ico, lead } from './Ico';
 
 export type ScoutView = 'form' | 'outlook' | 'skater' | 'goalie';
 export type ScoutSort = 'proj' | 'ros' | 'fp' | 'fpg' | '7' | '14' | '30' | 'last' | 'pos';
@@ -101,8 +102,8 @@ export function ScoutBar({ s, hasG = true, hasS = true, children }: { s: Scout; 
     <div className="space-y-1.5">
       <div className="scroll-x flex items-center gap-1">
         <span className="label mr-1 shrink-0">Show</span>
-        <button className={chip(s.view === 'form')} onClick={() => s.setView('form')} title="This season and the last 7, 14 and 30 days">📈 Form</button>
-        <button className={chip(s.view === 'outlook')} onClick={() => s.setView('outlook')} title="Projection, range, rest of season, schedule, age">🔭 Outlook</button>
+        <button className={chip(s.view === 'form')} onClick={() => s.setView('form')} title="This season and the last 7, 14 and 30 days"><Ico e="📈" /> Form</button>
+        <button className={chip(s.view === 'outlook')} onClick={() => s.setView('outlook')} title="Projection, range, rest of season, schedule, age"><Ico e="🔭" /> Outlook</button>
         {hasS && <button className={chip(s.view === 'skater')} onClick={() => s.setView('skater')}>Skater stats</button>}
         {hasG && <button className={chip(s.view === 'goalie')} onClick={() => s.setView('goalie')}>Goalie stats</button>}
         {(s.view === 'skater' || s.view === 'goalie') && <>
@@ -123,7 +124,7 @@ export function ScoutBar({ s, hasG = true, hasS = true, children }: { s: Scout; 
 }
 
 const Num = ({ label, value, cls = '', title }: { label: string; value: ReactNode; cls?: string; title?: string }) => (
-  <span className="flex min-w-[34px] flex-col items-end leading-tight" title={title}><span className={`num text-xs font-semibold ${cls}`}>{value}</span><span className="text-[9px] uppercase tracking-wide text-mute">{label}</span></span>
+  <span className="flex min-w-[34px] flex-col items-end leading-tight" title={title}><span className={`num text-xs font-semibold ${cls}`}>{value}</span><span className="text-[9px] uppercase tracking-wide text-mute">{lead(label)}</span></span>
 );
 
 // the compact numbers beside a player in a list, for the chosen view
@@ -139,7 +140,7 @@ export function StatStrip({ p, s, c }: { p: Player; s: Scout; c: ScoutCtx }) {
         <Num label="7d" value={n.w['7'] ? fmtPts(n.w['7']!.fp, 0) : '–'} title={`Last 7 days (${n.w['7']?.gp ?? 0} GP)`} />
         <Num label="14d" value={n.w['14'] ? fmtPts(n.w['14']!.fp, 0) : '–'} title={`Last 14 days (${n.w['14']?.gp ?? 0} GP)`} />
         <Num label="30d" value={n.w['30'] ? fmtPts(n.w['30']!.fp, 0) : '–'} title={`Last 30 days (${n.w['30']?.gp ?? 0} GP)`} />
-        <Num label="Trend" value={t ? <span className={t.cls}>{t.icon} {t.text}</span> : '–'} title="Last 14 days per game against his own pace" />
+        <Num label="Trend" value={t ? <span className={t.cls}>{lead(t.icon)} {t.text}</span> : '–'} title="Last 14 days per game against his own pace" />
       </span>
     );
   }
@@ -180,7 +181,7 @@ export function PlayerPeek({ p, c }: { p: Player; c: ScoutCtx }) {
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Projected</div><div className="num font-bold">{fmtPts(n.proj, 0)}</div><div className="text-[10px] text-mute">{n.lo != null ? `${fmtPts(n.lo, 0)}–${fmtPts(n.hi, 0)}` : `${n.projPg.toFixed(1)} / game`}</div></div>
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Rest of season</div><div className="num font-bold text-gold">{fmtPts(n.ros, 0)}</div><div className="text-[10px] text-mute">{rosPg(p, c).toFixed(1)} / game · {n.left} left</div></div>
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">This season</div><div className="num font-bold">{n.gp ? fmtPts(n.fp, 0) : '–'}</div><div className="text-[10px] text-mute">{n.gp} GP{n.fpg != null ? ` · ${n.fpg.toFixed(1)} / game` : ''}</div></div>
-        <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Form</div><div className={`num font-bold ${t?.cls ?? ''}`}>{t ? `${t.icon} ${t.text}` : '–'}</div><div className="text-[10px] text-mute">14 days vs his pace</div></div>
+        <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Form</div><div className={`num font-bold ${t?.cls ?? ''}`}>{t ? <><Ico e={t.icon} /> {t.text}</> : '–'}</div><div className="text-[10px] text-mute">14 days vs his pace</div></div>
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">’25-26</div><div className="num font-bold">{fmtPts(n.last, 0)}</div><div className="text-[10px] text-mute">{n.lastGp ? `${n.lastGp} GP · ${(n.last / n.lastGp).toFixed(1)} / game` : ''}</div></div>
         <div className="rounded-lg bg-white/[.04] p-1.5"><div className="text-[10px] text-mute">Next 7 days</div><div className="num font-bold">{n.next7} game{n.next7 === 1 ? '' : 's'}</div><div className="truncate text-[10px] text-mute">{week.map((g) => (g.home === p.nhl_team ? `vs ${g.away}` : `@ ${g.home}`)).join(', ') || 'off'}</div></div>
       </div>
@@ -205,7 +206,7 @@ export function PlayerPeek({ p, c }: { p: Player; c: ScoutCtx }) {
         </table>
       </div>
       {n.factors.length > 0 && <ul className="space-y-0.5">{n.factors.slice(0, 3).map((f) => <li key={f.text} className={toneCls[f.tone]}>{toneIcon[f.tone]} <span className="text-slate-300">{f.text}</span></li>)}</ul>}
-      {p.injury_status && <div className="text-amber-200">⚕️ {p.injury_status}{p.injury_part ? ` (${p.injury_part})` : ''}{injuryBack(p.injury_return) ? `, ${injuryBack(p.injury_return)}` : ''}{p.injury_note ? `: ${p.injury_note}` : ''}</div>}
+      {p.injury_status && <div className="text-amber-200"><Ico e="⚕️" /> {p.injury_status}{p.injury_part ? ` (${p.injury_part})` : ''}{injuryBack(p.injury_return) ? `, ${injuryBack(p.injury_return)}` : ''}{p.injury_note ? `: ${p.injury_note}` : ''}</div>}
     </div>
   );
 }

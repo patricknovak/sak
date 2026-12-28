@@ -4,6 +4,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { useAction } from './ui';
 import { useBrand } from '../lib/brand';
 import { fmtDateTime } from '../lib/format';
+import { Ico } from './Ico';
 
 // The commissioner's season setup, in the order it happens: the league's look, the GMs, the rules, draft night, the
 // order, the platform switching the league on (or, for a league its commissioner started, migration 242, the
@@ -81,7 +82,7 @@ export function SetupGuide() {
                   <span className="block break-words text-xs text-white/55">{x.detail}</span>
                 </span>
                 {x.to && <span className="mt-1 shrink-0 text-white/40">›</span>}
-                {x.live && <button type="button" className="btn-gold shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={goLive}>🏒 Go live</button>}
+                {x.live && <button type="button" className="btn-gold shrink-0 px-3 py-1.5 text-xs" disabled={busy} onClick={goLive}><Ico e="🏒" /> Go live</button>}
               </>
             );
             return (

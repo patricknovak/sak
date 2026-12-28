@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { Ico } from './Ico';
 
 // "Future Considerations" (migration 390): terms of a trade nobody can pin down on the day it's made, in the GMs' own
 // words. A note on the record, never something the site enforces or settles; the commish reads it when the time comes.
@@ -36,7 +37,7 @@ export function FutureConsiderationsField({ value, onChange }: { value: string; 
   useEffect(() => { if (value) setOpen(true); }, [value]);
   if (!open) return (
     <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-2 rounded-xl border border-dashed border-gold/30 px-3 py-2 text-left text-sm font-semibold text-gold transition hover:bg-gold/[.06]">
-      ➕ Add Future Considerations<span className="ml-auto text-[11px] font-normal text-mute">optional</span>
+      <Ico e="➕" /> Add Future Considerations<span className="ml-auto text-[11px] font-normal text-mute">optional</span>
     </button>
   );
   return (
