@@ -4521,7 +4521,7 @@ on Profile wrote `teams.name`, which no page of a pool shows, so a name typed wr
 the new one. In a pool the box is Your name now, and migration 414's `update_my_team` writes both columns. Two people in one pool can't go
 by one name (the rule someone joining already meets, in the same words), and a fantasy league's team name leaves its GM's name alone, as before.
 The site calls the same function with the same arguments. Held by "a pool member's own name" in `supabase/tests/flow.sql` and a journey in
-`e2e/app-store-review.spec.ts`.
+`e2e/app-store-review.spec.ts`. Live since 28 December 2026.
 
 ### 9.147 The first hour, looked at (28 December 2026)
 
@@ -4698,9 +4698,10 @@ setup or to a fan's post had gone by a guessed pause.
 
 **The page behind a swipe.** An iPhone draws the page you are swiping back to from a picture it took as you left, and only if the browser may put that page back in its place itself (`history.scrollRestoration` is `auto`). The first version of `PagePlace` said `manual` for good, so for the
 hours it was live a swipe back in Safari pulled an empty dark sheet across, which stayed for half a second after the finger lifted; the real gesture in the simulator showed it, and nothing in this container's Chromium could. So on Apple's browsers every step is left on `auto`, and taken off it for the one moment the browser
-would make its own try, which comes straight after `popstate`: the picture is there, and the old page still never moves before the new one is drawn. Nothing else sets `scrollRestoration`.
+would make its own try, which comes straight after `popstate`: the picture is there, and the old page still never moves before the new one is drawn. Nothing else sets `scrollRestoration`. What stands over a page has to match its picture too, so the dock keeps whether its names were
+folded away at each step and is that way from the page's first moment (`useFolded` in `src/components/Dock.tsx`); its names had shown for a sixth of a second as the page landed.
 
 **One question where there were twelve.** The frame asked the server a dozen counts each time a pool opened, to know which places belong in its menu, and kept none of them, so a pool's dock said Questions for a moment before it said Picks. `usePoolRuns` (`src/lib/poolRuns.ts`) is one small read shared by everyone who
 wants to know, and kept: the pool's games, the events they are on, and whether it has asked a question. The events a pool could be played on are `usePoolEvents`. The Sports centre's last answer to each question stays for the visit with its age on it, so going back to a board shows it at once (`useFeed`).
 
-**Held** by the same two tests: a second opening at its top and a return in its place, each step left the way an iPhone wants it, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.
+**Held** by the same two tests: a second opening at its top and a return in its place, each step left the way an iPhone wants it, the dock as it was left, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.

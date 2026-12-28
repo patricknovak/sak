@@ -34,6 +34,11 @@ function entryKey(key: string): string {
   return mine;
 }
 
+// the step of the visit an address belongs to, for what is kept beside its place (the dock's names)
+export const stepOf = (key: string) => (key !== 'default' ? key : (history.state as { key?: string } | null)?.key ?? key);
+// the page is being put in its place, so its scrolling is not the reader's
+export const placing = () => stop !== null;
+
 // To a spot on the page as soon as the page has it (`put` says whether it did), and held there while the page's last parts
 // come in. A finger, a wheel or a key says the reader has taken over.
 const TAKEN = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const;

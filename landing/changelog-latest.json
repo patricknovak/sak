@@ -3,26 +3,26 @@
  "entries": [
   {
    "date": "2026-12-28",
+   "title": "A new mark for Super Pools",
+   "line": "The mark is a faceoff circle now, drawn the way the ice has it: a gold ring, the dot, and its four hash marks beside it on blue ice.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-28",
+   "title": "Put your own name right in a pool",
+   "line": "Typed your name wrong when you joined?",
+   "to": "https://app.superpoolsai.com/#/profile"
+  },
+  {
+   "date": "2026-12-28",
+   "title": "My pools says where you really stand",
+   "line": "Each pool in My pools, and on the Home Screen widget, now shows your place in the pool's main game, counted in that game's own words.",
+   "to": "https://app.superpoolsai.com/#/pools"
+  },
+  {
+   "date": "2026-12-28",
    "title": "Pages open whole and stay put",
    "line": "A page now arrives in one piece, where its parts used to come in one by one and move what you were reading.",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "Easier to read, easier to tap",
-   "line": "Every page was gone over for what was hard to read or hard to hit.",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "Slide a finger along a chart",
-   "line": "The points race, how a question's chances moved, a player's season, a club's hundred years: put a finger on the chart and slide, and it tells you what is under it, game by game or year by year.",
-   "to": "https://app.superpoolsai.com/#/standings"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "Made to be heard, too",
-   "line": "With VoiceOver on an iPhone or an iPad, TalkBack on Android, or just a keyboard, every page now says its name as it opens, every button says what it does and whether it is on, and a chart reads out step by step.",
    "to": "https://app.superpoolsai.com/#/"
   }
  ]
