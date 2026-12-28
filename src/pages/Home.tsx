@@ -25,6 +25,7 @@ import { GuillotineCard } from '../components/GuillotineCard';
 import { OtherCrews } from '../components/OtherCrews';
 import { liveRoomOn } from '../lib/features';
 import { chatKinds } from '../lib/chatFilter';
+import { useBlocks } from '../lib/blocks';
 import { useKept } from '../lib/keepState';
 import { Held } from '../components/Held';
 import { useGameSheet } from '../components/GameSheet';
@@ -57,7 +58,10 @@ export default function Home() {
   const { open, sheet } = usePlayerSheet();
   // the wire, the open bets and the trades in play open on what this phone last saw (§9.87), the fresh read behind them
   // (null is not known yet, never "none")
-  const [feed, setFeed, noFeed] = useKept<Message[] | null>('home.feed', null);
+  const [lines, setFeed, noFeed] = useKept<Message[] | null>('home.feed', null);
+  // the four newest, without anyone this member blocked
+  const { blocked } = useBlocks(league?.league_id);
+  const feed = useMemo(() => lines?.filter((m) => m.kind !== 'user' || m.team_id == null || !blocked.has(m.team_id)).slice(0, 4) ?? null, [lines, blocked]);
   const [bets, setBets, noBets] = useKept<Bet[] | null>('home.bets', null);
   const [trades, setTrades, noTrades] = useKept<Trade[] | null>('home.trades', null);
 
@@ -65,7 +69,7 @@ export default function Home() {
     const load = () => {
       // the wire is the league talking; its moves have their own card now (League transactions), so they're left out here
       supabase.from('messages').select('*').eq('channel', 'general').order('id', { ascending: false }).limit(16)
-        .then(({ data, error }) => { if (error) noFeed([]); else setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves')).slice(0, 4)); });
+        .then(({ data, error }) => { if (error) noFeed([]); else setFeed(((data ?? []) as Message[]).filter((m) => !chatKinds(m).has('moves'))); });
       supabase.from('bets').select('*').in('status', ['open', 'accepted']).order('id', { ascending: false }).then(({ data, error }) => { if (error) noBets([]); else setBets((data ?? []) as Bet[]); });
       supabase.from('trades').select('*').in('status', ['proposed', 'accepted']).then(({ data, error }) => { if (error) noTrades([]); else setTrades((data ?? []) as Trade[]); });
     };

@@ -14,6 +14,7 @@ import { InjuriesTab, LeadersTab, NewsTab, TeamsTab } from '../components/NhlMor
 import { TopTab } from '../components/NhlTop';
 import { countryOf, playerFor, verdict } from '../lib/watch';
 import { WATCH_GUIDE } from '../lib/watchGuide';
+import { moneyShown, withoutSums } from '../lib/features';
 import { rpc, supabase } from '../lib/supabase';
 import { isStart } from '../lib/lineupKit';
 import { DONE, LIVE, NET, openTab } from '../components/LiveWatch';
@@ -330,8 +331,8 @@ function WatchGuide({ country }: { country: 'CA' | 'US' }) {
               <span className="text-xl leading-none">{lead(o.icon)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span className="font-bold text-white">{o.name}</span>{o.tag && <span className="rounded-full bg-gold/15 px-2 py-px text-[10px] font-bold uppercase tracking-wider text-gold ring-1 ring-gold/30">{o.tag}</span>}</div>
-                <div className="text-xs font-semibold text-slate-200">{o.price}</div>
-                <p className="mt-1 text-xs leading-snug text-mute">{o.covers}</p>
+                {moneyShown() && <div className="text-xs font-semibold text-slate-200">{o.price}</div>}
+                <p className="mt-1 text-xs leading-snug text-mute">{withoutSums(o.covers)}</p>
               </div>
               {o.url && <button type="button" onClick={() => openTab(o.url!)} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15">Open <ExternalLink className="h-3 w-3" /></button>}
             </div>
@@ -343,7 +344,7 @@ function WatchGuide({ country }: { country: 'CA' | 'US' }) {
             <ul className="space-y-1 text-xs leading-snug text-mute">{g.together.map((t) => <li key={t}>• {t}</li>)}</ul>
           </div>
         )}
-        <p className="px-1 text-[11px] leading-snug text-mute">{g.note}</p>
+        <p className="px-1 text-[11px] leading-snug text-mute">{withoutSums(g.note)}</p>
       </div>
     </details>
   );

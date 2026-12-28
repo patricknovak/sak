@@ -125,7 +125,7 @@ where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtyp
     'pool_start_source',
     -- the fan zones (migration 338): p_league is a sports league's key (nhl, nfl, nba, epl), not a Super Pools league;
     -- the boards are open to everyone and a fan writes only their own posts and calls
-    'fan_board', 'fan_pulse', 'fan_index', 'fan_export', 'fan_set_me', 'fan_post', 'fan_call',
+    'fan_board', 'fan_block', 'fan_pulse', 'fan_index', 'fan_export', 'fan_set_me', 'fan_post', 'fan_call',
     -- debt: a pick names a player, and rosters hold one row per player across all leagues (rosters key, see EXPANSION.md)
     'draft_pick',
     -- debt: a multi-team trade names its teams inside a json list; each team needs the league check

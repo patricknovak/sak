@@ -4705,3 +4705,17 @@ folded away at each step and is that way from the page's first moment (`useFolde
 wants to know, and kept: the pool's games, the events they are on, and whether it has asked a question. The events a pool could be played on are `usePoolEvents`. The Sports centre's last answer to each question stays for the visit with its age on it, so going back to a board shows it at once (`useFeed`).
 
 **Held** by the same two tests: a second opening at its top and a return in its place, each step left the way an iPhone wants it, the dock as it was left, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.
+
+### 9.154 What a reviewer's walk turned up (28 December 2026)
+
+A read of the whole app as Apple's reviewer would use it, before the first submission. Fixed:
+
+- **Draft night's built-in call stays on the site** (`callRoomShown` in `src/lib/features.ts`). It is another company's room inside the page and wants the microphone, which the app never asks for, so it could only have failed. A call link the commissioner pasted still opens in its own app.
+- **Someone in no pool can delete their account** (`AccountFoot` in `src/components/DeleteAccount.tsx`). Delete lived on Profile, which an account with no seat never reaches. The same line lets go of everyone they blocked.
+- **A fan post's writer can be blocked** (migration 416, `fan_block`), in the same list as the chats and lounges. The button shows only when `fan_board` says `block`, so the page and the database can go live in either order.
+- **The League wire on Home** leaves out who you blocked, as the chat already did.
+- **"How to see every game" names no price in the app**, where nothing else shows a sum.
+- **Everything typed for the AI asks first in the app**: the commissioner's briefing and facts, and a changed message, now go through `askAi()` too.
+- A fan post's report no longer promises that three reports take it down: a well-liked post needs more (migration 339).
+
+**Held** by `e2e/app-store-review.spec.ts` and the fan board part of `flow.sql`.

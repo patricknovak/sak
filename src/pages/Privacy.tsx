@@ -29,7 +29,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   ] },
   { title: 'The fan zones', body: [
     'The fan zones (every club in the NHL, the NFL, the NBA and the Premier League) are open to everyone. Joining in takes only a name: your account then lives on the phone you joined on until you add an email. What you post on a club\'s board or knowledge base is public, under your first name and initial, never more, and is part of the fans\' open data. Your calls and votes are never shown one by one, only in the totals. Who wrote, voted or called what is kept apart from the public posts.',
-    'You can take your own posts down at any time. A post reported by other fans goes to the fan zones\' editors, and three reports take it down; a copy is kept for the editors.',
+    'You can take your own posts down at any time. A post reported by other fans goes to the fan zones\' editors, and enough of them take it down; a copy is kept for the editors.',
   ] },
   { title: 'Analytics', body: [
     'Inside the app we keep a daily count of how often each page of a pool is opened and by how many of its members, with no names: a member is counted by a code that changes every day, so no one\'s visits can be followed. It tells us which pages people use. A pool\'s host can switch it off for the pool.',

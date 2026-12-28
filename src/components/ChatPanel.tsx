@@ -412,6 +412,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     if (!body || body === m.body) { stopEdit(); return; }
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
     if (!canEdit(m)) { toast(`A message can be changed for ${EDIT_MINUTES} minutes`, 'err'); stopEdit(); return; }
+    if (!m.channel.startsWith('dm:') && !(await askAi())) return;
     setSending(true);
     const edited_at = new Date().toISOString();
     const { error } = await supabase.from('messages').update({ body, edited_at }).eq('id', m.id);

@@ -24,6 +24,7 @@ export interface FanPost {
   id: number; league?: string; club: string; kind: FanKind; topic: string; title: string; body: string; source: string | null; author: string;
   season: number; ups: number; downs: number; status: 'open' | 'checked'; note: string | null; at: string;
   mine?: 1 | -1 | null; own?: boolean; reports?: number | null;
+  block?: boolean;   // the reader may block its writer (migration 416); absent before it
 }
 export interface CallChoice { choice: string; n: number; name: string | null; team: string | null; pos: string | null }
 export interface CallSplit { total: number; choices: CallChoice[] }
@@ -60,6 +61,7 @@ export const fanVote = (id: number, value: -1 | 0 | 1) => rpc<{ id: number; ups:
 export const fanCall = (club: string, topic: string, choice: string | null, league = 'nhl') =>
   rpc<CallSplit & { topic: string; mine: string | null }>('fan_call', { p_club: club, p_topic: topic, p_choice: choice, p_league: league });
 export const fanReport = (id: number) => rpc<'reported' | 'removed' | 'gone'>('fan_report', { p_post: id });
+export const fanBlock = (id: number) => rpc<boolean>('fan_block', { p_post: id });
 export const fanRemove = (id: number) => rpc<void>('fan_remove', { p_post: id });
 export const fanModerate = (id: number, status: 'open' | 'checked', note: string | null) => rpc<void>('fan_moderate', { p_post: id, p_status: status, p_note: note });
 

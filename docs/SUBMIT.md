@@ -206,11 +206,11 @@ The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, 
 
 Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or the game starts.
 
-Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no dollar amounts.
+Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
 
 In the sample fantasy hockey league you will see "Side Bets", "The Book" and "Bet this game". Those are friendly calls between league members, scored in the league's coins. Members can also write down a stake of their own, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
 
-Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message to report it or to block its writer; a blocked member's messages disappear from every list. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
+Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
 AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI, says what is sent and asks for permission before the first message goes there. Permission can be taken back on Profile.
 

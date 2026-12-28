@@ -40,6 +40,11 @@ export const leagueMediaShown = () => !isNativeApp();
 // logo on a page. e2e/app-store-review.spec.ts holds it.
 export const clubLogosShown = () => !isNativeApp();
 
+// Draft night's built-in call is another company's room (Jitsi) inside the page: it asks for the microphone, and its host
+// signs in with Google there. The store app doesn't ask for the microphone at all, so the room stays on the site; a call
+// link the commissioner pasted still opens in its own app.
+export const callRoomShown = () => !isNativeApp();
+
 export function hasFeature(league: League | null | undefined, f: Feature): boolean {
   if (!league) return false;
   if (league.features == null) return true;

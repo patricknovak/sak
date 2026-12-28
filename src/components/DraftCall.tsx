@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mic, PhoneOff, Video, ExternalLink } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
+import { callRoomShown } from '../lib/features';
 
 declare global { interface Window { JitsiMeetExternalAPI?: new (domain: string, opts: Record<string, unknown>) => { dispose: () => void; executeCommand: (c: string, ...a: unknown[]) => void } } }
 
@@ -19,6 +20,9 @@ export const jitsiRoom = (info: Record<string, unknown> | undefined, season: str
   return !league || league === 1 ? `SaKKeeperLeagueDraft${yr}` : `SuperPoolsDraft${league}x${yr}`;
 };
 export const callLink = (info: Record<string, unknown> | undefined) => (typeof info?.call_url === 'string' && info.call_url ? info.call_url : null);
+
+// is there a call to offer here: the commissioner's own link anywhere, the built-in room on the site only
+export const callOffered = (info: Record<string, unknown> | undefined) => !!callLink(info) || callRoomShown();
 
 let scriptLoading: Promise<void> | null = null;
 const loadJitsi = () => scriptLoading ??= new Promise<void>((res, rej) => {
@@ -63,6 +67,7 @@ export function DraftCall({ tall }: { tall?: boolean }) {
       </div>
     );
   }
+  if (!callRoomShown()) return null;
   return (
     <div className={`card overflow-hidden ${tall && joined ? 'flex min-h-[320px] flex-1 flex-col' : ''}`}>
       {!joined ? (
