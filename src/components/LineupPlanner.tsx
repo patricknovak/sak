@@ -14,7 +14,7 @@ import { optimize, slotOk as canPlay, gamesOf, availability, type Basis, type LC
 import { lineFor, minSample, rosPoints, statValue, fmtStat, TIMEFRAMES, type Timeframe } from '../lib/playerstats';
 import { useProjDetails, useSeasonGames } from '../lib/projections';
 import type { Game, Player, Roster, Slot } from '../lib/types';
-import { Headshot, TeamName, useAction } from './ui';
+import { Headshot, TeamName, useAction, slides } from './ui';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { GameStatusChip, NewsDot } from './GameStatus';
 import { PastDay } from './PastDay';
@@ -331,7 +331,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
             const own = plans.has(d);
             const on = d === day;
             return (
-              <button key={d} ref={d === (initialDay && initialDay >= start ? initialDay : today) ? todayBtn : undefined} onClick={() => setDay(d)} className={`relative flex w-[58px] shrink-0 flex-col items-center rounded-xl border px-1 py-1.5 text-center transition ${on ? 'border-gold bg-gold/15' : gone ? 'border-white/[.05] bg-black/20 hover:bg-white/[.05]' : 'border-white/[.07] bg-white/[.03] hover:bg-white/[.07]'}`}>
+              <button aria-pressed={on} key={d} ref={d === (initialDay && initialDay >= start ? initialDay : today) ? todayBtn : undefined} onClick={() => setDay(d)} className={`relative flex w-[58px] shrink-0 flex-col items-center rounded-xl border px-1 py-1.5 text-center transition ${on ? 'border-gold bg-gold/15' : gone ? 'border-white/[.05] bg-black/20 hover:bg-white/[.05]' : 'border-white/[.07] bg-white/[.03] hover:bg-white/[.07]'}`}>
                 <span className="text-[10px] font-semibold uppercase text-mute">{d === today ? 'Today' : dayLabel(d)}</span>
                 <span className={`text-sm font-bold ${gone ? 'text-slate-300' : ''}`}>{monthDay(d).replace(/^\w+ /, '')}</span>
                 <span className="text-[9px] text-mute">{monthDay(d).split(' ')[0]}</span>
@@ -435,7 +435,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                     <span className="chip px-1.5 py-0">{slot}</span>
                     <span><b>{a.p.name}</b> {expPts(a.p).toFixed(2)}</span><span className="text-mute">vs</span><span><b>{b.p.name}</b> {expPts(b.p).toFixed(2)}</span>
                     <span className="text-mute">· edge {edge.p.last_name ?? edge.p.name}{form(edge.p) != null ? `, ${form(edge.p)!.toFixed(2)}/g lately` : ''}</span>
-                    <button className="ml-auto text-sky-300 hover:underline" onClick={() => setCmp([a.p.id, b.p.id])}>Compare</button>
+                    <button type="button" className="reach ml-auto text-sky-300 hover:underline" onClick={() => setCmp([a.p.id, b.p.id])}>Compare</button>
                   </div>
                 );
               })}</div>
@@ -458,7 +458,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
             return (
               <div className="rounded-xl border border-white/[.08]">
                 <div className="flex items-center justify-between border-b border-white/[.06] px-2 py-1.5"><span className="label">Head to head{day === today ? ' today' : ` · ${monthDay(day)}`}</span><button className="text-xs text-mute" onClick={() => setCmp([])}>Close</button></div>
-                <div className="scroll-x"><table className="w-full text-xs">
+                <div {...slides('Head to head')} className="scroll-x"><table className="w-full text-xs">
                   <thead><tr><th className="px-2 py-1 text-left text-mute" />{ps.map((x) => <th key={x.p.id} className={`px-2 py-1 text-left ${x === top ? 'text-emerald-300' : ''}`}>{x.p.name}{x === top ? ' ✓' : ''}<div className="text-[10px] font-normal text-mute">{x.p.elig.join('/')} · now {slots.get(x.p.id)}</div></th>)}</tr></thead>
                   <tbody className="divide-y divide-white/[.05]">{rowsC.map(([l, f]) => <tr key={l}><td className="whitespace-nowrap px-2 py-1 text-mute">{lead(l)}</td>{ps.map((x) => <td key={x.p.id} className="num whitespace-nowrap px-2 py-1">{f(x.p)}</td>)}</tr>)}</tbody>
                 </table></div>
@@ -474,16 +474,16 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
       <div className="card overflow-hidden">
         <div className="space-y-1.5 border-b border-white/[.06] p-2">
           <div className="scroll-x flex gap-1">
-            {VIEWS.map((v) => <button key={v.k} onClick={() => { setView(v.k); setSort(null); }} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${view === v.k ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{v.label}</button>)}
+            {VIEWS.map((v) => <button aria-pressed={view === v.k} key={v.k} onClick={() => { setView(v.k); setSort(null); }} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${view === v.k ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{v.label}</button>)}
           </div>
           <div className="scroll-x flex items-center gap-1">
             {view !== 'proj' && TIMEFRAMES.filter((x) => x.k !== 'ros').map((x) => (
-              <button key={x.k} disabled={x.live && !windows.size} title={x.label} onClick={() => setTf(x.k)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>
+              <button aria-pressed={tfOk === x.k} key={x.k} disabled={x.live && !windows.size} title={x.label} onClick={() => setTf(x.k)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold disabled:opacity-35 ${tfOk === x.k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`}>{x.short}</button>
             ))}
-            {view !== 'fantasy' && <button onClick={() => setPerGame(!perGame)} className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`}>Per game</button>}
+            {view !== 'fantasy' && <button aria-pressed={perGame} onClick={() => setPerGame(!perGame)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${perGame ? 'bg-emerald-500 text-ice' : 'bg-white/[.05] text-mute'}`}>Per game</button>}
           </div>
           <div className="scroll-x flex gap-1">
-            {FILTERS.map((f) => <button key={f} onClick={() => setFilter(f)} className={`shrink-0 rounded-lg px-2 py-0.5 text-[11px] font-semibold ${filter === f ? 'bg-white/15 text-white' : 'text-mute hover:text-slate-200'}`}>{f}</button>)}
+            {FILTERS.map((f) => <button aria-pressed={filter === f} key={f} onClick={() => setFilter(f)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${filter === f ? 'bg-white/15 text-white' : 'text-mute hover:text-slate-200'}`}>{f}</button>)}
           </div>
         </div>
         <div className="scroll-x">
@@ -494,8 +494,8 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                 <th className="sticky left-[62px] z-10 bg-rink px-2 text-left">Player</th>
                 <th className="px-2 text-left">{day === today ? 'Today' : monthDay(day)}</th>
                 {cols.map((k) => (
-                  <th key={k} className="cursor-pointer whitespace-nowrap px-2 text-right hover:text-white" onClick={() => setSort(sort?.k === k ? (sort.dir === 1 ? { k, dir: -1 } : null) : { k, dir: 1 })}>
-                    {k === 'fp' || k === 'pfp' ? <span className="text-gold" title="Total fantasy points over the timeframe">{LABEL[k]}</span> : view === 'points' ? pointsLabel(k) : LABEL[k] ?? k}{sort?.k === k ? (sort.dir === 1 ? ' ▼' : ' ▲') : ''}
+                  <th key={k} aria-sort={sort?.k === k ? (sort.dir === 1 ? 'descending' : 'ascending') : undefined} className="cursor-pointer whitespace-nowrap px-2 text-right hover:text-white" onClick={() => setSort(sort?.k === k ? (sort.dir === 1 ? { k, dir: -1 } : null) : { k, dir: 1 })}>
+                    <button type="button" className="[text-transform:inherit]">{k === 'fp' || k === 'pfp' ? <span className="text-gold" title="Total fantasy points over the timeframe">{LABEL[k]}</span> : view === 'points' ? pointsLabel(k) : LABEL[k] ?? k}{sort?.k === k ? (sort.dir === 1 ? ' ▼' : ' ▲') : ''}</button>
                   </th>
                 ))}
               </tr>
@@ -512,7 +512,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                   <tr key={p.id} className={`${START.includes(s as Slot) ? '' : 'text-slate-400'} ${changed ? 'bg-sky-500/[.08]' : ''}`}>
                     <td className="sticky left-0 z-10 bg-rink px-2 py-1">
                       {readOnly ? <span className={`inline-block w-[52px] rounded-md border px-1 py-0.5 text-center text-[11px] font-bold ${START.includes(s as Slot) ? 'border-sky-400/40 bg-sky-500/15 text-sky-100' : 'border-white/10 bg-black/40 text-slate-300'}`}>{s}</span> : <select aria-label={`Slot for ${p.name}`} disabled={(lk && !onIr) || busy || me?.role === 'spectator'} title={onIr ? 'On IR: pick a spot to bring him back' : undefined} value={s} onChange={(e) => onIr ? activate(p, e.target.value) : setSlot(p.id, e.target.value)}
-                        className={`w-[52px] rounded-md border px-1 py-0.5 text-[11px] font-bold ${START.includes(s as Slot) ? 'border-sky-400/40 bg-sky-500/15 text-sky-100' : 'border-white/10 bg-black/40 text-slate-300'} disabled:opacity-60`}>
+                        className={`w-[52px] rounded-md border px-1 py-1.5 text-[11px] font-bold sm:py-0.5 ${START.includes(s as Slot) ? 'border-sky-400/40 bg-sky-500/15 text-sky-100' : 'border-white/10 bg-black/40 text-slate-300'} disabled:opacity-60`}>
                         {options.map((o) => <option key={o} value={o}>{o}</option>)}
                       </select>}
                     </td>
@@ -520,12 +520,20 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                       <div className="flex items-center gap-1.5">
                         <Headshot p={p} size={22} />
                         <div className="min-w-0">
-                          <div className="truncate font-semibold text-slate-100"><button aria-label={`Compare ${p.name}`} title="Compare" onClick={() => toggleCmp(p.id)} className={`mr-1 ${cmp.includes(p.id) ? '' : 'opacity-30 hover:opacity-80'}`}><Ico e="⚖️" /></button><button className="hover:underline" title="Injury, game-day status, news and stats" onClick={() => setInfo(p.id)}>{p.name}</button>{r.pin === 'start' ? <> <Ico e="📌" /></> : r.pin === 'bench' ? <> <Ico e="🚫" /></> : ''}{lk ? <> <Ico e="🔒" /></> : ''} <GameStatusChip id={p.id} date={day} onClick={() => setInfo(p.id)} /> <NewsDot id={p.id} onClick={() => setInfo(p.id, 'news')} /></div>
-                          <div className="truncate text-[10px] text-mute">{p.elig.join('/')} · {p.nhl_team}{p.injury_status ? <button type="button" className="text-red-300 hover:underline" title="The injury report" onClick={() => setInfo(p.id)}> · {p.injury_status}{injuryBack(p.injury_return) ? `, ${injuryBack(p.injury_return)}` : ''}</button> : ''}</div>
+                          {/* a long name takes two lines: a button in a line that is cut off goes altogether when it doesn't
+                              fit, so Macklin Celebrini was three dots here, and so was his injury (28 December 2026) */}
+                          <div className="flex items-start gap-0.5 font-semibold leading-tight text-slate-100">
+                            <button type="button" aria-pressed={cmp.includes(p.id)} aria-label={`Compare ${p.name}`} title="Compare" onClick={() => toggleCmp(p.id)} className={`-my-1.5 -ml-1.5 shrink-0 p-1.5 ${cmp.includes(p.id) ? '' : 'opacity-50 hover:opacity-90'}`}><Ico e="⚖️" /></button>
+                            <span className="flex min-w-0 flex-wrap items-center gap-x-1">
+                              <button type="button" className="min-w-0 break-words text-left hover:underline" title="Injury, game-day status, news and stats" onClick={() => setInfo(p.id)}>{p.name}</button>
+                              {r.pin === 'start' ? <Ico e="📌" /> : r.pin === 'bench' ? <Ico e="🚫" /> : ''}{lk ? <Ico e="🔒" /> : ''}<GameStatusChip id={p.id} date={day} onClick={() => setInfo(p.id)} /><NewsDot id={p.id} onClick={() => setInfo(p.id, 'news')} />
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[10px] leading-snug text-mute">{p.elig.join('/')} · {p.nhl_team}{p.injury_status ? <button type="button" className="text-left text-red-300 hover:underline" title="The injury report" onClick={() => setInfo(p.id)}> · {p.injury_status}{injuryBack(p.injury_return) ? `, ${injuryBack(p.injury_return)}` : ''}</button> : ''}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-2">{g ? <span className={START.includes(s as Slot) ? 'text-emerald-300' : 'text-amber-200'}>{g.home === p.nhl_team ? 'vs ' + g.away : '@' + g.home} <span className="text-mute">{new Date(g.start_utc).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span> : <span className="text-white/20">no game</span>}</td>
+                    <td className="whitespace-nowrap px-2">{g ? <span className={START.includes(s as Slot) ? 'text-emerald-300' : 'text-amber-200'}>{g.home === p.nhl_team ? 'vs ' + g.away : '@' + g.home} <span className="text-mute">{new Date(g.start_utc).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span> : <span className="text-white/50">no game</span>}</td>
                     {cols.map((k) => <td key={k} className={`num whitespace-nowrap px-2 text-right ${k === 'fp' || k === 'pfp' ? 'font-bold text-gold' : ''}`}>{fmt(k, value(p, k))}</td>)}
                   </tr>
                 );
@@ -552,7 +560,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                 <div className="font-semibold">Who plays when</div>
                 <div className="text-[11px] text-mute">{readOnly ? <><TeamName team={owner!} />&apos;s lineup for each day ahead, as it stands now.</> : 'Your lineup for each day ahead, as it stands now.'} Tap a day to open it.</div>
               </div>
-              <div className="flex gap-1">{[7, 14].map((n) => <button key={n} onClick={() => setSpan(n)} className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${span === n ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{n} days</button>)}</div>
+              <div className="flex gap-1">{[7, 14].map((n) => <button aria-pressed={span === n} key={n} onClick={() => setSpan(n)} className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold ${span === n ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{n} days</button>)}</div>
             </div>
             <div className="scroll-x">
               <table className="text-[11px]">
@@ -561,7 +569,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                     <th className="sticky left-0 z-10 min-w-[128px] bg-rink px-2 py-1.5 text-left">Player</th>
                     {cols.map((d) => (
                       <th key={d} className="px-0.5 py-1">
-                        <button onClick={() => setDay(d)} className={`w-[42px] rounded-lg py-0.5 leading-tight ${d === day ? 'bg-gold/20 text-gold' : 'hover:bg-white/[.06]'}`}>
+                        <button aria-pressed={d === day} onClick={() => setDay(d)} className={`w-[42px] rounded-lg py-0.5 leading-tight ${d === day ? 'bg-gold/20 text-gold' : 'hover:bg-white/[.06]'}`}>
                           <span className="block">{d === today ? 'Today' : dayLabel(d)}</span><span className="block font-bold normal-case text-slate-200">{monthDay(d).replace(/^\w+ /, '')}</span>
                         </button>
                       </th>
@@ -586,7 +594,7 @@ export function LineupPlanner({ roster, teamId, initialDay }: { roster: Row[]; t
                           <td key={d} className="px-0.5 py-1 text-center">
                             {!g ? <span className="text-white/15" title="No game">·</span>
                               : <span title={`${starts ? slot : slot === 'IR' ? 'On IR' : 'On the bench'} · ${opp}`} className={`mx-auto block w-[42px] rounded-md py-0.5 font-bold leading-tight ${starts ? 'bg-emerald-500/20 text-emerald-200' : slot === 'IR' ? 'bg-red-500/15 text-red-200' : 'bg-amber-500/15 text-amber-200'}`}>
-                                  {slot}<span className="block text-[9px] font-semibold opacity-75">{opp}</span>
+                                  {slot}<span className="block text-[9px] font-semibold">{opp}</span>
                                 </span>}
                           </td>
                         );

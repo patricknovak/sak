@@ -87,7 +87,7 @@ export default function FansAbout() {
   useEffect(() => { document.title = 'How the fan zones work · Super Pools'; }, []);
   return (
     <div className="space-y-4" style={clubVars('NHL')}>
-      <Link to="/fans" className="inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />Every club</Link>
+      <Link to="/fans" className="reach inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />Every club</Link>
       <div className="px-1">
         <div className="text-[11px] font-bold uppercase tracking-[.22em] text-sky-300">Fan zones</div>
         <h1 className="font-display text-[clamp(28px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">How it works</h1>

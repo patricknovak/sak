@@ -27,12 +27,12 @@ export function RoomPicker({ lounges, room, onChange }: { lounges: Lounge[]; roo
   const row = (active: boolean) => `flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm ${active ? 'bg-white/10 font-semibold' : 'hover:bg-white/[.06]'}`;
   return (
     <div ref={ref} className="relative shrink-0">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Room: ${room ? `the ${room.name} lounge` : `${league?.name ?? 'your pool'}'s chat`}. Change room`}
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${room ? `${room.name} lounge` : `${brand.short}: ${league?.name ?? 'your pool'}’s chat`}. Change room${elsewhere ? ', new posts in another room today' : ''}`}
         className={`relative flex items-center gap-1 rounded-full py-1.5 pl-2 pr-2 text-sm font-bold transition ${room ? 'bg-white text-ice' : 'bg-gold text-[#0b1220] shadow-[0_8px_20px_-10px_rgb(var(--gold-rgb)/.9)]'}`}>
         <span>{room ? room.emoji : <Ico e="💬" />}</span>
         <span className="max-w-[5.5rem] truncate">{room ? room.name : brand.short}</span>
         <ChevronDown className="h-3.5 w-3.5 opacity-70" />
-        {elsewhere && !open && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#070b16]" aria-label="New posts in another room today" />}
+        {elsewhere && !open && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#070b16]" />}
       </button>
       {open && (
         <div className="animate-pop absolute left-0 top-full z-30 mt-1.5 max-h-[60vh] w-72 overflow-y-auto rounded-2xl border border-white/10 bg-[#121a2e]/95 p-1.5 shadow-2xl backdrop-blur-xl">

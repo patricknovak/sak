@@ -9,11 +9,13 @@ import { haptic } from '../lib/native';
 import { useBrand } from '../lib/brand';
 import { Ico, lead, leads } from './Ico';
 
-export function TeamBadge({ team, size = 32, ring }: { team?: Team; size?: number; ring?: boolean }) {
+// a team's round picture. It stands beside the team's name nearly everywhere, so a phone reading the page aloud passes over
+// it; where it stands alone, `say` is what it means there ("Dana's player")
+export function TeamBadge({ team, size = 32, ring, say }: { team?: Team; size?: number; ring?: boolean; say?: string }) {
   if (!team) return <div className="rounded-full bg-boards" style={{ width: size, height: size }} />;
   return (
-    <div
-      className={`relative grid shrink-0 place-items-center rounded-full ${ring ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-ice' : ''}`}
+    <div role={say ? 'img' : undefined} aria-label={say} aria-hidden={say ? undefined : true}
+      className={`still relative grid shrink-0 place-items-center rounded-full ${ring ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-ice' : ''}`}
       style={{
         width: size, height: size, fontSize: size * 0.5,
         background: `radial-gradient(circle at 32% 24%, color-mix(in oklab, ${team.color} 55%, white) 0%, ${team.color} 45%, color-mix(in oklab, ${team.color} 55%, black) 100%)`,
@@ -31,7 +33,7 @@ export function TeamName({ team, className = '', link }: { team?: Team; classNam
   if (!team) return <span className={className}>Free agent</span>;
   if (link) {
     return (
-      <Link to={`/team/${team.id}`} onClick={(e) => e.stopPropagation()} className={`font-semibold underline-offset-2 hover:underline ${className}`} style={{ color: readable(team.color) }}>
+      <Link to={`/team/${team.id}`} onClick={(e) => e.stopPropagation()} className={`reach font-semibold underline-offset-2 hover:underline ${className}`} style={{ color: readable(team.color) }}>
         {team.name}
       </Link>
     );
@@ -49,7 +51,7 @@ export function Mug({ src, name, abbr, size = 40, bare }: { src?: string | null;
   const face = src && !err
     ? <img src={src} alt="" loading="lazy" onError={() => setErr(true)} className="shrink-0 rounded-full object-cover ring-1 ring-white/15" style={{ width: size, height: size, background: bg }} />
     : (
-      <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-display font-bold text-white/80 ring-1 ring-white/10" style={{ width: size, height: size, fontSize: size * 0.38, background: bg }}>
+      <span aria-hidden className="still grid shrink-0 place-items-center rounded-full font-display font-bold text-white/80 ring-1 ring-white/10" style={{ width: size, height: size, fontSize: size * 0.38, background: bg }}>
         {words.length ? words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '') : '?'}
       </span>
     );
@@ -130,13 +132,16 @@ export function LoadError({ what, onRetry }: { what: string; onRetry?: () => voi
 
 // a title that opens with an icon's emoji ('🎯 Lineup check') draws the icon in place of the accent bar
 // `place` is what the page's row of places calls this part (src/components/JumpRow.tsx); it needs an `id` to go to
+// a table or a row wider than the phone, which slides sideways: named, and a stop for the Tab key, so the arrow keys can slide it
+export const slides = (label: string) => ({ tabIndex: 0, role: 'region', 'aria-label': label });
+
 export function Section({ title, right, children, className = '', icon, id, place }: { title: ReactNode; right?: ReactNode; children: ReactNode; className?: string; icon?: ReactNode; id?: string; place?: string }) {
   const own = leads(title);
   return (
     <section id={id} data-place={place} className={`${id ? 'scroll-mt-bar' : ''} ${className}`}>
-      <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-        <h2 className="h-display flex items-center gap-2 text-lg text-slate-100">
-          {icon != null ? lead(icon) : !own && <span className="accent-bar h-4 w-1 rounded-full" />}
+      <div className="section-head mb-2.5 flex items-center justify-between gap-2 px-1">
+        <h2 className="h-display flex min-w-0 items-center gap-2 text-lg leading-tight text-slate-100 [&>.ico]:shrink-0 [&>svg]:shrink-0">
+          {icon != null ? lead(icon) : !own && <span className="accent-bar h-4 w-1 shrink-0 rounded-full" />}
           {lead(title)}
         </h2>
         {right}
@@ -163,9 +168,9 @@ export function ToastHost({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 pt-safe">
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex flex-col items-center gap-2 p-3 pt-safe">
         {toasts.map((t) => (
-          <div key={t.id} className={`animate-slideup pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-2xl backdrop-blur-xl ${
+          <div key={t.id} role={t.kind === 'err' ? 'alert' : undefined} className={`animate-slideup pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-2xl backdrop-blur-xl ${
             t.kind === 'err' ? 'border-red-400/30 bg-red-600/90 text-white' : t.kind === 'info' ? 'border-sky-300/30 bg-sky-500/90 text-ice' : 'border-emerald-300/30 bg-emerald-500/90 text-ice'}`}>
             <span>{t.kind === 'err' ? <Ico e="⚠️" /> : t.kind === 'info' ? <Ico e="💬" /> : <Ico e="✅" />}</span>{t.text}
           </div>
@@ -208,11 +213,26 @@ export function Toggle({ on, onChange, label, row, name }: { on: boolean; onChan
   );
 }
 
+// how wide a figure is in its own type size, near enough: the display face's digits are half as wide as they are tall
+const emsOf = (text: string) => [...text].reduce((w, c) => w + (/[.,:'’ ]/.test(c) ? 0.26 : /[A-Z%+−–-]/.test(c) ? 0.56 : 0.5), 0.1);
+
+/** A figure in a tile of its own: `max` points tall where the tile has the room, and as large as fits where it hasn't, on
+ *  a narrow phone or with the words set large (§9.151). What it stands in is an `@container`. `coin`: the league's coin
+ *  goes before it; `unit`: a small word after it. */
+export function Fit({ text, max = 24, coin, unit, className = '' }: { text: string; max?: number; coin?: boolean; unit?: string; className?: string }) {
+  const ems = emsOf(text) + (coin ? 1.36 : 0) + (unit ? 0.2 + 0.6 * emsOf(unit) : 0);
+  return (
+    <span className={`num whitespace-nowrap ${className}`} style={{ fontSize: `min(${max}px, calc(100cqw / ${ems.toFixed(2)} / var(--tz)))` }}>
+      {coin && <><Coin />{' '}</>}{text}{unit && <span className="ml-1 font-sans text-[.58em] font-bold text-mute">{unit}</span>}
+    </span>
+  );
+}
+
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-white/[.06] bg-white/[.04] px-3 py-2">
-      <div className="label">{lead(label)}</div>
-      <div className="num font-display text-2xl font-extrabold leading-tight">{value}</div>
+    <div className="rounded-xl border border-white/[.06] bg-white/[.04] px-3 py-2 tight:px-2.5">
+      <div className="label tight:tracking-[.06em]">{lead(label)}</div>
+      <div className="num @container font-display text-2xl font-extrabold leading-tight">{typeof value === 'string' ? <Fit text={value} /> : value}</div>
       {sub && <div className="text-xs text-mute">{sub}</div>}
     </div>
   );
@@ -231,7 +251,7 @@ export function PageHeader({ icon, title, sub, right }: { icon: ReactNode; title
       <div className="flex min-w-[15rem] flex-1 items-center gap-3">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-white/15 to-white/[.03] text-white ring-1 ring-gold/30 shadow-[0_10px_24px_-12px_rgb(var(--gold-rgb)/.6)]">{lead(icon)}</div>
         <div className="@container min-w-0 flex-1">
-          <h1 className="h-display text-shine break-words text-[length:min(26px,calc(100cqw/(var(--tl)*0.84)))] leading-none"
+          <h1 className="h-display text-shine break-words text-[length:min(26px,calc(100cqw/(var(--tl)*0.84)/var(--tz)))] leading-none"
             style={{ '--tl': typeof title === 'string' ? Math.max(6, ...title.split(/\s+/).map((w) => w.length)) : 8 } as React.CSSProperties}>{title}</h1>
           {sub && <div className="mt-1 text-sm text-mute">{sub}</div>}
         </div>
@@ -310,14 +330,14 @@ export function LiveDot({ className = '' }: { className?: string }) {
 export function Move({ n, size = 12 }: { n: number | null | undefined; size?: number }) {
   if (!n) return null;
   return n > 0
-    ? <span className="inline-flex items-center gap-px text-[11px] font-bold leading-none text-emerald-300" title={`Up ${n} today`}><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>{n}</span>
-    : <span className="inline-flex items-center gap-px text-[11px] font-bold leading-none text-red-300" title={`Down ${-n} today`}><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M19 12l-7 7-7-7" /></svg>{-n}</span>;
+    ? <span className="inline-flex items-center gap-px text-[11px] font-bold leading-none text-emerald-300" title={`Up ${n} today`}><span className="sr-only">Up </span><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>{n}</span>
+    : <span className="inline-flex items-center gap-px text-[11px] font-bold leading-none text-red-300" title={`Down ${-n} today`}><span className="sr-only">Down </span><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M19 12l-7 7-7-7" /></svg>{-n}</span>;
 }
 
 // a place: a medal for the first three, and a dash while there are no places to have
 export function Rank({ n }: { n: number | null }) {
   if (n == null) return <span className="grid h-7 w-7 shrink-0 place-items-center font-display text-lg font-bold text-mute">–</span>;
-  const medal = ['from-[#fff1b8] via-[#f7c548] to-[#b97c06] text-[#3b2a00]', 'from-white via-[#cfd8ea] to-[#8a97b3] text-[#1b2438]', 'from-[#ffd2a8] via-[#d98b4a] to-[#8a4b1c] text-[#2e1606]'][n - 1];
+  const medal = ['from-[#fff1b8] via-[#f7c548] to-[#b97c06] text-[#3b2a00]', 'from-white via-[#cfd8ea] to-[#94a1bc] text-[#111a2c]', 'from-[#ffd2a8] via-[#d98b4a] to-[#8a4b1c] text-[#2e1606]'][n - 1];
   if (!medal) return <span className="num grid h-7 w-7 shrink-0 place-items-center font-display text-lg font-bold text-mute">{n}</span>;
   return <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br font-display text-base font-extrabold shadow-[0_4px_12px_-4px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.6)] ${medal}`}>{n}</span>;
 }
@@ -325,7 +345,7 @@ export function Rank({ n }: { n: number | null }) {
 // avatar stack for "who's here"
 export function TeamStack({ teams, size = 24 }: { teams: Team[]; size?: number }) {
   return (
-    <div className="flex -space-x-2">
+    <div role="img" aria-label={teams.map((t) => t.gm_name).join(', ')} className="flex -space-x-2">
       {teams.map((t) => <div key={t.id} className="rounded-full ring-2 ring-[#0b1222]"><TeamBadge team={t} size={size} /></div>)}
     </div>
   );
@@ -338,7 +358,7 @@ export function Coin({ size }: { size?: number }) {
   // `size` in points; left out, it is as tall as the number beside it
   const box = size ? { width: size, height: size, fontSize: size } : { width: '1.1em', height: '1.1em' };
   return (
-    <span className="inline-grid shrink-0 place-items-center rounded-full align-text-bottom"
+    <span className={`inline-grid shrink-0 place-items-center rounded-full align-text-bottom ${size ? 'still' : ''}`}
       style={{ ...box, background: 'radial-gradient(circle at 35% 30%, #fff5c2, #f7c548 45%, #b8860b)', boxShadow: 'inset 0 -.1em .16em rgba(120,80,0,.5), 0 0 .5em -.16em #f7c548' }}>
       {mark !== '🪙' && <span className="text-[.55em] leading-none">{mark}</span>}
     </span>

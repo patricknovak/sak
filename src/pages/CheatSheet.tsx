@@ -7,6 +7,7 @@ import { ClipboardList, RefreshCw, Star } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import type { Player } from '../lib/types';
+import { signed } from '../lib/format';
 import { projectedKeepers } from '../lib/grades';
 import { useCategoryValues, useDraftValue, useSimValue } from '../components/PlayerFilters';
 import { availabilityOdds, needsOf, type Outlook, type SimPick, type StartSlot } from '../lib/draftsim';
@@ -77,7 +78,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
   const oddsFor = (p: Player) => outlook?.odds.get(p.id) ?? null;
   const hurt = (p: Player) => /^(out|ir|injured|suspen|long)/i.test(p.injury_status ?? '');
 
-  if (!me || me.role === 'spectator') return <div className="card p-5 text-sm text-mute">The cheat sheet is built for a GM’s roster. Spectators can watch the <Link to="/draft" className="text-sky-300">draft board</Link>.</div>;
+  if (!me || me.role === 'spectator') return <div className="card p-5 text-sm text-mute">The cheat sheet is built for a GM’s roster. Spectators can watch the <Link to="/draft" className="link">draft board</Link>.</div>;
   if (!board.length) return <div className="card p-5 text-sm text-mute">The draft order isn’t set yet, so there’s nothing to plan around. Check back once the commish posts it.</div>;
 
   const Odds = ({ p }: { p: Player }) => {
@@ -87,7 +88,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
   };
   const Row = ({ p, i }: { p: Player; i: number }) => (
     <div className={`flex items-center gap-2 py-1.5 ${queue.has(p.id) ? 'bg-gold/[.06]' : ''}`}>
-      <span className="num w-4 text-center text-[11px] text-mute">{i + 1}</span>
+      <span className="num fits-4 text-center text-[11px] text-mute">{i + 1}</span>
       <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setDetail(p.id)}>
         <Headshot p={p} size={30} />
         <span className="min-w-0 flex-1">
@@ -96,9 +97,9 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
           <span className="mt-0.5 flex gap-1 sm:hidden"><Odds p={p} /></span>
         </span>
       </button>
-      <span className="num w-9 text-right text-sm font-bold">{catOn ? (cv!.get(p.id) != null ? `${cv!.get(p.id)! > 0 ? '+' : ''}${cv!.get(p.id)!.toFixed(1)}` : '–') : Math.round(p.proj)}</span>
+      <span className="num fits-9 text-right text-sm font-bold">{catOn ? (cv!.get(p.id) != null ? signed(cv!.get(p.id)!) : '–') : Math.round(p.proj)}</span>
       <div className="hidden w-40 shrink-0 justify-end gap-1 sm:flex"><Odds p={p} /></div>
-      <button className={`shrink-0 rounded-lg p-1.5 ${queue.has(p.id) ? 'text-gold' : 'text-white/30 hover:text-gold'}`} onClick={() => star(p)} title={queue.has(p.id) ? 'On your queue' : 'Add to my queue'}><Star size={16} fill={queue.has(p.id) ? 'currentColor' : 'none'} /></button>
+      <button type="button" aria-label={`${p.name} on my queue`} aria-pressed={queue.has(p.id)} className={`relative shrink-0 rounded-lg p-1.5 after:absolute after:-inset-1.5 after:content-[''] ${queue.has(p.id) ? 'text-gold' : 'text-white/50 hover:text-gold'}`} onClick={() => star(p)} title={queue.has(p.id) ? 'On your queue' : 'Add to my queue'}><Star size={16} fill={queue.has(p.id) ? 'currentColor' : 'none'} /></button>
     </div>
   );
 
@@ -129,7 +130,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
       </Section>
       </div>
 
-      <p className="px-1 text-xs text-mute">Tap <Ico e="⭐" /> to add anyone to your draft queue; autodraft takes the top of your queue if you’re away. Green means he’ll almost surely be there, amber is a coin flip, red means take him now or forget him. Practise in the <Link to="/draft?t=mock" className="text-sky-300">mock draft</Link>.</p>
+      <p className="px-1 text-xs text-mute">Tap <Ico e="⭐" /> to add anyone to your draft queue; autodraft takes the top of your queue if you’re away. Green means he’ll almost surely be there, amber is a coin flip, red means take him now or forget him. Practise in the <Link to="/draft?t=mock" className="link">mock draft</Link>.</p>
       <PlayerSheet id={detail} onClose={() => setDetail(null)} />
     </div>
   );

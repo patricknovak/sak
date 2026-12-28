@@ -109,7 +109,7 @@ export function ScoringEditor() {
       <div className="mb-3 rounded-xl border border-dashed border-sky-400/30 bg-sky-500/[.06] p-3">
         {!copy.open ? (
           <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setCopy({ ...copy, open: true, err: null })}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-[10px] font-black tracking-tight text-sky-100">FTX</span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 still text-[10px] font-black tracking-tight text-sky-100">FTX</span>
             <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Copy the scoring from Fantrax</span><span className="block text-xs text-mute">Paste your Fantrax league’s link; you check it before anything is saved.</span></span>
           </button>
         ) : (

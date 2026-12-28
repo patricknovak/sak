@@ -24,9 +24,9 @@ export function Wordmark({ size = 'md', tagline, className = '', mark }: { size?
   const own = useBrand().wordmark;
   const wordmark = mark ?? own;
   return (
-    <span className={`inline-flex flex-col leading-none ${className}`}>
+    <span className={`still inline-flex flex-col leading-none ${className}`}>
       <span className={`h-display ${s} leading-none`}><span className="text-gold-shine italic">{wordmark.a}</span><span className="text-shine ml-1.5 font-black not-italic">{wordmark.b}</span></span>
-      {tagline && <span className={`mt-1 font-bold uppercase text-mute ${sub}`}>{tagline}</span>}
+      {tagline && <span className={`mt-1 font-bold uppercase text-[#b6c1da] ${sub}`}>{tagline}</span>}
     </span>
   );
 }
@@ -35,7 +35,7 @@ export function Wordmark({ size = 'md', tagline, className = '', mark }: { size?
 export function WordmarkStack({ className = '' }: { className?: string }) {
   const { wordmark } = useBrand();
   return (
-    <span className={`inline-flex flex-col leading-none ${className}`}>
+    <span className={`still inline-flex flex-col leading-none ${className}`}>
       <span className="h-display text-gold-shine text-[22px] italic leading-none">{wordmark.a}</span>
       <span className="text-shine -mt-0.5 text-[8px] font-black uppercase tracking-[.3em]">{wordmark.b}</span>
     </span>
@@ -50,7 +50,7 @@ export function LeagueCrest({ short, name, size = 96 }: { short: string; name?: 
     <span className="relative grid place-items-center overflow-hidden rounded-[28%] border border-white/10 shadow-2xl"
       style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 30%, #1a2747, #070b16 75%)' }}>
       <span className="absolute inset-[9%] rounded-full" style={{ boxShadow: 'inset 0 0 0 3px var(--color-gold), inset 0 0 18px rgb(var(--gold-rgb) / .35)' }} />
-      <span className="text-gold-shine h-display relative italic leading-none" style={{ fontSize: size * (s.length > 3 ? 0.2 : s.length > 2 ? 0.26 : 0.32), paddingRight: size * 0.03 }}>{s}</span>
+      <span className="still text-gold-shine h-display relative italic leading-none" style={{ fontSize: size * (s.length > 3 ? 0.2 : s.length > 2 ? 0.26 : 0.32), paddingRight: size * 0.03 }}>{s}</span>
     </span>
   );
 }

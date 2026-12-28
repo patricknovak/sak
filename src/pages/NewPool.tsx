@@ -23,6 +23,7 @@ import { attributionFields, noteCtaArrival, startSourceAttr, trackPoolCreated, t
 import { FantasyStart } from '../components/FantasyStart';
 import { PRODUCT } from '../lib/brand';
 import { joinNote, thisDevice } from '../lib/platform';
+import { colorWord } from '../lib/format';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
@@ -578,7 +579,7 @@ export default function NewPool() {
                 {MODES.map((m) => {
                   const on = mode === m.key;
                   return (
-                    <button key={m.key} type="button" onClick={() => {
+                    <button aria-pressed={on} key={m.key} type="button" onClick={() => {
                       setMode(m.key);
                       if (mode !== m.key) choose(null);
                       // the same kind again picks up where it was; a new one starts at what it follows
@@ -617,7 +618,7 @@ export default function NewPool() {
                   return (
                     <div key={e.competition} className="contents">
                     {head && <div className="mt-1 px-1 text-[10px] font-black uppercase tracking-[.18em] text-white/50">{lead(SPORT_EMOJI[e.sport] ?? '🏆')} {SPORT_NAME[e.sport] ?? e.sport}{soon && <span className="text-gold"> · Final soon</span>}</div>}
-                    <button type="button" onClick={() => { choose({ type: 'event', comp: e.competition }); go('kinds'); }}
+                    <button aria-pressed={on} type="button" onClick={() => { choose({ type: 'event', comp: e.competition }); go('kinds'); }}
                       className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `rgb(${rgb(color)} / .18)` }}>{lead(SPORT_EMOJI[e.sport] ?? '🏆')}</span>
                       <span className="min-w-0 flex-1">
@@ -648,7 +649,7 @@ export default function NewPool() {
                   ...loosePacks.map((p) => { const w = packWhen(p); return { f: { type: 'pack', slug: p.slug } as Following, key: p.slug, name: packName(p.name), icon: p.icon, sub: `${p.questions} questions · ${w.text}`, soon: w.soon }; })].map((o) => {
                   const on = following?.type === o.f?.type && (o.f?.type !== 'pack' || (following?.type === 'pack' && following.slug === o.key));
                   return (
-                    <button key={o.key} type="button" onClick={() => { choose(o.f); go('details'); }}
+                    <button aria-pressed={on} key={o.key} type="button" onClick={() => { choose(o.f); go('details'); }}
                       className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${on ? 'border-white/40 bg-white/[.08]' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `rgb(${rgb(color)} / .18)`, color }}>{o.icon ? <span className="text-lg leading-none">{lead(o.icon)}</span> : o.key !== 'blank' ? <Sparkles size={18} /> : <Plus size={18} />}</span>
                       <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-balance font-semibold text-white">{o.name}{o.soon && <span className="rounded-full bg-amber-400/15 px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-amber-200 ring-1 ring-amber-400/30">Closing soon</span>}</span><span className="block text-xs text-white/60">{o.sub}</span></span>
@@ -718,7 +719,7 @@ export default function NewPool() {
                   <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/[.05] px-3 py-2">
                     <span className="text-[13px] font-semibold text-white">Lives<span className="block text-[11px] font-normal text-white/60">Out on the first loss, or a second chance</span></span>
                     <div className="flex shrink-0 gap-1 rounded-xl bg-black/25 p-1">
-                      {[1, 2, 3].map((n) => <button key={n} type="button" aria-label={`${n} ${n === 1 ? 'life' : 'lives'}`} onClick={() => setLives(n)} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${lives === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{'♥'.repeat(n)}</button>)}
+                      {[1, 2, 3].map((n) => <button aria-pressed={lives === n} key={n} type="button" aria-label={`${n} ${n === 1 ? 'life' : 'lives'}`} onClick={() => setLives(n)} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${lives === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{'♥'.repeat(n)}</button>)}
                     </div>
                   </div>
                 )}
@@ -726,7 +727,7 @@ export default function NewPool() {
                 {kinds.includes('series') && (
                   <Part title="How it scores">
                     <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPreset(p.key)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${preset === p.key ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{p.label}</button>)}
+                      {PRESETS.map((p) => <button aria-pressed={preset === p.key} key={p.key} type="button" onClick={() => setPreset(p.key)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${preset === p.key ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{p.label}</button>)}
                     </div>
                     <p className="mt-2 text-sm leading-snug text-white/80">{event.sport === 'nfl' ? 'Every game is a single game, so a right winner takes the round’s points: the later the round, the more it’s worth.' : PRESETS.find((p) => p.key === preset)!.line}</p>
                     <p className="mt-1.5 rounded-xl bg-white/[.05] px-3 py-2 text-xs leading-snug text-white/70">{presetExample(preset, event.final_label, event.final_round, event.sport === 'nfl')} The total {event.sport === 'mlb' ? 'runs' : event.sport === 'nhl' ? 'goals' : 'points'} in the last game breaks a tie.</p>
@@ -737,10 +738,10 @@ export default function NewPool() {
                 {kinds.includes('players') && (
                   <Part title={event.open_round ? 'Its size' : 'Its size and nights'}>
                     <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {([['classic', 'Ten boxes of six'], ['quick', 'Five boxes of five']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, preset: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.preset === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
+                      {([['classic', 'Ten boxes of six'], ['quick', 'Five boxes of five']] as const).map(([k, l]) => <button aria-pressed={box.preset === k} key={k} type="button" onClick={() => setBox({ ...box, preset: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.preset === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
                     </div>
                     {!event.open_round && <div className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {([['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setBox({ ...box, length: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.length === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
+                      {([['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']] as const).map(([k, l]) => <button aria-pressed={box.length === k} key={k} type="button" onClick={() => setBox({ ...box, length: k })} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${box.length === k ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{lead(l)}</button>)}
                     </div>}
                     <p className="mt-2 text-sm leading-snug text-white/80">{box.preset === 'classic' ? 'Seven boxes of forwards, two of defence and one of goalies: sixty of the league’s best to choose from.' : 'Three boxes of forwards, one of defence and one of goalies: quick to fill in.'} {event.open_round ? 'Every playoff game from the first puck drop to the Cup; a player whose club is knocked out has nothing more to add.' : box.length === 'week' ? 'Seven nights from the first puck drop.' : box.length === 'month' ? 'Four weeks from the first puck drop.' : 'Every night to the end of the regular season.'}</p>
                   </Part>
@@ -749,7 +750,7 @@ export default function NewPool() {
                 {kinds.includes('pickem') && (
                   <Part title={kinds.includes('series') ? 'How pick’em scores' : 'How it scores'}>
                     <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
-                      {PICKEM_PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPkPreset(p.key)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${pkPreset === p.key ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{p.label}</button>)}
+                      {PICKEM_PRESETS.map((p) => <button aria-pressed={pkPreset === p.key} key={p.key} type="button" onClick={() => setPkPreset(p.key)} className={`rounded-xl px-2 py-2 text-xs font-bold transition ${pkPreset === p.key ? 'bg-white text-[#0b1220]' : 'text-white/70 hover:text-white'}`}>{p.label}</button>)}
                     </div>
                     <p className="mt-2 text-sm leading-snug text-white/80">{PICKEM_PRESETS.find((p) => p.key === pkPreset)!.line}</p>
                     <p className="mt-1.5 rounded-xl bg-white/[.05] px-3 py-2 text-xs leading-snug text-white/70">{PICKEM_PRESETS.find((p) => p.key === pkPreset)!.example} From {event.open_label} to {event.final_label}; each pick locks at its own kick-off.</p>
@@ -763,7 +764,7 @@ export default function NewPool() {
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/[.05] px-3 py-2">
                       <span className="text-[13px] font-semibold text-white">Drop the worst {(event.word ?? 'round').toLowerCase()}s<span className="block text-[11px] font-normal text-white/60">A bad week or a late start, forgiven</span></span>
                       <div className="flex shrink-0 gap-1 rounded-xl bg-black/25 p-1">
-                        {[0, 1, 2].map((n) => <button key={n} type="button" onClick={() => setDropN(n)} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${dropN === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{n === 0 ? 'None' : n}</button>)}
+                        {[0, 1, 2].map((n) => <button aria-pressed={dropN === n} key={n} type="button" onClick={() => setDropN(n)} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${dropN === n ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{n === 0 ? 'None' : n}</button>)}
                       </div>
                     </div>
                     {atsFits(event.sport) && (
@@ -819,7 +820,7 @@ export default function NewPool() {
               <span className="text-xs font-semibold text-white/70">Its colour</span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {SWATCHES.map((s) => (
-                  <button key={s} type="button" aria-label={`Colour ${s}`} onClick={() => setColor(s)} className="grid h-9 w-9 place-items-center rounded-full ring-2 transition"
+                  <button aria-pressed={color === s} key={s} type="button" aria-label={`Colour: ${colorWord(s)}`} onClick={() => setColor(s)} className="grid h-9 w-9 place-items-center rounded-full ring-2 transition"
                     style={{ background: s, boxShadow: color === s ? `0 0 18px ${s}` : undefined, ['--tw-ring-color' as string]: color === s ? '#fff' : 'transparent' }}>
                     {color === s && <Check size={18} className="text-[#0b1220]" strokeWidth={3} />}
                   </button>
@@ -853,7 +854,7 @@ export default function NewPool() {
               <div className="space-y-3 border-t border-white/10 pt-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="label text-white/70">{haveAccount ? 'Sign in to host it' : 'You, the host'}</div>
-                  <button type="button" className="text-xs text-white/60 underline" onClick={() => { setHaveAccount((v) => !v); setErr(''); setSignIn(false); }}>{haveAccount ? 'New here? Make an account' : 'Already have an account?'}</button>
+                  <button type="button" className="reach text-xs text-white/60 underline" onClick={() => { setHaveAccount((v) => !v); setErr(''); setSignIn(false); }}>{haveAccount ? 'New here? Make an account' : 'Already have an account?'}</button>
                 </div>
                 {!haveAccount && <input id="np-name" className="input w-full" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" maxLength={40} />}
                 {!haveAccount && !withEmail && (
@@ -879,7 +880,7 @@ export default function NewPool() {
             )}
             </>)}
 
-            {!session && !haveAccount && !shown('details') && <button type="button" onClick={() => { setHaveAccount(true); go('details'); }} className="block w-full pt-1 text-center text-sm text-white/60 underline">Already have an account? Sign in and start it</button>}
+            {!session && !haveAccount && !shown('details') && <button type="button" onClick={() => { setHaveAccount(true); go('details'); }} className="reach mt-1 block w-full text-center text-sm text-white/60 underline">Already have an account? Sign in and start it</button>}
             {/* before the last step there is nothing to sign in to yet: say so, or the tap looks like it did nothing */}
             {!session && haveAccount && !shown('details') && <p role="status" className="pt-1 text-center text-sm text-white/70">Pick your pool first; you sign in at the last step. <button type="button" onClick={() => setHaveAccount(false)} className="underline">I’m new here</button></p>}
           </div>
@@ -912,9 +913,9 @@ export default function NewPool() {
               <div className="text-[10px] font-black uppercase tracking-[.16em] text-white/50">{codeFor ? 'One last step' : ready ? 'All set' : resolving ? 'One moment' : `Step ${curAt + 1} of ${stepCount}`}</div>
               {codeFor ? (
                 // the code is the only thing left: the bar points at it rather than at a start button that can't be pressed
-                <button type="button" onClick={() => document.getElementById('email-code')?.focus()} className="text-left text-sm font-semibold leading-snug text-white">Type the code we emailed you<ChevronRight size={15} className="-mt-0.5 ml-0.5 inline text-white/60" /></button>
+                <button type="button" onClick={() => document.getElementById('email-code')?.focus()} className="reach text-left text-sm font-semibold leading-snug text-white">Type the code we emailed you<ChevronRight size={15} className="-mt-0.5 ml-0.5 inline text-white/60" /></button>
               ) : need && !resolving ? (
-                <button type="button" onClick={fix} className="text-left text-sm font-semibold leading-snug text-white"><span className="line-clamp-1">{need.text}<ChevronRight size={15} className="-mt-0.5 ml-0.5 inline text-white/60" /></span></button>
+                <button type="button" onClick={fix} className="reach text-left text-sm font-semibold leading-snug text-white"><span className="line-clamp-2">{need.text}<ChevronRight size={15} className="-mt-0.5 ml-0.5 inline text-white/60" /></span></button>
               ) : ready ? (
                 <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-white">{pool.trim()}</p>
               ) : null}

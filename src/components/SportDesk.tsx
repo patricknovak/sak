@@ -72,14 +72,14 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
   if (err && !data) return <Failed what="news" err={err} />;
   if (!data) return <Loading />;
   if (!data.items.length) return <Nothing>No headlines right now.</Nothing>;
-  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${on ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${on ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`;
   return (
     <div className="space-y-3">
       <Fresh {...fresh} />
       {named.length > 0 && (
         <div className="scroll-x flex items-center gap-1">
-          <button type="button" className={chip(!only)} onClick={() => setOnly(null)}>All</button>
-          {named.map((c) => <button key={c} type="button" className={chip(only === c)} onClick={() => setOnly(c)}>{c}</button>)}
+          <button aria-pressed={!only} type="button" className={chip(!only)} onClick={() => setOnly(null)}>All</button>
+          {named.map((c) => <button aria-pressed={only === c} key={c} type="button" className={chip(only === c)} onClick={() => setOnly(c)}>{c}</button>)}
         </div>
       )}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,7 +192,7 @@ export function DeskLeaders({ sport }: { sport: string }) {
   return (
     <div className="space-y-3">
       <Fresh {...fresh} />
-      <div className="scroll-x flex gap-1">{data.cats.map((x, i) => <button key={x.name} type="button" onClick={() => setCat(i)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${i === cat ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{x.name}</button>)}</div>
+      <div className="scroll-x flex gap-1">{data.cats.map((x, i) => <button aria-pressed={i === cat} key={x.name} type="button" onClick={() => setCat(i)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${i === cat ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`}>{x.name}</button>)}</div>
       {top && (
         <div className="card-hero relative flex items-center gap-4 overflow-hidden p-4">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/10 blur-2xl" />
@@ -208,7 +208,7 @@ export function DeskLeaders({ sport }: { sport: string }) {
       <div className="card divide-y divide-white/[.05]">
         {rest.map((r, i) => (
           <div key={r.name + i} className="flex items-center gap-3 px-3 py-2">
-            <span className="num w-5 shrink-0 text-right text-xs font-bold text-mute">{i + 2}</span>
+            <span className="num fits-5 shrink-0 text-right text-xs font-bold text-mute">{i + 2}</span>
             {r.headshot ? <img src={r.headshot} alt="" className="h-8 w-8 shrink-0 rounded-full bg-white/[.06] object-cover" loading="lazy" onError={hide} /> : <span className="h-8 w-8 shrink-0 rounded-full bg-white/[.06]" />}
             <div className="min-w-0 flex-1"><div className="break-words text-sm font-semibold text-white">{r.name}</div><div className="text-[11px] text-mute">{[r.team, r.pos].filter(Boolean).join(' · ')}{r.sub ? ` · ${r.sub}` : ''}</div></div>
             <span className="num shrink-0 font-black text-white">{r.value}</span>
@@ -225,7 +225,7 @@ export function CentreTabs<T extends string>({ tab, setTab, tabs, live }: { tab:
   return (
     <div className="scroll-x -mx-1 flex gap-1.5 px-1">
       {tabs.map(([k, l, I]) => (
-        <button key={k} type="button" onClick={() => setTab(k)}
+        <button aria-pressed={tab === k} key={k} type="button" onClick={() => setTab(k)}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold ring-1 transition ${tab === k ? 'bg-white text-[#0b1220] ring-white' : 'bg-white/[.04] text-white/75 ring-white/10 hover:text-white'}`}>
           <I className="h-4 w-4" /> {lead(l)}{k === 'scores' && live && <span className="relative ml-0.5 flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" /></span>}
         </button>

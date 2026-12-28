@@ -102,7 +102,7 @@ export function EspnHistory({ have }: { have: Set<string> }) {
   return (
     <>
       <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-red-400/30 bg-red-500/[.06] p-3 text-left transition hover:bg-red-500/10" onClick={() => { setOpen(true); setErr(null); }}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-500/20 text-[11px] font-black text-red-100">ESPN</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-500/20 still text-[11px] font-black text-red-100">ESPN</span>
         <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Bring it from ESPN</span><span className="block text-xs text-mute">Every season your ESPN league kept, champions to last place, from its link.</span></span>
       </button>
 

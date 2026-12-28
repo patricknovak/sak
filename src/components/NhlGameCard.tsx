@@ -50,17 +50,17 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
         <button type="button" onClick={open} className="block w-full p-3 text-left active:scale-[.995]">
           <div className="mb-2 flex items-center gap-2 text-[11px]">
             <span className={`num inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${live ? 'text-red-200' : 'text-slate-300'}`}>{live && <LiveDot />}{status(g)}{g.type === 1 ? ' · preseason' : g.type === 3 ? ' · playoffs' : ''}</span>
-            {shown.length > 0 && <span className="min-w-0 flex-1 truncate text-right text-mute"><Ico e="📺" /> {shown.join(' · ')}</span>}
+            {shown.length > 0 && <span className="min-w-0 flex-1 truncate text-right text-slate-300"><Ico e="📺" /> {shown.join(' · ')}</span>}
           </div>
           {[g.away, g.home].map((t, i) => {
             const other = i === 0 ? g.home : g.away;
-            const win = done && t.score != null && other.score != null && t.score > other.score;
+            const both = t.score != null && other.score != null, win = done && both && t.score! > other.score!, lost = done && both && t.score! < other.score!;
             return (
-              <div key={t.abbrev} className={`flex items-center gap-2 py-1 ${done && !win ? 'opacity-60' : ''}`}>
-                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 40 : 32} />
+              <div key={t.abbrev} className={`flex items-center gap-2 py-1 ${lost ? 'text-mute' : ''}`}>
+                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 40 : 32} className={lost ? 'opacity-60' : undefined} />
                 <span className={`min-w-0 flex-1 font-semibold leading-tight ${hero ? 'text-base' : 'text-sm'}`}>{t.place ? `${t.place} ${t.name}` : t.name} <span className="text-xs font-normal text-mute">{t.abbrev}{t.record && !done && !live ? ` · ${t.record}` : ''}</span></span>
-                {t.sog != null && (live || done) && <span className="num w-12 text-right text-[11px] text-mute">{t.sog} SOG</span>}
-                <span className={`num w-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win || live ? 'text-white' : ''}`}>{t.score != null && (live || done) ? <Tick n={t.score} digits={0} /> : ''}</span>
+                {t.sog != null && (live || done) && <span className="num fits-12 text-right text-[11px] text-mute">{t.sog} SOG</span>}
+                <span className={`num fits-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win || live ? 'text-white' : ''}`}>{t.score != null && (live || done) ? <Tick n={t.score} digits={0} /> : ''}</span>
               </div>
             );
           })}
@@ -80,10 +80,10 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
             {!done && v.best && !sn && <button type="button" onClick={() => openTab(v.best!.url)} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${v.state === 'yes' || v.state === 'free' ? 'btn-gold' : 'bg-white/[.06] text-white ring-1 ring-white/15'}`}><Tv className="h-3.5 w-3.5" /> {v.best.name === 'Out-of-market' ? (v.state === 'no' ? 'Get out-of-market' : 'Watch out-of-market') : v.state === 'no' ? `Get ${v.best.name}` : `Watch on ${v.best.name}`} <ExternalLink className="h-3 w-3 opacity-70" /></button>}
             {radios.map((t) => {
               const on = sheet.radio?.url === t.radio;
-              return <button key={t.abbrev} type="button" onClick={() => sheet.setRadio(on ? null : { url: t.radio!, label: t.abbrev })} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${on ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}><Headphones className="h-3.5 w-3.5" /> {t.abbrev}</button>;
+              return <button aria-label={`${t.abbrev} radio`} aria-pressed={on} key={t.abbrev} type="button" onClick={() => sheet.setRadio(on ? null : { url: t.radio!, label: t.abbrev })} className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${on ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-400/50' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}><Headphones className="h-3.5 w-3.5" /> {t.abbrev}</button>;
             })}
             {film && <button type="button" onClick={open} className="inline-flex items-center gap-1 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/15"><Play className="h-3.5 w-3.5" /> {g.recap ? 'Recap' : 'Condensed game'}</button>}
-            <button type="button" onClick={open} className="ml-auto text-[11px] font-semibold text-sky-300">Game ›</button>
+            <button type="button" onClick={open} className="reach ml-auto text-[11px] font-semibold text-sky-300">Game ›</button>
           </div>
         ) : null}
       </div>

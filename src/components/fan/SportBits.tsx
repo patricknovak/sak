@@ -59,11 +59,11 @@ export function ChanceTiles({ sport, c, compact }: { sport: Sport; c: Chances | 
         const v = c ? (c[k] as number) : null;
         const bad = BAD.includes(k);
         return (
-          <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
-            <div className="label truncate">{label}</div>
+          <div key={k} className="flex min-w-0 flex-col rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
+            <div className="label leading-tight tight:tracking-normal">{label}</div>
             <div className="num font-display text-[clamp(20px,calc(6*var(--vw)),26px)] font-extrabold leading-tight" style={{ color: v == null ? undefined : bad ? (v >= 0.25 ? 'rgb(248 113 113)' : 'rgb(203 213 225)') : v >= 0.5 ? 'var(--club)' : 'white' }}>{v == null ? '…' : chance(v)}</div>
-            <div className="truncate text-[10px] text-mute">{sub}</div>
-            {v != null && <div className="mt-1 h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: bad ? 'rgb(248 113 113)' : 'rgb(var(--club-rgb))' }} /></div>}
+            <div className="mb-1 text-[10px] leading-tight text-mute">{sub}</div>
+            {v != null && <div className="mt-auto h-1 rounded-full bg-white/[.06]"><div className="h-1 rounded-full" style={{ width: `${Math.max(2, v * 100)}%`, background: bad ? 'rgb(248 113 113)' : 'rgb(var(--club-rgb))' }} /></div>}
           </div>
         );
       })}
@@ -82,11 +82,11 @@ export function RaceTable({ l, out, highlight, conf, grades }: { l: SportLeague;
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-white/[.06] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-mute">
-        <span className="w-5 text-center">#</span>
+        <span className="fits-5 text-center">#</span>
         <span className="min-w-0 flex-1">Club</span>
-        <span className="num w-14 text-right">{soccer ? 'W-D-L' : 'Record'}</span>
-        {soccer && <span className="num w-8 text-right">Pts</span>}
-        {cols.map(([, h]) => <span key={h} className="num w-11 text-right">{h}</span>)}
+        <span className="num fits-12 text-right">{soccer ? 'W-D-L' : 'Record'}</span>
+        {soccer && <span className="num fits-8 text-right">Pts</span>}
+        {cols.map(([, h], i) => <span key={h} className={`num fits-11 text-right ${i === 1 ? 'tight:hidden' : ''}`}>{h}</span>)}
       </div>
       <div className="divide-y divide-white/[.05]">
         {sorted.map((c, i) => {
@@ -94,17 +94,17 @@ export function RaceTable({ l, out, highlight, conf, grades }: { l: SportLeague;
           const me = c.code === highlight;
           return (
             <Link key={c.code} to={zonePath(l.league, c.code)} className={`flex items-center gap-2 px-3 py-2 text-sm hover:bg-white/[.03] ${me ? 'bg-white/[.06]' : ''}`} style={me ? { boxShadow: 'inset 3px 0 0 rgb(var(--club-rgb))' } : undefined}>
-              <span className="num w-5 text-center text-xs font-bold text-mute">{soccer ? c.seed ?? i + 1 : i + 1}</span>
+              <span className="num fits-5 text-center text-xs font-bold text-mute">{soccer ? c.seed ?? i + 1 : i + 1}</span>
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <ClubMark league={l.league} code={c.code} logo={c.logo} name={c.name} size={22} />
-                <span className={`truncate ${me ? 'font-bold text-white' : 'text-slate-200'}`}>{c.short ?? c.name}</span>
+                <span className={`break-words leading-tight ${me ? 'font-bold text-white' : 'text-slate-200'}`}>{c.short ?? c.name}</span>
                 {grades?.[c.code] && <span className="hidden shrink-0 rounded-md bg-white/[.06] px-1 text-[10px] font-bold text-slate-300 min-[400px]:inline">{grades[c.code].grade}</span>}
               </span>
-              <span className="num w-14 text-right text-[12px] text-slate-300">{recordOfRow(l.sport, c)}</span>
-              {soccer && <span className="num w-8 text-right font-bold text-white">{c.pts ?? 0}</span>}
-              {cols.map(([k, h]) => {
+              <span className="num fits-12 text-right text-[12px] text-slate-300">{recordOfRow(l.sport, c)}</span>
+              {soccer && <span className="num fits-8 text-right font-bold text-white">{c.pts ?? 0}</span>}
+              {cols.map(([k, h], i) => {
                 const v = ch ? (ch[k] as number) : null;
-                return <span key={h} className={`num w-11 text-right text-[12px] font-semibold ${v == null ? 'text-mute' : k === 'relegated' ? (v >= 0.25 ? 'text-red-300' : 'text-slate-300') : v >= 0.5 ? 'text-white' : 'text-slate-400'}`}>{v == null ? '…' : chance(v)}</span>;
+                return <span key={h} className={`num fits-11 text-right text-[12px] font-semibold ${i === 1 ? 'tight:hidden' : ''} ${v == null ? 'text-mute' : k === 'relegated' ? (v >= 0.25 ? 'text-red-300' : 'text-slate-300') : v >= 0.5 ? 'text-white' : 'text-slate-400'}`}>{v == null ? '…' : chance(v)}</span>;
               })}
             </Link>
           );
@@ -126,9 +126,9 @@ export function LeaderBoards({ l, cats, n = 5 }: { l: SportLeague; cats?: string
           <ol className="mt-1.5 space-y-1.5">
             {c.rows.slice(0, n).map((r, i) => (
               <li key={`${r.id}-${i}`} className="flex items-center gap-2 text-sm">
-                <span className="num w-4 text-center text-[11px] font-bold text-mute">{i + 1}</span>
+                <span className="num fits-4 text-center text-[11px] font-bold text-mute">{i + 1}</span>
                 {r.headshot ? <img src={r.headshot} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-full bg-white/[.06] object-cover" /> : r.team ? <ClubMark league={l.league} code={r.team} logo={clubs.get(r.team)?.logo} name={clubs.get(r.team)?.name} size={22} /> : <span className="h-7 w-7" />}
-                <span className="min-w-0 flex-1 truncate text-slate-200">{r.name}{r.team && <span className="text-mute"> · {r.team}</span>}</span>
+                <span className="min-w-0 flex-1 break-words leading-tight text-slate-200">{r.name}{r.team && <span className="text-mute"> · {r.team}</span>}</span>
                 <span className="num font-bold text-white">{shownValue(l.sport, r.value, r.display)}</span>
               </li>
             ))}

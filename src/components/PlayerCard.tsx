@@ -7,7 +7,7 @@ import { isFinal, isLive, periodShort } from '../lib/sport';
 import { rpc, supabase } from '../lib/supabase';
 import type { Game, Player } from '../lib/types';
 import { clubGlow, injuryBack, fmtDate, fmtPts, fmtTime, gameLine, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
-import { Headshot, LiveDot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction } from './ui';
+import { Headshot, LiveDot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction, slides } from './ui';
 import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
 import { ownLately, ownLine } from '../lib/playerstats';
 import { ProjOutlook } from './ProjOutlook';
@@ -28,9 +28,9 @@ export function PlayerTag({ p, className = '' }: { p: Player; className?: string
   const b = injuryBadge(p.injury_status);
   return (
     <span className={`inline-flex min-w-0 flex-wrap items-center gap-1 align-middle ${className}`}>
-      {open ? <button type="button" className="text-left font-semibold text-slate-100 decoration-white/30 underline-offset-2 hover:underline" onClick={(e) => { e.stopPropagation(); open(p.id); }}>{p.name}</button>
+      {open ? <button type="button" className="-mx-1 -my-1.5 px-1 py-1.5 text-left font-semibold text-slate-100 decoration-white/30 underline-offset-2 hover:underline" onClick={(e) => { e.stopPropagation(); open(p.id); }}>{p.name}</button>
         : <span className="font-semibold">{p.name}</span>}
-      {b && (open ? <button type="button" className={`chip shrink-0 cursor-pointer ${b.cls} hover:brightness-125`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ') || 'Tap for the injury report'} onClick={(e) => { e.stopPropagation(); open(p.id); }}>{b.label}</button>
+      {b && (open ? <button type="button" aria-label={`${b.label}: ${p.name}’s injury report`} className={`chip shrink-0 cursor-pointer ${b.cls} hover:brightness-125`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ') || 'Tap for the injury report'} onClick={(e) => { e.stopPropagation(); open(p.id); }}>{b.label}</button>
         : <span className={`chip shrink-0 ${b.cls}`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ')}>{b.label}</span>)}
       <GameStatusChip id={p.id} onClick={open ? () => open(p.id) : undefined} />
       <NewsDot id={p.id} onClick={open ? () => open(p.id, 'news') : undefined} />
@@ -43,12 +43,16 @@ export function PlayerTag({ p, className = '' }: { p: Player; className?: string
 // where the opponent and the puck drop matter most)
 // `onInfo`: the injury, tonight's status and the news dot open the player's card where the row is (a trade, a lineup),
 // with the news tab first when it was the news dot, so a GM can weigh it without leaving the page
-// `wrapName`: the name and its chips wrap (the trade lists and the compact lineup, where an injury and the news dot share a
-// phone's width with the name), and the opponent with the clock goes whole to a line of its own when the positions leave
-// it no room
+// The name and its chips wrap wherever a phone has no room for them on one line, and the opponent with the clock goes whole
+// to a line of its own when the positions leave it none: a name is never cut short (28 December 2026). `wrap`: the roomier
+// row, with the game in a chip of its own
 // badges: small marks drawn right after the name (the lineup's forward line or pair, a light night)
 // game: the game to show beside him (null for none); left out, it's his club's game tonight
-export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wrapName, badges, game }: { p: Player; right?: ReactNode; onClick?: () => void; sub?: ReactNode; dim?: boolean; onInfo?: (tab?: 'news') => void; wrap?: boolean; wrapName?: boolean; badges?: ReactNode; game?: Game | null }) {
+// The whole row answers a finger; to a keyboard, or on a phone read aloud, his name is the button, and pressing it bubbles up
+// to the row like the finger's tap (§9.151). `say`: the tap belongs to the line around this row (the lineup, the players
+// list), and these are the words for it
+// dim: gone quiet, because he's taken; 'soft' for a starter with no game
+export function PlayerRow({ p, right, onClick, say, sub, dim, onInfo: given, wrap, badges, game }: { p: Player; right?: ReactNode; onClick?: () => void; say?: string; sub?: ReactNode; dim?: boolean | 'soft'; onInfo?: (tab?: 'news') => void; wrap?: boolean; badges?: ReactNode; game?: Game | null }) {
   const { gamesByTeam } = useLeague();
   const open = usePlayerInfo();
   const onInfo = given ?? (open ? (tab?: 'news') => open(p.id, tab) : undefined);
@@ -56,18 +60,19 @@ export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wr
   const g = game === undefined ? gamesByTeam(p.nhl_team) : game ?? undefined;
   const opp = g ? (g.home === p.nhl_team ? `vs ${g.away}` : `@ ${g.home}`) : null;
   const live = g && isLive(sport, g.state);
+  const named = `min-w-0 break-words font-semibold leading-tight ${dim === true ? 'text-mute' : ''}`;
   return (
-    <div onClick={onClick} className={`flex min-w-0 items-center gap-2.5 ${onClick ? 'cursor-pointer' : ''} ${dim ? 'opacity-45' : ''}`}>
-      <Headshot p={p} size={wrap ? 38 : 40} />
+    <div onClick={onClick} className={`flex min-w-0 items-center gap-2.5 ${onClick ? 'cursor-pointer' : ''} ${dim === 'soft' ? 'opacity-85' : ''}`}>
+      <span className={`shrink-0 ${dim === true ? 'faded' : ''}`}><Headshot p={p} size={wrap ? 38 : 40} /></span>
       <div className="min-w-0 flex-1">
-        <div className={wrap || wrapName ? 'flex flex-wrap items-center gap-x-1.5 gap-y-0.5' : 'flex items-center gap-1.5'}>
-          <span className={wrap || wrapName ? 'break-words font-semibold leading-tight' : 'truncate font-semibold'}>{p.name}</span>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          {onClick || say ? <button type="button" aria-label={say} className={`-my-1 py-1 text-left ${named}`}>{p.name}</button> : <span className={named}>{p.name}</span>}
           {badges}
           {(() => {
             const b = injuryBadge(p.injury_status);
             if (!b) return null;
             return onInfo
-              ? <button type="button" className={`chip shrink-0 cursor-pointer ${b.cls} hover:brightness-125`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ') || 'Tap for the injury report'}
+              ? <button type="button" aria-label={`${b.label}: ${p.name}’s injury report`} className={`chip shrink-0 cursor-pointer ${b.cls} hover:brightness-125`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ') || 'Tap for the injury report'}
                   onClick={(e) => { e.stopPropagation(); onInfo(); }}>{b.label}</button>
               : <span className={`chip shrink-0 ${b.cls}`} title={[p.injury_part, injuryBack(p.injury_return), p.injury_note].filter(Boolean).join(' · ')}>{b.label}</span>;
           })()}
@@ -76,13 +81,13 @@ export function PlayerRow({ p, right, onClick, sub, dim, onInfo: given, wrap, wr
           <GameStatusChip id={p.id} onClick={onInfo ? () => onInfo() : undefined} />
           <NewsDot id={p.id} onClick={onInfo ? () => onInfo('news') : undefined} />
         </div>
-        <div className={wrap ? 'mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute' : `flex min-w-0 items-center gap-x-1.5 text-xs text-mute ${wrapName ? 'flex-wrap' : 'overflow-hidden whitespace-nowrap'}`}>
+        <div className={wrap ? 'mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-mute' : 'flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-mute'}>
           <span className="inline-flex items-center gap-1 whitespace-nowrap">
           <span className="font-semibold text-slate-400">{p.nhl_team ?? 'FA'}</span>
           <span>·</span>
           <span>{p.elig.join('/')}</span></span>
           {opp && (
-            <span className={`inline-flex items-center gap-1 ${wrap ? 'whitespace-nowrap rounded-md bg-white/[.06] px-1.5 py-px' : wrapName ? 'whitespace-nowrap' : 'ml-0.5 truncate'} ${live ? 'font-semibold text-red-300' : 'text-slate-300'}`}>
+            <span className={`inline-flex items-center gap-1 whitespace-nowrap ${wrap ? 'rounded-md bg-white/[.06] px-1.5 py-px' : ''} ${live ? 'font-semibold text-red-300' : 'text-slate-300'}`}>
               {live && <LiveDot />}<span className="truncate">{opp} · {live ? `${periodShort(sport, g!.period)} ${g!.clock ?? ''}`
                 : isFinal(sport, g!.state) ? 'Final' : fmtTime(g!.start_utc)}</span>
             </span>
@@ -140,7 +145,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
         <NhlLogo abbr={p.nhl_team} size={144} className="pointer-events-none absolute -right-6 -top-4 h-36 w-36 opacity-[.12]" />
         <Headshot p={p} size={84} />
         <div className="relative min-w-0 flex-1">
-          <div className="h-display text-shine break-words text-[length:min(27px,calc((100vw_-_var(--sal)_-_var(--sar)_-_190px)/(var(--nm)*0.8)))] leading-none" style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</div>
+          <div className="h-display text-shine break-words text-[length:min(27px,calc((100vw_-_var(--sal)_-_var(--sar)_-_190px)/(var(--nm)*0.8)/var(--tz)))] leading-none" style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1">
             {p.elig.map((e) => <Pos key={e} p={e} />)}
             {p.num != null && <span className="chip">#{p.num}</span>}
@@ -156,9 +161,9 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
       <GameStatusBox id={p.id} />
       <InjuryReport p={p} />
 
-      <div className="mt-3 flex gap-1">
+      <div className="mt-3 flex flex-wrap gap-1">
         {([['overview', 'Overview'], ['career', 'Career'], ['news', `News${news?.length ? ` (${news.length})` : ''}`]] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
+          <button aria-pressed={tab === k} key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
 
@@ -167,7 +172,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
           {career === null ? <div className="py-6 text-center text-sm text-mute">Loading career stats…</div>
             : career === 'failed' ? <div className="py-6 text-center text-sm text-mute">His seasons can’t be read right now. Try again in a few minutes.</div>
             : career.length === 0 ? <div className="py-6 text-center text-sm text-mute">No NHL regular-season stats yet.</div> : (
-            <div className="overflow-x-auto rounded-xl border border-line">
+            <div {...slides('His games')} className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full text-right text-xs">
                 <thead className="bg-boards/60 text-mute">
                   <tr>
@@ -216,7 +221,7 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
       {p.last_stats && (
         <div className="mt-3">
           <div className="label mb-1">2025-26 stats</div>
-          <div className="scroll-x flex gap-1.5">
+          <div {...slides('2025-26 stats')} className="scroll-x flex gap-1.5">
             {keys.map((k) => (
               <div key={k} className="min-w-12 rounded-lg bg-ice px-2 py-1 text-center">
                 <div className="text-[10px] text-mute">{STAT_LABELS[k]}</div>

@@ -1,9 +1,11 @@
 // The fan zone's outlook (24 October 2026): the season simulated to its end (playoff, division and top-seed chances,
 // the points it will take and the line it must clear), what the record should be, the season game by game, the
 // division, last spring's champion beside this club, and the schedule still to come. The numbers are src/lib/fanDeep.ts.
-import { useMemo, useState } from 'react';
-import { NhlLogo } from '../ui';
-import { fmtDate, NHL_TEAMS } from '../../lib/format';
+import { useState } from 'react';
+import { Scrub } from '../Scrub';
+import { NhlLogo, slides } from '../ui';
+import { fmtDate, NHL_TEAMS, signed } from '../../lib/format';
+import { useWidth } from '../../lib/useWidth';
 import { rankWord, type FanData } from '../../lib/fanZone';
 import type { Ahead, Form, Outlook, Truth, champion as championFn, division as divisionFn } from '../../lib/fanDeep';
 import { Head, ShareBar, pctStr, recordOf } from './kit';
@@ -31,7 +33,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
         {/* the roster as it stands: what the trades, claims and the injury list did to the number */}
         {out.moved && Math.abs(out.moved.goals) >= 0.005 && (
           <p className="mt-3 rounded-2xl bg-black/25 px-3 py-2 text-[13px] leading-snug text-slate-200 ring-1 ring-white/10">
-            <b className="text-white">The moves are priced in.</b> The roster as it stands is worth <b className={out.moved.goals > 0 ? 'text-emerald-300' : 'text-red-300'}>{out.moved.goals > 0 ? '+' : '−'}{Math.abs(out.moved.goals).toFixed(2)}</b> goals a game against the one that played the games so far, about {out.moved.pts > 0 ? '+' : '−'}{Math.abs(out.moved.pts).toFixed(0)} points over the {out.moved.left} left{base ? <>; without them the playoff chance would read <b className="text-white">{pct0(base.playoffs)}</b></> : ''}. {out.moved.items[0] ? `${out.moved.items[0].name}: ${out.moved.items[0].text}` : ''}
+            <b className="text-white">The moves are priced in.</b> The roster as it stands is worth <b className={out.moved.goals > 0 ? 'text-emerald-300' : 'text-red-300'}>{signed(out.moved.goals, 2)}</b> goals a game against the one that played the games so far, {Math.abs(out.moved.pts) < 0.5 ? 'less than a point' : `about ${signed(out.moved.pts, 0)} ${Math.round(Math.abs(out.moved.pts)) === 1 ? 'point' : 'points'}`} over the {out.moved.left} left{base ? <>; without them the playoff chance would read <b className="text-white">{pct0(base.playoffs)}</b></> : ''}. {out.moved.items[0] ? `${out.moved.items[0].name}: ${out.moved.items[0].text}` : ''}
           </p>
         )}
         <div className="mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
@@ -62,11 +64,11 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
             <div key={t.abbrev} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${t.abbrev === d.abbrev ? 'bg-white/[.04]' : ''}`}>
               <NhlLogo abbr={t.abbrev} size={20} />
               <span className={`w-11 shrink-0 font-semibold ${t.abbrev === d.abbrev ? 'text-white' : 'text-slate-200'}`}>{t.abbrev}</span>
-              <span className="num w-9 shrink-0 text-right text-[11px] text-mute">{t.pts}p</span>
+              <span className="num fits-9 shrink-0 text-right text-[11px] text-mute">{t.pts}p</span>
               <span className="min-w-0 flex-1"><ShareBar value={t.playoffs} tone={t.abbrev === d.abbrev ? 'club' : 'plain'} /></span>
-              <span className="num w-11 shrink-0 text-right font-bold text-white">{pct0(t.playoffs)}</span>
-              <span className="num w-8 shrink-0 text-right text-[11px] text-mute">{t.projected}</span>
-              <span className="num w-10 shrink-0 text-right text-[11px] text-amber-200">{pct0(t.cup)}</span>
+              <span className="num fits-11 shrink-0 text-right font-bold text-white">{pct0(t.playoffs)}</span>
+              <span className="num fits-8 shrink-0 text-right text-[11px] text-mute">{t.projected}</span>
+              <span className="num fits-10 shrink-0 text-right text-[11px] text-amber-200">{pct0(t.cup)}</span>
             </div>
           ))}
         </div>
@@ -81,9 +83,9 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
           <div className="mt-2 space-y-1.5">
             {out.seeds.map((s) => (
               <div key={s.label} className="flex items-center gap-2 text-sm">
-                <span className={`w-36 shrink-0 truncate ${s.label === 'Out' ? 'text-mute' : 'text-slate-200'}`}>{s.label}</span>
+                <span className={`w-36 shrink-0 break-words leading-tight ${s.label === 'Out' ? 'text-mute' : 'text-slate-200'}`}>{s.label}</span>
                 <span className="min-w-0 flex-1"><ShareBar value={s.chance} tone={s.label === 'Out' ? 'bad' : 'club'} h="h-1.5" /></span>
-                <span className="num w-11 shrink-0 text-right font-semibold text-white">{pct0(s.chance)}</span>
+                <span className="num fits-11 shrink-0 text-right font-semibold text-white">{pct0(s.chance)}</span>
               </div>
             ))}
           </div>
@@ -96,9 +98,9 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
               {out.firstRound.map((o) => (
                 <div key={o.abbrev} className="flex items-center gap-2 text-sm">
                   <NhlLogo abbr={o.abbrev} size={20} />
-                  <span className="min-w-0 flex-1 truncate text-slate-200">{o.name}</span>
+                  <span className="min-w-0 flex-1 break-words leading-tight text-slate-200">{o.name}</span>
                   <span className="w-16 shrink-0"><ShareBar value={o.chance / Math.max(0.01, out.playoffs)} h="h-1.5" tone="plain" /></span>
-                  <span className="num w-11 shrink-0 text-right font-semibold text-white">{pct0(o.chance)}</span>
+                  <span className="num fits-11 shrink-0 text-right font-semibold text-white">{pct0(o.chance)}</span>
                 </div>
               ))}
               <p className="pt-1 text-[11px] text-mute">Of the seasons they make it, {pct0(out.firstRound[0].chance / Math.max(0.01, out.playoffs))} start against the {out.firstRound[0].name}.</p>
@@ -129,12 +131,12 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
           <div className="mt-2 grid grid-cols-3 gap-2 text-center">
             <Mini k="Wins" v={String(tr.wins)} />
             <Mini k="Goals say" v={tr.pythagWins.toFixed(1)} />
-            <Mini k="Difference" v={`${tr.luckWins >= 0 ? '+' : '−'}${Math.abs(tr.luckWins).toFixed(1)}`} tone={Math.abs(tr.luckWins) < 1 ? undefined : tr.luckWins > 0 ? 'hot' : 'cold'} />
+            <Mini k="Difference" v={signed(tr.luckWins)} tone={Math.abs(tr.luckWins) < 1 ? undefined : tr.luckWins > 0 ? 'hot' : 'cold'} />
           </div>
           {tr.adj && (
             <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-              <Mini k="5-on-5 goals, real" v={`${tr.adj.actualGd >= 0 ? '+' : ''}${tr.adj.actualGd}`} />
-              <Mini k="With average luck" v={`${tr.adj.adjGd >= 0 ? '+' : ''}${tr.adj.adjGd.toFixed(1)}`} tone={tr.adj.adjGd < tr.adj.actualGd - 2 ? 'hot' : tr.adj.adjGd > tr.adj.actualGd + 2 ? 'cold' : undefined} />
+              <Mini k="5-on-5 goals, real" v={signed(tr.adj.actualGd, 0)} />
+              <Mini k="With average luck" v={signed(tr.adj.adjGd)} tone={tr.adj.adjGd < tr.adj.actualGd - 2 ? 'hot' : tr.adj.adjGd > tr.adj.actualGd + 2 ? 'cold' : undefined} />
             </div>
           )}
           <p className="mt-2 text-sm leading-snug text-slate-300">{tr.read}</p>
@@ -150,8 +152,8 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
               <div key={l.label} className="flex items-center gap-2 py-1.5 text-sm">
                 <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-black ${l.better ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/[.06] text-mute'}`}>{l.better ? '✓' : '·'}</span>
                 <span className="min-w-0 flex-1 text-slate-200">{l.label}</span>
-                <span className="num w-14 text-right font-semibold text-white">{l.fmt(l.us)}</span>
-                <span className="num w-14 text-right text-mute">{l.fmt(l.them)}</span>
+                <span className="num fits-14 text-right font-semibold text-white">{l.fmt(l.us)}</span>
+                <span className="num fits-14 text-right text-mute">{l.fmt(l.them)}</span>
               </div>
             ))}
           </div>
@@ -162,7 +164,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
       {div.length > 0 && (
         <div className="card overflow-hidden">
           <div className="border-b border-white/[.06] px-3 py-2 text-sm font-bold text-white">The {div[0].divName} at a glance</div>
-          <div className="scroll-x">
+          <div {...slides(`The ${div[0].divName}`)} className="scroll-x">
             <table className="w-full min-w-[340px] text-sm">
               <thead><tr className="text-[10px] uppercase tracking-wider text-mute"><th className="px-3 py-1.5 text-left font-semibold">Club</th><th className="px-1 text-right font-semibold">GP</th><th className="px-1 text-right font-semibold">Pts</th><th className="px-1 text-right font-semibold">P%</th><th className="px-1 text-right font-semibold">GD</th>{special && <th className="px-1 text-right font-semibold">PP</th>}{special && <th className="px-1 text-right font-semibold">PK</th>}<th className="px-3 text-right font-semibold">L10</th></tr></thead>
               <tbody className="divide-y divide-white/[.05]">
@@ -243,51 +245,39 @@ function ProjectionBar({ out }: { out: Outlook }) {
 // ── the season so far, game by game: the points against the pace a playoff club needs, and each night's margin
 export function FanForm({ d, fm, out }: { d: FanData; fm: Form; out: Outlook | null }) {
   const [pick, setPick] = useState<number | null>(null);
+  const [box, W] = useWidth();
   const g = fm.games;
-  const view = useMemo(() => {
-    const W = 320, H = 150, P = { l: 26, r: 8, t: 8, b: 18 };
-    const n = Math.max(g.length, 10);
-    const maxPts = Math.max(4, g[g.length - 1]?.total ?? 0, out ? Math.round((out.line / 82) * n) : 0) + 2;
-    const sx = (i: number) => P.l + (i / n) * (W - P.l - P.r), sy = (v: number) => H - P.b - (v / maxPts) * (H - P.t - P.b);
-    return { W, H, P, n, maxPts, sx, sy };
-  }, [g, out]);
   if (g.length < 3) return null;
-  const { W, H, P, n, maxPts, sx, sy } = view;
+  // the points on top and each night's margin under them, a game to a step in both
+  const H = 160, M = 52, P = { l: 26, r: 8, t: 8, b: 20 }, n = Math.max(g.length, 10), step = (W - P.l - P.r) / n;
+  const maxPts = Math.max(4, g[g.length - 1].total, out ? Math.round((out.line / 82) * n) : 0) + 2;
+  const sx = (i: number) => P.l + i * step, sy = (v: number) => H - P.b - (v / maxPts) * (H - P.t - P.b);
   const path = g.map((x, i) => `${i ? 'L' : 'M'}${sx(i + 1).toFixed(1)},${sy(x.total).toFixed(1)}`).join(' ');
-  const sel = pick != null ? g[pick] : g[g.length - 1];
-  const maxM = Math.max(3, ...g.map((x) => Math.abs(x.us - x.them)));
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const i = Math.round(((e.clientX - r.left) / r.width * W - P.l) / ((W - P.l - P.r) / n)) - 1;
-    setPick(Math.max(0, Math.min(g.length - 1, i)));
-  };
+  const at = pick ?? g.length - 1, sel = g[at];
+  const maxM = Math.max(3, ...g.map((x) => Math.abs(x.us - x.them))), mid = H + M / 2, bar = Math.min(10, Math.max(2, step - 1.5));
+  const word = (x: Form['games'][number]) => (x.won ? 'won' : x.ot ? 'lost in overtime' : 'lost');
   return (
     <div className="card p-4">
-      <div className="flex items-baseline justify-between gap-2"><b className="text-white">The season so far</b><span className="text-[11px] text-mute">tap the chart for a game</span></div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full touch-none select-none" role="img" aria-label={`Points by game: ${g[g.length - 1].total} from ${g.length} games`} onPointerMove={onMove} onPointerDown={onMove}>
-        {[0, Math.round(maxPts / 2), maxPts].map((v) => (
-          <g key={v}><line x1={P.l} x2={W - P.r} y1={sy(v)} y2={sy(v)} stroke="rgb(255 255 255 / .06)" /><text x={P.l - 4} y={sy(v) + 3} textAnchor="end" fontSize="8" fill="rgb(148 163 184)">{v}</text></g>
-        ))}
-        {out && <line x1={sx(0)} y1={sy(0)} x2={sx(n)} y2={sy((out.line / 82) * n)} stroke="rgb(255 255 255 / .45)" strokeDasharray="3 3" />}
-        {out && <text x={sx(n)} y={sy((out.line / 82) * n) - 4} textAnchor="end" fontSize="8" fill="rgb(203 213 225)">playoff pace</text>}
-        <path d={path} fill="none" stroke="rgb(var(--club-rgb))" strokeWidth="2" strokeLinejoin="round" />
-        {g.map((x, i) => <circle key={x.id} cx={sx(i + 1)} cy={sy(x.total)} r={sel === x ? 4 : 2.2} fill={x.won ? 'rgb(var(--club-rgb))' : x.ot ? 'rgb(251 191 36)' : 'rgb(148 163 184)'} stroke="#0b1222" strokeWidth={sel === x ? 2 : 0} />)}
-        <text x={P.l} y={H - 4} fontSize="8" fill="rgb(148 163 184)">game 1</text>
-        <text x={W - P.r} y={H - 4} textAnchor="end" fontSize="8" fill="rgb(148 163 184)">game {n}</text>
-      </svg>
-      {/* each night's margin */}
-      <div className="mt-2 flex h-12 items-center gap-[2px]" aria-label="Goal margin each game">
-        {g.map((x, i) => {
-          const m = x.us - x.them, hgt = Math.max(2, (Math.abs(m) / maxM) * 22);
-          const bar = <span className="w-full max-w-[10px] rounded-sm" style={{ height: hgt, background: m > 0 ? 'rgb(52 211 153 / .85)' : x.ot ? 'rgb(251 191 36 / .85)' : 'rgb(248 113 113 / .85)', boxShadow: sel === x ? '0 0 0 2px white' : undefined }} />;
-          return (
-            <button key={x.id} type="button" onClick={() => setPick(i)} aria-label={`Game ${x.n}: ${x.home ? 'vs' : 'at'} ${x.opp} ${x.us}-${x.them}`} className="flex h-full min-w-0 flex-1 flex-col">
-              <span className="flex flex-1 items-end justify-center">{m > 0 && bar}</span>
-              <span className="h-px w-full bg-white/10" />
-              <span className="flex flex-1 items-start justify-center">{m <= 0 && bar}</span>
-            </button>
-          );
-        })}
+      <div className="flex items-baseline justify-between gap-2"><b className="text-white">The season so far</b><span className="text-[11px] text-mute">slide along it</span></div>
+      <div ref={box} className="mt-2">
+        <Scrub keep n={g.length} at={at} onAt={setPick} label="The season game by game" where={(share) => Math.round((share * W - P.l) / step) - 1}
+          say={(i) => `Game ${g[i].n}, ${g[i].home ? 'at home to' : 'at'} ${NHL_TEAMS[g[i].opp] ?? g[i].opp}: ${word(g[i])} ${g[i].us} to ${g[i].them}, ${g[i].total} points`}>
+          <svg viewBox={`0 0 ${W} ${H + M}`} className="block w-full" aria-hidden>
+            {[0, Math.round(maxPts / 2), maxPts].map((v) => (
+              <g key={v}><line x1={P.l} x2={W - P.r} y1={sy(v)} y2={sy(v)} stroke="rgb(255 255 255 / .06)" /><text x={P.l - 5} y={sy(v) + 4} textAnchor="end" fontSize="11" fill="rgb(148 163 184)">{v}</text></g>
+            ))}
+            {out && <line x1={sx(0)} y1={sy(0)} x2={sx(n)} y2={sy((out.line / 82) * n)} stroke="rgb(255 255 255 / .45)" strokeDasharray="3 3" />}
+            <path d={path} fill="none" stroke="rgb(var(--club-rgb))" strokeWidth="2" strokeLinejoin="round" />
+            {g.map((x, i) => <circle key={x.id} cx={sx(i + 1)} cy={sy(x.total)} r={i === at ? 4.5 : 2.2} fill={x.won ? 'rgb(var(--club-rgb))' : x.ot ? 'rgb(251 191 36)' : 'rgb(148 163 184)'} stroke={i === at ? '#fff' : '#0b1222'} strokeWidth={i === at ? 1.5 : 0} />)}
+            <text x={P.l} y={H - 5} fontSize="11" fill="rgb(148 163 184)">game 1</text>
+            <text x={W - P.r} y={H - 5} textAnchor="end" fontSize="11" fill="rgb(148 163 184)">game {n}</text>
+            <line x1={P.l} x2={W - P.r} y1={mid} y2={mid} stroke="rgb(255 255 255 / .1)" />
+            {g.map((x, i) => {
+              const m = x.us - x.them, h = Math.max(2, (Math.abs(m) / maxM) * (M / 2 - 3));
+              return <rect key={x.id} x={sx(i + 1) - bar / 2} width={bar} y={m > 0 ? mid - h : mid} height={h} rx={Math.min(2, bar / 3)} fill={m > 0 ? 'rgb(52 211 153 / .85)' : x.ot ? 'rgb(251 191 36 / .85)' : 'rgb(248 113 113 / .85)'} stroke={i === at ? '#fff' : undefined} strokeWidth={i === at ? 1.5 : 0} />;
+            })}
+          </svg>
+        </Scrub>
       </div>
       {sel && (
         <div className="mt-2 flex items-center gap-2 rounded-2xl bg-white/[.04] px-3 py-2 text-sm ring-1 ring-white/[.06]">

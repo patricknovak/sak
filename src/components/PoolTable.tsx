@@ -8,7 +8,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { kindOf, outOfIt, type BoardGame, type BoardRow } from '../lib/poolScoreboard';
 import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
-import { Rank, TeamBadge } from './ui';
+import { Fit, Rank, TeamBadge } from './ui';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -19,10 +19,16 @@ import { Move } from './ui';
 import { Ico, lead } from './Ico';
 
 // a score as its kind counts it: coins, points or weeks survived
-export function BoardScore({ g, v, big }: { g: BoardGame; v: number; big?: boolean }) {
+function BoardScore({ g, v }: { g: BoardGame; v: number }) {
   const k = kindOf(g.kind);
   if (k.coins) return <Coins n={v} />;
-  return <>{fmt(v)}<span className={`ml-1 font-sans font-bold text-mute ${big ? 'text-sm' : 'text-[11px]'}`}>{k.unit(v)}</span></>;
+  return <>{fmt(v)}<span className="ml-1 font-sans text-[11px] font-bold text-mute">{k.unit(v)}</span></>;
+}
+
+// the same in a tile: coins run to four figures and a phone fits three tiles across, so it takes the size it has room for
+function FitScore({ g, v }: { g: BoardGame; v: number }) {
+  const k = kindOf(g.kind);
+  return k.coins ? <Fit coin text={Math.round(v).toLocaleString()} /> : <Fit text={fmt(v)} unit={k.unit(v)} />;
 }
 
 // the chips that switch between games, the main one first and crowned
@@ -31,7 +37,7 @@ export function GameChips({ games, sel, onPick }: { games: BoardGame[]; sel: str
   return (
     <div className="flex flex-wrap gap-1.5">
       {games.map((g) => (
-        <button key={g.key} type="button" onClick={() => onPick(g.key)}
+        <button aria-pressed={g.key === sel} key={g.key} type="button" onClick={() => onPick(g.key)}
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${g.key === sel ? 'bg-gold text-ice ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10 hover:bg-white/[.08]'}`}>
           <Ico e={g.crown ? '👑' : kindOf(g.kind).icon} plain={g.key === sel} className="shrink-0" />{g.title}
           {g.status === 'done' && <span className={`rounded-full px-1.5 py-px text-[9px] uppercase tracking-wider ${g.key === sel ? 'bg-black/15' : 'bg-white/10 text-mute'}`}>Final</span>}
@@ -64,12 +70,11 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
   const { teams, me } = useLeague();
   const m = g.mine;
   const k = kindOf(g.kind);
-  const second = g.rows.find((r) => r.rank > 1);
+  const second = g.rows.find((r) => r.rank > 1), beside = m?.rank === 1 ? g.rows.filter((r) => r.rank === 1 && r.team_id !== me?.id) : [];
   // alone in the pool there is no place to have; with company, there is one once somebody is ahead (28 December 2026)
   const alone = g.members < 2, level = !alone && allLevel(g, k.coins);
-  const need = m && me ? needLine(g, m, me.id, (id) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? 'the leader'; }) : null;
-  // coins carry their emoji and run to four figures: a size down so three tiles fit a 360 px phone
-  const val = `font-display font-extrabold text-white ${k.coins ? 'text-lg' : 'text-2xl'}`;
+  const who = (id: number) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? 'the leader'; };
+  const need = m && me ? needLine(g, m, me.id, who) : null;
   const tile = 'min-w-0 overflow-hidden rounded-2xl bg-black/25 px-3 py-2 ring-1 ring-white/10';
   return (
     <div className="relative overflow-hidden rounded-3xl border border-gold/25 p-4" style={{ background: 'radial-gradient(120% 120% at 0% 0%, rgb(var(--gold-rgb)/.22), transparent 60%), linear-gradient(160deg,#18142c,#0b1222 75%)' }}>
@@ -89,15 +94,17 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
             <div className="flex items-baseline gap-1.5 font-display text-2xl font-extrabold text-white">{level ? '–' : ordinal(m.rank)}<Move n={m.move} /></div>
             <div className="text-[11px] text-mute">of {g.members}</div></div>}
           <div className={tile}><div className="label">{k.coins ? 'Worth' : 'Score'}</div>
-            <div className={`${val} whitespace-nowrap`}><BoardScore g={g} v={m.score} big /></div>
+            <div className="@container font-display font-extrabold leading-8 text-white"><FitScore g={g} v={m.score} /></div>
             <div className="text-[11px] text-mute">{m.line ?? ''}</div></div>
           {!alone && <div className={tile}><div className="label">{m.rank === 1 ? 'Lead' : 'To first'}</div>
-            <div className={`${val} whitespace-nowrap`}>{m.rank === 1 ? (second ? <BoardScore g={g} v={m.score - second.score} big /> : 'Level') : <BoardScore g={g} v={m.behind} big />}</div>
-            <div className="text-[11px] text-mute">{m.possible != null && g.status === 'open' ? `${fmt(m.possible)} still possible` : m.rank === 1 ? (second ? 'over 2nd' : 'with everyone') : 'behind'}</div></div>}
+            <div className="@container font-display font-extrabold leading-8 text-white">{m.rank === 1 ? (second && !beside.length ? <FitScore g={g} v={m.score - second.score} /> : <Fit text="Level" />) : <FitScore g={g} v={m.behind} />}</div>
+            {/* what is still possible is said once, in the sentence below: here it was the best total they could end on,
+                53, over a sentence saying 22 (28 December 2026) */}
+            <div className="text-[11px] text-mute">{m.rank > 1 ? 'behind' : beside.length === 1 ? `with ${who(beside[0].team_id)}` : beside.length ? (second ? `with ${beside.length} others` : 'with everyone') : 'over 2nd'}</div></div>}
         </div>
       ) : <p className="mt-3 text-sm text-mute">You’re watching this one: members’ places are below.</p>}
       {(alone || (need && !level)) && <p className="mt-2.5 text-[13px] leading-snug text-slate-200">{alone ? 'Just you so far. The table starts when someone joins.' : need}</p>}
-      <Link to={g.link} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">Open {g.title.replace(/^The /, 'the ')} <ChevronRight size={14} /></Link>
+      <Link to={g.link} className="reach mt-3 inline-flex items-center gap-1 text-sm font-semibold text-sky-300">Open {g.title.replace(/^The /, 'the ')} <ChevronRight size={14} /></Link>
     </div>
   );
 }
@@ -127,7 +134,7 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
             </div>
             <div className="shrink-0 text-right">
               <div className={`num font-display text-xl font-extrabold ${r.rank === 1 && !level ? 'text-gold' : 'text-white'}`}><BoardScore g={g} v={r.score} /></div>
-              {r.possible != null && g.status === 'open' && <div className="text-[11px] text-mute">{fmt(r.possible)} possible</div>}
+              {r.possible != null && g.status === 'open' && <div className="text-[11px] text-mute">up to {fmt(r.possible)}</div>}
             </div>
           </div>
         );
@@ -138,18 +145,32 @@ export function BoardRows({ g, extra }: { g: BoardGame; extra?: (r: BoardRow) =>
 
 // each member's chance of finishing first (migrations 175, 176, 182, 186, 189, 218 and 298): a pick'em, Pick the series, or
 // a locked Rank the teams, bracket, box pool, prop sheet or win totals still open is played out a thousand times; anything else has none yet
+// Each read plays the game out afresh, so two reads a minute apart say 30% and 29%: the pool's home and its Table told a
+// member two chances. The answer is kept for three minutes, for as long as the table it was worked out from stands, and
+// a result that lands while a page is open asks again (28 December 2026).
+const KEEP_CHANCES = 180_000;
+const playedOut = new Map<string, { at: number; by: Promise<Map<number, number>> }>();
+function askChances(id: number, key: string) {
+  const had = playedOut.get(key);
+  if (had && Date.now() - had.at < KEEP_CHANCES) return had.by;
+  const by = rpc<{ team_id: number; chance: number }[]>('pool_game_chances', { p_game: id })
+    .then((r) => new Map((r ?? []).map((x) => [x.team_id, Number(x.chance)] as const)));
+  playedOut.set(key, { at: Date.now(), by });
+  by.catch(() => { if (playedOut.get(key)?.by === by) playedOut.delete(key); });   // a failed read is asked again
+  return by;
+}
+
 export function useChances(g: BoardGame | undefined) {
-  const [chances, setChances] = useState<Map<number, number> | null>(null);
+  const [said, setSaid] = useState<{ id: number; by: Map<number, number> } | null>(null);
   const id = g && (g.kind === 'pickem' || g.kind === 'series' || g.kind === 'rank' || g.kind === 'bracket' || g.kind === 'players' || g.kind === 'props' || g.kind === 'wins') && g.status === 'open' && g.key.startsWith('game:') ? Number(g.key.slice(5)) : null;
+  const key = id && g ? `${id}|${g.rows.map((r) => `${r.team_id}:${r.score}:${r.possible ?? ''}`).join()}` : null;
   useEffect(() => {
-    setChances(null);
-    if (!id) return;
+    if (!id || !key) return;
     let live = true;
-    rpc<{ team_id: number; chance: number }[]>('pool_game_chances', { p_game: id })
-      .then((r) => { if (live) setChances(new Map((r ?? []).map((x) => [x.team_id, Number(x.chance)]))); }, () => {});
+    askChances(id, key).then((by) => { if (live) setSaid({ id, by }); }, () => {});
     return () => { live = false; };
-  }, [id]);
-  return chances;
+  }, [id, key]);
+  return said && said.id === id ? said.by : null;
 }
 
 const pctOf = (x: number) => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${Math.round(x * 100)}%`);
@@ -168,13 +189,13 @@ function useChanceTrend(g: BoardGame, team: number | undefined) {
 }
 
 // a chance's days as a small line, scaled to its own range so a move from 18% to 31% reads, with a soft fill below
-function TrendLine({ values, w = 84, h = 30 }: { values: number[]; w?: number; h?: number }) {
+function TrendLine({ values, level, w = 84, h = 30 }: { values: number[]; level?: boolean; w?: number; h?: number }) {
   const lo = Math.min(...values), hi = Math.max(...values), span = Math.max(hi - lo, 0.04);
   const x = (i: number) => 2 + (i / (values.length - 1)) * (w - 4);
   const y = (v: number) => h - 3 - ((v - lo) / span) * (h - 6);
   const line = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
   const up = values[values.length - 1] >= values[0];
-  const c = up ? 'rgb(110 231 183)' : 'rgb(252 165 165)';
+  const c = level ? 'rgb(148 163 184)' : up ? 'rgb(110 231 183)' : 'rgb(252 165 165)';
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
       <defs><linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".28" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
@@ -193,6 +214,8 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
   const [favId, fav] = rows[0] ?? [0, 0];
   const name = (id: number) => { const t = teams.find((x) => x.id === id); return t?.gm_name ?? t?.name ?? ''; };
   const shown = rows.filter(([, c]) => c >= 0.005);
+  // the line is red or green only for a move the figures beside it show
+  const still = trend.length > 1 && pctOf(trend[0].predicted) === pctOf(mine ?? trend[trend.length - 1].predicted);
   return (
     <div className="card p-4">
       <div className="flex items-start gap-3">
@@ -207,8 +230,8 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
         {/* how it has moved, a day at a time */}
         {trend.length > 1 && (
           <div className="shrink-0 text-right">
-            <TrendLine values={trend.map((t) => t.predicted)} />
-            <div className="text-[10px] text-mute">from {pctOf(trend[0].predicted)} on {new Date(trend[0].day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}</div>
+            <TrendLine values={trend.map((t) => t.predicted)} level={still} />
+            <div className="text-[10px] text-mute">{still ? 'the same as on' : `from ${pctOf(trend[0].predicted)} on`} {new Date(trend[0].day + 'T12:00:00Z').toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}</div>
           </div>
         )}
       </div>

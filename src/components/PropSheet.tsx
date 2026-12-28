@@ -7,7 +7,7 @@ import { Check, Lock, X } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { Crest } from './Crest';
-import { Section, useAction } from './ui';
+import { Section, useAction, slides } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import type { Club } from '../pages/Picks';
@@ -86,7 +86,7 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
           ))}
         </div>
         {g.periods.length > 0 && (
-          <div className="mt-3 overflow-x-auto">
+          <div {...slides('Score by period')} className="mt-3 overflow-x-auto">
             <table className="w-full text-center text-[11px]">
               <thead><tr className="text-mute"><th className="w-12 text-left font-semibold" />{g.periods.map((p) => <th key={p.n} className="num font-semibold">{p.n}</th>)}</tr></thead>
               <tbody>
@@ -127,7 +127,7 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
                     const isAns = ans === o.v;
                     const pct = n ? Math.round(((split?.[o.v] ?? 0) / n) * 100) : null;
                     return (
-                      <button key={o.v} type="button" disabled={!open || busy} onClick={() => setDraft({ ...answers, [q.key]: o.v })}
+                      <button aria-pressed={on} key={o.v} type="button" disabled={!open || busy} onClick={() => setDraft({ ...answers, [q.key]: o.v })}
                         className={`relative overflow-hidden rounded-xl px-2 py-2.5 text-center text-[13px] font-bold ring-1 transition disabled:cursor-default
                           ${isAns ? 'bg-emerald-400/15 text-emerald-100 ring-emerald-300/60' : on ? 'bg-gold/[.16] text-white ring-gold/70' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>
                         {pct != null && <span className="absolute inset-y-0 left-0 bg-white/[.06]" style={{ width: `${pct}%` }} />}
@@ -142,7 +142,7 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
           })}
           <div className="card flex items-center gap-3 p-3">
             <span className="flex-1 text-[14px] font-semibold leading-snug text-white">Tiebreak: total {scoreWord} in the game</span>
-            <input className="input num w-20 text-center text-lg font-black" inputMode="numeric" disabled={!open || busy} value={tot}
+            <input className="input num fits-20 text-center text-lg font-black" inputMode="numeric" disabled={!open || busy} value={tot}
               onChange={(e) => setTotal(e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="0" />
           </div>
         </div>
@@ -177,8 +177,8 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
                     return <span key={q.key} className={`h-2.5 w-2.5 rounded-sm ${cls}`} title={q.q} />;
                   })}
                 </span>
-                <span className="num w-14 shrink-0 text-right text-xs text-mute">total {s.total}</span>
-                {(final || decided > 0) && <span className="num w-6 shrink-0 text-right text-base font-black text-white">{s.right}</span>}
+                <span className="num fits-14 shrink-0 text-right text-xs text-mute">total {s.total}</span>
+                {(final || decided > 0) && <span className="num fits-6 shrink-0 text-right text-base font-black text-white">{s.right}</span>}
               </div>
             ))}
           </div>

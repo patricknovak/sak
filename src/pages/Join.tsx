@@ -313,7 +313,7 @@ export default function Join({ code }: { code: string }) {
               <div className="relative mt-3">
                 <div className="flex flex-wrap gap-2">
                   {pv.next_outcomes.map((o) => (
-                    <button key={o.key} type="button" onClick={() => setCall(call === o.key ? null : o.key)}
+                    <button aria-pressed={call === o.key} key={o.key} type="button" onClick={() => setCall(call === o.key ? null : o.key)}
                       className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${call === o.key ? 'border-white bg-white text-[#1a0a10]' : 'border-white/25 bg-white/[.08] text-white hover:bg-white/[.14]'}`}>
                       {o.label} <span className={`num ${call === o.key ? 'text-[#1a0a10]/70' : 'text-white/60'}`}>{o.pct}%</span>
                     </button>
@@ -347,7 +347,7 @@ export default function Join({ code }: { code: string }) {
                 {pv.reason === 'offline' && <button type="button" className="btn-primary w-full" onClick={() => setTries((n) => n + 1)}>Try again</button>}
                 <a href="#/new" className={`${pv.reason === 'offline' ? 'btn-ghost' : 'btn-primary'} w-full`}>Start a pool of your own</a>
                 {/* a code pasted wrong on the welcome (§9.116), or a link opened inside the app, where there is no Back */}
-                <a href="#/" className="mt-1 text-center text-xs font-semibold text-white/70 underline decoration-white/20 underline-offset-2">{session ? 'Back to your pools' : 'Back to the start'}</a>
+                <a href="#/" className="reach mt-1 text-center text-xs font-semibold text-white/70 underline decoration-white/20 underline-offset-2">{session ? 'Back to your pools' : 'Back to the start'}</a>
               </div>
             </div>
           )

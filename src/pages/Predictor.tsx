@@ -213,7 +213,7 @@ export default function Predictor() {
                   {club(f.home, 'Home')}
                   {locked ? (
                     <div className="flex flex-col items-center gap-1">
-                      <div className={`num rounded-xl px-3 py-2 text-xl font-black ${f.mine ? 'bg-white/[.06] text-white' : 'text-white/25'}`}>{f.mine ? `${f.mine.home} - ${f.mine.away}` : '– -  –'}</div>
+                      <div className={`num rounded-xl px-3 py-2 text-xl font-black ${f.mine ? 'bg-white/[.06] text-white' : 'text-white/50'}`}>{f.mine ? `${f.mine.home} - ${f.mine.away}` : '– -  –'}</div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-mute">{f.mine ? 'Your call' : canCall ? 'Not called' : 'Calls'}</span>
                       {f.mine && <PointsChip c={f.mine} />}
                     </div>
@@ -228,7 +228,7 @@ export default function Predictor() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   {canCall && !isLocked(f, now) && !bankerLocked ? (
-                    <button type="button" disabled={busy || bankerLocked || v.home == null}
+                    <button aria-pressed={isBank} type="button" disabled={busy || bankerLocked || v.home == null}
                       onClick={() => setBanker(f.id)}
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 transition disabled:opacity-40 ${isBank ? 'bg-gold/20 text-gold ring-gold/50' : 'bg-white/[.04] text-slate-300 ring-white/10 enabled:hover:bg-white/10'}`}>
                       <Star className={`h-3.5 w-3.5 ${isBank ? 'fill-current' : ''}`} /> {isBank ? 'Banker ×2' : 'Make it my banker'}
@@ -265,7 +265,7 @@ export default function Predictor() {
             const t = teams.find((x) => x.id === r.team_id);
             return (
               <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${r.team_id === me?.id ? 'bg-gold/[.06]' : ''}`}>
-                <span className={`num w-5 shrink-0 text-center text-sm font-black ${i === 0 && r.points > 0 ? 'text-gold' : 'text-mute'}`}>{i + 1}</span>
+                <span className={`num fits-5 shrink-0 text-center text-sm font-black ${i === 0 && r.points > 0 ? 'text-gold' : 'text-mute'}`}>{i + 1}</span>
                 <TeamBadge team={t} size={32} />
                 <div className="min-w-0 flex-1">
                   <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>

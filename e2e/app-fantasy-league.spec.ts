@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './fixtures';
+import { unsaid } from './heard';
 
 // A fantasy league from a GM's own seat, with Supabase mocked. The other journeys open pools; this one opens the kind
 // of league the site began as and that is used every night: the home with the race, the standings page, My Team with
@@ -821,6 +822,7 @@ for (const inApp of ['', 'ios', 'android'] as const) {
       await page.waitForTimeout(1200);
       await expect(page.getByText('Something hit the post'), `the error screen on ${path}`).toHaveCount(0);
       expect(league.errors, `errors on ${path}: ${league.errors.join(' | ')}`).toEqual([]);
+      expect(await unsaid(page), `nothing to read aloud on ${path}`).toEqual([]);
       if (process.env.SHOT && !inApp && path === '/bets') { await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: `${process.env.SHOT}/bets-plain-coin-390.png` }); }
       // the stand-in league names no prizes, coins or wordmark of its own: no page may fill them in with SaK's (§9.121)
       // (what's new is the product's own changelog, which may speak of the founding league by name)

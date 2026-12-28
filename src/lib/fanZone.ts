@@ -4,6 +4,7 @@
 // roster, prospects, schedule, playoff runs and news); this file reads them: where the club ranks among the 32 on each
 // measure, what is real and what is luck, who is growing and who is fading, and what the numbers say to do about it.
 // Pure, so it is tested on its own (supabase/tests/fan-zone.test.mjs).
+import { withSign } from './format.ts';
 
 export type WLO = [number, number, number] | null;   // wins, losses, overtime losses in one situation
 export interface FanTeam {
@@ -75,14 +76,13 @@ const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
 const dec2 = (v: number) => v.toFixed(2);
 const dec1 = (v: number) => v.toFixed(1);
 const svp = (v: number) => v.toFixed(3).replace(/^0/, '');
-const signed = (f: (v: number) => string) => (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${f(Math.abs(v))}`;
 const per = (n: number | null | undefined, gp: number) => (n == null || !gp ? null : n / gp);
 // a situation's win share: wins over the games played in it (null when it hasn't come up)
 export const winShare = (r: WLO | undefined) => { if (!r) return null; const g = r[0] + r[1] + r[2]; return g ? r[0] / g : null; };
 const gamesIn = (r: WLO | undefined) => (r ? r[0] + r[1] + r[2] : 0);
 export const METRICS: Metric[] = [
   { key: 'ptsPct', group: 'Results', label: 'Points %', fmt: (v) => v.toFixed(3).replace(/^0/, ''), what: 'share of the points available that they have taken' },
-  { key: 'gd', group: 'Results', label: 'Goal difference a game', fmt: signed(dec2), what: 'goals scored less goals allowed, per game', get: (t) => t.gf - t.ga },
+  { key: 'gd', group: 'Results', label: 'Goal difference a game', fmt: withSign(dec2), what: 'goals scored less goals allowed, per game', get: (t) => t.gf - t.ga },
   { key: 'rwShare', group: 'Results', label: 'Regulation wins', fmt: pct1, what: 'share of games won inside 60 minutes, the first tiebreaker in the standings', get: (t) => (t.rw == null ? null : t.rw / t.gp) },
   { key: 'g5share', group: 'Results', label: '5-on-5 goal share', fmt: pct1, what: 'share of the 5-on-5 goals that are theirs: the truest single read of who is winning the even-strength game', get: (t) => (t.g5v5f == null || t.g5v5a == null || t.g5v5f + t.g5v5a === 0 ? null : t.g5v5f / (t.g5v5f + t.g5v5a)) },
   { key: 'gf', group: 'Attack', label: 'Goals for a game', fmt: dec2, what: 'goals scored per game, all situations' },
@@ -99,24 +99,24 @@ export const METRICS: Metric[] = [
   { key: 'satTied', group: 'Possession', label: 'Shot share, tied', fmt: pct1, what: 'shot share with the score level' },
   { key: 'satAhead', group: 'Possession', label: 'Shot share with the lead', fmt: pct1, what: '5-on-5 shot share while ahead: do they keep pushing or sit back' },
   { key: 'satBehind', group: 'Possession', label: 'Shot share when behind', fmt: pct1, what: '5-on-5 shot share while chasing: how hard they push back' },
-  { key: 'shotDiff', group: 'Possession', label: 'Shot difference a game', fmt: signed(dec1), what: 'shots on goal for less against, per game', get: (t) => t.sf - t.sa },
+  { key: 'shotDiff', group: 'Possession', label: 'Shot difference a game', fmt: withSign(dec1), what: 'shots on goal for less against, per game', get: (t) => t.sf - t.sa },
   { key: 'pp', group: 'Special teams', label: 'Power play', fmt: pct1, what: 'power-play goals per opportunity' },
   { key: 'pk', group: 'Special teams', label: 'Penalty kill', fmt: pct1, what: 'opponents’ power plays killed' },
   { key: 'ppNet', group: 'Special teams', label: 'Power play, net', fmt: pct1, what: 'the power play with the shorthanded goals it gives up taken off' },
   { key: 'pkNet', group: 'Special teams', label: 'Penalty kill, net', fmt: pct1, what: 'the kill with the shorthanded goals it scores counted back' },
   { key: 'ppOpp', group: 'Special teams', label: 'Power plays a game', fmt: dec2, what: 'power-play chances per game: how often they make the other team take a penalty', get: (t) => t.ppOpp ?? null },
   { key: 'shgf', group: 'Special teams', label: 'Shorthanded goals', fmt: (v) => String(v), what: 'goals scored while killing a penalty', get: (t) => t.shgf ?? null },
-  { key: 'p1', group: 'Situations', label: 'First periods', fmt: signed(dec2), what: 'first-period goal difference per game: how they start', get: (t) => (t.p1gf == null || t.p1ga == null ? null : (t.p1gf - t.p1ga) / t.gp) },
-  { key: 'p2', group: 'Situations', label: 'Second periods', fmt: signed(dec2), what: 'second-period goal difference per game: the long change', get: (t) => (t.p2gf == null || t.p2ga == null ? null : (t.p2gf - t.p2ga) / t.gp) },
-  { key: 'p3', group: 'Situations', label: 'Third periods', fmt: signed(dec2), what: 'third-period goal difference per game: how they finish', get: (t) => (t.p3gf == null || t.p3ga == null ? null : (t.p3gf - t.p3ga) / t.gp) },
+  { key: 'p1', group: 'Situations', label: 'First periods', fmt: withSign(dec2), what: 'first-period goal difference per game: how they start', get: (t) => (t.p1gf == null || t.p1ga == null ? null : (t.p1gf - t.p1ga) / t.gp) },
+  { key: 'p2', group: 'Situations', label: 'Second periods', fmt: withSign(dec2), what: 'second-period goal difference per game: the long change', get: (t) => (t.p2gf == null || t.p2ga == null ? null : (t.p2gf - t.p2ga) / t.gp) },
+  { key: 'p3', group: 'Situations', label: 'Third periods', fmt: withSign(dec2), what: 'third-period goal difference per game: how they finish', get: (t) => (t.p3gf == null || t.p3ga == null ? null : (t.p3gf - t.p3ga) / t.gp) },
   { key: 'firstWin', group: 'Situations', label: 'Win % scoring first', fmt: pct1, what: 'games won after scoring the first goal', get: (t) => winShare(t.first) },
   { key: 'chaseWin', group: 'Situations', label: 'Win % giving up the first', fmt: pct1, what: 'games won after the other team scored first', get: (t) => winShare(t.chase) },
   { key: 'lead2Hold', group: 'Situations', label: 'Leads after two held', fmt: pct1, what: 'games won when leading after two periods', get: (t) => (gamesIn(t.lead2) >= 2 ? winShare(t.lead2) : null) },
   { key: 'comeback', group: 'Situations', label: 'Comebacks after two', fmt: pct1, what: 'games won when trailing after two periods', get: (t) => (gamesIn(t.trail2) >= 2 ? winShare(t.trail2) : null) },
   { key: 'oneGoal', group: 'Situations', label: 'One-goal games', fmt: pct1, what: 'win share in games decided by one goal (overtime included)', get: (t) => (gamesIn(t.one) >= 2 ? winShare(t.one) : null) },
   { key: 'outshotWin', group: 'Situations', label: 'Wins when outshot', fmt: pct1, what: 'win share in games where the other team had more shots', get: (t) => (gamesIn(t.outshot) >= 2 ? winShare(t.outshot) : null) },
-  { key: 'enDiff', group: 'Situations', label: 'Empty-net goals, net', fmt: signed((v) => String(v)), what: 'empty-net goals scored less those allowed: who closes games out', get: (t) => (t.enf == null || t.ena == null ? null : t.enf - t.ena) },
-  { key: 'penDiff', group: 'Discipline', label: 'Penalty difference an hour', fmt: signed(dec2), what: 'penalties drawn less penalties taken, per 60 minutes', get: (t) => (t.drawn60 == null || t.taken60 == null ? null : t.drawn60 - t.taken60) },
+  { key: 'enDiff', group: 'Situations', label: 'Empty-net goals, net', fmt: withSign((v) => String(v)), what: 'empty-net goals scored less those allowed: who closes games out', get: (t) => (t.enf == null || t.ena == null ? null : t.enf - t.ena) },
+  { key: 'penDiff', group: 'Discipline', label: 'Penalty difference an hour', fmt: withSign(dec2), what: 'penalties drawn less penalties taken, per 60 minutes', get: (t) => (t.drawn60 == null || t.taken60 == null ? null : t.drawn60 - t.taken60) },
   { key: 'shorthanded', group: 'Discipline', label: 'Times shorthanded a game', low: true, fmt: dec2, what: 'penalty kills per game: how often they put themselves short', get: (t) => t.shorthanded ?? null },
   { key: 'give60', group: 'Discipline', label: 'Giveaways an hour', low: true, fmt: dec1, what: 'pucks given away per 60 minutes' },
   { key: 'take60', group: 'Discipline', label: 'Takeaways an hour', fmt: dec1, what: 'pucks taken away per 60 minutes' },

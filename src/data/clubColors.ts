@@ -3,6 +3,7 @@
 // clubTheme), `deep` its darkest colour, which the hero's gradient starts from; a club with no dark colour of its own
 // gets its accent darkened. A club with lore (src/data/clubHistory.ts) keeps the colours written there.
 import type { CSSProperties } from 'react';
+import { bright, readable } from '../lib/format.ts';
 
 export const CLUB_COLORS: Record<string, { accent: string; deep?: string }> = {
   ANA: { accent: '#F47A38', deep: '#111111' },
@@ -79,32 +80,44 @@ const fromHsl = ([h, s, l]: number[]) => {
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 };
 
-// a club's colours as the fan zone draws them: a dark accent lifted until it reads on the dark ground, keeping its hue
-// (a navy club's blue stays blue rather than going grey), the deep colour, the accent as "r g b" for
-// rgb(var(--club-rgb) / alpha), and the ink that reads on a button filled with it
-export function clubTheme(abbr: string): { primary: string; secondary: string; rgb: string; ink: string } {
-  return themeFrom(CLUB_COLORS[abbr] ?? { accent: '#f7c548', deep: '#0b1222' });
+// A club's colours as the fan zone draws them. `primary` is for words: the club's colour lifted until it reads on a card, the
+// rule a team's colour follows everywhere (`readable`). `rgb` is for light and bars, "r g b" for rgb(var(--club-rgb) / alpha),
+// and stays nearer the colour the club wears. `secondary` is its deep colour, and `own` its colour untouched, which a button
+// is filled with (`fillOf`).
+interface ClubTheme { primary: string; secondary: string; rgb: string; own: string }
+type LoreColors = { primary: string; secondary: string } | null;
+// from the club's lore when it has its own colours
+export function clubTheme(abbr: string, lore?: LoreColors): ClubTheme {
+  return themeFrom(lore ? { accent: lore.primary, deep: lore.secondary } : CLUB_COLORS[abbr] ?? { accent: '#f7c548', deep: '#0b1222' });
 }
-function themeFrom(c: { accent: string; deep?: string }): { primary: string; secondary: string; rgb: string; ink: string } {
-  let rgb = rgbOf(c.accent);
-  if (lumOf(rgb) < 0.45) {
-    const [h, sat, l] = toHsl(rgb);
-    rgb = fromHsl([h, Math.min(sat, 0.8), Math.max(l, 0.6)]);
+function themeFrom(c: { accent: string; deep?: string }): ClubTheme {
+  const read = readable(c.accent), words = read[0] === '#' ? rgbOf(read) : read.match(/\d+/g)!.map(Number);
+  let light = rgbOf(c.accent);
+  if (lumOf(light) < 0.45) {
+    const [h, sat, l] = toHsl(light);
+    light = fromHsl([h, Math.min(sat, 0.8), Math.max(l, 0.6)]);
   }
+  if (bright(light) > bright(words)) light = words;
   const secondary = c.deep ?? hexOf(mix(rgbOf(c.accent), [7, 11, 22], 0.72));
-  return { primary: hexOf(rgb), secondary, rgb: rgb.map((x) => Math.round(x)).join(' '), ink: inkOn(rgb) };
+  return { primary: hexOf(words), secondary, rgb: light.map((x) => Math.round(x)).join(' '), own: c.accent };
 }
 
-// dark ink on a light fill (gold, silver, ice), white on the rest
-const inkOn = (rgb: number[]) => (lumOf(rgb) > 0.55 ? '#0b1222' : '#ffffff');
-
-// the CSS variables a fan zone page draws with (--club, --club-rgb, --club2, --club-ink), from the club's lore when it
-// has its own colours
-export function clubVars(abbr: string, lore?: { primary: string; secondary: string; rgb: string } | null): CSSProperties {
-  const t = clubTheme(abbr);
-  const c = lore ?? t;
-  return { '--club': c.primary, '--club-rgb': c.rgb, '--club2': c.secondary, '--club-ink': inkOn(c.rgb.split(' ').map(Number)) } as CSSProperties;
+// What is filled with a club's colour and carries words (a button, the page you're on, the answer you picked), as "r g b",
+// with its ink. It is the club's own colour rather than the one lifted for words on the dark ground, so Calgary's button is
+// Calgary's red and Dallas's is its green; a navy comes up only until the button stands off the page. Orange, gold and ice
+// take dark ink, the rest white, and either reads at 4.5 to 1 or better (supabase/tests/legible.test.mjs)
+export function fillOf(accent: string): { fill: string; ink: string } {
+  let rgb = rgbOf(accent);
+  const [h, sat, l] = toHsl(rgb);
+  for (let up = l; bright(rgb) < 0.12 && up < 1; up += 0.01) rgb = fromHsl([h, Math.min(sat, 0.8), up]);
+  const dark = bright(rgb) > 0.25;
+  while (!dark && bright(rgb) > 0.178) rgb = rgb.map((c) => c * 0.99);
+  return { fill: rgb.map((c) => Math.round(c)).join(' '), ink: dark ? '#0b1222' : '#ffffff' };
 }
+
+// the CSS variables a fan zone page draws with (--club, --club-rgb and --club2 for light, bars and words; --club-fill with
+// --club-ink on it for a button)
+export const clubVars = (abbr: string, lore?: LoreColors): CSSProperties => varsOf(clubTheme(abbr, lore));
 
 // ── the other leagues (migration 338): a club's two colours come from ESPN (fan_clubs), its league's from here
 export const LEAGUE_COLORS: Record<string, { accent: string; deep: string }> = {
@@ -123,7 +136,9 @@ export function sportTheme(color: string | null | undefined, alt: string | null 
   return themeFrom({ accent, deep: other && lumOf(rgbOf(other)) < 0.32 ? other : undefined });
 }
 export const leagueTheme = (league: string) => (league === 'nhl' ? clubTheme('NHL') : themeFrom(LEAGUE_COLORS[league] ?? { accent: '#4CC3FF', deep: '#0F1830' }));
-const varsOf = (t: { primary: string; secondary: string; rgb: string }): CSSProperties =>
-  ({ '--club': t.primary, '--club-rgb': t.rgb, '--club2': t.secondary, '--club-ink': inkOn(t.rgb.split(' ').map(Number)) } as CSSProperties);
+function varsOf(t: ClubTheme): CSSProperties {
+  const { fill, ink } = fillOf(t.own);
+  return { '--club': t.primary, '--club-rgb': t.rgb, '--club2': t.secondary, '--club-fill': fill, '--club-ink': ink } as CSSProperties;
+}
 export const sportVars = (color: string | null | undefined, alt: string | null | undefined) => varsOf(sportTheme(color, alt));
 export const leagueVars = (league: string) => varsOf(leagueTheme(league));

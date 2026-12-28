@@ -64,7 +64,7 @@ function Pulse({ club }: { club: string }) {
   const logo = v.dir.byCode[club]?.logo;
   return (
     <div className="space-y-5">
-      <Link to={zonePath(v.league, club)} className="no-print inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />{board ? (v.league === 'nhl' ? 'Every club' : `The ${v.dir.name} fan zone`) : `The ${name} fan zone`}</Link>
+      <Link to={zonePath(v.league, club)} className="reach no-print inline-flex items-center gap-1 text-sm font-semibold text-sky-300"><ArrowLeft className="h-4 w-4" />{board ? (v.league === 'nhl' ? 'Every club' : `The ${v.dir.name} fan zone`) : `The ${name} fan zone`}</Link>
       <div className="print-plain relative overflow-hidden rounded-[28px] border p-4 sm:p-6" style={{ borderColor: 'rgb(var(--club-rgb) / .35)', background: 'radial-gradient(120% 90% at 100% 0%, rgb(var(--club-rgb) / .32), transparent 55%), linear-gradient(160deg, var(--club2), #070b16 75%)' }}>
         <div className="pointer-events-none absolute -right-6 -top-6 opacity-[.12]"><ClubMark league={v.league} code={club} logo={logo} name={name} size={190} /></div>
         <div className="relative flex items-start gap-3">
@@ -72,23 +72,26 @@ function Pulse({ club }: { club: string }) {
           <div className="min-w-0 flex-1">
             <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: 'var(--club)' }}>Fan pulse · {seasonLabel(p.season)}</div>
             <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),38px)] font-extrabold italic leading-[.95] text-white">{name}</h1>
-            <p className="mt-1 text-sm text-slate-300">What {p.people} fan{p.people === 1 ? '' : 's'} think{p.people === 1 ? 's' : ''}, as of {fmtDate(p.at.slice(0, 10))}.</p>
+            <p className="mt-1 text-sm text-slate-300">{p.people ? <>What {p.people} fan{p.people === 1 ? '' : 's'} think{p.people === 1 ? 's' : ''}, as of {fmtDate(p.at.slice(0, 10))}.</> : 'What the fans think, once they have their say.'}</p>
           </div>
         </div>
-        <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
+        {/* four zeros and an empty spreadsheet say nothing: until somebody has a say, the card below asks for the first */}
+        {p.people > 0 && <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
           {[['Fans', p.people], ['Calls', calls], ['Ideas', p.counts.idea ?? 0], ['Questions', p.counts.ask ?? 0]].map(([k, n]) => (
             <div key={k} className="print-box rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10">
               <div className="label">{k}</div>
               <div className="num font-display text-2xl font-extrabold text-white">{n}</div>
             </div>
           ))}
-        </div>
+        </div>}
         <div className="no-print relative mt-3 flex flex-wrap gap-2">
           <ShareButton url={zoneLink(v.league, club, 'pulse')} title={`${name} fan pulse`} text={`What ${name} fans think: the calls, the ideas and the questions, open to everyone.`} className="btn-club btn-sm px-3!" />
           {/* a web view has no print sheet */}
-          {!isNativeApp() && <button type="button" onClick={() => window.print()} className="btn-ghost btn-sm px-3!"><Printer className="h-3.5 w-3.5" />Print</button>}
-          <button type="button" onClick={csv} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Spreadsheet</button>
-          <button type="button" onClick={() => void json()} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Open data</button>
+          {p.people > 0 && !isNativeApp() && <button type="button" onClick={() => window.print()} className="btn-ghost btn-sm px-3!"><Printer className="h-3.5 w-3.5" />Print</button>}
+          {p.people > 0 && <>
+            <button type="button" onClick={csv} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Spreadsheet</button>
+            <button type="button" onClick={() => void json()} className="btn-ghost btn-sm px-3!"><Download className="h-3.5 w-3.5" />Open data</button>
+          </>}
         </div>
       </div>
 
@@ -137,10 +140,10 @@ function Pulse({ club }: { club: string }) {
           <div className="card divide-y divide-white/[.06] p-1">
             {p.contributors.map((c, i) => (
               <div key={`${c.author}-${i}`} className="flex items-center gap-2.5 px-3 py-2 text-sm">
-                <span className="num w-5 text-center text-xs font-bold text-mute">{i + 1}</span>
+                <span className="num fits-5 text-center text-xs font-bold text-mute">{i + 1}</span>
                 <b className="min-w-0 flex-1 truncate text-white">{c.author}</b>
                 <span className="text-[12px] text-mute">{c.posts} post{c.posts === 1 ? '' : 's'}</span>
-                <span className="num w-10 text-right font-bold text-white">{c.score >= 0 ? '+' : ''}{c.score}</span>
+                <span className="num fits-10 text-right font-bold text-white">{c.score >= 0 ? '+' : ''}{c.score}</span>
               </div>
             ))}
           </div>
@@ -172,7 +175,7 @@ function CallResult({ title, topic, split, label, club }: { title: string; topic
         <div className="mt-2 space-y-1.5">
           {s.slice(0, 5).map((c, i) => (
             <div key={c.choice}>
-              <div className="flex items-baseline gap-2 text-[12px]"><span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-bold text-white' : 'text-slate-300'}`}>{label(topic, c.choice, c.name)}{c.team && !club ? <span className="text-mute"> · {c.team}</span> : null}</span><span className="num font-bold text-white">{Math.round(c.pct * 100)}%</span><span className="num w-8 text-right text-mute">{c.n}</span></div>
+              <div className="flex items-baseline gap-2 text-[12px]"><span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-bold text-white' : 'text-slate-300'}`}>{label(topic, c.choice, c.name)}{c.team && !club ? <span className="text-mute"> · {c.team}</span> : null}</span><span className="num font-bold text-white">{Math.round(c.pct * 100)}%</span><span className="num fits-8 text-right text-mute">{c.n}</span></div>
               <div className="print-bar mt-0.5 h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full" style={{ width: `${Math.max(3, c.pct * 100)}%`, background: i === 0 ? 'rgb(var(--club-rgb))' : 'rgb(148 163 184 / .55)' }} /></div>
             </div>
           ))}

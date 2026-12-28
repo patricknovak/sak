@@ -6,7 +6,7 @@ import { extraTime } from '../lib/sport';
 import { supabase } from '../lib/supabase';
 import { fmtPts } from '../lib/format';
 import { scoringLine } from './GameSheet';
-import { Headshot, Pos } from './ui';
+import { Headshot, Pos, slides } from './ui';
 import type { Game, Player, Roster } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
@@ -95,7 +95,7 @@ export function PastDay({ day, roster, teamId, onInfo }: { day: string; roster: 
 
       {snaps.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="scroll-x">
+          <div {...slides('The lineup that night')} className="scroll-x">
             <table className="w-full text-xs">
               <thead className="bg-white/[.03] text-[10px] uppercase tracking-wider text-mute">
                 <tr>

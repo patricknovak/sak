@@ -14,7 +14,7 @@ import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from
 import { ownLately, ownLine, sumGames } from '../lib/playerstats';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
-import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName } from '../components/ui';
+import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName, slides } from '../components/ui';
 import { useBrand } from '../lib/brand';
 import { Ico, lead } from '../components/Ico';
 
@@ -121,7 +121,7 @@ export default function PlayerPage() {
 
   return (
     <div className="space-y-4">
-      <button onClick={() => nav(-1)} className="flex items-center gap-1 text-sm text-sky-300"><ArrowLeft size={16} /> Back</button>
+      <button onClick={() => nav(-1)} className="reach flex items-center gap-1 text-sm text-sky-300"><ArrowLeft size={16} /> Back</button>
 
       {/* hero */}
       <div className="card-hero overflow-hidden p-0" style={{ '--tc': clubGlow(p.nhl_team, tc) } as React.CSSProperties}>
@@ -136,7 +136,7 @@ export default function PlayerPage() {
               {NHL_TEAMS[p.nhl_team ?? ''] ?? 'Not on an NHL roster'}{(bio?.number ?? p.num) != null && ` · #${bio?.number ?? p.num}`}
             </div>
             {/* sized so the longest word fits its column on a phone (a long surname shrinks instead of splitting mid-word) */}
-            <h1 className="h-display text-shine break-words text-[length:min(30px,calc((100vw_-_var(--sal)_-_var(--sar)_-_185px)/(var(--nm)*0.85)))] leading-[.95] sm:text-5xl"
+            <h1 className="h-display text-shine break-words text-[length:min(30px,calc((100vw_-_var(--sal)_-_var(--sar)_-_185px)/(var(--nm)*0.85)/var(--tz)))] leading-[.95] sm:text-5xl"
               style={{ '--nm': Math.max(6, ...p.name.split(/\s+/).map((w) => w.length)) } as React.CSSProperties}>{p.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1">
               {p.elig.map((e) => <Pos key={e} p={e} />)}
@@ -174,7 +174,7 @@ export default function PlayerPage() {
 
       <div className="scroll-x to-edge under-bar sticky z-20 -mx-3 flex gap-1 border-b border-white/[.07] bg-[#070c18] px-3 py-2">
         {([['overview', 'Overview'], ['log', `Game log${log?.length ? ` (${log.length})` : ''}`], ['career', 'Career'], ['news', `News${news?.length ? ` (${news.length})` : ''}`]] as const).map(([k, l]) => (
-          <button key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
+          <button aria-pressed={tab === k} key={k} className={`tab ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
 
@@ -187,12 +187,12 @@ export default function PlayerPage() {
                 <div className="card space-y-1.5 p-3">
                   {breakdown.map((b) => (
                     <div key={b.k} className="flex items-center gap-2 text-xs">
-                      <span className="w-28 shrink-0 truncate text-slate-300">{allLabels[b.k] ?? b.k}</span>
-                      <span className="num w-9 shrink-0 text-right text-mute">{b.v}</span>
+                      <span className="w-28 shrink-0 break-words leading-tight text-slate-300">{allLabels[b.k] ?? b.k}</span>
+                      <span className="num fits-9 shrink-0 text-right text-mute">{b.v}</span>
                       <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/[.05]">
                         <div className="h-full rounded-full" style={{ width: `${(Math.abs(b.pts) / maxAbs) * 100}%`, background: b.pts >= 0 ? `linear-gradient(90deg, ${readable(tc)}, color-mix(in oklab, ${readable(tc)} 55%, white))` : '#ef4444' }} />
                       </div>
-                      <span className={`num w-14 shrink-0 text-right font-bold ${b.pts < 0 ? 'text-red-300' : ''}`}>{b.pts > 0 ? '+' : ''}{fmtPts(b.pts, 1)}</span>
+                      <span className={`num fits-14 shrink-0 text-right font-bold ${b.pts < 0 ? 'text-red-300' : ''}`}>{b.pts > 0 ? '+' : ''}{fmtPts(b.pts, 1)}</span>
                     </div>
                   ))}
                   <div className="flex justify-between border-t border-white/[.07] pt-1.5 text-xs"><span className="text-mute">Total under {brand.short} scoring</span><span className="num font-bold text-gold">{fmtPts(breakdown.reduce((t, b) => t + b.pts, 0), 1)}</span></div>
@@ -266,7 +266,7 @@ export default function PlayerPage() {
                 {tx.map((t) => (
                   <div key={t.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                     <span>{{ add: '➕', drop: '➖', trade: '🔄', draft: '📋', keeper: '🔒', release: '↩️', commish: '🛠️' }[t.type] ?? '•'}</span>
-                    <span className="min-w-0 flex-1 truncate">{t.team_id ? <TeamName team={team(t.team_id)} link /> : 'League'} <span className="text-mute">{t.type}{t.other_team ? ` from ${team(t.other_team)?.abbrev}` : ''}{t.note ? ` · ${t.note}` : ''}</span></span>
+                    <span className="min-w-0 flex-1 break-words leading-snug">{t.team_id ? <TeamName team={team(t.team_id)} link /> : 'League'} <span className="text-mute">{t.type}{t.other_team ? ` from ${team(t.other_team)?.abbrev}` : ''}{t.note ? ` · ${t.note}` : ''}</span></span>
                     <span className="text-xs text-mute">{ago(t.created_at)}</span>
                   </div>
                 ))}
@@ -277,7 +277,7 @@ export default function PlayerPage() {
       )}
 
       {tab === 'log' && (
-        <div className="card overflow-x-auto">
+        <div {...slides('Game by game')} className="card overflow-x-auto">
           {log === null ? <div className="p-4"><Skeleton className="h-32" /></div> : log.length === 0 ? <div className="p-4 text-sm text-mute">No games yet this season. The log fills in once the puck drops.</div> : (
             <table className="w-full text-right text-xs">
               <thead className="bg-white/[.04] text-mute"><tr><th className="sticky left-0 z-10 bg-rink px-2 py-2 text-left">Date</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{logKeys.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
@@ -299,7 +299,7 @@ export default function PlayerPage() {
         <div className="space-y-4">
           <Section title="NHL regular season">
             {career === null ? <Skeleton className="h-40" /> : career === 'failed' ? <div className="card p-4 text-sm text-mute">His seasons can’t be read right now. Try again in a few minutes.</div> : career.length === 0 ? <div className="card p-4 text-sm text-mute">No NHL regular-season stats yet.</div> : (
-              <div className="card overflow-x-auto">
+              <div {...slides('NHL seasons')} className="card overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}<th className="px-1.5 text-left">Team</th>
                     {(goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'fow']).map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
@@ -321,7 +321,7 @@ export default function PlayerPage() {
 
           {bio?.playoffSeasons?.length ? (
             <Section title="Playoffs">
-              <div className="card overflow-x-auto">
+              <div {...slides('Playoff seasons')} className="card overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th><th className="px-1.5 text-left">Team</th><th className="px-1.5">GP</th>{goalie ? <><th className="px-1.5">W</th><th className="px-1.5">GAA</th><th className="px-1.5">SV%</th></> : <><th className="px-1.5">G</th><th className="px-1.5">A</th><th className="px-1.5">P</th></>}</tr></thead>
                   <tbody className="divide-y divide-white/[.06]">
@@ -337,7 +337,7 @@ export default function PlayerPage() {
 
           {bio?.other?.length ? (
             <Section title="Before the NHL (and elsewhere)">
-              <div className="card overflow-x-auto">
+              <div {...slides('Other leagues')} className="card overflow-x-auto">
                 <table className="w-full text-right text-xs">
                   <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th><th className="px-1.5 text-left">League</th><th className="px-1.5 text-left">Team</th><th className="px-1.5">GP</th>{goalie ? <><th className="px-1.5">W</th><th className="px-1.5">GAA</th></> : <><th className="px-1.5">G</th><th className="px-1.5">A</th><th className="px-1.5">P</th></>}</tr></thead>
                   <tbody className="divide-y divide-white/[.06]">

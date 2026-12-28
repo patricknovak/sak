@@ -11,14 +11,14 @@ import { bracketToTell } from '../lib/bracketTell';
 import { comingFor, comingSay } from '../lib/comingEvents';
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { poolTitle, useBrand } from '../lib/brand';
 import { rpc } from '../lib/supabase';
-import { ago, agoSaid, countdown } from '../lib/format';
+import { ago, countdown } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
-import { Empty, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
+import { Empty, Fit, PageHeader, Section, TeamBadge, useAction, useToast, Coin } from '../components/ui';
 import { useEffect } from 'react';
 import { consumeShareAfterCreate, inviteLink } from '../lib/host';
 import { shareCard } from '../lib/shareCard';
@@ -240,13 +240,13 @@ export function PoolHome() {
           {gamesOnly ? (
             // a sports pool with no questions is about its picks, not its coins: the next lock and the picks made
             <>
-              <Link to={lock ? lockLink(lock) : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Next lock</div><div className="whitespace-nowrap font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white">{!Number.isFinite(lockAt) ? (main?.status === 'open' ? 'Soon' : '–') : lockAt - now < 2 * 864e5 ? countdown(lockAt - now) : LOCK_DAY.format(lockAt)}</div></Link>
-              <Link to={job ? `/picks?g=${job.id}` : '/picks'} className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">Picks</div><div className={`whitespace-nowrap font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold ${picks.left ? 'text-gold' : 'text-emerald-300'}`}>{picks.text}</div></Link>
+              <Link to={lock ? lockLink(lock) : '/picks'} className="flex flex-col justify-between rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label tight:tracking-[.03em]">Next lock</div><div className="@container font-display font-extrabold leading-8 text-white"><Fit text={!Number.isFinite(lockAt) ? (main?.status === 'open' ? 'Soon' : '–') : lockAt - now < 2 * 864e5 ? countdown(lockAt - now) : LOCK_DAY.format(lockAt)} /></div></Link>
+              <Link to={job ? `/picks?g=${job.id}` : '/picks'} className="flex flex-col justify-between rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label tight:tracking-[.03em]">Picks</div><div className={`@container font-display font-extrabold leading-8 ${picks.left ? 'text-gold' : 'text-emerald-300'}`}><Fit text={picks.text} /></div></Link>
             </>
           ) : (
             <>
-              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">To spend</div><div className="font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white"><Coins n={coins} /></div></div>
-              <div className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label">Worth</div><div className="font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white"><Coins n={mine?.worth} /></div></div>
+              <div className="flex flex-col justify-between rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label tight:tracking-[.03em]">To spend</div><div className="@container font-display font-extrabold leading-8 text-white">{coins == null ? <Coins n={coins} /> : <Fit coin text={Math.round(coins).toLocaleString()} />}</div></div>
+              <div className="flex flex-col justify-between rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10"><div className="label tight:tracking-[.03em]">Worth</div><div className="@container font-display font-extrabold leading-8 text-white">{mine?.worth == null ? <Coins n={mine?.worth} /> : <Fit coin text={Math.round(mine.worth).toLocaleString()} />}</div></div>
             </>
           )}
           {alone ? (
@@ -255,8 +255,8 @@ export function PoolHome() {
               <div className="flex items-center gap-1 font-display text-lg font-extrabold leading-8 text-white"><UserPlus className="h-4 w-4 shrink-0 text-gold" />Invite</div>
             </button>
           ) : (
-          <Link to="/leaders" className="rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label truncate">{main && board!.games.length > 1 ? lead(`${kindOf(main.kind).icon} Rank`) : 'Rank'}</div>
-            <div className="flex items-baseline gap-1 font-display text-[clamp(17px,calc(5.2*var(--vw)),24px)] font-extrabold text-white">{main?.mine && !level ? main.mine.rank : '–'}<span className="text-sm font-bold text-mute">of {main?.members ?? '–'}</span><Move n={main?.mine?.move} /></div></Link>
+          <Link to="/leaders" className="flex flex-col justify-between rounded-2xl bg-black/25 px-3 py-2.5 ring-1 ring-white/10 hover:bg-black/35"><div className="label tight:tracking-[.03em]">{main && board!.games.length > 1 ? lead(`${kindOf(main.kind).icon} Rank`) : 'Rank'}</div>
+            <div className="flex items-baseline gap-1 font-display font-extrabold leading-8 text-white"><span className="@container min-w-0 flex-1"><Fit text={String(main?.mine && !level ? main.mine.rank : '–')} unit={`of ${main?.members ?? '–'}`} /></span><Move n={main?.mine?.move} /></div></Link>
           )}
         </div>
         {!gamesOnly && <p className="mt-2 text-[11px] text-mute">{brand.coin.name} are play coins, never real money.</p>}
@@ -690,7 +690,7 @@ export function Questions() {
       <PageHeader icon={<Sparkles className="h-6 w-6 text-gold" />} title="Questions" sub="Every answer has a price. Call it before your friends do." />
       <div className="flex gap-1.5">
         {(['open', 'mine', 'settled'] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${tab === t ? 'bg-gold text-[#2a0a14]' : 'bg-white/[.06] text-mute'}`}>
+          <button aria-pressed={tab === t} key={t} type="button" onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 text-sm font-bold transition ${tab === t ? 'bg-gold text-[#2a0a14]' : 'bg-white/[.06] text-mute'}`}>
             {t === 'open' ? 'Open' : t === 'mine' ? 'My calls' : 'Settled'}
           </button>
         ))}
@@ -732,7 +732,7 @@ export function Question() {
   positions.filter((x) => x.market_id === m.id && x.shares > 0.0001).forEach((x) => holders.set(x.outcome, (holders.get(x.outcome) ?? 0) + 1));
   return (
     <div className="space-y-5">
-      <button type="button" onClick={() => nav(-1)} className="text-sm text-mute">← Back</button>
+      <button type="button" onClick={() => nav(-1)} className="reach inline-flex items-center gap-1 text-sm text-mute"><ArrowLeft className="h-4 w-4" />Back</button>
       <div>
         <div className="mb-1 flex flex-wrap gap-x-2 text-[11px] font-bold uppercase tracking-[.14em]">
           {m.category && <span className="text-gold">{m.category}</span>}
@@ -741,11 +741,7 @@ export function Question() {
         <h1 className="break-words font-display text-[32px] font-extrabold leading-[1.02] text-white">{m.title}</h1>
       </div>
       <div className="card p-4">
-        <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1">
-          {m.outcomes.map((o) => <span key={o.key} className="flex items-center gap-1.5 text-xs font-semibold"><span className="h-2 w-2 rounded-full" style={{ background: answerColor(m, o.key) }} />{o.label} <b className="num" style={{ color: answerColor(m, o.key) }}>{pct(p[o.key])}</b></span>)}
-        </div>
-        <PriceChart m={m} trades={ts} />
-        <div className="mt-1 text-right text-[11px] text-mute">{ts.length} call{ts.length === 1 ? '' : 's'} · opened {agoSaid(m.created_at)}</div>
+        <PriceChart m={m} trades={ts} now={p} />
       </div>
 
       <div className="space-y-2">
@@ -910,7 +906,7 @@ function HostSettle({ m, onDone }: { m: PoolMarket; onDone: () => void }) {
       )}
       {m.status === 'open' && (
         <>
-          <select className="input w-full" value={win} onChange={(e) => setWin(e.target.value)}>
+          <select aria-label="What happened" className="input w-full" value={win} onChange={(e) => setWin(e.target.value)}>
             <option value="">Pick what happened…</option>
             {m.outcomes.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
@@ -989,7 +985,7 @@ export function PoolLeaders() {
           <BoardRows g={g} extra={g.kind === 'questions' ? (r) => { const l = leaders?.find((x) => x.team_id === r.team_id); return l ? <><Coins n={l.coins} /> in hand</> : null; }
             : chances ? (r) => { const c = chances.get(r.team_id); return c ? <span className={`whitespace-nowrap ${c >= 0.25 ? 'text-emerald-300' : ''}`}>{c > 0 && c < 0.01 ? '<1%' : `${Math.round(c * 100)}%`} to win</span> : null; } : undefined} />
           <ShareButton className="btn-gold w-full py-3" label="Share the table" make={async () => shareBoard()} />
-          <p className="px-1 text-center text-sm text-mute"><Link to={newPoolPath('scoreboard_cta')} className="font-semibold text-sky-300">Start your own pool</Link></p>
+          <p className="px-1 text-center text-sm text-mute"><Link to={newPoolPath('scoreboard_cta')} className="reach font-semibold text-sky-300">Start your own pool</Link></p>
         </>
       )}
     </div>

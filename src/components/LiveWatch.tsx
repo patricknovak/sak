@@ -80,7 +80,7 @@ export function WatchBox({ watch, channels, sn }: { watch: ReturnType<typeof wat
           <ol className="mt-1 list-decimal space-y-0.5 pl-4">
             {player ? <li><b>{player.name}</b>: {player.how} It’s the channel shown above ({channels[0] ?? 'see the game page'}). Every channel in your package, one login.</li> : null}
             <li><b>Broadcaster’s player</b> ({watch.map((w) => w.service.name).join(', ')}): tap Sign in, choose “TV provider”, pick {me.tv.provider}, then the live channel. You stay signed in on that site.</li>
-            <li>Each opens in its own tab so the sign-in sticks; once you’re signed in there, the next tap goes straight to live TV. <Link to="/profile" className="text-sky-300">Change provider or services</Link>.</li>
+            <li>Each opens in its own tab so the sign-in sticks; once you’re signed in there, the next tap goes straight to live TV. <Link to="/profile" className="link">Change provider or services</Link>.</li>
           </ol>
         </details>
       )}

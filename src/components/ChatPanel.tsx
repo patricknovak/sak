@@ -1,11 +1,11 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLeague, useNow } from '../lib/store';
 import { appLink } from '../lib/host';
 import { isNativeApp } from '../lib/platform';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
-import { ago, readable } from '../lib/format';
+import { ago, bubble, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
 import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
@@ -24,6 +24,7 @@ import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
+import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
 
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
@@ -48,6 +49,7 @@ const dayWords = (key: string, now: number) => {
   return new Date(key + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
 };
 const URL_RE = /^https?:\/\//;
+const CUTS = /(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu;
 // A writer can fix their own message for fifteen minutes (docs/DEVELOPMENT.md §9.114): long enough for a typo, short
 // enough that nobody answers one thing and finds another. The database has always let a writer change the words of
 // their own post (`edit_own`, and only `body`, `edited_at` and `deleted` are theirs to change); this is the site's rule.
@@ -63,6 +65,21 @@ function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void 
       {url ? <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
         : <span className={`absolute inset-0 grid place-items-center text-xs text-mute ${url === undefined ? 'animate-pulse' : ''}`}>{url === null ? 'Photo unavailable' : <Ico e="📷" />}</span>}
     </span>
+  );
+}
+
+// A message is one thing to tap: the tap brings up its answers and reactions. Read aloud, or from a keyboard, it is one
+// button too, except where it holds something to tap of its own (a player, a page, a photo): nothing inside a button can be
+// reached, so there the words stay words and the button comes after them, seen only when a keyboard is on it (§9.151)
+function Bubble({ open, onTap, holds, className, style, children }: { open: boolean; onTap: () => void; holds: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
+  if (!holds) return (
+    <div role="button" tabIndex={0} aria-expanded={open} onClick={onTap} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } }} className={className} style={style}>{children}</div>
+  );
+  return (
+    <>
+      <div onClick={onTap} className={className} style={style}>{children}</div>
+      <button type="button" aria-expanded={open} onClick={onTap} className="sr-only focus-visible:not-sr-only focus-visible:text-xs focus-visible:text-sky-300">Answer or react</button>
+    </>
   );
 }
 
@@ -99,14 +116,18 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   }, [known, rosters, teams, openPlayer]);
   // a message's words are cut up once, not on every key pressed in the box
   const cut = useRef<{ ix: typeof names; by: Map<string, NamePart[]> }>({ ix: null, by: new Map() });
-  const named = (part: string, key: number) => {
-    if (!names || !openPlayer) return <Fragment key={key}>{part}</Fragment>;
+  const namesIn = (part: string): NamePart[] => {
+    if (!names || !openPlayer) return [{ text: part }];
     if (cut.current.ix !== names) cut.current = { ix: names, by: new Map() };
     let parts = cut.current.by.get(part);
     if (!parts) { parts = tagNames(part, names); if (cut.current.by.size < 2000) cut.current.by.set(part, parts); }
+    return parts;
+  };
+  const named = (part: string, key: number) => {
+    const parts = namesIn(part);
     if (parts.length === 1 && parts[0].id == null) return <Fragment key={key}>{part}</Fragment>;
     return <Fragment key={key}>{parts.map((x, j) => (x.id == null ? <Fragment key={j}>{x.text}</Fragment>
-      : <button key={j} type="button" title="Open his card" onClick={(e) => { e.stopPropagation(); openPlayer(x.id!); }}
+      : <button key={j} type="button" title="Open his card" onClick={(e) => { e.stopPropagation(); openPlayer?.(x.id!); }}
           className="inline cursor-pointer font-semibold underline decoration-current/40 decoration-dotted underline-offset-[3px] hover:decoration-solid">{x.text}</button>))}</Fragment>;
   };
   const brand = useBrand();
@@ -448,12 +469,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     stick.current = true;
     requestAnimationFrame(() => { const el = scroller.current; if (el) el.scrollTop = el.scrollHeight; });
   }, [feed, what, gm?.id, mentions]);
-  // Escape closes a photo
+  // Escape closes a photo, and Android's Back
   useEffect(() => {
     if (!viewer) return;
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setViewer(null); };
+    const me = { close: () => setViewer(null) }, away = bringFront(me);
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && inFront(me)) setViewer(null); };
     document.addEventListener('keydown', k);
-    return () => document.removeEventListener('keydown', k);
+    return () => { away(); document.removeEventListener('keydown', k); };
   }, [viewer]);
   // what the filter lets through; a sparse filter reaches back on its own until it has a screenful or the start
   const blocks = useBlocks(lid);
@@ -513,13 +535,15 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
   // the league's own line opens on its mark, drawn like every other icon; a member's emoji stays as they sent it
   const leagueLine = (body: string) => { const said = words(body); return said === body ? highlight(body) : <>{lead(body.slice(0, body.length - said.length))} {highlight(said)}</>; };
+  // whether a message's words hold something to tap: a page, a link, a player's name
+  const holds = (body: string) => body.split(CUTS).some((part) => part.startsWith('👉') || URL_RE.test(part) || (!part.startsWith('@') && namesIn(part).some((x) => x.id != null)));
   const highlight = (body: string) =>
-    body.split(/(👉\s*#\/\S+|@\w+|https?:\/\/[^\s<>"]+)/gu).map((part, i) => part.startsWith('👉')
-      ? <Link key={i} to={part.replace(/^👉\s*#/u, '').replace(/[.,!?)]+$/, '')} onClick={(e) => e.stopPropagation()} className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-xs font-bold text-emerald-200 ring-1 ring-inset ring-emerald-400/40 hover:bg-emerald-400/30">👉 {linkLabel(part.replace(/^👉\s*#/u, ''))}</Link>
+    body.split(CUTS).map((part, i) => part.startsWith('👉')
+      ? <Link key={i} to={part.replace(/^👉\s*#/u, '').replace(/[.,!?)]+$/, '')} onClick={(e) => e.stopPropagation()} className="mx-0.5 inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-1 text-xs font-bold text-emerald-200 ring-1 ring-inset ring-emerald-400/40 hover:bg-emerald-400/30">👉 {linkLabel(part.replace(/^👉\s*#/u, ''))}</Link>
       : URL_RE.test(part)
       ? <a key={i} href={part.replace(/[.,!?)]+$/, '')} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="break-all font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2">{part.replace(/^https?:\/\/(www\.)?/, '').slice(0, 48)}{part.replace(/^https?:\/\/(www\.)?/, '').length > 48 ? '…' : ''}</a>
       : part.startsWith('@')
-      ? <span key={i} className={`font-semibold ${me && part.slice(1).toLowerCase() === me.gm_name.toLowerCase() ? 'rounded bg-amber-400/30 px-0.5 text-amber-200' : 'text-sky-300'}`}>{part}</span>
+      ? <span key={i} data-at className={`font-semibold ${me && part.slice(1).toLowerCase() === me.gm_name.toLowerCase() ? 'rounded bg-amber-400/30 px-0.5 text-amber-200' : 'text-sky-300'}`}>{part}</span>
       : named(part, i));
 
   // where a message came from, shown on the merged feed
@@ -570,13 +594,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // the actions under a message once it's tapped: reactions, then reply, copy, share and (your own) delete
   const actions = (m: Message, mine: boolean, image?: ChatImage | null) => picker === m.id && (
     <div className="animate-pop mt-1 flex w-max max-w-[calc(100vw-var(--sal)-var(--sar)-3.5rem)] flex-wrap items-center gap-1 rounded-2xl border border-white/10 bg-[#16213b]/95 px-2 py-1 shadow-2xl backdrop-blur">
-      {m.kind === 'user' && REACTIONS.map((e) => <button key={e} className="text-lg transition hover:scale-125" onClick={() => react(m, e)}>{e}</button>)}
+      {m.kind === 'user' && REACTIONS.map((e) => <button key={e} type="button" aria-label={`React ${e}`} className="relative text-lg transition after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] hover:scale-125" onClick={() => react(m, e)}>{e}</button>)}
       <span className="mx-0.5 h-5 w-px bg-white/10" />
-      {m.kind === 'user' && !muted && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(m); setPicker(null); }}><Reply size={15} /></button>}
-      {!image && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Copy" aria-label="Copy" onClick={() => copy(m)}><Copy size={14} /></button>}
-      <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Share to another app" aria-label="Share" onClick={async () => share(m, image ? await signedUrl(image.path) : null)}><Share2 size={14} /></button>
-      {mine && canEdit(m) && <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title={`Fix this message (for ${EDIT_MINUTES} minutes after it's sent)`} aria-label="Edit" onClick={() => startEdit(m)}><Pencil size={14} /></button>}
-      {mine && !m.deleted && <button className="grid h-7 w-7 place-items-center rounded-full text-red-300 hover:bg-white/10" title="Delete" aria-label="Delete" onClick={() => remove(m)}><Trash2 size={14} /></button>}
+      {m.kind === 'user' && !muted && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Reply" aria-label="Reply" onClick={() => { setReplyTo(m); setPicker(null); }}><Reply size={15} /></button>}
+      {!image && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Copy" aria-label="Copy" onClick={() => copy(m)}><Copy size={14} /></button>}
+      <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Share to another app" aria-label="Share" onClick={async () => share(m, image ? await signedUrl(image.path) : null)}><Share2 size={14} /></button>
+      {mine && canEdit(m) && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title={`Fix this message (for ${EDIT_MINUTES} minutes after it's sent)`} aria-label="Edit" onClick={() => startEdit(m)}><Pencil size={14} /></button>}
+      {mine && !m.deleted && <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-red-300 hover:bg-white/10" title="Delete" aria-label="Delete" onClick={() => remove(m)}><Trash2 size={14} /></button>}
       {/* someone else's message: report it to the commissioner, or stop seeing that member (migration 398) */}
       {blocks.ready && !mine && m.kind === 'user' && m.team_id != null && !m.deleted && (asking === m.id ? (
         <span className="flex basis-full flex-wrap items-center gap-1.5 pt-1 text-xs text-slate-200">
@@ -586,14 +610,15 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         </span>
       ) : (
         <>
-          <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Report this message" aria-label="Report this message" onClick={() => reportMsg(m)}><Flag size={14} /></button>
-          <button className="grid h-7 w-7 place-items-center rounded-full text-slate-300 hover:bg-white/10" title="Block this member" aria-label="Block this member" onClick={() => setAsking(m.id)}><Ban size={14} /></button>
+          <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Report this message" aria-label="Report this message" onClick={() => reportMsg(m)}><Flag size={14} /></button>
+          <button className="relative grid h-7 w-7 place-items-center rounded-full after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] text-slate-300 hover:bg-white/10" title="Block this member" aria-label="Block this member" onClick={() => setAsking(m.id)}><Ban size={14} /></button>
         </>
       ))}
     </div>
   );
 
   let prevDay = '';
+  const own = bubble(me?.color);   // your own messages, in your team's colour with words that read on it
   return (
     <div className={`flex min-h-0 flex-col ${className}`}>
       <div className="relative flex min-h-0 flex-1 flex-col">
@@ -666,7 +691,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex flex-col items-center py-1 ${glow}`}>
-                  <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</div>
+                  <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className={`max-w-[92%] cursor-pointer whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300 ${compact ? '' : 'sm:text-sm'}`}><Tag c={m.channel} /> {leagueLine(m.body)}</Bubble>
                   {pollId != null && <PollCard id={pollId} />}
                   {actions(m, false)}
                 </div>
@@ -681,10 +706,10 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                   <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.9)] ring-1 ring-emerald-300/40"><Ico e="🎙️" /></div>
                   <div className="max-w-[85%]">
                     <div className="mb-0.5 px-1 text-[11px]"><span className="font-semibold text-emerald-300">{bot}</span> <span className="text-mute">· league bot · {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
-                    <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} className="cursor-pointer rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-emerald-900/30 px-3 py-2 text-[15px] leading-snug shadow-[0_8px_24px_-14px_rgba(52,211,153,.8)]">
+                    <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className="cursor-pointer rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-emerald-900/30 px-3 py-2 text-[15px] leading-snug shadow-[0_8px_24px_-14px_rgba(52,211,153,.8)]">
                       {parent && <div className="mb-1 border-l-2 border-emerald-500/50 pl-2 text-xs opacity-75">{team(parent.team_id)?.gm_name}: {parent.body.slice(0, 80)}</div>}
                       <span className="whitespace-pre-wrap break-words">{highlight(m.body)}</span>
-                    </div>
+                    </Bubble>
                     {actions(m, false)}
                   </div>
                 </div>
@@ -708,20 +733,20 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                 <div className="w-7 shrink-0">{!grouped && !mine && t && <Link to={sideOf(t.id)} aria-label={pool ? t.gm_name : t.name}><TeamBadge team={t} size={28} /></Link>}</div>
                 <div className={`flex max-w-[80%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!grouped && !mine && (
-                    <div className="mb-0.5 px-1 text-[11px]"><Link to={sideOf(t?.id)} className="font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
+                    <div className="mb-0.5 px-1 text-[11px]"><Link to={sideOf(t?.id)} className="reach font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                   )}
                   {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> <span className="text-mute">{ago(m.created_at, now)}</span></div>}
-                  {pc ? <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}><PoolInviteCard card={pc} mine={mine} /></div> : <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}
-                    className={`cursor-pointer rounded-2xl text-left text-[15px] leading-snug transition active:scale-[.98] ${img && !words ? 'p-1' : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md text-white shadow-[inset_0_1px_0_rgba(255,255,255,.2)]' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
-                    style={mine ? { background: `linear-gradient(160deg, color-mix(in oklab, ${me?.color} 85%, white 15%), color-mix(in oklab, ${me?.color} 80%, black))`, boxShadow: `0 8px 20px -12px ${me?.color}` } : undefined}>
+                  {pc ? <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds><PoolInviteCard card={pc} mine={mine} /></Bubble> : <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={!!img || holds(words)}
+                    className={`cursor-pointer rounded-2xl text-left text-[15px] leading-snug transition active:scale-[.98] ${img && !words ? 'p-1' : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md [&_[data-at]]:text-current! [&_a]:text-current!' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
+                    style={mine ? { color: own.ink, background: own.background, boxShadow: `inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px -12px ${me?.color}` } : undefined}>
                     {parent && <div className={`mb-1 border-l-2 pl-2 text-xs opacity-75 ${tradeOf(parent) ? 'line-clamp-2 border-gold' : 'border-white/40'}`}>{quoteOf(parent)}</div>}
                     {img && <Photo img={img} onOpen={(url) => setViewer({ url, m })} />}
-                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1' : ''}`}>{highlight(words)}{m.edited_at && !m.deleted && <span className="ml-1.5 whitespace-nowrap align-baseline text-[10px] font-normal opacity-60" title={`Changed ${ago(m.edited_at, now)}`}>edited</span>}</span>}
-                  </div>}
+                    {words && <span className={`whitespace-pre-wrap break-words ${img ? 'block px-2 pb-1' : ''}`}>{highlight(words)}{m.edited_at && !m.deleted && <span className="ml-1.5 whitespace-nowrap align-baseline text-[10px] font-normal opacity-75" title={`Changed ${ago(m.edited_at, now)}`}>edited</span>}</span>}
+                  </Bubble>}
                   {counts.length > 0 && (
                     <div className="-mt-1 flex flex-wrap gap-1 px-1">
                       {counts.map((c) => (
-                        <button key={c.e} title={c.who} onClick={() => react(m, c.e)} className={`rounded-full border px-1.5 text-xs ${c.me ? 'border-sky-400 bg-sky-500/20' : 'border-line bg-rink'}`}>{c.e} {c.n}</button>
+                        <button key={c.e} type="button" title={c.who} aria-label={`${c.e} ${c.n}: ${c.who}`} aria-pressed={c.me} onClick={() => react(m, c.e)} className={`relative rounded-full border px-2 py-1 text-xs leading-4 after:absolute after:-inset-1 after:content-[''] ${c.me ? 'border-sky-400 bg-sky-500/20' : 'border-line bg-rink'}`}>{c.e} {c.n}</button>
                       ))}
                     </div>
                   )}
@@ -763,13 +788,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-amber-400/10 px-2 py-1 text-xs text-amber-100 ring-1 ring-amber-300/20">
             <Pencil size={12} className="shrink-0" />
             <span className="min-w-0 flex-1 truncate"><b>Fixing your message</b> · {editing.body}</span>
-            <button type="button" aria-label="Leave it as it was" onClick={stopEdit}>✕</button>
+            <button type="button" aria-label="Leave it as it was" className="relative px-1 after:absolute after:-inset-2 after:content-['']" onClick={stopEdit}>✕</button>
           </div>
         )}
         {replyTo && (
           <div className="mb-1 flex items-center gap-2 rounded-lg bg-boards px-2 py-1 text-xs">
             <span className="flex-1 truncate">{tradeOf(replyTo) ? quoteOf(replyTo) : <><Ico e="↩" /> {`${quoteOf(replyTo)}`}</>}</span>
-            <button onClick={() => setReplyTo(null)}>✕</button>
+            <button type="button" aria-label="Not a reply after all" className="relative px-1 after:absolute after:-inset-2 after:content-['']" onClick={() => setReplyTo(null)}>✕</button>
           </div>
         )}
         {suggestions.length > 0 && (
@@ -784,7 +809,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
               ...(what === 'draft' || postTo === 'draft' ? [{ c: 'draft', label: '📋 Draft room', tip: 'The draft room' }] : []),
               ...(gm && gm.id !== me.id && can('dm') ? [{ c: dmWith(gm.id), label: `🔒 ${gm.gm_name}`, tip: `Just you and ${gm.gm_name}` }] : [])].map((d) => (
               <button key={d.c} type="button" title={d.tip} aria-pressed={postTo === d.c} onClick={() => setTo(d.c)}
-                className={`shrink-0 rounded-full px-2.5 py-1 font-semibold transition ${postTo === d.c ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-300'}`}>{lead(d.label)}</button>
+                className={`shrink-0 rounded-full px-3 py-1.5 font-semibold transition ${postTo === d.c ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-300'}`}>{lead(d.label)}</button>
             ))}
           </div>
         )}
@@ -804,8 +829,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         {muted ? <div className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-center text-sm text-mute"><Ico e="🔇" /> The commissioner has switched off {postTo.startsWith('dm:') ? 'DMs' : 'chat'} for your spectator pass.</div> : (
         <form className="flex items-end gap-1.5" onSubmit={(e) => { e.preventDefault(); send(text); }}>
           {/* the extras: quick chirps and a poll */}
-          <button type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 transition ${tray ? 'rotate-45 text-sky-300' : ''}`} onClick={() => setTray(tray ? null : 'chirps')} title="Chirps and polls" aria-label="Chirps and polls"><Plus size={20} /></button>
-          {tray && !isGarry && !postTo.startsWith('dm:') && <button type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 ${tray === 'poll' ? 'text-sky-300' : ''}`} onClick={() => setTray(tray === 'poll' ? 'chirps' : 'poll')} title="Start a poll" aria-label="Start a poll"><BarChart3 size={18} /></button>}
+          <button aria-expanded={!!tray} type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 transition ${tray ? 'rotate-45 text-sky-300' : ''}`} onClick={() => setTray(tray ? null : 'chirps')} title="Chirps and polls" aria-label="Chirps and polls"><Plus size={20} /></button>
+          {tray && !isGarry && !postTo.startsWith('dm:') && <button aria-expanded={tray === 'poll'} type="button" className={`btn-ghost h-10 w-10 shrink-0 p-0 ${tray === 'poll' ? 'text-sky-300' : ''}`} onClick={() => setTray(tray === 'poll' ? 'chirps' : 'poll')} title="Start a poll" aria-label="Start a poll"><BarChart3 size={18} /></button>}
           {!isGarry && <button type="button" className="btn-ghost h-10 w-10 shrink-0 p-0" onClick={() => fileRef.current?.click()} title="Send a photo" aria-label="Send a photo"><ImagePlus size={19} /></button>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           <textarea

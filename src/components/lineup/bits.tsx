@@ -28,7 +28,7 @@ export function SlotPill({ slot, size = 'md' }: { slot: string; size?: 'sm' | 'm
 // tonight's game in a line: the opponent's logo and abbreviation, home or away, and the time or the score
 export function GameLine({ p, g, compact }: { p: Player; g: Game | undefined; compact?: boolean }) {
   const sport = useSport();
-  if (!g) return <span className="text-[11px] text-white/30">No game</span>;
+  if (!g) return <span className="text-[11px] text-mute">No game</span>;
   const home = g.home === p.nhl_team;
   const opp = home ? g.away : g.home;
   const started = hasStarted(sport, g.state) && g.home_score != null;

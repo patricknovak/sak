@@ -10,7 +10,7 @@ import type { ShareJob } from './share';
 
 export interface CardClub {
   league: string; code: string; name: string; short?: string | null;
-  color: string; deep: string; ink: string;      // the club's accent, its darkest colour, and the ink that reads on the accent
+  color: string; deep: string;                   // the club's accent and its darkest colour
   logo: string | null;                           // the logo for a white tile (an NHL club's _light.svg, ESPN's default)
   logoDark?: string | null;                      // the version for a dark ground, drawn large and faint
   url: string;                                   // where the picture points: the page it was drawn from

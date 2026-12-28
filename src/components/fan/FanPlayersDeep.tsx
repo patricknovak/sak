@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Flame, Snowflake } from 'lucide-react';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { fmtToi } from '../../lib/fanZone';
+import { signed } from '../../lib/format';
 import type { CreaseRead, Milestone, PlayerRead } from '../../lib/fanDeep';
 import { Chips, pctStr } from './kit';
 
@@ -14,7 +15,7 @@ const ALL_COLS: [Sort, string, (p: PlayerRead) => string][] = [
   ['paceP', 'Pace', (p) => Math.round(p.paceP).toString()],
   ['p60', 'P/60', (p) => (p.p60 == null ? '–' : p.p60.toFixed(2))],
   ['sat', 'CF%', (p) => (p.sat == null ? '–' : (p.sat * 100).toFixed(1))],
-  ['satRel', 'Rel', (p) => (p.satRel == null ? '–' : `${p.satRel > 0 ? '+' : ''}${(p.satRel * 100).toFixed(1)}`)],
+  ['satRel', 'Rel', (p) => (p.satRel == null ? '–' : signed(p.satRel * 100))],
   ['zs', 'OZ%', (p) => (p.zs == null ? '–' : (p.zs * 100).toFixed(0))],
   ['ppShare', 'PP%', (p) => (p.ppShare == null ? '–' : (p.ppShare * 100).toFixed(0))],
   ['toi', 'TOI', (p) => fmtToi(p.toi)],
@@ -40,7 +41,7 @@ export function PlayerTable({ rows }: { rows: PlayerRead[] }) {
               <th className="sticky left-0 z-10 bg-[#121a2e] px-3 py-1.5 text-left font-semibold">Player</th>
               {COLS.map(([k, label]) => (
                 <th key={k} className="px-1.5 text-right font-semibold">
-                  <button type="button" onClick={() => setSort(k)} className={sort === k ? 'text-white' : ''} aria-label={`Sort by ${label}`}>{label}{sort === k ? ' ▾' : ''}</button>
+                  <button aria-pressed={sort === k} type="button" onClick={() => setSort(k)} className={`reach ${sort === k ? 'text-white' : ''}`} aria-label={`Sort by ${label}`}>{label}{sort === k ? ' ▾' : ''}</button>
                 </th>
               ))}
             </tr>
@@ -49,9 +50,9 @@ export function PlayerTable({ rows }: { rows: PlayerRead[] }) {
             {shown.map((p) => (
               <tr key={p.id} className="hover:bg-white/[.03]">
                 <td className="sticky left-0 z-10 bg-[#121a2e] px-3 py-1.5">
-                  <button type="button" onClick={() => info?.(p.id)} className="flex max-w-[9.5rem] items-center gap-1.5 text-left">
+                  <button type="button" onClick={() => info?.(p.id)} className="reach flex max-w-[9.5rem] items-center gap-1.5 text-left">
                     <span className="rounded bg-white/[.06] px-1 text-[9px] font-bold text-slate-300">{p.pos}</span>
-                    <b className="truncate text-white">{p.name.split(' ').slice(-1)[0]}</b>
+                    <b className="break-words leading-tight text-white">{p.name.split(' ').slice(-1)[0]}</b>
                     {p.luck === 'hot' ? <Flame className="h-3 w-3 shrink-0 text-amber-300" /> : p.luck === 'cold' ? <Snowflake className="h-3 w-3 shrink-0 text-sky-300" /> : null}
                   </button>
                 </td>
@@ -101,7 +102,7 @@ export function Milestones({ list }: { list: Milestone[] }) {
           <button key={`${m.id}-${m.what}`} type="button" onClick={() => info?.(m.id)} className="flex items-center gap-2.5 rounded-2xl bg-white/[.03] px-2.5 py-2 text-left ring-1 ring-white/[.06]">
             {m.headshot ? <img src={m.headshot} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full bg-white/[.06] object-cover" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-white/[.06]" />}
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-sm text-white">{m.name}</b>
+              <b className="block break-words leading-tight text-sm text-white">{m.name}</b>
               <span className="block text-[11px] text-mute">{m.now} career {m.what} · {m.need} to go</span>
             </span>
             <span className="shrink-0 text-right">
@@ -127,7 +128,7 @@ export function Usage({ leaders }: { leaders: { ev: PlayerRead | null; pp: Playe
             <div className="text-[11px] text-mute">{k}</div>
             {p ? <>
               {p.headshot ? <img src={p.headshot} alt="" loading="lazy" className="mx-auto mt-1 h-10 w-10 rounded-full bg-white/[.06] object-cover" /> : null}
-              <div className="mt-1 truncate text-[13px] font-bold text-white">{p.name.split(' ').slice(-1)[0]}</div>
+              <div className="mt-1 break-words leading-tight text-[13px] font-bold text-white">{p.name.split(' ').slice(-1)[0]}</div>
               <div className="num text-[11px] text-slate-300">{fmtToi(p[f])} a game</div>
             </> : <div className="text-sm text-mute">–</div>}
           </div>
@@ -150,11 +151,11 @@ export function CreaseDeep({ list, owner }: { list: CreaseRead[]; owner: (id: nu
             <div className="flex items-center gap-2.5">
               {g.headshot ? <img src={g.headshot} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-full bg-white/[.06] object-cover" /> : <span className="h-11 w-11 shrink-0 rounded-full bg-white/[.06]" />}
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-sm"><b className="truncate text-white">{g.name}</b>{owner(g.id)}</div>
+                <div className="flex items-center gap-1.5 text-sm"><b className="break-words leading-tight text-white">{g.name}</b>{owner(g.id)}</div>
                 <div className="text-[11px] text-mute">{g.gs} starts · {pctStr(g.svp)}{g.evSvp != null ? ` · even strength ${pctStr(g.evSvp)}` : ''}{g.career?.svp != null ? ` · career ${pctStr(g.career.svp)}` : ''}</div>
               </div>
               <div className="shrink-0 text-right">
-                <div className={`num font-display text-xl font-extrabold leading-none ${g.gsaa == null ? 'text-white' : g.gsaa >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{g.gsaa == null ? '–' : `${g.gsaa >= 0 ? '+' : '−'}${Math.abs(g.gsaa).toFixed(1)}`}</div>
+                <div className={`num font-display text-xl font-extrabold leading-none ${g.gsaa == null ? 'text-white' : g.gsaa >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{g.gsaa == null ? '–' : signed(g.gsaa)}</div>
                 <div className="text-[10px] text-mute">GSAA</div>
               </div>
             </div>

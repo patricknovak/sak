@@ -153,7 +153,7 @@ export default function Commish() {
         <div className="card space-y-2 p-3 text-sm">
           <p className="text-xs text-mute">GMs get a voice & video room inside the draft page (built-in, no app needed). If the group would rather use its own call, paste the link here and the Join button goes there instead: Google Meet, FaceTime link, Discord, Zoom, anything.</p>
           <div className="flex gap-2">
-            <input className="input flex-1" placeholder="https://meet.google.com/… (leave empty for the built-in room)" value={callUrl} onChange={(e) => setCallUrl(e.target.value)} />
+            <input className="input flex-1" aria-label="A link to your own call" placeholder="Paste a link, or leave empty" value={callUrl} onChange={(e) => setCallUrl(e.target.value)} />
             <button className="btn-primary shrink-0" disabled={busy} onClick={() => run(async () => { const v = callUrl.trim(); await rpc('commish_update_league', { p: { info: { ...(league?.info ?? {}), call_url: v || null } } }); await refresh(['league']); }, callUrl.trim() ? 'Call link saved' : 'Using the built-in room')}>Save</button>
           </div>
         </div>
@@ -214,14 +214,14 @@ export default function Commish() {
           </div>
           <div className="label pt-2">Traded pick: reassign owner</div>
           <div className="flex flex-wrap gap-2">
-            <select className="input w-auto" value={pickEdit.pick} onChange={(e) => setPickEdit({ ...pickEdit, pick: e.target.value })}>
+            <select aria-label="The pick" className="input w-auto" value={pickEdit.pick} onChange={(e) => setPickEdit({ ...pickEdit, pick: e.target.value })}>
               <option value="">Pick…</option>
               {/* every pick not yet used, this draft's and the next two (migration 390) */}
               {picks.filter((p) => !p.player_id).sort((a, b) => a.season.localeCompare(b.season) || (a.overall ?? 999) - (b.overall ?? 999) || a.round - b.round || a.original_team - b.original_team).map((p) => (
                 <option key={p.id} value={p.id}>{p.season} {p.overall ? `#${p.overall} ` : ''}R{p.round} · orig {team(p.original_team)?.abbrev} · now {team(p.team_id)?.abbrev}</option>
               ))}
             </select>
-            <select className="input w-auto" value={pickEdit.team} onChange={(e) => setPickEdit({ ...pickEdit, team: e.target.value })}>
+            <select aria-label="Its new owner" className="input w-auto" value={pickEdit.team} onChange={(e) => setPickEdit({ ...pickEdit, team: e.target.value })}>
               <option value="">New owner…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <button className="btn-ghost" disabled={!pickEdit.pick || !pickEdit.team} onClick={() => run(async () => { await rpc('commish_set_pick_owner', { p_pick: Number(pickEdit.pick), p_team: Number(pickEdit.team) }); await refresh(['picks']); }, 'Pick reassigned')}>Save</button>
@@ -241,7 +241,7 @@ export default function Commish() {
         <div className="mt-2 grid gap-2 sm:grid-cols-2"><FantraxRosters /><EspnRosters />
           {/* Yahoo needs the GM's own sign-in, so its rosters come in from the Yahoo league's page under My pools */}
           <Link to="/yahoo" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-sky-400/30 bg-sky-500/[.06] p-3 text-left transition hover:bg-sky-500/10">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 text-[10px] font-black tracking-tight text-sky-100">Y!</span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500/20 still text-[10px] font-black tracking-tight text-sky-100">Y!</span>
             <span className="min-w-0 text-sm"><span className="block font-semibold text-slate-100">Bring the rosters from Yahoo</span><span className="block text-xs text-mute">Sign in to Yahoo once and pick the league; every team comes in here.</span></span>
           </Link>
         </div>
@@ -260,8 +260,8 @@ export default function Commish() {
           <label className="text-xs text-mute">Draft rounds<input type="number" className="input mt-1" value={s.draft_rounds} onChange={(e) => setS({ ...s, draft_rounds: Number(e.target.value) })} /></label>
           <label className="text-xs text-mute">Keepers per team<input type="number" className="input mt-1" value={s.keepers} onChange={(e) => setS({ ...s, keepers: Number(e.target.value) })} /></label>
           <label className="text-xs text-mute">Free pickups<input type="number" className="input mt-1" value={s.max_acquisitions} onChange={(e) => setS({ ...s, max_acquisitions: Number(e.target.value) })} /></label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.snake} onChange={(e) => setS({ ...s, snake: e.target.checked })} className="h-4 w-4 accent-sky-400" />Snake draft</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.top_scorer_rule} onChange={(e) => setS({ ...s, top_scorer_rule: e.target.checked })} className="h-4 w-4 accent-sky-400" />Top scorer can’t be kept</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.snake} onChange={(e) => setS({ ...s, snake: e.target.checked })} className="h-5 w-5 accent-sky-400" />Snake draft</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.top_scorer_rule} onChange={(e) => setS({ ...s, top_scorer_rule: e.target.checked })} className="h-5 w-5 accent-sky-400" />Top scorer can’t be kept</label>
           <div className="sm:col-span-2"><button className="btn-primary" disabled={busy} onClick={save}>Save settings</button>
             <span className="ml-2 text-xs text-mute">Times shown in your time zone. Draft currently {stop(league?.draft_at ? fmtDateTime(league.draft_at) : 'unscheduled')}</span></div>
         </div>
@@ -284,7 +284,7 @@ export default function Commish() {
             </div>
           )}
           <div className="flex gap-2">
-            <select className="input" value={mv.team} onChange={(e) => setMv({ ...mv, team: e.target.value })}>
+            <select aria-label="Where the player goes" className="input" value={mv.team} onChange={(e) => setMv({ ...mv, team: e.target.value })}>
               <option value="">→ Free agency</option>{teams.map((t) => <option key={t.id} value={t.id}>→ {t.name}</option>)}
             </select>
             <button className="btn-primary shrink-0" disabled={!mv.player || busy} onClick={() => run(async () => { await rpc('commish_move_player', { p_player: mv.player, p_team: mv.team ? Number(mv.team) : null, p_slot: 'BN' }); setMv({ q: '', player: 0, team: '' }); await refresh(['rosters']); }, 'Moved')}>Move</button>
@@ -295,10 +295,10 @@ export default function Commish() {
       {showsFeature(league, 'money') && (
       <Section id="fines" place="Fines" title="💸 Fines & fees">
         <div className="card grid gap-2 p-3 sm:grid-cols-[1fr_120px_110px]">
-          <select className="input" value={fine.team} onChange={(e) => setFine({ ...fine, team: e.target.value })}>
+          <select aria-label="Which team" className="input" value={fine.team} onChange={(e) => setFine({ ...fine, team: e.target.value })}>
             <option value="">Team…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <select className="input" value={fine.kind} onChange={(e) => setFine({ ...fine, kind: e.target.value })}>
+          <select aria-label="What kind" className="input" value={fine.kind} onChange={(e) => setFine({ ...fine, kind: e.target.value })}>
             {['fine', 'entry', 'sak', 'prize', 'other'].map((k) => <option key={k}>{k}</option>)}
           </select>
           <input className="input" inputMode="decimal" placeholder="$" value={fine.amount} onChange={(e) => setFine({ ...fine, amount: e.target.value })} />
@@ -312,11 +312,11 @@ export default function Commish() {
 
       <Section id="coins" place={brand.coin.name} title={`${brand.coin.emoji} ${brand.coin.name}`}>
         <div className="card grid gap-2 p-3 sm:grid-cols-[1fr_120px]">
-          <select className="input" value={coin.team} onChange={(e) => setCoin({ ...coin, team: e.target.value })}>
+          <select aria-label="Which team" className="input" value={coin.team} onChange={(e) => setCoin({ ...coin, team: e.target.value })}>
             <option value="">Team…</option>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
           <input className="input" inputMode="numeric" placeholder="± coins" value={coin.amount} onChange={(e) => setCoin({ ...coin, amount: e.target.value.replace(/[^\d-]/g, '') })} />
-          <input className="input sm:col-span-2" placeholder="Reason (e.g. Best trash talk of the week)" value={coin.reason} onChange={(e) => setCoin({ ...coin, reason: e.target.value })} />
+          <input className="input sm:col-span-2" placeholder="Reason, e.g. best trash talk" value={coin.reason} onChange={(e) => setCoin({ ...coin, reason: e.target.value })} />
           <button className="btn-primary sm:col-span-2" disabled={!coin.team || !Number(coin.amount) || !coin.reason || busy}
             onClick={() => run(async () => { await rpc('commish_coins', { p_team: Number(coin.team), p_amount: Number(coin.amount), p_reason: coin.reason }); setCoin({ team: '', amount: '', reason: '' }); }, `Coins sent ${brand.coin.emoji}`)}>Award / dock coins</button>
         </div>
@@ -342,7 +342,7 @@ export default function Commish() {
 
       <Section id="passwords" place="Passwords" title="🔑 Reset a GM’s password">
         <div className="card flex flex-wrap gap-2 p-3">
-          <select className="input w-auto" value={pw.team} onChange={(e) => setPw({ ...pw, team: e.target.value })}>
+          <select aria-label="Whose password" className="input w-auto" value={pw.team} onChange={(e) => setPw({ ...pw, team: e.target.value })}>
             <option value="">GM…</option>{[...teams, ...spectators].map((t) => <option key={t.id} value={t.id}>{t.gm_name} ({t.role === 'spectator' ? 'spectator' : t.name})</option>)}
           </select>
           <input className="input w-auto flex-1" placeholder="New password (8+ chars)" value={pw.pw} onChange={(e) => setPw({ ...pw, pw: e.target.value })} />
@@ -357,7 +357,7 @@ export default function Commish() {
             const on = (k: string) => t.perms?.[k] !== false;
             const flip = (k: string, v: boolean) => run(async () => { await rpc('commish_set_spectator', { p_team: t.id, p_perms: { [k]: v } }); await refresh(['teams']); }, `${t.gm_name}: ${k} ${v ? 'on' : 'off'}`);
             return (
-              <div key={t.id} className={`card p-3 ${on('active') ? '' : 'opacity-60'}`}>
+              <div key={t.id} className={`card p-3 ${on('active') ? '' : 'opacity-75'}`}>
                 <div className="flex items-center gap-2"><TeamBadge team={t} size={28} /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.gm_name}</div><div className="truncate text-xs text-mute">{t.login_email}</div></div>
                   <Toggle on={on('active')} onChange={(v) => flip('active', v)} label={<span className="text-xs">{on('active') ? 'Active' : 'Paused'}</span>} /></div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -374,7 +374,7 @@ export default function Commish() {
             <input className="input" placeholder="Name (e.g. Robin Hale)" value={spec.name} onChange={(e) => setSpec({ ...spec, name: e.target.value })} />
             <input className="input" type="email" placeholder="Login email" value={spec.email} onChange={(e) => setSpec({ ...spec, email: e.target.value })} />
             <input className="input" placeholder="Password (8+ characters)" value={spec.pw} onChange={(e) => setSpec({ ...spec, pw: e.target.value })} />
-            <div className="flex gap-2"><input className="input w-20" placeholder="🍿" value={spec.emoji} onChange={(e) => setSpec({ ...spec, emoji: e.target.value })} /><input className="h-10 w-14 cursor-pointer rounded-lg border border-white/10 bg-transparent" type="color" value={spec.color} onChange={(e) => setSpec({ ...spec, color: e.target.value })} /></div>
+            <div className="flex gap-2"><input aria-label="Emoji" className="input w-20" placeholder="🍿" value={spec.emoji} onChange={(e) => setSpec({ ...spec, emoji: e.target.value })} /><input aria-label="Colour" className="h-10 w-14 cursor-pointer rounded-lg border border-white/10 bg-transparent" type="color" value={spec.color} onChange={(e) => setSpec({ ...spec, color: e.target.value })} /></div>
             <button className="btn-primary sm:col-span-2" disabled={busy || spec.name.trim().length < 2 || !spec.email.includes('@') || spec.pw.length < 8}
               onClick={() => run(async () => { await rpc('commish_add_spectator', { p_name: spec.name.trim(), p_email: spec.email.trim(), p_password: spec.pw, p_color: spec.color, p_emoji: spec.emoji || '🍿' }); setSpec({ name: '', email: '', pw: '', color: '#64748b', emoji: '🍿' }); await refresh(['teams']); }, 'Spectator added. Send them the login privately.')}>Create spectator pass</button>
           </div>
@@ -399,7 +399,7 @@ function KeepersForTeam() {
     <div className="card mt-3 space-y-2 p-3">
       <div className="text-sm font-semibold">Enter keepers for a GM</div>
       <p className="text-xs text-mute">For a GM who can’t get the Keepers page to work: pick his team, tick up to {max} (never his top scorer), save. He’s notified and can still change them himself until you finalize.</p>
-      <select className="input" value={teamId} onChange={(e) => setTeamId(Number(e.target.value))}>
+      <select aria-label="Which team" className="input" value={teamId} onChange={(e) => setTeamId(Number(e.target.value))}>
         <option value={0}>Choose a team…</option>
         {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.name} · {t.gm_name}{t.keepers_submitted ? ' · sent' : ' · waiting'}</option>)}
       </select>
@@ -409,9 +409,9 @@ function KeepersForTeam() {
             {roster.map(({ r, p }) => {
               const top = banned.has(p.id), on = sel.has(p.id);
               return (
-                <label key={p.id} className={`flex items-center gap-2 px-2 py-1.5 text-sm ${top ? 'opacity-50' : ''} ${on ? 'bg-emerald-500/10' : ''}`}>
-                  <input type="checkbox" className="h-4 w-4 accent-emerald-400" disabled={top} checked={on} onChange={() => toggle(p.id)} />
-                  <span className="min-w-0 flex-1 truncate">{p.name} <span className="text-mute">{p.nhl_team} {p.pos}{top ? ' · top scorer, can’t keep' : ''}</span></span>
+                <label key={p.id} className={`flex items-center gap-2 px-2 py-1.5 text-sm ${top ? 'opacity-70' : ''} ${on ? 'bg-emerald-500/10' : ''}`}>
+                  <input type="checkbox" className="h-5 w-5 accent-emerald-400" disabled={top} checked={on} onChange={() => toggle(p.id)} />
+                  <span className="min-w-0 flex-1 break-words leading-snug">{p.name} <span className="text-mute">{p.nhl_team} {p.pos}{top ? ' · top scorer, can’t keep' : ''}</span></span>
                   <span className="num text-xs text-mute">{fmtPts(r.prev_fp)}</span>
                 </label>
               );
@@ -454,10 +454,10 @@ function SignInEmails() {
             <div className="flex items-center gap-2">
               {t && <TeamBadge team={t} size={26} />}
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{r.gm_name} <span className="text-xs font-normal text-mute">{r.role === 'spectator' ? 'spectator' : r.team_name}</span></div>
+                <div className="break-words text-sm font-semibold leading-snug">{r.gm_name} <span className="text-xs font-normal text-mute">{r.role === 'spectator' ? 'spectator' : r.team_name}</span></div>
                 <div className={`truncate text-xs ${r.stand_in ? 'text-amber-300' : 'text-emerald-300'}`}>{r.stand_in ? <Ico e="⚠️" /> : '✓ '}{r.login_email}</div>
               </div>
-              <div className="shrink-0 text-right text-[10px] text-mute">{r.last_sign_in ? `signed in ${fmtDateTime(r.last_sign_in)}` : 'never signed in'}</div>
+              <div className="max-w-24 shrink-0 text-right text-[10px] text-mute">{r.last_sign_in ? `signed in ${fmtDateTime(r.last_sign_in)}` : 'never signed in'}</div>
             </div>
             <div className="mt-2 flex gap-2">
               <input className="input flex-1" type="email" inputMode="email" placeholder={r.stand_in ? 'Their email' : 'Change to…'} value={v}
@@ -520,7 +520,7 @@ function Invites() {
       {rows.length > 0 && (
         <div className="card divide-y divide-white/[.06]">
           {rows.map((i) => (
-            <div key={i.code} className={`flex items-center gap-2 px-3 py-2 text-xs ${live(i) ? '' : 'opacity-50'}`}>
+            <div key={i.code} className={`flex items-center gap-2 px-3 py-2 text-xs ${live(i) ? '' : 'opacity-70'}`}>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold text-slate-200">{i.role === 'spectator' ? <><Ico e="🍿" /> Spectator</> : teams.find((t) => t.id === i.team_id)?.name ?? 'Seat'}</div>
                 <div className="text-mute">{i.revoked ? 'cancelled' : i.uses >= i.max_uses ? 'used' : new Date(i.expires_at).getTime() < Date.now() ? 'expired' : `${i.uses}/${i.max_uses} used · until ${fmtDateTime(i.expires_at)}`}</div>

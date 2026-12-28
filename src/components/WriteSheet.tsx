@@ -138,7 +138,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
                 placeholder="Who’s playing and what’s happening: “Oscars night with my family, eight of us, we argue about Best Picture every year.”" /></label>
             <div className="flex flex-wrap gap-1.5">
               {IDEAS.map((i) => (
-                <button key={i} type="button" onClick={() => setAbout(i)}
+                <button aria-pressed={about === i} key={i} type="button" onClick={() => setAbout(i)}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${about === i ? 'border-gold/60 bg-gold/15 text-white' : 'border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]'}`}>{i}</button>
               ))}
             </div>

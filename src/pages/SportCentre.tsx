@@ -13,6 +13,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { Empty, PageHeader } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { usePoolGames, type Club, type GameBoard } from './Picks';
+import { hueOf } from '../lib/clubOf';
 import { useSticky } from '../lib/sticky';
 import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../components/SportDesk';
 import { usePoolCompetitions } from '../lib/poolOwn';
@@ -107,17 +108,17 @@ function GameCard({ f, clubs, periods, series, pick, baseball, sheet, regs = 9 }
   const head = (n: number) => (baseball || n <= regs ? String(n) : n === regs + 1 ? 'OT' : `${n - regs}OT`);
   const row = (c: Club | undefined, side: 'home' | 'away') => {
     const runs = side === 'home' ? f.home_score : f.away_score, other = side === 'home' ? f.away_score : f.home_score;
-    const won = done && runs != null && other != null && runs > other;
+    const won = done && runs != null && other != null && runs > other, lost = done && runs != null && other != null && runs < other;
     const prob = d.probables?.[side];
     const wins = series ? (series.high_club === c?.id ? series.high_wins : series.low_club === c?.id ? series.low_wins : 0) : 0;
     return (
-      <div className={`flex items-center gap-3 ${done && !won ? 'opacity-60' : ''}`}>
-        {c && <Crest c={c} size={32} />}
+      <div className="flex items-center gap-3">
+        {c && <Crest c={c} size={32} className={lost ? 'opacity-60' : undefined} />}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2"><span className="break-words font-bold text-white">{c?.name}</span>{pick?.winner === c?.id && <span className="rounded-full bg-gold/20 px-1.5 text-[9px] font-black uppercase tracking-wider text-gold">Your pick</span>}</div>
+          <div className="flex flex-wrap items-center gap-x-2"><span className={`break-words font-bold ${lost ? 'text-mute' : 'text-white'}`}>{c?.name}</span>{pick?.winner === c?.id && <span className="rounded-full bg-gold/20 px-1.5 text-[9px] font-black uppercase tracking-wider text-gold">Your pick</span>}</div>
           <div className="text-[11px] text-mute">{f.state === 'scheduled' ? (baseball ? (prob ? prob : 'Probable to be named') : '') : series && series.best_of > 1 ? `${wins} ${wins === 1 ? 'win' : 'wins'} in the series` : ''}</div>
         </div>
-        <span className={`num shrink-0 text-2xl font-black ${won ? 'text-white' : 'text-slate-300'}`}>{runs ?? ''}</span>
+        <span className={`num shrink-0 text-2xl font-black ${won ? 'text-white' : lost ? 'text-mute' : 'text-slate-300'}`}>{runs ?? ''}</span>
       </div>
     );
   };
@@ -165,12 +166,12 @@ function SeriesCard({ s, clubs, pick, split }: { s: Series; clubs: Map<number, C
     const c = id ? clubs.get(id) : undefined;
     const won = s.winner != null && s.winner === id, out = s.winner != null && s.winner !== id;
     return (
-      <div className={`flex items-center gap-2.5 ${out ? 'opacity-45' : ''}`}>
-        {c ? <Crest c={c} size={26} /> : <span className="h-[26px] w-[26px] rounded-full bg-white/[.06]" />}
-        <span className="min-w-0 flex-1 break-words text-sm font-bold text-white">{c?.name ?? 'To be decided'}</span>
+      <div className="flex items-center gap-2.5">
+        {c ? <span className={`shrink-0 ${out ? 'faded' : ''}`}><Crest c={c} size={26} /></span> : <span className="h-[26px] w-[26px] shrink-0 rounded-full bg-white/[.06]" />}
+        <span className={`min-w-0 flex-1 break-words text-sm ${out ? 'font-medium text-mute' : 'font-bold text-white'}`}>{c?.name ?? 'To be decided'}</span>
         {pick?.winner === id && id && <span className="rounded-full bg-gold/20 px-1.5 text-[9px] font-black uppercase text-gold">Pick · {pick.games}</span>}
         {split?.get(id ?? -1) != null && <span className="num text-[10px] font-bold text-mute">{split.get(id!)}%</span>}
-        <span className="flex gap-1">{Array.from({ length: need }, (_, i) => <span key={i} className="h-2 w-2 rounded-full ring-1 ring-white/20" style={{ background: i < wins ? c?.color ?? 'rgb(var(--gold-rgb))' : 'transparent' }} />)}</span>
+        <span className="flex gap-1">{Array.from({ length: need }, (_, i) => <span key={i} className={`h-2 w-2 rounded-full ring-1 ring-white/20 ${out ? 'opacity-50' : ''}`} style={{ background: i < wins ? (c && hueOf(c)) || 'rgb(var(--gold-rgb))' : 'transparent' }} />)}</span>
         {won && <Trophy className="h-4 w-4 shrink-0 text-gold" />}
       </div>
     );
@@ -242,7 +243,7 @@ export default function SportCentre() {
               const on = d === shown, n = fixtures.filter((f) => (f.date ?? dayKey(f.kickoff, tz)) === d).length;
               const anyLive = fixtures.some((f) => f.date === d && f.state === 'live');
               return (
-                <button key={d} data-on={on ? '1' : '0'} type="button" onClick={() => setDay(d)} className={`flex w-[60px] shrink-0 flex-col items-center rounded-2xl border px-1 py-1.5 ${on ? 'border-gold bg-gold/15' : d < today ? 'border-white/[.05] bg-black/20' : 'border-white/[.08] bg-white/[.03]'}`}>
+                <button aria-pressed={on} key={d} data-on={on ? '1' : '0'} type="button" onClick={() => setDay(d)} className={`flex w-[60px] shrink-0 flex-col items-center rounded-2xl border px-1 py-1.5 ${on ? 'border-gold bg-gold/15' : d < today ? 'border-white/[.05] bg-black/20' : 'border-white/[.08] bg-white/[.03]'}`}>
                   <span className="text-[9px] font-bold uppercase text-mute">{d === today ? 'Today' : dayLabel(d).split(',')[0]}</span>
                   <span className="text-sm font-black text-white">{dayLabel(d).replace(/^\w+,?\s*/, '')}</span>
                   <span className={`text-[9px] font-bold ${anyLive ? 'text-red-300' : 'text-mute'}`}>{anyLive ? 'Live' : `${n} ${n === 1 ? 'game' : 'games'}`}</span>

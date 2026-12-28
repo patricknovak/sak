@@ -33,7 +33,7 @@ export function FollowClub({ c, small }: { c: FollowedClub; small?: boolean }) {
 function GameRow({ g, l, today }: { g: ClubGame; l: SportsLeague; today: string }) {
   return (
     <Link to={`/sports/${l.key}/game/${g.id}`} className="flex items-center gap-2.5 px-3 py-2">
-      <span className="num w-16 shrink-0 text-[11px] leading-tight text-mute">{g.at ? dayName(gameDate(g), today) : ''}</span>
+      <span className="num fits-16 shrink-0 text-[11px] leading-tight text-mute">{g.at ? dayName(gameDate(g), today) : ''}</span>
       <Crest c={clubIn(l, g.opp)} size={28} />
       <span className="min-w-0 flex-1 text-sm font-semibold text-white"><span className="text-mute">{g.home ? 'v' : 'at'}</span> {g.opp.name}{g.state === 'pre' && g.tv.length > 0 && <span className="block text-[11px] font-normal text-mute">{g.tv.join(' · ')}</span>}</span>
       {g.state === 'pre' ? <span className="num shrink-0 text-xs font-bold text-gold">{g.tbd ? 'TBD' : clock(g.at)}</span> : (
@@ -99,7 +99,7 @@ export function ClubView({ league: l, id }: { league: SportsLeague; id: string }
             <section key={i} className="space-y-2">{r.name && <Heading>{r.name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/ (Or|And) /g, (x) => x.toLowerCase())}</Heading>}
               <div className="card grid sm:grid-cols-2 sm:gap-x-4">{r.rows.map((p) => (
                 <div key={p.id + p.name} className="flex items-center gap-3 px-3 py-2">
-                  <span className="num w-6 shrink-0 text-right text-xs font-bold text-mute">{p.num}</span>
+                  <span className="num fits-6 shrink-0 text-right text-xs font-bold text-mute">{p.num}</span>
                   {p.headshot ? <img src={p.headshot} alt="" className="h-9 w-9 shrink-0 rounded-full bg-white/[.06] object-cover" loading="lazy" onError={hide} /> : null}
                   <div className="min-w-0 flex-1"><div className="text-sm font-semibold text-white">{p.name}</div><div className="text-[11px] text-mute">{[p.pos, p.age ? `${p.age} years old` : null].filter(Boolean).join(' · ')}</div></div>
                   {p.hurt && !/active/i.test(p.hurt) && <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-px text-[10px] font-bold text-amber-200">{p.hurt}</span>}

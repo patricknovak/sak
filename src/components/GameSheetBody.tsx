@@ -10,7 +10,7 @@ import { fmtPts, fmtTime, NHL_TEAMS, STAT_LABELS, teamLogo } from '../lib/format
 import { countryOf, verdict, watchOptions } from '../lib/watch';
 import { DONE, LIVE, fmtDay, overlay, periodName, status, type Detail, type HubGame, type NTeam } from '../lib/nhlGame';
 import { NET, Video, WatchBox } from './LiveWatch';
-import { LiveDot, Mug, NhlLogo, Section, Sheet, TeamBadge, Tick } from './ui';
+import { LiveDot, Mug, NhlLogo, Section, Sheet, TeamBadge, Tick, slides } from './ui';
 import { clash } from './GameTile';
 import { GameSwings, GameThread, LeagueInGame, useThreadCounts } from './GameThread';
 import { GameLines } from './GameLines';
@@ -78,7 +78,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   const watch = watchOptions(x.tv, me?.tv);
   const nets = [...new Set(x.tv.filter((t) => t.country === countryOf(me?.tv)).map((t) => NET[t.network] ?? t.network))];
   const ownerOf = (pid: number) => { const o = owner.get(pid); return o ? team(o.team_id) : undefined; };
-  const Owner = ({ pid }: { pid: number }) => { const o = ownerOf(pid); return o ? <span title={`${o.gm_name}'s player`} className="ml-1 inline-flex align-middle"><TeamBadge team={o} size={13} /></span> : null; };
+  const Owner = ({ pid }: { pid: number }) => { const o = ownerOf(pid); return o ? <span title={`${o.gm_name}'s player`} className="ml-1 inline-flex align-middle"><TeamBadge team={o} size={13} say={`${o.gm_name}'s player`} /></span> : null; };
   const Name = ({ pid, name }: { pid: number; name: string }) => (players.has(pid) ? <Link to={`/player/${pid}`} className="hover:underline" onClick={onClose}>{name}</Link> : <>{name}</>);
   const box = d?.box?.[side];
 
@@ -87,8 +87,8 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   const TABS: [GameTab, string, string][] = [['game', live ? '🔴' : '🏒', live ? 'Live' : 'Game & box'], ['thread', '💬', 'Thread'], ['more', '📈', pool ? 'Lines' : 'Lines & bets']];
   const started = live || done;
   const boxScore = d?.box && started ? (
-    <Section title="Box score" right={<div className="flex gap-1">{(['away', 'home'] as const).map((s) => <button key={s} type="button" className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${side === s ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setSide(s)}>{x[s].abbrev}</button>)}</div>}>
-      <div className="card overflow-x-auto">
+    <Section title="Box score" right={<div className="flex gap-1">{(['away', 'home'] as const).map((s) => <button aria-pressed={side === s} key={s} type="button" className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${side === s ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setSide(s)}>{x[s].abbrev}</button>)}</div>}>
+      <div {...slides('Box score')} className="card overflow-x-auto">
         <table className="w-full min-w-[560px] text-xs">
           <thead className="text-mute"><tr><th className={`${STICKY} px-2 py-1.5 text-left font-semibold`}>Skater</th>{!pool && <th className="px-2 text-right font-semibold text-gold" title="Fantasy points in this game">{brand}</th>}{['G', 'A', 'P', '+/-', 'PIM', 'SOG', 'HIT', 'BLK', 'TOI'].map((h) => <th key={h} className="px-2 py-1.5 text-right font-semibold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-white/[.05]">
@@ -136,7 +136,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
   );
 
   return (
-    <Sheet open onClose={onClose} wide title={<span className="flex items-center gap-2">{x.away.abbrev} @ {x.home.abbrev} <span className={`text-xs font-normal ${live ? 'text-goal' : 'text-mute'}`}>{status(x)}</span></span>}>
+    <Sheet open onClose={onClose} wide title={<span className="flex items-center gap-2">{x.away.abbrev} @ {x.home.abbrev} <span className={`text-xs font-normal ${live ? 'text-live' : 'text-mute'}`}>{status(x)}</span></span>}>
       <div className="space-y-3">
         {/* the score */}
         <div className={`relative overflow-hidden rounded-[22px] px-3 pb-3 pt-4 ring-1 ring-inset ${live ? 'ring-red-400/40' : 'ring-white/10'}`} style={clash(x.away.abbrev, x.home.abbrev, 58)}>
@@ -152,7 +152,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
             </div>
             <TeamSide t={x.home} live={live} done={done} right />
           </div>
-          <div className="mt-3 text-center text-[11px] leading-snug text-white/65">{x.venue ? `${x.venue} · ` : ''}{date ? fmtDay(date) : ''} · {fmtTime(x.start)}{x.tv.length > 0 && <> · <Ico e="📺" /> {x.tv.map((t) => `${NET[t.network] ?? t.network}${t.country === 'CA' ? ' 🇨🇦' : t.country === 'US' ? ' 🇺🇸' : ''}`).join(', ')}</>}</div>
+          <div className="mt-3 text-center text-[11px] leading-snug text-white/80">{x.venue ? `${x.venue} · ` : ''}{date ? fmtDay(date) : ''} · {fmtTime(x.start)}{x.tv.length > 0 && <> · <Ico e="📺" /> {x.tv.map((t) => `${NET[t.network] ?? t.network}${t.country === 'CA' ? ' 🇨🇦' : t.country === 'US' ? ' 🇺🇸' : ''}`).join(', ')}</>}</div>
         </div>
 
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[.07] bg-white/[.03] p-1">
@@ -186,7 +186,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
                         <div className="font-semibold leading-tight"><Name pid={gl.playerId} name={gl.name} /> <span className="text-xs font-normal text-mute">({gl.goalsToDate})</span><Owner pid={gl.playerId} />{gl.strength !== 'ev' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px] uppercase">{gl.strength}</span>}{gl.modifier && gl.modifier !== 'none' && <span className="ml-1 rounded bg-white/10 px-1 text-[10px]">{gl.modifier.replace(/-/g, ' ')}</span>}</div>
                         <div className="text-xs leading-snug text-mute">{gl.assists.length ? gl.assists.map((a) => `${a.name} (${a.n})`).join(', ') : 'Unassisted'} · <span className="whitespace-nowrap">{periodName({ period: p.period ? { n: p.period, type: p.type ?? 'REG' } : { n: gl.period ?? 0, type: gl.type ?? 'REG' } })} {gl.time}</span></div>
                       </div>
-                      <span className="num font-display w-11 text-right text-xl font-extrabold leading-none text-white">{gl.away}–{gl.home}</span>
+                      <span className="num font-display fits-11 text-right text-xl font-extrabold leading-none text-white">{gl.away}–{gl.home}</span>
                       {media && gl.clip && <button type="button" className="btn-ghost btn-sm px-2" title="Watch the goal" onClick={() => setVideo({ id: gl.clip!, title: `${gl.name} goal` })}><Play size={14} /></button>}
                     </div>
                   )))}
@@ -213,7 +213,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
             {d?.penalties?.some((p) => p.items.length) && (
               <Section title="Penalties">
                 <div className="card divide-y divide-white/[.05] text-xs">
-                  {d.penalties.flatMap((p) => p.items.map((it, i) => <div key={`${p.period}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5"><span className="num w-14 text-mute">P{p.period} {it.time}</span><span className="w-10 font-semibold">{it.team}</span><span className="min-w-0 flex-1">{it.who}</span><span className="text-mute">{it.desc.replace(/-/g, ' ')} · {it.min} min</span></div>))}
+                  {d.penalties.flatMap((p) => p.items.map((it, i) => <div key={`${p.period}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5"><span className="num fits-14 text-mute">P{p.period} {it.time}</span><span className="w-10 font-semibold">{it.team}</span><span className="min-w-0 flex-1">{it.who}</span><span className="text-mute">{it.desc.replace(/-/g, ' ')} · {it.min} min</span></div>))}
                 </div>
               </Section>
             )}
@@ -279,7 +279,7 @@ function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; ho
       {sides.map((s) => (
         <div key={s.abbr}>
           <div className="mb-1 flex items-center gap-1.5 font-semibold"><NhlLogo abbr={s.abbr} size={20} className="h-5 w-5" />{s.abbr}</div>
-          <div className="overflow-x-auto rounded-xl border border-line">
+          <div {...slides(`${s.abbr} box score`)} className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-right text-xs">
               <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.skater ?? 'Skater'}</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{SKATER.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
               <tbody className="divide-y divide-white/[.05]">{s.skaters.map((r) => <LeagueRow key={r.player_id} r={r} pool={pool} keys={SKATER} t={owned(r.player_id)} onClose={onClose} />)}</tbody>
@@ -298,7 +298,7 @@ function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; ho
 function LeagueRow({ r, pool, keys, pad, t, onClose }: { r: PG & { p?: { name: string } }; pool: boolean; keys: string[]; pad?: number; t: ReturnType<ReturnType<typeof useLeague>['team']>; onClose: () => void }) {
   return (
     <tr className={t ? 'bg-sky-500/[.06]' : ''}>
-      <td className="max-w-[160px] px-2 py-1 text-left"><Link to={`/player/${r.player_id}`} onClick={onClose} className="hover:underline">{r.p?.name ?? `#${r.player_id}`}</Link>{t && <span className="ml-1 inline-flex align-middle"><TeamBadge team={t} size={13} /></span>}</td>
+      <td className="max-w-[160px] px-2 py-1 text-left"><Link to={`/player/${r.player_id}`} onClick={onClose} className="hover:underline">{r.p?.name ?? `#${r.player_id}`}</Link>{t && <span className="ml-1 inline-flex align-middle"><TeamBadge team={t} size={13} say={`${t.gm_name}'s player`} /></span>}</td>
       {!pool && <td className={`num px-2 font-semibold ${r.fpts < 0 ? 'text-red-300' : 'text-gold'}`}>{fmtPts(r.fpts, 1)}</td>}
       {keys.map((k) => <td key={k} className="num px-1.5">{k === 'pm' && (r.stats[k] ?? 0) > 0 ? '+' : ''}{r.stats[k] ?? 0}</td>)}
       {pad ? <td colSpan={pad} /> : null}

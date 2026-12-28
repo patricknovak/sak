@@ -84,7 +84,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
       : `${fp} · ${l.gp} GP · ${t.g ?? 0} G ${t.a ?? 0} A · ${t.pm != null && t.pm > 0 ? '+' : ''}${t.pm ?? 0} · ${t.sog ?? 0} SOG · ${t.hit ?? 0} H ${t.blk ?? 0} B`;
   };
   const tableList = useMemo(() => pf.apply(mineRaw.map((x) => x.p)), [pf.apply, mineRaw]); // eslint-disable-line react-hooks/exhaustive-deps
-  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
 
   const toggle = (id: number) => {
     if (id === top) return;
@@ -188,10 +188,10 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
         )}
         <div className="scroll-x mt-2 flex items-center gap-1">
           <span className="text-[10px] uppercase tracking-wider text-mute">Sort</span>
-          {([['last', '’25-26 pts'], ['proj', 'Projection'], ['pg', 'Pts / game'], ['pos', 'Position']] as const).map(([k, l]) => <button key={k} className={chip(sort === k)} onClick={() => setSort(k)}>{lead(l)}</button>)}
+          {([['last', '’25-26 pts'], ['proj', 'Projection'], ['pg', 'Pts / game'], ['pos', 'Position']] as const).map(([k, l]) => <button aria-pressed={sort === k} key={k} className={chip(sort === k)} onClick={() => setSort(k)}>{lead(l)}</button>)}
           <span className="mx-1 h-4 w-px bg-white/10" />
-          <button className={chip(view === 'list')} onClick={() => setView('list')}>List</button>
-          <button className={chip(view === 'table')} onClick={() => setView('table')}>All stats</button>
+          <button aria-pressed={view === 'list'} className={chip(view === 'list')} onClick={() => setView('list')}>List</button>
+          <button aria-pressed={view === 'table'} className={chip(view === 'table')} onClick={() => setView('table')}>All stats</button>
         </div>
       </div>
 
@@ -210,7 +210,7 @@ export default function Keepers({ embedded = false }: { embedded?: boolean } = {
           const delta = p.proj - p.last_fp;
           return (
             <div key={p.id} className={`flex items-center gap-2 px-3 py-2.5 transition ${on ? 'bg-gradient-to-r from-emerald-500/15 to-transparent shadow-[inset_3px_0_0_#34d399]' : ''} ${banned ? 'bg-red-500/[.05]' : ''}`}>
-              <button disabled={banned || closed} onClick={() => toggle(p.id)}
+              <button type="button" aria-label={banned ? `${p.name} can’t be kept` : `Keep ${p.name}`} aria-pressed={on} disabled={banned || closed} onClick={() => toggle(p.id)}
                 className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl border text-sm font-bold transition ${on ? 'animate-pop border-emerald-300 bg-gradient-to-b from-emerald-300 to-emerald-500 text-ice shadow-[0_0_14px_-2px_rgba(52,211,153,.8)]' : 'border-white/15 bg-white/[.03]'} ${banned ? 'opacity-50' : ''}`}>
                 {banned ? <Ico e="🚫" /> : on ? '✓' : ''}
               </button>

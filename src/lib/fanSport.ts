@@ -15,6 +15,7 @@
 import type { FanSport } from './fanLists.ts';
 import { normal, rng, seedOf } from './fanDeep.ts';
 import { rankWord } from './fanZone.ts';
+import { withSign } from './format.ts';
 
 export type Sport = Exclude<FanSport, 'hockey'>;
 export interface SportClubRow {
@@ -71,7 +72,6 @@ const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
 const dec1 = (v: number) => v.toFixed(1);
 const dec2 = (v: number) => v.toFixed(2);
 const rate3 = (v: number) => v.toFixed(3).replace(/^0/, '');
-const signed = (f: (v: number) => string) => (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${f(Math.abs(v))}`;
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : noun.endsWith('ch') ? 'es' : 's'}`;
 export const chance = (p: number) => (p >= 0.995 ? '>99%' : p > 0 && p < 0.005 ? '<1%' : pct0(p));
 export { rankWord };
@@ -112,7 +112,7 @@ const perApp = (v: number | null, t: T) => { const n = apps(t); return v == null
 export const MEASURES: Record<Sport, Measure[]> = {
   football: [
     { key: 'winPct', group: 'Results', label: 'Win %', fmt: rate3, what: 'games won, a tie counting half', get: (t) => (t.gp ? (t.row.w + t.row.d / 2) / t.gp : null) },
-    { key: 'margin', group: 'Results', label: 'Point margin a game', fmt: signed(dec1), what: 'points scored less points allowed, per game: the best single read of how good a team is', get: (t) => perGame(t.row.pf - t.row.pa, t) },
+    { key: 'margin', group: 'Results', label: 'Point margin a game', fmt: withSign(dec1), what: 'points scored less points allowed, per game: the best single read of how good a team is', get: (t) => perGame(t.row.pf - t.row.pa, t) },
     { key: 'ppg', group: 'Offence', label: 'Points a game', fmt: dec1, what: 'points scored per game', get: (t) => perGame(t.row.pf, t) },
     { key: 'ypp', group: 'Offence', label: 'Yards a play', fmt: dec2, what: 'net yards gained per pass, sack and run: how efficiently the offence moves', get: (t) => div(t.s('passing.netTotalYards'), plays(t, 's')) },
     { key: 'nya', group: 'Offence', label: 'Net yards a pass', fmt: dec2, what: 'passing yards per dropback with the sacks taken off: the passing game in one number', get: (t) => t.s('passing.netYardsPerPassAttempt') },
@@ -127,7 +127,7 @@ export const MEASURES: Record<Sport, Measure[]> = {
     { key: 'othird', group: 'Defence', label: '3rd downs allowed', low: true, fmt: pct1, what: 'third downs the other team converts: getting off the field', get: (t) => div(t.o('miscellaneous.thirdDownConvs'), t.o('miscellaneous.thirdDownAttempts')) },
     { key: 'sackRate', group: 'Defence', label: 'Sack rate', fmt: pct1, what: 'the other team’s dropbacks that end in a sack: the pass rush', get: (t) => div(t.o('passing.sacks'), sum(t.o('passing.passingAttempts'), t.o('passing.sacks'))) },
     { key: 'orating', group: 'Defence', label: 'Passer rating allowed', low: true, fmt: dec1, what: 'what the passers facing them rate: the coverage', get: (t) => t.o('passing.QBRating') },
-    { key: 'toDiff', group: 'Turnovers', label: 'Turnover margin a game', fmt: signed(dec2), what: 'takeaways less giveaways per game', get: (t) => perGame(t.s('miscellaneous.turnOverDifferential'), t) },
+    { key: 'toDiff', group: 'Turnovers', label: 'Turnover margin a game', fmt: withSign(dec2), what: 'takeaways less giveaways per game', get: (t) => perGame(t.s('miscellaneous.turnOverDifferential'), t) },
     { key: 'take', group: 'Turnovers', label: 'Takeaways a game', fmt: dec2, what: 'interceptions and fumbles recovered per game', get: (t) => perGame(t.s('miscellaneous.totalTakeaways'), t) },
     { key: 'give', group: 'Turnovers', label: 'Giveaways a game', low: true, fmt: dec2, what: 'interceptions thrown and fumbles lost per game', get: (t) => perGame(t.s('miscellaneous.totalGiveaways'), t) },
     { key: 'fg', group: 'Special teams', label: 'Field goals', fmt: pct1, what: 'field goals made', get: (t) => div(t.s('kicking.fieldGoalsMade'), t.s('kicking.fieldGoalAttempts')) },
@@ -139,8 +139,8 @@ export const MEASURES: Record<Sport, Measure[]> = {
   ],
   basketball: [
     { key: 'winPct', group: 'Results', label: 'Win %', fmt: rate3, what: 'games won', get: (t) => (t.gp ? t.row.w / t.gp : null) },
-    { key: 'net', group: 'Results', label: 'Net rating', fmt: signed(dec1), what: 'points scored less points allowed per 100 possessions: the truest single read of a team', get: (t) => { const p = pace(t); const a = t.s('offensive.points'), b = t.o('offensive.points'); return p && a != null && b != null ? (100 * (a - b)) / p : null; } },
-    { key: 'margin', group: 'Results', label: 'Point margin a game', fmt: signed(dec1), what: 'points scored less points allowed, per game', get: (t) => perGame(t.row.pf - t.row.pa, t) },
+    { key: 'net', group: 'Results', label: 'Net rating', fmt: withSign(dec1), what: 'points scored less points allowed per 100 possessions: the truest single read of a team', get: (t) => { const p = pace(t); const a = t.s('offensive.points'), b = t.o('offensive.points'); return p && a != null && b != null ? (100 * (a - b)) / p : null; } },
+    { key: 'margin', group: 'Results', label: 'Point margin a game', fmt: withSign(dec1), what: 'points scored less points allowed, per game', get: (t) => perGame(t.row.pf - t.row.pa, t) },
     { key: 'ortg', group: 'Offence', label: 'Offensive rating', fmt: dec1, what: 'points scored per 100 possessions', get: (t) => { const p = pace(t); const a = t.s('offensive.points'); return p && a != null ? (100 * a) / p : null; } },
     { key: 'efg', group: 'Offence', label: 'Effective shooting', fmt: pct1, what: 'field-goal percentage with a three worth half again a two', get: (t) => efg(t, 's') },
     { key: 'three', group: 'Offence', label: '3-point %', fmt: pct1, what: 'threes made', get: (t) => div(t.s('offensive.threePointFieldGoalsMade'), t.s('offensive.threePointFieldGoalsAttempted')) },
@@ -162,8 +162,8 @@ export const MEASURES: Record<Sport, Measure[]> = {
   ],
   soccer: [
     { key: 'ppg', group: 'Results', label: 'Points a match', fmt: dec2, what: 'league points per match', get: (t) => (t.gp && t.row.pts != null ? t.row.pts / t.gp : null) },
-    { key: 'gd', group: 'Results', label: 'Goal difference a match', fmt: signed(dec2), what: 'goals scored less goals conceded, per match', get: (t) => perGame(t.row.pf - t.row.pa, t) },
-    { key: 'xgd', group: 'Results', label: 'Expected goal difference', fmt: signed(dec2), what: 'the chances made less the chances given, per match, by expected goals: the truest single read of a side', get: (t) => { const a = t.s('offensive.avgExpectedGoals'), b = t.s('goalKeeping.avgExpectedGoalsConceded'); return a == null || b == null ? null : a - b; } },
+    { key: 'gd', group: 'Results', label: 'Goal difference a match', fmt: withSign(dec2), what: 'goals scored less goals conceded, per match', get: (t) => perGame(t.row.pf - t.row.pa, t) },
+    { key: 'xgd', group: 'Results', label: 'Expected goal difference', fmt: withSign(dec2), what: 'the chances made less the chances given, per match, by expected goals: the truest single read of a side', get: (t) => { const a = t.s('offensive.avgExpectedGoals'), b = t.s('goalKeeping.avgExpectedGoalsConceded'); return a == null || b == null ? null : a - b; } },
     { key: 'gf', group: 'Attack', label: 'Goals a match', fmt: dec2, what: 'goals scored per match', get: (t) => perGame(t.row.pf, t) },
     { key: 'xg', group: 'Attack', label: 'Expected goals a match', fmt: dec2, what: 'the quality of the chances they make, in goals', get: (t) => t.s('offensive.avgExpectedGoals') },
     { key: 'shots', group: 'Attack', label: 'Shots a match', fmt: dec1, what: 'shots taken per match', get: (t) => perApp(t.s('offensive.totalShots'), t) },
@@ -566,7 +566,7 @@ export function luck(l: SportLeague, code: string): Luck | null {
     const tone = diff >= band ? 'hot' : diff <= -band ? 'cold' : 'fair';
     const read = `Their chances (${(xg * c.gp).toFixed(1)} expected goals for, ${(xga * c.gp).toFixed(1)} against) are worth ${expected.toFixed(1)} points; they have ${actual}. `
       + (tone === 'hot' ? `That is ${diff.toFixed(1)} more than the chances explain: ` : tone === 'cold' ? `That is ${(-diff).toFixed(1)} fewer than the chances explain: ` : 'The table is about what the football has earned. ')
-      + (tone === 'fair' ? '' : `${Math.abs(finishing) >= 2 ? `the finishing is ${signed(dec1)(finishing)} goals against the chances` : 'the finishing is about par'}, ${Math.abs(keeping) >= 2 ? `the keeping ${signed(dec1)(keeping)}` : 'the keeping about par'}. Both tend to drift back.`);
+      + (tone === 'fair' ? '' : `${Math.abs(finishing) >= 2 ? `the finishing is ${withSign(dec1)(finishing)} goals against the chances` : 'the finishing is about par'}, ${Math.abs(keeping) >= 2 ? `the keeping ${withSign(dec1)(keeping)}` : 'the keeping about par'}. Both tend to drift back.`);
     return { expected, actual, diff, close: c.gp >= 3 ? close : null, tone, read, finishing, keeping };
   }
   const x = cfg.pyth;
@@ -884,9 +884,9 @@ export function assess(l: SportLeague, code: string, tb: Table, out: Outlook | n
     if (lk && lk.keeping != null && save) {
       const bad = lk.keeping <= -2.5 || bottom(save), good = lk.keeping >= 2;
       qs.push({ area: 'The crease', label: 'The goalkeeper', verdict: bad ? 'Rethink' : 'Keep', title: bad ? 'The goalkeeping costs goals' : good ? 'The goalkeeper is winning points' : 'The goalkeeping is about par',
-        evidence: [`They have conceded ${c.pa} from chances worth ${(c.pa + lk.keeping).toFixed(1)}: ${signed(dec1)(lk.keeping)} goals.`, `${says(save)}.`].filter(Boolean),
+        evidence: [`They have conceded ${c.pa} from chances worth ${(c.pa + lk.keeping).toFixed(1)}: ${withSign(dec1)(lk.keeping)} goals.`, `${says(save)}.`].filter(Boolean),
         action: bad ? 'Make a goalkeeper the first signing in the next window; no position changes as many points per pound.' : good ? 'Keep him; it is points in the bank.' : 'Leave the position alone.' });
-      if (bad) need('goalkeeper', `Conceded ${signed(dec1)(-lk.keeping)} goals against the chances faced.`);
+      if (bad) need('goalkeeper', `Conceded ${withSign(dec1)(-lk.keeping)} goals against the chances faced.`);
     }
     if (poss) {
       const bad = bottom(poss) && bottom(pass) && bottom(xg), lowBall = bottom(poss);
@@ -912,7 +912,7 @@ export function assess(l: SportLeague, code: string, tb: Table, out: Outlook | n
     if (bottom(xga) && !bottom(faced)) need('centre-back', `${worst(xga)}.`);
     if (bottom(poss) || bottom(pass)) need('midfield', `${worst(poss, pass)}.`);
     if (bottom(big) || bottom(shots)) need('winger', `${worst(big, shots)}.`);
-    if ((lk?.finishing ?? 0) <= -3 || bottom(conv)) need('striker', `${(lk?.finishing ?? 0) <= -3 ? `${signed(dec1)(lk!.finishing!)} goals against the chances` : worst(conv)}.`);
+    if ((lk?.finishing ?? 0) <= -3 || bottom(conv)) need('striker', `${(lk?.finishing ?? 0) <= -3 ? `${withSign(dec1)(lk!.finishing!)} goals against the chances` : worst(conv)}.`);
     if (bottom(by('ppg')) && bottom(by('xgd'))) need('manager', `${says(by('ppg')!)}, and the chances say it is no accident (${says(by('xgd')!)}).`);
     if ((pl?.hurt.length ?? 0) >= 5) need('depth', `${pl!.hurt.length} players injured.`);
   }
@@ -943,7 +943,7 @@ function recordQuestion(lk: Luck, c: SportClubRow, sport: Sport): Question {
   const unit = sport === 'soccer' ? 'points' : 'wins';
   return { area: 'The record', label: 'The record', verdict: lk.tone === 'fair' ? 'Keep' : 'Adjust',
     title: lk.tone === 'hot' ? 'Better than the play' : lk.tone === 'cold' ? 'Worse than the play' : 'The record is real',
-    evidence: [`${lk.actual % 1 ? lk.actual.toFixed(1) : lk.actual} ${unit} against ${lk.expected.toFixed(1)} earned.`, lk.close ? `${lk.close.w}-${lk.close.l}${lk.close.d ? `-${lk.close.d}` : ''} in ${sport === 'soccer' ? 'one-goal matches' : 'close games'}.` : '', sport === 'soccer' && lk.finishing != null ? `Finishing ${signed(dec1)(lk.finishing)} goals against the chances.` : ''].filter(Boolean),
+    evidence: [`${lk.actual % 1 ? lk.actual.toFixed(1) : lk.actual} ${unit} against ${lk.expected.toFixed(1)} earned.`, lk.close ? `${lk.close.w}-${lk.close.l}${lk.close.d ? `-${lk.close.d}` : ''} in ${sport === 'soccer' ? 'one-goal matches' : 'close games'}.` : '', sport === 'soccer' && lk.finishing != null ? `Finishing ${withSign(dec1)(lk.finishing)} goals against the chances.` : ''].filter(Boolean),
     action: lk.tone === 'hot' ? `Judge the team on the play, not the table: ${c.short ?? c.name} will need to be better to keep this up.` : lk.tone === 'cold' ? 'Hold your nerve: the results should follow the play without a big change.' : 'The table tells the truth: change what the measures say, not what the results say.' };
 }
 function aheadQuestion(ah: Ahead, ch: Chances | null, sport: Sport, c: SportClubRow, nm: (code: string | null) => string): Question {

@@ -3,27 +3,27 @@
  "entries": [
   {
    "date": "2026-12-28",
-   "title": "The whole app has a new look",
-   "line": "Tonight's games now run across the top of your home page, each in its two clubs' colours, with the score, the clock and how many of your players are in it.",
+   "title": "Easier to read, easier to tap",
+   "line": "Every page was gone over for what was hard to read or hard to hit.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {
    "date": "2026-12-28",
-   "title": "The Sports centre goes deeper",
-   "line": "Tap any game for its own page: the scoring, the latest plays, each side's chance to win, the box score or lineups, form and who is hurt.",
-   "to": "https://app.superpoolsai.com/#/sports"
+   "title": "Slide a finger along a chart",
+   "line": "The points race, how a question's chances moved, a player's season, a club's hundred years: put a finger on the chart and slide, and it tells you what is under it, game by game or year by year.",
+   "to": "https://app.superpoolsai.com/#/standings"
   },
   {
    "date": "2026-12-28",
-   "title": "A player's season, every figure of it",
-   "line": "A player's page showed 0 for this season's points, penalty minutes and game winners, and a goalie's points breakdown left out his starts and his losses.",
-   "to": "https://app.superpoolsai.com/#/players"
+   "title": "Made to be heard, too",
+   "line": "With VoiceOver on an iPhone or an iPad, TalkBack on Android, or just a keyboard, every page now says its name as it opens, every button says what it does and whether it is on, and a chart reads out step by step.",
+   "to": "https://app.superpoolsai.com/#/"
   },
   {
    "date": "2026-12-28",
-   "title": "A long week of picks, day by day",
-   "line": "A hockey or basketball week can be fifty games.",
-   "to": "https://app.superpoolsai.com/#/picks"
+   "title": "NFL and NBA history, put right",
+   "line": "Some past seasons in the NFL and NBA fan zones had a club in the wrong place in its division, or going further in the playoffs than it did.",
+   "to": "https://app.superpoolsai.com/#/fans/nfl"
   }
  ]
 }

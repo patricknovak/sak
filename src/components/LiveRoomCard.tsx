@@ -43,7 +43,7 @@ export function LiveRoomCard({ slate, onGame, max = SHOW, scoreboard }: { slate:
         </div>
         {watching.length > 0 && (
           <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => gmOf(t!)).join(', ')}>
-            <div className="flex -space-x-2">
+            <div role="img" aria-label={watching.map((t) => gmOf(t!)).join(', ')} className="flex -space-x-2">
               {watching.slice(0, 5).map((t) => <span key={t!.id} className="rounded-full ring-2 ring-[#0d1628]"><TeamBadge team={t} size={24} /></span>)}
             </div>
             <span className="num text-[11px] font-semibold text-slate-200">{watching.length}<span className="font-normal text-mute"> watching</span></span>
@@ -102,7 +102,7 @@ function PlayerSwing({ s, mine, game, picking, onPick, onReact, myTeam }: { s: S
         <TeamBadge team={t} size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm leading-tight">
-            <span className={`text-[11px] font-extrabold uppercase tracking-wide ${big ? 'text-goal' : up ? 'text-emerald-300' : 'text-red-300'}`}>{big && !s.early ? <Ico e="🚨" /> : ''}{w.head}</span>
+            <span className={`text-[11px] font-extrabold uppercase tracking-wide ${big ? 'text-live' : up ? 'text-emerald-300' : 'text-red-300'}`}>{big && !s.early ? <Ico e="🚨" /> : ''}{w.head}</span>
             {p ? <PlayerTag p={p} /> : <span className="font-semibold">Player {s.player}</span>}
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight text-mute">
@@ -114,7 +114,7 @@ function PlayerSwing({ s, mine, game, picking, onPick, onReact, myTeam }: { s: S
           {(counts.length > 0 || picking) && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1">
               {counts.map(({ e, teams }) => (
-                <button key={e} type="button" onClick={() => onReact(e)} title={teams.map((id) => gmOf(team(id))).join(', ')}
+                <button aria-label={`${e} ${teams.length}: ${teams.map((id) => gmOf(team(id))).join(', ')}`} aria-pressed={!!myTeam && teams.includes(myTeam)} key={e} type="button" onClick={() => onReact(e)} title={teams.map((id) => gmOf(team(id))).join(', ')}
                   className={`num inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs transition ${myTeam && teams.includes(myTeam) ? 'border-sky-400/50 bg-sky-400/15' : 'border-white/10 bg-white/[.04] hover:bg-white/[.08]'}`}>
                   <span>{e}</span><span className="text-[10px] font-semibold text-slate-200">{teams.length}</span>
                 </button>

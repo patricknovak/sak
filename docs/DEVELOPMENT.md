@@ -4579,3 +4579,45 @@ A wide iPad has no top bar, so what stands behind its clock is `#root::before`, 
 the chat box's hint is the longest that box shows whole (`useHint`, `src/lib/hint.ts`), and on the scoreboard a starter's line keeps each number with its unit and has a third of the row with the chat beside it.
 
 **Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.
+
+### 9.151 An app anyone can read, hear and tap (28 December 2026)
+
+(§9.150 belongs to the proposed icon, which waits on an answer.) Until now a page was looked at. This time each was measured: how faint every word is against what is really behind it, how large everything a thumb presses is, what a phone that
+reads the screen aloud says, and what is cut off with the words set larger. Forty-nine pages of a hockey league and a pool, the sheets that open over them, the fan zones, the Sports centre, the games, and what somebody signed out sees.
+
+**Words that read.** A team picks any colour, and a name in deep red, purple or royal blue was a name in the dark. `readable` (`src/lib/format.ts`) keeps the hue and lifts it only until it reads at 4.5 to 1 on the lightest card there is; a
+colour that reads as it is stays as it is. A member's own message (`bubble`) is their colour, deepened until white reads on it, or left bright under dark words where that would turn it to mud. The quiet grey went up a shade. Goal red is a
+light and a line: words in that colour are `text-live`, and a count in white sits on `bg-badge`. In a fan zone the club's words are lifted the same way, its bars and lights keep the older tone, and what is filled with the club's colour and
+carries words is the colour the club wears, under whichever ink reads (`--club-fill` with `--club-ink`): Calgary's button is Calgary's red. What lost, is used up or is out has its mark greyed (`faded`) and its words in the quiet grey; a
+whole row is never made see-through, which had taken the words with it.
+
+**What a thumb can hit.** Everything to press answers a thumb over 28 points each way at the least: a chip and a pill have the room around them by themselves, a short link or a small button carries `reach`. A link in the middle of a sentence is `link`: its colour alone isn't enough to find it
+by. A button never stands inside a line that is cut off with dots, since its room was cut off with the words; names wrap instead. A row of pills moves sideways only (it could also move by the few points of that room, and took the finger that
+meant to scroll the page).
+
+**Read aloud, and from a keyboard.** Every page has a title of its own (an `h1`, out of sight where the design has none), and a page that opens says it (`PageSaid`): a tap used to change the page and leave a reader where it was. A row that opens
+something is one button named in words, `say` on a player's row or a team's badge that stands by itself; anywhere else a badge stands beside the name and is passed over. A lit button says it is lit (`aria-pressed`), one that opens
+something whether it is open. A table wider than the phone spreads `slides('what it is')`, which names it and lets the arrow keys move it. A colour on offer is said in a word (`colorWord`).
+
+**What stands in front.** A sheet takes the keyboard in with it, keeps it, and hands it back to what opened it. Everything that covers the page (a sheet, the finder, a photo from the chat) registers with `bringFront` (`src/lib/inFront.ts`), one list for
+three things: Escape and Android's Back close the one on top (Back had turned the page behind an open sheet, and on Home left the app from under it), and an alert tapped with a sheet open closes it and shows its page (the page had changed where
+nobody could see it).
+
+**A chart under a finger.** The points race, a club's hundred seasons, a player's games: slide along one and it reads out the step under the finger with the light tick a wheel gives, while up and down still scrolls the page. That is `Scrub`
+(`src/components/Scrub.tsx`), and to VoiceOver or a keyboard the whole chart is one slider that says each step in words, rather than forty-seven buttons five points wide. A chart is drawn at the width it has (`useWidth`); scaled down from one
+drawing, an iPhone's dates came out five points high.
+
+**Larger words.** The app follows the phone's own text size to 130% (§9.144), and now nothing is cut off there, nor on an iPhone whose whole screen is zoomed, where the app is 320 points across. `--tz` on the page is how large the words are and `tight:` says a line
+holds fewer of them than on the narrowest phone we draw for: a row of tiles goes to fewer. A figure in a tile sizes itself (`Fit`), a column of figures grows with them (`fits-8` for `w-8`), and letters that are a picture stay one size (`still`).
+
+**A sign is what is shown.** `signed` and `withSign` take a figure's plus or minus from what is printed, so nothing reads "−0" or "+0.0".
+
+**The share sheet** has one row of round marks in the order people use them, Messages and WhatsApp first, in place of nine loud blocks. Another club's zone is picked from a pill that says Clubs (`ClubPicker`).
+
+**Past seasons put right.** ESPN's old tables carry a club's record truly and three things loosely, and the NFL's and the NBA's fan zones drew them as they came: the Chiefs were fourth in their division at 14 and 2, had "lost the Super Bowl" in a spring they
+went out in the conference championship, and had won one in a season they missed the playoffs. `rightSeason` (`supabase/functions/_shared/sportSeasons.ts`) puts each season right on its way out of nhl-hub's `fan-sport-history`: the place in the division is worked
+out from the records, a season keeps its seeds only when every conference's run one, two, three with nobody missing, a postseason record is kept only when a club can have it, and only the two that played the final reach it. The seasons are kept in
+`hub_cache` as ESPN gave them, so nothing has to be fetched again; the whole history is put together afresh within twelve hours of the function going out.
+
+**Held** by `legible.test.mjs` (every club's colours and every hue there is), `sport-seasons.test.mjs` and `e2e/app-in-front.spec.ts`. The journeys that open every page of a pool and of a league also ask that each has a title and that everything
+to press has a name (`e2e/heard.ts`).

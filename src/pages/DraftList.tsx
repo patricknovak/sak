@@ -76,7 +76,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
           <ol className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
             {order.map((t, i) => (
               <li key={t} className="flex items-center gap-2 rounded-xl bg-white/[.04] px-2.5 py-2">
-                <span className="num w-5 text-center font-display text-lg font-extrabold text-gold">{i + 1}</span>
+                <span className="num fits-5 text-center font-display text-lg font-extrabold text-gold">{i + 1}</span>
                 <TeamBadge team={team(t)} size={26} />
                 <span className="min-w-0 flex-1"><TeamName team={team(t)} className="block truncate text-sm font-semibold" /><span className="block text-[11px] text-mute">{team(t)?.gm_name}{finish.get(t) ? ` · ${ordinal(finish.get(t)!)} in ${last?.season}` : ''}</span></span>
               </li>
@@ -97,7 +97,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
               <div className="grid gap-1 sm:grid-cols-2">
                 {newOrder.map((t, i) => (
                   <div key={t} className="flex items-center gap-2 rounded-lg bg-white/[.04] px-2 py-1 text-sm">
-                    <span className="num w-5 text-center text-mute">{i + 1}</span><TeamBadge team={team(t)} size={20} /><span className="min-w-0 flex-1 truncate">{team(t)?.name}</span>
+                    <span className="num fits-5 text-center text-mute">{i + 1}</span><TeamBadge team={team(t)} size={20} /><span className="min-w-0 flex-1 break-words leading-snug">{team(t)?.name}</span>
                     <button className="btn btn-sm px-1.5" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><ArrowUp size={14} /></button>
                     <button className="btn btn-sm px-1.5" onClick={() => move(i, 1)} disabled={i === newOrder.length - 1} aria-label="Move down"><ArrowDown size={14} /></button>
                   </div>
@@ -118,7 +118,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
           <div className="card divide-y divide-white/[.06] text-sm">
             {[...traded].sort((a, b) => a.round - b.round || (a.overall ?? 0) - (b.overall ?? 0)).map((p) => (
               <div key={p.id} className="flex items-start gap-2 px-3 py-2">
-                <span className="num w-14 shrink-0 text-mute">R{p.round}{p.overall ? ` · #${p.overall}` : ''}</span>
+                <span className="num fits-14 shrink-0 text-mute">R{p.round}{p.overall ? ` · #${p.overall}` : ''}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5"><TeamBadge team={team(p.original_team)} size={18} /><span className="text-mute">{team(p.original_team)?.abbrev}</span><span className="text-mute">→</span><TeamBadge team={team(p.team_id)} size={18} /><b className="truncate">{team(p.team_id)?.name}</b></span>
                   {p.note && <span className="block text-[11px] text-mute">{p.note}</span>}
@@ -142,7 +142,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
                     const via = p.team_id !== p.original_team;
                     return (
                       <div key={p.id} className={`flex items-center gap-2 px-3 py-1.5 text-sm ${p.team_id === me?.id ? 'bg-sky-500/[.07]' : ''}`}>
-                        <span className="num w-12 shrink-0 text-mute">{r}.{orderSet ? ((p.overall ?? 0) - 1) % n + 1 : i + 1}{p.overall ? <span className="block text-[10px]">#{p.overall}</span> : null}</span>
+                        <span className="num fits-12 shrink-0 text-mute">{r}.{orderSet ? ((p.overall ?? 0) - 1) % n + 1 : i + 1}{p.overall ? <span className="block text-[10px]">#{p.overall}</span> : null}</span>
                         <TeamBadge team={team(p.team_id)} size={22} />
                         <span className="min-w-0 flex-1 truncate">
                           <span className="font-semibold">{team(p.team_id)?.name}</span>
@@ -195,7 +195,7 @@ export default function DraftList({ embedded = false }: { embedded?: boolean } =
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            <input className="input flex-1" placeholder="Something wrong? A pick, a trade, the order…" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post(); }} />
+            <input className="input flex-1" aria-label="Something wrong? A pick, a trade, the order" placeholder="Something wrong? Say what…" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') post(); }} />
             <button className="btn-primary" disabled={busy || !text.trim()} onClick={post}>Post</button>
           </div>
         </div>

@@ -120,7 +120,7 @@ export function AskSheet({ open, onClose, drops, onAsked, about }: { open: boole
           <span className="label">Start from</span>
           <div className="mt-2 grid grid-cols-2 gap-2">
             {SHAPES.map((s) => (
-              <button key={s.key} type="button" onClick={() => pick(s.key)}
+              <button aria-pressed={shape === s.key} key={s.key} type="button" onClick={() => pick(s.key)}
                 className={`flex items-center gap-2 rounded-2xl border px-3 py-2.5 text-left text-sm font-semibold transition ${shape === s.key ? 'border-gold/60 bg-gold/15 text-white' : 'border-white/10 bg-white/[.03] text-slate-200 hover:bg-white/[.06]'}`}>
                 <s.icon className={`h-4 w-4 shrink-0 ${shape === s.key ? 'text-gold' : 'text-mute'}`} /> {s.label}
               </button>
@@ -137,7 +137,7 @@ export function AskSheet({ open, onClose, drops, onAsked, about }: { open: boole
             {quick.map((q) => {
               const on = f.closes === toInput(q.at);
               return (
-                <button key={q.label} type="button" onClick={() => setF({ ...f, closes: toInput(q.at) })}
+                <button aria-pressed={on} key={q.label} type="button" onClick={() => setF({ ...f, closes: toInput(q.at) })}
                   className={`flex items-center justify-between gap-3 rounded-2xl border px-3 py-2 text-left text-sm transition ${on ? 'border-gold/60 bg-gold/15' : 'border-white/10 bg-white/[.03] hover:bg-white/[.06]'}`}>
                   <span className="font-semibold text-white">{q.label}</span><span className="text-xs text-mute">{q.sub}</span>
                 </button>
@@ -153,7 +153,7 @@ export function AskSheet({ open, onClose, drops, onAsked, about }: { open: boole
             <span className="label">{about === 'couples' ? 'Ready to ask, once the cast is known' : 'Ready to ask'}</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {EACH[about].map((q) => (
-                <button key={q.title} type="button" onClick={() => setF({ ...f, title: q.title, rule: q.rule, answers: 'Yes\nNo' })}
+                <button aria-pressed={f.title === q.title} key={q.title} type="button" onClick={() => setF({ ...f, title: q.title, rule: q.rule, answers: 'Yes\nNo' })}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${f.title === q.title ? 'border-gold/60 bg-gold/15 text-white' : 'border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]'}`}>{q.chip}</button>
               ))}
             </div>

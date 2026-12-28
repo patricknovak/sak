@@ -99,7 +99,7 @@ export function HistoryEditor() {
             {rows.map((r, i) => (
               <div key={i} className={`rounded-xl border p-2 ${i === 0 ? 'border-gold/40 bg-gold/[.06]' : 'border-white/10 bg-white/[.03]'}`}>
                 <div className="flex items-center gap-2">
-                  <span className="num w-7 shrink-0 text-center font-display text-xl font-extrabold text-white/80">{i === 0 ? <Ico e="🏆" /> : i + 1}</span>
+                  <span className="num fits-7 shrink-0 text-center font-display text-xl font-extrabold text-white/80">{i === 0 ? <Ico e="🏆" /> : i + 1}</span>
                   <input className="input min-w-0 flex-1 py-1.5 text-sm font-semibold" placeholder="Team" maxLength={60} value={r.team_name} onChange={(e) => set(i, { team_name: e.target.value })} />
                   <button type="button" className="btn-ghost btn-sm shrink-0" aria-label="Up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="btn-ghost btn-sm shrink-0" aria-label="Down" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>

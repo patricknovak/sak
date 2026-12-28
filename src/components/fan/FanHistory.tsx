@@ -5,7 +5,8 @@
 // trophy case, the draft, and the facts and a quiz. A club without lore still gets every record-book section.
 import { useMemo, useState } from 'react';
 import { ArrowLeftRight, Trophy } from 'lucide-react';
-import { NhlLogo } from '../ui';
+import { NhlLogo, slides } from '../ui';
+import { Scrub } from '../Scrub';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { eras, historyFacts, inProgress, pickVerdict, rivals, seasonName, springOf, trophyCase, type FanHistory, type HistGoalie, type HistSeason, type HistSkater } from '../../lib/fanDeep';
 import type { ClubLore } from '../../data/clubHistory';
@@ -61,18 +62,13 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
       {/* every season, as a bar of its points percentage coloured by how the spring ended */}
       {S.length > 0 && (
         <div className="card p-4">
-          <div className="flex items-baseline justify-between gap-2"><b className="text-white">Every season</b><span className="text-[11px] text-mute">tap a bar</span></div>
-          <div className="mt-3 flex h-28 items-end gap-[2px]" role="img" aria-label={`${S.length} seasons by points percentage`}>
-            {S.map((s) => {
-              const p = s.pts / (2 * s.gp);
-              return (
-                <button key={s.season} type="button" onClick={() => setPickSeason(s.season)} aria-label={`${seasonName(s.season)}: ${s.pts} points, ${springOf(s, S)}`}
-                  className="relative flex h-full min-w-0 flex-1 items-end">
-                  <span className="w-full rounded-t-[3px]" style={{ height: `${Math.max(6, (Math.min(0.8, p) - 0.2) / 0.6 * 100)}%`, background: inProgress(s, S) ? 'repeating-linear-gradient(135deg, rgb(var(--club-rgb) / .6) 0 3px, transparent 3px 6px)' : PO_COLOR(s), boxShadow: sel?.season === s.season ? '0 0 0 2px white' : undefined }} />
-                </button>
-              );
-            })}
-          </div>
+          <div className="flex items-baseline justify-between gap-2"><b className="text-white">Every season</b><span className="text-[11px] text-mute">slide along it</span></div>
+          <Scrub keep n={S.length} at={sel ? S.indexOf(sel) : null} onAt={(i) => setPickSeason(i == null ? null : S[i].season)} label="Every season by points percentage"
+            say={(i) => `${seasonName(S[i].season)}: ${S[i].pts} points, ${springOf(S[i], S)}`} className="mt-3 flex h-28 items-end gap-[2px]">
+            {S.map((s) => (
+              <span key={s.season} className="min-w-0 flex-1 rounded-t-[3px]" style={{ height: `${Math.max(6, (Math.min(0.8, s.pts / (2 * s.gp)) - 0.2) / 0.6 * 100)}%`, background: inProgress(s, S) ? 'repeating-linear-gradient(135deg, rgb(var(--club-rgb) / .6) 0 3px, transparent 3px 6px)' : PO_COLOR(s), boxShadow: sel?.season === s.season ? '0 0 0 2px white' : undefined }} />
+            ))}
+          </Scrub>
           <div className="mt-1 flex justify-between text-[10px] text-mute"><span>{seasonName(S[0].season)}</span><span>{seasonName(S[S.length - 1].season)}</span></div>
           {sel && (
             <div className="mt-2 rounded-2xl bg-white/[.04] px-3 py-2 text-sm ring-1 ring-white/[.06]">
@@ -91,7 +87,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
       )}
 
       {eraList.length > 0 && (
-        <div className="scroll-x -mx-1 flex snap-x scroll-px-1 gap-2 px-1 pb-1">
+        <div {...slides('The eras')} className="scroll-x -mx-1 flex snap-x scroll-px-1 gap-2 px-1 pb-1">
           {eraList.map((e) => (
             <div key={e.name} className="card w-[15.5rem] shrink-0 snap-start p-3">
               <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--club)' }}>{e.from}-{String(e.to).slice(2)}</div>
@@ -120,7 +116,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => setAllTimeline(!allTimeline)} className="mt-3 text-sm font-semibold text-sky-300">{allTimeline ? 'Just the big moments' : `The whole story (${lore.timeline.length} moments)`}</button>
+          <button type="button" onClick={() => setAllTimeline(!allTimeline)} className="reach mt-3 text-sm font-semibold text-sky-300">{allTimeline ? 'Just the big moments' : `The whole story (${lore.timeline.length} moments)`}</button>
         </div>
       )}
 
@@ -160,7 +156,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
             {!lore?.rivals?.length && rv.map((r) => (
               <div key={r.name} className="flex items-center gap-2 text-sm">
                 <NhlLogo abbr={r.opp} size={22} /><span className="min-w-0 flex-1 text-slate-200">{r.name}</span>
-                <span className="num text-xs text-mute">{r.gp} playoff games</span><span className="num w-12 text-right font-bold text-white">{r.w}-{r.l}</span>
+                <span className="num text-xs text-mute">{r.gp} playoff games</span><span className="num fits-12 text-right font-bold text-white">{r.w}-{r.l}</span>
               </div>
             ))}
           </div>
@@ -170,7 +166,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
       {vs.length > 0 && (
         <div className="card overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 border-b border-white/[.06] px-3 py-2">
-            <b className="min-w-0 flex-1 text-sm text-white">Against every club, all-time</b>
+            <b className="min-w-0 flex-1 text-sm text-white tight:basis-full">Against every club, all-time</b>
             <Chips label="Sort" items={[['gp', 'Most met'], ['pct', 'Best record'], ['name', 'A-Z']] as const} value={vsSort} onChange={setVsSort} />
           </div>
           <div className="divide-y divide-white/[.05]">
@@ -179,8 +175,8 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
               return (
                 <div key={`${v.name}${v.opp}`} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                   <NhlLogo abbr={v.opp} size={20} />
-                  <span className="min-w-0 flex-1 truncate text-slate-200">{v.name}</span>
-                  <span className="num w-20 shrink-0 text-right text-[12px] text-slate-300">{v.w}-{v.l}-{v.t + v.otl}</span>
+                  <span className="min-w-0 flex-1 break-words leading-tight text-slate-200">{v.name}</span>
+                  <span className="num fits-20 shrink-0 text-right text-[12px] text-slate-300">{v.w}-{v.l}-{v.t + v.otl}</span>
                   <span className="w-14 shrink-0"><ShareBar value={p} mark={0.5} tone={p >= 0.55 ? 'good' : p < 0.45 ? 'bad' : 'plain'} h="h-1.5" /></span>
                 </div>
               );
@@ -225,7 +221,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
           <div className="mt-2 divide-y divide-white/[.05]">
             {lore.hallOfFame.map((p) => (
               <div key={p.name} className="flex items-start gap-3 py-2">
-                <span className="num w-11 shrink-0 rounded-lg bg-white/[.05] py-1 text-center text-xs font-bold text-slate-200">{p.year}</span>
+                <span className="num fits-11 shrink-0 rounded-lg bg-white/[.05] py-1 text-center text-xs font-bold text-slate-200">{p.year}</span>
                 <div className="min-w-0"><div className="text-sm"><b className="text-white">{p.name}</b> <span className="text-[11px] text-mute">· {p.role}</span></div><div className="text-[12px] leading-snug text-slate-300">{p.note}</div></div>
               </div>
             ))}
@@ -263,7 +259,7 @@ function Nights({ nights }: { nights: NonNullable<ClubLore['nights']> }) {
           </div>
         ))}
       </div>
-      {nights.length > 6 && <button type="button" onClick={() => setAll(!all)} className="mt-2 text-sm font-semibold text-sky-300">{all ? 'The latest six' : `All ${nights.length} nights`}</button>}
+      {nights.length > 6 && <button type="button" onClick={() => setAll(!all)} className="reach mt-2 text-sm font-semibold text-sky-300">{all ? 'The latest six' : `All ${nights.length} nights`}</button>}
     </div>
   );
 }
@@ -289,10 +285,10 @@ export function FanRecords({ h, lore }: { h: FanHistory | null; lore: ClubLore |
   const bestRows = (h?.best[onBest] ?? []) as (HistSkater | HistGoalie)[];
   const row = (p: HistSkater | HistGoalie, i: number, b: Board | Best, season?: boolean) => (
     <button key={`${p.id}${p.season ?? ''}`} type="button" onClick={() => info?.(p.id)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-white/[.03]">
-      <span className={`num w-5 shrink-0 text-right text-xs font-bold ${i < 3 ? '' : 'text-mute'}`} style={i < 3 ? { color: 'var(--club)' } : undefined}>{i + 1}</span>
-      <span className="min-w-0 flex-1 truncate"><b className="text-white">{p.name}</b>{season && p.season ? <span className="text-mute"> · {seasonName(p.season)}</span> : null}</span>
+      <span className={`num fits-5 shrink-0 text-right text-xs font-bold ${i < 3 ? '' : 'text-mute'}`} style={i < 3 ? { color: 'var(--club)' } : undefined}>{i + 1}</span>
+      <span className="min-w-0 flex-1 break-words leading-snug"><b className="text-white">{p.name}</b>{season && p.season ? <span className="text-mute"> · {seasonName(p.season)}</span> : null}</span>
       <span className="num shrink-0 text-[11px] text-mute">{p.gp} GP</span>
-      <span className="num w-12 shrink-0 text-right font-bold text-white">{valueOf(b, p)}</span>
+      <span className="num fits-12 shrink-0 text-right font-bold text-white">{valueOf(b, p)}</span>
     </button>
   );
   return (
@@ -385,15 +381,15 @@ export function FanDraft({ h }: { h: FanHistory | null }) {
       <div className="card divide-y divide-white/[.05] overflow-hidden">
         {shown.map(({ p, v }) => (
           <button key={`${p.year}${p.overall}`} type="button" onClick={() => p.id && info?.(p.id)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]">
-            <span className="num w-10 shrink-0 text-xs font-bold text-slate-300">{p.year}</span>
-            <span className="num w-8 shrink-0 rounded-md bg-white/[.06] py-0.5 text-center text-[11px] font-bold text-white">#{p.overall}</span>
-            <span className="min-w-0 flex-1"><b className="block truncate text-white">{p.name}</b><span className="block truncate text-[11px] text-mute">{p.pos} · {p.from}{p.league ? ` (${p.league})` : ''}</span></span>
+            <span className="num fits-10 shrink-0 text-xs font-bold text-slate-300">{p.year}</span>
+            <span className="num fits-8 shrink-0 rounded-md bg-white/[.06] py-0.5 text-center text-[11px] font-bold text-white">#{p.overall}</span>
+            <span className="min-w-0 flex-1"><b className="block break-words leading-tight text-white">{p.name}</b><span className="block break-words leading-tight text-[11px] text-mute">{p.pos} · {p.from}{p.league ? ` (${p.league})` : ''}</span></span>
             <span className="shrink-0 text-right"><span className={`rounded-full px-1.5 py-px text-[10px] font-bold ring-1 ${tone[v]}`}>{word[v]}</span>
               <span className="num mt-0.5 block text-[10px] text-mute">{p.career ? (p.career.goalie ? `${p.career.gp} GP · ${p.career.w} W` : `${p.career.gp} GP · ${p.career.pts} P`) : 'no NHL games'}</span></span>
           </button>
         ))}
       </div>
-      {verdicts.length > 15 && <button type="button" onClick={() => setAll(!all)} className="px-1 text-sm font-semibold text-sky-300">{all ? 'The latest fifteen' : `All ${verdicts.length} first-rounders`}</button>}
+      {verdicts.length > 15 && <button type="button" onClick={() => setAll(!all)} className="reach px-1 text-sm font-semibold text-sky-300">{all ? 'The latest fifteen' : `All ${verdicts.length} first-rounders`}</button>}
       {h.steals.length > 0 && (
         <div className="card p-4">
           <b className="text-white">The steals</b>
@@ -401,8 +397,8 @@ export function FanDraft({ h }: { h: FanHistory | null }) {
           <div className="mt-2 divide-y divide-white/[.05]">
             {h.steals.slice(0, 8).map((p) => (
               <button key={`${p.year}${p.overall}`} type="button" onClick={() => p.id && info?.(p.id)} className="flex w-full items-center gap-2 py-1.5 text-left text-sm">
-                <span className="num w-10 shrink-0 text-xs text-slate-300">{p.year}</span>
-                <span className="min-w-0 flex-1 truncate"><b className="text-white">{p.name}</b> <span className="text-[11px] text-mute">round {p.round}, #{p.overall}</span></span>
+                <span className="num fits-10 shrink-0 text-xs text-slate-300">{p.year}</span>
+                <span className="min-w-0 flex-1 break-words leading-snug"><b className="text-white">{p.name}</b> <span className="text-[11px] text-mute">round {p.round}, #{p.overall}</span></span>
                 <span className="num shrink-0 text-xs font-semibold text-white">{p.career?.goalie ? `${p.career.w} W` : `${p.career?.pts} P`}</span>
               </button>
             ))}
@@ -428,7 +424,7 @@ export function FanFacts({ h, lore }: { h: FanHistory | null; lore: ClubLore | u
           <ul className="space-y-2">
             {shown.map((f) => <li key={f} className="flex gap-2 text-sm leading-snug text-slate-300"><span className="shrink-0" style={{ color: 'var(--club)' }}>●</span>{f}</li>)}
           </ul>
-          {facts.length > 12 && <button type="button" onClick={() => setAll(!all)} className="mt-3 text-sm font-semibold text-sky-300">{all ? 'Fewer' : `All ${facts.length} facts`}</button>}
+          {facts.length > 12 && <button type="button" onClick={() => setAll(!all)} className="reach mt-3 text-sm font-semibold text-sky-300">{all ? 'Fewer' : `All ${facts.length} facts`}</button>}
         </div>
       )}
       {lore?.culture && (
@@ -457,7 +453,7 @@ function Quiz({ quiz }: { quiz: NonNullable<ClubLore['quiz']> }) {
         <div className="py-4 text-center">
           <div className="num font-display text-4xl font-extrabold" style={{ color: 'var(--club)' }}>{score}/{quiz.length}</div>
           <div className="mt-1 text-sm text-slate-200">{score === quiz.length ? 'Perfect. You could run the press box.' : score >= quiz.length * 0.75 ? 'A true believer.' : score >= quiz.length / 2 ? 'Solid. Some homework on the 80s.' : 'Bandwagon detected. Read the history and try again.'}</div>
-          <button type="button" onClick={() => { setI(0); setScore(0); setPicked(null); }} className="mt-3 rounded-full px-4 py-2 text-sm font-bold text-white" style={{ background: 'rgb(var(--club-rgb))' }}>Play again</button>
+          <button type="button" onClick={() => { setI(0); setScore(0); setPicked(null); }} className="mt-3 rounded-full px-4 py-2 text-sm font-bold" style={{ background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>Play again</button>
         </div>
       ) : (
         <>
@@ -474,7 +470,7 @@ function Quiz({ quiz }: { quiz: NonNullable<ClubLore['quiz']> }) {
           {picked != null && (
             <div className="mt-2 flex items-start gap-2">
               <p className="min-w-0 flex-1 text-sm leading-snug text-slate-300"><b className={picked === q.answer ? 'text-emerald-300' : 'text-red-300'}>{picked === q.answer ? 'Right. ' : 'Not quite. '}</b>{q.why}</p>
-              <button type="button" onClick={next} className="shrink-0 rounded-full px-3 py-1.5 text-sm font-bold text-white" style={{ background: 'rgb(var(--club-rgb))' }}>{i + 1 < quiz.length ? 'Next' : 'Score'}</button>
+              <button type="button" onClick={next} className="shrink-0 rounded-full px-3 py-1.5 text-sm font-bold" style={{ background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{i + 1 < quiz.length ? 'Next' : 'Score'}</button>
             </div>
           )}
         </>

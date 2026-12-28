@@ -56,21 +56,21 @@ export function savePicture(blob: Blob, name = 'super-pools.png') {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-// the usual places, each with its own colour
-export interface Target { key: string; name: string; href: string; color: string; ink?: string }
+// the usual places, each with its own colour: the ones a group chat lives in first
+export interface Target { key: string; name: string; href: string; color: string }
 const enc = encodeURIComponent;
 export function targets(url: string, title: string, text: string): Target[] {
   const both = `${text} ${url}`;
   return [
-    { key: 'x', name: 'X', href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`, color: '#000000' },
-    { key: 'threads', name: 'Threads', href: `https://www.threads.net/intent/post?text=${enc(both)}`, color: '#101010' },
+    { key: 'messages', name: 'Messages', href: `sms:?&body=${enc(both)}`, color: '#34c759' },
     { key: 'whatsapp', name: 'WhatsApp', href: `https://wa.me/?text=${enc(both)}`, color: '#25d366' },
     { key: 'telegram', name: 'Telegram', href: `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`, color: '#229ed9' },
-    { key: 'messages', name: 'Messages', href: `sms:?&body=${enc(both)}`, color: '#34c759' },
+    { key: 'email', name: 'Email', href: `mailto:?subject=${enc(title)}&body=${enc(`${text}\n\n${url}`)}`, color: '#334155' },
+    { key: 'x', name: 'X', href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`, color: '#000000' },
     { key: 'facebook', name: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}&quote=${enc(text)}`, color: '#1877f2' },
     { key: 'reddit', name: 'Reddit', href: `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(title)}`, color: '#ff4500' },
     { key: 'bluesky', name: 'Bluesky', href: `https://bsky.app/intent/compose?text=${enc(both)}`, color: '#0085ff' },
-    { key: 'email', name: 'Email', href: `mailto:?subject=${enc(title)}&body=${enc(`${text}\n\n${url}`)}`, color: '#334155' },
+    { key: 'threads', name: 'Threads', href: `https://www.threads.net/intent/post?text=${enc(both)}`, color: '#101010' },
   ];
 }
 

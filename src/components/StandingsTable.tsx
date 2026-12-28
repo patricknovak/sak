@@ -29,7 +29,7 @@ export function StandingsTable({ rows, view = 'regular', pot = [], peter = false
   const before = new Map([...table].sort((a, b) => (Number(b.points) - Number(b.today ?? 0)) - (Number(a.points) - Number(a.today ?? 0)))
     .map((s, _i, all) => [s.team_id, 1 + all.findIndex((x) => Number(x.points) - Number(x.today ?? 0) === Number(s.points) - Number(s.today ?? 0))]));
   // the columns Home leaves to the Standings page on a phone
-  const extra = compact ? 'hidden sm:table-cell' : '';
+  const extra = compact ? 'hidden sm:table-cell' : 'tight:hidden';
   const benchWhen = view === 'cup' ? 'this year' : view === 'playoffs' ? 'in the playoffs' : 'this season';
 
   return (
@@ -63,10 +63,12 @@ export function StandingsTable({ rows, view = 'regular', pot = [], peter = false
                     <span className="relative shrink-0"><TeamBadge team={t} size={28} />{online.has(s.team_id) && <span title="Online now" className="absolute -bottom-px -right-px h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#141d31]"><span className="sr-only">online</span></span>}</span>
                     <span className="min-w-0">
                       <TeamName team={t} className="line-clamp-2 break-words text-[13px] font-bold leading-tight" />
-                      <span className="block truncate text-[10px] text-mute">
+                      <span className="block break-words text-[10px] leading-tight text-mute">
                         {sub}
                         {scored && pot[i] ? <span className="text-gold"> · {fmtMoney(pot[i])}</span> : null}
                         {peter && scored && i === table.length - 1 && table.length > 1 ? <> · <Ico e="🪣" /></> : ''}
+                        {/* where the words have less room the last two columns are said under his name */}
+                        {!compact && <span className="hidden tight:block">{[Number(s.last7) ? `7 days ${fmtPts(s.last7)}` : null, Number(s.bench) ? `bench ${fmtPts(s.bench)}` : null].filter(Boolean).join(' · ')}</span>}
                       </span>
                     </span>
                   </Link>

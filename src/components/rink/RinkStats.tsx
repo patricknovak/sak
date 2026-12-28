@@ -4,6 +4,7 @@
 // (migration 354), with shots on goal, so its cards add shooting and save percentages.
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Flame, Sparkles, Target, Timer, Trophy, Zap } from 'lucide-react';
+import { signed } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import type { Team } from '../../lib/types';
 import { Section, Sheet, Skeleton, TeamBadge } from '../ui';
@@ -235,7 +236,7 @@ function PlayerCard({ p, team, game }: { p: PlayerStats; team: (id: number | nul
           ? <div className="rounded-2xl bg-white/[.04] p-3 text-sm text-mute">No games in the last two weeks.</div>
           : (
             <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
-              <Tile label="Games" value={p.recent.gp} sub={`rating ${p.recent.ratingMove >= 0 ? '+' : ''}${Math.round(p.recent.ratingMove)}`} />
+              <Tile label="Games" value={p.recent.gp} sub={`rating ${signed(p.recent.ratingMove, 0)}`} />
               <Tile label="Win %" value={<Delta now={p.recent.winPct} then={p.before.winPct} fmt={pctS} />} />
               <Tile label="Goals / game" value={<Delta now={p.recent.gfpg} then={p.before.gfpg} fmt={(n) => one(n)} />} />
               <Tile label="Against / game" value={<Delta now={p.recent.gapg} then={p.before.gapg} good="down" fmt={(n) => one(n)} />} />
@@ -264,7 +265,7 @@ function PlayerCard({ p, team, game }: { p: PlayerStats; team: (id: number | nul
                 <TeamBadge team={team(id)} size={26} />
                 <span className="min-w-0 flex-1 truncate text-sm">{team(id)?.name ?? 'Former member'}</span>
                 <span className={`num text-sm font-bold ${l.w > l.l ? 'text-emerald-300' : l.w < l.l ? 'text-rose-300' : ''}`}>{l.w}–{l.l}</span>
-                <span className="num w-14 text-right text-xs text-mute">{l.gf}–{l.ga}</span>
+                <span className="num fits-14 text-right text-xs text-mute">{l.gf}–{l.ga}</span>
               </div>
             ))}
           </div>
@@ -284,7 +285,7 @@ function PlayerCard({ p, team, game }: { p: PlayerStats; team: (id: number | nul
                   <span className="text-[11px] text-mute">{dayS(s.at)}{s.own ? ` · ${s.own} own goal${s.own > 1 ? 's' : ''}` : ''}{s.best ? ` · ${s.best} km/h` : ''}{game === 'rod' ? ` · ${s.sf}–${s.sa} shots` : ''}</span>
                 </span>
                 <span className="num text-sm font-bold">{s.gf}–{s.ga}</span>
-                <span className={`num w-9 text-right text-[11px] font-bold ${s.after >= s.before ? 'text-emerald-400' : 'text-rose-400'}`}>{s.after >= s.before ? '+' : ''}{Math.round(s.after - s.before)}</span>
+                <span className={`num fits-9 text-right text-[11px] font-bold ${s.after >= s.before ? 'text-emerald-400' : 'text-rose-400'}`}>{signed(s.after - s.before, 0)}</span>
               </div>
             );
           })}

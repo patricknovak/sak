@@ -69,7 +69,7 @@ export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (
       <div className="flex w-9 shrink-0 flex-col items-center pt-0.5">
         <button type="button" aria-label="Vote up" aria-pressed={p.mine === 1} onClick={() => vote(1)}
           className={`grid h-8 w-8 place-items-center rounded-full transition ${p.mine === 1 ? '' : 'text-slate-400 hover:bg-white/[.06] hover:text-white'}`}
-          style={p.mine === 1 ? { background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' } : undefined}><ChevronUp className="h-5 w-5" /></button>
+          style={p.mine === 1 ? { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' } : undefined}><ChevronUp className="h-5 w-5" /></button>
         <span className={`num py-0.5 text-sm font-extrabold ${score > 0 ? 'text-white' : score < 0 ? 'text-red-300' : 'text-mute'}`} aria-label={`${p.ups} up, ${p.downs} down`}>{score}</span>
         <button type="button" aria-label="Vote down" aria-pressed={p.mine === -1} onClick={() => vote(-1)}
           className={`grid h-8 w-8 place-items-center rounded-full transition ${p.mine === -1 ? 'bg-red-500/80 text-white' : 'text-slate-400 hover:bg-white/[.06] hover:text-white'}`}><ChevronDown className="h-5 w-5" /></button>
@@ -82,14 +82,14 @@ export function PostCard({ p, onChange, onGone, lit }: { p: FanPost; onChange: (
         </div>
         <h3 className="mt-1.5 text-[15px] font-bold leading-snug text-white [overflow-wrap:anywhere]">{p.title}</h3>
         {p.body && <p ref={body} className={`mt-1 whitespace-pre-line text-[13.5px] leading-snug text-slate-300 [overflow-wrap:anywhere] ${open ? '' : 'line-clamp-4'}`}>{p.body}</p>}
-        {(long || open) && <button type="button" onClick={() => setOpen(!open)} className="mt-0.5 text-xs font-semibold text-sky-300">{open ? 'Less' : 'Read it all'}</button>}
+        {(long || open) && <button type="button" onClick={() => setOpen(!open)} className="reach mt-0.5 text-xs font-semibold text-sky-300">{open ? 'Less' : 'Read it all'}</button>}
         {p.source && <a href={p.source} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-1.5 inline-flex max-w-full items-center gap-1 text-xs text-sky-300"><Link2 className="h-3 w-3 shrink-0" /><span className="truncate">{host(p.source)}</span></a>}
         {p.note && <p className="mt-1.5 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-xs leading-snug text-emerald-100 ring-1 ring-emerald-400/20"><b>From the editors:</b> {p.note}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-mute">
           <span><b className="text-slate-300">{p.author}</b> · {ago(p.at, now)}</span>
-          <button type="button" onClick={share} className="inline-flex items-center gap-1 hover:text-white"><Share2 className="h-3 w-3" />Share</button>
-          {p.own ? <button type="button" onClick={remove} className="inline-flex items-center gap-1 hover:text-white"><Trash2 className="h-3 w-3" />Take down</button>
-            : <button type="button" onClick={report} className="inline-flex items-center gap-1 hover:text-white"><Flag className="h-3 w-3" />Report</button>}
+          <button type="button" onClick={share} className="reach inline-flex items-center gap-1 hover:text-white"><Share2 className="h-3 w-3" />Share</button>
+          {p.own ? <button type="button" onClick={remove} className="reach inline-flex items-center gap-1 hover:text-white"><Trash2 className="h-3 w-3" />Take down</button>
+            : <button type="button" onClick={report} className="reach inline-flex items-center gap-1 hover:text-white"><Flag className="h-3 w-3" />Report</button>}
           {v.me?.admin && (
             <>
               <button type="button" onClick={check} className="font-semibold text-emerald-300">{p.status === 'checked' ? 'Reopen' : `Mark ${DONE[p.kind].toLowerCase()}`}</button>
@@ -214,7 +214,7 @@ export function FanCompose({ open, kind, onClose, onPosted }: { open: boolean; k
             {KINDS.map((x) => (
               <button key={x.key} type="button" aria-pressed={k === x.key} onClick={() => setK(x.key)}
                 className={`rounded-full px-2.5 py-1 text-[13px] font-semibold ${k === x.key ? '' : 'border border-white/10 bg-white/[.04] text-slate-200'}`}
-                style={k === x.key ? { background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' } : undefined}><Ico e={x.emoji} /> {x.one}</button>
+                style={k === x.key ? { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' } : undefined}><Ico e={x.emoji} /> {x.one}</button>
             ))}
           </div>
           <p className="mt-1 text-[12px] text-mute">{KIND[k].hint}.</p>

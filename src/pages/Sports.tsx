@@ -67,7 +67,7 @@ function LeagueScores({ league }: { league: SportsLeague }) {
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => jump(-1)} className={arrow} aria-label="Earlier"><ChevronLeft size={16} /></button>
           <div className="scroll-x flex flex-1 gap-1">
-            {strip.map((d) => <button key={d} type="button" onClick={() => goDay(d)} ref={d === day ? show : undefined} aria-pressed={d === day} className={`${pill(d === day)} ${cal.length && !cal.includes(d) && d !== today ? 'opacity-50' : ''}`}>{dayName(d, today)}</button>)}
+            {strip.map((d) => <button key={d} type="button" onClick={() => goDay(d)} ref={d === day ? show : undefined} aria-pressed={d === day} className={`${pill(d === day)} ${cal.length && !cal.includes(d) && d !== today ? 'opacity-70' : ''}`}>{dayName(d, today)}</button>)}
           </div>
           <button type="button" onClick={() => jump(1)} className={arrow} aria-label="Later"><ChevronRight size={16} /></button>
         </div>
@@ -245,7 +245,7 @@ function PickLeagues({ open, onClose, list, toggle }: { open: boolean; onClose: 
             <div className="flex flex-wrap gap-1.5">
               {SPORTS_LEAGUES.filter((l) => l.group === g).map((l) => {
                 const on = list.includes(l.key);
-                return <button key={l.key} type="button" onClick={() => toggle(l.key)} className={`rounded-full px-3 py-2 text-sm font-bold ring-1 ${on ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-white/80 ring-white/10'}`}>{on ? <Check size={13} className="mr-1 inline align-[-2px]" /> : null}<Ico e={l.mark} /> {l.name}</button>;
+                return <button aria-pressed={on} key={l.key} type="button" onClick={() => toggle(l.key)} className={`rounded-full px-3 py-2 text-sm font-bold ring-1 ${on ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-white/80 ring-white/10'}`}>{on ? <Check size={13} className="mr-1 inline align-[-2px]" /> : null}<Ico e={l.mark} /> {l.name}</button>;
               })}
             </div>
           </div>

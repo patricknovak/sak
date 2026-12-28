@@ -38,10 +38,10 @@ export function RosterEditor() {
             {open ? (
               <span className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 p-0.5">
                 <button type="button" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 font-bold disabled:opacity-30" disabled={(r[s.k] ?? 0) <= s.min} onClick={() => setR({ ...r, [s.k]: (r[s.k] ?? 0) - 1 })} aria-label={`One ${s.k} fewer`}>−</button>
-                <span className="num w-7 text-center font-display text-xl font-extrabold">{r[s.k] ?? 0}</span>
+                <span className="num fits-7 text-center font-display text-xl font-extrabold">{r[s.k] ?? 0}</span>
                 <button type="button" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 font-bold disabled:opacity-30" disabled={(r[s.k] ?? 0) >= s.max} onClick={() => setR({ ...r, [s.k]: (r[s.k] ?? 0) + 1 })} aria-label={`One ${s.k} more`}>+</button>
               </span>
-            ) : <span className="num w-7 shrink-0 text-center font-display text-xl font-extrabold">{r[s.k] ?? 0}</span>}
+            ) : <span className="num fits-7 shrink-0 text-center font-display text-xl font-extrabold">{r[s.k] ?? 0}</span>}
           </div>
         ))}
       </div>

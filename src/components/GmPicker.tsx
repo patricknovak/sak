@@ -45,7 +45,7 @@ export function GmPicker({ value, onChange, allLabel: label, spectators = true, 
           {people.map((t) => (
             <button type="button" key={t.id} onClick={() => { onChange(t.id); setOpen(false); }} className={row(cur?.id === t.id)}>
               <TeamBadge team={t} size={28} />
-              <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{t.gm_name}{t.id === me?.id ? ' (you)' : ''}</span><span className="block truncate text-xs text-mute">{t.role === 'spectator' ? 'Spectator' : t.name}</span></span>
+              <span className="min-w-0 flex-1"><span className="block break-words font-semibold leading-tight">{t.gm_name}{t.id === me?.id ? ' (you)' : ''}</span><span className="block truncate text-xs text-mute">{t.role === 'spectator' ? 'Spectator' : t.name}</span></span>
               {online.has(t.id) && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" title="Online" />}
             </button>
           ))}

@@ -26,6 +26,7 @@ import { signOut } from './lib/guest';
 import { firstPage, startNative } from './lib/native';
 import { startKeyboard } from './lib/keyboard';
 import { startStrip } from './lib/strip';
+import { followWidth } from './lib/textSize';
 import { startSeatKeep } from './lib/seatKeep';
 import { takeAboutFromLink } from './lib/aboutParam';
 
@@ -294,6 +295,7 @@ function App() {
 void startNative();
 startKeyboard();
 startStrip();
+followWidth();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

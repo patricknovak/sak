@@ -49,7 +49,7 @@ export default function DraftCentre() {
         right={<Link to="/draft/tv" className="btn-ghost btn-sm" title="TV mode: the full board for the big screen"><Tv size={16} /><span className="hidden sm:inline">TV mode</span></Link>} />
       <div className="scroll-x flex gap-1">
         {tabs.map((t) => (
-          <button key={t.k} className={`tab flex shrink-0 items-center gap-1.5 ${tab === t.k ? 'tab-on' : ''}`} onClick={() => go(t.k)}>
+          <button aria-pressed={tab === t.k} key={t.k} className={`tab flex shrink-0 items-center gap-1.5 ${tab === t.k ? 'tab-on' : ''}`} onClick={() => go(t.k)}>
             {lead(t.icon)}{t.label}{t.k === 'room' && live && <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />}
           </button>
         ))}

@@ -1,28 +1,14 @@
 // Small SVG charts: the points race (one line per team, team colors, legend + end labels + tap to focus,
 // crosshair tooltip) and a player's game-by-game form (bars plus a rolling average line).
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLeague } from '../lib/store';
+import { useWidth } from '../lib/useWidth';
 import { fmtDate, fmtPts, readable } from '../lib/format';
+import { Scrub } from './Scrub';
 import { TeamBadge } from './ui';
 
 const INK = { primary: '#e7ecf7', secondary: '#b8c2d9', muted: '#8b97b5', grid: '#26324f' };
 const ROLL = 5;
-
-// a chart is drawn at the width it has, so a date is the same size to read on a phone as on a wide screen (scaled down
-// from one drawing, an iPhone's words came out five points high)
-function useWidth() {
-  const [el, ref] = useState<HTMLDivElement | null>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    if (!el) return;
-    const read = () => setW(Math.round(el.clientWidth));
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [el]);
-  return [ref, w || 640] as const;
-}
 
 // fits n labels of height h into [0, H] keeping their order and nudging apart
 function spread(ys: number[], h: number, H: number) {
@@ -58,20 +44,13 @@ export function PointsRace({ daily, focus: initial }: { daily: { team_id: number
   const ends = spread(series.map((s) => y(s.pts[s.pts.length - 1])), 14, H - P.b);
   const at = hover ?? dates.length - 1;
   const mine = series.find((s) => s.t === focus);
+  const standing = (i: number) => [...series].sort((a, b) => b.pts[i] - a.pts[i]).map((s) => `${team(s.t)?.gm_name} ${fmtPts(s.pts[i])}`).join(', ');
   return (
     <div>
       <div className="relative" ref={box}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full touch-pan-y" role="img" aria-label="Cumulative points by team" onMouseLeave={() => setHover(null)}
-          onMouseMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const px = ((e.clientX - r.left) / r.width) * W;
-            setHover(Math.max(0, Math.min(dates.length - 1, Math.round(((px - P.l) / (W - P.l - P.r)) * (dates.length - 1)))));
-          }}
-          onTouchMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const px = ((e.touches[0].clientX - r.left) / r.width) * W;
-            setHover(Math.max(0, Math.min(dates.length - 1, Math.round(((px - P.l) / (W - P.l - P.r)) * (dates.length - 1)))));
-          }}>
+        <Scrub n={dates.length} at={hover} onAt={setHover} label="Points by team, day by day" say={(i) => `${fmtDate(dates[i])}: ${standing(i)}`}
+          where={(share) => Math.round(((share * W - P.l) / (W - P.l - P.r)) * (dates.length - 1))}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" aria-hidden>
           {[0, 0.5, 1].map((f) => (
             <g key={f}><line x1={P.l} x2={W - P.r} y1={y(max * f)} y2={y(max * f)} stroke={INK.grid} strokeWidth={1} />
               <text x={P.l - 6} y={y(max * f) + 4} textAnchor="end" fontSize={11} fill={INK.muted}>{Math.round(max * f)}</text></g>
@@ -100,6 +79,7 @@ export function PointsRace({ daily, focus: initial }: { daily: { team_id: number
             </g>
           )}
         </svg>
+        </Scrub>
         {hover != null && (
           <div className={`pointer-events-none absolute top-2 rounded-xl border border-white/10 bg-[#0b1222]/95 p-2 text-xs shadow-xl backdrop-blur ${hover > dates.length / 2 ? 'left-2' : 'right-2'}`}>
             <div className="mb-1 font-semibold">{fmtDate(dates[hover])}</div>
@@ -112,7 +92,7 @@ export function PointsRace({ daily, focus: initial }: { daily: { team_id: number
       {/* legend: badge + name, tap to focus (identity is never color alone) */}
       <div className="mt-2 flex flex-wrap gap-1">
         {[...series].sort((a, b) => b.pts[at] - a.pts[at]).map((s, i) => (
-          <button key={s.t} onClick={() => setFocus(s.t)} className={`flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] transition ${s.t === focus ? 'bg-white/[.12] font-semibold text-white ring-1 ring-white/20' : 'bg-white/[.04] text-slate-300 hover:bg-white/[.08]'}`}>
+          <button aria-pressed={s.t === focus} key={s.t} onClick={() => setFocus(s.t)} className={`flex items-center gap-1 rounded-full py-1 pl-1 pr-2.5 text-[11px] transition ${s.t === focus ? 'bg-white/[.12] font-semibold text-white ring-1 ring-white/20' : 'bg-white/[.04] text-slate-300 hover:bg-white/[.08]'}`}>
             <TeamBadge team={team(s.t)} size={16} /><span className="num text-mute">{i + 1}</span>{team(s.t)?.gm_name}<span className="num text-mute">{fmtPts(s.pts[at])}</span>
           </button>
         ))}
@@ -138,8 +118,9 @@ export function FormChart({ games, color, height = 120 }: { games: { game_id: nu
   const line = roll.map((v, i) => `${i ? 'L' : 'M'}${(x(i) + bw / 2).toFixed(1)},${y(v).toFixed(1)}`).join('');
   return (
     <div className="relative" ref={box}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Fantasy points by game" onMouseLeave={() => setHover(null)}
-        onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - r.left) / r.width) * W - P.l) / bw)))); }}>
+      <Scrub n={n} at={hover} onAt={setHover} label="Fantasy points by game" say={(i) => `${fmtDate(games[i].date)}: ${fmtPts(games[i].fpts, 1)} points, ${fmtPts(roll[i], 1)} a game over the last ${ROLL}`}
+        where={(share) => Math.floor((share * W - P.l) / bw)}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" aria-hidden>
         {[max, 0].map((v) => <g key={v}><line x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} stroke={INK.grid} /><text x={P.l - 5} y={y(v) + 4} textAnchor="end" fontSize={11} fill={INK.muted}>{Math.round(v)}</text></g>)}
         {games.map((g, i) => (
           <rect key={g.game_id} x={x(i) + 1} width={Math.max(1, bw - 2)} y={Math.min(y(0), y(g.fpts))} height={Math.max(1, Math.abs(y(g.fpts) - y(0)))} rx={2}
@@ -150,6 +131,7 @@ export function FormChart({ games, color, height = 120 }: { games: { game_id: nu
         <text x={P.l} y={H - 5} fontSize={11} fill={INK.muted}>{fmtDate(games[0].date)}</text>
         <text x={W - P.r} y={H - 5} fontSize={11} fill={INK.muted} textAnchor="end">{fmtDate(games[n - 1].date)}</text>
       </svg>
+      </Scrub>
       {hover != null && (
         <div className={`pointer-events-none absolute top-1 rounded-lg border border-white/10 bg-[#0b1222]/95 px-2 py-1 text-xs shadow-xl ${hover > n / 2 ? 'left-8' : 'right-2'}`}>
           <div className="font-semibold">{fmtDate(games[hover].date)}</div>

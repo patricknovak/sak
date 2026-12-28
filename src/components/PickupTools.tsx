@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { calledOff, notStarted, plays, positionKeys } from '../lib/sport';
 import { rpc } from '../lib/supabase';
-import { etToday, fmtPts } from '../lib/format';
+import { etToday, fmtPts, signed } from '../lib/format';
 import { gamesOf, rosPerGame, dressRate } from '../lib/lineup';
 import { forecastTeam, type FPlayer } from '../lib/forecast';
 import { useProjDetails, useSeasonGames, toneCls, toneIcon } from '../lib/projections';
@@ -138,9 +138,9 @@ export function PickupAdvisor() {
         <div className="text-sm">Every free agent who would make your lineup better over <b>{span}</b>{catOn ? ' in your categories' : ''}, with the best player to drop for him. It plays your roster out night by night over the real schedule, so games played, open slots and position fit all count.</div>
         {model && <NeedLine weight={model.weight} pts={myRow?.cats} teams={roto?.length ?? 0} />}
         <div className="flex flex-wrap items-center gap-1">
-          {([7, 14, 30, 0] as Horizon[]).map((x) => <button key={x} onClick={() => setH(x)} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${h === x ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{x ? `Next ${x} days` : 'Rest of season'}</button>)}
+          {([7, 14, 30, 0] as Horizon[]).map((x) => <button aria-pressed={h === x} key={x} onClick={() => setH(x)} className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${h === x ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{x ? `Next ${x} days` : 'Rest of season'}</button>)}
           <span className="mx-1 h-4 w-px bg-white/10" />
-          {['All', ...positionKeys(sport)].map((x) => <button key={x} onClick={() => setPos(x)} className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${pos === x ? 'bg-white/15 text-white' : 'text-mute'}`}>{x}</button>)}
+          {['All', ...positionKeys(sport)].map((x) => <button aria-pressed={pos === x} key={x} onClick={() => setPos(x)} className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${pos === x ? 'bg-white/15 text-white' : 'text-mute'}`}>{x}</button>)}
         </div>
       </div>
       {!ideas ? <div className="card p-6 text-center text-sm text-mute">Playing out {span} with every free agent…</div>
@@ -239,7 +239,7 @@ export function RosterVsAvailable() {
     const w = windows.get(p.id)?.['14'];
     return w && w.gp >= 2 ? w.fpts / w.gp : null;
   };
-  const fmt = (v: number | null) => (v == null ? '–' : metric === 'cat' ? `${v > 0 ? '+' : ''}${v.toFixed(1)}` : metric === 'pg' || metric === 'season' || metric === 'form' ? v.toFixed(2) : fmtPts(v, 0));
+  const fmt = (v: number | null) => (v == null ? '–' : metric === 'cat' ? signed(v) : metric === 'pg' || metric === 'season' || metric === 'form' ? v.toFixed(2) : fmtPts(v, 0));
   const POSS = positionKeys(sport);
   const at = (p: Player, pos: string) => plays(sport, p, pos);
   const mine = rosters.filter((r) => r.team_id === tid).map((r) => players.get(r.player_id)).filter((p): p is Player => !!p);
@@ -247,10 +247,10 @@ export function RosterVsAvailable() {
   return (
     <div className="space-y-2">
       <div className="card flex flex-wrap items-center gap-2 p-3">
-        <select className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value={tid} onChange={(e) => setTid(Number(e.target.value))}>
+        <select aria-label="Which team" className="rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-sm" value={tid} onChange={(e) => setTid(Number(e.target.value))}>
           {teams.filter((t) => t.role !== 'spectator').map((t) => <option key={t.id} value={t.id}>{t.id === me?.id ? 'My team' : `${t.emoji} ${t.name}`}</option>)}
         </select>
-        <div className="scroll-x flex gap-1">{metrics.map((m) => <button key={m.k} onClick={() => setMetric(m.k)} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${metric === m.k ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{m.label}</button>)}</div>
+        <div className="scroll-x flex gap-1">{metrics.map((m) => <button aria-pressed={metric === m.k} key={m.k} onClick={() => setMetric(m.k)} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${metric === m.k ? 'bg-gold text-ice' : 'bg-white/[.05] text-mute'}`}>{m.label}</button>)}</div>
         <div className="w-full text-[11px] text-mute">Each position: {team(tid)?.gm_name}’s players next to the five best free agents there. Green = a free agent better than {team(tid)?.gm_name}’s weakest player at that position.</div>
       </div>
       <div className="grid gap-2 lg:grid-cols-2">
@@ -269,14 +269,14 @@ export function RosterVsAvailable() {
               <div className="grid grid-cols-2 divide-x divide-white/[.06]">
                 <div className="divide-y divide-white/[.05]">
                   <div className="flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-wider text-mute"><TeamBadge team={team(tid)} size={14} />{team(tid)?.abbrev}</div>
-                  {theirs.map((p) => <button key={p.id} onClick={() => setDetail(p.id)} className="flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs"><Headshot p={p} size={20} /><span className="min-w-0 flex-1 truncate">{p.name}</span><span className="num font-semibold">{fmt(val(p))}</span></button>)}
+                  {theirs.map((p) => <button key={p.id} onClick={() => setDetail(p.id)} className="flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs"><Headshot p={p} size={20} /><span className="min-w-0 flex-1 break-words leading-snug">{p.name}</span><span className="num font-semibold">{fmt(val(p))}</span></button>)}
                   {theirs.length === 0 && <div className="px-2 py-2 text-xs text-amber-200">Nobody here</div>}
                 </div>
                 <div className="divide-y divide-white/[.05]">
                   <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-mute">Free agents</div>
                   {fas.map((p) => { const up = better(p); return (
                     <button key={p.id} onClick={() => setDetail(p.id)} className={`flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs ${up ? 'bg-emerald-500/[.08]' : ''}`} title={up && weakest ? `Better than ${weakest.name}` : undefined}>
-                      <Headshot p={p} size={20} /><span className="min-w-0 flex-1 truncate">{p.name}{p.injury_status ? <span className="text-red-300"> ·{p.injury_status.split(' ')[0]}</span> : ''}</span><span className={`num font-semibold ${up ? 'text-emerald-300' : ''}`}>{fmt(val(p))}</span>
+                      <Headshot p={p} size={20} /><span className="min-w-0 flex-1 break-words leading-snug">{p.name}{p.injury_status ? <span className="text-red-300"> ·{p.injury_status.split(' ')[0]}</span> : ''}</span><span className={`num font-semibold ${up ? 'text-emerald-300' : ''}`}>{fmt(val(p))}</span>
                     </button>); })}
                 </div>
               </div>

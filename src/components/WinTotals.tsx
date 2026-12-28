@@ -116,7 +116,7 @@ export function WinsGame({ gameId, data, status, reload, actAs }: { gameId: numb
                   {editing ? (
                     <div className="flex shrink-0 items-center gap-1">
                       <button type="button" aria-label="Half a win fewer" className="grid h-8 w-8 place-items-center rounded-full bg-white/[.06] text-white" onClick={() => step(c, -0.5)}><Minus className="h-4 w-4" /></button>
-                      <span className={`num w-11 text-center text-base font-black ${lineOf(c) !== c.line ? 'text-gold' : 'text-white'}`}>{fmt(lineOf(c))}</span>
+                      <span className={`num fits-11 text-center text-base font-black ${lineOf(c) !== c.line ? 'text-gold' : 'text-white'}`}>{fmt(lineOf(c))}</span>
                       <button type="button" aria-label="Half a win more" className="grid h-8 w-8 place-items-center rounded-full bg-white/[.06] text-white" onClick={() => step(c, 0.5)}><Plus className="h-4 w-4" /></button>
                     </div>
                   ) : canCall ? (
@@ -140,12 +140,12 @@ export function WinsGame({ gameId, data, status, reload, actAs }: { gameId: numb
                 </div>
                 {data.locked && total > 0 && (
                   <div className="mt-2 flex items-center gap-2 pl-[46px]">
-                    <span className="num w-14 shrink-0 text-[10px] font-bold text-emerald-300">Over {c.over}</span>
+                    <span className="num fits-14 shrink-0 text-[10px] font-bold text-emerald-300">Over {c.over}</span>
                     <div className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[.06]">
                       <div className="h-full bg-emerald-400/70" style={{ width: `${((c.over ?? 0) / total) * 100}%` }} />
                       <div className="h-full bg-sky-400/70" style={{ width: `${((c.under ?? 0) / total) * 100}%`, marginLeft: (c.over ?? 0) && (c.under ?? 0) ? 2 : 0 }} />
                     </div>
-                    <span className="num w-14 shrink-0 text-right text-[10px] font-bold text-sky-300">{c.under} Under</span>
+                    <span className="num fits-14 shrink-0 text-right text-[10px] font-bold text-sky-300">{c.under} Under</span>
                   </div>
                 )}
                 {data.locked && c.calls && c.calls.length > 0 && (

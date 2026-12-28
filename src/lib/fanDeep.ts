@@ -14,6 +14,7 @@
 //   champion  this season's numbers against last season's Cup winner's
 //   deepRecs  the recommendations these reads add to the assessment's
 // and the history reads: eras, the playoff record, rivals, the draft.
+import { signed } from './format.ts';
 import { METRICS, metricValue, rankWord, type ClubMoves, type FanData, type FanGame, type FanTableRow, type FanTeam, type GLine, type Injury, type MoveGoalie, type Recommendation, type SkLine, type WLO } from './fanZone.ts';
 
 const SEASON_GAMES = 82;
@@ -297,7 +298,7 @@ export function truth(d: FanData): Truth | null {
   const luckWins = t.w - pythagWins;
   const read = `Their goals (${gf} for, ${ga} against) are worth ${pythagWins.toFixed(1)} wins; they have ${t.w}. `
     + (Math.abs(luckWins) < 1 ? 'The record is what the goals have earned. ' : luckWins > 0 ? `That's ${luckWins.toFixed(1)} more than the goals explain: close games have gone their way. ` : `That's ${(-luckWins).toFixed(1)} fewer than the goals explain: the close ones have got away. `)
-    + (adj ? `At 5-on-5 they are ${adj.actualGd >= 0 ? '+' : ''}${adj.actualGd}; with the league's average shooting (${pct1(lgSh5!)}) and goaltending (${svp(lgSv5!)}) instead of their own (${pct1(t.sh5!)}, ${svp(t.sv5!)}), it would be ${adj.adjGd >= 0 ? '+' : ''}${adj.adjGd.toFixed(1)}.` : '');
+    + (adj ? `At 5-on-5 they are ${signed(adj.actualGd, 0)}; with the league's average shooting (${pct1(lgSh5!)}) and goaltending (${svp(lgSv5!)}) instead of their own (${pct1(t.sh5!)}, ${svp(t.sv5!)}), it would be ${signed(adj.adjGd)}.` : '');
   return { pythagWins, wins: t.w, luckWins, adj, read };
 }
 
@@ -560,7 +561,7 @@ export function deepRecs(d: FanData, o: { out: Outlook | null; tr: Truth | null;
   const starter = o.cr[0];
   if (starter?.gsaa != null && starter.gsaa <= -3 && starter.gs >= 5) recs.push({ area: 'Goaltending', priority: 'high', title: `${starter.name.split(' ').slice(-1)[0]} is costing goals`, why: `${starter.name} has allowed ${(-starter.gsaa).toFixed(1)} more goals than an average goalie would on his shots${starter.qsPct != null ? `, with quality starts in ${pct0(starter.qsPct)} of his games` : ''}. Ride whoever is stopping the puck, and look at the market if it lasts.` });
   const backup = o.cr[1];
-  if (starter && backup && backup.gsaa != null && starter.gsaa != null && backup.gs >= 3 && backup.gsaa - starter.gsaa >= 3) recs.push({ area: 'Goaltending', priority: 'medium', title: `More starts for ${backup.name.split(' ').slice(-1)[0]}`, why: `${backup.name} is ${backup.gsaa >= 0 ? '+' : ''}${backup.gsaa.toFixed(1)} goals against an average goalie in ${backup.gs} starts; ${starter.name} is ${starter.gsaa >= 0 ? '+' : ''}${starter.gsaa.toFixed(1)} in ${starter.gs}.` });
+  if (starter && backup && backup.gsaa != null && starter.gsaa != null && backup.gs >= 3 && backup.gsaa - starter.gsaa >= 3) recs.push({ area: 'Goaltending', priority: 'medium', title: `More starts for ${backup.name.split(' ').slice(-1)[0]}`, why: `${backup.name} is ${signed(backup.gsaa)} goals against an average goalie in ${backup.gs} starts; ${starter.name} is ${signed(starter.gsaa)} in ${starter.gs}.` });
   const hot = o.pl.rows.filter((p) => p.luck === 'hot' && p.careerSh != null).sort((a, b) => b.pts - a.pts)[0];
   if (hot) recs.push({ area: 'Regression watch', priority: 'watch', title: `Don't bank on ${hot.name}'s finishing`, why: `${hot.luckNote} Expect the goal rate to drift back toward his usual finish, and the scoring to need more than one line.` });
   const cold = o.pl.rows.filter((p) => p.luck === 'cold' && p.careerSh != null).sort((a, b) => b.toi - a.toi)[0];

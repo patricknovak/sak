@@ -33,7 +33,7 @@ export function LeagueView({ kit, day, onView, onCompare }: { kit: Kit; day: str
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
-        {(['day', 'week'] as const).map((m) => <button key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (d === kit.today ? 'Tonight' : monthDay(d)) : `${monthDay(d)} to ${monthDay(addDays(d, 6))}`}</button>)}
+        {(['day', 'week'] as const).map((m) => <button aria-pressed={mode === m} key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (d === kit.today ? 'Tonight' : monthDay(d)) : `${monthDay(d)} to ${monthDay(addDays(d, 6))}`}</button>)}
       </div>
       {mine >= 0 && (
         <div className="card-hero p-4">
@@ -54,7 +54,7 @@ export function LeagueView({ kit, day, onView, onCompare }: { kit: Kit; day: str
           return (
             <div key={r.t.id} className={`card overflow-hidden ${me ? 'border-gold/50 shadow-[0_0_24px_rgb(var(--gold-rgb)/.12)]' : ''}`}>
               <div className="flex items-center gap-3 p-3">
-                <span className={`num w-5 shrink-0 text-center text-sm font-black ${i === 0 ? 'text-gold' : 'text-mute'}`}>{i + 1}</span>
+                <span className={`num fits-5 shrink-0 text-center text-sm font-black ${i === 0 ? 'text-gold' : 'text-mute'}`}>{i + 1}</span>
                 <TeamBadge team={r.t} size={36} />
                 <div className="min-w-0 flex-1">
                   <div className="break-words font-semibold leading-tight text-white">{r.t.name}</div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { rpc } from '../lib/supabase';
-import { ago, agoSaid, countdown } from '../lib/format';
+import { ago, agoSaid, countdown, readable } from '../lib/format';
 import { poolLink } from '../lib/host';
 import { Section } from './ui';
 
@@ -127,7 +127,7 @@ export function PoolIdeas() {
                 <div className="break-words font-semibold text-white">{r.title}</div>
                 {r.body && <div className="mt-0.5 break-words text-sm text-slate-300">{r.body}</div>}
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-mute">
-                  <span className="inline-flex items-center gap-1 font-semibold" style={{ color: r.color ?? undefined }}><span className="h-2 w-2 rounded-full" style={{ background: r.color ?? '#94a3b8' }} />{r.pool}</span>
+                  <span className="inline-flex items-center gap-1 font-semibold" style={{ color: r.color ? readable(r.color) : undefined }}><span className="h-2 w-2 rounded-full" style={{ background: r.color ?? '#94a3b8' }} />{r.pool}</span>
                   {r.by && <span>{r.by}</span>}
                   <span>{ago(r.created_at)}</span>
                   {r.comments > 0 && <span>{r.comments} comment{r.comments === 1 ? '' : 's'}</span>}

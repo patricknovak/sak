@@ -83,7 +83,7 @@ export default function DraftTV() {
         {upcoming.length > 0 && (
           <div className="mt-3 flex items-center gap-2 text-sm text-white/70">
             <span className="uppercase tracking-wider">Up next</span>
-            {upcoming.map((p) => <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1"><TeamBadge team={team(p.team_id)} size={18} />{team(p.team_id)?.gm_name}<span className="text-white/40">#{p.overall}</span></span>)}
+            {upcoming.map((p) => <span key={p.id} className="flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1"><TeamBadge team={team(p.team_id)} size={18} />{team(p.team_id)?.gm_name}<span className="text-white/65">#{p.overall}</span></span>)}
           </div>
         )}
       </div>
@@ -98,14 +98,14 @@ export default function DraftTV() {
                   <th className="w-10" />
                   {order.map((t) => (
                     <th key={t} className="px-1 py-1.5 text-left">
-                      <div className="flex items-center gap-1.5"><TeamBadge team={team(t)} size={24} /><span className="truncate font-bold">{team(t)?.gm_name}</span><span className="ml-auto text-xs text-white/40">{rosters.filter((r) => r.team_id === t).length}</span></div>
+                      <div className="flex items-center gap-1.5"><TeamBadge team={team(t)} size={24} /><span className="truncate font-bold">{team(t)?.gm_name}</span><span className="ml-auto text-xs text-white/65">{rosters.filter((r) => r.team_id === t).length}</span></div>
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className="text-center text-xs font-bold text-white/40">K</td>
+                  <td className="text-center text-xs font-bold text-white/65">K</td>
                   {order.map((t) => (
                     <td key={t} className="align-top">
                       <div className="rounded-lg border border-gold/20 bg-gold/[.06] p-1 text-xs">
@@ -121,7 +121,7 @@ export default function DraftTV() {
                   const row = board.filter((p) => p.round === round);
                   return (
                     <tr key={round} id={`tv-r${round}`}>
-                      <td className="text-center text-base font-bold text-white/40">{round}</td>
+                      <td className="text-center text-base font-bold text-white/65">{round}</td>
                       {order.map((t) => {
                         const pk = row.find((p) => p.original_team === t);
                         if (!pk) return <td key={t} />;
@@ -133,7 +133,7 @@ export default function DraftTV() {
                               className={`h-14 rounded-lg border px-2 py-1 ${isNow ? 'pulse-ring border-goal bg-goal/20' : pl ? 'border-white/10' : 'border-dashed border-white/10'}`}>
                               <div className="flex items-center justify-between text-[11px] text-white/50"><span>#{pk.overall}{pk.auto ? <> <Ico e="🤖" /></> : ''}</span>{pk.team_id !== pk.original_team && <span>→{team(pk.team_id)?.abbrev}</span>}</div>
                               {pl ? <div className="flex items-center gap-1.5"><Pos p={pl.pos} className="min-w-0 px-1 py-0" /><span className="truncate text-base font-bold">{pl.last_name}</span><span className="ml-auto text-[11px] text-white/50">{pl.nhl_team}</span></div>
-                                : isNow ? <div className="text-base font-bold text-goal">On the clock</div> : null}
+                                : isNow ? <div className="text-base font-bold text-live">On the clock</div> : null}
                             </div>
                           </td>
                         );
@@ -167,14 +167,14 @@ export default function DraftTV() {
               const pl = players.get(pk.player_id!);
               return (
                 <div key={pk.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm">
-                  <span className="num w-8 text-white/40">#{pk.overall}</span>
+                  <span className="num fits-8 text-white/65">#{pk.overall}</span>
                   <TeamBadge team={team(pk.team_id)} size={22} />
                   <span className="min-w-0 flex-1 truncate font-semibold">{pl?.name}</span>
                   <Pos p={pl?.pos ?? 'C'} className="min-w-0 px-1 py-0" />
                 </div>
               );
             })}
-            {made.length === 0 && <div className="p-4 text-sm text-white/40">Picks will roll in here.</div>}
+            {made.length === 0 && <div className="p-4 text-sm text-white/65">Picks will roll in here.</div>}
           </div>
         </div>
       </div>

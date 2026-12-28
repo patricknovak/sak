@@ -128,7 +128,7 @@ export default function BracketSheet() {
       {!host ? <Say>This page is for the pool’s host.</Say>
         : isNativeApp() ? <Say>Printing works from a browser. Sign in at app.superpoolsai.com on a computer, open the Host page and choose Print the bracket.</Say>
         : bad || failed ? <Say>Couldn’t put the sheet together. Check your connection and open this page again.</Say>
-        : which === null ? <Say>There is no NFL playoff bracket to hand out right now. The sheet is here from the weeks before the field is set until brackets lock at the first wild card game. If the field is set and your pool has no bracket yet, add it on the pool’s home first. <Link to="/host" className="font-semibold text-sky-300">Back to the Host page</Link></Say>
+        : which === null ? <Say>There is no NFL playoff bracket to hand out right now. The sheet is here from the weeks before the field is set until brackets lock at the first wild card game. If the field is set and your pool has no bracket yet, add it on the pool’s home first. <Link to="/host" className="font-semibold link">Back to the Host page</Link></Say>
         : !sheet ? <div className="grid h-60 place-items-center"><Spinner /></div>
         : <>
           <p className="max-w-2xl text-[15px] leading-relaxed text-slate-200">Pin it up at work or put it on the table at a family dinner. {game && !teams ? 'The teams couldn’t be filled in, so there is room to write them. ' : !game ? 'The teams aren’t known until the night of Sunday, January 10. Print it again then and they are filled in. ' : ''}</p>
@@ -137,7 +137,7 @@ export default function BracketSheet() {
             <button type="button" className="btn-gold inline-flex items-center gap-2 px-6 py-3" onClick={() => { track('invite_share', { via: 'print', src: 'sheet' }); window.print(); }}><Printer className="h-4 w-4" /> Print it</button>
             <span className="text-xs text-mute">One landscape page, black and white. {app ? `${ownBrowser(app).replace(/^t/, 'T')} often can’t print. If nothing opens, ${isGuestEmail(session?.user?.email) ? 'add your email on the pool’s home, then ' : ''}sign in at app.superpoolsai.com in ${properBrowser(navigator.userAgent)} or on a computer and print it from the Host page.` : 'Nothing opens? Try Safari or Chrome.'}</span>
           </div>
-          <Say><b className="text-white">Anyone with the sheet can join.</b> The code is your pool’s invite link. If it ends up somewhere it shouldn’t, cancel the link on the <Link to="/host" className="font-semibold text-sky-300">Host page</Link>: the code on the paper stops working, and you can print a new one here.</Say>
+          <Say><b className="text-white">Anyone with the sheet can join.</b> The code is your pool’s invite link. If it ends up somewhere it shouldn’t, cancel the link on the <Link to="/host" className="font-semibold link">Host page</Link>: the code on the paper stops working, and you can print a new one here.</Say>
           {createPortal(<div className="bs-print"><style>{'@page { size: landscape; margin: 10mm; }'}</style>{sheet}</div>, document.body)}
         </>}
     </div>

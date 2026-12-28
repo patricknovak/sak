@@ -51,7 +51,7 @@ export default function YahooLeague() {
           {me.url && <a href={me.url} target="_blank" rel="noreferrer" className="btn btn-sm"><ExternalLink size={14} /></a>}
         </div>
       )}
-      <div className="scroll-x flex gap-1.5">{tabs.map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}</div>
+      <div className="scroll-x flex gap-1.5">{tabs.map(([k, l]) => <button aria-pressed={tab === k} key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}</div>
 
       {tab === 'standings' && <StandingsTab L={L} />}
       {tab === 'matchups' && L.matchups && <MatchupsTab L={L} />}
@@ -296,10 +296,10 @@ function PlayersTab({ L, team, writeOk }: { L: YLeagueFull; team: YTeam; writeOk
     <div className="space-y-2">
       <input className="input" placeholder="Search players…" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} />
       <div className="scroll-x flex gap-1.5">
-        {([['FA', 'Free agents'], ['W', 'Waivers'], ['A', 'All']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${status === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setStatus(k); reset(); }}>{lead(l)}</button>)}
+        {([['FA', 'Free agents'], ['W', 'Waivers'], ['A', 'All']] as const).map(([k, l]) => <button aria-pressed={status === k} key={k} className={`tab shrink-0 ${status === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setStatus(k); reset(); }}>{lead(l)}</button>)}
         <span className="mx-1 w-px shrink-0 bg-white/10" />
-        <button className={`tab shrink-0 ${!pos ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(''); reset(); }}>Any</button>
-        {positions.map((p) => <button key={p} className={`tab shrink-0 ${pos === p ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(p); reset(); }}>{p}</button>)}
+        <button aria-pressed={!pos} className={`tab shrink-0 ${!pos ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(''); reset(); }}>Any</button>
+        {positions.map((p) => <button aria-pressed={pos === p} key={p} className={`tab shrink-0 ${pos === p ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => { setPos(p); reset(); }}>{p}</button>)}
         <select className="input ml-auto w-auto shrink-0 py-1 text-xs" value={sort} onChange={(e) => { setSort(e.target.value as 'AR'); reset(); }} aria-label="Sort"><option value="AR">Yahoo rank</option><option value="OR">Overall rank</option><option value="PTS">Fantasy points</option></select>
       </div>
       {writeOk === false && <ReadOnly url={L.url ? `${L.url.replace(/\/$/, '')}/players` : null} what="adding and dropping" />}
@@ -333,7 +333,7 @@ function AddSheet({ L, team, p, onClose, onDone }: { L: YLeagueFull; team: YTeam
             <div className="label mb-1">Drop someone? {roster && roster.length >= L.settings.positions.reduce((a, x) => a + x.count, 0) ? <span className="text-amber-200">(roster is full)</span> : <span className="text-mute">(optional)</span>}</div>
             {!roster && <Spinner />}
             {roster && (
-              <select className="input" value={drop} onChange={(e) => setDrop(e.target.value)}>
+              <select aria-label="Who to drop" className="input" value={drop} onChange={(e) => setDrop(e.target.value)}>
                 <option value="">Nobody, just add</option>
                 {roster.filter((x) => !x.undroppable).map((x) => <option key={x.key} value={x.key}>{x.name} · {x.team} {x.pos}{x.status ? ` (${x.status})` : ''}</option>)}
               </select>
@@ -436,7 +436,7 @@ function ProposeSheet({ L, me, open, onClose, onDone }: { L: YLeagueFull; me: YT
   return (
     <Sheet open={open} onClose={onClose} title="Propose a trade on Yahoo">
       <div className="space-y-3 p-1">
-        <select className="input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Trade with…</option>{others.map((t) => <option key={t.key} value={t.key}>{t.name}{t.managers[0] ? ` (${t.managers[0]})` : ''}</option>)}</select>
+        <select aria-label="Trade with" className="input" value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Trade with…</option>{others.map((t) => <option key={t.key} value={t.key}>{t.name}{t.managers[0] ? ` (${t.managers[0]})` : ''}</option>)}</select>
         <div><div className="label mb-1">You give</div>{pick(mine, give, setGive)}</div>
         {partner && <div><div className="label mb-1">You get</div>{pick(theirs, get, setGet)}</div>}
         <input className="input" placeholder="Note to the other GM (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />

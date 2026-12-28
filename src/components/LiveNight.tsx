@@ -117,8 +117,8 @@ export function useHorn(): [boolean, (v: boolean) => void] {
 }
 export function HornToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return (
-    <button type="button" onClick={() => set(!on)} title={on ? 'Goal horn on for your starters' : 'Turn on a goal horn for your starters'}
-      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${on ? 'bg-goal/20 text-rose-100 ring-1 ring-goal/40' : 'bg-white/[.05] text-mute ring-1 ring-white/10'}`}>
+    <button aria-pressed={on} type="button" onClick={() => set(!on)} title={on ? 'Goal horn on for your starters' : 'Turn on a goal horn for your starters'}
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${on ? 'bg-goal/20 text-rose-100 ring-1 ring-goal/40' : 'bg-white/[.05] text-mute ring-1 ring-white/10'}`}>
       {on ? <Volume2 size={13} /> : <VolumeX size={13} />}Horn
     </button>
   );
@@ -235,7 +235,7 @@ export function LiveRace({ rows, standings, me, onTeam, playoffs = false }: { ro
             {/* the team's colour behind the row, the same on every one: as a bar it ran to 97% here and 100% there, since
                 the totals are close, and read as a row cut short. The gap is said in words */}
             <span className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `linear-gradient(90deg, ${x.t.color}, transparent 58%)` }} aria-hidden />
-            <span className="num relative w-5 shrink-0 text-center text-sm font-extrabold text-slate-300">{x.rank}</span>
+            <span className="num relative fits-5 shrink-0 text-center text-sm font-extrabold text-slate-300">{x.rank}</span>
             <span className={`relative w-7 shrink-0 text-center text-[11px] font-black ${x.moved > 0 ? 'text-emerald-300' : x.moved < 0 ? 'text-red-300' : 'text-white/20'}`}>{x.moved > 0 ? `▲${x.moved}` : x.moved < 0 ? `▼${-x.moved}` : '–'}</span>
             <TeamBadge team={x.t} size={26} />
             <span className="relative min-w-0 flex-1">
@@ -394,7 +394,7 @@ export function NightGoals({ goals, players, team, me, live, past }: { goals: Ni
               return (
                 <span key={`${p.role}${p.id}`} className={`inline-flex items-center gap-1 ${p.bench ? 'opacity-70' : ''}`}>
                   {pl ? <PlayerTag p={pl} className="font-semibold" /> : <span className="font-semibold">{p.name}</span>}
-                  {t && <TeamBadge team={t} size={14} />}
+                  {t && <TeamBadge team={t} size={14} say={`${t.gm_name}'s player`} />}
                   <span className={`num rounded px-1 text-[10px] font-extrabold ${p.bench ? 'bg-amber-500/10 text-amber-200' : 'bg-emerald-400/15 text-emerald-200'}`}>{p.pts ? `+${fmtPts(p.pts)}` : p.role === 'g' ? 'goal' : 'assist'}{p.bench ? <> <Ico e="🪑" /></> : ''}</span>
                 </span>
               );
@@ -413,7 +413,7 @@ export function NightGoals({ goals, players, team, me, live, past }: { goals: Ni
                   {watching === x.key && x.goal.clip && leagueMediaShown() && <div className="mt-2"><Video id={String(x.goal.clip)} title={`${x.goal.name} goal`} onClose={() => setWatching(null)} /></div>}
                 </div>
                 {x.goal.clip && leagueMediaShown() && (
-                  <button type="button" aria-label={`Watch ${x.goal.name}'s goal`} onClick={() => setWatching(watching === x.key ? null : x.key)}
+                  <button aria-expanded={watching === x.key} type="button" aria-label={`Watch ${x.goal.name}'s goal`} onClick={() => setWatching(watching === x.key ? null : x.key)}
                     className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1 transition active:scale-95 ${watching === x.key ? 'bg-white/15 text-white ring-white/30' : 'bg-white/[.06] text-slate-200 ring-white/10'}`}>
                     <Play size={14} className="ml-0.5" />
                   </button>

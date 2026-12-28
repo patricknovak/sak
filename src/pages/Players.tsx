@@ -60,7 +60,7 @@ export default function Players() {
         sub={<>Roster {used}/{Object.entries(league?.roster ?? {}).reduce((t, [k, v]) => t + (k === 'IR' ? 0 : v), 0)}{onIr > 0 && ` · ${onIr} on IR`} {league?.phase !== 'season' && '· pickups open after the draft'}</>} />
       <div className="scroll-x flex gap-1">
         {([['browse', '🔍 Browse'], ['advisor', '✨ Pickup advisor'], ['compare', '⚖️ Roster vs available']] as const).map(([k, l]) => (
-          <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
+          <button aria-pressed={tab === k} key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
       {tab === 'advisor' ? <PickupAdvisor /> : tab === 'compare' ? <RosterVsAvailable /> : <>
@@ -68,11 +68,11 @@ export default function Players() {
         <PlayerFilterBar pf={pf}>
           <span className="mx-1 h-5 w-px shrink-0 bg-line" />
           {([['avail', 'Available'], ...(coming.length ? [['coming', '🔓 Coming available']] as const : []), ...(watch.on ? [['watch', `★ Watch list${watch.ids.size ? ` ${watch.ids.size}` : ''}`]] as const : []), ['vs', '⚖️ GM vs available'], ['taken', 'Rostered'], ['all', 'All']] as const).map(([k, l]) => (
-            <button key={k} className={`tab px-2.5 py-1 ${shown === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setWho(k)}>{lead(l)}</button>
+            <button aria-pressed={shown === k} key={k} className={`tab px-2.5 py-1 ${shown === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setWho(k)}>{lead(l)}</button>
           ))}
           <span className="mx-1 h-5 w-px shrink-0 bg-line" />
-          <button className={`tab px-2.5 py-1 ${!table ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView('list')}>List</button>
-          <button className={`tab px-2.5 py-1 ${table ? 'tab-on' : 'bg-white/[.05]'} disabled:opacity-40`} disabled={projLike(pf.tf)} title={projLike(pf.tf) ? 'Pick a timeframe with real stats' : 'Every stat in one table'} onClick={() => setView('table')}>Table</button>
+          <button aria-pressed={!table} className={`tab px-2.5 py-1 ${!table ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setView('list')}>List</button>
+          <button aria-pressed={table} className={`tab px-2.5 py-1 ${table ? 'tab-on' : 'bg-white/[.05]'} disabled:opacity-40`} disabled={projLike(pf.tf)} title={projLike(pf.tf) ? 'Pick a timeframe with real stats' : 'Every stat in one table'} onClick={() => setView('table')}>Table</button>
         </PlayerFilterBar>
       </div>
 
@@ -102,14 +102,14 @@ export default function Players() {
                 style={isVs(p) ? { background: `color-mix(in oklab, ${vsTeam!.color} 14%, transparent)`, boxShadow: `inset 3px 0 0 ${vsTeam!.color}` } : undefined}>
                 {watch.on ? (
                   // the rank, or a gold star for a player on the watch list; tap to star or unstar him
-                  <button type="button" aria-label={watch.ids.has(p.id) ? `Stop watching ${p.name}` : `Watch ${p.name}`} aria-pressed={watch.ids.has(p.id)}
+                  <button type="button" aria-label={watch.ids.has(p.id) ? `Stop watching ${p.name}` : `${i + 1}. Watch ${p.name}`} aria-pressed={watch.ids.has(p.id)}
                     className={`-my-2 flex w-7 shrink-0 flex-col items-center justify-center self-stretch ${watch.ids.has(p.id) ? 'text-base text-gold' : 'text-[11px] text-mute'}`}
                     onClick={(e) => { e.stopPropagation(); watch.toggle(p.id).catch(() => {}); }}>
                     {watch.ids.has(p.id) ? '★' : <><span>{i + 1}</span><span className="text-[10px] leading-none text-white/25">☆</span></>}
                   </button>
                 ) : <span className="w-6 text-center text-[11px] text-mute">{i + 1}</span>}
-                <div className="min-w-0 flex-1"><PlayerRow p={p} /></div>
-                {fromTeam(p) ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-200" title={`${fromTeam(p)!.name}’s top scorer last season: can’t be kept`}><Ico e="🔓" /> {fromTeam(p)!.abbrev}</span> : r && <TeamBadge team={team(r.team_id)} size={22} />}
+                <div className="min-w-0 flex-1"><PlayerRow p={p} say={p.name} /></div>
+                {fromTeam(p) ? <span className="chip shrink-0 bg-emerald-500/15 text-emerald-200" title={`${fromTeam(p)!.name}’s top scorer last season: can’t be kept`}><Ico e="🔓" /> {fromTeam(p)!.abbrev}</span> : r && <TeamBadge team={team(r.team_id)} size={22} say={`${team(r.team_id)?.gm_name}'s player`} />}
                 {/* what the number is and over what stretch is on the chips above; here only how many games it took */}
                 <div className="min-w-12 shrink-0 text-right" title={pf.label}>
                   <div className="num font-display text-[21px] font-extrabold leading-none text-white">{pf.fmt(p)}</div>

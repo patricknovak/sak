@@ -8,6 +8,7 @@ import { Crest } from '../Crest';
 import { meet } from '../GameTile';
 import { Ico } from '../Ico';
 import { Fresh } from '../Fresh';
+import { slides } from '../ui';
 import { clubIn, glowIn, homeFirst, useFeed, type BoxGroup, type GamePage, type GameSide, type LineupMan, type SportsLeague, type Star } from '../../lib/sports';
 import { versus } from '../../lib/format';
 import { hueOf } from '../../lib/clubOf';
@@ -32,7 +33,7 @@ function Lines({ g, sport }: { g: GamePage; sport: string }) {
   const n = Math.max(g.home?.lines.length ?? 0, g.away?.lines.length ?? 0);
   if (!n || sport === 'soccer') return null;
   return (
-    <div className="scroll-x border-t border-white/[.06] px-3 py-2">
+    <div {...slides('The score by period')} className="scroll-x border-t border-white/[.06] px-3 py-2">
       <table className="num w-full min-w-[260px] text-xs">
         <thead><tr className="text-[10px] text-mute"><th className="text-left font-semibold"><span className="sr-only">Team</span></th>{Array.from({ length: n }, (_, i) => <th key={i} className="w-7 font-semibold">{sport !== 'baseball' && i >= (sport === 'hockey' ? 3 : 4) ? 'OT' : i + 1}</th>)}<th className="w-9 font-bold text-white">T</th></tr></thead>
         <tbody>{[g.away, g.home].map((s, k) => s && <tr key={k} className="text-slate-300"><td className="py-0.5 text-left font-bold text-white">{s.abbrev ?? s.short}</td>{Array.from({ length: n }, (_, i) => <td key={i} className="text-center">{s.lines[i] ?? ''}</td>)}<td className="text-center font-black text-white">{s.score ?? ''}</td></tr>)}</tbody>
@@ -108,7 +109,7 @@ function Box({ group }: { group: BoxGroup }) {
   return (
     <div className="card overflow-hidden">
       {group.name && <div className="border-b border-white/[.06] px-3 py-2 text-[10px] font-black uppercase tracking-[.16em] text-mute">{group.name}</div>}
-      <div className="scroll-x">
+      <div {...slides(group.name || 'The box score')} className="scroll-x">
         <table className="num w-full text-[12px]">
           <thead><tr className="text-[10px] uppercase text-mute"><th className="sticky left-0 z-10 bg-rink py-1.5 pl-3 pr-2 text-left font-semibold">Player</th>{group.cols.map((c, i) => <th key={i} className="px-1.5 py-1.5 text-right font-semibold">{c}</th>)}</tr></thead>
           <tbody>
@@ -126,7 +127,7 @@ function Box({ group }: { group: BoxGroup }) {
   );
 }
 const Men = ({ rows }: { rows: LineupMan[] }) => (
-  <div className="divide-y divide-white/[.05]">{rows.map((r, i) => <div key={i} className="flex items-baseline gap-2 px-3 py-1.5 text-sm"><span className="num w-6 shrink-0 text-right text-xs text-mute">{r.num}</span><span className="min-w-0 flex-1 font-semibold text-white">{r.name}{r.on && <span className="ml-1.5 text-[10px] font-bold text-emerald-300">came on</span>}{r.off && <span className="ml-1.5 text-[10px] font-bold text-red-300">went off</span>}</span><span className="text-[11px] text-mute">{r.pos}</span></div>)}</div>
+  <div className="divide-y divide-white/[.05]">{rows.map((r, i) => <div key={i} className="flex items-baseline gap-2 px-3 py-1.5 text-sm"><span className="num fits-6 shrink-0 text-right text-xs text-mute">{r.num}</span><span className="min-w-0 flex-1 font-semibold text-white">{r.name}{r.on && <span className="ml-1.5 text-[10px] font-bold text-emerald-300">came on</span>}{r.off && <span className="ml-1.5 text-[10px] font-bold text-red-300">went off</span>}</span><span className="text-[11px] text-mute">{r.pos}</span></div>)}</div>
 );
 
 export function GameView({ league: l, id }: { league: SportsLeague; id: string }) {
@@ -187,12 +188,12 @@ export function GameView({ league: l, id }: { league: SportsLeague; id: string }
                   </a>
                 </section>
               )}
-              {g.recent.length > 0 && <section className="space-y-2"><Heading live>Latest</Heading><div className="card divide-y divide-white/[.05]">{g.recent.map((p, i) => <div key={i} className="flex gap-3 px-3 py-2 text-sm"><span className="num w-14 shrink-0 text-[11px] leading-5 text-mute">{p.when}</span><span className={i ? 'text-slate-300' : 'font-semibold text-white'}>{p.text}</span></div>)}</div></section>}
+              {g.recent.length > 0 && <section className="space-y-2"><Heading live>Latest</Heading><div className="card divide-y divide-white/[.05]">{g.recent.map((p, i) => <div key={i} className="flex gap-3 px-3 py-2 text-sm"><span className="num fits-14 shrink-0 text-[11px] leading-5 text-mute">{p.when}</span><span className={i ? 'text-slate-300' : 'font-semibold text-white'}>{p.text}</span></div>)}</div></section>}
               {g.scoring.length > 0 && (
                 <section className="space-y-2"><Heading>{sport === 'soccer' ? 'Goals and red cards' : 'Scoring'}</Heading>
                   <div className="card divide-y divide-white/[.05]">{g.scoring.map((p, i) => (
                     <div key={i} className="flex items-baseline gap-2.5 px-3 py-2 text-sm">
-                      <span className="num w-14 shrink-0 text-[11px] text-mute">{p.when}</span>
+                      <span className="num fits-14 shrink-0 text-[11px] text-mute">{p.when}</span>
                       <span className="w-9 shrink-0 text-[11px] font-black text-white">{p.home == null ? '' : name(p.home)}</span>
                       <span className="min-w-0 flex-1 text-slate-200">{p.text}{p.tag && !/^goal$/i.test(p.tag) && <span className="ml-1.5 rounded bg-white/10 px-1 text-[10px] font-bold text-slate-200">{p.tag}</span>}</span>
                       {p.score && <span className="num shrink-0 font-black text-white">{p.score}</span>}

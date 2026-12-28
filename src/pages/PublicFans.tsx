@@ -57,7 +57,7 @@ export default function PublicFans() {
       <header className="no-print bleed-x-0 sticky top-0 z-30 border-b border-white/[.06] bg-[#070b16]/85 pt-safe backdrop-blur-xl">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 sm:px-5">
           <a href={PRODUCT.url} className="flex shrink-0 items-center gap-1.5" aria-label={PRODUCT.name}><ProductMark size={30} /><span className="hidden sm:block"><Wordmark size="sm" mark={PRODUCT.wordmark} /></span></a>
-          <Link to="/fans" className="shrink-0 whitespace-nowrap rounded-full max-[379px]:hidden bg-white/[.06] px-2.5 py-1 text-[12px] font-bold text-slate-200 ring-1 ring-white/10 hover:bg-white/[.1]"><span className="sm:hidden">Fans</span><span className="hidden sm:inline">Fan zones</span></Link>
+          <Link to="/fans" className="shrink-0 whitespace-nowrap rounded-full max-[379px]:hidden bg-white/[.06] px-3 py-1.5 text-[12px] font-bold text-slate-200 ring-1 ring-white/10 hover:bg-white/[.1]"><span className="sm:hidden">Fans</span><span className="hidden sm:inline">Fan zones</span></Link>
           <select aria-label="Pick a club" value={place} onChange={(e) => go(e.target.value)}
             className="ml-auto h-8 w-[9.5rem] min-w-0 shrink rounded-full border border-white/15 bg-black/30 px-2.5 text-xs font-semibold text-white">
             <option value="">Every league</option>
@@ -99,13 +99,13 @@ export default function PublicFans() {
           </PublicFrame.Provider>
         </PlayerLinkProvider>
         <footer className="no-print mt-10 border-t border-white/[.06] pt-5 text-center text-[12px] text-mute">
-          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-            <Link to="/fans" className="hover:text-white">Every league</Link>
-            <Link to="/fans/about" className="hover:text-white">How it works</Link>
-            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="hover:text-white">The code</a>
-            <Link to="/privacy" className="hover:text-white">Privacy</Link>
-            <Link to="/terms" className="hover:text-white">Terms</Link>
-            <a href={PRODUCT.url} className="hover:text-white">{PRODUCT.name}</a>
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2.5">
+            <Link to="/fans" className="reach hover:text-white">Every league</Link>
+            <Link to="/fans/about" className="reach hover:text-white">How it works</Link>
+            <a href="https://github.com/patricknovak/sak" target="_blank" rel="noopener noreferrer" className="reach hover:text-white">The code</a>
+            <Link to="/privacy" className="reach hover:text-white">Privacy</Link>
+            <Link to="/terms" className="reach hover:text-white">Terms</Link>
+            <a href={PRODUCT.url} className="reach hover:text-white">{PRODUCT.name}</a>
           </div>
           <p className="mx-auto mt-3 max-w-md text-[11px] leading-snug">Made from public numbers: the NHL&apos;s own, and public score feeds for the NFL, the NBA and the Premier League. Not affiliated with any league or club; team names and logos belong to them.</p>
           {session

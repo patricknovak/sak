@@ -120,7 +120,7 @@ function Tournaments() {
                     <div className="label mb-1.5">Final Four game {g + 1}</div>
                     <div className="flex flex-col gap-1.5">
                       {[g * 2, g * 2 + 1].map((i) => (
-                        <select key={i} className="input py-1.5 text-sm" value={cur[i]} onChange={(e) => set(i, e.target.value)}>
+                        <select aria-label={`Final Four game ${g + 1}, region ${(i % 2) + 1}`} key={i} className="input py-1.5 text-sm" value={cur[i]} onChange={(e) => set(i, e.target.value)}>
                           {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
                         </select>
                       ))}
@@ -279,8 +279,8 @@ function NewLeague({ taken, onMade }: { taken: string[]; onMade: () => Promise<u
         <div>
           <span className="label">Wordmark</span>
           <div className="mt-1 grid grid-cols-2 gap-2">
-            <input className="input font-display text-lg font-extrabold uppercase italic text-gold" style={themed(gold)} maxLength={16} value={wm.a} onChange={(e) => setMark({ ...wm, a: e.target.value.toUpperCase() })} />
-            <input className="input font-display text-lg font-black uppercase" maxLength={16} value={wm.b} onChange={(e) => setMark({ ...wm, b: e.target.value.toUpperCase() })} />
+            <input aria-label="Wordmark, first line" className="input font-display text-lg font-extrabold uppercase italic text-gold" style={themed(gold)} maxLength={16} value={wm.a} onChange={(e) => setMark({ ...wm, a: e.target.value.toUpperCase() })} />
+            <input aria-label="Wordmark, second line" className="input font-display text-lg font-black uppercase" maxLength={16} value={wm.b} onChange={(e) => setMark({ ...wm, b: e.target.value.toUpperCase() })} />
           </div>
         </div>
         <div><span className="label mb-1.5 block">Colour</span><ColourPicker value={gold} onChange={setGold} /></div>
@@ -288,7 +288,7 @@ function NewLeague({ taken, onMade }: { taken: string[]; onMade: () => Promise<u
           <div><div className="label">GM seats</div><div className="text-xs text-mute">Seat 1 is the commissioner’s. Each starts with 1,000 coins.</div></div>
           <div className="flex shrink-0 items-center gap-1 rounded-full bg-black/30 p-1">
             <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold disabled:opacity-30" disabled={seats <= 2} onClick={() => setSeats(seats - 1)} aria-label="One seat fewer">−</button>
-            <span className="num w-8 text-center font-display text-2xl font-extrabold">{seats}</span>
+            <span className="num fits-8 text-center font-display text-2xl font-extrabold">{seats}</span>
             <button type="button" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg font-bold disabled:opacity-30" disabled={seats >= 20} onClick={() => setSeats(seats + 1)} aria-label="One seat more">+</button>
           </div>
         </div>
@@ -434,7 +434,7 @@ function PageUse() {
                     <div key={p.page} className="flex items-center gap-2 text-xs">
                       <span className="w-20 shrink-0 truncate font-semibold text-slate-200">{p.page}</span>
                       <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[.06]"><span className="block h-full rounded-full bg-gold/70" style={{ width: `${Math.max(3, (100 * p.opens) / top)}%` }} /></span>
-                      <span className="num w-16 shrink-0 whitespace-nowrap text-right text-mute" title={`${p.opens} opens by ${p.member_days} member-day${p.member_days === 1 ? '' : 's'}`}><b className="text-slate-200">{p.opens}</b> · {p.member_days}</span>
+                      <span className="num fits-16 shrink-0 whitespace-nowrap text-right text-mute" title={`${p.opens} opens by ${p.member_days} member-day${p.member_days === 1 ? '' : 's'}`}><b className="text-slate-200">{p.opens}</b> · {p.member_days}</span>
                     </div>
                   ))}
                 </div>
@@ -562,7 +562,7 @@ function LifecycleEmail() {
         <p className="text-xs leading-snug text-mute">Short factual emails to people one step short: a host whose pool is under three, a member who hasn’t made a call, picks about to lock. Nobody is emailed until this is On and a step is ticked.</p>
         <div className="flex flex-wrap gap-2">
           {[{ k: 'off', l: 'Off' }, { k: 'dry', l: 'Dry run' }, { k: 'on', l: 'On' }].map((m) => (
-            <button key={m.k} disabled={busy} onClick={() => set(m.k)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${mode === m.k ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>{m.l}</button>
+            <button aria-pressed={mode === m.k} key={m.k} disabled={busy} onClick={() => set(m.k)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${mode === m.k ? 'border-gold/60 bg-gold/15 text-gold' : 'border-white/10 bg-white/[.04] text-slate-300'}`}>{m.l}</button>
           ))}
         </div>
         <p className="text-xs leading-snug text-mute">{mode === 'off' ? 'Off: nothing is worked out or written.' : mode === 'dry' ? 'Dry run: every hour it works out who would get what and counts it below. Nothing is sent.' : 'On: the ticked steps are sent, hourly. Unticked steps wait.'}</p>
@@ -634,7 +634,7 @@ function FrontDoor() {
           <div key={s.k} className="flex items-center gap-2 text-xs">
             <span className="w-24 shrink-0"><b className="block text-slate-100">{s.k}</b><span className="text-[10px] text-mute">{s.sub}</span></span>
             <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[.06]"><span className="block h-full rounded-full bg-gold/70" style={{ width: `${Math.max(2, (100 * s.v) / top)}%` }} /></span>
-            <span className="num w-20 shrink-0 text-right"><b className="text-slate-100">{s.v.toLocaleString()}</b>
+            <span className="num fits-20 shrink-0 text-right"><b className="text-slate-100">{s.v.toLocaleString()}</b>
               {i > 0 && steps[i - 1].v > 0 && <span className="ml-1 text-[10px] text-mute">{Math.round((100 * s.v) / steps[i - 1].v)}%</span>}</span>
           </div>
         ))}

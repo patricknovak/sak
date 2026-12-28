@@ -14,6 +14,14 @@ export const etToday = () => {
 export const fmtPts = (n: number | null | undefined, d = 1) =>
   n == null ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 
+// A figure that wears its sign takes the sign from what is shown: one that rounds to nothing has none, so a page never
+// reads "−0" or "+0.0" (docs/DEVELOPMENT.md §9.151). `withSign` is for a figure with a format of its own.
+export const withSign = (fmt: (v: number) => string) => (v: number) => {
+  const shown = fmt(Math.abs(v));
+  return `${!/[1-9]/.test(shown) ? '' : v > 0 ? '+' : '−'}${shown}`;
+};
+export const signed = (v: number, d = 1) => withSign((x) => x.toFixed(d))(v);
+
 // to the cent, and never "$-0" (an empty total negated, or a rounding crumb below a cent)
 export const fmtMoney = (n: number | null | undefined) => {
   if (n == null || Number.isNaN(Number(n))) return '—';
@@ -118,14 +126,42 @@ export const onClub = (hex: string | null | undefined) => {
 export const teamLogo = (abbr: string | null | undefined) =>
   abbr ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_dark.svg` : '';
 
-// "lighten" a hex colour for text on dark backgrounds
+// how bright a colour is to the eye (WCAG's own measure, 0 to 1): what decides whether words can be read on it, or in it
+const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const bright = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const parts = (hex: string) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+// a team's or a club's colour for words on the app's dark cards: the same hue, as strong as it was, made lighter only until
+// it reads clearly (4.5 to 1) on the lightest card there is. A deep red, a purple and a royal blue were names in the dark
+// (28 December 2026, docs/DEVELOPMENT.md §9.151); a colour that reads as it is stays as it is
+const WORDS = new Map<string, string>();
 export function readable(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  if (lum > 0.45) return hex;
-  const mix = (c: number) => Math.round(c + (255 - c) * (0.45 - lum) * 1.4);
-  return `rgb(${mix(r)},${mix(g)},${mix(b)})`;
+  const had = WORDS.get(hex);
+  if (had) return had;
+  const own = parts(hex);
+  let out = hex;
+  if (bright(own) < 0.27) {
+    const [r, g, b] = own.map((c) => c / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, l = (hi + lo) / 2;
+    const sat = d === 0 ? 0 : Math.min(0.92, d / (1 - Math.abs(2 * l - 1)));
+    const h = d === 0 ? 0 : 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    const at = (L: number) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (L - sat * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+    let L = l;
+    while (L < 1 && bright(at(L)) < 0.27) L += 0.01;
+    out = `rgb(${at(Math.min(1, L))})`;
+  }
+  WORDS.set(hex, out);
+  return out;
+}
+
+// a member's own bubble in the chat, in their team's colour, and the words on it: deepened until white reads on it, or
+// left bright under dark words where deepening it would turn it to mud (yellow, lime, a pale blue)
+export function bubble(hex: string | null | undefined) {
+  const own = parts(/^#[0-9a-f]{6}$/i.test(hex ?? '') ? hex! : '#2f6fed'), light = bright(own) > 0.3;
+  const mix = (to: number, k: number) => `rgb(${own.map((c) => Math.round(c + (to - c) * k))})`;
+  if (light) return { ink: '#0b1220', background: `linear-gradient(160deg, ${mix(255, 0.14)}, ${mix(0, 0.06)})` };
+  let k = 0;
+  while (k < 1 && bright(own.map((c) => c * (1 - k))) > 0.17) k += 0.02;
+  return { ink: '#ffffff', background: `linear-gradient(160deg, ${mix(0, k)}, ${mix(0, Math.min(1, k + 0.22))})` };
 }
 
 export const STAT_LABELS: Record<string, string> = {
@@ -214,3 +250,11 @@ export const seatLine = (t: Seat & { is_commish: boolean }, pool: boolean) =>
 
 // names in a sentence: "Sam", "Sam and Jo", "Sam, Jo and Priya"
 export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+// a colour on offer (a pool's, a team's) in a word: said aloud, "#0891b2" is six letters and numbers
+const COLOR_WORDS: Record<string, string> = {
+  '#c8102e': 'red', '#e11d48': 'crimson', '#ea580c': 'burnt orange', '#f59e0b': 'amber', '#16a34a': 'green', '#0f766e': 'teal',
+  '#0891b2': 'cyan', '#1d4ed8': 'blue', '#7c3aed': 'violet', '#db2777': 'pink', '#111827': 'black', '#64748b': 'grey',
+  '#fb7185': 'coral', '#38bdf8': 'sky blue', '#f7c548': 'gold', '#34d399': 'mint', '#c4b5fd': 'lavender', '#f97316': 'orange',
+};
+export const colorWord = (hex: string) => COLOR_WORDS[hex] ?? hex;

@@ -40,7 +40,7 @@ function Chip({ tone, children, pulse, onClick }: { tone: 'red' | 'gold' | 'ice'
   }[tone];
   const body = <>{pulse && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />}{children}</>;
   const k = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${cls}`;
-  return onClick ? <button type="button" className={`${k} hover:brightness-125`} onClick={(e) => { e.stopPropagation(); onClick(); }}>{body}</button> : <span className={k}>{body}</span>;
+  return onClick ? <button type="button" className={`${k} relative z-[1] after:absolute after:-inset-x-0.5 after:-inset-y-1.5 after:content-[''] hover:brightness-125`} onClick={onClick}>{body}</button> : <span className={k}>{body}</span>;
 }
 
 const roleLabel = (p: MyPool) => p.role === 'commish' ? (p.kind === 'predict' ? 'Host' : 'Commissioner') : p.role === 'spectator' ? 'Spectator' : p.kind === 'predict' ? 'Player' : 'GM';
@@ -64,13 +64,14 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
   if (s.alerts) chips.push(<Chip key="al" tone="mute" onClick={() => go()}>{s.alerts} {s.alerts === 1 ? 'alert' : 'alerts'}</Chip>);
   if (pool && drop != null && drop > 0) chips.push(<Chip key="dr" tone="mute">{coin} Coin drop in {countdown(drop)}</Chip>);
   return (
-    <div role="button" tabIndex={0} onClick={() => go()} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} className="group relative w-full cursor-pointer overflow-hidden rounded-3xl border border-white/[.08] p-4 text-left transition hover:border-white/20 active:scale-[.99]"
+    <div className="group relative w-full overflow-hidden rounded-3xl border border-white/[.08] p-4 text-left transition hover:border-white/20 active:scale-[.99]"
       style={{ background: `radial-gradient(420px 180px at 0% 0%, rgb(${rgb(c)} / .16), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015))` }}>
       <span className="absolute inset-y-0 left-0 w-1" style={{ background: `linear-gradient(180deg, ${c}, transparent)` }} />
       <div className="flex items-center gap-3">
         <PoolCrest p={p} />
         <div className="min-w-0 flex-1">
-          <div className="break-words text-[17px] font-bold leading-tight">{p.name}</div>
+          {/* the name is the button, and it reaches over the whole card; the chips and the bin sit above it */}
+          <button type="button" onClick={() => go()} className="block max-w-full cursor-pointer break-words text-left text-[17px] font-bold leading-tight after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-sky-400">{p.name}</button>
           <div className="dots mt-1 text-[11px] font-bold uppercase tracking-wider">
             <span style={{ color: c }}>{pool ? 'Prediction pool' : p.sport === 'nhl' ? 'Fantasy hockey' : 'Fantasy'}</span>
             <span className="text-mute">{roleLabel(p)}</span>
@@ -80,8 +81,8 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
         {p.here ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/30"><Check size={12} />Here now</span>
           : <ArrowRight size={18} className="shrink-0 text-white/40 transition group-hover:translate-x-0.5 group-hover:text-white" />}
         {deletable(p) && (
-          <button type="button" aria-label={`Delete ${p.name}`} title="Delete" onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/35 transition hover:bg-red-500/15 hover:text-red-300"><Trash2 size={15} /></button>
+          <button type="button" aria-label={`Delete ${p.name}`} title="Delete" onClick={onDelete}
+            className="relative z-[1] grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/55 transition hover:bg-red-500/15 hover:text-red-300"><Trash2 size={15} /></button>
         )}
       </div>
       {s.rank != null && (

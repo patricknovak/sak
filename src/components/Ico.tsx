@@ -53,7 +53,7 @@ export const hasIco = (e: string | null | undefined): boolean => !!e && bare(e) 
 export function Ico({ e, size, className = '', plain }: { e: string | null | undefined; size?: number; className?: string; plain?: boolean }) {
   if (!e) return null;
   const it = ICONS[bare(e)];
-  if (!it) return <span aria-hidden className={className} style={size ? { fontSize: size * 0.9, lineHeight: 1 } : undefined}>{e}</span>;
+  if (!it) return <span aria-hidden className={size ? `still ${className}` : className} style={size ? { fontSize: size * 0.9, lineHeight: 1 } : undefined}>{e}</span>;
   const [Icon, tone, duo] = it;
   return <Icon aria-hidden data-ico={e} strokeWidth={size && size >= 28 ? 1.8 : 2.1} {...(size ? { size } : { width: '1.2em', height: '1.2em' })} className={`ico ${duo ? 'ico-duo' : ''} ${tone && !plain ? `ico-${tone}` : ''} ${className}`} />;
 }

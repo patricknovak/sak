@@ -165,7 +165,7 @@ export function FanMeBar() {
   return (
     <div className="card p-3">
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold" style={{ background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' }}>{(v.me?.name ?? '?').slice(0, 1)}</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full font-display text-base font-extrabold" style={{ background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{(v.me?.name ?? '?').slice(0, 1)}</span>
         <div className="min-w-0 flex-1">
           <div className="text-[11px] font-bold uppercase tracking-wider text-mute">You&apos;re in as</div>
           <div className="flex flex-wrap items-baseline gap-x-2"><b className="text-white">{v.me?.name ?? '…'}</b><span className="text-[11px] text-mute">{v.me ? `${v.me.posts} post${v.me.posts === 1 ? '' : 's'} · ${v.me.calls} call${v.me.calls === 1 ? '' : 's'} · ${v.me.score >= 0 ? '+' : ''}${v.me.score} from votes` : ''}</span></div>
@@ -178,7 +178,7 @@ export function FanMeBar() {
           <button className="btn-club shrink-0" disabled={name.trim().length < 2}>Save</button>
         </form>
       )}
-      {guest && !keep && <button type="button" onClick={() => setKeep(true)} className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-sky-300"><ShieldCheck className="h-3.5 w-3.5" />Add an email to keep your name on any phone</button>}
+      {guest && !keep && <button type="button" onClick={() => setKeep(true)} className="reach mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-sky-300"><ShieldCheck className="h-3.5 w-3.5" />Add an email to keep your name on any phone</button>}
       {guest && keep && <KeepFan onDone={() => setKeep(false)} />}
     </div>
   );
@@ -263,7 +263,7 @@ function CallCard({ def, options }: { def: CallDef; options: Option[] }) {
           {options.map(([k, l, sub]) => (
             <button key={k} type="button" aria-pressed={mine === k} onClick={() => v.call(def.key, mine === k ? null : k)}
               className={`rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${mine === k ? '' : 'border border-white/10 bg-white/[.04] text-slate-200 hover:bg-white/[.08]'}`}
-              style={mine === k ? { background: 'rgb(var(--club-rgb))', color: 'var(--club-ink)' } : undefined}>
+              style={mine === k ? { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' } : undefined}>
               {l}{sub ? <span className="ml-1 font-normal opacity-70">{sub}</span> : null}
             </button>
           ))}

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Swords } from 'lucide-react';
 import { START, addDays, isStart, monthDay, weekday, useDayPoints, type Kit, type Row } from '../../lib/lineupKit';
+import { readable } from '../../lib/format';
 import { Headshot, TeamBadge } from '../ui';
 import { fmt1, GameLine } from './bits';
 import type { Team } from '../../lib/types';
@@ -17,14 +18,14 @@ export function CompareView({ kit, teamId, other, setOther, day, onInfo }: { kit
     <div className="space-y-3">
       <div className="scroll-x flex gap-1.5 pb-1">
         {teams.filter((t) => t.id !== teamId).map((t) => (
-          <button key={t.id} type="button" onClick={() => setOther(t.id)}
+          <button aria-pressed={other === t.id} key={t.id} type="button" onClick={() => setOther(t.id)}
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-xs font-semibold ring-1 transition ${other === t.id ? 'bg-white/15 text-white ring-white/40' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}>
             <TeamBadge team={t} size={22} /> {t.gm_name}
           </button>
         ))}
       </div>
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-black/25 p-1">
-        {(['day', 'week'] as const).map((m) => <button key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (day === kit.today ? 'Tonight' : monthDay(day)) : 'Next 7 days'}</button>)}
+        {(['day', 'week'] as const).map((m) => <button aria-pressed={mode === m} key={m} type="button" onClick={() => setMode(m)} className={`rounded-xl py-2 text-xs font-bold ${mode === m ? 'bg-white text-[#0b1220]' : 'text-white/70'}`}>{m === 'day' ? (day === kit.today ? 'Tonight' : monthDay(day)) : 'Next 7 days'}</button>)}
       </div>
       {!a || !b ? <div className="card p-4 text-sm text-mute">Pick a team to compare with.</div>
         : mode === 'day' ? <DayCompare kit={kit} a={a} b={b} day={day < kit.today ? kit.today : day} onInfo={onInfo} /> : <WeekCompare kit={kit} a={a} b={b} from={day < kit.today ? kit.today : day} />}
@@ -80,7 +81,7 @@ function DayCompare({ kit, a, b, day, onInfo }: { kit: Kit; a: Team; b: Team; da
           <span className="block text-[12px] font-semibold leading-tight text-white [overflow-wrap:normal]">{x.p.last_name ?? x.p.name}</span>
           <span className={`flex flex-wrap items-center gap-1 ${right ? 'justify-end' : ''}`}><GameLine p={x.p} g={g} compact />{shared && <span className="rounded-full bg-fuchsia-400/15 px-1.5 text-[9px] font-black uppercase text-fuchsia-200" title="Both teams have someone in this game">Same game</span>}</span>
         </span>
-        <span className={`num shrink-0 text-sm font-black ${!g ? 'text-white/25' : isLive ? 'text-gold' : v >= ov ? 'text-emerald-300' : 'text-white/80'}`}>{g ? fmt1(v) : '–'}</span>
+        <span className={`num shrink-0 text-sm font-black ${!g ? 'text-white/50' : isLive ? 'text-gold' : v >= ov ? 'text-emerald-300' : 'text-white/80'}`}>{g ? fmt1(v) : '–'}</span>
       </button>
     );
   };
@@ -96,7 +97,7 @@ function DayCompare({ kit, a, b, day, onInfo }: { kit: Kit; a: Team; b: Team; da
         return (
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/[.04] px-3 py-2 text-xs ring-1 ring-white/10">
             <span><b className="text-emerald-300">{a.gm_name}</b> has the edge in <b className="text-white">{won}</b> of {rows.length} places</span>
-            <span><b className="text-white">{lost}</b> to <b style={{ color: b.color }}>{b.gm_name}</b></span>
+            <span><b className="text-white">{lost}</b> to <b style={{ color: readable(b.color) }}>{b.gm_name}</b></span>
           </div>
         );
       })()}

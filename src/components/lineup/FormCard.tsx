@@ -5,11 +5,12 @@ import { useState } from 'react';
 import { Flame, Snowflake } from 'lucide-react';
 import { Headshot } from '../ui';
 import { SlotPill } from './bits';
+import { signed } from '../../lib/format';
 import type { Form } from '../../lib/lineupKit';
 import type { Player, Roster } from '../../lib/types';
 
 type Row = { r: Roster; p: Player };
-const pctLabel = (pct: number) => `${pct >= 0 ? '+' : '−'}${Math.round(Math.abs(pct) * 100)}%`;
+const pctLabel = (pct: number) => `${signed(pct * 100, 0)}%`;
 
 // the chip on a player's row: only for the hot and the cold, steady says nothing
 export function FormChip({ f }: { f: Form | null }) {
@@ -18,7 +19,7 @@ export function FormChip({ f }: { f: Form | null }) {
   return (
     <span title={`Last 2 weeks: ${f.recent.toFixed(2)} a game in ${f.gp} games, against ${f.base.toFixed(2)} ${f.vs === 'season' ? 'over his season before that' : 'projected'}`}
       className={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-px text-[9px] font-black ${hot ? 'bg-orange-400/15 text-orange-200' : 'bg-sky-400/15 text-sky-200'}`}>
-      {hot ? <Flame className="h-2.5 w-2.5" /> : <Snowflake className="h-2.5 w-2.5" />}{pctLabel(f.pct)}
+      {hot ? <Flame aria-hidden className="h-2.5 w-2.5" /> : <Snowflake aria-hidden className="h-2.5 w-2.5" />}<span className="sr-only">{hot ? 'Hot' : 'Cold'} over the last two weeks, </span>{pctLabel(f.pct)}
     </span>
   );
 }
@@ -88,7 +89,7 @@ export function FormCard({ roster, formOf, onInfo, mine }: { roster: Row[]; form
           </div>
           <div className="mt-2 flex items-center justify-between gap-2 px-1.5 text-[11px] text-mute">
             <span>{steady} playing to form · within a fifth of expected</span>
-            {more && <button type="button" onClick={() => setAll(!all)} className="font-semibold text-sky-300">{all ? 'Fewer' : 'Show all'}</button>}
+            {more && <button type="button" onClick={() => setAll(!all)} className="reach font-semibold text-sky-300">{all ? 'Fewer' : 'Show all'}</button>}
           </div>
         </div>
       )}

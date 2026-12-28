@@ -27,7 +27,7 @@ export function AiAsk() {
             </div>
           ))}
         </div>
-        <p className="text-xs leading-relaxed text-mute">Never your email, your direct messages or your chat photos. Not now sends nothing, and direct messages still work. Change your mind on your profile. <a className="text-sky-300" href="#/privacy" onClick={() => void answerAi(false)}>What we keep about you</a></p>
+        <p className="text-xs leading-relaxed text-mute">Never your email, your direct messages or your chat photos. Not now sends nothing, and direct messages still work. Change your mind on your profile. <a className="link" href="#/privacy" onClick={() => void answerAi(false)}>What we keep about you</a></p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="btn-ghost py-3" onClick={() => void answerAi(false)}>Not now</button>
           <button type="button" className="btn-gold py-3" onClick={() => void answerAi(true)}>Allow</button>

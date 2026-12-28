@@ -2,7 +2,7 @@
 // mock draft and the live draft room so a GM can watch the team balance out as the picks land.
 import type { Player } from '../lib/types';
 import { DEPTH_POS, FLEX, needsOf, START_SLOTS, type Needs, type StartSlot } from '../lib/draftsim';
-import { Pos } from './ui';
+import { Pos, slides } from './ui';
 
 const SLOT_COLOR: Record<StartSlot, string> = { C: 'rgba(56,189,248,.35)', LW: 'rgba(52,211,153,.35)', RW: 'rgba(167,139,250,.35)', D: 'rgba(251,191,36,.35)', Util: 'rgba(148,163,184,.35)', G: 'rgba(251,113,133,.35)' };
 
@@ -37,7 +37,7 @@ export function DepthBars({ n, caps, compact }: { n: Needs; caps?: Record<string
 export function NeedsStrip({ players, caps, onPick }: { players: Player[]; caps?: Record<string, number>; onPick?: (id: number) => void }) {
   const n = needsOf(players, caps);
   return (
-    <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
+    <div {...slides('What the roster still needs')} className="flex items-center gap-1 overflow-x-auto text-[11px]">
       {START_SLOTS.map((s) => {
         const cap = (caps ?? { C: 2, LW: 2, RW: 2, D: 3, Util: 1, G: 2 })[s] ?? 0;
         const full = n.open[s] === 0;

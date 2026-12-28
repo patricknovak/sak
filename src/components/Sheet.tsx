@@ -2,13 +2,20 @@
 // way the phone's own do (28 December 2026, docs/DEVELOPMENT.md §9.144): it slides up, stands clear of the edges and of
 // the home bar, is thrown down with a finger (from its top at any time, from anywhere once its list is at the top), and
 // slides away rather than vanishing. While the keyboard is up inside the iPhone app it ends above it (--kb).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+// Read aloud or worked from a keyboard it is a dialog (§9.151): the reading and the Tab key move into it as it opens, stay
+// in it, and go back to what opened it when it closes.
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { haptic } from '../lib/native';
+import { bringFront, inFront } from '../lib/inFront';
 import { lead, words } from './Ico';
 
 const phone = () => window.matchMedia('(max-width: 639px)').matches;
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// what the Tab key stops at
+const STOPS = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
+// the page behind is held still from the first sheet opening to the last one closing, whichever order they go in
+let held = 0, pageWas = '';
 // a finger on one of these is moving it, not the sheet
 const OWN = 'input[type=range], textarea, select, canvas, [data-nodrag]';
 
@@ -21,6 +28,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   const panel = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const thrown = useRef(false);   // already on its way out under the finger: no second slide
+  const titleId = useId();
 
   useEffect(() => {
     if (open) { thrown.current = false; return; }
@@ -36,18 +44,39 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     return () => { clearTimeout(t); for (const a of going) { a.onfinish = null; a.cancel(); } };
   }, [open, shown]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
-
-  // the throw: followed with no redraw, and with a listener that may stop the list underneath from moving too
   const close = useRef(onClose), isOpen = useRef(open);
   close.current = onClose; isOpen.current = open;
+  useEffect(() => {
+    if (!open) return;
+    const me = { close: () => close.current() }, away = bringFront(me);
+    if (!held++) { pageWas = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
+    const p = panel.current;
+    const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    // a box inside that takes the keyboard as the sheet opens keeps it
+    if (p && !p.contains(from)) p.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (!inFront(me)) return;   // Escape and Tab belong to the one on top
+      if (e.key === 'Escape') { close.current(); return; }
+      if (e.key !== 'Tab' || !p) return;
+      const stops = [...p.querySelectorAll<HTMLElement>(STOPS)].filter((x) => x.offsetParent !== null);
+      if (!stops.length) { e.preventDefault(); return; }
+      const at = document.activeElement, end = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (at !== end && at !== p && p.contains(at)) return;   // on its way through
+      if (at === p && !e.shiftKey) return;                    // from the sheet itself, Tab goes to its first
+      e.preventDefault();
+      (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      away();
+      if (!--held) document.body.style.overflow = pageWas;
+      window.removeEventListener('keydown', onKey);
+      const at = document.activeElement;
+      if (from?.isConnected && (!at || at === document.body || p?.contains(at))) from.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  // the throw: followed with no redraw, and with a listener that may stop the list underneath from moving too
   const grab = useCallback((p: HTMLDivElement | null) => {
     panel.current = p;
     if (!p) return;
@@ -118,13 +147,14 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <div data-sheet={open ? '' : undefined} className={`px-safe-0 fixed inset-0 z-50 flex items-end justify-center sm:items-center ${open ? '' : 'pointer-events-none'}`} onClick={onClose}>
       <div ref={shade} className="sheet-shade absolute inset-0 bg-black/60 backdrop-blur-[6px]" />
-      <div ref={grab} role="dialog" aria-modal="true" aria-label={typeof now.title === 'string' ? words(now.title) : undefined}
-        className={`sheet-panel relative w-full overflow-y-auto overscroll-contain border border-white/[.12] bg-gradient-to-b from-[#17223d] to-rink shadow-[0_-10px_60px_-10px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.09)] ${now.wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
+      <div ref={grab} role="dialog" aria-modal="true" tabIndex={-1}
+        {...(typeof now.title === 'string' ? { 'aria-label': words(now.title) } : now.title ? { 'aria-labelledby': titleId } : {})}
+        className={`sheet-panel relative w-full overflow-y-auto outline-none overscroll-contain border border-white/[.12] bg-gradient-to-b from-[#17223d] to-rink shadow-[0_-10px_60px_-10px_rgba(0,0,0,.85),inset_0_1px_0_rgba(255,255,255,.09)] ${now.wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div data-sheet-head className="sticky top-0 z-10 flex min-h-[60px] items-center justify-between gap-3 border-b border-white/[.07] bg-[#17223d]/88 pb-2.5 pl-5 pr-3 pt-4 backdrop-blur-xl">
           <div aria-hidden className="absolute left-1/2 top-[7px] h-[5px] w-9 -translate-x-1/2 rounded-full bg-white/25 sm:hidden" />
-          <div className="min-w-0 truncate text-[17px] font-bold tracking-[-.01em]">{lead(now.title)}</div>
+          <h2 id={titleId} className="min-w-0 break-words text-[17px] font-bold leading-snug tracking-[-.01em]">{lead(now.title)}</h2>
           <button type="button" className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.09] text-slate-200 transition after:absolute after:-inset-2 after:content-[''] hover:bg-white/[.16] active:scale-90" onClick={onClose} aria-label="Close"><X size={17} strokeWidth={2.6} aria-hidden /></button>
         </div>
         <div className="p-4 pb-5">{now.children}</div>

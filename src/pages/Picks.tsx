@@ -6,7 +6,7 @@ import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
 import { HoldInstall } from '../lib/install';
-import { LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
+import { Fit, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction, slides } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
@@ -144,7 +144,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
           const picked = s.mine?.winner === c.id;
           const won = s.state === 'final' && s.winner === c.id, out = s.state === 'final' && s.winner !== c.id;
           return (
-            <button key={c.id} type="button" disabled={!canPick || busy} onClick={() => onPick(s, { winner: c.id })}
+            <button aria-pressed={picked} key={c.id} type="button" disabled={!canPick || busy} onClick={() => onPick(s, { winner: c.id })}
               className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left transition enabled:active:scale-[.99] ${picked ? 'ring-2' : 'ring-1 ring-white/10 enabled:hover:bg-white/[.05]'} ${out ? 'opacity-50' : ''}`}
               style={picked ? { background: `color-mix(in srgb, ${hue(c)} 16%, transparent)`, ['--tw-ring-color' as string]: hue(c) } : undefined}>
               {s.locked && calls.length > 0 && <span className="absolute inset-y-0 left-0 opacity-[.12]" style={{ width: `${share(c.id)}%`, background: hue(c) }} />}
@@ -165,7 +165,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
             <span className="mr-1 text-[11px] font-semibold text-mute">In</span>
             {lengths.map((n) => (
-              <button key={n} type="button" disabled={busy} onClick={() => onPick(s, { games: n })}
+              <button aria-pressed={s.mine?.games === n} key={n} type="button" disabled={busy} onClick={() => onPick(s, { games: n })}
                 className={`num h-9 min-w-[2.75rem] rounded-xl px-2 text-sm font-black ring-1 transition ${s.mine?.games === n ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-white ring-white/10 hover:bg-white/10'}`}>{n}</button>
             ))}
             <span className="ml-auto text-[11px] text-mute">games</span>
@@ -307,11 +307,11 @@ function RankGame({ board, reload, name, actAs }: { board: GameBoard; reload: ()
           const c = byId.get(id)!;
           const v = value(id);
           return (
-            <div key={id} className={`flex items-center gap-3 px-3 py-2.5 ${!c.alive ? 'opacity-45' : ''}`}>
-              <span className="num w-5 shrink-0 text-center text-sm font-black text-mute">{i + 1}</span>
-              <Crest c={c} size={30} />
+            <div key={id} className="flex items-center gap-3 px-3 py-2.5">
+              <span className="num fits-5 shrink-0 text-center text-sm font-black text-mute">{i + 1}</span>
+              <span className={`shrink-0 ${c.alive ? '' : 'faded'}`}><Crest c={c} size={30} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-semibold leading-tight text-white">{c.name}</span>
+                <span className={`block break-words leading-tight ${c.alive ? 'font-semibold text-white' : 'font-medium text-mute'}`}>{c.name}</span>
                 <span className="block text-[11px] text-mute">{!c.alive ? 'Out' : rk.locked ? `${c.wins} ${c.wins === 1 ? 'win' : 'wins'} · up to ${c.left} more` : c.in_field ? 'In the field' : 'Still to qualify'}</span>
               </span>
               {v != null && <span className="num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black" style={{ background: hue(c), color: onClub(hueOf(c)) }}>×{v}</span>}
@@ -442,7 +442,7 @@ function GameRules({ board }: { board: GameBoard }) {
       </button>
       {open && (
         <ol className="space-y-2 border-t border-white/[.06] px-4 py-3 text-sm leading-snug text-slate-200">
-          {lines.map((l, i) => <li key={i} className="flex gap-2.5"><span className="num mt-px w-4 shrink-0 text-right text-xs font-black text-gold">{i + 1}</span><span className="min-w-0">{lead(l)}</span></li>)}
+          {lines.map((l, i) => <li key={i} className="flex gap-2.5"><span className="num mt-px fits-4 shrink-0 text-right text-xs font-black text-gold">{i + 1}</span><span className="min-w-0">{lead(l)}</span></li>)}
         </ol>
       )}
     </div>
@@ -459,7 +459,7 @@ function GameTable({ board }: { board: GameBoard }) {
           const t = teams.find((x) => x.id === r.team_id), place = places.get(r.team_id);
           return (
             <div key={r.team_id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${r.team_id === board.me ? 'bg-gold/[.06]' : ''}`}>
-              <span className={`num w-5 shrink-0 text-center text-sm font-black ${place === 1 ? 'text-gold' : 'text-mute'}`}>{place ?? '–'}</span>
+              <span className={`num fits-5 shrink-0 text-center text-sm font-black ${place === 1 ? 'text-gold' : 'text-mute'}`}>{place ?? '–'}</span>
               <TeamBadge team={t} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="break-words font-semibold text-white">{t?.gm_name ?? t?.name}</div>
@@ -490,7 +490,7 @@ function PickemWeeks({ gameId, me, stamp }: { gameId: number; me: number | null;
   const won = (team: number) => w.rounds.filter((r) => r.winners.includes(team)).length;
   return (
     <Section title={`${w.word} by ${w.word.toLowerCase()}`}>
-      <div className="card overflow-x-auto p-1">
+      <div {...slides(`${w.word} by ${w.word.toLowerCase()}`)} className="card overflow-x-auto p-1">
         <table className="w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-[10px] font-black uppercase tracking-[.14em] text-mute">
@@ -512,7 +512,7 @@ function PickemWeeks({ gameId, me, stamp }: { gameId: number; me: number | null;
                     const top = rd.winners.includes(r.team_id);
                     // a round dropped from this player's total (migration 294)
                     const off = r.dropped?.includes(rd.round);
-                    return <td key={rd.round} className="px-1 py-1.5 text-center"><span title={off ? 'Dropped' : undefined} className={`num inline-grid h-7 min-w-8 place-items-center rounded-lg px-1.5 text-[13px] font-bold ${top ? 'bg-gold text-[#0b1220]' : v ? 'bg-white/[.05] text-white' : 'text-mute'} ${off ? 'line-through opacity-40' : ''}`}>{v}</span></td>;
+                    return <td key={rd.round} className="px-1 py-1.5 text-center"><span title={off ? 'Dropped' : undefined} className={`num inline-grid h-7 min-w-8 place-items-center rounded-lg px-1.5 text-[13px] font-bold ${off ? 'text-mute line-through' : top ? 'bg-gold text-[#0b1220]' : v ? 'bg-white/[.05] text-white' : 'text-mute'}`}>{v}</span></td>;
                   })}
                 </tr>
               );
@@ -629,7 +629,7 @@ export default function Picks() {
       {games && games.length > 1 && (
         <div className="scroll-x flex gap-1.5">
           {games.map((g) => { const I = ICON[g.kind] ?? Swords; return (
-            <button key={g.id} type="button" onClick={() => setParams({ g: String(g.id) })} className={`tab inline-flex shrink-0 items-center gap-1.5 ${g.id === board.id ? 'tab-on' : 'bg-white/[.05]'}`}>
+            <button aria-pressed={g.id === board.id} key={g.id} type="button" onClick={() => setParams({ g: String(g.id) })} className={`tab inline-flex shrink-0 items-center gap-1.5 ${g.id === board.id ? 'tab-on' : 'bg-white/[.05]'}`}>
               <I className="h-4 w-4" /> {g.title}{g.to_pick > 0 && <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />}
             </button>); })}
         </div>
@@ -638,10 +638,10 @@ export default function Picks() {
         <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${board.title}` : `won ${board.title}`}</div></div></div>
       ) : mine && !sq && board.kind !== 'streak' && board.kind !== 'sweep' && (
         <div className="grid grid-cols-3 gap-2">
-          {[['Rank', place == null ? '–' : ordinal(place), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'still possible']].map(([k, v, s]) => (
+          {[['Rank', place == null ? '–' : ordinal(place), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'by the end']].map(([k, v, s]) => (
             <div key={k} className="rounded-2xl border border-white/10 bg-white/[.04] p-3">
               <div className="text-[10px] font-bold uppercase tracking-[.18em] text-mute">{k}</div>
-              <div className="num mt-0.5 text-2xl font-black text-white">{v}</div>
+              <div className="@container mt-0.5 font-black leading-8 text-white"><Fit text={v} /></div>
               <div className="text-[11px] text-mute">{s}</div>
             </div>
           ))}
@@ -707,7 +707,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
             <div className="space-y-2">
               <div className="flex flex-wrap gap-1.5">
                 {(pk ? PICKEM_PRESETS : board.kind === 'bracket' ? BRACKET_PRESETS : board.kind === 'players' ? BOX_PRESETS : PRESETS).map((x) => (
-                  <button key={x.key} type="button" disabled={presetLock && picked && x.key !== preset} onClick={() => setPreset(x.key)} className={chip(preset === x.key)}>{x.label}</button>
+                  <button aria-pressed={preset === x.key} key={x.key} type="button" disabled={presetLock && picked && x.key !== preset} onClick={() => setPreset(x.key)} className={chip(preset === x.key)}>{x.label}</button>
                 ))}
               </div>
               {presetLock && picked && <p className="text-[11px] text-mute">{pk ? 'Picks are in, so the scoring stays.' : 'Teams are in, so the boxes stay.'}</p>}
@@ -720,7 +720,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               {pk && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1.5 ring-1 ring-white/[.06]">
                   <span className="text-[13px] font-semibold text-white">Drop the worst {pk.word.toLowerCase()}s<span className="block text-[11px] font-normal text-mute">A bad week or a late start, forgiven</span></span>
-                  <div className="flex shrink-0 gap-1">{[0, 1, 2].map((n) => <button key={n} type="button" onClick={() => setDropN(n)} className={chip(dropN === n)}>{n === 0 ? 'None' : n}</button>)}</div>
+                  <div className="flex shrink-0 gap-1">{[0, 1, 2].map((n) => <button aria-pressed={dropN === n} key={n} type="button" onClick={() => setDropN(n)} className={chip(dropN === n)}>{n === 0 ? 'None' : n}</button>)}</div>
                 </div>
               )}
               {pk && !pk.draws && (
@@ -732,7 +732,7 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               {board.kind === 'players' && !board.players?.playoffs && (
                 <div className="flex flex-wrap gap-1.5">
                   {[['week', 'A week'], ['month', 'Four weeks'], ['season', 'The season']].map(([k, l]) => (
-                    <button key={k} type="button" disabled={picked && k !== len} onClick={() => setLen(k)} className={chip(len === k)}>{lead(l)}</button>
+                    <button aria-pressed={len === k} key={k} type="button" disabled={picked && k !== len} onClick={() => setLen(k)} className={chip(len === k)}>{lead(l)}</button>
                   ))}
                 </div>
               )}
@@ -867,7 +867,7 @@ export function HostGames() {
           <Offer key={e.competition + k} {...fold(`${e.competition}:${k}`)} icon={KINDS[k].emoji} title={second(e, k) ? 'Second-chance bracket' : KINDS[k].title} event={e.name} line={`${KINDS[k].line} ${startsWhen(e, k)}`}>
             {k === 'pickem' && (
               <div>
-                <div className="flex flex-wrap gap-1.5">{PICKEM_PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPkPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${pkPreset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
+                <div className="flex flex-wrap gap-1.5">{PICKEM_PRESETS.map((p) => <button aria-pressed={pkPreset === p.key} key={p.key} type="button" onClick={() => setPkPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${pkPreset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
                 <p className="mt-1.5 text-[11px] leading-snug text-mute">{PICKEM_PRESETS.find((p) => p.key === pkPreset)!.line}</p>
                 <div className="mt-2 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                   <div className="flex items-center justify-between gap-3">
@@ -878,7 +878,7 @@ export function HostGames() {
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1.5 ring-1 ring-white/[.06]">
                   <span className="text-[13px] font-semibold text-white">Drop the worst {(e.word ?? 'round').toLowerCase()}s<span className="block text-[11px] font-normal text-mute">A bad week or a late start, forgiven</span></span>
-                  <div className="flex shrink-0 gap-1">{[0, 1, 2].map((n) => <button key={n} type="button" onClick={() => setPkDrop(n)} className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${pkDrop === n ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{n === 0 ? 'None' : n}</button>)}</div>
+                  <div className="flex shrink-0 gap-1">{[0, 1, 2].map((n) => <button aria-pressed={pkDrop === n} key={n} type="button" onClick={() => setPkDrop(n)} className={`rounded-full px-2.5 py-1.5 text-xs font-bold ring-1 ${pkDrop === n ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{n === 0 ? 'None' : n}</button>)}</div>
                 </div>
                 {atsFits(e.sport) && (
                   <div className="mt-2 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
@@ -895,7 +895,7 @@ export function HostGames() {
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1.5 ring-1 ring-white/[.06]">
                 <span className="text-[13px] font-semibold text-white">Lives<span className="block text-[11px] font-normal text-mute">Out on the first loss, or a second chance</span></span>
                 <div className="flex shrink-0 gap-1">
-                  {[1, 2, 3].map((n) => <button key={n} type="button" aria-label={`${n} ${n === 1 ? 'life' : 'lives'}`} onClick={() => setSvLives(n)} className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${svLives === n ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{'♥'.repeat(n)}</button>)}
+                  {[1, 2, 3].map((n) => <button aria-pressed={svLives === n} key={n} type="button" aria-label={`${n} ${n === 1 ? 'life' : 'lives'}`} onClick={() => setSvLives(n)} className={`rounded-full px-2.5 py-1.5 text-xs font-bold ring-1 ${svLives === n ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{'♥'.repeat(n)}</button>)}
                 </div>
               </div>
             )}
@@ -906,7 +906,7 @@ export function HostGames() {
               </div>
             )}
             {k === 'series' && (
-              <div className="flex flex-wrap gap-1.5">{PRESETS.map((p) => <button key={p.key} type="button" onClick={() => setPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${preset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
+              <div className="flex flex-wrap gap-1.5">{PRESETS.map((p) => <button aria-pressed={preset === p.key} key={p.key} type="button" onClick={() => setPreset(p.key)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 ${preset === p.key ? 'bg-gold text-[#0b1220] ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{p.label}</button>)}</div>
             )}
             <button type="button" className="btn-gold w-full" disabled={busy}
               onClick={() => run(async () => { const gid = await rpc<number>('pool_game_start', { p_kind: k, p_competition: e.competition, p_rules: k === 'series' ? { preset } : k === 'pickem' ? { preset: pkPreset, ...(pkAts && atsFits(e.sport) ? { ats: true } : {}), ...(pkMiss ? { missed: 'favourite' } : {}), ...(pkDrop ? { drop: pkDrop } : {}) } : k === 'bracket' && SERIES_SPORTS.includes(e.sport) ? { games_bonus: gamesBonus ? 1 : 0 } : k === 'survivor' && svLives > 1 ? { lives: svLives } : {} }); if (k === 'survivor') nav('/survivor'); else if (k === 'score') nav('/predictor'); else if (k === 'bracket') { markBracketTell(gid); nav('/'); } else reload(); }, `${KINDS[k].title} is on`)}>

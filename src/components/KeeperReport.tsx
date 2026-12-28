@@ -23,7 +23,7 @@ function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open:
   return (
     <div className={`card overflow-hidden ${g.team === me?.id ? 'border-sky-400/30' : ''}`}>
       <button className="flex w-full items-center gap-3 px-3 py-2.5 text-left" onClick={onToggle}>
-        <span className="num w-5 text-center font-display text-lg text-mute">{g.rank}</span>
+        <span className="num fits-5 text-center font-display text-lg text-mute">{g.rank}</span>
         <TeamBadge team={t} size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5"><TeamName team={t} className="truncate text-sm" />{!g.submitted && <span className="chip shrink-0 bg-amber-400/15 text-[10px] text-amber-200">default keepers</span>}</div>
@@ -38,9 +38,9 @@ function TeamCard({ g, open, onToggle, onPlayer, take }: { g: TeamKeepers; open:
             {g.keepers.map((k) => (
               <button key={k.player.id} className="flex w-full items-center gap-2 py-1.5 text-left text-sm" onClick={() => onPlayer(k.player.id)}>
                 <Pos p={k.player.pos} className="w-9" />
-                <span className="min-w-0 flex-1 truncate">{k.player.name} <span className="text-[11px] text-mute">{k.player.nhl_team}</span>{k.injured && <span className="ml-1 chip bg-red-500/15 text-[10px] text-red-200">{k.player.injury_status}</span>}</span>
+                <span className="min-w-0 flex-1 break-words leading-snug">{k.player.name} <span className="text-[11px] text-mute">{k.player.nhl_team}</span>{k.injured && <span className="ml-1 chip bg-red-500/15 text-[10px] text-red-200">{k.player.injury_status}</span>}</span>
                 <span className="text-[11px] text-mute">#{k.posRank} {k.player.pos} · {k.tier}</span>
-                <span className="num w-10 text-right text-xs">{Math.round(k.player.proj)}</span>
+                <span className="num fits-10 text-right text-xs">{Math.round(k.player.proj)}</span>
                 <span className={`w-8 text-right font-display text-lg ${keeperGradeColor(k.grade)}`}>{k.grade}</span>
               </button>
             ))}
@@ -85,14 +85,14 @@ export function KeeperReport({ onPlayer }: { onPlayer: (id: number) => void }) {
               <div className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-mute">{brand.bot.name}’s predicted standings, {league?.season}</div>
               {[...report.predictions].sort((a, b) => a.rank - b.rank).map((p) => (
                 <div key={p.team_id} className={`flex items-center gap-3 px-3 py-2 ${p.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
-                  <span className="num w-5 text-center font-display text-lg text-mute">{p.rank}</span>
+                  <span className="num fits-5 text-center font-display text-lg text-mute">{p.rank}</span>
                   <TeamBadge team={team(p.team_id)} size={26} />
                   <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{team(p.team_id)?.gm_name}{p.rank === 1 ? <> <Ico e="🏆" /></> : p.rank === report.predictions.length ? <> <Ico e="🪣" /></> : ''}</div><div className="text-xs text-mute">{p.line}</div></div>
                 </div>
               ))}
             </div>
             {report.bold && <div className="card border-gold/30 bg-gold/[.06] p-3 text-sm"><Ico e="🔮" /> <b>Bold call:</b> {report.bold}</div>}
-            <p className="px-1 text-xs text-mute">Tap a team above to read {brand.bot.name}’s take on their keepers. Disagree? <Link to="/chat" className="text-sky-300">Say so in the chat</Link>. It’s remembered.</p>
+            <p className="px-1 text-xs text-mute">Tap a team above to read {brand.bot.name}’s take on their keepers. Disagree? <Link to="/chat" className="link">Say so in the chat</Link>. It’s remembered.</p>
           </div>
         )}
       </Section>

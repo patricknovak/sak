@@ -5,7 +5,7 @@ import { useLeague } from '../lib/store';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Layers } from 'lucide-react';
 import { rpc, supabase } from '../lib/supabase';
-import { fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
+import { colorWord, fmtMoney, fmtPts, NHL_TEAMS, ordinal, seatLine } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { Section, TeamBadge, Toggle, useAction, useToast } from '../components/ui';
 import { BlockedCard } from '../components/BlockedCard';
@@ -69,6 +69,7 @@ export default function Profile() {
 
   return (
     <div className="space-y-5">
+      <h1 className="sr-only">My profile</h1>
       <KeepSeat />
       <InstallPrompt variant="card" />
       <div className="card-hero flex items-center gap-4 p-4" style={{ '--tc': f.color } as React.CSSProperties}>
@@ -88,11 +89,11 @@ export default function Profile() {
           {!pool && <label className="block text-xs text-mute">Motto / trash-talk tagline<input className="input mt-1" value={f.motto ?? ''} maxLength={120} onChange={(e) => setF({ ...f, motto: e.target.value })} /></label>}
           <div>
             <div className="label mb-1">{pool ? 'Badge' : 'Logo'}</div>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">{(pool ? POOL_EMOJIS : EMOJIS).map((e) => <button key={e} onClick={() => setF({ ...f, emoji: e })} className={`grid h-11 place-items-center rounded-xl text-xl ${f.emoji === e ? 'bg-white/20 ring-2 ring-white' : 'bg-boards'}`}>{e}</button>)}</div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1.5">{(pool ? POOL_EMOJIS : EMOJIS).map((e) => <button aria-pressed={f.emoji === e} key={e} onClick={() => setF({ ...f, emoji: e })} className={`grid h-11 place-items-center rounded-xl text-xl ${f.emoji === e ? 'bg-white/20 ring-2 ring-white' : 'bg-boards'}`}>{e}</button>)}</div>
           </div>
           <div>
             <div className="label mb-1">Colour</div>
-            <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button key={c} onClick={() => setF({ ...f, color: c })} className={`h-9 w-9 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-rink' : 'ring-1 ring-inset ring-white/25'}`} style={{ background: c }} aria-label={c} />)}
+            <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button aria-pressed={f.color === c} key={c} onClick={() => setF({ ...f, color: c })} className={`h-9 w-9 rounded-full ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-rink' : 'ring-1 ring-inset ring-white/25'}`} style={{ background: c }} aria-label={`Colour: ${colorWord(c)}`} />)}
               {/* any other colour: the phone's own picker, round like the rest, in a ring of every colour */}
               <input type="color" aria-label="Any colour" value={f.color ?? '#e11d48'} onChange={(e) => setF({ ...f, color: e.target.value })}
                 className="h-9 w-9 cursor-pointer appearance-none rounded-full border-0 bg-[conic-gradient(#f43f5e,#f59e0b,#22c55e,#0ea5e9,#8b5cf6,#f43f5e)] p-[3px] [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0" /></div>
@@ -162,10 +163,10 @@ export default function Profile() {
           <div className="card divide-y divide-white/[.06]">
             {career.map((c) => (
               <div key={c.season} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <span className="num w-14 shrink-0 text-xs text-mute">{c.season}</span>
+                <span className="num fits-14 shrink-0 text-xs text-mute">{c.season}</span>
                 <span className="min-w-0 flex-1 break-words leading-snug">{c.team}</span>
                 <span className={`inline-flex shrink-0 items-center gap-1 ${c.place === 1 ? 'font-semibold text-gold' : c.peter ? 'text-red-300' : 'text-slate-300'}`}>{c.place === 1 ? <Ico e="🏆" /> : c.peter ? <Ico e="🪣" /> : null}{ordinal(c.place)}</span>
-                <span className="num w-16 shrink-0 text-right font-display text-lg font-extrabold leading-none text-white">{fmtPts(c.points)}</span>
+                <span className="num fits-16 shrink-0 text-right font-display text-lg font-extrabold leading-none text-white">{fmtPts(c.points)}</span>
                 {moneyShown() && career.some((x) => x.prize) && <span className="w-14 shrink-0 text-right text-xs text-gold">{c.prize ? fmtMoney(c.prize) : ''}</span>}
               </div>
             ))}
@@ -210,7 +211,7 @@ export default function Profile() {
       )}
       <button className="btn-ghost w-full" onClick={() => signOut()}>Sign out</button>
       <DeleteAccount />
-      <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="underline decoration-white/20 underline-offset-2">Get help</a></p>
+      <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="reach underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="reach underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="reach underline decoration-white/20 underline-offset-2">Get help</a></p>
       </div>
     </div>
   );

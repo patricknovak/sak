@@ -78,7 +78,7 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
                 <div className="label mb-1">Players available</div>
                 <div className="flex max-h-44 flex-wrap gap-1 overflow-y-auto">
                   {my.map((p) => (
-                    <button key={p.id} onClick={() => flip(offer, setOffer, p.id)} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${offer.has(p.id) ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.03] text-slate-300'}`}>
+                    <button aria-pressed={offer.has(p.id)} key={p.id} onClick={() => flip(offer, setOffer, p.id)} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${offer.has(p.id) ? 'border-gold bg-gold/15 text-gold' : 'border-white/10 bg-white/[.03] text-slate-300'}`}>
                       {p.name} <span className="text-mute">{p.elig.join('/')} · {fmtPts(v.player(p), 0)}</span>
                     </button>
                   ))}
@@ -87,8 +87,8 @@ export function TradeBlock({ onBuild }: { onBuild: (b: BuildSpec) => void }) {
               <div>
                 <div className="label mb-1">Looking for {weak[0] && <span className="font-normal normal-case text-mute">· your thinnest spots: {weak.slice(0, 2).map((w) => `${w.pos} (#${w.rank} of ${teams.length})`).join(', ')}</span>}</div>
                 <div className="flex flex-wrap gap-1">
-                  {POS.map((p) => <button key={p} onClick={() => flip(wants, setWants, p)} className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${wants.has(p) ? 'border-sky-300 bg-sky-500/20 text-sky-100' : 'border-white/10 bg-white/[.03] text-mute'}`}>{p}</button>)}
-                  <label className="ml-2 flex items-center gap-1.5 text-xs"><input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={picksOk} onChange={(e) => setPicksOk(e.target.checked)} />Will move draft picks</label>
+                  {POS.map((p) => <button aria-pressed={wants.has(p)} key={p} onClick={() => flip(wants, setWants, p)} className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${wants.has(p) ? 'border-sky-300 bg-sky-500/20 text-sky-100' : 'border-white/10 bg-white/[.03] text-mute'}`}>{p}</button>)}
+                  <label className="ml-2 flex items-center gap-1.5 py-1.5 text-xs"><input type="checkbox" className="h-5 w-5 accent-emerald-400" checked={picksOk} onChange={(e) => setPicksOk(e.target.checked)} />Will move draft picks</label>
                 </div>
               </div>
               <textarea className="input min-h-[60px]" maxLength={280} placeholder="What you're willing to give, in your words (e.g. two forwards for a top-four D, or a pick to move up)" value={note} onChange={(e) => setNote(e.target.value)} />

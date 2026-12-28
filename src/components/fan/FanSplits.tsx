@@ -33,7 +33,7 @@ export function FanSplits({ sp }: { sp: Splits }) {
                     <div className="flex items-center gap-1.5"><div className="h-2 rounded-full" style={{ width: `${(p.gf / max) * 100}%`, background: 'rgb(var(--club-rgb))', minWidth: 3 }} /><span className="num text-[11px] text-slate-300">{p.gf}</span></div>
                     <div className="flex items-center gap-1.5"><div className="h-2 rounded-full bg-slate-400/60" style={{ width: `${(p.ga / max) * 100}%`, minWidth: 3 }} /><span className="num text-[11px] text-mute">{p.ga}</span></div>
                   </div>
-                  <span className={`num w-9 shrink-0 text-right font-bold ${diff > 0 ? 'text-emerald-300' : diff < 0 ? 'text-red-300' : 'text-slate-300'}`}>{diff > 0 ? '+' : ''}{diff}</span>
+                  <span className={`num fits-9 shrink-0 text-right font-bold ${diff > 0 ? 'text-emerald-300' : diff < 0 ? 'text-red-300' : 'text-slate-300'}`}>{diff > 0 ? '+' : ''}{diff}</span>
                 </div>
               );
             })}
@@ -51,7 +51,7 @@ function SplitRow({ s }: { s: Split }) {
       <div className="flex items-baseline gap-2 text-sm">
         <span className="min-w-0 flex-1 text-slate-200">{s.label}{s.note && <span className="block text-[11px] text-mute">{s.note}</span>}</span>
         <span className="num font-semibold text-white">{s.w}-{s.l}-{s.otl}</span>
-        <span className={`num w-11 text-right text-xs font-bold ${s.pct >= 0.6 ? 'text-emerald-300' : s.pct < 0.45 ? 'text-red-300' : 'text-slate-300'}`}>{pctStr(s.pct)}</span>
+        <span className={`num fits-11 text-right text-xs font-bold ${s.pct >= 0.6 ? 'text-emerald-300' : s.pct < 0.45 ? 'text-red-300' : 'text-slate-300'}`}>{pctStr(s.pct)}</span>
       </div>
       <div className="mt-1.5"><ShareBar value={s.pct} mark={0.5} tone={s.pct >= 0.6 ? 'good' : s.pct < 0.45 ? 'bad' : 'club'} /></div>
     </div>
@@ -84,14 +84,14 @@ export function FanStyle({ lines, tracking }: { lines: TrackLine[]; tracking: Fa
           <div className="mt-2 space-y-1.5">
             {(all ? areas : areas.slice(0, 8)).map((a) => (
               <div key={a.area} className="flex items-center gap-2 text-sm">
-                <span className="w-28 shrink-0 truncate text-slate-200">{a.area}</span>
+                <span className="w-28 shrink-0 break-words leading-tight text-slate-200">{a.area}</span>
                 <span className="min-w-0 flex-1"><ShareBar value={(a.shots ?? 0) / (areas[0].shots || 1)} /></span>
-                <span className="num w-8 shrink-0 text-right text-white">{a.shots}</span>
+                <span className="num fits-8 shrink-0 text-right text-white">{a.shots}</span>
                 <RankChip rank={a.rank} />
               </div>
             ))}
           </div>
-          {areas.length > 8 && <button type="button" onClick={() => setAll(!all)} className="mt-2 text-sm font-semibold text-sky-300">{all ? 'The top eight' : `All ${areas.length} areas`}</button>}
+          {areas.length > 8 && <button type="button" onClick={() => setAll(!all)} className="reach mt-2 text-sm font-semibold text-sky-300">{all ? 'The top eight' : `All ${areas.length} areas`}</button>}
           <p className="mt-2 text-[11px] text-mute">Shots on goal from each area of the ice this season, and where that count ranks among the 32 clubs.</p>
         </div>
       )}

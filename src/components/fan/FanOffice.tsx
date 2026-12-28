@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { NhlLogo } from '../ui';
-import { fmtDate } from '../../lib/format';
+import { fmtDate, signed } from '../../lib/format';
 import type { Decision, Need, Question, coaching as coachingFn } from '../../lib/fanOffice';
 import { Chips, Head } from './kit';
 import { QUESTION_CALLS } from '../../lib/fanLists';
@@ -94,8 +94,8 @@ function Coaches({ coach }: { coach: ReturnType<typeof coachingFn> | null }) {
                 <span className="grid min-w-0 flex-1 grid-cols-3 gap-1">
                   {l.players.map((p) => (
                     <button key={p.id} type="button" onClick={() => info?.(p.id)} className="min-w-0 rounded-lg bg-white/[.04] px-1 py-1 text-center">
-                      <span className="block truncate text-[12px] font-semibold text-white">{p.name}</span>
-                      <span className={`num block text-[10px] ${tone(p.p60)}`}>{p.p60 != null ? p.p60.toFixed(2) : '–'}{p.rel != null ? ` · ${p.rel >= 0 ? '+' : '−'}${Math.abs(p.rel * 100).toFixed(0)}` : ''}</span>
+                      <span className="block break-words text-[12px] leading-tight font-semibold text-white">{p.name}</span>
+                      <span className={`num block text-[10px] ${tone(p.p60)}`}>{p.p60 != null ? p.p60.toFixed(2) : '–'}{p.rel != null ? ` · ${signed(p.rel * 100, 0)}` : ''}</span>
                     </button>
                   ))}
                 </span>
@@ -107,8 +107,8 @@ function Coaches({ coach }: { coach: ReturnType<typeof coachingFn> | null }) {
                 <span className="grid min-w-0 flex-1 grid-cols-2 gap-1">
                   {pr.players.map((p) => (
                     <button key={p.id} type="button" onClick={() => info?.(p.id)} className="min-w-0 rounded-lg bg-white/[.04] px-1 py-1 text-center">
-                      <span className="block truncate text-[12px] font-semibold text-white">{p.name}</span>
-                      <span className="num block text-[10px] text-mute">shoots {p.shoots ?? '–'}{p.rel != null ? ` · ${p.rel >= 0 ? '+' : '−'}${Math.abs(p.rel * 100).toFixed(0)}` : ''}</span>
+                      <span className="block break-words text-[12px] leading-tight font-semibold text-white">{p.name}</span>
+                      <span className="num block text-[10px] text-mute">shoots {p.shoots ?? '–'}{p.rel != null ? ` · ${signed(p.rel * 100, 0)}` : ''}</span>
                     </button>
                   ))}
                 </span>

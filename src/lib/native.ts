@@ -10,6 +10,7 @@
 import { isNativeApp, linkToRoute, nativePlatform, thisDevice } from './platform';
 import { loadCrests } from './crestLoad';
 import { followTextSize } from './textSize';
+import { closeFront } from './inFront';
 import { actionPath } from '../../supabase/functions/_shared/alertActions';
 
 let started = false;
@@ -41,8 +42,10 @@ export async function startNative() {
   App.getLaunchUrl().then((l) => { if (l?.url && l.url !== followed()) open(l.url); }).catch(() => undefined);
   App.addListener('appUrlOpen', (e) => open(e.url));
 
-  // Android's back: one page back, or out of the app from home (the hash router keeps the pages in history)
+  // Android's back: what stands in front of the page goes first, then one page back, or out of the app from home (the
+  // hash router keeps the pages in history)
   App.addListener('backButton', ({ canGoBack }) => {
+    if (closeFront()) return;
     const home = !location.hash || location.hash === '#/' || location.hash === '#';
     if (canGoBack && !home) history.back();
     else App.minimizeApp().catch(() => App.exitApp());
@@ -86,6 +89,16 @@ export function haptic(kind: 'light' | 'success' | 'heavy' | 'error' = 'light') 
     if (kind === 'success') return Haptics.notification({ type: NotificationType.Success });
     if (kind === 'error') return Haptics.notification({ type: NotificationType.Error });
     return Haptics.impact({ style: kind === 'heavy' ? ImpactStyle.Heavy : ImpactStyle.Light });
+  }).catch(() => undefined);
+}
+
+// the lighter tick of a wheel turning, for a finger sliding along a chart: no limit on how often, it is made for it
+let turning = false;
+export function hapticTick() {
+  if (!isNativeApp()) return;
+  void import('@capacitor/haptics').then(async ({ Haptics }) => {
+    if (!turning) { turning = true; await Haptics.selectionStart(); }
+    await Haptics.selectionChanged();
   }).catch(() => undefined);
 }
 

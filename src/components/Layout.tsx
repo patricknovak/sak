@@ -16,6 +16,7 @@ import { realtimeChannel, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS, seatLine } from '../lib/format';
 import { currentSubscription } from '../lib/push';
 import { Dock } from './Dock';
+import { PageSaid } from './PageSaid';
 import { dockLit, onPage } from '../lib/dockLit';
 import { Sheet, TeamBadge } from './ui';
 import { centreName } from '../lib/poolGames';
@@ -155,6 +156,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const playerInfo = usePlayerInfo();
   const { any: chatUnread, count: chatCount } = useUnread();
   const unreadN = notifications.filter((n) => !n.read).length;
+  const bellSays = unreadN > 0 ? `Notifications, ${unreadN} new` : 'Notifications';
   // the same number on the installed web app's icon, while the app is open (src/lib/webBadge.ts)
   useEffect(() => { if (me) setIconBadge(unreadN); }, [me?.id, unreadN]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rink Duel, thumb air hockey (7 November 2026), and Rod Hockey, table hockey (8 November 2026): every hockey league
@@ -349,9 +351,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const nKind: Record<string, string> = { trade: '🔄', bet: '🎲', mention: '💬', draft: '📋', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐', pool_invite: '✉️', lineup: '🔁' };
   return (
     <div className="lg:flex" style={{ '--banner': banner ? '2.25rem' : '0px' } as React.CSSProperties}>
+      <PageSaid path={loc.pathname} />
+      {/* a keyboard's way past the sidebar, seen only when it is reached */}
+      <button type="button" onClick={() => document.querySelector('main')?.focus()} className="sr-only max-lg:hidden focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ice">Go to the page</button>
       {/* desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/[.06] bg-[#091020]/70 p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+.5rem))] backdrop-blur-xl lg:flex">
         <button onClick={() => nav('/')} className="mb-7 flex items-center gap-3 px-1">
+          <span className="sr-only">Home: </span>
           <LeagueMark size={44} className="drop-shadow-[0_6px_16px_rgb(var(--gold-rgb)/.45)]" />
           <Wordmark size="sm" tagline={[brand.tagline, kind === 'predict' ? '' : league?.season].filter(Boolean).join(" · ")} className="text-left" />
         </button>
@@ -359,7 +365,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Search size={16} className="shrink-0" /><span className="min-w-0 flex-1 truncate">Find anything</span>
           <kbd className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] font-bold text-white/70">{/Mac|iP(hone|ad|od)/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
+        <nav aria-label="Pages" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {[{ g: null as Group | null, items }, ...grouped].map(({ g, items: list }) => (
             <div key={g ?? 'main'} className={g ? 'mt-3' : ''}>
               {g && <div className="mb-1 px-3 text-[10px] font-black uppercase tracking-[.18em] text-mute/80">{g}</div>}
@@ -369,9 +375,9 @@ export function Layout({ children }: { children: ReactNode }) {
                   <NavLink key={i.to} to={i.to} end={i.to === '/'} className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${a ? 'bg-gradient-to-r from-white/[.14] to-white/[.03] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)]' : 'text-slate-400 hover:bg-white/[.05] hover:text-slate-100'}`}>
                     {a && <span className="accent-bar absolute bottom-2 left-0 top-2 w-1 rounded-r-full" />}
                     <i.icon size={18} strokeWidth={a ? 2.4 : 2} className={a ? 'text-gold' : ''} />{i.label}
-                    {i.to === '/chat' && chatUnread && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-goal px-1.5 text-[11px] font-bold text-white shadow-[0_0_8px_rgba(239,42,79,.9)]">{chatCount > 99 ? '99+' : chatCount || ''}</span>}
-                    {i.to === '/draft' && draft?.status === 'live' && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-emerald-400" />}
-                    {i.to === '/scoreboard' && gamesLive && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-goal" />}
+                    {i.to === '/chat' && chatUnread && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-white shadow-[0_0_8px_rgba(239,42,79,.9)]"><span>{chatCount > 99 ? '99+' : chatCount || ''}<span className="sr-only"> new messages</span></span></span>}
+                    {i.to === '/draft' && draft?.status === 'live' && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-emerald-400"><span className="sr-only">on now</span></span>}
+                    {i.to === '/scoreboard' && gamesLive && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-goal"><span className="sr-only">games on now</span></span>}
                   </NavLink>
                 );
               })}
@@ -379,10 +385,10 @@ export function Layout({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <SyncChip wide className="mt-3 self-start" />
-        <div className="mt-3 flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/[.07] bg-white/[.03] p-2.5">
+        <div className="mt-3 flex shrink-0 items-center gap-2 rounded-2xl border border-white/[.07] bg-white/[.03] p-2.5">
           <TeamBadge team={me ?? undefined} size={36} />
-          <div className="min-w-0 flex-1"><div className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{me?.name}</div><div className="truncate text-xs text-mute">{me && seatLine(me, kind === 'predict')}</div></div>
-          <button className="btn-ghost btn-sm relative" onClick={openNotif} aria-label="Notifications"><Bell size={16} />{unreadN > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold">{unreadN}</span>}</button>
+          <div className="min-w-0 flex-1"><div className="line-clamp-2 break-words text-[13px] font-bold leading-tight">{me?.name}</div><div className="truncate text-xs text-mute">{me && (kind === 'predict' ? seatLine(me, true) : me.gm_name)}</div></div>
+          <button className="btn-ghost btn-sm relative" onClick={openNotif} aria-label={bellSays}><Bell size={16} />{unreadN > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-badge px-1 text-[10px] font-bold text-white">{unreadN}</span>}</button>
           <button className="btn-ghost btn-sm" onClick={() => signOut()} aria-label="Sign out" title="Sign out"><LogOut size={16} /></button>
         </div>
       </aside>
@@ -392,7 +398,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <header className="top-bar pt-safe bleed-x-0 sticky top-0 z-[36] border-b border-white/[.06] bg-[#05080f]/75 backdrop-blur-xl lg:hidden">
           {/* the row goes by its own width, not the screen's: a folding phone keeps a strip of its screen for itself */}
           <div className="@container"><div className="flex h-12 items-center gap-1.5 px-3 @min-[430px]:gap-2">
-            <button onClick={() => nav('/')} className="flex shrink-0 items-center gap-2">
+            <button onClick={() => nav('/')} className="relative flex shrink-0 items-center gap-2 after:absolute after:-inset-1.5 after:content-['']">
+              <span className="sr-only">Home</span>
               <LeagueMark size={32} className="drop-shadow-[0_4px_10px_rgb(var(--gold-rgb)/.5)]" />
               {/* on the smallest phones the mark alone carries the name, so the live chip, the bell and you all fit */}
               <WordmarkStack className="@max-[374px]:hidden" />
@@ -404,11 +411,11 @@ export function Layout({ children }: { children: ReactNode }) {
             </button>
             <div className="flex-1" />
             <SyncChip />
-            <button className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[.05] ring-1 ring-white/10" onClick={openNotif} aria-label="Notifications">
+            <button className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[.05] ring-1 ring-white/10" onClick={openNotif} aria-label={bellSays}>
               <Bell size={18} />
-              {unreadN > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-goal px-1 text-[10px] font-bold shadow-[0_0_10px_rgba(239,42,79,.8)]">{unreadN}</span>}
+              {unreadN > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-badge px-1 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(239,42,79,.8)]">{unreadN}</span>}
             </button>
-            <button className="shrink-0" onClick={() => nav('/profile')} aria-label="My profile"><TeamBadge team={me ?? undefined} size={32} /></button>
+            <button className="relative shrink-0 after:absolute after:-inset-1.5 after:content-['']" onClick={() => nav('/profile')} aria-label="My profile"><TeamBadge team={me ?? undefined} size={32} /></button>
           </div></div>
         </header>
 
@@ -427,7 +434,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         )}
-        <main key={`${loc.pathname}#${pageGen}`} className="page-in mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:pb-6 lg:pt-[max(1.5rem,calc(env(safe-area-inset-top)+.75rem))] xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
+        <main key={`${loc.pathname}#${pageGen}`} tabIndex={-1} className="page-in outline-none mb-nav mx-auto w-full max-w-5xl px-3 py-3 sm:px-5 lg:mb-0 lg:px-8 lg:pb-6 lg:pt-[max(1.5rem,calc(env(safe-area-inset-top)+.75rem))] xl:max-w-[92rem] 2xl:max-w-[110rem] 2xl:px-10"><ConsentSlot /><HostNotice />{children}</main>
         {/* on Home, a phone browser's member is asked once to add the app to the Home Screen (full screen, alerts) */}
         {loc.pathname === '/' && <InstallPrompt />}
         {/* pull down at the top of a page to update it (not over the table games, where a thumb drags the whole screen) */}
@@ -438,10 +445,10 @@ export function Layout({ children }: { children: ReactNode }) {
         items={items.map((i) => ({
           to: i.to, label: i.short ?? i.label, icon: i.icon, active: lit === i.to, live: i.to === '/scoreboard' && gamesLive,
           badge: i.to === '/chat' && chatUnread ? (chatCount > 0
-            ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-goal px-1 text-[9px] font-bold leading-none text-white">{chatCount > 99 ? '99+' : chatCount}</span>
-            : <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 rounded-full border-2 border-[#101a31] bg-goal" />)
-            : i.to === '/draft' && draft?.status === 'live' ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-emerald-400" />
-              : i.to === '/scoreboard' && gamesLive ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-goal shadow-[0_0_8px_rgba(239,42,79,.9)]" /> : null,
+            ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-badge px-1 text-[9px] font-bold leading-none text-white"><span>{chatCount > 99 ? '99+' : chatCount}<span className="sr-only"> new messages</span></span></span>
+            : <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 rounded-full border-2 border-[#101a31] bg-goal"><span className="sr-only">new messages</span></span>)
+            : i.to === '/draft' && draft?.status === 'live' ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-emerald-400"><span className="sr-only">on now</span></span>
+              : i.to === '/scoreboard' && gamesLive ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-goal shadow-[0_0_8px_rgba(239,42,79,.9)]"><span className="sr-only">games on now</span></span> : null,
         }))} />
 
       <Sheet open={more} onClose={() => setMore(false)} title="More">
@@ -457,7 +464,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   <button key={i.to} onClick={() => { setMore(false); nav(i.to); }} className={`card relative flex items-center gap-2 px-2.5 py-3 text-left text-[13px] font-semibold transition active:scale-[.97] min-[380px]:gap-2.5 min-[380px]:px-3 min-[380px]:text-sm ${isActive(i.to) ? 'border-gold/40' : ''}`}>
                     {/* a little tighter on the smallest phones, so a long word like "Performance" fits whole */}
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/15 to-white/[.03] ring-1 ring-white/10 min-[380px]:h-9 min-[380px]:w-9"><i.icon size={18} /></span><span className="min-w-0 break-words leading-tight">{i.label}</span>
-                    {i.to === '/scoreboard' && gamesLive && <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-goal" />}
+                    {i.to === '/scoreboard' && gamesLive && <span className="absolute right-2 top-2 h-2 w-2 animate-pulse rounded-full bg-goal"><span className="sr-only">games on now</span></span>}
                   </button>
                 ))}
               </div>
@@ -482,7 +489,7 @@ export function Layout({ children }: { children: ReactNode }) {
               return (
                 <button key={n.id} className={`-mx-2 flex w-[calc(100%+1rem)] items-start gap-3 rounded-xl px-2 py-2.5 text-left ${isNew ? 'bg-gold/[.07]' : ''}`} onClick={go}>
                   <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[.06] text-base">{lead(mark?.[1] ?? nKind[n.kind] ?? '🔔')}
-                    {isNew && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#0f1729]" aria-label="New" />}
+                    {isNew && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-[#0f1729]"><span className="sr-only">New</span></span>}
                   </span>
                   <span className={`min-w-0 flex-1 break-words text-sm ${isNew ? 'font-semibold text-white' : 'text-slate-300'}`}>{mark ? n.body.slice(mark[0].length) : n.body}</span>
                   <span className="shrink-0 whitespace-nowrap text-xs text-mute">{ago(n.created_at, now)}{n.link ? ' ›' : ''}</span>

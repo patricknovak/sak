@@ -43,7 +43,7 @@ export function DraftReport({ onPlayer }: { onPlayer?: (id: number) => void }) {
             const best = data.bestPick.get(g.team);
             return (
               <div key={g.team} className={`flex items-center gap-3 px-3 py-2.5 ${g.team === me?.id ? 'bg-white/[.05]' : ''}`}>
-                <span className="num w-5 text-center font-display text-lg text-mute">{g.rank}</span>
+                <span className="num fits-5 text-center font-display text-lg text-mute">{g.rank}</span>
                 <TeamBadge team={team(g.team)} size={32} />
                 <div className="min-w-0 flex-1">
                   <TeamName link team={team(g.team)} className="block truncate text-sm" />

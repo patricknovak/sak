@@ -9,7 +9,7 @@ import type { Player } from '../lib/types';
 import { fmtPts } from '../lib/format';
 import { TIMEFRAMES, fmtStat, lineFor, projLike, statDef, statValue, type Line, type Timeframe } from '../lib/playerstats';
 import { PlayerFilterBar, StatTable, usePlayerFilter } from './PlayerFilters';
-import { Section, TeamBadge } from './ui';
+import { Fit, Section, TeamBadge } from './ui';
 import { TeamCompare } from './TeamCompare';
 import { Ico } from './Ico';
 
@@ -85,7 +85,7 @@ export function TeamStats({ teamId }: { teamId: number }) {
   const list = useMemo(() => pf.apply(roster), [pf.apply, roster]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTfBoth = (k: Timeframe) => { setTf(k); pf.set({ tf: k }); };
 
-  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
+  const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold transition ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute hover:text-slate-200'}`;
   const rankCls = (r: number | null) => r === 1 ? 'bg-gold/20 text-gold' : r === 2 ? 'bg-white/15 text-slate-100' : r === 3 ? 'bg-orange-500/20 text-orange-200' : r === teams.length ? 'bg-red-500/15 text-red-200' : 'bg-white/[.06] text-mute';
   const Tile = ({ group, k }: { group: 'skaters' | 'goalies'; k: string }) => {
     const v = mine?.[group][k];
@@ -94,7 +94,7 @@ export function TeamStats({ teamId }: { teamId: number }) {
     return (
       <div className="rounded-xl bg-white/[.04] px-2 py-1.5">
         <div className="flex items-center justify-between text-[10px] text-mute"><span title={d.label}>{d.short}</span>{r && <span className={`num rounded-full px-1.5 font-bold ${rankCls(r)}`}>{r}{['st', 'nd', 'rd'][r - 1] ?? 'th'}</span>}</div>
-        <div className="num text-base font-bold">{fmtStat(v, k)}</div>
+        <div className="@container font-bold leading-6"><Fit text={fmtStat(v, k)} max={16} /></div>
       </div>
     );
   };
@@ -105,24 +105,24 @@ export function TeamStats({ teamId }: { teamId: number }) {
       <div className="space-y-1.5">
         <div className="scroll-x flex items-center gap-1">
           {TIMEFRAMES.map((t) => (
-            <button key={t.k} disabled={t.live && !liveOk} title={t.live && !liveOk ? 'Once the season starts' : t.label}
+            <button aria-pressed={tfOk === t.k} key={t.k} disabled={t.live && !liveOk} title={t.live && !liveOk ? 'Once the season starts' : t.label}
               className={`${chip(tfOk === t.k)} disabled:opacity-35`} onClick={() => setTfBoth(t.k)}>{t.short}</button>
           ))}
           <span className="mx-1 h-4 w-px bg-white/10" />
-          <button className={chip(scope === 'roster')} onClick={() => setScope('roster')}>Whole roster</button>
-          <button className={chip(scope === 'starters')} onClick={() => setScope('starters')}>Starters</button>
+          <button aria-pressed={scope === 'roster'} className={chip(scope === 'roster')} onClick={() => setScope('roster')}>Whole roster</button>
+          <button aria-pressed={scope === 'starters'} className={chip(scope === 'starters')} onClick={() => setScope('starters')}>Starters</button>
         </div>
         {others.length > 0 && (
           <div className="scroll-x flex items-center gap-1">
             <span className="shrink-0 pr-1 text-[11px] font-semibold uppercase tracking-wider text-mute">Compare</span>
-            <button className={chip(vsOk === 'none')} onClick={() => setVs('none')}>Just this team</button>
+            <button aria-pressed={vsOk === 'none'} className={chip(vsOk === 'none')} onClick={() => setVs('none')}>Just this team</button>
             {others.map((t) => (
-              <button key={t.id} className={`${chip(vsOk === t.id)} inline-flex items-center gap-1.5 !py-0.5 !pl-1`} onClick={() => setVs(t.id)} title={`${t.name} · ${t.gm_name}`}>
+              <button aria-pressed={vsOk === t.id} key={t.id} className={`${chip(vsOk === t.id)} inline-flex items-center gap-1.5 !py-0.5 !pl-1`} onClick={() => setVs(t.id)} title={`${t.name} · ${t.gm_name}`}>
                 <TeamBadge team={t} size={20} />{t.id === me?.id ? 'You' : t.gm_name}
               </button>
             ))}
-            <button className={chip(vsOk === 'all')} onClick={() => setVs('all')}>Every GM</button>
-            <button className={`${chip(vsOk === 'fa')} inline-flex items-center gap-1`} onClick={() => setVs('fa')} title="The best free agent at each of this roster's positions"><Ico e="✨" /> Best available</button>
+            <button aria-pressed={vsOk === 'all'} className={chip(vsOk === 'all')} onClick={() => setVs('all')}>Every GM</button>
+            <button aria-pressed={vsOk === 'fa'} className={`${chip(vsOk === 'fa')} inline-flex items-center gap-1`} onClick={() => setVs('fa')} title="The best free agent at each of this roster's positions"><Ico e="✨" /> Best available</button>
           </div>
         )}
       </div>
@@ -133,15 +133,15 @@ export function TeamStats({ teamId }: { teamId: number }) {
         <div className="card p-3">
           <div className="mb-3 flex items-baseline gap-3">
             <div><div className="text-[10px] uppercase tracking-wider text-mute">Fantasy points</div><div className="num font-display text-3xl font-extrabold">{fmtPts(mine?.total ?? 0, 1)}</div></div>
-            {totalRank && <span className={`num rounded-full px-2 py-0.5 text-sm font-bold ${rankCls(totalRank)}`}>{totalRank}{['st', 'nd', 'rd'][totalRank - 1] ?? 'th'} of {teams.length}</span>}
+            {totalRank && <span className={`num shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-sm font-bold ${rankCls(totalRank)}`}>{totalRank}{['st', 'nd', 'rd'][totalRank - 1] ?? 'th'} of {teams.length}</span>}
             <span className="text-xs text-mute">{scope === 'starters' ? 'current starters only' : 'everyone on the roster'}{projOnly ? ' · projections carry only a points total' : ''}</span>
           </div>
           {!projOnly && (
             <>
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-mute">Skaters</div>
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-5 lg:grid-cols-8">{SKATER.map((k) => <Tile key={k} group="skaters" k={k} />)}</div>
+              <div className="grid grid-cols-4 gap-1.5 tight:grid-cols-3 sm:grid-cols-5 lg:grid-cols-8">{SKATER.map((k) => <Tile key={k} group="skaters" k={k} />)}</div>
               <div className="mb-1 mt-3 text-[11px] font-semibold uppercase tracking-wider text-mute">Goalies</div>
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-12">{GOALIE.map((k) => <Tile key={k} group="goalies" k={k} />)}</div>
+              <div className="grid grid-cols-4 gap-1.5 tight:grid-cols-3 sm:grid-cols-6 lg:grid-cols-12">{GOALIE.map((k) => <Tile key={k} group="goalies" k={k} />)}</div>
             </>
           )}
           {projOnly && (

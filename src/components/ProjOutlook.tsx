@@ -7,6 +7,7 @@ import { fmtPts } from '../lib/format';
 import { rosPoints } from '../lib/playerstats';
 import { PROJ_G, PROJ_SK, toneCls, toneIcon } from '../lib/projections';
 import type { Player, ProjDetail } from '../lib/types';
+import { slides } from './ui';
 
 const LBL: Record<string, string> = { g: 'G', a: 'A', pts: 'P', pm: '+/-', ppp: 'PPP', sog: 'SOG', hit: 'HIT', blk: 'BLK', pim: 'PIM', gwg: 'GWG', gs: 'GS', w: 'W', l: 'L', otl: 'OTL', sv: 'SV', ga: 'GA', sho: 'SO', svp: 'SV%' };
 
@@ -39,7 +40,7 @@ export function ProjOutlook({ p }: { p: Player }) {
         </div>
         <div className="mt-1 flex justify-between text-[11px]"><span className="text-red-200">Bad year {fmtPts(lo, 0)}</span><span className="font-semibold">Projected {fmtPts(p.proj, 0)}</span><span className="text-emerald-200">Great year {fmtPts(hi, 0)}</span></div>
       </div>
-      <div className="scroll-x flex gap-1.5">
+      <div {...slides('What he projects to')} className="scroll-x flex gap-1.5">
         {(goalie ? PROJ_G : PROJ_SK).map((k) => (
           <div key={k} className="min-w-11 rounded-lg bg-ice px-1.5 py-1 text-center">
             <div className="text-[10px] text-mute">{LBL[k]}</div>
