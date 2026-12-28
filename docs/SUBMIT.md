@@ -19,22 +19,13 @@ Eastern.
 
 ## Before App Store Connect
 
-**1. Merge, then build from `main`.** The pages are packed inside the app, so a page fixed after the build is not in it. Joining
-with a name, the bracket, the squares and the fix for invites that reloaded forever (pull request 480) are already on `main`. Still to do before the build:
+**1. One thing in the database.** 416 (blocking whoever wrote a fan post) waits for your go. The notes for the reviewer say Block is there,
+and the button shows only once 416 has run.
 
-- Merge any open pull request whose title starts "Merge before the build".
-- One thing in the database: 416 (blocking whoever wrote a fan post) waits for your go, and the notes for the reviewer in step 9 say it is there.
-  408, 409 (a whole office joining from one Wi-Fi) and 410 (a host takes someone out, or names a co-host) were checked on the live site on 28 December.
-
-Anything merged later reaches the website at once and the app only with its next build.
-
-**2. One more build: 1.0.1 (11) is the one for Apple.** **1.0.1 (10)** is in TestFlight for your team since 28 December 2026 (morning,
-Vancouver): the new icon, the emblem we drew for each club, pages that open whole. It was built from `a9df6e2`, minutes before pull request 515 landed, so it
-is without what a reviewer's walk through the app turned up (docs/DEVELOPMENT.md §9.154). Two of those are Apple's own rules: in 10 someone in no pool
-can't delete their account (5.1.1), and whoever wrote a fan post can't be blocked (1.2). So 10 is for trying and 11 is for Apple. Of the earlier ones,
-9 has the first crests we drew (a badge with each club's letters), and 1.0.1 (5) still has the team logos and NHL crests.
-
-Ask for build 11, or make it yourself on the Mac (the command at the end of this step), or on GitHub, which makes, signs and sends it with no Mac:
+**2. The build is 1.0.1 (11).** Uploaded on 28 December 2026 from `39e56ab`, with everything merged up to then: someone in no pool can delete their
+account, and whoever wrote a fan post can be blocked (after step 1). Builds 5 to 10 are not for Apple. If the words or the photos under "For you to decide"
+change, it takes one more build, 12. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+`scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -50,11 +41,9 @@ It only adds a build to TestFlight. It never submits for review.
 
 **This button has never finished a run.** Its trial on 22 December never got one of GitHub's Macs. Other Mac checks that
 night were mixed: some passed, some were cancelled without starting. So try it early with the box empty. If it sits at "Queued" for more than an hour, cancel it and
-use the Mac, which needs none of the setup above:
+use the Mac, which needs none of the setup above.
 
-`scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`, on an up to date `main` with Node 24.
-
-It goes up as **1.0.1 (11)**. When it is up, run `npm run app:bump` and commit, so the next build has the next number.
+When a build is up, run `npm run app:bump` and commit, so the next one has the next number.
 
 **3. Try the build on your phone from TestFlight.** Ten minutes:
 
@@ -79,44 +68,22 @@ It goes up as **1.0.1 (11)**. When it is up, run `npm run app:bump` and commit, 
 - Sign in with it once on a phone, inside the app.
 - The password goes in App Store Connect only (step 9). Never in this repo, which is public.
 
-**5. Make the pictures.** On the Mac, in the repo:
+**5. The pictures are on the page.** Nine for iPhone, nine for iPad and the header, drawn from `39e56ab` and put there on 28 December. To draw them
+again: `npm run build`, then `CHANNEL=chrome node scripts/store-screenshots.mjs ~/Desktop/super-pools-store` and
+`CHANNEL=chrome node scripts/store-header.mjs ~/Desktop/super-pools-header.png`. Everything in them is invented. Keep it that way.
 
-```
-npm run build
-CHANNEL=chrome node scripts/store-screenshots.mjs ~/Desktop/super-pools-store
-```
-
-Eighteen files in under a minute: nine for iPhone (1206 x 2622) and nine for iPad (2064 x 2752), numbered in the order they go in.
-It draws with the Chrome on your Mac. They were drawn on 28 December in the
-app's new look, with a headline over each. The ones App Store Connect has now, from 21 December, show the old look: replace them.
-Everything in them is invented, the clubs and players too. Keep it that way if you add your own.
-
-Then the header, the wide picture a page can open on in iOS 27. It is optional, and ours has none yet:
-
-```
-CHANNEL=chrome node scripts/store-header.mjs ~/Desktop/super-pools-header.png
-```
-
-**6. Record the Lock Screen card.** A reviewer won't wait for a game night. On a night with a fantasy hockey game on, open the
+**6. Record the Lock Screen card.** App Store Connect already holds a `live-activity-demo.mp4`: play it, and record a new one if it shows a team logo. A reviewer won't wait for a game night. On a night with a fantasy hockey game on, open the
 app, lock the phone, and record the card for 20 seconds (Control Centre, Screen Recording, or another phone's camera).
 
 ## In App Store Connect
 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
-**7. Fix the version number.** The page says 1.0 and the build is 1.0.1. In the **Version** box type `1.0.1`. Under
-**Build**, remove any build that is there, press **+** and pick 11 (step 2). If it asks about encryption, the answer is
-already in the build.
+**7. The page is filled in, except the demo account.** On 28 December 2026 the version was set to 1.0.1 and the pictures, the header, the texts below
+and the notes for the reviewer went in and were read back. Check that **Build** says 11 (or 12, step 2). The sign-in is step 9.
 
-**8. Fill in the page.** First the pictures. On the Mac, in the repo, this says what is there and what would take its place, and changes nothing:
-
-```
-node scripts/store-pictures.mjs ~/Desktop/super-pools-store --header ~/Desktop/super-pools-header.png
-```
-
-If that reads right, the same line with ` --send` at the end does it: the old ones come off the page and stay in the app's library. Or do it by hand: take out the
-pictures that are there and drop the new ones into the iPhone and iPad slots, in the order they are numbered, and the header into
-the product page header's slot. Then paste:
+**8. The texts**, for the next time one changes. Pictures can also be changed from the Mac: `node scripts/store-pictures.mjs <folder> --header <picture>`
+says what would take the place of what, and the same line with ` --send` does it.
 
 **Promotional Text** (166 of 170)
 
