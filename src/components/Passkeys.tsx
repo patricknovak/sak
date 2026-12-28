@@ -7,6 +7,7 @@ import { useLeague } from '../lib/store';
 import { isGuestEmail } from '../lib/guest';
 import { passkeyAdd, passkeyList, passkeyRemove, passkeySignIn, passkeysOn, type Passkey } from '../lib/passkeys';
 import { Spinner, useToast } from './ui';
+import { thisDevice } from '../lib/platform';
 
 function useOn() {
   const [on, setOn] = useState(false);
@@ -66,7 +67,7 @@ export function PasskeyCard() {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold"><Fingerprint className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-bold">Passkeys</div>
-          <p className="mt-0.5 text-xs leading-snug text-mute">Sign in with Face ID, a fingerprint or your screen lock instead of a password. The key stays on your phone or in your password manager; we keep only its public half.</p>
+          <p className="mt-0.5 text-xs leading-snug text-mute">Sign in with Face ID, a fingerprint or your screen lock instead of a password. The key stays on your {thisDevice()} or in your password manager; we keep only its public half.</p>
         </div>
       </div>
       {list.length > 0 && (

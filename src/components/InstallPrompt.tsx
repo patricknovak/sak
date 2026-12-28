@@ -8,7 +8,7 @@ import { useLeague } from '../lib/store';
 import { getAnalyticsConsent, hasGaId } from '../lib/analytics';
 import { hideInstall, installHidden, useInstall } from '../lib/install';
 import { freshArrival } from '../lib/inviteShare';
-import { isNativeApp } from '../lib/platform';
+import { isNativeApp, thisDevice } from '../lib/platform';
 import { iosAppUrl } from '../lib/storeApp';
 import { isGuestEmail } from '../lib/guest';
 import { homeIcon, PRODUCT_ICON } from '../lib/homeIcon';
@@ -17,10 +17,10 @@ function Steps({ platform }: { platform: 'ios' | 'android' | 'other' }) {
   const steps = platform === 'ios'
     ? [[<Share key="s" className="h-4 w-4" />, <>Tap <b className="text-white">Share</b> in Safari’s bar (on some iPhones it’s under <b className="text-white">···</b>)</>],
        [<PlusSquare key="p" className="h-4 w-4" />, <>Choose <b className="text-white">Add to Home Screen</b>, leave Open as Web App on, and tap <b className="text-white">Add</b></>],
-       [<Smartphone key="m" className="h-4 w-4" />, <>Open it from the new icon: full screen, and phone alerts work</>]]
+       [<Smartphone key="m" className="h-4 w-4" />, <>Open it from the new icon: full screen, and alerts work</>]]
     : [[<MoreVertical key="m" className="h-4 w-4" />, <>Tap the browser’s <b className="text-white">⋮</b> menu</>],
        [<PlusSquare key="p" className="h-4 w-4" />, <>Choose <b className="text-white">Install app</b> or <b className="text-white">Add to Home screen</b></>],
-       [<Smartphone key="s" className="h-4 w-4" />, <>Open it from the new icon: full screen, with phone alerts</>]];
+       [<Smartphone key="s" className="h-4 w-4" />, <>Open it from the new icon: full screen, with alerts</>]];
   return (
     <ol className="mt-3 space-y-2">
       {steps.map(([icon, text], i) => (
@@ -69,7 +69,7 @@ function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' })
             ? guest ? <>You joined with just a name, and the app asks you to sign in. Add an email first so your place comes with you, then get the app.</>
               : <>Free on the App Store: {league?.name ?? 'your league'} full screen, game night on your Lock Screen, a Home Screen widget and alerts.</>
             : guest ? <>You joined with just a name, and the Home Screen copy opens signed out. Add an email first so your place comes with you, then add it.</>
-            : <>Add it to your Home Screen: no browser bars, more room for {league?.name ?? 'your league'}, and alerts on your phone.</>}</p>
+            : <>Add it to your Home Screen: no browser bars, more room for {league?.name ?? 'your league'}, and alerts on your {thisDevice()}.</>}</p>
         </div>
         {variant === 'sheet' && <button type="button" onClick={() => close(30)} aria-label="Close" className="relative -mr-1 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-mute hover:bg-white/[.06] after:absolute after:-inset-1"><X className="h-4 w-4" /></button>}
       </div>

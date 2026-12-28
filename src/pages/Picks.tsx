@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Check, ChevronDown, ClipboardList, Flame, Grid3x3, Shuffle, ListChecks, Lock, ListOrdered, Minus, Plus, Swords, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { usePoll } from '../lib/poll';
 import { rpc, supabase } from '../lib/supabase';
 import { markBracketTell } from '../lib/bracketTell';
 import { HoldInstall } from '../lib/install';
-import { Empty, LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
+import { LoadError, PageHeader, Section, TeamBadge, Toggle, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
@@ -565,6 +565,21 @@ export function PoolGameCards() {
   );
 }
 
+// a pool with none of these games is played on a page of its own, last one standing or call the score, or in questions:
+// "make my picks" said to Siri lands there (docs/DEVELOPMENT.md §9.149)
+function PlayedElsewhere() {
+  const [to, setTo] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    supabase.from('pool_games').select('kind').in('kind', ['survivor', 'score']).then(({ data }) => data ?? [], () => []).then((d) => {
+      const has = (k: string) => d.some((r) => (r as { kind: string }).kind === k);
+      if (live) setTo(has('survivor') ? '/survivor' : has('score') ? '/predictor' : '/questions');
+    });
+    return () => { live = false; };
+  }, []);
+  return to ? <Navigate to={to} replace /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
+}
+
 export default function Picks() {
   const { me, teams } = useLeague();
   const [params, setParams] = useSearchParams();
@@ -587,12 +602,7 @@ export default function Picks() {
       <LoadError what="the pool's games" onRetry={reloadList} />
     </div>
   );
-  if (games && !games.length) return (
-    <div className="space-y-5">
-      <PageHeader icon={<Swords className="h-6 w-6 text-gold" />} title="Picks" sub="Series, rankings and more" />
-      <Empty icon="🏆" title="No games in this pool yet">{me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Add one from the Host page</Link> : 'The host adds them.'}</Empty>
-    </div>
-  );
+  if (games && !games.length) return <PlayedElsewhere />;
   if (board === null) return <LoadError what="this game" onRetry={() => { setBoard(undefined); load(); }} />;
   if (!board) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
   const mine = board.table.find((r) => r.team_id === board.me);

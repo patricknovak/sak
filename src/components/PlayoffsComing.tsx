@@ -25,7 +25,7 @@ import { wayBack, wayBackCode } from '../lib/wayBack';
 import { ics } from '../lib/ics';
 import type { PoolEvent } from '../lib/poolGames';
 import { haptic } from '../lib/native';
-import { isNativeApp } from '../lib/platform';
+import { isNativeApp, thisDevice } from '../lib/platform';
 import { deliver, deliverFrom } from './AddToCalendar';
 import { useToast } from './ui';
 import { Ico } from './Ico';
@@ -68,7 +68,7 @@ export function PlayoffsComing() {
     // a friend's reminder opens this pool, by the invite they came in on
     const link = (path: string) => (me.is_commish ? appLink(path) : wayBack(lid, path));
     const events = comingDates(next.id, { pool: name, league: lid, host: !!me.is_commish, by: host, link,
-      seat: guest ? `You are ${me.gm_name} in there, on the phone and in the browser you joined with.` : undefined });
+      seat: guest ? `You are ${me.gm_name} in there, on the ${thisDevice()} and in the browser you joined with.` : undefined });
     const file = `${name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'pool'}-${next.id}.ics`;
     const code = me.is_commish ? null : wayBackCode(lid);
     // from its own address where there is one; a friend whose invite this phone doesn't know gets the file made here
@@ -78,7 +78,7 @@ export function PlayoffsComing() {
       bump((n) => n + 1);
       toast('Ready for your calendar: when it opens, and the first game');
     }
-    else toast('This phone wouldn’t take the calendar file', 'err');
+    else toast(`This ${thisDevice()} wouldn’t take the calendar file`, 'err');
   };
   // inside another app's browser the file may go nowhere, and nothing says so. Its address opens in any browser with no
   // sign-in, so it can be taken there while the seat stays here
@@ -94,7 +94,7 @@ export function PlayoffsComing() {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 text-gold" aria-hidden><CalendarCheck size={20} /></span>
       <div className="min-w-0 flex-1">
         <h2 className="text-balance font-bold leading-snug text-white">{what} opens {event.opens}.</h2>
-        <p className="mt-1 text-sm leading-snug text-slate-300">Your calendar should have a reminder on {DAY.format(new Date(event.remind))}. Not there? Open the file your phone saved, or <button type="button" onClick={() => void remind()} className="font-semibold text-white underline underline-offset-2">get it again</button>.</p>
+        <p className="mt-1 text-sm leading-snug text-slate-300">Your calendar should have a reminder on {DAY.format(new Date(event.remind))}. Not there? Open the file your {thisDevice()} saved, or <button type="button" onClick={() => void remind()} className="font-semibold text-white underline underline-offset-2">get it again</button>.</p>
         {app && <p className="mt-2 text-sm leading-snug text-slate-300">{ownBrowser(app).replace(/^t/, 'T')} doesn’t always pass it on. <button type="button" onClick={() => void copyFile()} className="font-semibold text-white underline underline-offset-2">Copy the reminder’s link</button> and open it in {properBrowser(navigator.userAgent)}.</p>}
       </div>
       {close}

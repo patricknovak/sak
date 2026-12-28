@@ -80,8 +80,12 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // Players named in the chat open their card where the GM is (src/lib/nameTags.ts, docs/DEVELOPMENT.md §9.113): everyone
   // on a roster and the top 400 of the ranking are known, and the league's own people are never taken for a player.
   // A fantasy league only: a pool has no players, and asking the store for them would load the hockey tables.
-  const known = kind === 'predict' ? null : store.players;
+  const pool = kind === 'predict';
+  const known = pool ? null : store.players;
   const openPlayer = usePlayerInfo();
+  // a GM's face and name open their team; nobody in a prediction pool has a team page, so there they open what that
+  // member has said in the chat
+  const sideOf = (id?: number) => (pool ? `/chat?gm=${id}` : `/team/${id}`);
   const names = useMemo(() => {
     if (!known || !known.size || !openPlayer) return null;
     const held = new Set(rosters.map((r) => r.player_id));
@@ -695,10 +699,10 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           return (
             <Fragment key={m.id}>{sep}
               <div id={`msg-${m.id}`} className={`flex gap-2 ${mine ? 'flex-row-reverse' : ''} ${grouped ? '' : 'pt-2'} ${glow}`}>
-                <div className="w-7 shrink-0">{!grouped && !mine && t && <Link to={`/team/${t.id}`} aria-label={t.name}><TeamBadge team={t} size={28} /></Link>}</div>
+                <div className="w-7 shrink-0">{!grouped && !mine && t && <Link to={sideOf(t.id)} aria-label={pool ? t.gm_name : t.name}><TeamBadge team={t} size={28} /></Link>}</div>
                 <div className={`flex max-w-[80%] flex-col ${mine ? 'items-end' : 'items-start'}`}>
                   {!grouped && !mine && (
-                    <div className="mb-0.5 px-1 text-[11px]"><Link to={`/team/${t?.id}`} className="font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
+                    <div className="mb-0.5 px-1 text-[11px]"><Link to={sideOf(t?.id)} className="font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                   )}
                   {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> <span className="text-mute">{ago(m.created_at, now)}</span></div>}
                   {pc ? <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}><PoolInviteCard card={pc} mine={mine} /></div> : <div role="button" tabIndex={0} onClick={() => setPicker(picker === m.id ? null : m.id)} onKeyDown={(e) => { if (e.key === 'Enter') setPicker(picker === m.id ? null : m.id); }}

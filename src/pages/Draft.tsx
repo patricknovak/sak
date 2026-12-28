@@ -19,7 +19,7 @@ import { DraftCall } from '../components/DraftCall';
 import { SoundToggle, useDraftSounds, useSoundsOn } from '../components/DraftSounds';
 import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
-import { Ico } from '../components/Ico';
+import { Ico, lead } from '../components/Ico';
 
 type Tab = 'players' | 'board' | 'queue' | 'team' | 'chat' | 'call';
 
@@ -379,7 +379,7 @@ export default function Draft() {
       {/* mobile tabs, plus sounds and the TV board */}
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <div className="scroll-x flex min-w-0 flex-1 gap-1 lg:hidden">
-          {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{t.label}</button>)}
+          {tabs.map((t) => <button key={t.k} className={`tab ${tab === t.k ? 'tab-on' : ''}`} onClick={() => setTab(t.k)}>{lead(t.label)}</button>)}
         </div>
         <div className="hidden min-w-0 flex-1 truncate text-xs text-mute lg:block"><Ico e="🔊" /> Horn when a pick lands, ticks under ten seconds on your clock. <Ico e="📺" /> TV mode is the full board for the big screen.</div>
         <SoundToggle fallback />

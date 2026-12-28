@@ -30,7 +30,9 @@ const fromDb = (g: DbGame): HubGame => ({
 type PG = { player_id: number; nhl_team: string | null; fpts: number; stats: Record<string, number> };
 
 export default function GameSheet({ id, hint, tab: asked, onClose }: { id: number; hint?: HubGame; tab?: GameTab; onClose: () => void }) {
-  const { me, games, dayPoints, pointsDay, owner, team, players } = useLeague();
+  const { me, games, dayPoints, pointsDay, owner, team, players, kind } = useLeague();
+  // a prediction pool opens the same game without the league's side of it: no fantasy points, no Book
+  const pool = kind === 'predict';
   const brand = useBrandShort();
   const { radio, setRadio } = useGameSheet();
   const media = leagueMediaShown();
@@ -82,35 +84,35 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
 
   // three tabs (13 November 2026, Patrick): the game and its box score are one page, so a live game reads top to bottom
   // without flipping between them, and every live game opens on it
-  const TABS: [GameTab, string, string][] = [['game', live ? '🔴' : '🏒', live ? 'Live' : 'Game & box'], ['thread', '💬', 'Thread'], ['more', '📈', 'Lines & bets']];
+  const TABS: [GameTab, string, string][] = [['game', live ? '🔴' : '🏒', live ? 'Live' : 'Game & box'], ['thread', '💬', 'Thread'], ['more', '📈', pool ? 'Lines' : 'Lines & bets']];
   const started = live || done;
   const boxScore = d?.box && started ? (
     <Section title="Box score" right={<div className="flex gap-1">{(['away', 'home'] as const).map((s) => <button key={s} type="button" className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${side === s ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setSide(s)}>{x[s].abbrev}</button>)}</div>}>
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[560px] text-xs">
-          <thead className="text-mute"><tr><th className={`${STICKY} px-2 py-1.5 text-left font-semibold`}>Skater</th><th className="px-2 text-right font-semibold text-gold" title="Fantasy points in this game">{brand}</th>{['G', 'A', 'P', '+/-', 'PIM', 'SOG', 'HIT', 'BLK', 'TOI'].map((h) => <th key={h} className="px-2 py-1.5 text-right font-semibold">{h}</th>)}</tr></thead>
+          <thead className="text-mute"><tr><th className={`${STICKY} px-2 py-1.5 text-left font-semibold`}>Skater</th>{!pool && <th className="px-2 text-right font-semibold text-gold" title="Fantasy points in this game">{brand}</th>}{['G', 'A', 'P', '+/-', 'PIM', 'SOG', 'HIT', 'BLK', 'TOI'].map((h) => <th key={h} className="px-2 py-1.5 text-right font-semibold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-white/[.05]">
             {box && [...box.forwards, ...box.defense].map((p) => (
               <tr key={p.id} className={ownerOf(p.id) ? 'bg-sky-500/[.06] text-white' : p.pts > 0 ? 'text-white' : 'text-slate-300'}>
                 <td className={`${STICKY} whitespace-nowrap px-2 py-1`}><span className="text-mute">{p.pos} {p.num}</span> <Name pid={p.id} name={p.name} /><Owner pid={p.id} /></td>
-                <FpCell v={fp.get(p.id)} />
+                {!pool && <FpCell v={fp.get(p.id)} />}
                 {[p.g, p.a, p.pts, p.pm > 0 ? `+${p.pm}` : p.pm, p.pim, p.sog, p.hit, p.blk, p.toi].map((v, k) => <td key={k} className="num px-2 py-1 text-right">{v}</td>)}
               </tr>
             ))}
           </tbody>
-          <thead className="text-mute"><tr><th className={`${STICKY} px-2 py-1.5 text-left font-semibold`}>Goalie</th><th className="px-2 text-right font-semibold text-gold">{brand}</th>{['SA', 'SV%', 'GA', 'TOI', 'Dec', '', '', '', ''].map((h, i) => <th key={i} className="px-2 py-1.5 text-right font-semibold">{h}</th>)}</tr></thead>
+          <thead className="text-mute"><tr><th className={`${STICKY} px-2 py-1.5 text-left font-semibold`}>Goalie</th>{!pool && <th className="px-2 text-right font-semibold text-gold">{brand}</th>}{['SA', 'SV%', 'GA', 'TOI', 'Dec', '', '', '', ''].map((h, i) => <th key={i} className="px-2 py-1.5 text-right font-semibold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-white/[.05]">
             {box?.goalies.map((p) => (
               <tr key={p.id} className={ownerOf(p.id) ? 'bg-sky-500/[.06]' : ''}>
                 <td className={`${STICKY} whitespace-nowrap px-2 py-1`}><span className="text-mute">G {p.num}</span> <Name pid={p.id} name={p.name} /><Owner pid={p.id} />{p.starter ? '' : <span className="ml-1 text-[10px] text-mute">relief</span>}</td>
-                <FpCell v={fp.get(p.id)} />
+                {!pool && <FpCell v={fp.get(p.id)} />}
                 {[p.sa, p.svp != null ? p.svp.toFixed(3).replace(/^0/, '') : '–', p.ga, p.toi, p.decision ?? '', '', '', '', ''].map((v, k) => <td key={k} className="num px-2 py-1 text-right">{v}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-1.5 px-1 text-[11px] text-mute">{brand} = fantasy points under this league’s scoring. Shaded players are on a {brand} roster; points move about a minute behind the NHL.{live ? ' Slide the table sideways for every stat.' : ''}</p>
+      <p className="mt-1.5 px-1 text-[11px] text-mute">{pool ? 'The box score runs about a minute behind the NHL.' : `${brand} = fantasy points under this league’s scoring. Shaded players are on a ${brand} roster; points move about a minute behind the NHL.`}{live ? ' Slide the table sideways for every stat.' : ''}</p>
     </Section>
   ) : rows.length > 0 ? <Section title="Box score"><LeagueBox rows={rows} away={x.away.abbrev} home={x.home.abbrev} onClose={onClose} /></Section> : null;
 
@@ -225,7 +227,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
         {tab === 'more' && (
           <div className="space-y-4">
             <Section title="Lines"><GameLines gameId={x.id} date={date} live={live} away={x.away} home={x.home} onOpen={onClose} /></Section>
-            <Section title="Bet this game"><GameBook gameId={x.id} away={x.away} home={x.home} /></Section>
+            {!pool && <Section title="Bet this game"><GameBook gameId={x.id} away={x.away} home={x.home} /></Section>}
           </div>
         )}
       </div>
@@ -262,7 +264,8 @@ const FpCell = ({ v }: { v: number | undefined }) => (
 const SKATER = ['g', 'a', 'pm', 'sog', 'hit', 'blk', 'pim', 'ppp'];
 const GOALIE = ['sa', 'sv', 'ga', 'w'];
 function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; home: string; onClose: () => void }) {
-  const { players, owner, team, brand } = useLeague();
+  const { players, owner, team, brand, kind } = useLeague();
+  const pool = kind === 'predict';
   const sport = useSport();
   if (!rows.length) return <div className="rounded-2xl bg-white/[.03] p-6 text-center text-sm text-mute">No box score yet: it fills in once the puck drops (about a minute behind the NHL).</div>;
   const sides = [away, home].map((abbr) => {
@@ -278,11 +281,11 @@ function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; ho
           <div className="mb-1 flex items-center gap-1.5 font-semibold"><NhlLogo abbr={s.abbr} size={20} className="h-5 w-5" />{s.abbr}</div>
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-right text-xs">
-              <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.skater ?? 'Skater'}</th><th className="px-2 text-gold">{brand.short}</th>{SKATER.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
-              <tbody className="divide-y divide-white/[.05]">{s.skaters.map((r) => <LeagueRow key={r.player_id} r={r} keys={SKATER} t={owned(r.player_id)} onClose={onClose} />)}</tbody>
+              <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.skater ?? 'Skater'}</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{SKATER.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
+              <tbody className="divide-y divide-white/[.05]">{s.skaters.map((r) => <LeagueRow key={r.player_id} r={r} pool={pool} keys={SKATER} t={owned(r.player_id)} onClose={onClose} />)}</tbody>
               {s.goalies.length > 0 && <>
-                <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.goalie ?? 'Goalie'}</th><th className="px-2 text-gold">{brand.short}</th>{GOALIE.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}<th colSpan={SKATER.length - GOALIE.length} /></tr></thead>
-                <tbody className="divide-y divide-white/[.05]">{s.goalies.map((r) => <LeagueRow key={r.player_id} r={r} keys={GOALIE} pad={SKATER.length - GOALIE.length} t={owned(r.player_id)} onClose={onClose} />)}</tbody>
+                <thead className="bg-boards/60 text-mute"><tr><th className="px-2 py-1.5 text-left">{sport.words.goalie ?? 'Goalie'}</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{GOALIE.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}<th colSpan={SKATER.length - GOALIE.length} /></tr></thead>
+                <tbody className="divide-y divide-white/[.05]">{s.goalies.map((r) => <LeagueRow key={r.player_id} r={r} pool={pool} keys={GOALIE} pad={SKATER.length - GOALIE.length} t={owned(r.player_id)} onClose={onClose} />)}</tbody>
               </>}
             </table>
           </div>
@@ -292,11 +295,11 @@ function LeagueBox({ rows, away, home, onClose }: { rows: PG[]; away: string; ho
   );
 }
 
-function LeagueRow({ r, keys, pad, t, onClose }: { r: PG & { p?: { name: string } }; keys: string[]; pad?: number; t: ReturnType<ReturnType<typeof useLeague>['team']>; onClose: () => void }) {
+function LeagueRow({ r, pool, keys, pad, t, onClose }: { r: PG & { p?: { name: string } }; pool: boolean; keys: string[]; pad?: number; t: ReturnType<ReturnType<typeof useLeague>['team']>; onClose: () => void }) {
   return (
     <tr className={t ? 'bg-sky-500/[.06]' : ''}>
       <td className="max-w-[160px] px-2 py-1 text-left"><Link to={`/player/${r.player_id}`} onClick={onClose} className="hover:underline">{r.p?.name ?? `#${r.player_id}`}</Link>{t && <span className="ml-1 inline-flex align-middle"><TeamBadge team={t} size={13} /></span>}</td>
-      <td className={`num px-2 font-semibold ${r.fpts < 0 ? 'text-red-300' : 'text-gold'}`}>{fmtPts(r.fpts, 1)}</td>
+      {!pool && <td className={`num px-2 font-semibold ${r.fpts < 0 ? 'text-red-300' : 'text-gold'}`}>{fmtPts(r.fpts, 1)}</td>}
       {keys.map((k) => <td key={k} className="num px-1.5">{k === 'pm' && (r.stats[k] ?? 0) > 0 ? '+' : ''}{r.stats[k] ?? 0}</td>)}
       {pad ? <td colSpan={pad} /> : null}
     </tr>

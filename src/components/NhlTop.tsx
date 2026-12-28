@@ -22,10 +22,9 @@ type Scores = { date: string; prev: string | null; next: string | null; games: T
 
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 const BRIGHTCOVE = (id: string) => `https://players.brightcove.net/6415718365001/default_default/index.html?videoId=${id}`;
-const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
-  const { players, owner, team, me, leagueDay } = useLeague();
+  const { players, owner, team, me, leagueDay, kind } = useLeague();
   const now = useNow(60_000);
   const [feedToday, setToday] = useState<Scores | null>(null);
   const [feedLast, setLast] = useState<Scores | null>(null);
@@ -71,7 +70,9 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   }, [news]);
   const info = usePlayerInfo();
   const nav = useNavigate();
-  const hurt = useMemo(() => [...players.values()].filter((p) => p.injury_status && owner.has(p.id)).sort((a, b) => (b.injury_date ?? '').localeCompare(a.injury_date ?? '')).slice(0, 5), [players, owner]);
+  // the league's own players; in a prediction pool, where nobody has any, the names worth knowing about
+  const pool = kind === 'predict';
+  const hurt = useMemo(() => [...players.values()].filter((p) => p.injury_status && (pool ? p.proj > 60 : owner.has(p.id))).sort((a, b) => (b.injury_date ?? '').localeCompare(a.injury_date ?? '')).slice(0, 5), [players, owner, pool]);
   const topPts = leaders?.skaters?.points?.slice(0, 5) ?? [];
   const seasonOn = topPts.length > 0 && topPts[0].value > 0;
 
@@ -97,7 +98,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
           : liveGames.length ? <div className="grid gap-2 sm:grid-cols-2">{liveGames.map((g) => <GameRow key={g.id} g={g} />)}</div>
           : upcoming.length ? <div className="grid gap-2 sm:grid-cols-2">{upcoming.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}{upcoming.length > 6 && <Link to="/nhl?t=scores" className="block px-3 py-2 text-center text-xs text-sky-300 sm:col-span-2">{upcoming.length - 6} more tonight ›</Link>}</div>
           : finals.length ? <div className="grid gap-2 sm:grid-cols-2">{finals.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}</div>
-          : <div className="card p-4 text-sm text-mute">No NHL games today. The season opens {fmtDay('2026-10-07')}; until then the draft is the main event. <Link to="/draft" className="text-sky-300">Draft room ›</Link></div>}
+          : <div className="card p-4 text-sm text-mute">No NHL games today.</div>}
       </Section>
 
       {highlights.length > 0 && (
@@ -138,7 +139,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="🩹 Injury watch" right={<Link to="/nhl?t=injuries" className="text-xs text-sky-300">Full report ›</Link>}>
-          {hurt.length === 0 ? <div className="card p-4 text-sm text-mute">No league players on the injury list. Enjoy it.</div> : (
+          {hurt.length === 0 ? <div className="card p-4 text-sm text-mute">{pool ? 'Nobody of note is hurt right now.' : 'No league players on the injury list. Enjoy it.'}</div> : (
             <div className="card divide-y divide-white/[.05]">
               {hurt.map((p) => { const o = owner.get(p.id); const t = o ? team(o.team_id) : undefined; const b = injuryBadge(p.injury_status); return (
                 <button type="button" key={p.id} onClick={() => (info ? info(p.id) : nav(`/player/${p.id}`))} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-white/[.03]">

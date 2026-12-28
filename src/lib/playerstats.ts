@@ -1,6 +1,6 @@
 // Player stats by timeframe, for sorting and filtering the player lists any way a GM likes.
 import type { Player, PlayerSeason, PlayerWindow } from './types';
-import { gamesOf, rosPerGame } from './lineup';
+import { gamesOf, rosPerGame } from './lineup.ts';
 
 export type Timeframe = 'proj' | 'ros' | 'last' | 'season' | '30' | '14' | '7';
 export const TIMEFRAMES: { k: Timeframe; label: string; short: string; live: boolean }[] = [
@@ -70,6 +70,29 @@ export function lineFor(p: Player, tf: Timeframe, windows?: Record<string, Playe
   }
   const w = windows?.[tf];
   return w ? { gp: w.gp, fp: w.fpts, totals: w.totals } : null;
+}
+
+// A player's own numbers in two short pieces, for a prediction pool (docs/DEVELOPMENT.md §9.149): it has no scoring of
+// its own, so a skater is his points and a goalie his wins
+type Totals = Record<string, number | null | undefined>;
+export function ownLine(goalie: boolean, gp: number | null | undefined, t: Totals | null | undefined): { big: string; sub: string } {
+  const n = (k: string) => Number(t?.[k] ?? 0);
+  if (!gp) return { big: '–', sub: 'no games' };
+  if (!goalie) return { big: `${n('g') + n('a')} pts`, sub: `${n('g')} G · ${n('a')} A · ${gp} GP` };
+  const shots = n('sv') + n('ga');
+  return { big: `${n('w')} ${n('w') === 1 ? 'win' : 'wins'}`, sub: `${shots ? `${(n('sv') / shots).toFixed(3).replace(/^0/, '')} SV% · ` : ''}${gp} GP` };
+}
+// His games added up, figure by figure. The season table keeps only the eleven most leagues score, so his page reads the
+// rest from here; a figure no game carries is missing from the answer, never 0 (§9.138)
+export function sumGames(log: { stats: Totals }[]): Record<string, number> {
+  const t: Record<string, number> = {};
+  for (const g of log) for (const [k, v] of Object.entries(g.stats)) if (v != null) t[k] = (t[k] ?? 0) + Number(v);
+  return t;
+}
+// the last two weeks out of his game log, in the same two pieces
+export function ownLately(goalie: boolean, log: { date: string; stats: Totals }[], days = 14, now = Date.now()) {
+  const from = new Date(now - days * 864e5).toISOString().slice(0, 10), games = log.filter((g) => g.date >= from);
+  return ownLine(goalie, games.length, sumGames(games));
 }
 
 // rates need a sample or one hot night tops every list: fewer games count in a short window

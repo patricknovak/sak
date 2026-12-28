@@ -13,6 +13,7 @@ import { useNow } from '../lib/store';
 import { countdown, fmtPts, ordinal } from '../lib/format';
 import { Empty, LoadError, PageHeader, Section, Skeleton, useAction } from '../components/ui';
 import { DeletePool } from '../components/DeletePool';
+import { PoolCrest, poolHex as hex, poolRgb as rgb } from '../components/PoolCrest';
 import { trackJoinGroup } from '../lib/analytics';
 import { Ico } from '../components/Ico';
 
@@ -29,25 +30,8 @@ interface MyPool {
   summary?: PoolSummary;
 }
 
-const hex = (c?: string) => (c && /^#[0-9a-f]{6}$/i.test(c) ? c : '#f7c548');
-const rgb = (c: string) => `${parseInt(c.slice(1, 3), 16)} ${parseInt(c.slice(3, 5), 16)} ${parseInt(c.slice(5, 7), 16)}`;
-
 // how many things want this member's attention, so the pools that need them sort first
 const needs = (s?: PoolSummary) => (s?.on_clock ? 10 : 0) + (s?.trade_offers ?? 0) * 3 + (s?.closing ?? 0) * 2 + (s?.alerts ?? 0) + Math.min(s?.unread_chat ?? 0, 5) / 5;
-
-// a pool's crest in its own colour (SaK keeps its drawn badge)
-function PoolCrest({ p, size = 52 }: { p: MyPool; size?: number }) {
-  const c = hex(p.brand.colors?.gold);
-  if (p.league_id === 1) return <img src="./icon.svg" alt="" style={{ width: size, height: size }} className="shrink-0 drop-shadow-[0_8px_18px_rgba(247,197,72,.35)]" />;
-  const s = (p.short ?? p.name).slice(0, 4).toUpperCase();
-  return (
-    <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[28%] border border-white/10"
-      style={{ width: size, height: size, background: 'radial-gradient(circle at 50% 30%, #1a2747, #070b16 75%)', boxShadow: `0 10px 24px -12px rgb(${rgb(c)} / .7)` }}>
-      <span className="absolute inset-[9%] rounded-full" style={{ boxShadow: `inset 0 0 0 2.5px ${c}, inset 0 0 14px rgb(${rgb(c)} / .35)` }} />
-      <span className="h-display relative italic leading-none" style={{ color: c, fontSize: size * (s.length > 3 ? 0.2 : s.length > 2 ? 0.26 : 0.32), paddingRight: size * 0.03 }}>{s}</span>
-    </span>
-  );
-}
 
 function Chip({ tone, children, pulse, onClick }: { tone: 'red' | 'gold' | 'ice' | 'mint' | 'mute' | 'rose'; children: ReactNode; pulse?: boolean; onClick?: () => void }) {
   const cls = {

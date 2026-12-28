@@ -6,7 +6,7 @@
 // Against the spread (migration 283) each pick carries the home side's line from the moment it was saved, and is right
 // when its side covers it; the buttons show the line instead of the market's chances.
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Lock, MessageCircle } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Lock, MessageCircle } from 'lucide-react';
 import { fixtureThread, ThreadSheet, useChannelCounts } from './GameThread';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
@@ -18,6 +18,7 @@ import type { Club } from '../pages/Picks';
 import { chance, useMarket } from '../lib/market';
 import { trackFirstCall } from '../lib/analytics';
 import { Ico } from './Ico';
+import { JumpRow } from './JumpRow';
 import { meet } from './GameTile';
 import { hueOf } from '../lib/clubOf';
 import { clubGlow, stop, versus } from '../lib/format';
@@ -56,7 +57,7 @@ function status(f: PkFixture, draws: boolean): { text: string; live: boolean } {
   if (f.state === 'final') return { text: draws ? 'Full time' : 'Final', live: false };
   if (f.state === 'postponed') return { text: 'Postponed: counts for nobody', live: false };
   if (f.state === 'cancelled') return { text: 'Called off: counts for nobody', live: false };
-  return { text: f.locked ? 'Kicked off' : TIME.format(new Date(f.kickoff)), live: false };
+  return { text: f.locked ? (draws ? 'Kicked off' : 'Started') : TIME.format(new Date(f.kickoff)), live: false };
 }
 
 export function PickemGame({ gameId, first, status: gameStatus, name, reload, actAs }: {
@@ -148,6 +149,25 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
   const openLeft = data.fixtures.filter((f) => !f.locked && !pickOf(f)).length;
   const missingConf = data.confidence && data.fixtures.some((f) => !f.locked && pickOf(f) && !pickOf(f)!.conf);
   const cardBrand = useCardBrand();
+  // how my saved pick came out: right or not, or neither (no pick, not over yet, void, a push)
+  const came = (f: PkFixture) => (!f.mine || f.void || f.result == null || (data.ats && f.mine_res === 'P') ? null : (data.ats ? f.mine_res ?? f.result : f.result) === f.mine.pick);
+  // soccer plays matches, every other sport here plays games
+  const one = data.draws ? 'match' : 'game', many = (n: number) => `${n} ${n === 1 ? one : data.draws ? 'matches' : 'games'}`;
+  // the round's days, named once there are enough games to need it (a football week, a hockey one)
+  const days = useMemo(() => {
+    const out: { id: string; name: string; short: string; games: PkFixture[] }[] = [];
+    for (const f of data.fixtures) {
+      const at = new Date(f.kickoff), name = data.fixtures.length > 12 ? at.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+      const last = out[out.length - 1];
+      if (last?.name === name) last.games.push(f);
+      else out.push({ id: `day-${out.length + 1}`, name, short: `${at.toLocaleDateString(undefined, { weekday: 'short' })} ${at.getDate()}`, games: [f] });
+    }
+    return out;
+  }, [data.fixtures]);
+  // An NHL or NBA week is fifty games. Its days are a tap away in a row, and one that is over folds to a line while the
+  // week goes on, so a Thursday opens on Thursday's games rather than under three nights of results
+  const long = data.fixtures.length > 20 && days.length > 2;
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   // my round as a picture, once a pick has locked: the decided ones first, as many as fit
   const lockedMine = data.fixtures.filter((f) => f.locked && f.mine);
   const shareRound = () => {
@@ -155,11 +175,148 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
     // soccer names the home side first, football the visitors
     const rows = lockedMine.map((f) => ({ q: data.draws ? `${short(f.home)} v ${short(f.away)}` : `${short(f.away)} at ${short(f.home)}`,
       answer: `${side(f, f.mine!.pick)}${data.ats && f.mine!.line != null ? ` ${spread(f.mine!.line, f.mine!.pick)}` : ''}${data.confidence && f.mine!.conf ? ` · ${f.mine!.conf}` : ''}`,
-      right: f.void || f.result == null || (data.ats && f.mine_res === 'P') ? null : (data.ats ? f.mine_res ?? f.result : f.result) === f.mine!.pick }))
+      right: came(f) }))
       .sort((a, b) => Number(b.right != null) - Number(a.right != null));
     const hits = rows.filter((x) => x.right).length, decided = rows.filter((x) => x.right != null).length;
     return shareCard({ kind: 'sheet', eyebrow: 'My picks', brand: cardBrand, who: '', title: `${data.word} ${data.round}`,
       score: decided ? `${hits} of ${decided} right` : `${rows.length} picks in`, rows }, `My ${data.word} ${data.round} picks.`);
+  };
+
+  // one match: the two sides, the pick, and what came of it
+  const card = (f: PkFixture) => {
+    const p = pickOf(f);
+    const mk = data.ats ? undefined : market.get(f.id);
+    const st = status(f, data.draws);
+    const done = f.result != null;
+    // against the spread: the line a pick on this match carries (a saved pick keeps its own while it stays on that
+    // side, and one saved before any line takes the line at kick-off), and who covered it once it's over: the
+    // server's verdict on the saved pick first (a match the host settled is scored on each pick's own line and the
+    // host's score), else the feed's score against the line shown
+    const homeLine: number | null = !actAs && p && f.mine && p.pick === f.mine.pick && f.mine.line != null ? f.mine.line : f.line ?? null;
+    const res: Side | 'P' | null = !data.ats || !done ? f.result
+      : p && f.mine && p.pick === f.mine.pick && f.mine_res ? f.mine_res
+      : f.host || f.home_score == null || f.away_score == null || homeLine == null ? null : cover(f.home_score, f.away_score, homeLine);
+    const right = done && p && p.pick === res;
+    const note = !done || !p || res == null ? '' : right ? `${data.ats ? 'Covered' : 'Right'}: +${data.confidence ? p.conf : 1}`
+      : res === 'P' ? 'A push: it landed right on the line' : data.ats ? 'Didn\u2019t cover' : 'Not this time';
+    const canSettle = host && f.locked && !f.host && settle?.id !== f.id;
+    const sides: { k: Side; label: string; club?: Club }[] = [{ k: 'H', label: short(f.home), club: f.home }, ...(data.draws ? [{ k: 'D' as Side, label: 'Draw' }] : []), { k: 'A', label: short(f.away), club: f.away }];
+    const total = f.split ? f.split.H + f.split.D + f.split.A : 0;
+    return (
+      <div key={f.id} className={`card min-w-0 overflow-hidden ${done && p && right ? 'ring-1 ring-emerald-400/40' : ''}`}>
+        {/* the match on the two clubs' own colours, meeting in the middle */}
+        <div style={meet(clubGlow(null, hueOf(f.home) ?? undefined), clubGlow(null, hueOf(f.away) ?? undefined), f.state === 'final' ? 26 : 40)}>
+        <div className="flex items-center gap-2 px-3 pt-3 text-[11px]">
+          <span className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider ${st.live ? 'text-red-200' : 'text-slate-300'}`}>{st.live && <LiveDot />}{st.text}</span>
+          {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-slate-300" aria-label="Locked" />}
+          <span className="ml-auto text-slate-300">{f.picked} picked</span>
+          <button type="button" onClick={() => setThread(f.id)} aria-label={`This ${one}'s thread`} className={`-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ring-1 ${talk.get(fixtureThread(f.id)) ? 'bg-sky-400/15 text-sky-200 ring-sky-400/30' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><MessageCircle className="h-3 w-3" />{talk.get(fixtureThread(f.id)) || 'Talk'}</button>
+        </div>
+        {/* the match: crests, names and the score once it's on */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3 pt-2">
+          {/* on a narrow phone the crest sits above the name, so a long one ("Jacksonville") keeps the whole column */}
+          <div className={`flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'A' ? 'opacity-55' : ''}`}><Crest c={f.home} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.home.name}</span></div>
+          {f.home_score != null && f.state !== 'scheduled' ? <span className="num text-center font-display text-[26px] font-extrabold leading-none text-white">{f.home_score}–{f.away_score}</span>
+            : <span className="text-center font-display text-sm font-extrabold leading-none text-slate-300">v</span>}
+          <div className={`flex min-w-0 flex-col items-end gap-1 text-right min-[400px]:flex-row-reverse min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'H' ? 'opacity-55' : ''}`}><Crest c={f.away} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.away.name}</span></div>
+        </div>
+        </div>
+        {/* the pick: three (or two) buttons, then the confidence number */}
+        <div className="flex items-center gap-1.5 p-3">
+          <div className={`grid flex-1 gap-1.5 ${data.draws ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {sides.map((s) => {
+              const on = p?.pick === s.k;
+              const won = done && res === s.k;
+              return (
+                <button key={s.k} type="button" disabled={f.locked || !canPick} onClick={() => choose(f, s.k)}
+                  className={`flex min-h-10 items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold ring-1 transition ${on ? (done && res != null && res !== 'P' ? (won ? 'bg-emerald-400 text-[#0b1220] ring-emerald-300' : 'bg-red-400/25 text-red-100 ring-red-400/40') : done ? 'bg-white/[.12] text-white ring-white/25' : 'bg-gold text-[#0b1220] ring-gold') : won ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : 'bg-white/[.04] text-slate-200 ring-white/10 enabled:hover:bg-white/[.08]'} disabled:cursor-default`}>
+                  {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{s.label}
+                  {/* what the market gave this side before kick-off */}
+                  {mk && <span className={`num font-semibold ${on ? 'opacity-70' : 'text-mute'}`}>{chance(s.k === 'H' ? mk.home : s.k === 'A' ? mk.away : mk.draw)}</span>}
+                  {data.ats && s.k !== 'D' && (homeLine != null || !done) && <span className={`num font-semibold ${on ? 'opacity-70' : 'text-mute'}`}>{homeLine != null ? spread(homeLine, s.k) : 'line at start'}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {data.confidence && p && (
+            f.locked || !canPick ? <span className="num grid h-10 w-11 shrink-0 place-items-center rounded-xl bg-white/[.06] text-sm font-black text-white ring-1 ring-white/10" title="Confidence">×{p.conf ?? '–'}</span>
+              : <select aria-label={`Confidence for ${f.home.name} v ${f.away.name}`} value={p.conf ?? ''} onChange={(e) => setConf(f, Number(e.target.value))}
+                  className="num h-10 w-14 shrink-0 rounded-xl bg-gold/15 px-1 text-center text-sm font-black text-gold ring-1 ring-gold/40">
+                  {Array.from({ length: data.size }, (_, i) => data.size - i).map((n) => <option key={n} value={n} disabled={lockedNums.has(n) && p.conf !== n}>×{n}</option>)}
+                </select>
+          )}
+        </div>
+        {f.locked && !actAs && f.mine?.auto && <div className="border-t border-white/[.05] px-3 py-1.5 text-[11px] font-semibold text-sky-300">Picked for you at the start: the favourite</div>}
+        {/* what the pick earned, with the host's way to settle the match by hand beside it */}
+        {(note || canSettle) && (
+          <div className="flex min-h-9 items-center gap-3 border-t border-white/[.05] px-3 text-[11px] font-semibold">
+            {note && <span className={`inline-flex items-center gap-1 ${right ? 'text-emerald-300' : 'text-mute'}`}>{right && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{note}</span>}
+            {canSettle && <button type="button" onClick={() => setSettle({ id: f.id, side: null, reason: '' })} className="ml-auto py-2 text-sky-300">Settle by hand</button>}
+          </div>
+        )}
+        {/* the host's word, for everyone to see */}
+        {f.host && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-400/20 bg-amber-400/[.06] px-3 py-2 text-[11px] text-amber-100">
+            <span className="min-w-0 flex-1"><b>The host settled this one{f.void ? ' as void' : ''}:</b> {f.host.reason}</span>
+            {host && <button type="button" disabled={busy} onClick={() => settleSave(f.id, null, '')} className="shrink-0 font-semibold text-sky-300">Hand back to the feed</button>}
+          </div>
+        )}
+        {/* the host settles a match that has kicked off: the feed stalled, or got it wrong */}
+        {host && f.locked && !f.host && settle?.id === f.id && (
+          <div className="space-y-2 border-t border-white/[.05] bg-white/[.02] px-3 py-3">
+            <div className="text-[11px] font-bold uppercase tracking-[.14em] text-mute">Settle it for this pool</div>
+            <div className={`grid gap-1.5 ${data.draws ? 'grid-cols-4' : 'grid-cols-3'}`}>
+              {[...sides.map((x) => ({ k: x.k as Side | 'void', label: x.k === 'D' ? 'Draw' : `${x.label} win` })), { k: 'void' as const, label: 'Void' }].map((x) => (
+                <button key={x.k} type="button" onClick={() => setSettle({ ...settle, side: x.k })}
+                  className={`rounded-xl px-2 py-2 text-xs font-bold ring-1 ${settle.side === x.k ? 'bg-amber-300 text-[#0b1220] ring-amber-200' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{x.label}</button>
+              ))}
+            </div>
+            {settle.side !== 'void' && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
+                {/* needed against the spread; otherwise optional, and it settles the tiebreaker when it's the last game */}
+                <span className="min-w-0 flex-1 basis-full min-[380px]:basis-auto">{data.ats ? 'Final score, for the spread' : 'Final score, if you have it'}</span>
+                {(['h', 'a'] as const).map((k) => (
+                  <label key={k} className="flex items-center gap-1.5"><span className="text-[11px] font-bold text-mute">{short(k === 'h' ? f.home : f.away)}</span>
+                  <input type="number" inputMode="numeric" min={0} step={1} aria-label={k === 'h' ? `${f.home.name} score` : `${f.away.name} score`} placeholder="0"
+                    value={settle[k] ?? ''} className="input num h-9 w-16 px-1 text-center text-sm font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    onChange={(e) => {
+                      const next = { ...settle, [k]: e.target.value };
+                      const hh = Number(next.h), aa = Number(next.a);
+                      // the result follows the score as it is typed
+                      if (next.h && next.a) next.side = hh > aa ? 'H' : hh < aa ? 'A' : 'D';
+                      setSettle(next);
+                    }} /></label>
+                ))}
+              </div>
+            )}
+            {!data.draws && settle.side === 'D' && <p className="text-[11px] text-amber-100">{data.ats ? 'Level: a tie, scored against each pick\u2019s line.' : 'Level: a tie, which counts for nobody.'}</p>}
+            <input className="input w-full text-sm" maxLength={200} placeholder="Why: the feed stuck at half-time, it ended 2-0" value={settle.reason} onChange={(e) => setSettle({ ...settle, reason: e.target.value })} />
+            <div className="flex gap-2">
+              <button type="button" className="btn-gold flex-1" disabled={busy || !settle.side || settle.reason.trim().length < 3 || (data.ats && settle.side !== 'void' && (!settle.h || !settle.a))}
+                onClick={() => settleSave(f.id, settle.side, settle.reason, settle.h && settle.a ? [Math.round(Number(settle.h)), Math.round(Number(settle.a))] : undefined)}>Settle it</button>
+              <button type="button" className="btn-ghost" onClick={() => setSettle(null)}>Cancel</button>
+            </div>
+            <p className="text-[11px] leading-snug text-mute">Only this pool reads it, and everyone sees why. The {one} itself stays as the feed has it.</p>
+          </div>
+        )}
+        {/* the pool's split, once it has kicked off */}
+        {f.split && total > 0 && (
+          <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="block w-full border-t border-white/[.05] px-3 py-2 text-left">
+            <div className="flex h-2 gap-[3px]">
+              {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(hueOf(f.home), hueOf(f.away))[k === 'H' ? 0 : 1] }} />)}
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-300">
+              <span>{short(f.home)} {Math.round((f.split.H / total) * 100)}%</span>{data.draws && <span>Draw {Math.round((f.split.D / total) * 100)}%</span>}<span>{short(f.away)} {Math.round((f.split.A / total) * 100)}%</span>
+            </div>
+            {open === f.id && f.calls && (
+              <div className="mt-2 flex flex-wrap gap-1.5">{f.calls.map((c) => (
+                <span key={c.team_id} className="rounded-full bg-white/[.05] px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-white/10">{name(c.team_id)}: <b>{c.pick === 'D' ? 'Draw' : short(c.pick === 'H' ? f.home : f.away)}{data.ats && c.line != null && c.pick !== 'D' ? ` ${spread(c.line, c.pick)}` : ''}</b>{c.conf ? ` ×${c.conf}` : ''}</span>
+              ))}</div>
+            )}
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -169,7 +326,7 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
         <button type="button" aria-label="Previous round" disabled={idx <= 0} onClick={() => go(data.rounds[idx - 1].round)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-25"><ChevronLeft className="h-5 w-5" /></button>
         <div className="relative min-w-0 flex-1 text-center">
           <div className="font-display text-xl font-extrabold text-white">{data.word} {data.round}</div>
-          <div className="text-[11px] text-white/70">{r ? (actAs ? `${r.matches} matches · picking for ${actAs.name}` : r.done ? `Played · you got ${r.points} ${r.points === 1 ? 'point' : 'points'}` : `${r.matches} matches · ${r.picked} of ${r.matches} picked${r.open < r.matches && r.open > 0 ? ` · ${r.open} still to kick off` : ''}`) : ''}</div>
+          <div className="text-[11px] text-white/70">{r ? (actAs ? `${many(r.matches)} · picking for ${actAs.name}` : r.done ? `Played · you got ${r.points} ${r.points === 1 ? 'point' : 'points'}` : `${many(r.matches)} · ${r.picked} of ${r.matches} picked${r.open < r.matches && r.open > 0 ? ` · ${r.open} still to start` : ''}`) : ''}</div>
         </div>
         <button type="button" aria-label="Next round" disabled={idx < 0 || idx >= data.rounds.length - 1} onClick={() => go(data.rounds[idx + 1].round)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] ring-1 ring-white/10 disabled:opacity-25"><ChevronRight className="h-5 w-5" /></button>
       </div>
@@ -177,149 +334,29 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
       {canPick && favOpen.length >= 2 && (
         <button type="button" onClick={pickFavourites} className="flex w-full items-center gap-3 rounded-2xl border border-gold/30 bg-gold/[.07] p-3 text-left transition active:scale-[.99]">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold/15 text-lg"><Ico e="⚡" /></span>
-          <span className="min-w-0 flex-1"><b className="block text-sm text-white">Pick the favourites</b><span className="block text-xs text-white/70">{favOpen.length} open {favOpen.length === 1 ? 'match' : 'matches'} go to the side the market likes{data.confidence ? ', the surest numbered highest' : ''}. Change any before you save.</span></span>
+          <span className="min-w-0 flex-1"><b className="block text-sm text-white">Pick the favourites</b><span className="block text-xs text-white/70">{many(favOpen.length)} go to the side the market likes{data.confidence ? ', the surest numbered highest' : ''}. Change any before you save.</span></span>
         </button>
       )}
 
-      {data.fixtures.map((f, i) => {
-        const p = pickOf(f);
-        // a week of nightly games reads by day
-        const day = new Date(f.kickoff).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-        const newDay = data.fixtures.length > 12 && (i === 0 || new Date(data.fixtures[i - 1].kickoff).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) !== day);
-        const mk = data.ats ? undefined : market.get(f.id);
-        const st = status(f, data.draws);
-        const done = f.result != null;
-        // against the spread: the line a pick on this match carries (a saved pick keeps its own while it stays on that
-        // side, and one saved before any line takes the line at kick-off), and who covered it once it's over: the
-        // server's verdict on the saved pick first (a match the host settled is scored on each pick's own line and the
-        // host's score), else the feed's score against the line shown
-        const homeLine: number | null = !actAs && p && f.mine && p.pick === f.mine.pick && f.mine.line != null ? f.mine.line : f.line ?? null;
-        const res: Side | 'P' | null = !data.ats || !done ? f.result
-          : p && f.mine && p.pick === f.mine.pick && f.mine_res ? f.mine_res
-          : f.host || f.home_score == null || f.away_score == null || homeLine == null ? null : cover(f.home_score, f.away_score, homeLine);
-        const right = done && p && p.pick === res;
-        const note = !done || !p || res == null ? '' : right ? `${data.ats ? 'Covered' : 'Right'}: +${data.confidence ? p.conf : 1}`
-          : res === 'P' ? 'A push: it landed right on the line' : data.ats ? 'Didn\u2019t cover' : 'Not this time';
-        const canSettle = host && f.locked && !f.host && settle?.id !== f.id;
-        const sides: { k: Side; label: string; club?: Club }[] = [{ k: 'H', label: short(f.home), club: f.home }, ...(data.draws ? [{ k: 'D' as Side, label: 'Draw' }] : []), { k: 'A', label: short(f.away), club: f.away }];
-        const total = f.split ? f.split.H + f.split.D + f.split.A : 0;
+      {/* the round day by day, two to a row where they fit */}
+      {long && <JumpRow places={days.map((d) => [d.id, d.short] as const)} />}
+      {days.map((d) => {
+        const over = long && !r?.done && d.games.every((f) => f.result != null || f.void || f.state === 'postponed' || f.state === 'cancelled');
+        const shown = !over || unfolded.includes(d.id);
+        const told = d.games.map(came).filter((x) => x != null), hits = told.filter(Boolean).length;
+        const head = 'mb-2 mt-1 flex w-full items-center gap-3 px-1 text-left text-[11px] font-black uppercase tracking-[.2em] text-mute';
+        const line = <span className="h-px flex-1 bg-white/[.07]" />;
         return (
-          <div key={f.id}>
-          {newDay && <div className="mb-2 mt-1 flex items-center gap-3 px-1 text-[11px] font-black uppercase tracking-[.2em] text-mute">{day}<span className="h-px flex-1 bg-white/[.07]" /></div>}
-          <div className={`card overflow-hidden ${done && p && right ? 'ring-1 ring-emerald-400/40' : ''}`}>
-            {/* the match on the two clubs' own colours, meeting in the middle */}
-            <div style={meet(clubGlow(null, hueOf(f.home) ?? undefined), clubGlow(null, hueOf(f.away) ?? undefined), f.state === 'final' ? 26 : 40)}>
-            <div className="flex items-center gap-2 px-3 pt-3 text-[11px]">
-              <span className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider ${st.live ? 'text-red-200' : 'text-slate-300'}`}>{st.live && <LiveDot />}{st.text}</span>
-              {f.locked && !done && !f.void && <Lock className="h-3 w-3 text-slate-300" aria-label="Locked" />}
-              <span className="ml-auto text-slate-300">{f.picked} picked</span>
-              <button type="button" onClick={() => setThread(f.id)} aria-label="This match's thread" className={`-my-1 inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ring-1 ${talk.get(fixtureThread(f.id)) ? 'bg-sky-400/15 text-sky-200 ring-sky-400/30' : 'bg-white/[.04] text-slate-300 ring-white/10'}`}><MessageCircle className="h-3 w-3" />{talk.get(fixtureThread(f.id)) || 'Talk'}</button>
-            </div>
-            {/* the match: crests, names and the score once it's on */}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-3 pt-2">
-              {/* on a narrow phone the crest sits above the name, so a long one ("Jacksonville") keeps the whole column */}
-              <div className={`flex min-w-0 flex-col items-start gap-1 min-[400px]:flex-row min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'A' ? 'opacity-55' : ''}`}><Crest c={f.home} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.home.name}</span></div>
-              {f.home_score != null && f.state !== 'scheduled' ? <span className="num text-center font-display text-[26px] font-extrabold leading-none text-white">{f.home_score}–{f.away_score}</span>
-                : <span className="text-center font-display text-sm font-extrabold leading-none text-slate-300">v</span>}
-              <div className={`flex min-w-0 flex-col items-end gap-1 text-right min-[400px]:flex-row-reverse min-[400px]:items-center min-[400px]:gap-2 ${done && f.result === 'H' ? 'opacity-55' : ''}`}><Crest c={f.away} size={36} /><span className="min-w-0 text-balance break-words text-[13px] font-semibold leading-tight text-white hyphens-auto min-[400px]:text-sm">{f.away.name}</span></div>
-            </div>
-            </div>
-            {/* the pick: three (or two) buttons, then the confidence number */}
-            <div className="flex items-center gap-1.5 p-3">
-              <div className={`grid flex-1 gap-1.5 ${data.draws ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                {sides.map((s) => {
-                  const on = p?.pick === s.k;
-                  const won = done && res === s.k;
-                  return (
-                    <button key={s.k} type="button" disabled={f.locked || !canPick} onClick={() => choose(f, s.k)}
-                      className={`flex min-h-10 items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-bold ring-1 transition ${on ? (done && res != null && res !== 'P' ? (won ? 'bg-emerald-400 text-[#0b1220] ring-emerald-300' : 'bg-red-400/25 text-red-100 ring-red-400/40') : done ? 'bg-white/[.12] text-white ring-white/25' : 'bg-gold text-[#0b1220] ring-gold') : won ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : 'bg-white/[.04] text-slate-200 ring-white/10 enabled:hover:bg-white/[.08]'} disabled:cursor-default`}>
-                      {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{s.label}
-                      {/* what the market gave this side before kick-off */}
-                      {mk && <span className={`num font-semibold ${on ? 'opacity-70' : 'text-mute'}`}>{chance(s.k === 'H' ? mk.home : s.k === 'A' ? mk.away : mk.draw)}</span>}
-                      {data.ats && s.k !== 'D' && (homeLine != null || !done) && <span className={`num font-semibold ${on ? 'opacity-70' : 'text-mute'}`}>{homeLine != null ? spread(homeLine, s.k) : 'line at start'}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-              {data.confidence && p && (
-                f.locked || !canPick ? <span className="num grid h-10 w-11 shrink-0 place-items-center rounded-xl bg-white/[.06] text-sm font-black text-white ring-1 ring-white/10" title="Confidence">×{p.conf ?? '–'}</span>
-                  : <select aria-label={`Confidence for ${f.home.name} v ${f.away.name}`} value={p.conf ?? ''} onChange={(e) => setConf(f, Number(e.target.value))}
-                      className="num h-10 w-14 shrink-0 rounded-xl bg-gold/15 px-1 text-center text-sm font-black text-gold ring-1 ring-gold/40">
-                      {Array.from({ length: data.size }, (_, i) => data.size - i).map((n) => <option key={n} value={n} disabled={lockedNums.has(n) && p.conf !== n}>×{n}</option>)}
-                    </select>
-              )}
-            </div>
-            {f.locked && !actAs && f.mine?.auto && <div className="border-t border-white/[.05] px-3 py-1.5 text-[11px] font-semibold text-sky-300">Picked for you at the start: the favourite</div>}
-            {/* what the pick earned, with the host's way to settle the match by hand beside it */}
-            {(note || canSettle) && (
-              <div className="flex min-h-9 items-center gap-3 border-t border-white/[.05] px-3 text-[11px] font-semibold">
-                {note && <span className={`inline-flex items-center gap-1 ${right ? 'text-emerald-300' : 'text-mute'}`}>{right && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{note}</span>}
-                {canSettle && <button type="button" onClick={() => setSettle({ id: f.id, side: null, reason: '' })} className="ml-auto py-2 text-sky-300">Settle by hand</button>}
-              </div>
-            )}
-            {/* the host's word, for everyone to see */}
-            {f.host && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-400/20 bg-amber-400/[.06] px-3 py-2 text-[11px] text-amber-100">
-                <span className="min-w-0 flex-1"><b>The host settled this one{f.void ? ' as void' : ''}:</b> {f.host.reason}</span>
-                {host && <button type="button" disabled={busy} onClick={() => settleSave(f.id, null, '')} className="shrink-0 font-semibold text-sky-300">Hand back to the feed</button>}
-              </div>
-            )}
-            {/* the host settles a match that has kicked off: the feed stalled, or got it wrong */}
-            {host && f.locked && !f.host && settle?.id === f.id && (
-              <div className="space-y-2 border-t border-white/[.05] bg-white/[.02] px-3 py-3">
-                <div className="text-[11px] font-bold uppercase tracking-[.14em] text-mute">Settle it for this pool</div>
-                <div className={`grid gap-1.5 ${data.draws ? 'grid-cols-4' : 'grid-cols-3'}`}>
-                  {[...sides.map((x) => ({ k: x.k as Side | 'void', label: x.k === 'D' ? 'Draw' : `${x.label} win` })), { k: 'void' as const, label: 'Void' }].map((x) => (
-                    <button key={x.k} type="button" onClick={() => setSettle({ ...settle, side: x.k })}
-                      className={`rounded-xl px-2 py-2 text-xs font-bold ring-1 ${settle.side === x.k ? 'bg-amber-300 text-[#0b1220] ring-amber-200' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>{x.label}</button>
-                  ))}
-                </div>
-                {settle.side !== 'void' && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200">
-                    {/* needed against the spread; otherwise optional, and it settles the tiebreaker when it's the last game */}
-                    <span className="min-w-0 flex-1 basis-full min-[380px]:basis-auto">{data.ats ? 'Final score, for the spread' : 'Final score, if you have it'}</span>
-                    {(['h', 'a'] as const).map((k) => (
-                      <label key={k} className="flex items-center gap-1.5"><span className="text-[11px] font-bold text-mute">{short(k === 'h' ? f.home : f.away)}</span>
-                      <input type="number" inputMode="numeric" min={0} step={1} aria-label={k === 'h' ? `${f.home.name} score` : `${f.away.name} score`} placeholder="0"
-                        value={settle[k] ?? ''} className="input num h-9 w-16 px-1 text-center text-sm font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                        onChange={(e) => {
-                          const next = { ...settle, [k]: e.target.value };
-                          const hh = Number(next.h), aa = Number(next.a);
-                          // the result follows the score as it is typed
-                          if (next.h && next.a) next.side = hh > aa ? 'H' : hh < aa ? 'A' : 'D';
-                          setSettle(next);
-                        }} /></label>
-                    ))}
-                  </div>
-                )}
-                {!data.draws && settle.side === 'D' && <p className="text-[11px] text-amber-100">{data.ats ? 'Level: a tie, scored against each pick\u2019s line.' : 'Level: a tie, which counts for nobody.'}</p>}
-                <input className="input w-full text-sm" maxLength={200} placeholder="Why: the feed stuck at half-time, it ended 2-0" value={settle.reason} onChange={(e) => setSettle({ ...settle, reason: e.target.value })} />
-                <div className="flex gap-2">
-                  <button type="button" className="btn-gold flex-1" disabled={busy || !settle.side || settle.reason.trim().length < 3 || (data.ats && settle.side !== 'void' && (!settle.h || !settle.a))}
-                    onClick={() => settleSave(f.id, settle.side, settle.reason, settle.h && settle.a ? [Math.round(Number(settle.h)), Math.round(Number(settle.a))] : undefined)}>Settle it</button>
-                  <button type="button" className="btn-ghost" onClick={() => setSettle(null)}>Cancel</button>
-                </div>
-                <p className="text-[11px] leading-snug text-mute">Only this pool reads it, and everyone sees why. The match itself stays as the feed has it.</p>
-              </div>
-            )}
-            {/* the pool's split, once it has kicked off */}
-            {f.split && total > 0 && (
-              <button type="button" onClick={() => setOpen(open === f.id ? null : f.id)} className="block w-full border-t border-white/[.05] px-3 py-2 text-left">
-                <div className="flex h-2 gap-[3px]">
-                  {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(hueOf(f.home), hueOf(f.away))[k === 'H' ? 0 : 1] }} />)}
-                </div>
-                <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-300">
-                  <span>{short(f.home)} {Math.round((f.split.H / total) * 100)}%</span>{data.draws && <span>Draw {Math.round((f.split.D / total) * 100)}%</span>}<span>{short(f.away)} {Math.round((f.split.A / total) * 100)}%</span>
-                </div>
-                {open === f.id && f.calls && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">{f.calls.map((c) => (
-                    <span key={c.team_id} className="rounded-full bg-white/[.05] px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-white/10">{name(c.team_id)}: <b>{c.pick === 'D' ? 'Draw' : short(c.pick === 'H' ? f.home : f.away)}{data.ats && c.line != null && c.pick !== 'D' ? ` ${spread(c.line, c.pick)}` : ''}</b>{c.conf ? ` ×${c.conf}` : ''}</span>
-                  ))}</div>
-                )}
+          <section key={d.id} id={d.id} className="scroll-mt-bar">
+            {over ? (
+              <button type="button" aria-expanded={shown} className={`${head} py-1`} onClick={() => setUnfolded((u) => (shown ? u.filter((x) => x !== d.id) : [...u, d.id]))}>
+                {d.name}{line}
+                <span className="text-xs font-semibold normal-case tracking-normal text-slate-300">{told.length ? `${hits} of ${told.length} right` : many(d.games.length)}</span>
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${shown ? 'rotate-180' : ''}`} />
               </button>
-            )}
-          </div>
-          </div>
+            ) : d.name && <h2 className={head}>{d.name}{line}</h2>}
+            {shown && <div className="grid items-start gap-3 min-[700px]:grid-cols-2">{d.games.map(card)}</div>}
+          </section>
         );
       })}
 
@@ -350,15 +387,15 @@ export function PickemGame({ gameId, first, status: gameStatus, name, reload, ac
       {canPick && (dirty || openLeft > 0) && data.fixtures.some((f) => !f.locked) && (
         <div className="above-dock sticky z-[35]">
           <button type="button" className="btn-gold w-full py-3 shadow-[0_12px_30px_-10px_rgba(0,0,0,.8)]" disabled={busy || !dirty || missingConf} onClick={save}>
-            {dirty ? (actAs ? `Save ${actAs.name}'s ${data.word.toLowerCase()} ${data.round} picks` : `Save my ${data.word.toLowerCase()} ${data.round} picks`) : `${openLeft} ${openLeft === 1 ? 'match' : 'matches'} still to pick`}
+            {dirty ? (actAs ? `Save ${actAs.name}'s ${data.word.toLowerCase()} ${data.round} picks` : `Save my ${data.word.toLowerCase()} ${data.round} picks`) : `${many(openLeft)} still to pick`}
           </button>
         </div>
       )}
       {!actAs && lockedMine.length > 0 && <ShareButton className="btn-ghost w-full" label={`Share my ${data.word.toLowerCase()} ${data.round} picks`} make={shareRound} />}
       <p className="px-1 text-xs text-mute">
         {data.missed === 'favourite' && 'Forget one and it takes the favourite when the game starts. '}
-        {data.ats && 'Against the spread: your pick takes the line shown when you save it (or the line at kick-off, if none is out yet), and keeps it while you stay on that side. Your side has to cover; landing right on the line is a push. '}
-        {data.confidence ? `Number your picks from 1 to ${data.size}: your surest is ${data.size}, and a right pick earns its number. Taking a number another match has swaps the two.` : 'A right pick is a point.'} Each pick locks at its own kick-off{data.draws ? '; a draw is the result after ninety minutes' : data.ats ? '; a tie is scored against the line like any other result' : '; a tie counts for nobody'}. A postponed match counts for nobody.
+        {data.ats && 'Against the spread: your pick takes the line shown when you save it (or the line when the game starts, if none is out yet), and keeps it while you stay on that side. Your side has to cover; landing right on the line is a push. '}
+        {data.confidence ? `Number your picks from 1 to ${data.size}: your surest is ${data.size}, and a right pick earns its number. Taking a number another ${one} has swaps the two.` : 'A right pick is a point.'} Each pick locks when its {one} starts{data.draws ? '; a draw is the result after ninety minutes' : data.ats ? '; a tie is scored against the line like any other result' : '; a tie counts for nobody'}. A postponed {one} counts for nobody.
       </p>
       <ThreadSheet channel={tf ? fixtureThread(tf.id) : null} onClose={() => setThread(null)} title={tf ? `${short(tf.home)} v ${short(tf.away)}` : ''}
         head={tf && (

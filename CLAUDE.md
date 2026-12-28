@@ -45,6 +45,9 @@ Two things in one repo:
   What stays while a page scrolls (§9.147) carries `under-bar`, never `top-12`: the top bar stands a clock lower in the app. A part of a page a link goes to is a `Section` with an `id`
   (`scroll-mt-bar`), and with a `place` it joins the page's row of places (`JumpRow`). A size from the screen's width is `var(--vw)`, short facts in a row are `dots`, and the main button (`btn-primary`) is the league's own
   colour, SaK's red only in the founding league. A pool's first words about its games come from `src/lib/poolHero.ts`: no place, lead or chance before there is one. A move is written by `src/lib/moves.ts`, which leaves its fee out of the app.
+  The right words for the reader (§9.149): a sentence that names what it is read on asks `thisDevice()` (`src/lib/platform.ts`), never "phone" by itself. A page only one kind of league has is wrapped in `PageOf` in `main.tsx`, so a link, an
+  alert or the app's icon opens it in the member's league that has it. What a prediction pool shares with a fantasy league (NHL centre, the game sheet, a player's card) leaves out starters, rosters, owners and fantasy points when the
+  store's `kind` is 'predict'. A league's own written words are drawn through `withoutSums`. A player's figure that isn't in the store's `season` line is unknown and gets a dash or no tile, never a 0.
 - Any NHL game opens in one sheet, app-wide (`useGameSheet().open(id)`, `GameSheetProvider` in `main.tsx`, the body
   `src/components/GameSheetBody.tsx` loaded on first use): three tabs since 13 November 2026, the game and its box
   score on one page (`Live` while it's on, `Game & box` otherwise: the league's players with their points, goals with

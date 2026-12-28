@@ -19,7 +19,7 @@ import { ConsentSlot } from '../components/ConsentBanner';
 import { useSearchParams } from 'react-router-dom';
 import { comingOnLink } from '../lib/comingEvents';
 import { inAppName, ownBrowser, properBrowser } from '../lib/inApp';
-import { isNativeApp } from '../lib/platform';
+import { isNativeApp, thisDevice } from '../lib/platform';
 import { isStandalone } from '../lib/push';
 import { Ico } from '../components/Ico';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
@@ -178,7 +178,7 @@ export default function Join({ code }: { code: string }) {
     setRemember(true);
     const se = await signInWaiting(made.email, made.password, () => setWaiting(true));
     setWaiting(false);
-    if (se) { setBusy(false); setErr('Couldn’t open your seat on this phone. Try again in a minute.'); return; }
+    if (se) { setBusy(false); setErr(`Couldn’t open your seat on this ${thisDevice()}. Try again in a minute.`); return; }
     try { sessionStorage.removeItem(KEY(code)); } catch { /* nothing kept */ }
     await trackSignUp('guest');
     const leagueId = typeof made.league === 'number' ? made.league : pv?.league_id;
@@ -401,14 +401,14 @@ export default function Join({ code }: { code: string }) {
                   {pool && !forced && <button type="button" className="relative mt-2 text-xs text-white/60 underline" onClick={() => { setWithEmail(false); setErr(''); }}>Skip the email for now</button>}
                   {pool && forced && (
                     <p className="relative mt-2 text-xs leading-snug text-white/60">
-                      An email also keeps your seat on any phone. Off the Wi-Fi now?{' '}
+                      An email also keeps your seat on any device. Off the Wi-Fi now?{' '}
                       <button type="button" className="font-semibold text-white underline" onClick={() => { setWithEmail(false); setForced(false); setErr(''); }}>Try again with just your name</button>
                     </p>
                   )}
                 </>
               ) : (
                 <p className="relative mt-2 text-xs leading-snug text-white/70">
-                  That&apos;s all it takes. Add an email any time to play on another phone.{' '}
+                  That&apos;s all it takes. Add an email any time to play on another device.{' '}
                   <button type="button" className="font-semibold text-white underline" onClick={() => setWithEmail(true)}>Add it now</button>
                   {app && <span className="mt-1.5 block">You’re in {ownBrowser(app)}, and your place stays in it. Rather have it in {properBrowser(navigator.userAgent)}? Open this page there first, from the menu at the top or bottom of the screen.</span>}
                 </p>

@@ -29,7 +29,9 @@ type Row = { abbrev: string; name: string; common: string; logo: string | null; 
 export default function NHL() {
   const sport = useSport();
   const brand = useBrand();
-  const { me, players, rosters, team, teams, leagueDay, dayPoints, pointsDay, refresh, gamesLive } = useLeague();
+  const { me, players, rosters, team, teams, leagueDay, dayPoints, pointsDay, refresh, gamesLive, kind } = useLeague();
+  // a prediction pool on hockey has this page too, without what only a fantasy league has: its scoreboard, starters, rosters
+  const pool = kind === 'predict';
   const sheet = useGameSheet();
   const { one } = useOverlay();
   const [params, setParams] = useSearchParams();
@@ -132,7 +134,7 @@ export default function NHL() {
       <PageHeader icon={<Radio size={22} className="text-goal" />} title={sport.words.centre ?? 'NHL centre'} sub="Scores, news, injuries, tables and leaders" />
       <div className="scroll-x flex gap-1">
         {/* the league's own night first: the scoreboard, lit while a game is on */}
-        <Link to="/scoreboard" className={`tab flex shrink-0 items-center gap-1.5 ${gamesLive ? 'bg-goal/15 text-white ring-1 ring-goal/40' : 'bg-white/[.05]'}`}>{gamesLive ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" /> : <Ico e="📡" />} {brand.short} tonight</Link>
+        {!pool && <Link to="/scoreboard" className={`tab flex shrink-0 items-center gap-1.5 ${gamesLive ? 'bg-goal/15 text-white ring-1 ring-goal/40' : 'bg-white/[.05]'}`}>{gamesLive ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-goal" /> : <Ico e="📡" />} {brand.short} tonight</Link>}
         {([['top', '🔥 Top'], ['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <button key={k} className={`tab shrink-0 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>)}
         {/* every other sport's scores and news, without leaving the app (the Sports centre, 6 December 2026) */}
         <Link to="/sports" className="tab shrink-0 bg-white/[.05]"><Ico e="🌎" /> Other sports</Link>
@@ -146,7 +148,7 @@ export default function NHL() {
             <div className="flex-1 text-center"><div className="font-bold">{date === leagueDay ? 'Tonight' : fmtDay(date)}</div>{date !== leagueDay ? <button className="text-xs text-sky-300" onClick={() => setDate(leagueDay)}>Back to tonight</button> : <div className="text-[11px] text-mute">{fmtDay(date)}</div>}</div>
             <button className="btn-ghost btn-sm" disabled={!scores?.next} onClick={() => scores?.next && setDate(scores.next)}>{scores?.next ? fmtDay(scores.next) : ''} ›</button>
           </div>
-          {scores && scores.games.length > 0 && <WatchHero rows={rows} fp={fp} live={anyLive} saving={saving} onAll={haveAll} />}
+          {scores && scores.games.length > 0 && <WatchHero rows={rows} fp={fp} pool={pool} live={anyLive} saving={saving} onAll={haveAll} />}
           {!scores && !err && <div className="h-40 animate-pulse rounded-3xl bg-white/[.04]" />}
           {scores && scores.games.length === 0 && <div className="card p-6 text-center text-sm text-mute">No NHL games on {fmtDay(date)}.</div>}
           {pick && (
@@ -220,7 +222,7 @@ export default function NHL() {
               </div>
             </Section>
           ))}
-          {standings && <p className="px-1 text-[11px] text-mute">Team badges mark GMs’ favourite NHL teams. Green bar: a playoff place in the division as it stands. x = clinched playoff spot, y = division, z = conference, p = Presidents’ Trophy, e = eliminated.</p>}
+          {standings && <p className="px-1 text-[11px] text-mute">{teams.some((t) => t.fav_nhl) && 'Team badges mark GMs’ favourite NHL teams. '}Green bar: a playoff place in the division as it stands. x = clinched playoff spot, y = division, z = conference, p = Presidents’ Trophy, e = eliminated.</p>}
         </>
       )}
 
@@ -270,12 +272,16 @@ type WatchRow = { g: Game; v: ReturnType<typeof verdict>; s: Stake };
 
 // the night at a glance, from the GM's side of the couch: how many games, how many they can watch on what they have,
 // their starters and their points so far, and their TV setup (Watch live's header, 11 October 2026)
-function WatchHero({ rows, fp, live, saving, onAll }: { rows: WatchRow[]; fp: Map<number, number>; live: boolean; saving: boolean; onAll: (on: boolean) => void }) {
+function WatchHero({ rows, fp, pool, live, saving, onAll }: { rows: WatchRow[]; fp: Map<number, number>; pool: boolean; live: boolean; saving: boolean; onAll: (on: boolean) => void }) {
   const { me } = useLeague();
   const games = rows.length;
   const watchable = rows.filter((r) => r.v.state === 'yes' || r.v.state === 'free').length;
   const mine = rows.reduce((n, r) => n + r.s.starters, 0);
   const pts = rows.reduce((n, r) => n + r.s.mine.reduce((k, x) => k + (fp.get(x.p.id) ?? 0), 0), 0);
+  // the third number is the GM's own night; a pool has no starters, so it is the night's goals
+  const begun = rows.filter((r) => LIVE.has(r.g.state) || DONE.has(r.g.state)), first = rows.map((r) => r.g.start).sort()[0];
+  const third: [string, string, string] = !pool ? ['Your starters', String(mine), pts ? `${fmtPts(pts)} pts so far` : 'playing']
+    : ['Goals', String(begun.reduce((n, r) => n + (r.g.home.score ?? 0) + (r.g.away.score ?? 0), 0)), !begun.length && first ? `first puck ${fmtTime(first)}` : rows.every((r) => DONE.has(r.g.state)) ? 'in all' : 'so far'];
   const player = playerFor(me?.tv?.provider);
   const setup = me?.tv?.all || me?.tv?.provider || (me?.tv?.services ?? []).length;
   const country = countryOf(me?.tv);
@@ -283,7 +289,7 @@ function WatchHero({ rows, fp, live, saving, onAll }: { rows: WatchRow[]; fp: Ma
     <div className="card-hero overflow-hidden p-4">
       <div className="relative space-y-3">
         <div className="grid grid-cols-3 gap-2">
-          {([['Games', String(games), live ? `${rows.filter((r) => LIVE.has(r.g.state)).length} on now` : 'on the slate'], ['You can watch', setup ? String(watchable) : '?', setup ? `of ${games}` : 'set up below'], ['Your starters', String(mine), pts ? `${fmtPts(pts)} pts so far` : 'playing']] as const).map(([k, v, s]) => (
+          {([['Games', String(games), live ? `${rows.filter((r) => LIVE.has(r.g.state)).length} on now` : 'on the slate'], ['You can watch', setup ? String(watchable) : '?', setup ? `of ${games}` : 'set up below'], third] as const).map(([k, v, s]) => (
             <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
               <div className="text-[10px] font-bold uppercase leading-tight tracking-[.12em] text-white/60">{k}</div>
               <div className="num text-2xl font-black leading-tight text-white">{v}</div>

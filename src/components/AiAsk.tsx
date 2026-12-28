@@ -3,7 +3,7 @@
 import { MessageCircle, PenLine, Sparkles } from 'lucide-react';
 import { answerAi, forgetAi, useAiAllowedBy, useAiAsking } from '../lib/aiAllowed';
 import { useBrand } from '../lib/brand';
-import { isNativeApp } from '../lib/platform';
+import { isNativeApp, thisDevice } from '../lib/platform';
 import { Sheet, Toggle } from './ui';
 
 export function AiAsk() {
@@ -12,7 +12,7 @@ export function AiAsk() {
   if (!open) return null;
   const rows = [
     [MessageCircle, 'What you write in the chat', `With your name in the pool, so ${brand.bot.name} can answer and remember what the group talks about. What you write to ${brand.bot.name} goes too.`],
-    [Sparkles, 'The messages you missed', 'When you tap “Catch me up” and this phone can’t write it by itself.'],
+    [Sparkles, 'The messages you missed', `When you tap “Catch me up” and this ${thisDevice()} can’t write it by itself.`],
     [PenLine, 'What you give the question writer', 'The sentence you type, and a photo of your sheet if you attach one. The photo isn’t kept.'],
   ] as const;
   return (

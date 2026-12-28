@@ -14,6 +14,7 @@ import { askAi } from '../lib/aiAllowed';
 import { haptic } from '../lib/native';
 import { CATCH_MIN, type CatchUp as Caught, type CatchPoint } from '../../supabase/functions/garry/catchup';
 import { Spinner } from './ui';
+import { thisDevice } from '../lib/platform';
 
 async function catchUp(league: number, since: number): Promise<{ result: Caught | null; read?: number }> {
   const { data, error } = await supabase.functions.invoke(`garry?task=catchup&league=${league}`, { method: 'POST', body: { since } });
@@ -77,7 +78,7 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
           {got.forYou.map((p, i) => line(p, i, true))}
           {got.forYou.length > 0 && got.points.length > 0 && <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-[.14em] text-mute">The rest</div>}
           {got.points.map((p, i) => line(p, i, false))}
-          <p className="px-2 pt-1 text-[11px] text-mute">{onPhone ? 'Written on your phone from the messages, which went nowhere.' : 'Written from the messages by the league’s voice.'} Tap a line to read it yourself.</p>
+          <p className="px-2 pt-1 text-[11px] text-mute">{onPhone ? `Written on your ${thisDevice()} from the messages, which went nowhere.` : 'Written from the messages by the league’s voice.'} Tap a line to read it yourself.</p>
         </div>
       )}
     </div>

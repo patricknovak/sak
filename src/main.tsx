@@ -1,6 +1,6 @@
-import { StrictMode, lazy, Suspense, useEffect } from 'react';
+import { StrictMode, lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import './fonts.css';
 import './index.css';
 import { LeagueProvider, useLeague } from './lib/store';
@@ -12,6 +12,7 @@ import { PlayerInfoProvider } from './lib/playerInfo';
 import { LiveRoomProvider } from './lib/liveRoom';
 import { GameSheetProvider } from './components/GameSheet';
 import { AppLockGate } from './components/AppLock';
+import { PageOf } from './components/PageOf';
 import { Spinner, ToastHost } from './components/ui';
 import { ErrorBoundary, SheetBoundary, reloadForNewVersion } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -124,6 +125,14 @@ function Drawn() {
   return null;
 }
 
+// what only a fantasy league has, opened in the member's fantasy league whichever league is open (PageOf)
+const fantasy = (page: ReactNode, home?: string, own?: boolean) => <PageOf kind="fantasy" home={home} own={own}>{page}</PageOf>;
+// a team's page; in a prediction pool nobody has one, and a link to it opens that member's messages
+function TeamOf() {
+  const { id } = useParams();
+  return useLeague().kind === 'predict' ? <Navigate to={`/chat?gm=${id}`} replace /> : <MyTeam />;
+}
+
 function App() {
   const { ready, session, me, kind, loadFailed, retryLoad } = useLeague();
   const { pathname } = useLocation();
@@ -217,7 +226,7 @@ function App() {
           <Route path="/leaders" element={<PoolLeaders />} />
           <Route path="/survivor" element={<Survivor />} />
           <Route path="/predictor" element={<Predictor />} />
-          <Route path="/picks" element={<Picks />} />
+          <Route path="/picks" element={<PageOf kind="predict"><Picks /></PageOf>} />
           {/* Lineup New became part of My Team (11 October 2026): old links land there */}
           <Route path="/lineup-new" element={<Navigate to="/team" replace />} />
           {/* Watch live joined NHL centre's scores (11 October 2026) */}
@@ -230,11 +239,11 @@ function App() {
           <Route path="/centre/:competition" element={<RoundCentre />} />
           <Route path="/host" element={<PoolHost />} />
           <Route path="/bracket-sheet" element={<BracketSheet />} />
-          <Route path="/draft" element={<DraftCentre />} />
-          <Route path="/draft/tv" element={<DraftTV />} />
+          <Route path="/draft" element={fantasy(<DraftCentre />)} />
+          <Route path="/draft/tv" element={fantasy(<DraftTV />)} />
           <Route path="/draft/list" element={<Navigate to="/draft?t=order" replace />} />
-          <Route path="/scoreboard" element={<Scoreboard />} />
-          <Route path="/performance" element={<Performance />} />
+          <Route path="/scoreboard" element={fantasy(<Scoreboard />)} />
+          <Route path="/performance" element={fantasy(<Performance />)} />
           <Route path="/nhl" element={<NHL />} />
           <Route path="/fans" element={<FansIndex />} />
           <Route path="/fans/about" element={<FansAbout />} />
@@ -251,16 +260,16 @@ function App() {
           <Route path="/yahoo" element={<Yahoo />} />
           <Route path="/yahoo/:key" element={<YahooLeague />} />
           <Route path="/keepers" element={<Navigate to="/draft?t=keepers" replace />} />
-          <Route path="/team" element={<MyTeam />} />
-          <Route path="/team/:id" element={<MyTeam />} />
-          <Route path="/players" element={<Players />} />
+          <Route path="/team" element={fantasy(<MyTeam />, undefined, true)} />
+          <Route path="/team/:id" element={<TeamOf />} />
+          <Route path="/players" element={fantasy(<Players />)} />
           <Route path="/chat" element={<Chat />} />
-          <Route path="/standings" element={<Standings />} />
-          <Route path="/trades" element={<Trades />} />
-          <Route path="/money" element={<Money />} />
-          <Route path="/bets" element={<Bets />} />
-          <Route path="/league" element={<LeaguePage />} />
-          <Route path="/commish" element={<Commish />} />
+          <Route path="/standings" element={fantasy(<Standings />, '/leaders')} />
+          <Route path="/trades" element={fantasy(<Trades />)} />
+          <Route path="/money" element={fantasy(<Money />)} />
+          <Route path="/bets" element={fantasy(<Bets />)} />
+          <Route path="/league" element={fantasy(<LeaguePage />)} />
+          <Route path="/commish" element={fantasy(<Commish />, '/host')} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/news" element={<News />} />
           <Route path="/mock" element={<Navigate to="/draft?t=mock" replace />} />

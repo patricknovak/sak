@@ -7,6 +7,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { ALERT_GROUPS } from '../../supabase/functions/_shared/alertGroups';
 import { haptic } from '../lib/native';
 import { useToast } from './ui';
+import { thisDevice } from '../lib/platform';
 
 export function AlertKinds() {
   const { me, kind, league } = useLeague();
@@ -33,8 +34,8 @@ export function AlertKinds() {
   return (
     <div className="card mt-2 overflow-hidden">
       <div className="px-3 pb-1 pt-3">
-        <div className="text-sm font-bold">What rings your phone</div>
-        <p className="mt-0.5 text-xs text-mute">For every phone and browser where you’ve turned alerts on. Switched off, it still shows under the bell in the app.</p>
+        <div className="text-sm font-bold">What rings your {thisDevice()}</div>
+        <p className="mt-0.5 text-xs text-mute">For every device where you’ve turned alerts on. Switched off, it still shows under the bell in the app.</p>
       </div>
       <div className="divide-y divide-white/[.06]">
         {groups.map((g) => {

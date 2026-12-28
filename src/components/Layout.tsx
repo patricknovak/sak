@@ -353,7 +353,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/[.06] bg-[#091020]/70 p-4 pt-[max(1rem,calc(env(safe-area-inset-top)+.5rem))] backdrop-blur-xl lg:flex">
         <button onClick={() => nav('/')} className="mb-7 flex items-center gap-3 px-1">
           <LeagueMark size={44} className="drop-shadow-[0_6px_16px_rgb(var(--gold-rgb)/.45)]" />
-          <Wordmark size="sm" tagline={[brand.tagline, league?.season].filter(Boolean).join(" · ")} className="text-left" />
+          <Wordmark size="sm" tagline={[brand.tagline, kind === 'predict' ? '' : league?.season].filter(Boolean).join(" · ")} className="text-left" />
         </button>
         <button type="button" onClick={openFind} className="mb-3 flex w-full items-center gap-2.5 rounded-xl bg-white/[.05] px-3 py-2 text-left text-sm text-mute ring-1 ring-white/10 transition hover:bg-white/[.08] hover:text-white">
           <Search size={16} className="shrink-0" /><span className="min-w-0 flex-1 truncate">Find anything</span>

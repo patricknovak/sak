@@ -11,6 +11,7 @@ import { LatestNews, PlayerNewsList, usePlayerNews } from '../components/PlayerN
 import { GameStatusBox } from '../components/GameStatus';
 import { ago, clubGlow, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
 import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
+import { ownLately, ownLine, sumGames } from '../lib/playerstats';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
 import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName } from '../components/ui';
@@ -32,11 +33,27 @@ type Tab = 'overview' | 'log' | 'career' | 'news';
 const seasonLabel = (n: number | string) => { const s = String(n); return `${s.slice(0, 4)}-${s.slice(6)}`; };
 const age = (d: string) => { const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
 
+// his season as he'd say it, for a prediction pool: points for a skater, wins for a goalie
+function OwnStats({ goalie, gp, totals, log, last }: { goalie: boolean; gp?: number; totals?: Record<string, number | null>; log: GameLine[]; last: Record<string, number> | null }) {
+  const now = ownLine(goalie, gp, totals), late = ownLately(goalie, log), before = ownLine(goalie, last?.gp, last);
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <Stat label="This season" value={now.big} sub={now.sub} />
+      <Stat label="Last 14 days" value={late.big} sub={late.sub} />
+      <Stat label="2025-26" value={before.big} sub={before.sub} />
+      {goalie ? <Stat label="Shutouts" value={String(totals?.sho ?? 0)} sub="this season" />
+        : <Stat label="A game" value={gp ? `${(((totals?.g ?? 0) + (totals?.a ?? 0)) / gp).toFixed(2)} pts` : '–'} sub="this season" />}
+    </div>
+  );
+}
+
 export default function PlayerPage() {
   const { id: idParam } = useParams();
   const id = Number(idParam);
   const nav = useNavigate();
-  const { players, owner, team, league, season, picks } = useLeague();
+  const { players, owner, team, league, season, picks, kind } = useLeague();
+  // in a prediction pool nobody owns him and he's worth no fantasy points: the page is his own numbers
+  const pool = kind === 'predict';
   const brand = useBrand();
   const p = players.get(id);
   const r = owner.get(id);
@@ -53,7 +70,7 @@ export default function PlayerPage() {
     if (!id) return;
     window.scrollTo(0, 0);
     setLog(null); setCareer(null); setBio(undefined); setTx([]);
-    supabase.from('league_games').select('game_id,date,nhl_team,stats,fpts').eq('player_id', id).order('date', { ascending: false }).limit(90)
+    supabase.from('league_games').select('game_id,date,nhl_team,stats,fpts').eq('player_id', id).order('date', { ascending: false }).limit(120)
       .then(({ data }) => setLog((data ?? []) as GameLine[]));
     supabase.from('transactions').select('*').eq('player_id', id).order('id', { ascending: false }).limit(30).then(({ data }) => setTx((data ?? []) as Transaction[]));
     supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' })
@@ -67,7 +84,7 @@ export default function PlayerPage() {
   }, [p?.nhl_team]);
 
   const goalie = p?.pos === 'G';
-  const weights = league?.scoring[goalie ? 'goalie' : 'skater'] ?? {};
+  const weights = (pool ? null : league?.scoring[goalie ? 'goalie' : 'skater']) ?? {};
   const s = p ? season.get(p.id) : undefined;
   const posRank = useMemo(() => {
     if (!p) return null;
@@ -76,25 +93,29 @@ export default function PlayerPage() {
   }, [players, p]);
   const draftedAt = picks.find((k) => k.player_id === id);
 
+  // every figure of his season, from his own games once they're in (the season table has eleven of them)
+  const year = useMemo(() => ({ ...s?.totals, ...sumGames(log ?? []) }) as Record<string, number | null | undefined>, [s, log]);
+
   // where the fantasy points come from: this season if he's played, otherwise last season
-  const breakdownSrc = s && s.gp > 0 ? { label: 'This season', stats: s.totals as Record<string, number> } : p?.last_stats ? { label: '2025-26', stats: p.last_stats } : null;
+  const breakdownSrc = s && s.gp > 0 ? { label: 'This season', stats: year } : p?.last_stats ? { label: '2025-26', stats: p.last_stats } : null;
   const breakdown = useMemo(() => {
     if (!breakdownSrc) return [];
     return Object.entries(weights).filter(([, w]) => w).map(([k, w]) => ({ k, v: Number(breakdownSrc.stats[k] ?? 0), w, pts: w * Number(breakdownSrc.stats[k] ?? 0) }))
       .filter((x) => x.v).sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts));
-  }, [breakdownSrc?.label, p?.id, weights]);
+  }, [breakdownSrc?.label, year, p?.id, weights]);
   const maxAbs = Math.max(1, ...breakdown.map((b) => Math.abs(b.pts)));
   const allLabels = Object.fromEntries([...SCORING_STATS.skater, ...SCORING_STATS.goalie]);
 
   if (!p) {
     return players.size ? (
-      <div className="card p-6 text-center"><div className="text-4xl">🤷</div><p className="mt-2 text-sm text-mute">We don’t have that player in the {brand.short} pool.</p><button className="btn-ghost mt-3" onClick={() => nav(-1)}>Go back</button></div>
+      <div className="card p-6 text-center"><div className="text-4xl">🤷</div><p className="mt-2 text-sm text-mute">{pool ? 'We don’t have that player.' : `We don’t have that player in the ${brand.short} pool.`}</p><button className="btn-ghost mt-3" onClick={() => nav(-1)}>Go back</button></div>
     ) : <div className="space-y-3"><Skeleton className="h-48" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   }
 
   const tc = NHL_COLORS[p.nhl_team ?? ''] ?? '#4cc3ff';
   const inj = injuryBadge(p.injury_status);
   const keys = goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sa', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'pim', 'ppg', 'ppp', 'shp', 'gwg', 'sog', 'fow', 'hit', 'blk'];
+  const logKeys = keys.filter((k) => log?.some((g) => g.stats[k] != null));
   const recent = (log ?? []).slice(0, 25).reverse();
   const ownerTeam = r ? team(r.team_id) : undefined;
 
@@ -112,7 +133,7 @@ export default function PlayerPage() {
           <Headshot p={p} size={96} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-white/75">
-              {NHL_TEAMS[p.nhl_team ?? ''] ?? 'Not on an NHL roster'}{(bio?.number ?? p.num) != null && <span>· #{bio?.number ?? p.num}</span>}
+              {NHL_TEAMS[p.nhl_team ?? ''] ?? 'Not on an NHL roster'}{(bio?.number ?? p.num) != null && ` · #${bio?.number ?? p.num}`}
             </div>
             {/* sized so the longest word fits its column on a phone (a long surname shrinks instead of splitting mid-word) */}
             <h1 className="h-display text-shine break-words text-[length:min(30px,calc((100vw_-_var(--sal)_-_var(--sar)_-_185px)/(var(--nm)*0.85)))] leading-[.95] sm:text-5xl"
@@ -126,15 +147,16 @@ export default function PlayerPage() {
             </div>
           </div>
         </div>
-        <div className="relative flex flex-wrap items-center gap-2 border-t border-white/10 bg-black/25 px-4 py-2.5 text-sm backdrop-blur">
+        {!pool && <div className="relative flex flex-wrap items-center gap-2 border-t border-white/10 bg-black/25 px-4 py-2.5 text-sm backdrop-blur">
           {ownerTeam ? (
             <><TeamBadge team={ownerTeam} size={24} /><span className="text-white/70">On</span><TeamName team={ownerTeam} link /><Pos p={r!.slot} />
               {r!.acquired === 'keeper' && <span className="chip"><Ico e="🔒" /> Keeper</span>}</>
           ) : <span className="font-semibold text-emerald-300"><Ico e="✅" /> Free agent in {brand.short}</span>}
           {draftedAt?.overall && <span className="ml-auto text-xs text-white/60">{brand.short} pick #{draftedAt.overall} ({draftedAt.season})</span>}
-        </div>
+        </div>}
       </div>
 
+      {pool ? <OwnStats goalie={goalie} gp={s?.gp} totals={s?.totals} log={log ?? []} last={p.last_stats} /> : <>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="This season" value={fmtPts(s?.fpts ?? 0)} sub={`${s?.gp ?? 0} GP · ${s?.gp ? fmtPts((s.fpts ?? 0) / s.gp, 2) : '–'}/gm`} />
         <Stat label="Last 14 days" value={fmtPts(s?.fpts14 ?? 0)} sub="fantasy points" />
@@ -145,6 +167,7 @@ export default function PlayerPage() {
       <ProjOutlook p={p} />
 
       <PlayerActions p={p} />
+      </>}
 
       <GameStatusBox id={p.id} />
       <InjuryReport p={p} big />
@@ -159,7 +182,7 @@ export default function PlayerPage() {
       {tab === 'overview' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
-            {breakdown.length > 0 && (
+            {!pool && breakdown.length > 0 && (
               <Section title={`Where his points come from · ${breakdownSrc!.label}`}>
                 <div className="card space-y-1.5 p-3">
                   {breakdown.map((b) => (
@@ -177,7 +200,7 @@ export default function PlayerPage() {
               </Section>
             )}
 
-            {recent.length > 1 && (
+            {!pool && recent.length > 1 && (
               <Section title="Recent form" right={<span className="text-xs text-mute">last {recent.length} games · avg {fmtPts(recent.reduce((t, g) => t + g.fpts, 0) / recent.length, 2)}</span>}>
                 <div className="card p-3"><FormChart games={recent} color={tc} /></div>
               </Section>
@@ -187,8 +210,10 @@ export default function PlayerPage() {
               <Section title={s && s.gp > 0 ? 'This season' : '2025-26 stats'}>
                 <div className="card grid grid-cols-4 gap-1.5 p-2 sm:grid-cols-7">
                   {keys.map((k) => {
-                    const v = s && s.gp > 0 ? (k === 'gp' ? s.gp : s.totals[k]) : p.last_stats?.[k];
-                    return <div key={k} className="rounded-lg bg-white/[.04] px-1 py-1.5 text-center"><div className="text-[10px] text-mute">{STAT_LABELS[k]}</div><div className="num text-sm font-bold">{v ?? 0}</div></div>;
+                    const v = s && s.gp > 0 ? (k === 'gp' ? s.gp : year[k]) : p.last_stats?.[k];
+                    // one nobody counts for him (faceoffs, where no league scores them) has no tile, once his games are in
+                    if (v == null && log) return null;
+                    return <div key={k} className="rounded-lg bg-white/[.04] px-1 py-1.5 text-center"><div className="text-[10px] text-mute">{STAT_LABELS[k]}</div><div className="num text-sm font-bold">{v ?? '–'}</div></div>;
                   })}
                 </div>
               </Section>
@@ -235,7 +260,7 @@ export default function PlayerPage() {
               </div>
             </Section>
 
-            <Section icon={<History size={16} className="text-blue" />} title={`${brand.short} history`}>
+            {!pool && <Section icon={<History size={16} className="text-blue" />} title={`${brand.short} history`}>
               <div className="card divide-y divide-white/[.06]">
                 {tx.length === 0 && <div className="p-3 text-sm text-mute">No {brand.short} moves yet this season.</div>}
                 {tx.map((t) => (
@@ -246,7 +271,7 @@ export default function PlayerPage() {
                   </div>
                 ))}
               </div>
-            </Section>
+            </Section>}
           </div>
         </div>
       )}
@@ -255,13 +280,13 @@ export default function PlayerPage() {
         <div className="card overflow-x-auto">
           {log === null ? <div className="p-4"><Skeleton className="h-32" /></div> : log.length === 0 ? <div className="p-4 text-sm text-mute">No games yet this season. The log fills in once the puck drops.</div> : (
             <table className="w-full text-right text-xs">
-              <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Date</th><th className="px-2 text-gold">{brand.short}</th>{keys.filter((k) => k !== 'gp').map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
+              <thead className="bg-white/[.04] text-mute"><tr><th className="sticky left-0 z-10 bg-rink px-2 py-2 text-left">Date</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{logKeys.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
               <tbody className="divide-y divide-white/[.06]">
                 {log.map((g) => (
                   <tr key={g.game_id}>
-                    <td className="px-2 py-1.5 text-left text-mute">{fmtDate(g.date)}</td>
-                    <td className={`num px-2 font-bold ${g.fpts < 0 ? 'text-red-300' : 'text-gold'}`}>{fmtPts(g.fpts, 1)}</td>
-                    {keys.filter((k) => k !== 'gp').map((k) => <td key={k} className="num px-1.5">{g.stats[k] ?? 0}</td>)}
+                    <td className="sticky left-0 z-10 whitespace-nowrap bg-rink px-2 py-1.5 text-left text-mute">{fmtDate(g.date)}</td>
+                    {!pool && <td className={`num px-2 font-bold ${g.fpts < 0 ? 'text-red-300' : 'text-gold'}`}>{fmtPts(g.fpts, 1)}</td>}
+                    {logKeys.map((k) => <td key={k} className="num px-1.5">{g.stats[k] ?? '–'}</td>)}
                   </tr>
                 ))}
               </tbody>
@@ -276,13 +301,13 @@ export default function PlayerPage() {
             {career === null ? <Skeleton className="h-40" /> : career === 'failed' ? <div className="card p-4 text-sm text-mute">His seasons can’t be read right now. Try again in a few minutes.</div> : career.length === 0 ? <div className="card p-4 text-sm text-mute">No NHL regular-season stats yet.</div> : (
               <div className="card overflow-x-auto">
                 <table className="w-full text-right text-xs">
-                  <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th><th className="px-2 text-gold">{brand.short}</th><th className="px-1.5 text-left">Team</th>
+                  <thead className="bg-white/[.04] text-mute"><tr><th className="px-2 py-2 text-left">Season</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}<th className="px-1.5 text-left">Team</th>
                     {(goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'fow']).map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
                   <tbody className="divide-y divide-white/[.06]">
                     {career.map((c) => (
                       <tr key={String(c.season) + String(c.team)}>
                         <td className="px-2 py-1.5 text-left">{seasonLabel(String(c.season))}</td>
-                        <td className="num px-2 font-bold text-gold">{fmtPts(careerPoints(c, weights))}</td>
+                        {!pool && <td className="num px-2 font-bold text-gold">{fmtPts(careerPoints(c, weights))}</td>}
                         <td className="px-1.5 text-left text-mute">{String(c.team ?? '')}</td>
                         {(goalie ? ['gp', 'gs', 'w', 'l', 'otl', 'ga', 'sv', 'sho'] : ['gp', 'g', 'a', 'pts', 'pm', 'ppp', 'sog', 'hit', 'blk', 'fow']).map((k) => <td key={k} className="num px-1.5">{careerCell(c[k])}</td>)}
                       </tr>
@@ -291,7 +316,7 @@ export default function PlayerPage() {
                 </table>
               </div>
             )}
-            <p className="mt-1 px-1 text-[11px] text-mute">{brand.short} = fantasy points under this league’s current scoring. Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk', 'fow']) ? ' A dash is a figure the NHL no longer publishes; a season missing one this league scores has no total.' : ''}</p>
+            <p className="mt-1 px-1 text-[11px] text-mute">{!pool && `${brand.short} = fantasy points under this league’s current scoring. `}Hits and blocks are tracked from 2005-06 on.{Array.isArray(career) && careerGaps(career, ['hit', 'blk', 'fow']) ? ` A dash is a figure the NHL no longer publishes${pool ? '' : '; a season missing one this league scores has no total'}.` : ''}</p>
           </Section>
 
           {bio?.playoffSeasons?.length ? (

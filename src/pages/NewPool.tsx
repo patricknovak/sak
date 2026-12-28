@@ -22,7 +22,7 @@ import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../component
 import { attributionFields, noteCtaArrival, startSourceAttr, trackPoolCreated, trackSignUp } from '../lib/analytics';
 import { FantasyStart } from '../components/FantasyStart';
 import { PRODUCT } from '../lib/brand';
-import { joinNote } from '../lib/platform';
+import { joinNote, thisDevice } from '../lib/platform';
 import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
@@ -503,7 +503,7 @@ export default function NewPool() {
     setRemember(true);
     await trackPoolCreated({ id: made.pool?.id, pack: openPack, sport: mode === 'questions' ? null : event?.sport ?? null, kind: mode });
     const { error: se } = await supabase.auth.signInWithPassword({ email: made.email, password: made.password });
-    if (se) { setBusy(false); setErr('Your pool is open, but this phone couldn’t sign in to it. Try again in a minute.'); return; }
+    if (se) { setBusy(false); setErr(`Your pool is open, but this ${thisDevice()} couldn’t sign in to it. Try again in a minute.`); return; }
     await trackSignUp('guest');
     if (made.pool) {
       await startGames(made.pool.id).catch((x) => setErr(`Your pool is open, but its games didn’t start: ${(x as Error).message}. Add them from the Host page.`));
@@ -835,14 +835,14 @@ export default function NewPool() {
               </div>
             ) : member && isGuestEmail(session?.user?.email) ? (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[.06] p-3 text-sm text-white/80">
-                <p>You&apos;re in as {me!.gm_name} on this phone only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat, the invite link and the settling survive a new phone.</p>
+                <p>You&apos;re in as {me!.gm_name} on this {thisDevice()} only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat, the invite link and the settling survive a new {thisDevice()}.</p>
               </div>
             ) : member ? (
               <p className="text-sm text-white/70">You’re signed in as {me!.gm_name}. The pool goes on your account beside the others, on My pools.</p>
             ) : session && !afterSignIn ? (
               isGuestEmail(session.user?.email) ? (
                 <div className="rounded-2xl border border-amber-400/30 bg-amber-400/[.06] p-3 text-sm text-white/80">
-                  <p>You&apos;re in with your fan zone name, on this phone only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat and the invite link survive a new phone.</p>
+                  <p>You&apos;re in with your fan zone name, on this {thisDevice()} only. The pool starts on this account; add an email on its home right after (Keep your place), so the host&apos;s seat and the invite link survive a new {thisDevice()}.</p>
                 </div>
               ) : (
                 <p className="text-sm text-white/70">You&apos;re signed in. The pool starts on this account and shows on My pools.</p>
@@ -857,7 +857,7 @@ export default function NewPool() {
                 </div>
                 {!haveAccount && <input id="np-name" className="input w-full" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name, as friends know you" maxLength={40} />}
                 {!haveAccount && !withEmail && (
-                  <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this phone; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
+                  <p className="text-[12px] leading-snug text-white/60">That’s all it takes. Your pool opens on this {thisDevice()}; add an email on its home whenever you like to keep it on every device. <button type="button" className="font-semibold text-white/80 underline" onClick={() => setWithEmail(true)}>Use my email now</button></p>
                 )}
                 {(haveAccount || withEmail) && <>
                 {/* an account that signs in with Google or Apple: the pool's name and colour wait here for the way back */}

@@ -24,7 +24,7 @@ function useOwner() {
 // ── News
 export function NewsTab() {
   const brand = useBrand();
-  const { players, owner, me, team } = useLeague();
+  const { players, owner, me, team, kind } = useLeague();
   const now = useNow(60_000);
   const [items, setItems] = useState<NewsStory[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function NewsTab() {
   return (
     <div className="space-y-3">
       <div className="scroll-x flex items-center gap-1">
-        {([['all', 'All'], ['mine', '⭐ My players'], ['trades', '🔄 Moves & signings'], ['NHL.com', 'NHL.com'], ['Sportsnet', 'Sportsnet'], ['ESPN', 'ESPN']] as const).map(([k, l]) => <button key={k} className={chip(filter === k)} onClick={() => setFilter(k)}>{lead(l)}</button>)}
+        {([['all', 'All'], ...(kind === 'predict' ? [] : [['mine', '⭐ My players']]), ['trades', '🔄 Moves & signings'], ['NHL.com', 'NHL.com'], ['Sportsnet', 'Sportsnet'], ['ESPN', 'ESPN']] as [typeof filter, string][]).map(([k, l]) => <button key={k} className={chip(filter === k)} onClick={() => setFilter(k)}>{lead(l)}</button>)}
         <Link to="/news" className="ml-auto shrink-0 text-xs text-sky-300">Injury report ›</Link>
       </div>
       {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">News didn’t load: {err}</div>}
@@ -70,15 +70,16 @@ export function NewsTab() {
 // ── Leaders
 export function LeadersTab() {
   const brand = useBrand();
-  const { players, windows, owner, team, league } = useLeague();
+  const store = useLeague(), { players, owner, league, kind } = store;
   const { Owner, Name } = useOwner();
   const [data, setData] = useState<Leaders | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [cat, setCat] = useState('points');
   const [gcat, setGcat] = useState('wins');
   useEffect(() => { hub<Leaders>('leaders').then(setData, (e) => setErr(e.message)); }, []);
-  // hottest players in the SaK pool over the last 7 days, from our own scoring
-  const hot = useMemo(() => [...windows.entries()].map(([id, w]) => ({ p: players.get(id), w: w['7'] })).filter((x) => x.p && x.w && x.w.gp >= 2)
+  // the hottest players over the last 7 days by the league's own scoring, which a prediction pool doesn't have (nor loads)
+  const pool = kind === 'predict', windows = pool ? null : store.windows;
+  const hot = useMemo(() => !windows ? [] : [...windows.entries()].map(([id, w]) => ({ p: players.get(id), w: w['7'] })).filter((x) => x.p && x.w && x.w.gp >= 2)
     .sort((a, b) => b.w!.fpts / b.w!.gp - a.w!.fpts / a.w!.gp).slice(0, 10), [windows, players]);
   const fmtVal = (k: string, v: number) => (k === 'savePctg' ? v.toFixed(3).replace(/^0/, '') : k === 'goalsAgainstAverage' ? v.toFixed(2) : k === 'faceoffLeaders' ? `${(v * 100).toFixed(1)}%` : k === 'plusMinus' && v > 0 ? `+${v}` : String(v));
   const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${on ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`;
@@ -118,7 +119,7 @@ export function LeadersTab() {
         <div className="scroll-x mb-2 flex gap-1">{GOALIE_CATS.map(([k, l]) => <button key={k} className={chip(gcat === k)} onClick={() => setGcat(k)}>{lead(l)}</button>)}</div>
         {data?.goalies[gcat] && <List rows={data.goalies[gcat]} k={gcat} />}
       </Section>
-      <p className="px-1 text-[11px] text-mute">Every stat for every player, sortable by any timeframe, is on the <Link to="/players" className="text-sky-300">Players page</Link>. Badges mark {brand.short} owners; names link to player pages. {team(0) ? '' : ''}</p>
+      {!pool && <p className="px-1 text-[11px] text-mute">Every stat for every player, sortable by any timeframe, is on the <Link to="/players" className="text-sky-300">Players page</Link>. Badges mark {brand.short} owners; names link to player pages.</p>}
     </div>
   );
 }
@@ -130,7 +131,9 @@ const FpTd = ({ v }: { v: number | undefined }) => <td className={`num px-2 py-1
 
 export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
   const brand = useBrand();
-  const { teams, players, owner, team, season } = useLeague();
+  const store = useLeague(), { teams, players, owner, kind } = store;
+  // how many of a club's players the league holds, and what they're worth to it: a prediction pool has neither
+  const pool = kind === 'predict', season = pool ? null : store.season;
   const { Owner, Name } = useOwner();
   const [open, setOpen] = useState<string | null>(null);
   const [club, setClub] = useState<Club | null>(null);
@@ -157,12 +160,12 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
             <button key={ab} onClick={() => setOpen(ab)} className="card flex flex-col items-center gap-1 p-2 transition active:scale-[.97]">
               <NhlLogo abbr={ab} light size={40} className="h-10 w-10" />
               <span className="text-xs font-bold">{ab}</span>
-              <span className="flex items-center gap-1 text-[10px] text-mute">{n} {brand.short}{favs.map((t) => <TeamBadge key={t.id} team={t} size={11} />)}</span>
+              <span className="flex items-center gap-1 text-[10px] text-mute">{!pool && `${n} ${brand.short}`}{favs.map((t) => <TeamBadge key={t.id} team={t} size={11} />)}</span>
             </button>
           );
         })}
       </div>
-      <p className="px-1 text-[11px] text-mute">Tap a club for its roster, this week’s games and every player’s season stats. “{brand.short}” counts the club’s players on league rosters; badges are GMs’ favourite teams.</p>
+      <p className="px-1 text-[11px] text-mute">Tap a club for its roster, this week’s games and every player’s season stats.{!pool && ` “${brand.short}” counts the club’s players on league rosters; badges are GMs’ favourite teams.`}</p>
 
       <Sheet open={!!open} onClose={() => setOpen(null)} wide title={open ? <span className="flex items-center gap-2"><NhlLogo abbr={open} light size={28} className="h-7 w-7" />{NHL_TEAMS[open]} <span className="text-xs font-normal text-mute">{open}</span></span> : ''}>
         {err && <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">{err}</div>}
@@ -183,7 +186,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
                 </div>
               </Section>
             )}
-            <Section title={`Roster (${club.roster.forwards.length + club.roster.defense.length + club.roster.goalies.length})`} right={<span className="text-xs text-mute">{[...club.roster.forwards, ...club.roster.defense, ...club.roster.goalies].filter((p) => owner.has(p.id)).length} on {brand.short} rosters</span>}>
+            <Section title={`Roster (${club.roster.forwards.length + club.roster.defense.length + club.roster.goalies.length})`} right={!pool && <span className="text-xs text-mute">{[...club.roster.forwards, ...club.roster.defense, ...club.roster.goalies].filter((p) => owner.has(p.id)).length} on {brand.short} rosters</span>}>
               {([['Forwards', club.roster.forwards], ['Defense', club.roster.defense], ['Goalies', club.roster.goalies]] as const).map(([label, list]) => (
                 <div key={label} className="mb-2">
                   <div className="mb-1 px-1 text-[11px] font-bold uppercase tracking-wider text-mute">{lead(label)}</div>
@@ -191,7 +194,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
                 </div>
               ))}
             </Section>
-            {club.stats && (() => { const fpOn = club.stats.type === 2; return (
+            {club.stats && (() => { const fpOn = club.stats.type === 2 && !pool; return (
               <Section title={`Season stats · ${club.stats.season.slice(0, 4)}-${club.stats.season.slice(6)}${club.stats.type === 1 ? ' preseason' : club.stats.type === 3 ? ' playoffs' : ''}`}>
                 <div className="card overflow-x-auto">
                   <table className="w-full min-w-[560px] text-xs">
@@ -199,7 +202,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
                     <tbody className="divide-y divide-white/[.05]">
                       {club.stats.skaters.map((p) => (
                         <tr key={p.id}><td className="whitespace-nowrap px-2 py-1"><span className="text-mute">{p.pos}</span> <Name id={p.id} name={p.name} /><Owner id={p.id} /></td>
-                          {fpOn && <FpTd v={season.get(p.id)?.fpts} />}
+                          {fpOn && <FpTd v={season?.get(p.id)?.fpts} />}
                           {[p.gp, p.g, p.a, p.pts, p.pm > 0 ? `+${p.pm}` : p.pm, p.pim, p.ppg, p.sog, (p.pct * 100).toFixed(1), p.toi].map((v, k) => <td key={k} className="num px-2 py-1 text-right">{v}</td>)}</tr>
                       ))}
                     </tbody>
@@ -207,7 +210,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
                     <tbody className="divide-y divide-white/[.05]">
                       {club.stats.goalies.map((p) => (
                         <tr key={p.id}><td className="whitespace-nowrap px-2 py-1"><span className="text-mute">G</span> <Name id={p.id} name={p.name} /><Owner id={p.id} /></td>
-                          {fpOn && <FpTd v={season.get(p.id)?.fpts} />}
+                          {fpOn && <FpTd v={season?.get(p.id)?.fpts} />}
                           {[p.gp, p.gs, p.w, p.l, p.otl, p.gaa?.toFixed(2), p.svp?.toFixed(3).replace(/^0/, ''), p.so, '', ''].map((v, k) => <td key={k} className="num px-2 py-1 text-right">{v}</td>)}</tr>
                       ))}
                     </tbody>
@@ -215,7 +218,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
                 </div>
               </Section>
             ); })()}
-            <div className="text-center text-xs text-mute">{team(0) ? '' : ''}<a href={`https://www.nhl.com/${NHL_TEAMS[open ?? ''].toLowerCase().replace(/[^a-z]/g, '')}`} target="_blank" rel="noreferrer" className="text-sky-300">Team site on NHL.com <ExternalLink size={10} className="inline" /></a></div>
+            <div className="text-center text-xs text-mute"><a href={`https://www.nhl.com/${NHL_TEAMS[open ?? ''].toLowerCase().replace(/[^a-z]/g, '')}`} target="_blank" rel="noreferrer" className="text-sky-300">Team site on NHL.com <ExternalLink size={10} className="inline" /></a></div>
           </div>
         )}
       </Sheet>
@@ -227,7 +230,7 @@ export function TeamsTab({ onGame }: { onGame: (g: any) => void }) {
 export function InjuriesTab() {
   const brand = useBrand();
   const nav = useNavigate();
-  const { players, owner, teams, me } = useLeague();
+  const { players, owner, teams, me, kind } = useLeague();
   const [scope, setScope] = useState<'rostered' | 'all'>('rostered');
   const injured = useMemo(() => [...players.values()].filter((p) => p.injury_status).sort((a, b) => (b.injury_date ?? '').localeCompare(a.injury_date ?? '')), [players]);
   const mine = injured.filter((p) => owner.get(p.id)?.team_id === me?.id);
@@ -245,6 +248,12 @@ export function InjuriesTab() {
       </div>
     );
   };
+  // a prediction pool has no rosters: the names worth knowing about, the latest first
+  if (kind === 'predict') return (
+    <Section title="🩹 Injury report">
+      <div className="card divide-y divide-white/[.06]">{fa.length === 0 ? <div className="p-4 text-sm text-mute">Nobody of note is hurt right now.</div> : fa.map((p) => <Fragment key={p.id}>{Hurt({ id: p.id })}</Fragment>)}</div>
+    </Section>
+  );
   return (
     <div className="space-y-4">
       <Section title="🩹 Your team">

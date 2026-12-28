@@ -4547,3 +4547,33 @@ belongs to, or the place you came from.
 
 **Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. Still in the database, for a later migration: a new league that keeps
 nobody drafts 18 rounds for 24 places (the roster editor offers the right number meanwhile), a joiner has the drops a host is paid an hour later, and My pools counts places by coins.
+
+### 9.149 The right page, on every screen (28 December 2026)
+
+The same look again on an iPad, and on what a pool shares with a fantasy league. (§9.146 and §9.148 belong to migrations 414 and 415, written and waiting.)
+
+**What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
+calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.
+
+**A page only one kind of league has.** "My lineup" and "Live scores" on the app's icon, "make my picks" said to Siri, an alert, a bookmark: each goes straight to a page, whichever league is open. A hockey lineup
+opened inside a pool about a TV show, empty. `PageOf` (`src/components/PageOf.tsx`, used in `main.tsx`) wraps such a page: with the right kind open it is simply the page; otherwise it opens in the member's one
+league that has it, asks "Which league?" when there are several (`withPage` in `src/lib/pageOf.ts`: ones being played ahead of ones being set up, none they only watch for a page about their own team), and goes to
+the open league's own nearest page when there is none. A league that won't open is tried once (`mayTry`). A pool with no games to pick opens its survivor, its scores or its questions for "Picks", and a member's face in a pool goes to
+their side of the chat, never to a lineup.
+
+**Hockey inside a pool.** NHL centre, the game sheet and a player's card were written for a fantasy league, and in a pool they spoke of your starters, of rosters nobody has and of players to add, with a column of fantasy points. With
+`kind` 'predict' they leave all of it out: the injury report is the players people know, the top of NHL centre counts goals, and a player is his own numbers (`ownLine` in `src/lib/playerstats.ts`: points for a skater, wins for a goalie).
+
+**A week of fifty games.** Pick'em was drawn on the NFL's sixteen. Past twelve games a round's days have names, past twenty there is a row of them to go to (`JumpRow`), and a day that is over folds to a line with how many were right. The cards
+sit two across from 700 points.
+
+**A player's season, every figure of it.** `player_season` keeps the eleven figures most leagues score. The player page asked it for all of them and printed what wasn't there as 0: 85 points read "P 0", and "Where his points
+come from" left out what it couldn't see, so Vasilevskiy's added up to 36 of his 58 (starts, losses and overtime losses are in SaK's scoring). The store's season line now carries the windows' figures too, the page adds up his own games
+(`sumGames`), and one that nobody keeps for him has no tile. The category pickup advisor read the same table: a stat it lacks leaves last season's pace alone, where it had counted a season of nothing.
+
+**No dollars in the app** (§9.70), in words as well: a rule, a trophy's story or a line of history that names a sum loses that sentence there (`withoutSums`, `src/lib/features.ts`), and the page says such rules are on the website; the editor always
+opens the whole of it. The Money page is called Pickups there and has only those, and the founding league's tour leaves out what is about dollars (`web` on a feature).
+
+**Smaller things.** The night's game tiles share a wide row instead of leaving half of it empty, a player's game log keeps its dates in view as it goes sideways, and a pool's sidebar no longer carries a hockey season.
+
+**Held** by `right-page.test.mjs` and `e2e/app-right-league.spec.ts`. The made-up member the journeys sign in as is in `e2e/member.ts` now, for the next ones to use.

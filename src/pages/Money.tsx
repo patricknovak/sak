@@ -11,7 +11,7 @@ import { PLACES, potsOf, prizes, type PotKey } from '../lib/prizes';
 import { bare, useBrand } from '../lib/brand';
 import type { FundLine, FundStatus, LedgerLine, MoneyBalance, PickupStatus, Standing } from '../lib/types';
 import { MoneySettings } from '../components/MoneySettings';
-import { showsFeature } from '../lib/features';
+import { moneyShown, showsFeature } from '../lib/features';
 import { Sparkline } from '../components/charts';
 import { PageHeader, Section, Sheet, TeamBadge, useAction } from '../components/ui';
 import { useHistory } from '../lib/history';
@@ -90,10 +90,11 @@ export default function Money() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={<Wallet size={22} className="text-gold" />} title="Money" sub={`${league?.season ?? ''} · ${[useMoney && 'prize pools, who owes what', useFund && `the ${brand.fund}`].filter(Boolean).join(', and ') || 'pickups'}.${useMoney || useFund ? ' Everyone sees every dollar.' : ''}`}
+      <PageHeader icon={<Wallet size={22} className="text-gold" />} title={moneyShown() ? 'Money' : 'Pickups'} sub={`${league?.season ?? ''} · ${[useMoney && 'prize pools, who owes what', useFund && `the ${brand.fund}`].filter(Boolean).join(', and ') || (moneyShown() ? 'pickups' : 'who has moves left')}.${useMoney || useFund ? ' Everyone sees every dollar.' : ''}`}
         right={commish && useMoney ? <button className="btn-ghost btn-sm" onClick={() => setSheet('line')}>+ Add a line</button> : undefined} />
 
-      {!useMoney && !useFund && (
+      {/* the store app shows no sums (docs/DEVELOPMENT.md §9.70), so here it doesn't say the league keeps none either */}
+      {moneyShown() && !useMoney && !useFund && (
         <div className="card p-4 text-sm text-mute">This league doesn't keep its money on the site.{commish ? ' You can turn on league money or a fund under League settings on the Commissioner page.' : ''}</div>
       )}
 
@@ -256,7 +257,7 @@ export default function Money() {
             <p className="mt-1 px-1 text-xs text-mute">{league?.max_acquisitions ?? 10} free pickups for the regular season and playoffs, plus {league?.playoff_bonus_acq ?? 3} more for everyone when the playoffs start. Unused pickups can be traded, like {brand.coin.name}.</p>
           </Section>
 
-          <div className="card p-3 text-sm"><Ico e="🎲" /> Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="text-sky-300">cash tab</Link>.</div>
+          {moneyShown() && <div className="card p-3 text-sm"><Ico e="🎲" /> Side-bet cash is settled GM to GM. See who owes whom on the <Link to="/bets" className="text-sky-300">cash tab</Link>.</div>}
         </div>
       </div>
 

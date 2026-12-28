@@ -28,6 +28,7 @@ import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico } from '../components/Ico';
 import { GameTile } from '../components/GameTile';
 import { byStage, gameLabel, storeBout } from '../lib/bout';
+import { thisDevice } from '../lib/platform';
 
 // the chat beside the night, on a screen with room for it; a phone never loads it
 const SideChat = lazy(() => import('../components/SideChat'));
@@ -354,7 +355,7 @@ export default function Scoreboard() {
       {behind && (
         <button type="button" onClick={() => { refreshAll(); }} disabled={sync.busy}
           className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 px-2 py-0.5 font-bold text-amber-200 ring-1 ring-amber-300/30 sm:ml-auto">
-          {sync.busy ? 'Updating…' : !sync.online ? 'Offline · try again' : 'Not live on this phone · Update now'}
+          {sync.busy ? 'Updating…' : !sync.online ? 'Offline · try again' : `Not live on this ${thisDevice()} · Update now`}
         </button>
       )}
     </div>

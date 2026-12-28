@@ -586,13 +586,18 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     nhl ? games.find((g) => g.date === date && (g.home === nhl || g.away === nhl)) : undefined, [games, leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gameStatus = useCallback((id: number, date?: string) => statuses.get(`${id}|${date ?? etToday()}`), [statuses, leagueDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The season table keeps the eleven figures most leagues score; the rest of a season (penalty minutes, game winners, a
+  // goalie's starts and shots against) is with the windows. A player's line carries both, so a figure that is kept
+  // somewhere never reads as 0 (docs/DEVELOPMENT.md §9.149)
+  const seasons = useMemo(() => (windows.size ? new Map([...season].map(([id, s]) => [id, { ...s, totals: { ...s.totals, ...windows.get(id)?.season?.totals } }])) : season), [season, windows]);
+
   const value: Store = {
     ready: authReady && hostReady && (!session || loaded), loadFailed, retryLoad, host, hostElsewhere: !!host && !!league && league.league_id !== host.id && tabLeague() !== league.league_id, session, me, league, brand, sport, kind, teams, spectators, can, team, rosters, owner, picks, draft,
     standings, playoffs, cup, games, gamesLive, gamesByTeam, notifications, online, draftRoom, refresh, serverOffset, leagueDay,
     dayPoints: dayPoints.pts, pointsDay: dayPoints.day, roomPoints, sync, refreshAll,
     // the hockey tables, loaded on first read in a pool (ON_DEMAND, above); in a fantasy league they're simply there
     get players() { need('players'); return players; },
-    get season() { need('season'); return season; },
+    get season() { need('season'); return seasons; },
     get windows() { need('windows'); return windows; },
     get gameStatus() { need('gameday'); return gameStatus; },
     get freshNews() { need('gameday'); return freshNews; },

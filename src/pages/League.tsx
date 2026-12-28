@@ -10,7 +10,7 @@ import { Section, Sheet, useAction, PageHeader } from '../components/ui';
 import { Landmark } from 'lucide-react';
 import { PromoVideo } from '../components/PromoVideo';
 import { commishAction } from '../lib/commishLog';
-import { showsFeature, moneyShown } from '../lib/features';
+import { moneyShown, showsFeature, withoutSums } from '../lib/features';
 import { Constitution } from '../components/Constitution';
 import { HistoryEditor } from '../components/HistoryEditor';
 import { Ico, lead } from '../components/Ico';
@@ -101,7 +101,7 @@ function History() {
             <div className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-gold/30 to-gold/5 text-3xl ring-1 ring-gold/30"><Ico e={t.emoji} /></div>
             <div className="h-display text-gold-shine mt-2 text-xl">{t.name}</div>
             <div className="text-[11px] text-mute">since {t.since}</div>
-            <p className="mt-1 text-sm text-slate-300">{t.desc}</p>
+            <p className="mt-1 text-sm text-slate-300">{withoutSums(t.desc)}</p>
           </div>
         ))}
       </div>
@@ -162,8 +162,9 @@ function History() {
       <Section title="Timeline">
         <div className="card p-3">
           <ol className="relative space-y-3 border-l border-line pl-4">
-            {TIMELINE.map((t) => (
-              <li key={t.when + t.what}><span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-goal" /><div className="text-xs text-mute">{t.when}</div><div className="text-sm">{t.what}</div></li>
+            {/* a moment that was only about a sum isn't drawn in the store app: a date with nothing beside it says less than nothing */}
+            {TIMELINE.map((t) => ({ ...t, said: withoutSums(t.what) })).filter((t) => t.said || !t.what).map((t) => (
+              <li key={t.when + t.what}><span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-goal" /><div className="text-xs text-mute">{t.when}</div><div className="text-sm">{t.said}</div></li>
             ))}
           </ol>
         </div>

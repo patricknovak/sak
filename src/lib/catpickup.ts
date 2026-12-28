@@ -30,7 +30,9 @@ export function perGame(p: CatPlayer, s: CatSeasonLine | undefined, cats: string
   const out: Record<string, number> = {};
   for (const k of catsFor(cats, p).flatMap(statKeys)) {
     const base = lastGp >= 1 ? Number(last?.[k] ?? 0) / lastGp : null;
-    const now = gp >= 1 ? Number(s?.totals?.[k] ?? 0) / gp : null;
+    // the season table doesn't keep every stat (penalty minutes, a goalie's shots against): one it lacks is unknown, not
+    // a season of nothing, and last season's pace stands alone (§9.138)
+    const n = s?.totals?.[k], now = gp >= 1 && (n != null || base == null) ? Number(n ?? 0) / gp : null;
     out[k] = base == null ? now! : now == null ? base : (1 - w) * base + w * now;
   }
   return out;

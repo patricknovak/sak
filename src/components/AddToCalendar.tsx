@@ -7,7 +7,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { appLink } from '../lib/host';
 import { ics, leagueDates, poolDeadlines } from '../lib/ics';
-import { APP_URL, isNativeApp } from '../lib/platform';
+import { APP_URL, isNativeApp, thisDevice } from '../lib/platform';
 import { haptic, shareInApp } from '../lib/native';
 import { lockLink, type Ahead, type AheadLock } from '../lib/poolScoreboard';
 import type { PoolMarket } from '../lib/pool';
@@ -60,7 +60,7 @@ export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket
       const file = `${league.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'pool'}-deadlines.ics`;
       const ok = await deliver(ics(`${league.name} on Super Pools`, events), file, `${league.name}: deadlines`);
       if (ok) { haptic('success'); toast(events.length === 1 ? 'One deadline, ready for your calendar' : `${events.length} deadlines, ready for your calendar`); }
-      else toast('This phone wouldn’t take the calendar file', 'err');
+      else toast(`This ${thisDevice()} wouldn’t take the calendar file`, 'err');
     } finally { setBusy(false); }
   };
   return (
@@ -165,7 +165,7 @@ export function AddLeagueDates({ className = '' }: { className?: string }) {
     const file = `${league.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-dates.ics`;
     const ok = await deliver(ics(`${league.name} on Super Pools`, events), file, `${league.name}: dates`);
     if (ok) { haptic('success'); toast(events.length === 1 ? 'One date, ready for your calendar' : `${events.length} dates, ready for your calendar`); }
-    else toast('This phone wouldn’t take the calendar file', 'err');
+    else toast(`This ${thisDevice()} wouldn’t take the calendar file`, 'err');
   };
   return (
     <button type="button" onClick={go} className={`inline-flex items-center gap-1.5 rounded-full bg-white/[.06] px-3 py-1.5 text-xs font-semibold text-white/85 ring-1 ring-white/10 hover:bg-white/10 ${className}`}>

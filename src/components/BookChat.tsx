@@ -12,6 +12,7 @@ import { askAi } from '../lib/aiAllowed';
 import { fmtDate } from '../lib/format';
 import { Spinner } from './ui';
 import { Ico } from './Ico';
+import { thisDevice } from '../lib/platform';
 
 type Pick = { market_id: number; pick: string; why: string; title: string; kind: string; label: string; odds: number; closes_at: string; backers: number };
 type Req = { request: BookRequest; why: string; preview: BookPreview };
@@ -124,7 +125,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
             <input className="input flex-1" placeholder={`Ask ${name}: “something on McDavid tonight”, “a safe 50”, “who’s everyone on?”`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} disabled={busy} />
             <button type="submit" className="btn-blue h-10 w-10 shrink-0 p-0" disabled={busy || !text.trim()} aria-label="Ask"><Send size={16} /></button>
           </form>
-          <p className="px-3 pb-2 text-[10px] text-mute">Picks are {name}’s opinion on coins, not advice on anything real. Nothing is placed until you tap. This chat stays on your phone.</p>
+          <p className="px-3 pb-2 text-[10px] text-mute">Picks are {name}’s opinion on coins, not advice on anything real. Nothing is placed until you tap. This chat stays on your {thisDevice()}.</p>
         </div>
       )}
     </div>
