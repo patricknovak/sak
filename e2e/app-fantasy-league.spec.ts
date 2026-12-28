@@ -1,4 +1,4 @@
-import { expect, type Page, test } from './fixtures';
+import { expect, type Locator, type Page, test } from './fixtures';
 import { unsaid } from './heard';
 
 // A fantasy league from a GM's own seat, with Supabase mocked. The other journeys open pools; this one opens the kind
@@ -393,6 +393,8 @@ test('two players are weighed by their whole names, each picked from the phone�
   const { errors } = await open(page);
   await page.setViewportSize({ width: 360, height: 740 });
   await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json([player(11, 'Bartholomew Quillfeather-Northwind', 'C', 'EDM'), player(12, 'Maximiliano Halloway', 'D', 'VAN'), player(13, 'Jamie Stone', 'G', 'TOR')])));
+  // the clubs' logos arrive, as they do for a member: the crest on a face is a picture, and his name is what is read out first
+  await page.route('https://assets.nhle.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4" cy="4" r="4"/></svg>' }));
   await page.goto('/#/team');
   const card = page.locator('#sit-start'), first = card.getByLabel('First player'), second = card.getByLabel('Second player');
   // it opens on two of them, with nobody on the bench and no games tonight
@@ -1119,6 +1121,144 @@ test('while the keyboard is up the dock steps aside and the chat’s box sits ab
   await expect(page.locator('header').first()).toBeVisible();
   await typing(false);
   await expect.poll(async () => { const b = (await page.locator('[data-dock]').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(845);
+});
+
+// Safari's keyboard as it was measured in a simulator (an iPhone 17 Pro Max, iOS 27.2, docs/DEVELOPMENT.md §9.159): it slides
+// the whole page up to show the box, and while it does the window says it has got shorter. `keys(true)` brings it up on the
+// box being typed in and answers how far the page was slid for it; `keys()` answers how far up it is now.
+const KEYS = 336;
+type Phone = { __keys: (up?: boolean) => number };
+async function inSafari(page: Page) {
+  await page.addInitScript((high) => {
+    const own = (name: 'innerHeight' | 'scrollY') => { const d = Object.getOwnPropertyDescriptor(window, name)!; return () => d.get!.call(window) as number; };
+    const tall = own('innerHeight'), down = own('scrollY'), to = window.scrollTo.bind(window), media = window.matchMedia.bind(window), rect = Element.prototype.getBoundingClientRect;
+    let up = false, by = 0, says = 0;
+    const seen = new EventTarget();
+    Object.defineProperties(seen, { height: { get: () => tall() - (up ? high : 0) }, width: { get: () => document.documentElement.clientWidth }, scale: { value: 1 }, offsetTop: { get: () => by }, offsetLeft: { value: 0 } });
+    Object.defineProperty(window, 'visualViewport', { get: () => seen });
+    Object.defineProperty(window, 'innerHeight', { get: () => tall() - says });
+    Object.defineProperty(window, 'scrollY', { get: () => down() + by });
+    window.matchMedia = (q: string) => (q === '(pointer: coarse)' ? { matches: true, media: q, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false } : media(q));
+    Element.prototype.getBoundingClientRect = function () { const r = rect.call(this); return new DOMRect(r.x, r.y - by, r.width, r.height); };
+    const slid = (n: number) => { if (n === by) return; by = n; seen.dispatchEvent(new Event('scroll')); };
+    window.scrollTo = ((...a: [number, number]) => { to(...a); slid(0); }) as typeof window.scrollTo;
+    (window as unknown as { __keys: (on?: boolean) => number }).__keys = (on) => {
+      if (on === undefined || on === up) return by;
+      up = on; says = on ? high : 0;
+      if (on) { by = Math.min(high, Math.max(0, Math.round(rect.call(document.activeElement!).bottom - (tall() - high) + 8))); setTimeout(() => { says = 0; }, 900); } else by = 0;
+      const came = by;
+      seen.dispatchEvent(new Event('resize')); seen.dispatchEvent(new Event('scroll'));
+      return came;
+    };
+  }, KEYS);
+}
+
+test('typing in the chat or a sheet in Safari keeps the head of the page on the screen, with the box above the keys', async ({ page }) => {
+  await inSafari(page);
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const keys = (on?: boolean) => page.evaluate((x) => (window as unknown as Phone).__keys(x), on);
+  const covered = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--kb'));
+  const foot = async (what: Locator) => { const b = (await what.boundingBox())!; return b.y + b.height; };
+  await page.goto('./#/chat');
+  const box = page.locator('[data-chat] textarea');
+  await expect(box).toBeVisible({ timeout: 30_000 });
+  await box.click();
+  expect(await keys(true), 'Safari slides the page up').toBeGreaterThan(200);
+  await expect.poll(covered).toBe(`${KEYS}px`);
+  await expect.poll(() => keys(), { message: 'and the page is put back' }).toBe(0);
+  await expect.poll(() => foot(box)).toBeLessThanOrEqual(844 - KEYS);
+  // still so once Safari has stopped saying the window is shorter, and with something typed
+  await page.waitForTimeout(1000);
+  await box.fill('Two goals already');
+  expect([await covered(), await keys()]).toEqual([`${KEYS}px`, 0]);
+  expect(await foot(box)).toBeLessThanOrEqual(844 - KEYS);
+
+  // a sheet over the chat ends above the keys too, with the box being typed in in sight
+  await page.getByRole('button', { name: 'Chirps and polls' }).click();
+  await page.getByRole('button', { name: 'Start a poll' }).click();
+  await page.getByRole('button', { name: 'Another answer' }).click();
+  const last = page.getByRole('textbox', { name: 'Answer 3' });
+  await expect(last).toBeFocused();
+  await expect.poll(() => foot(page.getByRole('dialog', { name: 'Start a poll' }))).toBeLessThanOrEqual(844 - KEYS);
+  await expect.poll(() => foot(last)).toBeLessThanOrEqual(844 - KEYS);
+  expect(await keys()).toBe(0);
+  await page.keyboard.press('Escape');
+  await keys(false);
+  await expect.poll(covered).toBe('0px');
+
+  // on a page that scrolls the box is Safari's to show
+  await page.goto('./#/profile');
+  await page.getByLabel('Team name').click({ timeout: 30_000 });
+  const by = await keys(true);
+  await page.waitForTimeout(900);
+  expect([await covered(), await keys()]).toEqual(['0px', by]);
+  expect(errors).toEqual([]);
+});
+
+// A poll is started in a sheet of its own and voted on in the chat (docs/DEVELOPMENT.md §9.159)
+test('a poll is started, read again after a lost read, and voted on, with the chat still on its newest message', async ({ page }) => {
+  const { errors } = await open(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const line = (id: number, body: string, meta: unknown = null) => ({ id, league_id: 5, channel: 'general', team_id: meta ? null : 2, body, kind: meta ? 'system' : 'user', meta, reply_to: null, deleted: false, created_at: new Date(Date.now() - (60 - id) * 60_000).toISOString() });
+  await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([line(40, '📊 Blue Liners started a poll: Who wins on Saturday?', { poll: 3 }), ...Array.from({ length: 20 }, (_, i) => line(39 - i, `Line ${39 - i}`))])));
+  const sent: Record<string, unknown>[] = [], votes: Record<string, unknown>[] = [{ poll_id: 3, team_id: 2, choice: 1 }];
+  let lost = true;
+  await page.route('**/rest/v1/polls**', async (route) => {
+    if (route.request().method() === 'POST') { sent.push(route.request().postDataJSON() as Record<string, unknown>); return route.fulfill(json(null, 201)); }
+    if (lost) return route.abort('internetdisconnected');
+    await new Promise((ok) => setTimeout(ok, 600));
+    return route.fulfill(json({ id: 3, channel: 'general', team_id: 2, question: 'Who wins on Saturday?', options: ['Edmonton, and it is not even going to be close', 'Calgary'], closes_at: null, closed: false, created_at: new Date().toISOString() }));
+  });
+  await page.route('**/rest/v1/poll_votes**', (route) => {
+    if (route.request().method() === 'POST') { votes.push(route.request().postDataJSON() as Record<string, unknown>); return route.fulfill(json(null, 201)); }
+    return route.fulfill(json(votes));
+  });
+  await page.goto('./#/chat');
+  // the league's own line stands in for it, and it can be asked for again
+  const again = page.getByRole('button', { name: 'The votes couldn’t be read. Try again' });
+  await expect(again).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Blue Liners started a poll: Who wins on Saturday?')).toBeVisible();
+  lost = false;
+  await again.click();
+  const mine = page.getByRole('button', { name: /^Edmonton, and it is not even going to be close/ });
+  await expect(mine).toBeVisible();
+  await expect(page.getByText('Blue Liners started a poll')).toHaveCount(0);
+  // the card is taller than its line was, and all of it is above the message box
+  const under = async (what: Locator) => { const a = (await what.boundingBox())!, b = (await page.locator('[data-chat] textarea').boundingBox())!; return b.y - (a.y + a.height); };
+  await expect.poll(() => under(page.getByRole('button', { name: /^Calgary/ }))).toBeGreaterThan(0);
+  await mine.click();
+  await expect(mine).toHaveAttribute('aria-pressed', 'true');
+  expect(votes[1]).toMatchObject({ poll_id: 3, team_id: 1, choice: 0 });
+
+  // a new one: what is missing is on the button, Return goes from box to box, and an empty answer is left out
+  await page.getByRole('button', { name: 'Chirps and polls' }).click();
+  await page.getByRole('button', { name: 'Start a poll' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Start a poll' });
+  await expect(sheet.getByRole('button', { name: 'Write the question' })).toBeDisabled();
+  await sheet.getByLabel('The question').fill('Should the draft be in person next year?');
+  await page.keyboard.press('Enter');
+  await expect(sheet.getByRole('textbox', { name: 'Answer 1' })).toBeFocused();
+  await page.keyboard.type('Yes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('yes');
+  await expect(sheet.getByRole('button', { name: 'Two answers say the same thing' })).toBeDisabled();
+  await sheet.getByRole('textbox', { name: 'Answer 2' }).fill('Only if somebody else drives');
+  await page.keyboard.press('Enter');
+  await expect(sheet.getByRole('textbox', { name: 'Answer 3' })).toBeFocused();
+  await sheet.getByRole('button', { name: 'In a day' }).click();
+  await sheet.getByRole('button', { name: 'Start the poll' }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ channel: 'general', team_id: 1, question: 'Should the draft be in person next year?', options: ['Yes', 'Only if somebody else drives'] });
+  expect(Math.round((Date.parse(String(sent[0].closes_at)) - Date.now()) / 3_600_000)).toBe(24);
+
+  // a long message is read whole while it is written, and the newest one stays above it
+  const box = page.locator('[data-chat] textarea'), small = (await box.boundingBox())!.height;
+  await box.fill('I have looked at this from every side and I still can’t see how anybody turns that trade down, never mind twice.');
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeGreaterThan(small * 2);
+  await expect.poll(() => under(page.getByRole('button', { name: /^Calgary/ }))).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });
 
 // The iPhone app has no bar over the keys with a Done on it, so the page puts the keyboard away (the simulator, 28

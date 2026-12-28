@@ -6,6 +6,7 @@ import { useLeague } from '../lib/store';
 import { askAi } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { haptic } from '../lib/native';
+import { Grow } from './Grow';
 import { Sheet, Spinner, useAction } from './ui';
 
 // "Write it for me" (20 December 2026, docs/DEVELOPMENT.md §9.69): the host says what the pool is about in a sentence
@@ -164,8 +165,7 @@ export function WriteSheet({ open, onClose, onAsked, start = '', startPhoto = nu
                         className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg border transition ${r.on ? 'border-gold bg-gold text-[#0b1220]' : 'border-white/25 text-transparent'}`}><Check className="h-4 w-4" strokeWidth={3} /></button>
                       <div className="min-w-0 flex-1">
                         {r.category && <div className="text-[10px] font-bold uppercase tracking-[.14em] text-mute">{r.category}</div>}
-                        {/* as tall as its words; a browser that can't size a box to them goes by the count */}
-                        <textarea className="field-sizing-content w-full resize-none border-0 bg-transparent p-0 text-[15px] font-semibold leading-snug text-white outline-none focus:ring-0" rows={Math.min(4, Math.max(1, Math.ceil(r.title.length / 30)))}
+                        <Grow className="w-full border-0 bg-transparent p-0 text-[15px] font-semibold leading-snug text-white outline-none focus:ring-0"
                           value={r.title} maxLength={160} onChange={(e) => set(i, { title: e.target.value })} aria-label="The question" />
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {r.outcomes.map((o) => <span key={o} className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-slate-100">{o}</span>)}

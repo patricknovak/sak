@@ -26,7 +26,7 @@ const NOT_TYPED = /type="(checkbox|radio|range|file|hidden|color|button|submit)"
 const boxes = [], small = [];
 for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.tsx'))) {
   const code = readFileSync(src + f, 'utf8');
-  for (const m of code.matchAll(/<(input|textarea)\b/g)) {
+  for (const m of code.matchAll(/<(input|textarea|Grow)\b/g)) {
     const t = tag(code, m.index);
     if (NOT_TYPED.test(t)) continue;
     const at = `${f}:${code.slice(0, m.index).split('\n').length}`;

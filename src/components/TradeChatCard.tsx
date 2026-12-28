@@ -4,11 +4,12 @@
 // all carrying meta.trade) becomes this card: what each team gets, the latest comments, quick reactions and a Comment button. A
 // comment is a chat reply to the line, so it shows in the feed too, with the trade quoted above it. The "Who won the
 // trade?" poll (migration 351) is drawn under it by the chat.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { useRead } from '../lib/back';
+import { got, supabase } from '../lib/supabase';
 import { FutureConsiderations } from './FutureConsiderations';
 import { useBrand } from '../lib/brand';
 import type { Message, Reaction, Trade, TradeItem } from '../lib/types';
@@ -21,14 +22,16 @@ import { Ico } from './Ico';
 export const TRADE_REACTIONS = ['🐑', '🔥', '🤡', '😂', '💀'];
 
 // a trade is read once and kept for a minute: an offer's card shows where the offer stands (taken, turned down,
-// countered), and scrolling the chat shouldn't read it again for every card
-const cache = new Map<number, { at: number; p: Promise<Trade | null> }>();
+// countered), and scrolling the chat shouldn't read it again for every card. One that is settled is kept for the visit, and
+// a read that was lost isn't kept at all
+const cache = new Map<number, { until: number; p: Promise<Trade | null> }>();
 function loadTrade(id: number): Promise<Trade | null> {
   const hit = cache.get(id);
-  if (hit && Date.now() - hit.at < 60_000) return hit.p;
-  const p = Promise.resolve(supabase.from('trades').select('*, trade_items(*)').eq('id', id).maybeSingle())
-    .then(({ data }) => (data as Trade | null) ?? null, () => null);
-  cache.set(id, { at: Date.now(), p });
+  if (hit && Date.now() < hit.until) return hit.p;
+  const p = Promise.resolve(supabase.from('trades').select('*, trade_items(*)').eq('id', id).maybeSingle()).then((r) => got(r) as Trade | null);
+  const kept = { until: Date.now() + 60_000, p };
+  cache.set(id, kept);
+  p.then((t) => { if (t && t.status !== 'proposed' && t.status !== 'accepted') kept.until = Infinity; }, () => { if (cache.get(id) === kept) cache.delete(id); });
   return p;
 }
 
@@ -50,7 +53,7 @@ export function TradeChatCard({ id, m, comments, reactions, onReact, onComment, 
   const { team, players, picks, me } = useLeague();
   const brand = useBrand();
   const [trade, setTrade] = useState<Trade | null | undefined>(undefined);
-  useEffect(() => { let on = true; loadTrade(id).then((t) => { if (on) setTrade(t); }); return () => { on = false; }; }, [id]);
+  useRead(() => loadTrade(id), setTrade, [id]);
 
   // the trade can't be read (another league's, or gone): the league's line on its own
   if (trade === null) return <div className="max-w-[92%] whitespace-pre-line rounded-full border border-white/10 bg-white/[.05] px-3.5 py-1.5 text-center text-xs font-medium text-slate-300">{m.body}</div>;

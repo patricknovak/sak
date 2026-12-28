@@ -9,6 +9,8 @@ import { useBrand } from '../lib/brand';
 import { rpc } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { myPosts, useLoungeFeed, type Lounge } from '../lib/lounge';
+import { useFoot } from '../lib/foot';
+import { Grow } from './Grow';
 import { LoadError, Spinner, useToast } from './ui';
 import { lead } from './Ico';
 
@@ -39,8 +41,9 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
   const canPost = lounge.here;
 
   // the newest post stays in view as posts arrive, unless the reader has scrolled up to read
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
+  const moved = useFoot(box, inner, pinned, menu == null ? null : `post-${menu}`);
   useEffect(() => { const el = box.current; if (el && pinned.current) el.scrollTop = el.scrollHeight; }, [shown.length]);
 
   const send = async (e?: React.FormEvent) => {
@@ -83,8 +86,8 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
         </div>
       </div>
 
-      <div ref={box} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+      <div ref={box} onScroll={(e) => { moved(e.currentTarget); }} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        <div ref={inner}>
         {msgs === null ? (failed ? <LoadError what="the lounge" onRetry={reload} /> : <div className="flex justify-center py-10"><Spinner /></div>)
           : shown.length === 0 ? (
             <div className="px-4 py-12 text-center">
@@ -103,7 +106,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
                 const pool = m.from_league === here ? 'Your pool' : myPools.get(m.from_league) ?? null;
                 const h = hueOf(m.author);
                 return (
-                  <div key={m.id} className="group flex items-start gap-2.5">
+                  <div key={m.id} id={`post-${m.id}`} className="group flex items-start gap-2.5">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white"
                       style={{ background: `hsl(${h} 55% 32%)`, boxShadow: `inset 0 0 0 1px hsl(${h} 60% 55% / .45)` }}>{m.author.slice(0, 1).toUpperCase()}</span>
                     <div className="min-w-0 flex-1">
@@ -130,14 +133,15 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
               })}
             </div>
           )}
+        </div>
       </div>
 
       {canPost ? (
         <form onSubmit={send} className="shrink-0 border-t border-white/[.07] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
           <div className="flex items-end gap-2">
-            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={800} rows={1} placeholder={`Say something to the ${lounge.name} lounge…`}
+            <Grow value={text} onChange={(e) => setText(e.target.value)} maxLength={800} placeholder={`Say something to the ${lounge.name} lounge…`}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-              className="input max-h-32 min-h-[42px] flex-1 resize-none py-2.5 text-[15px]" />
+              className="input max-h-32 min-h-[42px] flex-1 py-2.5 text-[15px] placeholder:truncate" />
             <button type="submit" disabled={!text.trim() || sending} aria-label="Post" className="btn-gold grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full p-0">
               {sending ? <Spinner className="h-4 w-4" /> : <Send className="h-4 w-4" />}
             </button>

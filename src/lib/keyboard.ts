@@ -1,16 +1,21 @@
-// The phone's keyboard, as the pages see it (28 December 2026, docs/DEVELOPMENT.md §9.144). While it is up <html> carries
-// data-typing (the dock steps aside, src/index.css) and --kb, how much of the page it covers: the chat column and an open
-// sheet end above it.
+// The phone's keyboard, as the pages see it (28 December 2026, docs/DEVELOPMENT.md §9.144 and §9.159). While it is up <html>
+// carries data-typing (the dock steps aside, src/index.css) and --kb, how much of the page it covers: the chat column and
+// an open sheet end above it.
 //  - In the iPhone app the keyboard slides over the page and never pushes it (capacitor.config.ts, resize 'none'), so the
 //    top bar stays put and the page moves along with the keyboard. Before this the page was shoved up, the top bar left
 //    the screen and the dock sat between the words and the keys.
-//  - In a phone's browser, and in the Android app, the browser makes room itself; the page is only told that it has.
+//  - A phone's browser shows the box by sliding the whole page up, and the top bar and the head of the chat went off the
+//    screen with it. The chat and a sheet make the room themselves, as in the app, and the page is put back where it was; a
+//    box anywhere else is the browser's to show. On Android, in the app and out of it, the page is made shorter instead and
+//    nothing is covered.
 import { isNativeApp, nativePlatform } from './platform';
 
 const NOT_TYPED = /^(checkbox|radio|range|button|submit|reset|file|color|image|hidden)$/;
 const typedIn = (el: Element | null): el is HTMLElement => el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !NOT_TYPED.test(el.type))
   || (el instanceof HTMLElement && el.isContentEditable);
-const inChat = (el: Element | null) => !!el?.closest('[data-chat]');
+const inSheet = (el: Element) => !!el.closest('[data-sheet]');
+// the chat's own boxes: its column ends above the keys, so they are in sight as they are. A sheet over the chat is a sheet
+const inChat = (el: Element) => !!el.closest('[data-chat]') && !inSheet(el);
 
 function tell(up: boolean, covers: number) {
   const root = document.documentElement;
@@ -18,11 +23,14 @@ function tell(up: boolean, covers: number) {
   root.style.setProperty('--kb', `${up ? Math.round(covers) : 0}px`);
 }
 
-// the box being typed in is brought into view when the keyboard has just covered it (the chat's own sits on its foot)
-function reveal(covers: number) {
+// the box being typed in is brought into view when the keyboard has just covered it, and again once the sheet it is in has
+// got shorter; `seen` is how far down the screen can still be seen
+function reveal(seen: number) {
   const el = document.activeElement;
   if (!typedIn(el) || inChat(el)) return;
-  requestAnimationFrame(() => { if (el.getBoundingClientRect().bottom > innerHeight - covers - 16) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  const look = () => { if (document.activeElement === el && el.getBoundingClientRect().bottom > seen - 16) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  requestAnimationFrame(look);
+  if (inSheet(el)) setTimeout(look, 300);
 }
 
 // Over the iPhone's keys in the app there is no bar with a Done on it, so the page puts the keyboard away as other apps
@@ -55,7 +63,7 @@ export function startKeyboard() {
   if (isNativeApp() && nativePlatform() === 'ios') {
     void import('@capacitor/keyboard').then(({ Keyboard }) => {
       const none = () => undefined;
-      Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => { tell(keyboardHeight > 0, keyboardHeight); if (keyboardHeight > 0) reveal(keyboardHeight); }).catch(none);
+      Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => { tell(keyboardHeight > 0, keyboardHeight); if (keyboardHeight > 0) reveal(innerHeight - keyboardHeight); }).catch(none);
       Keyboard.addListener('keyboardWillHide', () => tell(false, 0)).catch(none);
     }).catch(() => undefined);
     putAway();
@@ -63,18 +71,63 @@ export function startKeyboard() {
   }
   const vv = window.visualViewport;
   if (!vv || !window.matchMedia('(pointer: coarse)').matches) return;
-  let wide = innerWidth, tall = vv.height * vv.scale;
+  // Chrome and Firefox on Android make the page shorter when they are asked to, which does all of this for them. Safari was
+  // taught to in iOS 27.3 and leaves the box behind its keys (https://bugs.webkit.org/show_bug.cgi?id=259770): it isn't asked
+  const page = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+  if (page && !isNativeApp() && /Android/.test(navigator.userAgent)) page.content += ', interactive-widget=resizes-content';
+  inBrowser(vv);
+}
+
+function inBrowser(vv: VisualViewport) {
+  // A whole page by the measure the chat's column and a sheet are sized by. Safari's innerHeight can't be asked: while its
+  // keys slide up it says the page has got shorter with them, a second later that it hasn't, and nothing says it changed.
+  const ruler = document.createElement('div');
+  ruler.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100dvh;visibility:hidden;pointer-events:none';
+  document.body.append(ruler);
+  let wide = 0, tall = 0;          // the screen with no keys on it
+  let was = false, rest = 0;       // whether they were up at the last look, and where the page stood before
+  let sure = 0;                    // until when the page is put back without asking whether the box is in sight
+  let finger = false, asked = false;
+  let looks: number[] = [];
+
   const read = () => {
-    const now = vv.height * vv.scale;
-    if (innerWidth !== wide) { wide = innerWidth; tall = now; }   // the phone was turned
+    const now = vv.height * vv.scale, across = Math.round(vv.width * vv.scale);
+    if (across !== wide) { wide = across; tall = now; }   // the phone was turned
     tall = Math.max(tall, now);
-    const el = document.activeElement, up = typedIn(el) && tall - now > 120;
-    // a browser that leaves the page its full height behind the keyboard would slide the chat's head off the screen to
-    // show the composer; the column is made to end above the keys instead, and the page put back
-    const covers = up && inChat(el) ? Math.max(0, innerHeight - now) : 0;
+    const el = document.activeElement, up = typedIn(el) && Math.max(tall, ruler.offsetHeight) - now > 120;
+    const covers = up && (inChat(el) || inSheet(el)) ? Math.max(0, ruler.offsetHeight - now) : 0;
+    if (up !== was) { was = up; sure = performance.now() + 800; }
     tell(up, covers);
-    if (covers) window.scrollTo(0, 0);
+    if (up && covers) putBack(el, now);
   };
-  vv.addEventListener('resize', read);
+  // The browser has slid the page up. The box is in sight without that, above the keys, so the page goes back; not under a
+  // finger, not while somebody has zoomed in to read, and not if the box would be lost by it.
+  const putBack = (el: Element, now: number) => {
+    const by = window.scrollY - rest;
+    if (finger || vv.scale > 1.02 || (Math.abs(by) < 1 && vv.offsetTop < 1)) return;
+    if (performance.now() < sure || el.getBoundingClientRect().bottom + by <= now) window.scrollTo(0, rest);
+  };
+  // the keys, the browser's own slide and the column's all take their time, so it is looked at until they have settled
+  const look = () => {
+    looks.forEach((t) => clearTimeout(t));
+    looks = [120, 350, 700].map((ms) => window.setTimeout(read, ms));
+    read();
+  };
+  vv.addEventListener('resize', () => {
+    look();
+    if (was && document.activeElement && inSheet(document.activeElement)) reveal(vv.height * vv.scale);
+  });
+  vv.addEventListener('scroll', () => {
+    if (!was || asked) return;
+    asked = true;
+    requestAnimationFrame(() => { asked = false; read(); });
+  });
+  document.addEventListener('focusin', () => {
+    if (!was) rest = window.scrollY - vv.offsetTop;
+    sure = performance.now() + 800;
+    look();
+  });
   document.addEventListener('focusout', () => { setTimeout(read, 80); });
+  document.addEventListener('touchstart', () => { finger = true; }, { passive: true });
+  for (const over of ['touchend', 'touchcancel'] as const) document.addEventListener(over, (e) => { finger = e.touches.length > 0; if (was && !finger) look(); }, { passive: true });
 }
