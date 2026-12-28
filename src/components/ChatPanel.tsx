@@ -8,7 +8,7 @@ import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
 import { ago, bubble, etDate, readable } from '../lib/format';
 import { LoadError, TeamBadge, useToast } from './ui';
-import { ArrowDown, Ban, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
+import { ArrowDown, Ban, Check, Clock, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
 import { caughtUp, clearSince, leftOff, useMarks, useSince } from '../lib/chatSince';
 import { CatchUpCard, worthCatchingUp } from './CatchUp';
@@ -27,10 +27,15 @@ import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { nameIndex, tagNames, type NamePart } from '../lib/nameTags';
 import { useHint } from '../lib/hint';
 import { useFoot } from '../lib/foot';
+import { anyway, draftKey, inChat, say, settle, take, tooOld, under, useUnsent, type Unsent } from '../lib/outbox';
+import { BUSY } from '../lib/line';
 import { showsFeature } from '../lib/features';
 import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
 
+// a message in its place among the ones here: two said in the same second can arrive the other way round
+const withRow = (list: Message[], m: Message) => (list.some((x) => x.id === m.id) ? list
+  : !list.length || list[list.length - 1].id < m.id ? [...list, m] : [...list, m].sort((a, b) => a.id - b.id));
 const same = (a: Reaction) => (b: Reaction) => a.message_id === b.message_id && a.team_id === b.team_id && a.emoji === b.emoji;
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
@@ -79,7 +84,9 @@ function Photo({ img, onOpen }: { img: ChatImage; onOpen: (url: string) => void 
 // A message is one thing to tap: the tap brings up its answers and reactions. Read aloud, or from a keyboard, it is one
 // button too, except where it holds something to tap of its own (a player, a page, a photo): nothing inside a button can be
 // reached, so there the words stay words and the button comes after them, seen only when a keyboard is on it (§9.151)
-function Bubble({ open, onTap, holds, className, style, children }: { open: boolean; onTap: () => void; holds: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
+function Bubble({ open, onTap, holds, still, className, style, children }: { open: boolean; onTap: () => void; holds: boolean; still?: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
+  // one still on its way has nothing to answer or react to yet
+  if (still) return <div className={className} style={style}>{children}</div>;
   if (!holds) return (
     <div role="button" tabIndex={0} aria-expanded={open} onClick={onTap} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); } }} className={className} style={style}>{children}</div>
   );
@@ -90,6 +97,19 @@ function Bubble({ open, onTap, holds, className, style, children }: { open: bool
     </>
   );
 }
+
+// what a member has said and the server hasn't answered for, drawn as the message it is about to be
+const asMessage = (x: Unsent, now: number): Message => ({
+  id: x.id, league_id: x.league, channel: x.channel, team_id: x.team, kind: 'user', body: x.body, meta: null, reply_to: x.reply_to, created_at: new Date(now).toISOString(), edited_at: null, deleted: false,
+});
+// under one that can't go yet: what it is waiting for, said once under the last of them, and the way to have it back
+const Waiting = ({ why, foot, onNow, onBack }: { why: string; foot: boolean; onNow: () => void; onBack: () => void }) => (
+  <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1 px-1 text-xs text-mute">
+    <span role="status" className="flex items-center gap-1"><Clock size={13} className="shrink-0" />{why === 'old' ? 'Not sent' : foot ? (why === BUSY ? 'Waiting to be sent' : 'Waiting for a signal') : <span className="sr-only">Waiting to be sent</span>}</span>
+    {why === 'old' && <button type="button" onClick={onNow} className="reach link font-semibold">Send it now</button>}
+    <button type="button" onClick={onBack} className="reach link font-semibold">Take it back</button>
+  </div>
+);
 
 // a conversation on its way: the shapes of one, seen only when the wait is long enough to notice
 const SHAPES: [number, number, boolean?][] = [[46, 1], [70, 2], [38, 1], [54, 1, true], [62, 2], [34, 1, true], [58, 1]];
@@ -172,6 +192,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   useEffect(() => { setTo(suggested); }, [suggested]);
   const postTo = feed ? to ?? 'general' : all ? 'general' : channel;
   const muted = !can('chat') || (postTo.startsWith('dm:') && !can('dm'));
+  // who a private line is with, whichever way it came to be the one written on
+  const withWhom = (c: string) => (c.startsWith('dm:') ? team(c.slice(3).split('-').map(Number).find((id) => id !== me?.id)) : undefined);
   const now = useNow(30_000);
   const toast = useToast();
   const said = (why: string | null) => { if (why) toast(why, 'err'); };
@@ -185,7 +207,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // What was being typed survives a look at another page (docs/DEVELOPMENT.md §9.112): kept in this tab, by the place
   // it was going, so words written on a private line are only ever handed back on that line, never into the league's
   // room. Sent or cleared, it is gone; signing out clears every one (src/lib/keep.ts).
-  const unsentKey = me && lid != null ? `sp-chat-draft:${lid}:${me.id}:${postTo}` : null;
+  const unsentKey = me && lid != null ? draftKey(lid, me.id, postTo) : null;
   const unsentAt = useRef<string | null>(null);
   const textNow = useRef('');
   textNow.current = text;
@@ -256,6 +278,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   here.current = read;
   // how far what is being read stands from the foot of the chat, when older messages are about to go in above it
   const foot = useRef<number | null>(null);
+  // a message come in: down the live line, or as the answer to one of the member's own. One read while the newest page is on
+  // its way is kept to go after it
+  const comeIn = (m: Message) => { if (loading.current) arrived.current.push(m); setMsgs((l) => withRow(l, m)); };
   // answers why it didn't come back, or null
   const load = useCallback(async (before?: number): Promise<string | null> => {
     loading.current = true;
@@ -301,6 +326,36 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     setLit(id);
     layReactions(rows, await reactionsTo(rows));
   }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What the member has said and the server hasn't answered for yet (src/lib/outbox.ts, docs/DEVELOPMENT.md §9.162): at the
+  // foot of the chat from the moment it is sent, until its own row is there in its place
+  const inHere = (c: string) => (feed ? !c.startsWith('game:') : all ? c !== 'draft' && !c.startsWith('game:') : c === channel);
+  // Words that come back to the box go with where they were going, and with what they answered: without it a reply to a private
+  // message would go to the whole league the second time. False when this chat can't promise that
+  const giveBack = (x: Unsent): boolean => {
+    const answered = x.reply_to != null ? here.current.find((m) => m.id === x.reply_to) : undefined;
+    if (!answered && !feed && x.channel !== postTo) return false;
+    setReplyTo(answered ?? null);
+    if (!answered && feed) setTo(x.channel);
+    if (editingNow.current) aside.current = under(x.body, aside.current); else setText((t) => under(x.body, t));
+    return true;
+  };
+  const onTheWay = useUnsent((n) => {
+    if ('back' in n) {
+      if (n.back.league !== lid || n.back.team !== me?.id || !inHere(n.back.channel) || !giveBack(n.back)) return false;
+      toast(n.why, 'err');
+      return true;
+    }
+    if (n.was.league !== lid || !inHere(n.row.channel)) return false;
+    if (gapRef.current && !loading.current) void load(); else comeIn(n.row as Message);
+  });
+  const { out, waits } = useMemo(() => {
+    const mine = onTheWay.filter((x) => x.league === lid && x.team === me?.id && inHere(x.channel)), there = inChat(mine, read);
+    const out = mine.filter((x) => !there.has(x));
+    // one that waits, here or in another room, holds back what was said after it, and they wait for the same thing
+    const first = onTheWay.find((x) => x.user === session?.user.id && x.waiting && !tooOld(x, now));
+    return { out, waits: new Map(out.flatMap((x) => (tooOld(x, now) ? [[x.id, 'old'] as const] : first && x.id <= first.id ? [[x.id, first.waiting!] as const] : []))) };
+  }, [onTheWay, read, lid, me?.id, session?.user.id, channel, now]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (onTheWay.length) settle(read); }, [read]); // eslint-disable-line react-hooks/exhaustive-deps
   // what the chat was opened for, asked for again: the message it was opened at, or the newest
   const open = useCallback(() => { if (!loading.current) void (target.current ? loadAround(target.current) : load()); }, [load, loadAround]);
   useWhenBack(readYet === 'lost', open);
@@ -380,8 +435,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         const seen = showRef.current(n);
         if (gapRef.current) { if (seen) setBelow((x) => x + 1); return; }
         if (!stick.current && seen) setBelow((x) => x + 1);
-        if (loading.current) arrived.current.push(n);
-        setMsgs((m) => (m.some((x) => x.id === n.id) ? m : [...m, n]));
+        comeIn(n);
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', ...(all ? {} : { filter: `channel=eq.${channel}` }) }, (p) => {
         if (theirs(p.new as Message)) return;
@@ -424,7 +478,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     if (stick.current) el.scrollTop = el.scrollHeight;
     // older messages went in above what is being read: it stays where it was
     else if (from != null) el.scrollTop = el.scrollHeight - from;
-  }, [msgs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [msgs, out.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const opening = useRef(0), placeNow = useRef<() => void>(undefined);   // until when the chat is still opening, and how it finds its place
   const moved = useFoot(scroller, inner, stick, picker == null ? null : `msg-${picker}`, () => placeNow.current?.());
   const toBottom = () => {
@@ -483,32 +537,39 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     stopEdit();
   };
 
+  // a second tap before the box has been drawn empty is the same one
+  const tapped = useRef<string | null>(null);
+  useEffect(() => { tapped.current = null; });
   const send = async (raw: string) => {
     if (editing) return saveEdit(raw);
     let body = raw.trim();
-    if ((!body && !photo) || !me || sending) return;
+    if ((!body && !photo) || !me || !session || lid == null || sending || tapped.current === raw) return;
     const dest = all && replyTo ? replyTo.channel : postTo;   // replying from the merged feed answers in the message's own channel
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
     // in the store app the AI that reads this room is named, and allowed, before the first message reaches it
-    if (!dest.startsWith('dm:') && !(await askAi())) return;
-    let meta: Record<string, unknown> | null = null;
-    if (photo) {
-      if (lid == null) return;
-      setSending(true);
-      try { meta = { image: await uploadChatImage(lid, me.id, photo.file) }; }
-      catch (e) { toast((e as Error).message || 'The photo didn’t go up', 'err'); setSending(false); return; }
-      if (!body) body = IMAGE_BODY;
+    tapped.current = raw;
+    if (!dest.startsWith('dm:') && !(await askAi())) { tapped.current = null; return; }
+    const answered = replyTo, clear = () => { setText(''); setReplyTo(null); setTray(false); stick.current = true; };
+    if (!photo) {
+      clear();
+      // said while reading something further back: the chat goes to its newest, where it will be
+      if (gap) { target.current = null; void load(); }
+      say({ user: session.user.id, league: lid, team: me.id, channel: dest, body, reply_to: answered?.id ?? null, after: here.current[here.current.length - 1]?.id ?? 0 });
+      return;
     }
-    const answered = replyTo;
-    setText(''); setReplyTo(null); setTray(false); stick.current = true;
-    const { data, error } = await supabase.from('messages').insert({ channel: dest, team_id: me.id, body, reply_to: replyTo?.id ?? null, ...(meta ? { meta } : {}) }).select().single();
+    // a photo goes up first, so it is sent the way it always was: once it is there
+    setSending(true);
+    let meta: Record<string, unknown>;
+    try { meta = { image: await uploadChatImage(lid, me.id, photo.file) }; }
+    catch (e) { toast((e as Error).message || 'The photo didn’t go up', 'err'); setSending(false); return; }
+    if (!body) body = IMAGE_BODY;
+    clear();
+    const { data, error } = await supabase.from('messages').insert({ channel: dest, team_id: me.id, body, reply_to: answered?.id ?? null, meta }).select().single();
     setSending(false);
-    // not sent: the words go back in the box, and with them what they answered. Without it a reply to a private message
-    // would go to the whole league the second time
-    if (error) { toast(error.message, 'err'); setText((t) => (t.trim() ? `${raw}\n${t}` : raw)); setReplyTo(answered); return; }
+    // not sent: the words go back in the box, and with them what they answered (giveBack says why)
+    if (error) { toast(error.message, 'err'); setText((t) => under(raw, t)); setReplyTo(answered); return; }
     dropPhoto();
-    if (gap) { void load(); return; }
-    setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data as Message]));
+    if (gap) void load(); else comeIn(data as Message);
   };
 
   const react = async (m: Message, emoji: string) => {
@@ -577,6 +638,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const seen = useMemo(() => (blocks.blocked.size ? msgs.filter((m) => m.kind !== 'user' || m.team_id == null || !blocks.blocked.has(m.team_id)) : msgs), [msgs, blocks.blocked]);
   const shown = useMemo(() => (feed && (what !== 'all' || gm) ? seen.filter((m) => chatMatch(m, what, gm, mentions, (id) => byId.get(id))) : seen), [seen, feed, what, gm, mentions, byId]);
   showRef.current = (m) => !(feed && (what !== 'all' || gm)) || chatMatch(m, what, gm, mentions, (id) => byId.get(id));
+  // and at its foot what is on its way: under a filter that would leave it out too, once it has to wait, so nobody thinks it went
+  const drawn = [...shown, ...out.map((x) => asMessage(x, now)).filter((m) => waits.has(m.id) || showRef.current(m))];
   const [stuck, setStuck] = useState(false), sparse = feed && shown.length < 30 && older;
   const further = () => { const first = here.current[0]; if (first && !loading.current) void load(first.id).then((no) => setStuck(!!no)); };
   useEffect(() => {
@@ -638,13 +701,13 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       : named(part, i));
 
   // an empty screen: still being read, not to be had, or truly nothing here
-  const unread = !msgs.length && readYet === 'no', lost = !msgs.length && readYet === 'lost', none = shown.length === 0 && !unread && !lost;
+  const unread = !msgs.length && readYet === 'no', lost = !msgs.length && readYet === 'lost', none = drawn.length === 0 && !unread && !lost;
   // where a message came from, shown on the merged feed
   const tagOf = (c: string) => {
     if (c === 'general') return { label: 'Trash Talk', cls: 'bg-goal/20 text-rose-200' };
     if (c === 'draft') return { label: 'Draft room', cls: 'bg-amber-400/20 text-amber-200' };
     if (c.startsWith('garry:')) return { label: '🔒 Only you', cls: 'bg-emerald-500/20 text-emerald-200' };
-    if (c.startsWith('dm:')) { const other = c.slice(3).split('-').map(Number).find((id) => id !== me?.id); return { label: `DM · ${team(other)?.gm_name ?? '?'}`, cls: 'bg-sky-500/20 text-sky-200' }; }
+    if (c.startsWith('dm:')) return { label: `DM · ${withWhom(c)?.gm_name ?? '?'}`, cls: 'bg-sky-500/20 text-sky-200' };
     return { label: c, cls: 'bg-white/10 text-slate-300' };
   };
   // and who reads a reply to it
@@ -656,7 +719,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   // what the empty box says, as much of it as the box has room for
   const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
   const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply ${answerTo(replyTo.channel)}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
-    : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${gm?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
+    : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${withWhom(postTo)?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
       : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
   const last = msgs[msgs.length - 1];
@@ -757,7 +820,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
               : `Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets${showsFeature(league, 'money') ? ', rules or the prize money' : ' or the rules'}.`} Only you can see this. Expect some cheek.</div>
           </div>
         )}
-        {shown.map((m, i) => {
+        {drawn.map((m, i) => {
           const day = dayKey(m.created_at);
           const daySep = day !== prevDay ? (
             <div key={`d-${day}`} className="flex justify-center py-1.5">
@@ -819,7 +882,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
           }
           const t = team(m.team_id);
           const mine = m.team_id === me?.id;
-          const prev = shown[i - 1];
+          const prev = drawn[i - 1], going = m.id < 0;
           const grouped = !newDay && prev && prev.kind === 'user' && prev.team_id === m.team_id && prev.channel === m.channel && new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
           const rx = reactions.filter((r) => r.message_id === m.id);
           const counts = REACTIONS.map((e) => ({ e, n: rx.filter((r) => r.emoji === e).length, me: rx.some((r) => r.emoji === e && r.team_id === me?.id), who: rx.filter((r) => r.emoji === e).map((r) => team(r.team_id)?.gm_name).filter(Boolean).join(', ') })).filter((x) => x.n);
@@ -836,9 +899,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                   {!grouped && !mine && (
                     <div className="mb-0.5 px-1 text-[11px]"><Link to={sideOf(t?.id)} className="reach font-semibold hover:underline" style={{ color: readable(t?.color ?? '#888') }}>{t?.gm_name}</Link> <span className="text-mute">· {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                   )}
-                  {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> <span className="text-mute">{ago(m.created_at, now)}</span></div>}
-                  {pc ? <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds><PoolInviteCard card={pc} mine={mine} /></Bubble> : <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={!!img || holds(words)}
-                    className={`cursor-pointer rounded-2xl text-left text-[15px] leading-snug transition active:scale-[.98] ${img && !words ? 'p-1' : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md [&_[data-at]]:text-current! [&_a]:text-current!' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
+                  {!grouped && mine && all && <div className="mb-0.5 px-1 text-[11px]"><Tag c={m.channel} /> {!going && <span className="text-mute">{ago(m.created_at, now)}</span>}</div>}
+                  {pc ? <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds><PoolInviteCard card={pc} mine={mine} /></Bubble> : <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={!!img || holds(words)} still={going}
+                    className={`rounded-2xl text-left text-[15px] leading-snug ${going ? '' : 'cursor-pointer transition active:scale-[.98]'} ${img && !words ? 'p-1' : 'px-3 py-1.5'} ${m.deleted ? 'italic text-mute' : ''} ${mine ? 'rounded-br-md [&_[data-at]]:text-current! [&_a]:text-current!' : 'rounded-bl-md border border-white/[.07] bg-white/[.06]'}`}
                     style={mine ? { color: own.ink, background: own.background, boxShadow: `inset 0 1px 0 rgba(255,255,255,.2), 0 8px 20px -12px ${me?.color}` } : undefined}>
                     {parent && <div className={`mb-1 border-l-2 pl-2 text-xs opacity-75 ${tradeOf(parent) ? 'line-clamp-2 border-gold' : 'border-white/40'}`}>{quoteOf(parent)}</div>}
                     {img && <Photo img={img} onOpen={(url) => setViewer({ url, m })} />}
@@ -852,7 +915,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                     </div>
                   )}
                   {actions(m, mine, img)}
+                  {waits.has(m.id) && <Waiting why={waits.get(m.id)!} foot={i === drawn.length - 1} onNow={() => anyway(m.id)} onBack={() => { const x = take(m.id); if (x) giveBack(x); }} />}
                 </div>
+                {going && !waits.has(m.id) && <span role="img" aria-label="Sending" className="late mb-1.5 self-end text-mute" style={{ animationDelay: '1.2s' }}><Clock size={13} /></span>}
               </div>
             </Fragment>
           );
@@ -909,7 +974,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             <span aria-hidden className="shrink-0 font-semibold text-mute">To</span>
             {[{ c: 'general', label: '🔥 Everyone', tip: pool ? 'The whole pool' : 'The whole league' }, { c: `garry:${me.id}`, label: `🔒 ${bot}`, tip: `Your private line to ${bot}` },
               ...(what === 'draft' || postTo === 'draft' ? [{ c: 'draft', label: '📋 Draft room', tip: 'The draft room' }] : []),
-              ...(gm && gm.id !== me.id && can('dm') ? [{ c: dmWith(gm.id), label: `🔒 ${gm.gm_name}`, tip: `Just you and ${gm.gm_name}` }] : [])].map((d) => (
+              ...[...new Set([...(gm && gm.id !== me.id && can('dm') ? [dmWith(gm.id)] : []), ...(postTo.startsWith('dm:') ? [postTo] : [])])]
+                .map((c) => ({ c, label: `🔒 ${withWhom(c)?.gm_name ?? 'Private'}`, tip: `Just you and ${withWhom(c)?.gm_name ?? 'them'}` }))].map((d) => (
               <button key={d.c} type="button" title={d.tip} aria-pressed={postTo === d.c} onClick={() => setTo(d.c)}
                 className={`shrink-0 rounded-full px-3 py-1.5 font-semibold transition ${postTo === d.c ? 'bg-white text-ice' : 'border border-white/[.08] bg-white/[.05] text-slate-300'}`}>{lead(d.label)}</button>
             ))}

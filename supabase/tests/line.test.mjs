@@ -53,6 +53,8 @@ const quick = async (f, ms = 1500) => { const t = performance.now(), r = await f
   assert.deepEqual([w.asked.length, w.asked[0].as, w.asked[0].league], [1, 'Bearer t0', '7']);
   assert.deepEqual((await db.functions.invoke('garry', { body: {} })).data, { ok: true });
   assert.equal(w.asked[1].league, null, 'the league goes to the database alone');
+  await db.from('messages').insert({ body: 'Said in the other pool' }).setHeader('x-league', '9');
+  assert.equal(w.asked[2].league, '9', 'a message goes to the league it was said in, whichever is open');
 }
 
 // ───────── opened with none, hours after the sign-in ran out ─────────

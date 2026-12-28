@@ -55,8 +55,9 @@ export async function keepWrite<T>(key: string, data: T): Promise<void> {
 
 // signing out: the next person on this phone opens on nothing of the last one's
 export async function keepClear(): Promise<void> {
-  // and when each league was last opened here, kept for "While you were away" (§9.103)
-  try { for (const st of [localStorage, sessionStorage]) for (const k of Object.keys(st)) if (k.startsWith('sp-seen:') || k.startsWith('sp-away:') || k.startsWith('sp-find:') || k.startsWith('sp-chat-draft:')) st.removeItem(k); } catch { /* storage switched off */ }
+  // and when each league was last opened here, kept for "While you were away" (§9.103), what was half written in the chat
+  // (§9.112), and what was waiting there to be sent (§9.162)
+  try { for (const st of [localStorage, sessionStorage]) for (const k of Object.keys(st)) if (k.startsWith('sp-seen:') || k.startsWith('sp-away:') || k.startsWith('sp-find:') || k.startsWith('sp-chat-draft:') || k.startsWith('sp-unsent:')) st.removeItem(k); } catch { /* storage switched off */ }
   pages.clear();
   const db = await open();
   if (!db) return;

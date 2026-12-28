@@ -4768,7 +4768,7 @@ The Android app now asks to be told whether the phone has a connection, without 
 half a megabyte.
 
 **The live line drops, and says nothing of what it missed.** It opens again by itself, but what was sent meanwhile never comes. `reopened(again)` (`src/lib/supabase.ts`) goes to every `.subscribe(...)` and reads again each time it does. The chat lays its newest page over what is on the screen (`caughtUp`, `src/lib/chatSince.ts`): a message put right or taken down reads as it does now, and
-where more was said than a page holds it never joins the two ends over the gap. A message that didn't send comes back with who it answered: a reply on a private line would have gone to the whole league the second time.
+where more was said than a page holds it never joins the two ends over the gap. A message that didn't send comes back with who it answered: a reply on a private line would have gone to the whole league the second time. (Since §9.162 one that has no way through waits in the chat and goes by itself.)
 
 **Told once.** A page opens on what the phone kept, which can be older than its last look: a squares win already told was told again as the fresh board landed, and draft night could call out the last pick of a draft that ended days ago. What is news is judged on what was read this visit. And a sheet is in the list of what stands in front (`bringFront`) from the moment it is drawn, a layout effect:
 on a slow phone Escape or Android's Back in between went to nothing.
@@ -4884,3 +4884,36 @@ The second look at §9.159 with real taps in a simulator's Safari found two thin
 
 In a pool the chat calls the voice the pool's voice and draws it with its own icon, where it was a league bot with a microphone whatever
 the pool had chosen; its private line says `Only you` on each message, and the filter's words no longer write its name in small letters.
+
+### 9.162 What you say is in the chat the moment you send it (28 December 2026)
+
+Send emptied the box and then nothing: the message came on once the server had answered, a moment later on a good line and seconds
+later on a bad one. With no signal the words went back in the box, and it was the member's to notice there was one again.
+
+- **On the screen at once.** A message is drawn as the one it is about to be, at the foot of the chat, and its own row takes its place in
+  the same frame: never two of it, never none. If that takes longer than a second there is a clock beside it. Until it is there it has
+  nothing to answer or react to.
+- **With no way through it waits**, and says so under it, once for however many are waiting, with a way to take each back (its words go
+  to the box, and with them what they answered). It is kept on the phone, so it is still there if the app is closed. It goes by itself as
+  soon as there is a way through, whichever page is open, to the league it was said in, whichever league is open. What was said first goes
+  first: one that waits holds back what was said after it.
+- **After half a day it asks.** A word about last night's game that turns up at breakfast says something its writer no longer means, so
+  one that old goes only on `Send it now`, and holds nothing else up.
+- **It never goes twice.** A line lost while a message is on its way doesn't say whether it arrived. So one that has gone out before is
+  looked for first: the same words, from the same seat, in the same room, with a higher number than the newest message this phone knew of
+  when it was said. The words themselves are compared on the phone and never put in an address. Two tabs share what is kept, and a lock
+  between them gives each message to one of them; the other waits its turn, so the order holds there too.
+- **Said while reading something from weeks ago**, it takes the chat to its newest, where it will be.
+- **Turned down**, its words go back in the box, with why. With the chat closed they wait there as a half-written message (§9.112), under
+  the place they were going, so what was private stays private.
+
+The rules are `src/lib/unsent.ts`, which knows no browser and no database; `src/lib/outbox.ts` gives them the phone's storage
+(`sp-unsent:`, cleared on signing out), the database and the pages. A member's words go in with `say(...)`; the chat draws `useUnsent()`,
+and `useOutbox` runs under every page (the layout). `line.ts` lets a request name a league of its own for it. A photo still goes the way it
+did, since it has to be up before its message can be sent, and so do the lounges, where the words stay in the box until they are in.
+
+The question about the AI (§9.130) asks the phone who is signed in now, where it asked the client, which first renews a sign-in that has
+run out: a message said in a tunnel waited on that.
+
+Held by `unsent.test.mjs` and seven journeys in `e2e/app-no-signal.spec.ts` (a slow answer with the live line ahead of it, a tunnel with
+the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private reply).

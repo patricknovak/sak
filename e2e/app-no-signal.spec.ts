@@ -203,7 +203,8 @@ async function liveLine(page: Page) {
     open.add(me);
     ws.onClose(() => { open.delete(me); });
     ws.onMessage((m) => {
-      const j = JSON.parse(String(m)), listed = Array.isArray(j);
+      if (typeof m !== 'string') return; // a broadcast (somebody is typing) goes as bytes, and wants no answer
+      const j = JSON.parse(m), listed = Array.isArray(j);
       const [joined, ref, topic, event, payload] = listed ? j : [j.join_ref, j.ref, j.topic, j.event, j.payload];
       const say = (e: string, p: unknown, to = null as unknown) => ws.send(JSON.stringify(listed ? [joined, to, topic, e, p] : { join_ref: joined, ref: to, topic, event: e, payload: p }));
       const changes = event === 'phx_join' ? ((payload?.config?.postgres_changes ?? []) as Join['changes']).map((c) => ({ ...c, id: ++ids })) : [];
@@ -244,32 +245,215 @@ test('a chat left open shows what was said while the live line was down', async 
   await expect(page.getByText('I’ll brng the chips')).toHaveCount(0);
 });
 
-test('a private reply that didn’t send comes back with who it was to, and goes only to them', async ({ page }) => {
-  const sent: Record<string, unknown>[] = [];
-  await open(page, season({ messages: [said(9, 2, 'Would you move your goalie? Just between us', { channel: 'dm:1:2' }), said(8, 3, 'Morning all')] }));
-  await page.route(/rest\/v1\/messages\b/, (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const row = route.request().postDataJSON() as Record<string, unknown>;
-    sent.push(row);
-    return route.fulfill(json({ ...said(10, 1, String(row.body)), ...row }));
+// ---- the chat's outbox: what is said is on the screen at once, and goes once, in its turn, whatever the line does (§9.162)
+// The server's side of it: the messages it has, what was sent to it, and how it answers. 'lost': it takes the message, and the
+// answer never gets back
+function chatServer(first: ReturnType<typeof said>[]) {
+  const at = { rows: [...first], sent: [] as Record<string, unknown>[], how: 'well' as 'well' | 'lost' | 'no', wait: 0, wrote: (_: Record<string, unknown>) => {} };
+  return {
+    at,
+    on: (page: Page) => page.route(/rest\/v1\/messages\b/, async (route) => {
+      const r = route.request();
+      if (r.method() === 'GET') {
+        const u = decodeURIComponent(r.url()), n = (re: RegExp, none: number) => Number(re.exec(u)?.[1] ?? none), mine = n(/team_id=eq\.(\d+)/, 0), where = /channel=eq\.([^&]+)/.exec(u)?.[1];
+        const rows = at.rows.filter((m) => m.id > n(/[?&]id=gt\.(-?\d+)/, 0) && m.id <= n(/[?&]id=lte\.(\d+)/, 1e9) && m.id < n(/[?&]id=lt\.(\d+)/, 1e9) && (!mine || m.team_id === mine) && (!where || m.channel === where));
+        if (u.includes('order=id.desc')) rows.reverse();
+        return route.fulfill(json(rows.slice(0, n(/limit=(\d+)/, 1000))));
+      }
+      if (r.method() !== 'POST') return route.fulfill(json([]));
+      const row = r.postDataJSON() as Record<string, unknown>;
+      at.sent.push(row);
+      if (at.how === 'no') return route.fulfill(json({ code: '42501', message: 'new row violates row-level security policy for table "messages"', details: null, hint: null }, 403));
+      const whole = { ...said(Math.max(0, ...at.rows.map((m) => m.id)) + 1, 1, ''), ...row, created_at: new Date().toISOString() };
+      at.rows.push(whole as ReturnType<typeof said>);
+      at.wrote(whole);
+      if (at.how === 'lost') return route.abort('connectionreset');
+      if (at.wait) await new Promise((f) => setTimeout(f, at.wait));
+      return route.fulfill(json(whole, 201));
+    }),
+  };
+}
+const aiAllowed = (page: Page) => page.addInitScript((id) => localStorage.setItem('sp-ai-allowed', id), USER.id);
+const sendIt = async (page: Page, words: string) => { await page.locator('textarea').fill(words); await page.getByRole('button', { name: 'Send', exact: true }).click(); };
+
+test('a message is in the chat the moment it is sent, and there only once', async ({ page }) => {
+  const chat = chatServer([said(1, 2, 'Who has the early game?')]);
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  const live = await liveLine(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who has the early game?')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(800);
+  // never two of it, and never none, from the tap to the end: counted on every frame
+  await page.evaluate(() => {
+    const w = window as unknown as { seen: number[] };
+    w.seen = [];
+    const count = () => { const n = [...document.querySelectorAll('span')].filter((e) => e.textContent === 'I do, and I am nervous').length; if (n || w.seen.length) w.seen.push(n); requestAnimationFrame(count); };
+    count();
   });
+  // a slow server, and the live line hears of the message before its answer comes
+  chat.at.wait = 2500;
+  chat.at.wrote = (row) => { setTimeout(() => live.tell('messages', 'INSERT', row), 1900); };
+  // an impatient thumb is on the button twice
+  await page.locator('textarea').fill('I do, and I am nervous');
+  await page.getByRole('button', { name: 'Send', exact: true }).evaluate((b: HTMLElement) => { b.click(); b.click(); });
+  await expect(page.getByText('I do, and I am nervous')).toBeVisible({ timeout: 400 });
+  await expect(page.locator('textarea')).toHaveValue('');
+  // a wait long enough to notice has a clock beside it; nothing to answer or react to until it is there
+  await expect(page.getByRole('img', { name: 'Sending' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I do, and I am nervous' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'I do, and I am nervous' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('img', { name: 'Sending' })).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  expect(new Set(await page.evaluate(() => (window as unknown as { seen: number[] }).seen))).toEqual(new Set([1]));
+  expect(chat.at.sent.length).toBe(1);
+});
+
+test('said in a tunnel, it waits in the chat, through a closed app, and goes by itself in its turn', async ({ page }) => {
+  const chat = chatServer([said(1, 2, 'Who has the early game?')]);
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  const signal = await line(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who has the early game?')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(1);
+  await signal.cut();
+  await sendIt(page, 'Me, from a tunnel');
+  await expect(page.getByText('Waiting for a signal')).toBeVisible({ timeout: 10_000 });
+  await sendIt(page, 'Somebody start my goalie');
+  await sendIt(page, 'And save me a seat');
+  // what they are waiting for is said once, under the last of them
+  await expect(page.getByRole('button', { name: 'Take it back' })).toHaveCount(3);
+  await expect(page.getByText('Waiting for a signal')).toHaveCount(1);
+  // one thought better of: its words are in the box again, and the others keep their places
+  await page.getByRole('button', { name: 'Take it back' }).nth(1).click();
+  await expect(page.locator('textarea')).toHaveValue('Somebody start my goalie');
+  await page.locator('textarea').fill('');
+
+  // the app is closed in the tunnel and opened again in it: they are still there, waiting
+  await page.reload();
+  await expect(page.getByText('Me, from a tunnel')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('And save me a seat')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take it back' })).toHaveCount(2);
+  expect(chat.at.rows.length).toBe(1);
+
+  // out the other side, on another page
+  await page.evaluate(() => { location.hash = '#/profile'; });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await signal.back();
+  await expect.poll(() => chat.at.sent.map((m) => m.body), { timeout: 25_000 }).toEqual(['Me, from a tunnel', 'And save me a seat']);
+  await page.evaluate(() => { location.hash = '#/chat'; });
+  await expect(page.getByRole('button', { name: 'And save me a seat' })).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.getByText('Me, from a tunnel')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Take it back' })).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sp-unsent:')))).toEqual([]);
+});
+
+test('two tabs of one browser: each message goes once, in the order they were said', async ({ page }) => {
+  const chat = chatServer([said(1, 2, 'Who has the early game?')]);
+  const other = await page.context().newPage(), signals: Awaited<ReturnType<typeof line>>[] = [];
+  for (const p of [page, other]) {
+    await open(p, season());
+    await aiAllowed(p);
+    await chat.on(p);
+    signals.push(await line(p));
+    await p.goto('./#/chat');
+    await expect(p.getByText('Who has the early game?')).toBeVisible({ timeout: 30_000 });
+  }
+  for (const s of signals) await s.cut();
+  await sendIt(page, 'First, in the one');
+  await sendIt(other, 'Second, in the other');
+  await sendIt(page, 'Third, in the one again');
+  // what waits, waits in both
+  for (const p of [page, other]) await expect(p.getByRole('button', { name: 'Take it back' })).toHaveCount(3, { timeout: 10_000 });
+  // and both hear in the same moment that there is a way through
+  chat.at.wait = 700;
+  for (const s of signals) s.at.down = false;
+  await Promise.all([page, other].map((p) => p.evaluate(() => { localStorage.removeItem('e2e-cut'); window.dispatchEvent(new Event('online')); })));
+  await expect.poll(() => chat.at.sent.map((m) => m.body), { timeout: 25_000 }).toEqual(['First, in the one', 'Second, in the other', 'Third, in the one again']);
+  for (const p of [page, other]) await expect(p.getByRole('button', { name: 'Take it back' })).toHaveCount(0, { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  expect(chat.at.sent.length).toBe(3);
+});
+
+test('an answer lost on its way back doesn’t send a message twice', async ({ page }) => {
+  // the same words were said an hour ago: those are not these
+  const chat = chatServer([said(1, 2, 'Who has the early game?'), said(2, 1, 'GG')]);
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  await page.goto('./#/chat');
+  await expect(page.getByRole('button', { name: 'GG' })).toBeVisible({ timeout: 30_000 });
+  chat.at.how = 'lost';
+  await sendIt(page, 'GG');
+  await expect(page.getByText('GG', { exact: true })).toHaveCount(2);
+  chat.at.how = 'well';
+  await expect(page.getByRole('button', { name: 'GG' })).toHaveCount(2, { timeout: 15_000 });
+  await page.waitForTimeout(4000);
+  expect(chat.at.sent.length).toBe(1);
+  await expect(page.getByText('GG', { exact: true })).toHaveCount(2);
+});
+
+test('said while reading something from weeks ago, it is at the foot of what is being said now', async ({ page }) => {
+  const chat = chatServer(Array.from({ length: 420 }, (_, i) => ({ ...said(i + 1, (i % 2) + 2, `Line ${i + 1}`), created_at: new Date(Date.now() - (420 - i) * 3600_000).toISOString() })));
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  await page.goto('./#/chat?m=40');
+  await expect(page.getByText('Line 40', { exact: true })).toBeInViewport({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
+  await expect(page.getByText('Line 420', { exact: true })).toHaveCount(0);
+  await sendIt(page, 'Look what I found');
+  await expect(page.getByText('Look what I found')).toBeInViewport({ timeout: 2000 });
+  await expect(page.getByText('Line 420', { exact: true })).toBeInViewport({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Look what I found' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Look what I found' })).toBeInViewport();
+  await expect(page.getByText('Line 40', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Latest' })).toHaveCount(0);
+  expect(chat.at.sent.length).toBe(1);
+});
+
+test('a message the server turns down is back in the box, with why', async ({ page }) => {
+  const chat = chatServer([said(1, 2, 'Who has the early game?')]);
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Who has the early game?')).toBeVisible({ timeout: 30_000 });
+  chat.at.how = 'no';
+  await sendIt(page, 'Not from here');
+  await expect(page.getByText('You can’t post there just now.')).toBeVisible();
+  await expect(page.locator('textarea')).toHaveValue('Not from here');
+  await expect(page.locator('main').getByText('Not from here', { exact: true })).toHaveCount(1); // the box
+  expect(chat.at.sent.length).toBe(1);
+});
+
+test('a private reply said in a tunnel waits, comes back with who it was to, and goes only to them', async ({ page }) => {
+  const chat = chatServer([said(8, 3, 'Morning all'), said(9, 2, 'Would you move your goalie? Just between us', { channel: 'dm:1-2' })]);
+  await open(page, season());
+  await aiAllowed(page);
+  await chat.on(page);
   const signal = await line(page);
   await page.goto('./#/chat');
   await page.getByText('Would you move your goalie? Just between us').click({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Reply' }).first().click();
   const box = page.locator('textarea'), to = page.getByRole('button', { name: 'Not a reply after all' });
   await expect(to).toBeVisible();
-  await box.fill('For the right price');
-  await signal.cut();
-  await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('Can’t reach Super Pools. Check your connection and try again.')).toBeVisible({ timeout: 25_000 });
-  // the words are back in the box, and it is still an answer to that message: sent again it doesn't go to the whole league
+  // a Wi-Fi with nothing behind it: the phone thinks it is connected
+  await signal.cut(false);
+  await sendIt(page, 'For the right price');
+  await expect(to).toHaveCount(0);
+  await expect(page.getByText('Waiting for a signal')).toBeVisible({ timeout: 25_000 });
+  // taken back it is still an answer to that message: sent again it doesn't go to the whole league
+  await page.getByRole('button', { name: 'Take it back' }).click();
   await expect(box).toHaveValue('For the right price');
   await expect(to).toBeVisible();
-  await signal.back();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect.poll(() => sent.length).toBe(1);
-  expect(sent[0]).toMatchObject({ channel: 'dm:1:2', reply_to: 9, body: 'For the right price' });
+  await signal.back();
+  await expect.poll(() => chat.at.sent.length, { timeout: 30_000 }).toBe(1);
+  expect(chat.at.sent[0]).toMatchObject({ channel: 'dm:1-2', reply_to: 9, body: 'For the right price' });
 });
 
 test('one market moving at the Book reads that market, not the whole Book again', async ({ page }) => {

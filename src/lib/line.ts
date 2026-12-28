@@ -53,8 +53,9 @@ export function line({ key, league, held, runOut, token, lent, send = (i, n) => 
     const table = url.includes('/rest/v1/');
     const read = table && /^(GET|HEAD)$/i.test(init?.method ?? 'GET');
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    // what names a league of its own keeps it: a message said in one and sent from another (outbox.ts)
     const tab = table ? league() : null;
-    if (tab) headers.set('x-league', tab);
+    if (tab && !headers.has('x-league')) headers.set('x-league', tab);
 
     const used = headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
     // This browser holds a sign-in and the read is a stranger's: the sign-in couldn't be renewed. The database would
