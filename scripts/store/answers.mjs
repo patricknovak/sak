@@ -21,6 +21,8 @@ export function answer(pool, { method, url, body }) {
   if (what === 'league') return pool.league;
   if (what === 'draft_state') return { status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null };
   if (what === 'coin_balances') return u.searchParams.has('team_id') ? { balance: 980, escrow: 0, team_id: 1 } : pool.seats.map((t, i) => ({ team_id: t.id, balance: 1010 - i * 30, escrow: 0 }));
+  // one team's adds, or every team's: whichever was asked for
+  if (what === 'pickup_status' && !u.searchParams.has('team_id')) return pool.seats.map((t, i) => ({ team_id: t.id, used: 6 + i, allowed: 30, remaining: 24 - i }));
   const rows = pool.tables?.[what] ?? [];
   return what === 'messages' && /desc/.test(u.searchParams.get('order') ?? '') ? [...rows].reverse() : rows;
 }

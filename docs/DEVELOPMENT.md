@@ -4836,3 +4836,51 @@ again (`useRead`, §9.156; it used to leave nothing there for good). A trade's c
   question the voice drafted. The chat's was one line high whatever was in it. `field-sizing` does it where the browser knows it (Safari
   26.2, Chrome, Firefox); an older one goes by the count of the letters.
 - The club's crest on the corner of a face is a picture beside a name, so it is not read out before the name (`Mug`).
+
+### 9.160 The voice without its model (28 December 2026)
+
+xAI refused every call from 14:00 UTC that day (403: the account out of credits, or at its month's limit). Nobody was told. The
+scheduled posts went out on their plain lines, as they are built to, and a reply fell back to the fantasy league's keyword answers
+whatever was asked: a prediction pool's "how does the pool score?" would have been answered with shutouts and faceoffs, and "tell me
+a joke" with one about a goalie.
+
+- **A pool answers from its own board** (`garry/standin.ts`, a pure function; `garry-standin.test.mjs`): the table and where the one
+  asking stands, what closes or locks next and whether they are in on it, their own calls, what settled and who called it, a question
+  they name by any of its words, who is still to pick, how it scores, and a roast or a joke that is a pool's. Off the subject it says
+  it can't answer right now and won't guess. It is what a member hears whenever the model gives nothing back: refused, slow, or the
+  league's budget for the day spent.
+- **The questions the chat hands a pool's member to tap** (`ASK_POOL`) grew by three, what closes next, how my calls are doing and what
+  did I miss, and the test reads that list, so nothing is offered that the stand-in can't answer. The buttons under an answer carry a
+  pool's page by its name instead of "Open".
+- **The bell rings the same day.** A call turned away for the account's sake (401, 402, 403) tells the platform's owner once a day for
+  as long as it lasts (`turnedAway`), through the health check's own table and seat. No migration.
+- A refusal costs a host none of the day's drafts and a member none of their catch-ups, and both are told it is off, not to try again
+  in a moment.
+- **The model was told a pool on games alone is ranked by net worth in coins**, which is only how questions are scored. What each game
+  counts comes from the Table page's own words now (`boardKinds.ts`, moved to `_shared` so the site, the app's Worker and the voice
+  read one list), and a pool with no questions hears nothing about coins.
+- A fantasy league's stock answers go by its own voice's name, and "the rules" no longer has a league without keepers keep any, or run
+  the three prize races of a league that plays for money.
+
+### 9.161 A sheet over a page that has been scrolled, and a box left behind the keys (28 December 2026)
+
+The second look at §9.159 with real taps in a simulator's Safari found two things more.
+
+- **The Find box slid off the top of the screen** when More was opened far down a page. Safari brings a tapped box to the middle of what
+  its keys leave, and for a box that stands high on the screen that means moving *up*: the box at 41 points of a visible 474 was moved by
+  196, exactly. What it moves is what is seen of the page, inside the browser's own window on it, and that window came along. The page
+  was then put back to where it had been, which moved what is seen and not the window, so everything that is fixed to the screen was left
+  196 points above it. A sheet has no place on the page: it is in sight when what is seen starts where the window does
+  (`scrollY - visualViewport.offsetTop`), and the page under it goes back to its own place once the keys are gone, unless another page
+  has been opened from the sheet. The chat's column does belong to the page, and still goes by where the page was.
+- **A password box ended up behind the keys.** Safari offers a strong password in a panel over them, and when the offer is turned down it
+  puts the page back to where it was before the box was shown. A box on a page is still the browser's to show, but one that is out of sight
+  a second after the keys last changed is brought back by the page.
+- The Find box takes the cursor while the tap that opened it is still being answered. A moment later is too late for a phone's browser,
+  which gave the box the cursor and no keyboard until it was tapped a second time. What it finds ends above the keys on a small phone and
+  on an iPad too (`.find-list`).
+- The stand-in for Safari in `e2e/app-fantasy-league.spec.ts` moves the way WebKit does now, what is seen inside the window and the
+  window inside the page, so both of these can be acted out there; on the code before, both tests fail.
+
+In a pool the chat calls the voice the pool's voice and draws it with its own icon, where it was a league bot with a microphone whatever
+the pool had chosen; its private line says `Only you` on each message, and the filter's words no longer write its name in small letters.

@@ -10,6 +10,8 @@ export const CHANGELOG: Change[] = [
     body: 'On an iPhone, tapping a text box could make the whole page jump larger and run off the side of the screen, and in the phone\'s own browser typing in the chat pushed the top of the page out of sight. Neither happens now. The message box grows as you write, so you can read a long one before you send it, and search in the chat has the whole row to itself.' },
   { date: '2026-12-28', icon: '📊', tag: 'everyone', title: 'Settle it with a poll', to: '/chat',
     body: 'Starting a poll in the chat has a page of its own: tap the plus, then Start a poll. Write the question and up to six answers, and say when it closes. Your vote is ticked, names show under each answer, and once a poll is over what the room settled on stays lit.' },
+  { date: '2026-12-28', icon: '🎙️', tag: 'everyone', title: 'Ask your pool’s voice', to: '/chat',
+    body: 'In a prediction pool, the chat\'s private line to the voice has more to tap: who is winning, what closes next, how your calls are doing, what you missed and how the pool scores. It answers from the pool\'s own board, with a button to the page it is talking about.' },
   { date: '2026-12-28', icon: '⚖️', tag: 'everyone', title: 'Two players, side by side', to: '/team',
     body: 'Compare two players on My Team is drawn as a matchup: both faces in their clubs\' colours, their whole names, tonight\'s game, and a bar for every number, so you can see who is ahead and by how much. Tap a face for his card, or Change to weigh somebody else.' },
   { date: '2026-12-28', icon: '📶', tag: 'everyone', title: 'It opens with no signal', to: '/',

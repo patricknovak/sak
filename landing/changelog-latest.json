@@ -15,15 +15,15 @@
   },
   {
    "date": "2026-12-28",
-   "title": "Two players, side by side",
-   "line": "Compare two players on My Team is drawn as a matchup: both faces in their clubs' colours, their whole names, tonight's game, and a bar for every number, so you can see who is ahead and by how much.",
-   "to": "https://app.superpoolsai.com/#/team"
+   "title": "Ask your pool’s voice",
+   "line": "In a prediction pool, the chat's private line to the voice has more to tap: who is winning, what closes next, how your calls are doing, what you missed and how the pool scores.",
+   "to": "https://app.superpoolsai.com/#/chat"
   },
   {
    "date": "2026-12-28",
-   "title": "It opens with no signal",
-   "line": "In a tunnel, on a plane, on the Wi-Fi at the rink: open Super Pools and your league is there at once, as your phone last saw it.",
-   "to": "https://app.superpoolsai.com/#/"
+   "title": "Two players, side by side",
+   "line": "Compare two players on My Team is drawn as a matchup: both faces in their clubs' colours, their whole names, tonight's game, and a bar for every number, so you can see who is ahead and by how much.",
+   "to": "https://app.superpoolsai.com/#/team"
   }
  ]
 }

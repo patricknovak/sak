@@ -6,7 +6,8 @@ import type { Message, Team } from './types';
 export type ChatKind = 'talk' | 'moves' | 'bets' | 'garry' | 'draft' | 'private' | 'news';
 export type ChatWhat = ChatKind | 'all';
 
-// the order and the words the filter shows; a pool's chat has no moves, bets or draft, so empty kinds hide
+// the order and the words the filter shows; a pool's chat has no moves, bets or draft, so empty kinds hide. `{bot}` is the
+// voice's own name, and a pool's news is the pool's
 export const CHAT_KINDS: { k: ChatWhat; label: string; icon: string }[] = [
   { k: 'all', label: 'Everything', icon: '💬' },
   { k: 'talk', label: 'Talk', icon: '🔥' },
@@ -15,8 +16,10 @@ export const CHAT_KINDS: { k: ChatWhat; label: string; icon: string }[] = [
   { k: 'garry', label: '{bot}', icon: '🎙️' },
   { k: 'draft', label: 'Draft', icon: '📋' },
   { k: 'private', label: 'Private', icon: '🔒' },
-  { k: 'news', label: 'League news', icon: '📰' },
+  { k: 'news', label: '{League} news', icon: '📰' },
 ];
+
+export const kindWords = (what: ChatWhat, bot: string, pool: boolean) => (CHAT_KINDS.find((k) => k.k === what)?.label ?? '').replace('{bot}', bot).replace('{League}', pool ? 'Pool' : 'League');
 
 // what the league's own lines say they are, by the mark they start with (the SQL writes them, `_sys(...)`)
 const MOVES = /^(➕|➖|🔄|🚫|🔁|📣|🛠️|🔒|🛡️ .* co-commissioner)/u;

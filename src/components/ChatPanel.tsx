@@ -33,12 +33,15 @@ import { Ico, lead, words } from './Ico';
 const same = (a: Reaction) => (b: Reaction) => a.message_id === b.message_id && a.team_id === b.team_id && a.emoji === b.emoji;
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
 const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
-// a prediction pool has no lineups, draft or keepers to ask about
-const ASK_POOL = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How does the pool score?'];
+// a prediction pool has no lineups, draft or keepers to ask about. Each of these has an answer when the voice's model can't
+// be reached too (supabase/functions/garry/standin.ts; its test reads this list)
+const ASK_POOL = ['Roast me', 'Who’s winning?', 'What closes next?', 'How are my calls doing?', 'What did I miss?', 'How does the pool score?', 'Trash talk the leader', 'Tell me a joke'];
 // Garry and the league's own lines (the Book opening, a market settling) point at pages with "👉 #/path"; those
 // become buttons, never an address to read
 const LINK_LABEL: [string, string][] = [['/player/', 'Player page'], ['/team', 'My lineup'], ['/standings', 'Standings'], ['/trades', 'Trades'], ['/players', 'Players'],
-  ['/draft?t=keepers', 'Keepers'], ['/draft', 'Draft room'], ['/bets?t=book', 'The Book'], ['/bets', 'Side bets'], ['/performance', 'Performance'], ['/profile', 'Profile'], ['/nhl?t=injuries', 'Injuries'], ['/nhl', 'NHL centre'], ['/features', 'Features'], ['/money', 'Money'], ['/league', 'Rulebook'], ['/rink', 'Take them on'], ['/rod', 'Take them on']];
+  ['/draft?t=keepers', 'Keepers'], ['/draft', 'Draft room'], ['/bets?t=book', 'The Book'], ['/bets', 'Side bets'], ['/performance', 'Performance'], ['/profile', 'Profile'], ['/nhl?t=injuries', 'Injuries'], ['/nhl', 'NHL centre'], ['/features', 'Features'], ['/money', 'Money'], ['/league', 'Rulebook'], ['/rink', 'Take them on'], ['/rod', 'Take them on'],
+  // a pool's own pages
+  ['/questions', 'Questions'], ['/picks', 'Your picks'], ['/survivor', 'Last one standing'], ['/predictor', 'Call the score'], ['/pools', 'My pools'], ['/host', 'Host page']];
 const linkLabel = (path: string) => LINK_LABEL.find(([p]) => path.startsWith(p))?.[1] ?? 'Open';
 
 const CHIRPS = ['🚨 REACH!', 'Steal of the draft 🥷', 'Enjoy {booby} 🪣', 'Sell me that guy 💰', 'Who? 🤔', 'Lock it in 🔒', 'GG 🍺', 'Scoreboard. 📈', 'Ice cold 🧊', 'Put him on IR, he’s embarrassing you 🚑', 'Cup or bust 🏆', 'Fleeced 🐑'];
@@ -639,17 +642,19 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const tagOf = (c: string) => {
     if (c === 'general') return { label: 'Trash Talk', cls: 'bg-goal/20 text-rose-200' };
     if (c === 'draft') return { label: 'Draft room', cls: 'bg-amber-400/20 text-amber-200' };
-    if (c.startsWith('garry:')) return { label: `Ask ${bot}`, cls: 'bg-emerald-500/20 text-emerald-200' };
+    if (c.startsWith('garry:')) return { label: '🔒 Only you', cls: 'bg-emerald-500/20 text-emerald-200' };
     if (c.startsWith('dm:')) { const other = c.slice(3).split('-').map(Number).find((id) => id !== me?.id); return { label: `DM · ${team(other)?.gm_name ?? '?'}`, cls: 'bg-sky-500/20 text-sky-200' }; }
     return { label: c, cls: 'bg-white/10 text-slate-300' };
   };
+  // and who reads a reply to it
+  const answerTo = (c: string) => (c === 'general' ? 'to everyone' : c === 'draft' ? 'in the draft room' : c.startsWith('garry:') ? `to ${bot}` : c.startsWith('dm:') ? `to ${tagOf(c).label.replace('DM · ', '')}` : 'here');
   // in the one feed the main room needs no label: only the draft room and the private lines say where they are
-  const Tag = ({ c }: { c: string }) => { if (!all || (feed && c === 'general')) return null; const t = tagOf(c); return <span className={`rounded px-1 py-px text-[10px] font-semibold ${t.cls}`}>{t.label}</span>; };
+  const Tag = ({ c }: { c: string }) => { if (!all || (feed && c === 'general')) return null; const t = tagOf(c); return <span className={`rounded px-1 py-px text-[10px] font-semibold ${t.cls}`}>{lead(t.label)}</span>; };
   // Garry is "typing" for a bit after someone asks him something
   const isGarry = postTo.startsWith('garry:');
   // what the empty box says, as much of it as the box has room for
   const [box, setBox] = useState<HTMLTextAreaElement | null>(null);
-  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply in ${tagOf(replyTo.channel).label}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
+  const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply ${answerTo(replyTo.channel)}…`, 'Reply…'] : isGarry ? [`Ask ${bot} anything…`, 'Ask anything…']
     : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${gm?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
       : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
@@ -745,7 +750,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         ))}
         {isGarry && none && (
           <div className="px-3 py-8 text-center">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e="🎙️" /></div>
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e={brand.bot.emoji} /></div>
             <div className="mt-2 font-semibold">Your private line to {bot}</div>
             <div className="mx-auto mt-1 max-w-sm text-sm text-mute">Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets, rules or the prize money. Only you can see this. He’s cheeky, but he knows his stuff.</div>
           </div>
@@ -797,9 +802,9 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             return (
               <Fragment key={m.id}>{sep}
                 <div id={`msg-${m.id}`} className={`flex gap-2 pt-2 ${glow}`}>
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.9)] ring-1 ring-emerald-300/40"><Ico e="🎙️" /></div>
+                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-300 to-emerald-800 text-sm shadow-[0_4px_14px_-4px_rgba(52,211,153,.9)] ring-1 ring-emerald-300/40"><Ico e={brand.bot.emoji} plain className="text-white" /></div>
                   <div className="max-w-[85%]">
-                    <div className="mb-0.5 px-1 text-[11px]"><span className="font-semibold text-emerald-300">{bot}</span> <span className="text-mute">· league bot · {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
+                    <div className="mb-0.5 px-1 text-[11px]"><span className="font-semibold text-emerald-300">{bot}</span> <span className="text-mute">· {pool ? 'the pool’s voice' : 'league bot'} · {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                     <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className="cursor-pointer rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-emerald-900/30 px-3 py-2 text-[15px] leading-snug shadow-[0_8px_24px_-14px_rgba(52,211,153,.8)]">
                       {parent && <div className="mb-1 border-l-2 border-emerald-500/50 pl-2 text-xs opacity-75">{team(parent.team_id)?.gm_name}: {parent.body.slice(0, 80)}</div>}
                       <span className="whitespace-pre-wrap break-words">{highlight(m.body)}</span>
@@ -863,7 +868,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
 
       {(garryTyping || typing.length > 0) && (
         <div className="flex items-center gap-2 px-4 pb-1 text-xs">
-          {garryTyping && <span className="flex items-center gap-1 text-emerald-300"><span className="animate-pulse"><Ico e="🎙️" /></span> {bot} is typing…</span>}
+          {garryTyping && <span className="flex items-center gap-1 text-emerald-300"><span className="animate-pulse"><Ico e={brand.bot.emoji} /></span> {bot} is typing…</span>}
           {typing.length > 0 && (
             <span className="flex items-center gap-1.5 text-slate-300">
               <span className="flex -space-x-1.5">{typing.slice(0, 3).map((id) => { const t = team(id); return t ? <TeamBadge key={id} team={t} size={16} /> : null; })}</span>
@@ -900,7 +905,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         {feed && me && !replyTo && !editing && (
           <div role="group" aria-label="Send to" className="scroll-x mb-1.5 flex items-center gap-1.5 text-xs">
             <span aria-hidden className="shrink-0 font-semibold text-mute">To</span>
-            {[{ c: 'general', label: '🔥 Everyone', tip: 'The whole league' }, { c: `garry:${me.id}`, label: `🔒 ${bot}`, tip: `Your private line to ${bot}` },
+            {[{ c: 'general', label: '🔥 Everyone', tip: pool ? 'The whole pool' : 'The whole league' }, { c: `garry:${me.id}`, label: `🔒 ${bot}`, tip: `Your private line to ${bot}` },
               ...(what === 'draft' || postTo === 'draft' ? [{ c: 'draft', label: '📋 Draft room', tip: 'The draft room' }] : []),
               ...(gm && gm.id !== me.id && can('dm') ? [{ c: dmWith(gm.id), label: `🔒 ${gm.gm_name}`, tip: `Just you and ${gm.gm_name}` }] : [])].map((d) => (
               <button key={d.c} type="button" title={d.tip} aria-pressed={postTo === d.c} onClick={() => setTo(d.c)}

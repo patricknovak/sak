@@ -17,6 +17,13 @@
   },
   {
    "date": "2026-12-28",
+   "title": "Ask your pool’s voice",
+   "line": "In a prediction pool, the chat's private line to the voice has more to tap: who is winning, what closes next, how your calls are doing, what you missed and how the pool scores.",
+   "body": "In a prediction pool, the chat's private line to the voice has more to tap: who is winning, what closes next, how your calls are doing, what you missed and how the pool scores. It answers from the pool's own board, with a button to the page it is talking about.",
+   "to": "https://app.superpoolsai.com/#/chat"
+  },
+  {
+   "date": "2026-12-28",
    "title": "Two players, side by side",
    "line": "Compare two players on My Team is drawn as a matchup: both faces in their clubs' colours, their whole names, tonight's game, and a bar for every number, so you can see who is ahead and by how much.",
    "body": "Compare two players on My Team is drawn as a matchup: both faces in their clubs' colours, their whole names, tonight's game, and a bar for every number, so you can see who is ahead and by how much. Tap a face for his card, or Change to weigh somebody else.",
