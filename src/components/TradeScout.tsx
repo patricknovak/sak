@@ -42,6 +42,25 @@ export interface ScoutNums {
   proj: number; projPg: number; lo: number | null; hi: number | null; ros: number; left: number; next7: number; age: number | null;
   projTrend: 'up' | 'down' | 'flat' | null; factors: { tone: 'good' | 'bad' | 'info'; text: string }[];
 }
+// the games each club has left, and those in the next seven days: counted once for a schedule and a day, where a list of
+// players being sorted had gone through all 1,312 games twice for each of them, every time two were compared
+const AHEAD = new WeakMap<Game[], { today: string; clubs: Map<string, { left: number; next7: number }> }>();
+function ahead(c: ScoutCtx) {
+  if (!c.games) return null;
+  const had = AHEAD.get(c.games);
+  if (had?.today === c.today) return had.clubs;
+  const week = addDays(c.today, 6), clubs = new Map<string, { left: number; next7: number }>();
+  for (const g of c.games) {
+    if (g.date < c.today || calledOff(c.sport, g.state)) continue;
+    for (const club of [g.home, g.away]) {
+      const n = clubs.get(club) ?? { left: 0, next7: 0 };
+      clubs.set(club, { left: n.left + 1, next7: n.next7 + (g.date <= week ? 1 : 0) });
+    }
+  }
+  AHEAD.set(c.games, { today: c.today, clubs });
+  return clubs;
+}
+
 export function scoutNums(p: Player, c: ScoutCtx): ScoutNums {
   const s = c.season.get(p.id);
   const w = c.windows.get(p.id) ?? {};
@@ -52,8 +71,7 @@ export function scoutNums(p: Player, c: ScoutCtx): ScoutNums {
   const pace = gp >= 8 ? fp / gp : projPg;
   const trend = w14 && w14.gp >= 3 && pace > 0.2 ? w14.fpg! / pace - 1 : null;
   const m = c.details?.get(p.id)?.proj_meta ?? null;
-  const left = c.games ? c.games.filter((g) => g.date >= c.today && !calledOff(c.sport, g.state) && (g.home === p.nhl_team || g.away === p.nhl_team)).length : 0;
-  const next7 = c.games ? c.games.filter((g) => g.date >= c.today && g.date <= addDays(c.today, 6) && !calledOff(c.sport, g.state) && (g.home === p.nhl_team || g.away === p.nhl_team)).length : 0;
+  const { left, next7 } = ahead(c)?.get(p.nhl_team ?? '') ?? { left: 0, next7: 0 };
   return {
     gp, fp, fpg: gp ? fp / gp : null, w: { '7': win('7'), '14': w14, '30': win('30') }, trend,
     last: p.last_fp, lastGp: p.last_stats?.gp ?? 0,
@@ -79,7 +97,8 @@ export function sortPlayers(ps: Player[], sort: ScoutSort, c: ScoutCtx): Player[
       default: return 0;
     }
   };
-  return [...ps].sort((a, b) => (sort === 'pos' ? POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.proj - a.proj : key(b) - key(a)));
+  if (sort === 'pos') return [...ps].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.proj - a.proj);
+  return ps.map((p) => [key(p), p] as const).sort((a, b) => b[0] - a[0]).map(([, p]) => p);
 }
 
 // the controls above a list: what to show beside each player, which window, and the order

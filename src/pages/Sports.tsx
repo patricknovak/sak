@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowRightLeft, CalendarDays, Check, ChevronLeft, ChevronRight, ExternalLink, Flag, Globe2, ListOrdered, Plus, Shield, Star, X } from 'lucide-react';
 import { PageHeader, Sheet } from '../components/ui';
 import { Fresh } from '../components/Fresh';
+import { Held } from '../components/Held';
 import { CentreTabs, SportDesk, deskTabs, type DeskTab } from '../components/SportDesk';
 import { GameCard, Heading } from '../components/sports/GameCard';
 import { GameView } from '../components/sports/GameView';
@@ -20,7 +21,7 @@ import { StoryCard } from '../components/sports/StoryCard';
 import { onRefresh, useNow } from '../lib/store';
 import { hub } from '../lib/nhlhub';
 import {
-  SPORTS_LEAGUES, boardDay, byDay, dayName, etDate, leagueByKey, shiftDate, useClubs, useFeed, useFollowed,
+  SPORTS_LEAGUES, boardDay, byDay, dayName, etDate, keepAnswer, lastAnswer, leagueByKey, shiftDate, useClubs, useFeed, useFollowed,
   type ScoreDay, type SportsLeague, type Story,
 } from '../lib/sports';
 import { Ico } from '../components/Ico';
@@ -40,8 +41,8 @@ function LeagueScores({ league }: { league: SportsLeague }) {
   const isNow = pick === 'now' || pick === today;
   useEffect(() => { setEvery(live ? 30_000 : isNow ? 120_000 : 0); }, [live, isNow]);
   // the season's game days or weeks, kept while a new day loads: the strip doesn't blink out from under a thumb
-  const [cal, setCal] = useState<string[]>([]);
-  const [weeks, setWeeks] = useState<NonNullable<ScoreDay['weeks']>>([]);
+  const [cal, setCal] = useState<string[]>(feed.data?.calendar ?? []);
+  const [weeks, setWeeks] = useState<NonNullable<ScoreDay['weeks']>>(feed.data?.weeks ?? []);
   useEffect(() => { if (feed.data?.calendar?.length) setCal(feed.data.calendar); if (feed.data?.weeks?.length) setWeeks(feed.data.weeks); }, [feed.data]);
   const day = pick === 'now' || pick.length < 10 ? today : pick;
   const strip = [-3, -2, -1, 0, 1, 2, 3].map((n) => shiftDate(day, n));
@@ -72,7 +73,7 @@ function LeagueScores({ league }: { league: SportsLeague }) {
           <button type="button" onClick={() => jump(1)} className={arrow} aria-label="Later"><ChevronRight size={16} /></button>
         </div>
       )}
-      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale || (!!feed.err && !!feed.data)} every={every || 21_600_000} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale} err={!!feed.err} every={every || 21_600_000} onRefresh={feed.refresh} />
       {feed.err && !feed.data ? <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The scores didn’t load. Try Refresh in a moment.</div>
         : !feed.data ? <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>
         : !days.length ? (
@@ -94,27 +95,39 @@ function LeagueScores({ league }: { league: SportsLeague }) {
 
 // ── My sports: today's games of every league followed, on one board, then all their headlines
 function useMany(leagues: SportsLeague[]) {
-  const [boards, setBoards] = useState<Map<string, ScoreDay | null>>(new Map());
-  const [at, setAt] = useState<number | null>(null);
+  const keys = leagues.map((l) => l.key).join(',');
+  // opened again in the same visit: the boards as they were, while they are read again
+  const had = () => lastAnswer<{ boards: Map<string, ScoreDay | null>; at: number }>('my-sports', { keys })?.d;
+  const [boards, setBoards] = useState<Map<string, ScoreDay | null>>(() => had()?.boards ?? new Map());
+  const [at, setAt] = useState<number | null>(() => had()?.at ?? null);
   const [busy, setBusy] = useState(false);
   const [stale, setStale] = useState(false);
-  const keys = leagues.map((l) => l.key).join(',');
-  const keysNow = useRef(keys);
+  const keysNow = useRef(keys), shown = useRef(keys);
   keysNow.current = keys;
   const load = async (direct = false) => {
     setBusy(true);
-    const got = await Promise.all(leagues.map((l) => hub<ScoreDay>('sport-scores', { sport: l.path, date: 'now' }, { direct }).then((d) => [l.key, Array.isArray(d?.games) ? d : null] as const, () => [l.key, null] as const)));
+    const got = await Promise.all(leagues.map((l) => {
+      const ask = { sport: l.path, date: 'now' };
+      return hub<ScoreDay>('sport-scores', ask, { direct }).then((d) => {
+        if (!Array.isArray(d?.games)) return [l.key, null] as const;
+        keepAnswer('sport-scores', ask, d);   // the league's own page opens on it too
+        return [l.key, d] as const;
+      }, () => [l.key, null] as const);
+    }));
     if (keysNow.current !== keys) return;
-    // a league that didn't answer this time keeps the board it had
-    setBoards((was) => new Map(got.map(([k, d]) => [k, d ?? was.get(k) ?? null])));
-    // the oldest of them is how old the board is
+    // a league that didn't answer this time keeps the board it had; the oldest of them is how old the board is
+    const was = had()?.boards, now = new Map(got.map(([k, d]) => [k, d ?? was?.get(k) ?? null]));
     const ats = got.map(([, d]) => d?.at ? new Date(d.at).getTime() : null).filter((x): x is number => x != null);
-    setAt(ats.length ? Math.min(...ats) : Date.now());
+    const none = got.every(([, d]) => d == null), old = ats.length ? Math.min(...ats) : none ? had()?.at ?? null : Date.now();
+    if (old != null) keepAnswer('my-sports', { keys }, { boards: now, at: old });
+    setBoards(now); setAt(old);
     setStale(got.some(([, d]) => d?.stale) || got.some(([, d]) => d == null));
     setBusy(false);
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setBoards(new Map()); setAt(null); load(); }, [keys]);
+  useEffect(() => {
+    if (shown.current !== keys) { shown.current = keys; const was = had(); setBoards(was?.boards ?? new Map()); setAt(was?.at ?? null); }
+    load();
+  }, [keys]); // eslint-disable-line react-hooks/exhaustive-deps
   // pull to update reads every board again, past the edge's copy
   const latest = useRef(load);
   latest.current = load;
@@ -129,29 +142,37 @@ function useMany(leagues: SportsLeague[]) {
   return { boards, at, busy, stale, live, every, refresh: () => load(true) };
 }
 
+type LeagueStory = Story & { league: SportsLeague };
+// newest first, one story once even when two leagues carry it, and no league crowding the others out at the top
+function oneList(all: LeagueStory[][]): LeagueStory[] {
+  const seen = new Set<string>();
+  const flat = all.flat().filter((s) => !seen.has(s.headline) && seen.add(s.headline));
+  return flat.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
+}
 function MyHeadlines({ leagues }: { leagues: SportsLeague[] }) {
-  const [items, setItems] = useState<(Story & { league: SportsLeague })[] | null>(null);
+  const keys = leagues.map((l) => l.key).join(',');
+  const [items, setItems] = useState<LeagueStory[] | null>(() => lastAnswer<LeagueStory[]>('my-news', { keys })?.d ?? null);
   const [n, setN] = useState(12);
   const now = useNow(60_000);
   const { clubs } = useClubs();
   const [mine, setMine] = useState(false);
   const [again, setAgain] = useState(0);
   useEffect(() => onRefresh(() => setAgain((x) => x + 1)), []);
-  const keys = leagues.map((l) => l.key).join(',');
   useEffect(() => {
     let on = true;
-    Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => (d?.items ?? []).map((s) => ({ ...s, league: l })), () => [])))
-      .then((all) => {
-        if (!on) return;
-        // newest first, one story once even when two leagues carry it, and no league crowding the others out at the top
-        const seen = new Set<string>();
-        const flat = all.flat().filter((s) => !seen.has(s.headline) && seen.add(s.headline));
-        flat.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''));
-        setItems(flat);
-      });
+    const hadNews = (l: SportsLeague) => lastAnswer<{ items: Story[] }>('sport-news', { sport: l.path })?.d.items ?? [];
+    // a league whose headlines didn't come keeps the ones it had
+    Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => {
+      if (!Array.isArray(d?.items)) return hadNews(l);
+      keepAnswer('sport-news', { sport: l.path }, d);
+      return d.items;
+    }, () => hadNews(l)).then((s) => s.map((x) => ({ ...x, league: l }))))).then((all) => {
+      const list = oneList(all);
+      keepAnswer('my-news', { keys }, list);
+      if (on) setItems(list);
+    });
     return () => { on = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys, again]);
+  }, [keys, again]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!items) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>;
   if (!items.length) return <div className="card p-6 text-center text-sm text-mute">No headlines right now.</div>;
   // a story about a club followed: ESPN tags it with the club's full name
@@ -191,8 +212,8 @@ function MySports({ leagues, onPick }: { leagues: SportsLeague[]; onPick: () => 
     </div>
   );
   return (
-    <div className="space-y-5">
-      {teams.length > 0 && <Fresh at={m.at} busy={m.busy} live={liveNow.length > 0} stale={m.stale} every={m.every} onRefresh={m.refresh} />}
+    <Held until={loaded || !teams.length}>
+      {teams.length > 0 && <Fresh at={m.at} busy={m.busy} live={liveNow.length > 0} err={m.stale} every={m.every} onRefresh={m.refresh} />}
       <YourClubs onPick={onPick} />
       {liveNow.length > 0 && (
         <section className="space-y-2">
@@ -225,7 +246,7 @@ function MySports({ leagues, onPick }: { leagues: SportsLeague[]; onPick: () => 
         <Heading>Your headlines</Heading>
         <MyHeadlines leagues={leagues} />
       </section>
-    </div>
+    </Held>
   );
 }
 

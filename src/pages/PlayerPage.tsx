@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSticky } from '../lib/sticky';
 import { InjuryReport } from '../components/InjuryReport';
 import { ProjOutlook } from '../components/ProjOutlook';
@@ -6,11 +6,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, History, Newspaper, Trophy, UserRound } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
-import type { Game, Transaction } from '../lib/types';
-import { LatestNews, PlayerNewsList, usePlayerNews } from '../components/PlayerNews';
+import type { Game } from '../lib/types';
+import { LatestNews, PlayerNewsList } from '../components/PlayerNews';
+import { Held } from '../components/Held';
+import { useForVisit } from '../lib/keepState';
+import { useCareer, usePlayerGames, usePlayerMoves, usePlayerNews, type GameLine } from '../lib/aboutPlayer';
 import { GameStatusBox } from '../components/GameStatus';
 import { ago, clubGlow, etToday, fmtDate, fmtPts, fmtTime, injuryBadge, NHL_COLORS, NHL_TEAMS, readable, SCORING_STATS, STAT_LABELS } from '../lib/format';
-import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
+import { careerCell, careerGaps, careerPoints } from '../lib/career';
 import { ownLately, ownLine, sumGames } from '../lib/playerstats';
 import { PlayerActions } from '../components/PlayerCard';
 import { FormChart } from '../components/charts';
@@ -18,16 +21,6 @@ import { Headshot, NhlLogo, Pos, Section, Skeleton, Stat, TeamBadge, TeamName, s
 import { useBrand } from '../lib/brand';
 import { Ico, lead } from '../components/Ico';
 
-interface GameLine { game_id: number; date: string; nhl_team: string; stats: Record<string, number>; fpts: number }
-interface Bio {
-  number: number | null; birthDate: string | null; birthCity: string | null; birthState: string | null; birthCountry: string | null;
-  heightIn: number | null; heightCm: number | null; weightLb: number | null; weightKg: number | null; shoots: string | null;
-  draft: { year: number; teamAbbrev: string; round: number; pickInRound: number; overallPick: number } | null; hero: string | null;
-  hhof: boolean; top100: boolean; awards: { trophy: string; seasons: number[] }[];
-  playoffs: Record<string, number> | null; career: Record<string, number> | null;
-  other: { season: number; league: string; team: string; gp: number; g: number | null; a: number | null; pts: number | null; w: number | null; gaa: number | null; svp: number | null }[];
-  playoffSeasons: { season: number; team: string; gp: number; g: number | null; a: number | null; pts: number | null; w: number | null; gaa: number | null; svp: number | null }[];
-}
 type Tab = 'overview' | 'log' | 'career' | 'news';
 
 const seasonLabel = (n: number | string) => { const s = String(n); return `${s.slice(0, 4)}-${s.slice(6)}`; };
@@ -59,29 +52,14 @@ export default function PlayerPage() {
   const r = owner.get(id);
   // the tab carries from one player to the next (game log to game log), and survives a refresh
   const [tab, setTab] = useSticky<Tab>('player:tab', 'overview');
-  const [log, setLog] = useState<GameLine[] | null>(null);
-  const [career, setCareer] = useState<CareerRow[] | 'failed' | null>(null);
-  const [bio, setBio] = useState<Bio | null | undefined>(undefined);
-  const news = usePlayerNews(id, 15);
-  const [tx, setTx] = useState<Transaction[]>([]);
-  const [upcoming, setUpcoming] = useState<Game[]>([]);
-
-  useEffect(() => {
-    if (!id) return;
-    window.scrollTo(0, 0);
-    setLog(null); setCareer(null); setBio(undefined); setTx([]);
-    supabase.from('league_games').select('game_id,date,nhl_team,stats,fpts').eq('player_id', id).order('date', { ascending: false }).limit(120)
-      .then(({ data }) => setLog((data ?? []) as GameLine[]));
-    supabase.from('transactions').select('*').eq('player_id', id).order('id', { ascending: false }).limit(30).then(({ data }) => setTx((data ?? []) as Transaction[]));
-    supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' })
-      .then(({ data, error }) => { setCareer(error ? 'failed' : careerRows(data)); setBio((data?.bio ?? null) as Bio | null); })
-      .catch(() => { setCareer('failed'); setBio(null); });
-  }, [id]);
-  useEffect(() => {
-    if (!p?.nhl_team) return;
-    supabase.from('games').select('*').gte('date', etToday()).or(`home.eq.${p.nhl_team},away.eq.${p.nhl_team}`).order('start_utc').limit(8)
-      .then(({ data }) => setUpcoming((data ?? []) as Game[]));
-  }, [p?.nhl_team]);
+  const [log, noLog] = usePlayerGames(id), [news, noNews] = usePlayerNews(id), [moves, noMoves] = usePlayerMoves(id);
+  const [about, noAbout] = useCareer(id), career = about?.rows ?? (noAbout ? 'failed' : null), bio = about ? about.bio : noAbout ? null : undefined;
+  const club = p?.nhl_team, day = etToday();
+  const [next, noNext] = useForVisit<Game[]>(club ? `next:${club}:${day}` : null, async () =>
+    (await supabase.from('games').select('*').gte('date', day).or(`home.eq.${club},away.eq.${club}`).order('start_utc').limit(8)).data);
+  // the page under his numbers comes whole: his news, his games, what's ahead and his moves, each above the next (§9.152)
+  const here = (!!log || noLog) && (!!news || noNews) && (!!moves || noMoves) && (!!next || noNext || !club);
+  const tx = moves ?? [], upcoming = next ?? [];
 
   const goalie = p?.pos === 'G';
   const weights = (pool ? null : league?.scoring[goalie ? 'goalie' : 'skater']) ?? {};
@@ -164,13 +142,15 @@ export default function PlayerPage() {
         <Stat label="Projection" value={fmtPts(p.proj, 0)} sub={`#${p.rank ?? '–'} overall · #${posRank ?? '–'} ${p.pos}`} />
       </div>
 
-      <ProjOutlook p={p} />
-
+      {/* what can be done with him comes first, where it never moves */}
       <PlayerActions p={p} />
       </>}
 
       <GameStatusBox id={p.id} />
       <InjuryReport p={p} big />
+
+      <Held key={id} until={here} className="space-y-4">
+      {!pool && <ProjOutlook p={p} />}
 
       <div className="scroll-x to-edge under-bar sticky z-20 -mx-3 flex gap-1 border-b border-white/[.07] bg-[#070c18] px-3 py-2">
         {([['overview', 'Overview'], ['log', `Game log${log?.length ? ` (${log.length})` : ''}`], ['career', 'Career'], ['news', `News${news?.length ? ` (${news.length})` : ''}`]] as const).map(([k, l]) => (
@@ -178,7 +158,7 @@ export default function PlayerPage() {
         ))}
       </div>
 
-      {tab === 'overview' && <LatestNews items={news} onMore={() => setTab('news')} />}
+      {tab === 'overview' && <LatestNews items={news} hurt={!!p.injury_status} onMore={() => setTab('news')} />}
       {tab === 'overview' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-4">
@@ -278,7 +258,7 @@ export default function PlayerPage() {
 
       {tab === 'log' && (
         <div {...slides('Game by game')} className="card overflow-x-auto">
-          {log === null ? <div className="p-4"><Skeleton className="h-32" /></div> : log.length === 0 ? <div className="p-4 text-sm text-mute">No games yet this season. The log fills in once the puck drops.</div> : (
+          {log === null ? <div className="p-4">{noLog ? <p className="text-sm text-mute">His games can’t be read right now. Try again in a few minutes.</p> : <Skeleton className="h-32" />}</div> : log.length === 0 ? <div className="p-4 text-sm text-mute">No games yet this season. The log fills in once the puck drops.</div> : (
             <table className="w-full text-right text-xs">
               <thead className="bg-white/[.04] text-mute"><tr><th className="sticky left-0 z-10 bg-rink px-2 py-2 text-left">Date</th>{!pool && <th className="px-2 text-gold">{brand.short}</th>}{logKeys.map((k) => <th key={k} className="px-1.5">{STAT_LABELS[k]}</th>)}</tr></thead>
               <tbody className="divide-y divide-white/[.06]">
@@ -355,11 +335,12 @@ export default function PlayerPage() {
 
       {tab === 'news' && (
         <Section icon={<Newspaper size={16} className="text-blue" />} title="News, trades and injuries">
-          <PlayerNewsList items={news} name={p.name} images />
+          <PlayerNewsList items={news} failed={noNews} name={p.name} images />
         </Section>
       )}
 
       {ownerTeam && <div className="text-center text-sm"><Link className="text-sky-300" to={`/team/${ownerTeam.id}`}>See {ownerTeam.name}’s full roster →</Link></div>}
+      </Held>
     </div>
   );
 }

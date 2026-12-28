@@ -2,16 +2,15 @@
 // report and the league leaders, the way NHL centre has them for hockey. One set of tabs for every sport ESPN's public
 // feeds cover (soccer's leagues, the NFL, MLB, the NBA, college basketball), through nhl-hub (?task=sport-*), which trims
 // and caches them. A sport ESPN keeps no injury report for (soccer) simply has no Injuries tab.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Fresh } from './Fresh';
 import { ExternalLink, HeartPulse, ListOrdered, Newspaper, TrendingUp } from 'lucide-react';
-import { hub } from '../lib/nhlhub';
 import { Crest } from './Crest';
 import { StoryCard } from './sports/StoryCard';
 import type { Table } from '../../supabase/functions/_shared/sportsDesk';
-import { SPORTS_LEAGUES, clubIn, type Story } from '../lib/sports';
+import { SPORTS_LEAGUES, clubIn, useFeed, type Story } from '../lib/sports';
 import { Link } from 'react-router-dom';
-import { onRefresh, useNow } from '../lib/store';
+import { useNow } from '../lib/store';
 import { Ico, lead } from './Ico';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
@@ -33,21 +32,11 @@ export const deskTabs = (path: string | null, opts: { standings?: boolean } = {}
   ['leaders', path.startsWith('soccer/') ? 'Scorers' : 'Leaders', TrendingUp],
 ] as [DeskTab, string, typeof Newspaper][]);
 
-// each tab's data with its age (`at`, when nhl-hub last read ESPN) and a Refresh past the edge's copy (Fresh)
+// each tab's data with its age (`at`, when nhl-hub last read ESPN) and a Refresh past the edge's copy (Fresh); opened again
+// in the same visit it has what it last had
 function useDesk<T extends { at?: string; stale?: boolean }>(task: string, sport: string) {
-  const [data, setData] = useState<T | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [got, setGot] = useState<number | null>(null);
-  const load = useCallback((direct: boolean) => {
-    setBusy(true);
-    hub<T>(task, { sport }, { direct }).then((d) => { setData(d); setErr(null); setGot(Date.now()); }, (e) => setErr(e.message)).finally(() => setBusy(false));
-  }, [task, sport]);
-  useEffect(() => { setData(null); setErr(null); load(false); }, [load]);
-  // pull to update reads the tab again too
-  useEffect(() => onRefresh(() => load(true)), [load]);
-  const at = data?.at ? new Date(data.at).getTime() : got;
-  return { data, err, fresh: { at, busy, stale: !!data?.stale || (!!err && !!data), every: SPAN[task] ?? 600_000, onRefresh: () => load(true) } };
+  const { data, err, at, busy, stale, refresh } = useFeed<T>(task, { sport });
+  return { data, err, fresh: { at, busy, stale, err: !!err, every: SPAN[task] ?? 600_000, onRefresh: refresh } };
 }
 // how often each tab is read again from ESPN (nhl-hub's SPORT_TASKS)
 const SPAN: Record<string, number> = { 'sport-news': 600_000, 'sport-standings': 1_800_000, 'sport-injuries': 3_600_000, 'sport-leaders': 3_600_000 };

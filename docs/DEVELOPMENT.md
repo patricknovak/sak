@@ -4621,3 +4621,46 @@ out from the records, a season keeps its seeds only when every conference's run 
 
 **Held** by `legible.test.mjs` (every club's colours and every hue there is), `sport-seasons.test.mjs` and `e2e/app-in-front.spec.ts`. The journeys that open every page of a pool and of a league also ask that each has a title and that everything
 to press has a name (`e2e/heard.ts`).
+
+### 9.152 A page arrives in one piece (28 December 2026)
+
+A page drew what it had and moved as the rest came in: a card landed above the one being read, and a tap meant for one thing opened another. It was measured on a processor slowed to a quarter, with every read taking as long as it does on a phone's
+connection, by the web's own scale for this (0.1 is the most that counts as good, https://web.dev/articles/cls). Opening Trades moved the page by 0.78, NHL centre by 0.58, the scoreboard by 0.52, the Commish page by 0.51, a pool's home by 0.28 and its host's desk by 0.21. Of the twenty-five pages measured beside the version before, none now moves by as much as
+0.01, but for a pool's home on a day with games when the live room can't be reached (0.07: the card kept for the room is taken away again).
+
+**One body, shown whole.** A page's body stands in `Held` (`src/components/Held.tsx`). What is inside is there from the first moment, only not drawn, so everything it needs is asked for at once; a shimmer as tall as the screen stands in for it, and is
+seen only when the wait is long enough to notice. The page says what it waits for itself with `until`, and a part whose height hangs on a read of its own says so with `useHolding`. Nobody waits more than three seconds: a read slower than that comes in when it
+comes in. Once a page is shown it stays shown, whatever is read after.
+
+**What the phone already knows comes first.** `useKept(name, null)` opens a page on the copy it last had, and null means it was never read. So a page says there is nothing here only once it has asked: the chat had said "No messages yet. Fire the first shot" to a
+league with hundreds of them for as long as the read took, and the Book that it was closed. Its third value is for a read that didn't come back, and is taken only where there is nothing to show, so a dropped connection never empties a page that was full. NHL centre
+opens on its last copy the way the fan zones do (`useKeptHub`). What is read about one player (`src/lib/aboutPlayer.ts`) or one of anything (`useForVisit`) is kept in memory for the visit: open him again and he is there.
+
+**A page that can't be read says so.** The chat, NHL centre and every page of the Sports centre (`Fresh` takes `err`) ask again when told to; a player's page says which of his games and news couldn't be had.
+
+**A place for a figure on its way.** A fan zone's hero has its four tiles from the first drawing, with their names on (`HeroTiles`), and the club's record and next game have their lines (`Waiting`); each is filled in where it stands. An injury's write-up keeps the
+lines it is about to take.
+
+**Long work in short pieces.** A season played out three thousand times, a draft gone over pick by pick, every GM's next weeks: each held the page still while it was worked out (at that quarter speed My Team was busy for two and a half seconds as it opened, 0.9 of them in one go; it is a third of a second now, the longest piece under 0.2). Work like that is now a function that stops
+between its parts, and `inSlices` (`src/lib/slices.ts`) runs it eight thousandths of a second at a time, with the phone drawing and scrolling in between; `worked` (`src/lib/worked.ts`) makes the hook that does it once per answer. Half of the rest was asking what day it is:
+a phone builds a date's format from the ground up each time `toLocaleDateString` is called, and a page called it thousands of times as it drew. A format is built once now (`dated` in `src/lib/format.ts`, with `etDate` for a moment's day in the league's own time zone), and today is
+worked out once a minute. Code that writes a date in a row or a loop takes it from there.
+
+**Held** by `quick-pages.test.mjs` and `e2e/app-quick-pages.spec.ts`, which watches pages open the way a browser does: with reads that come late, and with one that never comes.
+
+### 9.153 Ready before the tap, and back where you were (28 December 2026)
+
+**The first opening.** The app starts on little of its code, and each page's came the first time it was opened. React holds whatever stands in for a page for three tenths of a second, however soon the page comes, so every first opening blinked. `part` (`src/lib/part.tsx`) is its
+`lazy` without that: a file already here is drawn at once, with nothing in between. Every page is listed with its address in `src/lib/pages.tsx`, and while the phone has nothing else to do the places in the dock are fetched (`useAhead`; in the app, where the files are on the phone already,
+everything in More with them), as are the draft centre's other tabs and the parts of a game's sheet. Where a file does have to be waited for, what is in it is drawn a little at a time (a transition), so a big one, the draft's board, no longer holds the phone for a second while it is built. A finger landing on a link starts the page behind it, and so does a mouse over it. A first opening took 300 to 540 thousandths of a second behind a spinner; it takes 27 to 132 with none. A member who
+asked their phone to spare data is spared the guessing, and a file that couldn't be had early is nobody's trouble: it is asked for again when it is opened, and the app isn't loaded again for it as it is for a page a new version replaced (`onlyAhead`).
+
+**Its top, and back.** A page you go to opens at its top, and going back (the phone's swipe, Android's Back, a link that says so) puts you where you were on the one before. Neither was sure: a page opened a second time was drawn as far down as the page you came from, and going back to a page
+still reading its numbers left you at its top, since the browser tries only once. `PagePlace` (`src/lib/place.ts`) is one rule for every page. It keeps where each step of the visit was left, through a reload too, and goes back to it once the page is as tall as it was; a finger, a wheel or a key takes over at once. A page
+never scrolls the window to its own top. A tap on the place in the dock you are already on does, as in the phone's own apps. What goes to a part of a page calls `goToPart(id)`, which waits for a page still held and stays on the part while the last of the page comes in: a link to an invite, to a step of the commissioner's
+setup or to a fan's post had gone by a guessed pause.
+
+**One question where there were twelve.** The frame asked the server a dozen counts each time a pool opened, to know which places belong in its menu, and kept none of them, so a pool's dock said Questions for a moment before it said Picks. `usePoolRuns` (`src/lib/poolRuns.ts`) is one small read shared by everyone who
+wants to know, and kept: the pool's games, the events they are on, and whether it has asked a question. The events a pool could be played on are `usePoolEvents`. The Sports centre's last answer to each question stays for the visit with its age on it, so going back to a board shows it at once (`useFeed`).
+
+**Held** by the same two tests: a second opening at its top and a return in its place, a reload that keeps it, the dock's pages opening with nothing left to fetch, a link's page fetched as the finger lands, and the dozen counts being one.

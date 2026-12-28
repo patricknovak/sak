@@ -253,7 +253,7 @@ export function PageHeader({ icon, title, sub, right }: { icon: ReactNode; title
         <div className="@container min-w-0 flex-1">
           <h1 className="h-display text-shine break-words text-[length:min(26px,calc(100cqw/(var(--tl)*0.84)/var(--tz)))] leading-none"
             style={{ '--tl': typeof title === 'string' ? Math.max(6, ...title.split(/\s+/).map((w) => w.length)) : 8 } as React.CSSProperties}>{title}</h1>
-          {sub && <div className="mt-1 text-sm text-mute">{sub}</div>}
+          {sub && <div className="mt-1 text-pretty text-sm text-mute">{sub}</div>}
         </div>
       </div>
       {right && <div className="ml-auto shrink-0">{right}</div>}

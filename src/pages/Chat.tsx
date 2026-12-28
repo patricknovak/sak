@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { useBrand } from '../lib/brand';
 import { useLeague } from '../lib/store';
+import { useKept } from '../lib/keepState';
 import { supabase } from '../lib/supabase';
 import { ChatPanel } from '../components/ChatPanel';
 import { GmPicker } from '../components/GmPicker';
@@ -60,12 +61,13 @@ export default function Chat() {
   };
 
   // which kinds the league has said anything in lately, so a pool's chat doesn't offer transactions or a draft
-  const [present, setPresent] = useState<Set<ChatKind> | null>(null);
+  // (kept, so the row opens as it was left rather than losing its chips a moment later)
+  const [present, setPresent] = useKept<ChatKind[] | null>('chat.kinds', null);
   useEffect(() => {
     supabase.from('messages').select('channel,kind,body,meta,team_id,id').not('channel', 'like', 'game:%').order('id', { ascending: false }).limit(400)
-      .then(({ data }) => { const s = new Set<ChatKind>(); for (const m of (data ?? []) as Message[]) chatKinds(m).forEach((k) => s.add(k)); setPresent(s); });
-  }, []);
-  const kinds = CHAT_KINDS.filter((k) => k.k === 'all' || k.k === what || k.k === 'garry' || k.k === 'talk' || !present || present.has(k.k));
+      .then(({ data }) => { if (data) setPresent([...new Set((data as Message[]).flatMap((m) => [...chatKinds(m)]))]); });
+  }, [setPresent]);
+  const kinds = CHAT_KINDS.filter((k) => k.k === 'all' || k.k === what || k.k === 'garry' || k.k === 'talk' || !present || present.includes(k.k));
 
   const filter = useMemo(() => ({ what, gm: gm?.id ?? null, mentions }), [what, gm?.id, mentions]);
 
@@ -110,8 +112,9 @@ export default function Chat() {
       {/* above the chat below it: the card's blur makes a layer of its own, which hid the GM list on a wide screen */}
       <div className="@container relative z-20 shrink-0 border-b border-white/[.07] lg:card lg:mb-3 lg:border-b-0">
         <div className="flex items-center gap-1.5 px-2 py-2">
-          {/* which room: this league's own chat or a lounge it shares with every pool following the same league or show */}
-          {!!lounges?.length && <RoomPicker lounges={lounges} room={null} onChange={goRoom} />}
+          {/* which room: this league's own chat or a lounge it shares with every pool following the same league or show (nearly
+              every league has one, so its place is kept while they are read) */}
+          {(!lounges || lounges.length > 0) && <RoomPicker lounges={lounges ?? []} room={null} onChange={goRoom} />}
           {/* who: everyone, or one GM (their posts, their DMs with you, and every league line that names them) */}
           <GmPicker brief value={gm?.id ?? null} onChange={(id) => set(what, id, mentions)} />
           <span className="h-5 w-px shrink-0 bg-white/10" />

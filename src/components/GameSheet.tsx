@@ -4,21 +4,25 @@
 // the penalties), its thread (the league's chat about it), the box score with every player's fantasy points, and its
 // lines and bets. The score and the clock are the league's (lib/nhlGame), the same as every other page; the rest comes
 // from the NHL's feed through nhl-hub. Team radio plays from here and keeps playing when the sheet closes.
-import { createContext, lazy, Suspense, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { STAT_LABELS } from '../lib/format';
 import type { HubGame } from '../lib/nhlGame';
 import { SheetBoundary } from './ErrorBoundary';
+import { part, useAhead } from '../lib/part';
 
-// the sheet itself loads the first time a game is opened, so the app's first page stays light
-const GameSheet = lazy(() => import('./GameSheetBody'));
+// the sheet itself is a file of its own, so the app's first page stays light: fetched once a page that shows games has settled
+const GameSheet = part(() => import('./GameSheetBody'));
 // and team radio the first time a GM turns it on
-const RadioPlayer = lazy(() => import('./LiveWatch').then((m) => ({ default: m.RadioPlayer })));
+const RadioPlayer = part(async () => ({ default: (await import('./LiveWatch')).RadioPlayer }));
 
 export type GameTab = 'game' | 'thread' | 'box' | 'more';
 type Radio = { url: string; label: string };
 type Ctx = { open: (id: number, o?: { hint?: HubGame; tab?: GameTab }) => void; radio: Radio | null; setRadio: (r: Radio | null) => void };
 const GameCtx = createContext<Ctx>({ open: () => {}, radio: null, setRadio: () => {} });
-export const useGameSheet = () => useContext(GameCtx);
+export function useGameSheet() {
+  useAhead([GameSheet.fetch]);
+  return useContext(GameCtx);
+}
 
 export function GameSheetProvider({ children }: { children: ReactNode }) {
   const [at, setAt] = useState<{ id: number; hint?: HubGame; tab?: GameTab } | null>(null);
@@ -28,9 +32,9 @@ export function GameSheetProvider({ children }: { children: ReactNode }) {
   return (
     <GameCtx.Provider value={value}>
       {children}
-      {at && <SheetBoundary key={at.id} what="That game" onClose={() => setAt(null)}><Suspense fallback={null}><GameSheet id={at.id} hint={at.hint} tab={at.tab} onClose={() => setAt(null)} /></Suspense></SheetBoundary>}
+      {at && <SheetBoundary key={at.id} what="That game" onClose={() => setAt(null)}><GameSheet id={at.id} hint={at.hint} tab={at.tab} onClose={() => setAt(null)} /></SheetBoundary>}
       {/* team radio, playing on whatever page the GM moves to */}
-      {radio && <SheetBoundary key={radio.url}><div className="above-dock fixed inset-x-0 z-[60] px-4"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><Suspense fallback={null}><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></Suspense></div></div></SheetBoundary>}
+      {radio && <SheetBoundary key={radio.url}><div className="above-dock fixed inset-x-0 z-[60] px-4"><div className="mx-auto max-w-md shadow-[0_12px_32px_rgba(0,0,0,.5)]"><RadioPlayer url={radio.url} label={radio.label} onClose={() => setRadio(null)} /></div></div></SheetBoundary>}
     </GameCtx.Provider>
   );
 }

@@ -16,6 +16,7 @@ import { CLUB_NAMES } from '../data/clubColors';
 import { CLUB_CALLS_BY_SPORT, LEAGUE_CALLS_BY_SPORT, QUESTION_CALLS, TOPICS_BY_SPORT, VERDICTS, type CallDef, type FanKind, type FanSport } from './fanLists';
 import { mayPost, POST_REFUSED } from './postGuard';
 import { humanField } from './turnstile';
+import { keepCopy, keptCopy } from './hubKeep';
 
 export * from './fanLists';
 
@@ -127,7 +128,7 @@ const dir = (league: string, name: string, sport: FanSport, clubs: DirClub[]): F
 // the NHL's 32 from the site's own lists (their logos are the site's own); every other league's from fan_clubs
 export const NHL_DIR = dir('nhl', 'NHL', 'hockey', Object.entries(NHL_TEAMS).filter(([k]) => k !== 'NHL').map(([code, short]) => ({ code, name: CLUB_NAMES[code] ?? short, short, logo: null, color: null, alt: null, conf: null, div: null }))
   .sort((a, b) => a.name.localeCompare(b.name)));
-const dirs = new Map<string, Promise<FanDir>>([['nhl', Promise.resolve(NHL_DIR)]]);
+const dirs = new Map<string, Promise<FanDir>>([['nhl', Promise.resolve(NHL_DIR)]]), known = new Map([['nhl', NHL_DIR]]);
 export function fanDir(league: string): Promise<FanDir> {
   let p = dirs.get(league);
   if (!p) {
@@ -140,20 +141,23 @@ export function fanDir(league: string): Promise<FanDir> {
           .map((c) => ({ code: c.code, name: c.name, short: c.short ?? c.code, logo: c.logo, color: c.color, alt: c.alt_color, conf: c.conference, div: c.division }))
           .sort((a, b) => a.name.localeCompare(b.name)));
       });
-    p.catch(() => dirs.delete(league));
+    p.then((x) => { known.set(league, x); void keepCopy(`fan-dir:${league}`, x); }, () => dirs.delete(league));
     dirs.set(league, p);
   }
   return p;
 }
 export function useFanDir(league: string) {
-  const [d, setD] = useState<FanDir | null>(league === 'nhl' ? NHL_DIR : null);
+  const [d, setD] = useState<FanDir | null>(known.get(league) ?? null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
     setFailed(false);
-    if (league === 'nhl') { setD(NHL_DIR); return; }
-    setD(null);
-    fanDir(league).then((x) => { if (live) setD(x); }, () => { if (live) setFailed(true); });
+    setD(known.get(league) ?? null);
+    if (known.has(league)) return;
+    // a league's clubs hardly ever change: the list this phone last had opens the page, and it is read again behind it
+    const kept = keptCopy<FanDir>(`fan-dir:${league}`);
+    kept.then((x) => { if (live && x) setD((now) => now ?? x); });
+    fanDir(league).then((x) => { if (live) setD(x); }, () => kept.then((x) => { if (live && !x) setFailed(true); }));
     return () => { live = false; };
   }, [league]);
   return { dir: d, failed };

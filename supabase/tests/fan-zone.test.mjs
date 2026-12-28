@@ -2,9 +2,10 @@
 // the 32, strengths and weaknesses at the ends, a grade, the luck read, the development verdicts and recommendations
 // that quote their evidence.
 import assert from 'node:assert/strict';
+import { inSlices } from '../../src/lib/slices.ts';
 import { assess, rankIn, METRICS } from '../../src/lib/fanZone.ts';
 import { crease as officeCrease, blame, goaliePlan, goalieMarket, targets, coaching, questions, goalieRecs } from '../../src/lib/fanOffice.ts';
-import { outlook, truth, splits, form, ahead, players, crease, champion, deepRecs, eras, historyFacts, pickVerdict, springOf, inProgress, priceMoves, missShare } from '../../src/lib/fanDeep.ts';
+import { outlook, outlookParts, truth, splits, form, ahead, players, crease, champion, deepRecs, eras, historyFacts, pickVerdict, springOf, inProgress, priceMoves, missShare } from '../../src/lib/fanDeep.ts';
 
 const t = (abbrev, o) => ({ abbrev, name: abbrev, gp: 10, w: 5, l: 4, otl: 1, pts: 11, ptsPct: 0.55, gf: 3, ga: 3, pp: 0.2, pk: 0.8, sf: 28, sa: 28, fo: 0.5,
   sat: 0.5, satAhead: 0.45, satBehind: 0.55, sv5: 0.91, sh5: 0.09, pdo: 1, gfPct: 0.5, give60: 10, take60: 5, hits60: 20, blocks60: 14, ...o });
@@ -67,6 +68,7 @@ const sumOdds = out.odds.reduce((s, x) => s + x.playoffs, 0);
 assert.ok(Math.abs(sumOdds - 8) < 0.01, 'eight playoff places in a conference, every simulation');
 assert.ok(out.projected.low <= out.projected.mid && out.projected.mid <= out.projected.high && out.projected.mid > 17, 'a range of finishes around the middle one');
 assert.deepEqual(outlook(deep, 1500), out, 'the same numbers simulate to the same odds');
+assert.deepEqual(await inSlices(outlookParts(deep, 1500), undefined, 1), out, 'and in short pieces, as a page plays them (docs/DEVELOPMENT.md §9.152)');
 const tr = truth(deep);
 assert.ok(Math.abs(tr.pythagWins - 10 * (46 ** 2 / (46 ** 2 + 32 ** 2))) < 0.01, 'Pythagorean wins from goals for and against');
 assert.ok(tr.adj.adjGd < tr.adj.actualGd, 'shooting 15% at 5-on-5 flatters the goal difference');

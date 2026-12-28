@@ -1,16 +1,16 @@
 // The fan zones' last-known copies (7 November 2026, Patrick: the fan zone shows its numbers right away and brings them up
 // to date in the background, only for the club a person picks). Each answer from nhl-hub a zone reads is kept on the phone
-// (in memory for the visit, in IndexedDB between visits, the dozen most recent): opening a club draws the copy it had at
+// (in memory for the visit, in IndexedDB between visits, the two dozen most recent): opening a club draws the copy it had at
 // once and asks for a fresh one behind it, and nothing is fetched for a club nobody has opened. When the function answers
 // with a copy it is still rebuilding (`refreshing`, supabase/functions/nhl-hub `cached`), the page asks the function
-// itself again a little later, twice at most.
+// itself again a little later, twice at most. NHL centre reads through it too since 28 December 2026 (§9.152).
 import { useEffect, useRef, useState } from 'react';
 import { hub } from './nhlhub';
 import { onRefresh } from './store';
 
 interface Kept { key: string; at: number; body: unknown }
 const mem = new Map<string, Kept>();
-const MAX = 12;
+const MAX = 24;
 const DB = 'sp-hub-keep', STORE = 'answers';
 
 let dbp: Promise<IDBDatabase | null> | null = null;
@@ -52,7 +52,7 @@ export async function keepCopy(key: string, body: unknown) {
   try {
     const tx = db.transaction(STORE, 'readwrite'), st = tx.objectStore(STORE);
     st.put(row);
-    // only the most recent dozen are kept: a fan's own club and the few they look in on
+    // only the most recent two dozen are kept: a fan's own club and the few they look in on, and NHL centre's pages
     const all = st.getAll();
     all.onsuccess = () => {
       const rows = (all.result as Kept[]).sort((a, b) => b.at - a.at);
@@ -98,7 +98,7 @@ export function useKeptHub<T>(task: string, q: Record<string, string>, key: stri
   useEffect(() => onRefresh(() => setTries((n) => n + 1)), []);
   const mine = state.id === id;
   return {
-    data: mine ? state.data : null,
+    data: mine ? state.data : ((mem.get(id)?.body as T) ?? null),
     updating: enabled && (!mine || !state.fresh),
     failed: mine && state.failed,
     retry: () => setTries((n) => n + 1),

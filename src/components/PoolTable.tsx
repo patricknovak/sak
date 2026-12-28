@@ -1,6 +1,8 @@
 // The pool's Table (migration 169): every game the pool runs, one tap apart, each ranked the same way whatever its kind.
 // The main game leads; the arrows count from where the day began; a row that can no longer finish first says so.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useForVisit, useKept } from '../lib/keepState';
+import { useHolding } from './Held';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Dices } from 'lucide-react';
 import { useLeague } from '../lib/store';
@@ -160,32 +162,33 @@ function askChances(id: number, key: string) {
   return by;
 }
 
-export function useChances(g: BoardGame | undefined) {
-  const [said, setSaid] = useState<{ id: number; by: Map<number, number> } | null>(null);
+// undefined while the first answer is on its way; null when there is none to give
+export function useChances(g: BoardGame | undefined): Map<number, number> | null | undefined {
+  // opens on what this phone was last told
+  const [said, setSaid, notSaid] = useKept<{ id: number; by: [number, number][] } | null>('pool.chances', null);
   const id = g && (g.kind === 'pickem' || g.kind === 'series' || g.kind === 'rank' || g.kind === 'bracket' || g.kind === 'players' || g.kind === 'props' || g.kind === 'wins') && g.status === 'open' && g.key.startsWith('game:') ? Number(g.key.slice(5)) : null;
   const key = id && g ? `${id}|${g.rows.map((r) => `${r.team_id}:${r.score}:${r.possible ?? ''}`).join()}` : null;
   useEffect(() => {
     if (!id || !key) return;
     let live = true;
-    askChances(id, key).then((by) => { if (live) setSaid({ id, by }); }, () => {});
+    askChances(id, key).then((by) => { if (live) setSaid({ id, by: [...by] }); }, () => { if (live) notSaid({ id, by: [] }); });
     return () => { live = false; };
-  }, [id, key]);
-  return said && said.id === id ? said.by : null;
+  }, [id, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => (!id ? null : said?.id !== id ? undefined : said.by.length ? new Map(said.by) : null), [id, said]);
 }
 
 const pctOf = (x: number) => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${Math.round(x * 100)}%`);
 
-// the caller's chance beside the favourite's, and every member's as one bar
-// the caller's chance day by day, from the prediction log (each day's first look writes it, migration 175)
-function useChanceTrend(g: BoardGame, team: number | undefined) {
-  const [trend, setTrend] = useState<{ predicted: number; day: string }[]>([]);
+// the caller's chance day by day, from the prediction log (each day's first look writes it, migration 175); null while it is
+// on its way
+interface Day { predicted: number; day: string }
+function useChanceTrend(g: BoardGame, team: number | undefined): Day[] | null {
   const id = g.key.startsWith('game:') ? g.key.slice(5) : null;
-  useEffect(() => {
-    if (!id || !team) return;
-    supabase.from('predictions').select('predicted,subject').eq('kind', 'pool_win').eq('subject->>game', id).eq('subject->>team_id', String(team)).order('made_at').limit(120)
-      .then(({ data }) => setTrend(((data ?? []) as { predicted: number; subject: { date: string } }[]).map((r) => ({ predicted: Number(r.predicted), day: r.subject.date }))));
-  }, [id, team]);
-  return trend;
+  const [days, missed] = useForVisit<Day[]>(id && team ? `trend:${id}:${team}` : null, async () => {
+    const { data } = await supabase.from('predictions').select('predicted,subject').eq('kind', 'pool_win').eq('subject->>game', id!).eq('subject->>team_id', String(team)).order('made_at').limit(120);
+    return data && (data as { predicted: number; subject: { date: string } }[]).map((r) => ({ predicted: Number(r.predicted), day: r.subject.date }));
+  });
+  return !id || !team || missed ? [] : days;
 }
 
 // a chance's days as a small line, scaled to its own range so a move from 18% to 31% reads, with a soft fill below
@@ -206,9 +209,11 @@ function TrendLine({ values, level, w = 84, h = 30 }: { values: number[]; level?
   );
 }
 
+// the caller's chance beside the favourite's, and every member's as one bar
 export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, number> }) {
   const { teams, me } = useLeague();
-  const trend = useChanceTrend(g, me?.id);
+  const days = useChanceTrend(g, me?.id), trend = days ?? [];
+  useHolding(!days);
   const rows = [...chances.entries()].sort((a, b) => b[1] - a[1]);
   const mine = me ? chances.get(me.id) : undefined;
   const [favId, fav] = rows[0] ?? [0, 0];
@@ -224,7 +229,7 @@ export function ChanceCard({ g, chances }: { g: BoardGame; chances: Map<number, 
           <div className="label">Chance to win</div>
           <div className="flex flex-wrap items-baseline gap-x-2">
             {mine != null ? <span className="font-display text-3xl font-extrabold text-white">{pctOf(mine)}</span> : null}
-            <span className="text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : pctOf(mine) === pctOf(fav) ? `level with ${name(favId)}` : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} has the best chance, at ${pctOf(fav)}`}</span>
+            <span className="text-balance text-sm text-mute">{mine != null ? (favId === me?.id ? 'you’re the favourite' : pctOf(mine) === pctOf(fav) ? `level with ${name(favId)}` : `${name(favId)} is the favourite at ${pctOf(fav)}`) : `${name(favId)} has the best chance, at ${pctOf(fav)}`}</span>
           </div>
         </div>
         {/* how it has moved, a day at a time */}

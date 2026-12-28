@@ -9,6 +9,7 @@ import { NavLink } from 'react-router-dom';
 import { Menu, type LucideIcon } from 'lucide-react';
 import { haptic } from '../lib/native';
 import { useStrip } from '../lib/strip';
+import { toTopIfOpen } from '../lib/place';
 
 export interface DockItem { to: string; label: string; icon: LucideIcon; active: boolean; badge?: ReactNode; live?: boolean }
 
@@ -54,7 +55,7 @@ export function Dock({ items, onMore, more }: { items: DockItem[]; onMore: () =>
             </span>
           )}
           {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => haptic('light')} className={cell}>
+            <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => { haptic('light'); toTopIfOpen(i.to); }} className={cell}>
               <i.icon size={22} strokeWidth={i.active ? 2.4 : 2} className={`shrink-0 transition-colors ${i.active ? 'text-gold' : i.live ? 'text-live' : 'text-slate-300'}`} />
               <span className={name(i.active)}>{i.label}</span>
               {i.badge}

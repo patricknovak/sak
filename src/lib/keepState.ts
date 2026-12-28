@@ -34,3 +34,24 @@ export function useKept<T>(name: string, initial: T): [T, (v: T) => void, (v: T)
   const fail = useCallback((next: T) => { if (!at.current.has) setV(next); }, []);
   return [v, set, fail];
 }
+
+// What is read once per thing (a player): kept for the visit only, never written to the phone, so opened again it is there at
+// once and read again behind it (28 December 2026, docs/DEVELOPMENT.md §9.152). `read` answers null when it didn't come back.
+// [what was read, whether it didn't come back and there is nothing to show]; `name` null reads nothing.
+export function useForVisit<T>(name: string | null, read: () => Promise<T | null>): [T | null, boolean] {
+  const { session, league } = useLeague();
+  const key = name && league ? `visit:${session?.user.id ?? ''}:${league.league_id}:${name}` : null;
+  const [got, setGot] = useState<{ key: string; is: T | null } | null>(null);
+  const how = useRef(read);
+  how.current = read;
+  useEffect(() => {
+    if (!key) return;
+    let on = true;
+    const done = (is: T | null) => { if (is != null) pages.set(key, is); if (on) setGot({ key, is }); };
+    how.current().then(done, () => done(null));
+    return () => { on = false; };
+  }, [key]);
+  const mine = got && got.key === key ? got : null;
+  const is = mine?.is ?? (key ? (pages.get(key) as T | undefined) : undefined) ?? null;
+  return [is, !!mine && is == null];
+}

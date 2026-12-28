@@ -6,7 +6,9 @@ import { andList } from '../lib/format';
 import { rpc } from '../lib/supabase';
 import { Empty, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
-import type { PoolEvent } from '../lib/poolGames';
+import { usePoolEvents } from '../lib/poolOwn';
+import { useHolding } from '../components/Held';
+import { useKept } from '../lib/keepState';
 import { HostResult, useOverrides } from '../components/HostResult';
 import { chance, useMarket } from '../lib/market';
 import { Ico } from '../components/Ico';
@@ -29,11 +31,14 @@ export interface Board {
 }
 
 export function useSurvivor() {
-  const [board, setBoard] = useState<Board | null | undefined>(undefined);
+  // most pools have none, and one that has opens on what the phone last had
+  const [board, setBoard, noBoard] = useKept<Board | null | undefined>('pool.survivor', undefined);
   const load = useCallback(async () => {
-    const id = await rpc<number | null>('survivor_current').catch(() => null);
-    setBoard(id ? await rpc<Board>('survivor_board', { p_survivor: id }).catch(() => null) : null);
-  }, []);
+    try {
+      const id = await rpc<number | null>('survivor_current');
+      setBoard(id ? await rpc<Board>('survivor_board', { p_survivor: id }) : null);
+    } catch { noBoard(null); }
+  }, [setBoard, noBoard]);
   useEffect(() => { load(); }, [load]);
   return { board, reload: load };
 }
@@ -51,9 +56,8 @@ const RESULT = { through: { t: '✓', cls: 'bg-emerald-400/20 text-emerald-200 r
 
 // the host starts one from the next round of any competition played in rounds the feed carries
 export function SurvivorStart({ onStarted }: { onStarted: () => void }) {
-  const [events, setEvents] = useState<PoolEvent[]>([]);
+  const events = (usePoolEvents() ?? []).filter((x) => x.kinds.includes('survivor'));
   const { busy, run } = useAction();
-  useEffect(() => { rpc<PoolEvent[]>('pool_event_list').then((e) => setEvents((e ?? []).filter((x) => x.kinds.includes('survivor'))), () => setEvents([])); }, []);
   if (!events.length) return null;
   return (
     <Section title="Last one standing">
@@ -78,6 +82,7 @@ export function SurvivorStart({ onStarted }: { onStarted: () => void }) {
 export function SurvivorCard() {
   const { me } = useLeague();
   const { board } = useSurvivor();
+  useHolding(board === undefined);
   if (!board) return null;
   const { w } = words(board);
   const mine = board.players.find((p) => p.team_id === me?.id);
@@ -136,10 +141,10 @@ export default function Survivor() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Shield className="h-6 w-6 text-gold" />} title="Last one standing"
-        sub={board.status === 'done' ? `${board.competition_name} · it's over` : `${board.competition_name} · ${w} ${board.gameweek ?? '–'}${board.end_gw ? ` of ${board.end_gw}` : ''} · ${alive.length} of ${board.players.length} still in`} />
+        sub={board.status === 'done' ? `${board.competition_name} · it’s over` : `${board.competition_name} · ${w} ${board.gameweek ?? '–'}${board.end_gw ? ` of ${board.end_gw}` : ''} · ${alive.length} of ${board.players.length} still in`} />
 
       {board.status === 'done' ? (
-        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{andList(winners) || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Last one standing</div></div></div>
+        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-balance text-3xl">{andList(winners) || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{winners.length > 1 ? 'The last ones standing' : 'Last one standing'}</div></div></div>
       ) : proxy ? (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/[.08] p-4">
           <div className="min-w-0 flex-1">

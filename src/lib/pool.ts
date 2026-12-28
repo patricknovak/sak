@@ -2,7 +2,7 @@
 // quote for a stake are worked out here the same way the database does (LMSR), so the buy sheet answers "what do I get
 // for 100?" as the slider moves; the database does it again when the trade is made, and its numbers are the ones kept.
 import { useKept } from './keepState';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { realtimeChannel, supabase } from './supabase';
 
 export interface PoolOutcome { key: string; label: string }
@@ -82,15 +82,15 @@ export function usePool() {
   return { markets, positions, trades, drops, reload: load };
 }
 
-// a member's coins to spend (the ledger less what open side bets hold). null while loading or with no seat yet,
-// so the home never flashes "0" before the opening balance is read.
+// a member's coins to spend (the ledger less what open side bets hold): what this phone last had while the count is read,
+// null before there is one or with no seat yet, so the home never flashes "0" before the opening balance is in.
 export function useCoins(teamId: number | undefined) {
-  const [coins, setCoins] = useState<number | null>(null);
+  const [had, setHad] = useKept<{ team: number; coins: number } | null>('pool.coins', null);
   const load = useCallback(async () => {
-    if (!teamId) { setCoins(null); return; }
-    const { data } = await supabase.from('coin_balances').select('balance,escrow').eq('team_id', teamId).maybeSingle();
-    setCoins(data ? Number(data.balance) - Number(data.escrow) : 0);
-  }, [teamId]);
-  useEffect(() => { setCoins(null); load(); }, [load]);
-  return { coins, reloadCoins: load };
+    if (!teamId) return;
+    const { data, error } = await supabase.from('coin_balances').select('balance,escrow').eq('team_id', teamId).maybeSingle();
+    if (!error) setHad({ team: teamId, coins: data ? Number(data.balance) - Number(data.escrow) : 0 });
+  }, [teamId, setHad]);
+  useEffect(() => { load(); }, [load]);
+  return { coins: teamId && had?.team === teamId ? had.coins : null, reloadCoins: load };
 }

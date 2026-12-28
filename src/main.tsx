@@ -1,4 +1,4 @@
-import { StrictMode, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import './fonts.css';
@@ -13,7 +13,7 @@ import { LiveRoomProvider } from './lib/liveRoom';
 import { GameSheetProvider } from './components/GameSheet';
 import { AppLockGate } from './components/AppLock';
 import { PageOf } from './components/PageOf';
-import { Spinner, ToastHost } from './components/ui';
+import { ToastHost } from './components/ui';
 import { ErrorBoundary, SheetBoundary, reloadForNewVersion } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
 import { initAnalytics, trackPageView } from './lib/analytics';
@@ -27,6 +27,15 @@ import { firstPage, startNative } from './lib/native';
 import { startKeyboard } from './lib/keyboard';
 import { startStrip } from './lib/strip';
 import { followWidth } from './lib/textSize';
+import { PagePlace } from './lib/place';
+import { onlyAhead } from './lib/part';
+import {
+  Bets, BracketSheet, Calibration, Chat, Commish, Costs, DraftCentre, DraftTV, FanPulse, FanZone, FansAbout, FansIndex,
+  Features, Home, Join, LeaguePage, Money, MyTeam, NHL, NewPool, News, Performance, Picks, Platform, PlayerPage,
+  Players, PoolHome, PoolHost, PoolLeaders, Pools, Predictor, Privacy, Profile, PublicFans, Question, Questions, Rink,
+  RodHockey, RoundCentre, Scoreboard, SportCentre, SportFanZone, Sports, Standings, Start, Survivor, Terms, Trades,
+  Yahoo, YahooLeague, Loading, startLinksAhead,
+} from './lib/pages';
 import { startSeatKeep } from './lib/seatKeep';
 import { takeAboutFromLink } from './lib/aboutParam';
 
@@ -39,67 +48,11 @@ if (configured) startSeatKeep();
 // Vite fires this when a lazily-loaded page can't be fetched (a new deploy replaced it, or the connection dropped): the
 // app reloads once rather than leaving a blank screen, and a second failure inside the guard's window shows the error
 // (one listener since 4 November 2026; reloadForNewVersion shares its guard with the ErrorBoundary)
-window.addEventListener('vite:preloadError', (e) => { if (reloadForNewVersion()) e.preventDefault(); });
+// A page only fetched ahead of time can wait: it is asked for again when it is opened (part.tsx)
+window.addEventListener('vite:preloadError', (e) => { if (!onlyAhead() && reloadForNewVersion()) e.preventDefault(); });
 import Login from './pages/Login';
 import { InviteBox } from './components/InviteBox';
 import { NoPoolWords } from './components/NoPoolWords';
-
-// a league's home loads like every other page (24 November 2026): a stranger opening an invite or the start page was
-// downloading the hockey league's home, its charts and its cards to see neither
-const Home = lazy(() => import('./pages/Home'));
-
-const MyTeam = lazy(() => import('./pages/MyTeam'));
-const Players = lazy(() => import('./pages/Players'));
-const Chat = lazy(() => import('./pages/Chat'));
-const Standings = lazy(() => import('./pages/Standings'));
-const Trades = lazy(() => import('./pages/Trades'));
-const Money = lazy(() => import('./pages/Money'));
-const Bets = lazy(() => import('./pages/Bets'));
-const LeaguePage = lazy(() => import('./pages/League'));
-const Commish = lazy(() => import('./pages/Commish'));
-const Profile = lazy(() => import('./pages/Profile'));
-const News = lazy(() => import('./pages/News'));
-const PlayerPage = lazy(() => import('./pages/PlayerPage'));
-const Features = lazy(() => import('./pages/Features'));
-const Costs = lazy(() => import('./pages/Costs'));
-const Platform = lazy(() => import('./pages/Platform'));
-const Start = lazy(() => import('./pages/Start'));
-const NewPool = lazy(() => import('./pages/NewPool'));
-const Privacy = lazy(() => import('./pages/Privacy'));
-const Terms = lazy(() => import('./pages/Terms'));
-const Survivor = lazy(() => import('./pages/Survivor'));
-const Predictor = lazy(() => import('./pages/Predictor'));
-const Picks = lazy(() => import('./pages/Picks'));
-const SportCentre = lazy(() => import('./pages/SportCentre'));
-const Sports = lazy(() => import('./pages/Sports'));
-const RoundCentre = lazy(() => import('./pages/RoundCentre'));
-const Calibration = lazy(() => import('./pages/Calibration'));
-const DraftTV = lazy(() => import('./pages/DraftTV'));
-const DraftCentre = lazy(() => import('./pages/DraftCentre'));
-const Scoreboard = lazy(() => import('./pages/Scoreboard'));
-const Performance = lazy(() => import('./pages/Performance'));
-const NHL = lazy(() => import('./pages/NHL'));
-const FanZone = lazy(() => import('./pages/FanZone'));
-const FansIndex = lazy(() => import('./pages/FansIndex'));
-const FanPulse = lazy(() => import('./pages/FanPulse'));
-const FansAbout = lazy(() => import('./pages/FansAbout'));
-const SportFanZone = lazy(() => import('./pages/SportFanZone'));
-// the fan zones' own frame, for anyone without a league (25 October 2026)
-const PublicFans = lazy(() => import('./pages/PublicFans'));
-const Yahoo = lazy(() => import('./pages/Yahoo'));
-const YahooLeague = lazy(() => import('./pages/YahooLeague'));
-const Pools = lazy(() => import('./pages/Pools'));
-const Rink = lazy(() => import('./pages/Rink'));
-const RodHockey = lazy(() => import('./pages/RodHockey'));
-// an invite's page: only someone following an invite link needs it
-const Join = lazy(() => import('./pages/Join'));
-// a prediction pool's pages (migration 145)
-const PoolHome = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolHome })));
-const Questions = lazy(() => import('./pages/Pool').then((m) => ({ default: m.Questions })));
-const Question = lazy(() => import('./pages/Pool').then((m) => ({ default: m.Question })));
-const PoolLeaders = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolLeaders })));
-const BracketSheet = lazy(() => import('./pages/BracketSheet'));
-const PoolHost = lazy(() => import('./pages/Pool').then((m) => ({ default: m.PoolHost })));
 import { YahooReturnHandler } from './components/YahooConnect';
 import { Ico } from './components/Ico';
 
@@ -109,20 +62,10 @@ function Reopen() {
   return <Loading />;
 }
 
-function Loading() {
-  return <div className="grid min-h-[50dvh] place-items-center"><Spinner className="h-8 w-8" /></div>;
-}
-
 // HashRouter page views for GA4 (only after consent; no-op when the ID is empty)
 function AnalyticsRoute() {
   const { pathname, search } = useLocation();
   useEffect(() => { trackPageView(`${pathname}${search}`); }, [pathname, search]);
-  return null;
-}
-
-// the first page is in place: inside the store app the launch picture can go (src/lib/native.ts)
-function Drawn() {
-  useEffect(firstPage, []);
   return null;
 }
 
@@ -167,18 +110,18 @@ function App() {
   }
   // an invite link opens its own page, signed in or not
   const join = pathname.match(/^\/join\/([a-z0-9-]+)/i);
-  if (join) return <Suspense fallback={<Loading />}><Join code={join[1]} /></Suspense>;
+  if (join) return <Join code={join[1]} />;
   // asking for a league is open to anyone
-  if (pathname === '/start') return <Suspense fallback={null}><Start /></Suspense>;
+  if (pathname === '/start') return <Start />;
   // so is starting a prediction pool (migration 153)
-  if (pathname === '/new') return <Suspense fallback={null}><NewPool /></Suspense>;
+  if (pathname === '/new') return <NewPool />;
   // and the privacy note (what we keep, who sees it), linked from the consent banner and the landing page
-  if (pathname === '/privacy') return <Suspense fallback={null}><Privacy /></Suspense>;
+  if (pathname === '/privacy') return <Privacy />;
   // and the terms of use beside it (28 October 2026)
-  if (pathname === '/terms') return <Suspense fallback={null}><Terms /></Suspense>;
+  if (pathname === '/terms') return <Terms />;
   // the fan zones are open to everyone (25 October 2026): signed out, or signed in with no league (a fan's own account),
   // they open in their own frame; a member of a league reads them in the league's layout below
-  if (/^\/fans(\/|$)/.test(pathname) && (!session || !me)) return <Suspense fallback={<Loading />}><PublicFans /></Suspense>;
+  if (/^\/fans(\/|$)/.test(pathname) && (!session || !me)) return <PublicFans />;
   if (!session) return <Login />;
   // signed in, but the first read never came back (no connection, most often): say that, never "you're not in a pool"
   if (!me && loadFailed) {
@@ -218,8 +161,6 @@ function App() {
       <SheetBoundary><RinkInvites /></SheetBoundary>
       <SheetBoundary><ShareInSheet /></SheetBoundary>
       <ErrorBoundary key={pathname}>
-      <Suspense fallback={<Loading />}>
-        <Drawn />
         <Routes>
           <Route path="/" element={kind === 'predict' ? <PoolHome /> : <Home />} />
           <Route path="/questions" element={<Questions />} />
@@ -283,7 +224,6 @@ function App() {
           <Route path="/calibration" element={<Calibration />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </Suspense>
       </ErrorBoundary>
       </GameSheetProvider>
     </Layout>
@@ -296,6 +236,7 @@ void startNative();
 startKeyboard();
 startStrip();
 followWidth();
+startLinksAhead();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -305,6 +246,8 @@ createRoot(document.getElementById('root')!).render(
       <ToastHost>
         <LeagueProvider>
           <AnalyticsRoute />
+          {/* a page opens at its top, and going back lands where you were: before the pages, so one that opens on a part of itself has the last word */}
+          <PagePlace />
           <LiveRoomProvider>
             <App />
           </LiveRoomProvider>

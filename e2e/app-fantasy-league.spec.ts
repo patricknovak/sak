@@ -104,10 +104,13 @@ test('a GM’s league opens on its race, standings and roster, and again from th
   await expect(page.getByText('Test Pilots').first()).toBeVisible();
   await expect(page.getByText('Northwind is carrying that team').first()).toBeVisible();
 
-  // the standings page: the table in order
+  // the standings page: the table in order, left once its days are in (the page opens at once, and an answer that lands
+  // after it has been left is nobody's)
+  const days = page.waitForResponse(/\/team_daily\?/);
   await page.goto('./#/standings');
   await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Net Minders').first()).toBeVisible();
+  await (await days).finished();
 
   // My Team: the roster by name
   await page.goto('./#/team');

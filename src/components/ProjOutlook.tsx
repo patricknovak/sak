@@ -1,6 +1,5 @@
 // A player's outlook from the SAK projection model: the projected line, a bad-year / great-year range, the
 // reasons behind the number, the last three seasons and what's left this season.
-import { useEffect, useState } from 'react';
 import { useLeague } from '../lib/store';
 import { supabase } from '../lib/supabase';
 import { fmtPts } from '../lib/format';
@@ -8,17 +7,16 @@ import { rosPoints } from '../lib/playerstats';
 import { PROJ_G, PROJ_SK, toneCls, toneIcon } from '../lib/projections';
 import type { Player, ProjDetail } from '../lib/types';
 import { slides } from './ui';
+import { useHolding } from './Held';
+import { useForVisit } from '../lib/keepState';
 
 const LBL: Record<string, string> = { g: 'G', a: 'A', pts: 'P', pm: '+/-', ppp: 'PPP', sog: 'SOG', hit: 'HIT', blk: 'BLK', pim: 'PIM', gwg: 'GWG', gs: 'GS', w: 'W', l: 'L', otl: 'OTL', sv: 'SV', ga: 'GA', sho: 'SO', svp: 'SV%' };
 
 export function ProjOutlook({ p }: { p: Player }) {
   const { season } = useLeague();
-  const [d, setD] = useState<ProjDetail | null | undefined>(undefined);
-  useEffect(() => {
-    setD(undefined);
-    supabase.from('players').select('id,proj_stats,proj_gp,proj_meta').eq('id', p.id).maybeSingle().then(({ data }) => setD((data as ProjDetail) ?? null));
-  }, [p.id]);
-  if (d === undefined) return <div className="mt-3 h-24 animate-pulse rounded-xl bg-white/[.04]" />;
+  const [d, none] = useForVisit<ProjDetail>(`outlook:${p.id}`, async () => (await supabase.from('players').select('id,proj_stats,proj_gp,proj_meta').eq('id', p.id).maybeSingle()).data as ProjDetail | null);
+  useHolding(!d && !none);
+  if (!d && !none) return <div className="mt-3 h-24 animate-pulse rounded-xl bg-white/[.04]" />;
   const m = d?.proj_meta, st = d?.proj_stats;
   if (!m || !st) return null;
   const goalie = p.pos === 'G';

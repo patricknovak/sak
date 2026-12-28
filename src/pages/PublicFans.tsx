@@ -3,7 +3,7 @@
 // #/fans page opens in this frame: the product's mark, the fan zones, the club picker and a way in, and no league
 // around it. A member of a league reads the same pages inside the league's own layout (main.tsx). A player opens on
 // NHL.com here, since no league's players are loaded.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, LogOut } from 'lucide-react';
 import { ProductMark, Wordmark } from '../components/Brand';
@@ -13,14 +13,9 @@ import { PRODUCT } from '../lib/brand';
 import { NHL_TEAMS } from '../lib/format';
 import { useLeague } from '../lib/store';
 import { signOut } from '../lib/guest';
-import { Spinner } from '../components/ui';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-
-const FanZone = lazy(() => import('./FanZone'));
-const FansIndex = lazy(() => import('./FansIndex'));
-const FanPulse = lazy(() => import('./FanPulse'));
-const FansAbout = lazy(() => import('./FansAbout'));
-const SportFanZone = lazy(() => import('./SportFanZone'));
+import { useAhead } from '../lib/part';
+import { FanPulse, FansAbout, FansIndex, FanZone, SportFanZone } from '../lib/pages';
 
 // a pool of your own, straight from a fan zone (the start page measures arrivals by src)
 const START = '#/new?src=fans';
@@ -49,8 +44,9 @@ export default function PublicFans() {
   const nav = useNavigate();
   const place = placeOf(pathname);
   const dirs = useAllDirs();
+  // a club's zone is where a visitor goes next
+  useAhead([FanZone.fetch, SportFanZone.fetch]);
   const go = (v: string) => { const [lg, c] = v.split('/'); nav(!v ? '/fans' : c ? zonePath(lg, c) : zonePath(lg)); };
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     // this frame's own bar is there on a big screen too, so what stays under the bar counts it (src/index.css, --bar)
     <div className="min-h-dvh [--bar:calc(48px+env(safe-area-inset-top,0px))]">
@@ -59,7 +55,7 @@ export default function PublicFans() {
           <a href={PRODUCT.url} className="flex shrink-0 items-center gap-1.5" aria-label={PRODUCT.name}><ProductMark size={30} /><span className="hidden sm:block"><Wordmark size="sm" mark={PRODUCT.wordmark} /></span></a>
           <Link to="/fans" className="shrink-0 whitespace-nowrap rounded-full max-[379px]:hidden bg-white/[.06] px-3 py-1.5 text-[12px] font-bold text-slate-200 ring-1 ring-white/10 hover:bg-white/[.1]"><span className="sm:hidden">Fans</span><span className="hidden sm:inline">Fan zones</span></Link>
           <select aria-label="Pick a club" value={place} onChange={(e) => go(e.target.value)}
-            className="ml-auto h-8 w-[9.5rem] min-w-0 shrink rounded-full border border-white/15 bg-black/30 px-2.5 text-xs font-semibold text-white">
+            className="ml-auto h-8 w-[9.5rem] min-w-0 shrink truncate rounded-full border border-white/15 bg-black/30 px-2.5 text-xs font-semibold text-white">
             <option value="">Every league</option>
             {(dirs.length ? dirs : [null]).map((d) => (d ? (
               <optgroup key={d.league} label={d.name}>
@@ -80,24 +76,25 @@ export default function PublicFans() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-3 pb-16 pt-3 sm:px-5">
+        {/* at least a screen tall, so the foot of the page isn't on the screen while a zone is still on its way */}
+        <div className="min-h-svh">
         <PlayerLinkProvider>
           <PublicFrame.Provider value>
           <ErrorBoundary key={pathname}>
-            <Suspense fallback={<div className="grid min-h-[50dvh] place-items-center"><Spinner className="h-8 w-8" /></div>}>
-              <Routes>
-                <Route path="/fans" element={<FansIndex />} />
-                <Route path="/fans/about" element={<FansAbout />} />
-                <Route path="/fans/:club/pulse" element={<FanPulse />} />
-                <Route path="/fans/:club" element={<FanZone />} />
-                <Route path="/fans/:league/:club/pulse" element={<FanPulse />} />
-                <Route path="/fans/:league/:club/:tab" element={<SportFanZone />} />
-                <Route path="/fans/:league/:club" element={<FanZone />} />
-                <Route path="*" element={<Navigate to="/fans" replace />} />
-              </Routes>
-            </Suspense>
+            <Routes>
+              <Route path="/fans" element={<FansIndex />} />
+              <Route path="/fans/about" element={<FansAbout />} />
+              <Route path="/fans/:club/pulse" element={<FanPulse />} />
+              <Route path="/fans/:club" element={<FanZone />} />
+              <Route path="/fans/:league/:club/pulse" element={<FanPulse />} />
+              <Route path="/fans/:league/:club/:tab" element={<SportFanZone />} />
+              <Route path="/fans/:league/:club" element={<FanZone />} />
+              <Route path="*" element={<Navigate to="/fans" replace />} />
+            </Routes>
           </ErrorBoundary>
           </PublicFrame.Provider>
         </PlayerLinkProvider>
+        </div>
         <footer className="no-print mt-10 border-t border-white/[.06] pt-5 text-center text-[12px] text-mute">
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2.5">
             <Link to="/fans" className="reach hover:text-white">Every league</Link>

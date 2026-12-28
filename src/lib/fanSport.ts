@@ -16,6 +16,7 @@ import type { FanSport } from './fanLists.ts';
 import { normal, rng, seedOf } from './fanDeep.ts';
 import { rankWord } from './fanZone.ts';
 import { withSign } from './format.ts';
+import { inOneGo } from './slices.ts';
 
 export type Sport = Exclude<FanSport, 'hockey'>;
 export interface SportClubRow {
@@ -357,12 +358,14 @@ export interface Outlook { sims: number; chances: Record<string, Chances>; left:
 const emptyChances = (n: number): Chances => ({ playoffs: 0, division: 0, top: 0, conf: 0, finals: 0, title: 0, playIn: 0, top6: 0, round2: 0, top4: 0, top7: 0, relegated: 0, positions: new Array(n).fill(0), projected: { low: 0, mid: 0, high: 0 }, seeds: [], opponents: {} });
 const median = (arr: number[]) => { if (!arr.length) return null; const a = [...arr].sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; };
 
-export function outlook(l: SportLeague, sims = 4000): Outlook | null {
+export const outlook = (l: SportLeague, sims?: number) => inOneGo(outlookParts(l, sims));
+// it stops between its parts, so a page runs it a few milliseconds at a time (slices.ts)
+export function* outlookParts(l: SportLeague, sims = 4000): Generator<undefined, Outlook | null> {
   if (l.clubs.length < 8) return null;
-  return l.sport === 'soccer' ? soccerOutlook(l, sims) : usOutlook(l, sims);
+  return yield* l.sport === 'soccer' ? soccerOutlook(l, sims) : usOutlook(l, sims);
 }
 
-function usOutlook(l: SportLeague, sims: number): Outlook {
+function* usOutlook(l: SportLeague, sims: number): Generator<undefined, Outlook> {
   const cfg = SPORTS[l.sport];
   const { played, left } = gamesOf(l);
   const str = strengths(l);
@@ -391,6 +394,7 @@ function usOutlook(l: SportLeague, sims: number): Outlook {
   const lineWins: Record<string, { playoffs: number[]; top6: number[] }> = Object.fromEntries(confs.map((c) => [c, { playoffs: [], top6: [] }]));
   const met = (i: number, j: number | 'bye') => oppCount[i].set(j, (oppCount[i].get(j) ?? 0) + 1);
   for (let s = 0; s < sims; s++) {
+    if (s % 20 === 19) yield;
     // this season's true strengths: the estimate, give or take what a season this short can't yet say
     const rt = base.map((b) => b.rating + normal(r) * b.sd);
     const w = w0.slice(), t = t0.slice(), m = m0.slice();
@@ -479,7 +483,7 @@ function usOutlook(l: SportLeague, sims: number): Outlook {
   return { sims, chances: out, left: rest.length, lines };
 }
 
-function soccerOutlook(l: SportLeague, sims: number): Outlook {
+function* soccerOutlook(l: SportLeague, sims: number): Generator<undefined, Outlook> {
   const { played, left } = gamesOf(l);
   const { by, home, away } = soccerStrengths(l);
   const codes = l.clubs.map((c) => c.code);
@@ -501,6 +505,7 @@ function soccerOutlook(l: SportLeague, sims: number): Outlook {
   const final: number[][] = codes.map(() => []);
   const fourth: number[] = [], seventeenth: number[] = [];
   for (let s = 0; s < sims; s++) {
+    if (s % 20 === 19) yield;
     const att = st.map((x) => x.att * Math.exp(normal(r) * 0.08)), dfn = st.map((x) => x.def * Math.exp(normal(r) * 0.08));
     const pts = pts0.slice(), gd = gd0.slice(), gf = gf0.slice();
     for (const g of rest) {

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useKept } from './keepState';
 import { supabase } from './supabase';
 import { useLeague } from './store';
 
 // A league's past, from its own rows in the database (migration 89: league_seasons, season_results, league_all_time,
 // league_trophies, league_timeline, league_rule_text). SaK's was loaded from the old src/data/history.ts; a new
-// league starts with none, and imports add theirs. Every page reads the same copy, fetched once per league.
+// league starts with none, and imports add theirs. Every page reads the same copy, fetched once per league, and opens on
+// the one this phone last had (keepState.ts).
 
 export interface SeasonRow { team: string; gm: string; points: number; prize?: number; peter?: boolean; note?: string; teamId?: number | null }
 export interface Season { season: string; note?: string; peterPenalty?: number; rows: SeasonRow[] }
@@ -21,12 +23,14 @@ export interface History {
   franchiseOf: (gm: string) => number | undefined;   // the franchise (team id) a GM's past rows belong to
 }
 
+// what is kept: the past itself, with each GM's franchise as pairs
+type Past = Omit<History, 'loaded' | 'franchiseOf'> & { franchises: [gm: string, teamId: number][] };
 const EMPTY: History = { loaded: false, seasons: [], allTime: [], baseCount: 0, baseThrough: null, trophies: [], timeline: [], rules: [], franchiseOf: () => undefined };
-const cache = new Map<number, Promise<History>>();
+const cache = new Map<number, Promise<Past>>();
 
 const num = (v: unknown) => (v == null ? undefined : Number(v));
 
-async function load(): Promise<History> {
+async function load(): Promise<Past> {
   const [s, r, a, b, t, tl, rt] = await Promise.all([
     supabase.from('league_seasons').select('season,note,penalty,sort').order('sort', { ascending: false }),
     supabase.from('season_results').select('season,place,team_name,gm_name,team_id,points,prize,last_place,note').order('season', { ascending: false }).order('place'),
@@ -51,7 +55,6 @@ async function load(): Promise<History> {
   for (const y of rows) if (y.team_id != null && !fr.has(y.gm_name)) fr.set(y.gm_name, y.team_id);
   const base = b.data ?? [];
   return {
-    loaded: true,
     seasons,
     allTime: (a.data ?? []).map((x) => ({ teamId: x.team_id, franchise: x.franchise, points: Number(x.points), credit: !!x.credit })).sort((x, y) => y.points - x.points),
     baseCount: base.length,
@@ -59,7 +62,7 @@ async function load(): Promise<History> {
     trophies: (t.data ?? []).map((x) => ({ name: x.name, since: x.since ?? '', emoji: x.emoji ?? '🏆', desc: x.description ?? '' })),
     timeline: (tl.data ?? []).map((x) => ({ when: x.when_label, what: x.what })),
     rules: (rt.data ?? []).map((x) => ({ title: x.title, items: x.items ?? [] })),
-    franchiseOf: (gm: string) => fr.get(gm),
+    franchises: [...fr],
   };
 }
 
@@ -67,7 +70,9 @@ async function load(): Promise<History> {
 export function useHistory(): History {
   const { league } = useLeague();
   const lid = league?.league_id;
-  const [h, setH] = useState<History>(EMPTY);
+  const [past, keep] = useKept<Past | null>('history', null);
+  const shown = useRef(past);
+  shown.current = past;
   const [v, setV] = useState(0);
   useEffect(() => {
     const on = () => setV((x) => x + 1);
@@ -78,10 +83,14 @@ export function useHistory(): History {
     if (!lid) return;
     let alive = true;
     if (!cache.has(lid)) cache.set(lid, load().catch((e) => { cache.delete(lid); throw e; }));
-    cache.get(lid)!.then((x) => { if (alive) setH(x); }, () => {});
+    cache.get(lid)!.then((x) => { if (alive && x !== shown.current) keep(x); }, () => {});
     return () => { alive = false; };
-  }, [lid, v]);
-  return h;
+  }, [lid, v, keep]);
+  return useMemo(() => {
+    if (!past) return EMPTY;
+    const { franchises, ...rest } = past, of = new Map(franchises);
+    return { ...rest, loaded: true, franchiseOf: (gm: string) => of.get(gm) };
+  }, [past]);
 }
 
 // after the commissioner writes the league's past: every page reading it fetches it again

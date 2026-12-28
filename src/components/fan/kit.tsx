@@ -29,6 +29,24 @@ export function ClubPlate({ box, tile = 'rounded-2xl', ...mark }: { league: stri
   return <span className={`grid shrink-0 place-items-center bg-white/95 ${box} ${tile}`}><ClubMark {...mark} light /></span>;
 }
 
+// the four figures in a zone's hero: there from the first drawing with their names on, each filled in where it stands, so
+// nothing under them moves when the club's numbers come (28 December 2026, docs/DEVELOPMENT.md §9.152)
+export function HeroTiles({ tiles, color }: { tiles: readonly (readonly [name: string, figure: string | null, line: string])[]; color: string }) {
+  return (
+    <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
+      {tiles.map(([k, v, sub], i) => (
+        <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
+          <div className="label leading-tight">{k}</div>
+          <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color } : undefined}>{v ?? <Waiting className="w-14" />}</div>
+          <div className="text-[10px] leading-tight text-mute">{sub || '\u00a0'}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+// words still on their way, as tall as the line they stand in
+export const Waiting = ({ className = '' }: { className?: string }) => <span aria-hidden className={`skeleton inline-block h-[.72em] max-w-full rounded-md! align-baseline ${className}`} />;
+
 export function Head({ id, title, sub, right, share }: { id: string; title: string; sub?: string; right?: ReactNode; share?: { url: string; title: string; text: string } }) {
   return (
     <div id={`fz-${id}`} className="scroll-mt-bar px-1">

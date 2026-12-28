@@ -1,16 +1,18 @@
 // The NHL centre's front page: the biggest things right now in one scroll, each block leading into its own
 // tab. Tonight's (or last night's) games with recap clips, the top headlines,
 // injury news on league players, and the leaders once the season is under way.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Play, Radio } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
-import { hub, type Leaders, type NewsStory } from '../lib/nhlhub';
+import type { Leaders, NewsStory } from '../lib/nhlhub';
+import { useKeptHub } from '../lib/hubKeep';
 import { ago, injuryBack, injuryBadge } from '../lib/format';
 import { leagueMediaShown } from '../lib/features';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { status, useOverlay } from '../lib/nhlGame';
-import { Section, TeamBadge, NhlLogo } from './ui';
+import { LoadError, Section, Skeleton, TeamBadge, NhlLogo } from './ui';
+import { Held } from './Held';
 import { lead } from './Ico';
 import { ScoreLine } from './GameTile';
 import { hubBout } from '../lib/bout';
@@ -23,32 +25,30 @@ type Scores = { date: string; prev: string | null; next: string | null; games: T
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 const BRIGHTCOVE = (id: string) => `https://players.brightcove.net/6415718365001/default_default/index.html?videoId=${id}`;
 
+const NO_NEWS: NewsStory[] = [];
+
 export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   const { players, owner, team, me, leagueDay, kind } = useLeague();
   const now = useNow(60_000);
-  const [feedToday, setToday] = useState<Scores | null>(null);
-  const [feedLast, setLast] = useState<Scores | null>(null);
+  // each answer opens on the copy this phone last had of it (lib/hubKeep), the fresh one behind it
+  const day = useKeptHub<Scores>('scores', { date: leagueDay }, leagueDay), feedToday = day.data;
+  // none of today's is over yet: last night's finals, and their films
+  const before = feedToday?.prev && !(feedToday.games ?? []).some((g) => DONE.has(g.state)) ? feedToday.prev : '';
+  const night = useKeptHub<Scores>('scores', { date: before }, before, !!before), feedLast = before ? night.data : null;
   // the scores and clocks are the league's own, the same as every page (lib/nhlGame)
   const { one } = useOverlay();
   const today = useMemo(() => (feedToday ? { ...feedToday, games: (feedToday.games ?? []).map((g) => one({ ...g, home: { ...g.home, radio: null }, away: { ...g.away, radio: null } })) } : null), [feedToday, one]);
   const last = useMemo(() => (feedLast ? { ...feedLast, games: (feedLast.games ?? []).map((g) => one({ ...g, home: { ...g.home, radio: null }, away: { ...g.away, radio: null } })) } : null), [feedLast, one]);
-  const [news, setNews] = useState<NewsStory[] | null>(null);
-  const [leaders, setLeaders] = useState<Leaders | null>(null);
+  const stories = useKeptHub<{ items?: NewsStory[] }>('news', {}, 'nhl'), news = stories.data ? stories.data.items ?? [] : stories.failed ? NO_NEWS : null;
+  const leaders = useKeptHub<Leaders>('leaders', {}, 'nhl').data;
   const [video, setVideo] = useState<{ id: string; title: string } | null>(null);
-  useEffect(() => {
-    let dead = false;
-    setLast(null);
-    const whole = (s: Scores | null) => ({ ...s, games: s?.games ?? [] }) as Scores;
-    hub<Scores>('scores', { date: leagueDay }).then((r) => { if (dead) return; const s = whole(r); setToday(s); if (s.prev && !s.games.some((g) => DONE.has(g.state))) hub<Scores>('scores', { date: s.prev }).then((p) => !dead && setLast(whole(p)), () => {}); }, () => {});
-    hub<{ items?: NewsStory[] }>('news').then((r) => !dead && setNews(r?.items ?? []), () => !dead && setNews([]));
-    hub<Leaders>('leaders').then((l) => !dead && setLeaders(l), () => {});
-    return () => { dead = true; };
-  }, [leagueDay]);
   // while a game is on, the feed is read again each minute for the goals and the shots (the score moves on its own)
   const anyOn = !!feedToday?.games?.some((g) => LIVE.has(g.state) || (!DONE.has(g.state) && Date.parse(g.start) <= now));
+  const again = useRef(day.retry);
+  again.current = day.retry;
   useEffect(() => {
     if (!anyOn) return;
-    const i = window.setInterval(() => { if (document.visibilityState === 'visible') hub<Scores>('scores', { date: leagueDay }).then((r) => r?.games && setToday(r), () => {}); }, 60_000);
+    const i = window.setInterval(() => { if (document.visibilityState === 'visible') again.current(); }, 60_000);
     return () => window.clearInterval(i);
   }, [anyOn, leagueDay]);
 
@@ -91,10 +91,10 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
   };
 
   return (
-    <div className="space-y-4">
+    <Held className="space-y-4" until={(!!today || day.failed) && (!before || !!last || night.failed) && !!news}>
       {/* the lead: live games first, else tonight's slate, else last night's finals */}
       <Section title={liveGames.length ? '🔴 Live right now' : upcoming.length ? `🏒 Tonight · ${upcoming.length} game${upcoming.length === 1 ? '' : 's'}` : finals.length ? `🏒 Last night` : '🏒 Games'} right={<Link to="/nhl?t=scores" className="text-xs text-sky-300">All scores ›</Link>}>
-        {!today ? <div className="card p-4 text-sm text-mute">Loading…</div>
+        {!today ? (day.failed ? <LoadError what="the scores" onRetry={day.retry} /> : <Skeleton className="h-40" />)
           : liveGames.length ? <div className="grid gap-2 sm:grid-cols-2">{liveGames.map((g) => <GameRow key={g.id} g={g} />)}</div>
           : upcoming.length ? <div className="grid gap-2 sm:grid-cols-2">{upcoming.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}{upcoming.length > 6 && <Link to="/nhl?t=scores" className="block px-3 py-2 text-center text-xs text-sky-300 sm:col-span-2">{upcoming.length - 6} more tonight ›</Link>}</div>
           : finals.length ? <div className="grid gap-2 sm:grid-cols-2">{finals.slice(0, 6).map((g) => <GameRow key={g.id} g={g} />)}</div>
@@ -121,7 +121,7 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
       )}
 
       <Section title="📰 Top stories" right={<Link to="/nhl?t=news" className="text-xs text-sky-300">All news ›</Link>}>
-        {!news ? <div className="card p-4 text-sm text-mute">Loading…</div> : !headlines.length ? <div className="card p-4 text-sm text-mute">No headlines right now. Check back soon.</div> : (
+        {!news ? <Skeleton className="h-80" /> : !headlines.length ? <div className="card p-4 text-sm text-mute">No headlines right now. Check back soon.</div> : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {headlines.map((s, i) => (
               <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className={`card flex overflow-hidden ${i === 0 ? 'sm:col-span-2 lg:col-span-3 sm:flex-row' : 'flex-col'}`}>
@@ -170,6 +170,6 @@ export function TopTab({ onGame }: { onGame: (g: TopGame) => void }) {
         {([['scores', '🏒 Scores'], ['news', '📰 News'], ['injuries', '🩹 Injuries'], ['standings', '🏆 Standings'], ['leaders', '📈 Leaders'], ['teams', '🛡️ Teams'], ['schedule', '📅 Schedule']] as const).map(([k, l]) => <Link key={k} to={`/nhl?t=${k}`} className="chip shrink-0 py-1.5 text-xs hover:bg-white/[.1]">{lead(l)} ›</Link>)}
       </div>
       <p className="px-1 text-[11px] text-mute"><Radio size={10} className="inline" /> Scores every 20 seconds while games are on, news every ten minutes, injuries hourly. Badges mark which GM owns a player.</p>
-    </div>
+    </Held>
   );
 }

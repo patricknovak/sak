@@ -355,7 +355,7 @@ export default function Draft() {
       ) : status === 'done' ? (
         <div className="border-b border-white/[.08] bg-gradient-to-r from-emerald-500/20 via-emerald-500/5 to-emerald-500/20 px-3 py-4 text-center">
           <div className="h-display text-gold-shine text-2xl"><Ico e="🏁" /> Draft complete</div>
-          <div className="text-xs text-mute">{made} picks made. Set your lineup on My Team, then start chirping.</div>
+          <div className="text-balance text-xs text-mute">{made} picks made. Set your lineup on My Team, then start chirping.</div>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <Link to="/draft?t=analysis" className="btn-gold btn-sm"><Ico e="📈" /> Full draft analysis</Link>
             <button className="btn-ghost btn-sm" onClick={() => setReport(true)}><Ico e="📊" /> Report card</button>

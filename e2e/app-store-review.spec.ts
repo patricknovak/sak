@@ -188,9 +188,7 @@ test('a pool’s profile is about the pool, and says how to reach us', async ({ 
 
 test('a pool with a game on the NHL still asks for a club and where you watch', async ({ page }) => {
   await open(page, true);
-  // the pool has an NHL game: the page asks only how many, and a browser hands over that header when the server says it may
-  await page.route('**/rest/v1/pool_games**', (route) => route.fulfill(route.request().method() === 'HEAD'
-    ? { status: 200, headers: { 'content-range': '0-0/1', 'access-control-expose-headers': 'content-range' } } : json([])));
+  await page.route('**/rest/v1/pool_games**', (route) => route.fulfill(json([{ kind: 'pickem', competition: 'nhl-2026-27' }])));
   await page.goto('./#/profile');
   await expect(page.getByText('Favourite NHL team')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Where you watch')).toBeVisible();

@@ -7,12 +7,11 @@
 // For a friend the reminder is the card (27 December 2026, docs/DEVELOPMENT.md §9.141): someone who scanned a sheet on a
 // wall is in no group chat and gave no email, so between the end of December and the night it opens nothing of ours can
 // reach them. The button comes first, says so, and the reminder carries the way back.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, CalendarPlus, X } from 'lucide-react';
-import { rpc } from '../lib/supabase';
 import { useLeague } from '../lib/store';
-import { usePoolCompetitions } from '../lib/poolOwn';
+import { usePoolCompetitions, usePoolEvents } from '../lib/poolOwn';
 import { comingFor } from '../lib/comingEvents';
 import { stop } from '../lib/format';
 import { appLink } from '../lib/host';
@@ -23,12 +22,12 @@ import { copyText } from '../lib/share';
 import { isGuestEmail } from '../lib/guest';
 import { wayBack, wayBackCode } from '../lib/wayBack';
 import { ics } from '../lib/ics';
-import type { PoolEvent } from '../lib/poolGames';
 import { haptic } from '../lib/native';
 import { isNativeApp, thisDevice } from '../lib/platform';
 import { deliver, deliverFrom } from './AddToCalendar';
 import { useToast } from './ui';
 import { Ico } from './Ico';
+import { useHolding } from './Held';
 
 const KEY = (league: number, id: string) => `sp-coming-hide:${league}:${id}`;
 const isHidden = (league: number, id: string) => { try { return localStorage.getItem(KEY(league, id)) === '1'; } catch { return false; } };
@@ -45,13 +44,9 @@ export function PlayoffsComing() {
   const lid = league?.league_id ?? 0;
   const next = kind === 'predict' && me?.role === 'gm' ? comingFor(own) : null;
   const id = next?.id;
-  const [open, setOpen] = useState<boolean | null>(null);
+  const events = usePoolEvents(!!id), open = events && events.some((x) => x.competition === id);
   const [, bump] = useState(0);
-  useEffect(() => {
-    if (!id) return;
-    setOpen(null);
-    rpc<PoolEvent[]>('pool_event_list').then((e) => setOpen(!!e?.some((x) => x.competition === id)), () => setOpen(false));
-  }, [id, lid]);
+  useHolding(own === undefined || (!!id && !events));
   // putting away "it is coming" doesn't put away "it is open"
   const hideId = open ? `${id}:open` : id ?? '';
   if (!next || !league || !me || open === null || isHidden(lid, hideId)) return null;

@@ -2,7 +2,7 @@
 // final standings, a player over/under, player vs player, your team over/under) and pools everyone buys into
 // (the league's top team of the week, pick a player). Tracked bets show live numbers and settle themselves from the box
 // scores every morning; cash bets keep a tab of who owes whom.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookTab, BookLeaders } from '../components/Book';
 import { useLeague, useNow, useSport } from '../lib/store';
@@ -19,6 +19,8 @@ import { BetMath } from '../components/BetMath';
 import { betMoves } from '../lib/betresults';
 import { moneyShown } from '../lib/features';
 import { Ico, lead } from '../components/Ico';
+import { Held } from '../components/Held';
+import { useKept } from '../lib/keepState';
 
 // cash side bets (a dollar amount, the cash tab) stay on the web: the store apps show coins and stakes only
 const CASH = moneyShown();
@@ -68,6 +70,8 @@ function suggestLine(p: Player | undefined, stat: BetStat, start: string, end: s
   return String(Math.max(0.5, Math.round(raw * 2) / 2 - (Number.isInteger(raw) ? 0.5 : 0)));
 }
 
+interface Slips { bets: Bet[]; entries: BetEntry[]; bank: CoinBalance[]; races: CoinRace[]; coins: CoinEntry[] }
+const NO_SLIPS: Slips = { bets: [], entries: [], bank: [], races: [], coins: [] }, NO_PROGRESS: Record<number, BetProgress> = {};
 export default function Bets() {
   const { me, teams, team, players, rosters, standings, spectators, can, league, games, leagueDay } = useLeague();
   const sport = useSport();
@@ -77,14 +81,12 @@ export default function Bets() {
   const [ruling, setRuling] = useState<Bet | null>(null);
   const now = useNow(30_000);
   const { busy, run } = useAction();
-  const [bets, setBets] = useState<Bet[]>([]);
-  const [entries, setEntries] = useState<BetEntry[]>([]);
-  const [progress, setProgress] = useState<Record<number, BetProgress>>({});
+  // the bets, the pools' entries, the bank, the races and my own coins, read together and opened on what this phone last had
+  const [kept, keep, noBets] = useKept<Slips | null>('bets', null);
+  const { bets, entries, bank, races, coins: myCoins } = kept ?? NO_SLIPS;
+  const [counted, setCounted] = useKept<Record<number, BetProgress> | null>('bets.progress', null), progress = counted ?? NO_PROGRESS;
   const [daily, setDaily] = useState<Daily[]>([]);
-  const [bank, setBank] = useState<CoinBalance[]>([]);
-  const [races, setRaces] = useState<CoinRace[]>([]);
   const [race, setRace] = useState<'week' | 'month' | 'season'>('week');
-  const [myCoins, setMyCoins] = useState<CoinEntry[]>([]);
   const [showLedger, setShowLedger] = useState(false);
   const [showAllSettled, setShowAllSettled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -105,12 +107,18 @@ export default function Bets() {
   const gms = useMemo(() => sides.filter((t) => t.user_id), [sides]);
   const wins = useMemo(() => windows(league?.season_start ?? null, league?.season_end ?? null, tonightStarted, leagueDay), [league?.season_start, league?.season_end, tonightStarted, leagueDay]);
 
-  const load = () => {
-    supabase.from('bets').select('*').order('id', { ascending: false }).then(({ data }) => setBets((data ?? []) as Bet[]));
-    supabase.from('bet_entries').select('*').then(({ data }) => setEntries((data ?? []) as BetEntry[]));
-    supabase.from('coin_balances').select('*').then(({ data }) => setBank((data ?? []) as CoinBalance[]));
-    supabase.from('coin_races').select('*').then(({ data }) => setRaces((data ?? []) as CoinRace[]));
-    if (me) supabase.from('coin_ledger').select('*').eq('team_id', me.id).order('id', { ascending: false }).limit(30).then(({ data }) => setMyCoins((data ?? []) as CoinEntry[]));
+  const asked = useRef(0);
+  const load = async () => {
+    const mine = ++asked.current;
+    const got = await Promise.all([
+      supabase.from('bets').select('*').order('id', { ascending: false }), supabase.from('bet_entries').select('*'),
+      supabase.from('coin_balances').select('*'), supabase.from('coin_races').select('*'),
+      me ? supabase.from('coin_ledger').select('*').eq('team_id', me.id).order('id', { ascending: false }).limit(30) : { data: [], error: null },
+    ]);
+    // a read that didn't get through leaves what's on the screen; of several asked at once, the last is the one shown
+    if (got.some((x) => x.error)) return noBets(NO_SLIPS);
+    const [b, e, c, r, l] = got;
+    if (mine === asked.current) keep({ bets: b.data as Bet[], entries: e.data as BetEntry[], bank: c.data as CoinBalance[], races: r.data as CoinRace[], coins: l.data as CoinEntry[] });
   };
   useEffect(() => {
     load();
@@ -126,7 +134,7 @@ export default function Bets() {
   const liveTracked = useMemo(() => bets.filter((b) => (TRACKED.has(b.kind) || (b.kind === 'season' && !!b.opponent_team)) && (b.status === 'accepted' || (isPool(b.kind) && b.status === 'open'))), [bets]);
   useEffect(() => {
     let dead = false;
-    Promise.all(liveTracked.map((b) => rpc<BetProgress>('bet_progress', { p_bet: b.id }).then((p) => [b.id, p] as const, () => [b.id, {}] as const))).then((rows) => { if (!dead) setProgress(Object.fromEntries(rows)); });
+    Promise.all(liveTracked.map((b) => rpc<BetProgress>('bet_progress', { p_bet: b.id }).then((p) => [b.id, p] as const, () => [b.id, {}] as const))).then((rows) => { if (!dead && rows.length) setCounted(Object.fromEntries(rows)); });
     return () => { dead = true; };
   }, [liveTracked.map((b) => b.id).join(), Math.floor(now / 60_000)]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -419,6 +427,8 @@ export default function Bets() {
           <button aria-pressed={tab === k} key={k} className={`tab flex shrink-0 items-center gap-1 ${tab === k ? 'tab-on' : 'bg-white/[.05]'}`} onClick={() => setTab(k)}>{lead(l)}</button>
         ))}
       </div>
+      {/* a bet that's on is as tall as its numbers and its odds, so the page waits for them too */}
+      <Held key={tab} until={tab === 'book' || (!!kept && (!liveTracked.length || (!!counted && !!seasonGames)))}>
       {tab === 'book' && <BookTab />}
       {tab === 'leaders' && (
         <>
@@ -482,8 +492,8 @@ export default function Bets() {
 
       <div className="card flex items-center gap-3 px-3 py-2 text-sm">
         <Coin size={18} /><span className="num text-gold-shine font-display text-lg font-extrabold">{(myBank?.balance ?? 0).toLocaleString()}</span>
-        <span className="text-xs text-mute">{available} available{myBank?.escrow ? ` · ${myBank.escrow} in play` : ''}</span>
-        <button type="button" className="reach ml-auto text-xs text-sky-300" onClick={() => setTab('leaders')}>Bank & leaders</button>
+        <span className="dots min-w-0 text-xs text-mute"><span>{available} available</span>{!!myBank?.escrow && <span>{myBank.escrow} in play</span>}</span>
+        <button type="button" className="reach ml-auto shrink-0 text-xs text-sky-300" onClick={() => setTab('leaders')}>Bank & leaders</button>
       </div>
 
       {can('bets') && me?.role !== 'spectator' && gms.length > 1 && (
@@ -530,6 +540,7 @@ export default function Bets() {
       {groups.settled.length > 0 && <BetResults bets={groups.settled} entries={entries} />}
       <p className="text-center text-xs text-mute">How the numbers work: fantasy points come from the NHL box scores, the same ones as the standings. Tracked bets settle at {settleTime()} the morning after they end, once stat corrections are in. Show the math on any tracked bet to check every game it counts. Ties push. <Link to="/league?t=rules" className="link">Rulebook</Link></p>
       </>}
+      </Held>
 
       {/* ───── the math behind one bet */}
       <Sheet open={!!math} onClose={() => setMath(null)} title={math ? <span className="line-clamp-2 pr-2"><Ico e="🧮" /> {math.title}</span> : undefined} wide>

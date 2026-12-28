@@ -12,18 +12,20 @@
 // with its own link and picture: the overview (#/fans/EDM), the analysis (/analysis), the outlook (/outlook, the seeds,
 // the first round and the spring round by round), the history (/history) and the pulse; the share sheet draws the
 // verdict, the outlook, the history, the fan's own calls and the pulse as pictures (zoneShare.ts, src/lib/fanCards.ts).
-import { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Lightbulb, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useKeptHub } from '../lib/hubKeep';
 import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS, signed } from '../lib/format';
 import { assess, fmtToi, GROUPS, rankWord, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
-import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlook, players, priceMoves, splits, trackingRead, truth, type FanHistory } from '../lib/fanDeep';
+import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlookParts, players, priceMoves, splits, trackingRead, truth, type FanHistory, type Outlook } from '../lib/fanDeep';
 import { CLUB_LORE } from '../data/clubHistory';
-import { LoadError, NhlLogo, Spinner, TeamBadge } from '../components/ui';
+import { LoadError, NhlLogo, Skeleton, TeamBadge } from '../components/ui';
+import { Held } from '../components/Held';
+import { worked } from '../lib/worked';
 import { usePlayerInfo } from '../lib/playerInfo';
-import { Chips, ClubPicker, ClubPlate, Head } from '../components/fan/kit';
+import { Chips, ClubPicker, ClubPlate, Head, HeroTiles, Waiting } from '../components/fan/kit';
 import { FanForm, FanOutlook } from '../components/fan/FanOutlook';
 import { FanSplits, FanStyle } from '../components/fan/FanSplits';
 import { CreaseDeep, LuckWatch, Milestones, PlayerTable, Usage } from '../components/fan/FanPlayersDeep';
@@ -34,7 +36,7 @@ import { FanTrend } from '../components/fan/FanTrend';
 import { trendOfNhl } from '../lib/fanTrend';
 import { FanOffice } from '../components/fan/FanOffice';
 import { blame as blameOf, coaching, crease as creaseOf, goalieMarket, goaliePlan, goalieRecs, questions, targets, type FanOffice as OfficeData } from '../lib/fanOffice';
-import { clubTheme, clubVars } from '../data/clubColors';
+import { CLUB_NAMES, clubTheme, clubVars } from '../data/clubColors';
 import { NHL_DIR, PublicFrame, fanLink, type ZonePage } from '../lib/fanVoice';
 import { FanCalls, FanMeBar, FanVoiceProvider, useVoice } from '../components/fan/FanVoice';
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
@@ -43,12 +45,14 @@ import { ZoneTabs, type ZoneTab } from '../components/fan/ZoneTabs';
 import { JumpRow } from '../components/JumpRow';
 import { nhlOptions } from '../components/fan/zoneShare';
 import { pctWord } from '../lib/share';
+import { part } from '../lib/part';
+import { goToPart } from '../lib/place';
+import { Loading, SportFanZone } from '../lib/pages';
 
 const CLUB_KEY = 'sp-fan-club';
 const ROUND = ['', 'First round', 'Second round', 'Conference final', 'Stanley Cup Final'];
 const seasonLabel = (s: number) => `${String(s).slice(0, 4)}-${String(s).slice(6, 8)}`;
-const SportFanLeague = lazy(() => import('./SportFanLeague'));
-const SportFanZone = lazy(() => import('./SportFanZone'));
+const SportFanLeague = part(() => import('./SportFanLeague'), <Loading />);
 const TABS: ZoneTab[] = [['', 'Overview'], ['analysis', 'Analysis'], ['outlook', 'Outlook'], ['history', 'History']];
 const PAGE_TITLE: Record<string, string> = { '': 'fan zone', analysis: 'the analysis', outlook: 'the outlook', history: 'the history' };
 
@@ -58,12 +62,12 @@ const PAGE_TITLE: Record<string, string> = { '': 'fan zone', analysis: 'the anal
 export default function FanZone() {
   const { club: param, league } = useParams();
   if (league) {
-    if (/^[a-z]/.test(league)) return <Suspense fallback={<div className="flex justify-center py-20"><Spinner /></div>}><SportFanZone /></Suspense>;
+    if (/^[a-z]/.test(league)) return <SportFanZone />;
     return <NhlFanZone club={league.toUpperCase()} tab={param ?? ''} />;
   }
   if (param && /^[a-z]/.test(param)) {
     return param === 'nhl' ? <Navigate to="/fans" replace />
-      : <Suspense fallback={<div className="flex justify-center py-20"><Spinner /></div>}><SportFanLeague league={param} /></Suspense>;
+      : <SportFanLeague league={param} />;
   }
   return <NhlFanZone club={param} tab="" />;
 }
@@ -84,27 +88,25 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
   const D = useKeptHub<FanData>('fan', { abbrev: club }, club, known);
   const H = useKeptHub<FanHistory>('fan-history', { abbrev: club }, club, known);
   const O = useKeptHub<OfficeData>('fan-office', { abbrev: club }, club, known);
-  const data = D.data, hist = H.data, office = O.data, officeDone = !!office || !O.updating, failed = D.failed;
+  const data = D.data, hist = H.data, office = O.data, officeDone = !!office || !O.updating, failed = D.failed, waiting = !data && !failed;
   useEffect(() => {
     if (known) try { localStorage.setItem(CLUB_KEY, club); } catch { /* nothing to remember with */ }
   }, [club, known]);
   useEffect(() => { document.title = `${NHL_TEAMS[club] ?? club}: ${PAGE_TITLE[tab] ?? 'fan zone'} · Super Pools`; }, [club, tab]);
-  useEffect(() => { if (post && data) setTimeout(() => document.getElementById('fz-fans')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600); }, [post, !!data]);
-  // a new page opens at its top
-  useEffect(() => { window.scrollTo(0, 0); }, [club, tab]);
-  const lore = CLUB_LORE[club];
+  useEffect(() => { if (post && data) goToPart('fz-fans'); }, [post, !!data]);
+  const lore = CLUB_LORE[club], full = data?.name ?? CLUB_NAMES[club] ?? NHL_TEAMS[club] ?? club;
   const colors = clubTheme(club, lore?.colors);
   const a = useMemo(() => (data ? assess(data) : null), [data]);
   // the deeper reads, worked out once per answer (the simulation is the heavy one: a few thousand seasons)
   // the simulation runs a moment after the page has drawn, and a fresh copy of the same club keeps the last odds on screen
   // until its own are in, so the numbers never blink out
-  const sim = useSim(data);
+  const sim = useSim(data, club);
   const deep = useMemo(() => {
     if (!data) return null;
     const tr = truth(data), sp = splits(data), fm = form(data), ah = ahead(data), pl = players(data), cr = crease(data);
     // the roster's moves and injuries priced (trades, claims, the injury list), and the odds as they would be without them
     const price = priceMoves(data);
-    const { out, base } = sim;
+    const { out, base } = sim ?? NO_SIM;
     const recs = [...(a?.recs ?? []), ...deepRecs(data, { out, tr, pl, cr, ah, sp })];
     const order = { high: 0, medium: 1, watch: 2 };
     recs.sort((x, y) => order[x.priority] - order[y.priority]);
@@ -122,7 +124,9 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
     const order = { high: 0, medium: 1, watch: 2 };
     return fo?.reads.length ? [...deep.recs.filter((r) => r.area !== 'Goaltending'), ...fo.recs].sort((x, y) => order[x.priority] - order[y.priority]) : deep.recs;
   }, [deep, fo]);
-  // a fact a day: the same one all day, a new one tomorrow
+  // a fact a day: the same one all day, a new one tomorrow (picked once the record books are in or aren't coming, since
+  // theirs are in the hat too)
+  const histDone = !!hist || !H.updating;
   const fact = useMemo(() => {
     const facts = [...(hist ? historyFacts(hist) : []), ...(lore?.facts ?? [])];
     if (!facts.length) return null;
@@ -148,50 +152,49 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
         <div className="relative flex items-start gap-3">
           <ClubPlate league="nhl" code={club} size={52} box="h-16 w-16 sm:h-20 sm:w-20" tile="rounded-2xl shadow-lg" />
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: colors.primary }}>{lore ? `${lore.nickname} · ` : ''}{PAGE_TITLE[tab] ?? 'fan zone'}</div>
-            <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{data?.name ?? NHL_TEAMS[club] ?? club}</h1>
-            {data?.standing && <div className="mt-1 text-sm text-slate-300">{data.standing.w}-{data.standing.l}-{data.standing.otl} · {data.standing.pts} pts · {rankWord(data.standing.divRank)} in the {data.standing.div}</div>}
-            {data && <Freshness at={data.at} updating={D.updating} />}
+            {/* the name keeps clear of the pill in the corner; what is under it has the whole width */}
+            <div className={framed ? '' : 'pr-[5.5rem]'}>
+              <div className="text-[11px] font-bold uppercase tracking-[.2em]" style={{ color: colors.primary }}>{lore ? `${lore.nickname} · ` : ''}{PAGE_TITLE[tab] ?? 'fan zone'}</div>
+              <h1 className="font-display text-[clamp(26px,calc(8*var(--vw)),40px)] font-extrabold italic leading-[.95] text-white">{full}</h1>
+            </div>
+            {data?.standing ? <div className="mt-1 text-sm text-slate-300">{data.standing.w}-{data.standing.l}-{data.standing.otl} · {data.standing.pts} pts · {rankWord(data.standing.divRank)} in the {data.standing.div}</div>
+              : waiting && <div className="mt-1 text-sm"><Waiting className="w-40" /></div>}
+            {(data || waiting) && <Freshness at={data?.at} updating={D.updating} />}
           </div>
           {!framed && (
-            <ClubPicker value={club} onPick={(c) => nav(`/fans/${c}${tab ? `/${tab}` : ''}`)} clubs={Object.entries(NHL_TEAMS).sort((x, y) => x[1].localeCompare(y[1]))} />
+            <div className="absolute right-0 top-0"><ClubPicker value={club} onPick={(c) => nav(`/fans/${c}${tab ? `/${tab}` : ''}`)} clubs={Object.entries(NHL_TEAMS).sort((x, y) => x[1].localeCompare(y[1]))} /></div>
           )}
         </div>
-        {data?.standing && a && (
-          <div className="relative mt-4 grid grid-cols-2 gap-2 min-[480px]:grid-cols-4">
-            {[
-              ['Grade', a.grade, 'so far'],
-              ['Playoffs', deep?.out ? pctWord(deep.out.playoffs) : '–', deep?.out ? `~${deep.out.projected.mid} pts · Cup ${pctWord(deep.out.rounds.cup)}` : ''],
-              ['League', rankWord(data.standing.leagueRank), `of 32 · ${data.standing.gd > 0 ? '+' : ''}${data.standing.gd}`],
-              ['Last 10', data.standing.l10, data.standing.streak ? `streak ${data.standing.streak}` : ''],
-            ].map(([k, v, sub], i) => (
-              <div key={k} className="min-w-0 rounded-2xl bg-black/30 px-2 py-2 ring-1 ring-white/10">
-                <div className="label leading-tight">{k}</div>
-                <div className={`font-display font-extrabold leading-tight text-white ${i < 2 ? 'text-[clamp(22px,calc(7*var(--vw)),30px)]' : 'text-[clamp(16px,calc(5*var(--vw)),22px)]'}`} style={i < 2 ? { color: colors.primary } : undefined}>{v}</div>
-                <div className="text-[10px] leading-tight text-mute">{sub}</div>
-              </div>
-            ))}
-          </div>
+        {(waiting || (data?.standing && a)) && (
+          <HeroTiles color={colors.primary} tiles={data?.standing && a ? [
+            ['Grade', a.grade, 'so far'],
+            ['Playoffs', deep?.out ? pctWord(deep.out.playoffs) : sim ? '–' : null, deep?.out ? `~${deep.out.projected.mid} pts · Cup ${pctWord(deep.out.rounds.cup)}` : ''],
+            ['League', rankWord(data.standing.leagueRank), `of 32 · ${data.standing.gd > 0 ? '+' : ''}${data.standing.gd}`],
+            ['Last 10', data.standing.l10, data.standing.streak ? `streak ${data.standing.streak}` : ''],
+          ] : [['Grade', null, ''], ['Playoffs', null, ''], ['League', null, ''], ['Last 10', null, '']]} />
         )}
-        {tab === '' && data && (data.recent[0] || data.upcoming[0]) && (
+        {tab === '' && (waiting || data?.recent[0] || data?.upcoming[0]) && (
           <div className="relative mt-3 grid grid-cols-2 gap-2 text-xs">
-            {data.recent[0] && <GameChip g={data.recent[0]} club={club} label="Last game" />}
-            {data.upcoming[0] && <GameChip g={data.upcoming[0]} club={club} label="Next game" />}
+            {(waiting || data?.recent[0]) && <GameChip g={data?.recent[0]} club={club} label="Last game" />}
+            {(waiting || data?.upcoming[0]) && <GameChip g={data?.upcoming[0]} club={club} label="Next game" />}
           </div>
         )}
-        {tab === '' && fact && (
+        {tab === '' && (fact || !histDone) && (
           <div className="relative mt-3 flex items-start gap-2 rounded-2xl bg-black/25 px-3 py-2 text-[13px] leading-snug text-slate-200 ring-1 ring-white/10">
-            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.primary }} /><span><b className="text-white">Fact of the day.</b> {fact}</span>
+            <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" style={{ color: colors.primary }} /><span className="min-w-0 flex-1"><b className="text-white">Fact of the day.</b> {histDone ? fact : <><Waiting className="w-1/3" /><br /><Waiting className="w-4/5" /></>}</span>
           </div>
         )}
-        <HeroActions club={club} name={data?.name ?? NHL_TEAMS[club]} a={a} out={deep?.out ?? null} hist={hist} record={record} />
+        <HeroActions club={club} name={full} a={a} out={deep?.out ?? null} hist={hist} record={record} />
       </div>
 
       {/* the pages, and the page's own sections */}
       <ZoneTabs base={`/fans/${club}`} tabs={TABS} current={tab} pulse={`/fans/${club}/pulse`} />
       {data && sections.length > 0 && <JumpRow club places={sections.map(([id, label]) => [`fz-${id}`, label])} />}
 
-      {!data ? (failed ? <LoadError what={`the ${NHL_TEAMS[club] ?? club} fan zone`} onRetry={() => { D.retry(); H.retry(); O.retry(); }} /> : <div className="flex justify-center py-16"><Spinner /></div>) : a && deep && (
+      {/* the page under the hero comes whole: with the front office's read, since the verdict's calls take the crease's from
+          it, and on the outlook once the seasons are played */}
+      <Held key={club} until={failed || (!!data && officeDone && (tab !== 'outlook' || !!sim))}>
+      {!data ? failed && <LoadError what={`the ${NHL_TEAMS[club] ?? club} fan zone`} onRetry={() => { D.retry(); H.retry(); O.retry(); }} /> : a && deep && (
         tab === 'analysis' ? (
           <>
             <Verdict a={a} recs={recs} share={{ url: fanLink(club, 'analysis'), title: `${data.name}: the analysis`, text: `${data.name}: grade ${a.grade}. ${a.summary}` }} />
@@ -226,7 +229,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
           <>
             <Verdict a={a} recs={recs} compact club={club} />
             {deep.trend && <FanTrend t={deep.trend} />}
-            {deep.out && <Chances out={deep.out} club={club} />}
+            {(deep.out || !sim) && <Chances out={deep.out} club={club} />}
             <FanMoves price={deep.price} out={deep.out} base={deep.base} club={club} compact />
             <FansSection d={data} club={club} post={post} />
             <News d={data} />
@@ -235,6 +238,7 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
           </>
         )
       )}
+      </Held>
       </FanVoiceProvider>
     </div>
   );
@@ -248,47 +252,39 @@ function Knowledge() {
     </section>
   );
 }
-// how old the numbers on screen are, and a quiet pulse while the fresh ones are on their way
-function Freshness({ at, updating }: { at: string; updating: boolean }) {
+// how old the numbers on screen are, and a quiet pulse while the fresh ones are on their way. It is always there: coming
+// and going with each update, it moved the whole page under it
+function Freshness({ at, updating }: { at: string | undefined; updating: boolean }) {
   const now = useNow(60_000);
-  const old = now - new Date(at).getTime() > 20 * 60_000;
-  if (!updating && !old) return null;
-  const read = agoSaid(at, now).replace(/^on /, '');
+  const old = !!at && now - new Date(at).getTime() > 20 * 60_000;
+  const read = at ? agoSaid(at, now).replace(/^on /, '') : '';
   return (
     <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2 py-0.5 text-[11px] text-slate-300 ring-1 ring-white/10" aria-live="polite">
       {updating && <span className="h-1.5 w-1.5 animate-pulse rounded-full" style={{ background: 'var(--club)' }} />}
-      {updating ? (old ? `Updating · numbers from ${read}` : 'Updating') : `Numbers from ${read}`}
+      {!at ? 'Getting the numbers' : updating ? (old ? `Updating · numbers from ${read}` : 'Updating') : `Numbers from ${read}`}
     </div>
   );
 }
 
-// the season played out a few thousand times, worked out once per copy of a club's numbers and a moment after the page
-// draws (it is the heavy read); a newer copy of the same club keeps the odds it had until its own are ready
-const NO_SIM = { out: null, base: null } as const;
-const sims = new WeakMap<FanData, { out: ReturnType<typeof outlook>; base: ReturnType<typeof outlook> }>();
-function useSim(data: FanData | null) {
-  const [s, setS] = useState<{ abbrev: string; out: ReturnType<typeof outlook>; base: ReturnType<typeof outlook> } | null>(null);
-  useEffect(() => {
-    if (!data) return;
-    const had = sims.get(data);
-    if (had) { setS({ abbrev: data.abbrev, ...had }); return; }
-    const t = setTimeout(() => {
-      const price = priceMoves(data);
-      const v = { out: outlook(data, 3000), base: price && Math.abs(price.goals) >= 0.005 ? outlook(data, 1500, { moves: false }) : null };
-      sims.set(data, v);
-      setS({ abbrev: data.abbrev, ...v });
-    }, 30);
-    return () => clearTimeout(t);
-  }, [data]);
-  return s && data && s.abbrev === data.abbrev ? s : NO_SIM;
-}
+// the season played out a few thousand times (the heavy read), and again without the roster's moves where they matter
+const SEASONS = 3000, NO_SIM = { out: null, base: null } as const;
+const useSim = worked(function* (data: FanData) {
+  const price = priceMoves(data);
+  return { out: yield* outlookParts(data, SEASONS), base: price && Math.abs(price.goals) >= 0.005 ? yield* outlookParts(data, 1500, { moves: false }) : null };
+});
 
 function Footnote({ d }: { d: FanData }) {
   return <p className="px-1 text-[11px] text-mute">{d.reports === false && 'In December 2026 the NHL stopped publishing the detailed reports behind the power play, the penalty kill, shot share, ice time by situation and faceoffs, so those numbers aren’t here. '}Numbers from the NHL&apos;s own statistics, tracking and record books{d.stale ? ' (the last copy: the feed is slow to answer)' : ''}, read {agoSaid(d.at)}. Ranks are among all 32 clubs. Early in a season the samples are small and the numbers move; the odds pull every record toward the league average for that reason. <Link to="/fans/about" className="underline">How the fan zones work</Link>, in the open.</p>;
 }
 
-// the overview's chances: the outlook in four tiles and a line, the rest a tap away
-function Chances({ out, club }: { out: NonNullable<ReturnType<typeof outlook>>; club: string }) {
+// the overview's chances: the outlook in four tiles and a line, the rest a tap away; its shape while the seasons are played
+function Chances({ out, club }: { out: Outlook | null; club: string }) {
+  if (!out) return (
+    <section className="space-y-3">
+      <Head id="chances" title="The chances" sub={`The rest of the season played ${SEASONS.toLocaleString()} times, the spring too.`} />
+      <Skeleton className="h-[9.5rem] rounded-2xl! min-[480px]:h-20" />
+    </section>
+  );
   const fav = [...out.odds].sort((a, b) => b.cup - a.cup)[0];
   return (
     <section className="space-y-3">
@@ -330,13 +326,13 @@ function Deeper({ club, hist }: { club: string; hist: FanHistory | null }) {
 }
 
 // the hero's way in to the fans: have your say, the club's pulse, and a share with pictures to choose from
-function HeroActions({ club, name, a, out, hist, record }: { club: string; name: string; a: ReturnType<typeof assess> | null; out: ReturnType<typeof outlook> | null; hist: FanHistory | null; record: string }) {
+function HeroActions({ club, name, a, out, hist, record }: { club: string; name: string; a: ReturnType<typeof assess> | null; out: Outlook | null; hist: FanHistory | null; record: string }) {
   const v = useVoice();
   const people = v?.pulse?.people ?? 0;
   const options = useMemo(() => nhlOptions(club, a, out, hist, record, v?.pulse ?? null, v?.me?.given ?? v?.me?.name ?? null, NHL_DIR), [club, a, out, hist, record, v?.pulse, v?.me]);
   return (
     <div className="relative mt-3 flex flex-wrap gap-2">
-      <button type="button" onClick={() => document.getElementById('fz-fans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="btn-club btn-sm px-3!"><Megaphone className="h-3.5 w-3.5" />Have your say</button>
+      <button type="button" onClick={() => goToPart('fz-fans')} className="btn-club btn-sm px-3!"><Megaphone className="h-3.5 w-3.5" />Have your say</button>
       <Link to={`/fans/${club}/pulse`} className="btn-ghost btn-sm px-3!"><Activity className="h-3.5 w-3.5" />Fan pulse{people ? <span className="flex items-center gap-0.5 text-mute"><Users className="h-3 w-3" />{people}</span> : null}</Link>
       <ShareButton url={fanLink(club)} title={`${name} fan zone`} text={`The ${name}, read like a front office: the playoff chances, the numbers, the crease, the moves and what the fans think.`} className="btn-ghost btn-sm px-3!" options={options} heading={`Share the ${name}`} />
     </div>
@@ -370,7 +366,14 @@ function FansSection({ d, club, post }: { d: FanData; club: string; post: number
   );
 }
 
-function GameChip({ g, club, label }: { g: FanData['recent'][number]; club: string; label: string }) {
+function GameChip({ g, club, label }: { g: FanData['recent'][number] | undefined; club: string; label: string }) {
+  // its shape while the games are on their way
+  if (!g) return (
+    <div className="flex min-w-0 items-center gap-2 rounded-2xl bg-black/30 px-2.5 py-2 ring-1 ring-white/10">
+      <span className="skeleton h-[22px] w-[22px] shrink-0" />
+      <div className="min-w-0 flex-1"><div className="text-[10px] uppercase tracking-wider text-mute">{label}</div><div className="leading-tight"><Waiting className="w-4/5" /></div></div>
+    </div>
+  );
   const home = g.home === club, opp = home ? g.away : g.home;
   const done = g.state === 'OFF' || g.state === 'FINAL';
   const us = home ? g.hs : g.as, them = home ? g.as : g.hs;

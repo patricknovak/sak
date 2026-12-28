@@ -9,10 +9,10 @@
 // the phone whose half it's in: that phone moves it, hits it with both paddles and calls goals, and sends where it is
 // with its paddle. Your own paddle only ever meets the puck in your own half, so every hit you make is felt at once on
 // your phone, with no waiting on the other one. When the puck crosses the red line its owner hands it over.
-import { useEffect, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { RT_PRIVATE, supabase } from '../supabase';
 import { useLeague } from '../store';
+import { runsOn, usePoolRuns } from '../poolRuns';
 
 // a challenge names its game: Rink Duel (air hockey, the default for older copies of the app) or Rod Hockey
 export type LobbyGame = 'air' | 'rod';
@@ -59,15 +59,7 @@ export type MatchMsg =
 
 // a hockey league (fantasy, on the NHL) or a pool with a game on the NHL: where the game shows
 export function useRinkOn(): boolean {
-  const { me, league, kind, sport } = useLeague();
-  const fantasyHockey = kind !== 'predict' && /hockey/i.test(sport.name);
-  const [poolHockey, setPoolHockey] = useState(false);
-  useEffect(() => {
-    if (!me || kind !== 'predict') { setPoolHockey(false); return; }
-    let live = true;
-    supabase.from('pool_games').select('id', { count: 'exact', head: true }).like('competition', 'nhl%')
-      .then(({ count }) => { if (live) setPoolHockey((count ?? 0) > 0); }, () => {});
-    return () => { live = false; };
-  }, [me?.id, league?.league_id, kind]);
-  return !!me && (fantasyHockey || poolHockey);
+  const { me, kind, sport } = useLeague();
+  const pool = kind === 'predict', runs = usePoolRuns(pool);
+  return !!me && (pool ? runsOn(runs, 'nhl') : /hockey/i.test(sport.name));
 }

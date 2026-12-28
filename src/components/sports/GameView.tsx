@@ -149,7 +149,7 @@ export function GameView({ league: l, id }: { league: SportsLeague; id: string }
   return (
     <div className="space-y-4">
       <Link to={`/sports/${l.key}`} className="chip inline-flex items-center gap-1 text-xs font-bold text-gold"><ArrowLeft size={14} /> <Ico e={l.mark} /> {l.name}</Link>
-      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale || (!!feed.err && !!g)} every={every || 21_600_000} onRefresh={feed.refresh} />
+      <Fresh at={feed.at} busy={feed.busy} live={live} stale={feed.stale} err={!!feed.err} every={every || 21_600_000} onRefresh={feed.refresh} />
       {!g ? feed.err ? <Trouble what="The game" /> : <Bones n={4} /> : (
         <>
           <div className={`relative overflow-hidden rounded-[22px] ring-1 ring-inset ${live ? 'ring-red-400/40' : 'ring-white/10'}`} style={meet(glowIn(l, one), glowIn(l, two), 56)}>

@@ -9,7 +9,7 @@ import { BracketTell } from '../components/BracketTell';
 import { CREW, crewHidden, PoolCrew } from '../components/PoolCrew';
 import { bracketToTell } from '../lib/bracketTell';
 import { comingFor, comingSay } from '../lib/comingEvents';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, Crown, Flame, Link2, ListChecks, Plus, Sparkles, Trash2, Trophy, Wand2 } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
@@ -41,7 +41,8 @@ import { PostToChats } from '../components/PostToChats';
 import { AddToCalendar, KeepCalendar } from '../components/AddToCalendar';
 import { poolGlance, useGlance } from '../lib/glance';
 import { lockNightHere, useLockNight } from '../lib/liveNight';
-import { etToday } from '../lib/format';
+import { etDate, etToday } from '../lib/format';
+import { Held, useHolding } from '../components/Held';
 import { poolNightState } from '../lib/poolNightState';
 import { DeletePool } from '../components/DeletePool';
 import { KeepSeat } from '../components/KeepSeat';
@@ -51,13 +52,14 @@ import { PushCard } from '../components/PushCard';
 import { isGuestEmail } from '../lib/guest';
 import { isNativeApp } from '../lib/platform';
 import { LeagueFeatures } from '../components/LeagueFeatures';
-import { usePoolCompetitions } from '../lib/poolOwn';
-import type { PoolEvent } from '../lib/poolGames';
+import { usePoolCompetitions, usePoolEvents } from '../lib/poolOwn';
+import { goToPart } from '../lib/place';
 import { HostGames, lockText, PoolGameCards, usePoolGames } from './Picks';
 import { allLevel, chancesTell, firstJob, myChanceTells, nextLock, picksTile, waitingOn } from '../lib/poolHero';
 import { kindOf, lockLink, usePoolAhead, usePoolScoreboard, type AheadLock } from '../lib/poolScoreboard';
 import { Lock } from 'lucide-react';
 import { useKept } from '../lib/keepState';
+import { part } from '../lib/part';
 import { BoardRows, ChanceCard, GameChips, Move, MyPlace, useChances } from '../components/PoolTable';
 import { ChevronRight, Dices, Megaphone } from 'lucide-react';
 import { remindText } from '../lib/poolRemind';
@@ -65,7 +67,7 @@ import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico, lead } from '../components/Ico';
 
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
-const SideChat = lazy(() => import('../components/SideChat'));
+const SideChat = part(() => import('../components/SideChat'));
 const SIDE_KEY = 'sp-pool-chat';
 // a lock more than a couple of days off is a date, not a countdown
 const LOCK_DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -87,8 +89,7 @@ function SoccerRounds({ onAdded }: { onAdded: () => void }) {
   const load = () => rpc<SoccerRound[]>('soccer_rounds').then(setRows, () => setRows([]));
   useEffect(() => { load(); }, []);
   // the feed's list carries every league, the NFL's weeks too, so the desk keeps to soccer's competitions
-  const [soccer, setSoccer] = useState<Set<string>>(new Set());
-  useEffect(() => { rpc<PoolEvent[]>('pool_event_list').then((es) => setSoccer(new Set(es.filter((e) => e.sport === 'soccer').map((e) => e.competition))), () => {}); }, []);
+  const events = usePoolEvents(), soccer = new Set((events ?? []).filter((e) => e.sport === 'soccer').map((e) => e.competition));
   // a pool's own soccer leagues; a pool that follows nothing yet sees them all, the way Add a game offers every event
   const own = usePoolCompetitions();
   const list = !Array.isArray(own) ? [] : rows.filter((r) => soccer.has(r.competition) && (!own.length || own.some((c) => c.id === r.competition)));
@@ -165,9 +166,8 @@ export function PoolHome() {
   }, [me?.is_commish, settleKey]);
   // a sports pool with games and no questions shows its games, not an empty question board
   const { games, reload: reloadGames } = usePoolGames();
-  // the bracket this host has just added and not told the group about yet; `gamesAt` reads the cards again when one is
-  // added from here
-  const [gamesAt, setGamesAt] = useState(0);
+  // the bracket this host has just added and not told the group about yet
+  const [, told] = useState(0);
   const telling = me?.is_commish ? bracketToTell(games) : null;
   // the soonest pick that locks before tomorrow on the pool's games, and whether the member is in it (the games'
   // last call, beside the questions')
@@ -219,20 +219,23 @@ export function PoolHome() {
   const setSide = (off: boolean) => { setSideOff(off); try { if (off) localStorage.setItem(SIDE_KEY, 'off'); else localStorage.removeItem(SIDE_KEY); } catch { /* private mode */ } };
   const sideRoom = roomy && !!me && !alone && !blank;
   const chatBeside = sideRoom && !sideOff;
-  const toInvite = () => document.getElementById('pool-invite')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const toInvite = () => goToPart('pool-invite', { block: 'center' });
   // a bell that says "send the invite" (migration 394: someone joined, the pool is thin before a lock) opens on the card
   const [inviteParams] = useSearchParams();
   const wantInvite = inviteParams.get('invite') === '1' && !!me?.is_commish;
-  useEffect(() => { if (wantInvite) { const t = setTimeout(toInvite, 400); return () => clearTimeout(t); } }, [wantInvite]);
+  useEffect(() => { if (wantInvite) toInvite(); }, [wantInvite]);
+  // what the hero and the cards under it are drawn from is in: until then the home is held, so nothing on it moves
+  const ready = markets !== null && games !== null && board !== undefined && ahead !== undefined && !(main && myChanceTells(main) && chances === undefined);
   return (
     <div className={chatBeside ? 'flex items-start gap-5' : undefined}>
-    <div className={`space-y-6${chatBeside ? ' min-w-0 flex-1' : ''}`}>
+    <div className={chatBeside ? 'min-w-0 flex-1' : undefined}>
+    <Held className="space-y-6" until={ready}>
       {sideRoom && sideOff && <div className="-mb-3 flex justify-end"><button type="button" className="btn-ghost btn-sm" onClick={() => setSide(false)}><Ico e="💬" /> Chat</button></div>}
       {/* the host of a pool on a sport whose playoffs have just opened: one tap to add the bracket (the event pages'
           promise), then the message that tells the group, which is the invite too. Above everything: under the hero it
           sat behind the dock on a phone, on the one night it matters */}
-      <PlayoffsOpen onAdded={() => { void reloadGames(); setGamesAt((n) => n + 1); }} />
-      {telling && <div id="pool-invite"><BracketTell game={telling} onDone={() => setGamesAt((n) => n + 1)} /></div>}
+      <PlayoffsOpen onAdded={() => { void reloadGames(); }} />
+      {telling && <div id="pool-invite"><BracketTell game={telling} onDone={() => told((n) => n + 1)} /></div>}
       <div className="relative overflow-hidden rounded-[28px] border border-gold/25 p-5" style={{ background: 'radial-gradient(120% 90% at 0% 0%, rgb(var(--gold-rgb)/.30), transparent 55%), radial-gradient(90% 80% at 100% 100%, rgba(167,139,250,.20), transparent 60%), linear-gradient(160deg,#1a1430,#0b1222 70%)' }}>
         <div className="text-[11px] font-bold uppercase tracking-[.22em] text-gold">{poolTitle(brand, league?.name)}</div>
         <h1 className="mt-1 font-display text-[40px] font-extrabold italic leading-[.95] text-white">Hi {me?.gm_name?.split(' ')[0] ?? 'there'}.<br /><span className="text-gold">{gamesOnly ? 'Pick it.' : 'Call it.'}</span></h1>
@@ -318,7 +321,7 @@ export function PoolHome() {
       {!bracketFirst && !!me?.is_commish && crewCard}
 
       {/* today's games on the pool's events, on the days there are any: before anything that is still to come */}
-      <PoolRoomCard room={room} />
+      <PoolRoomCard room={room} today={!!ahead?.games.some((g) => etDate(new Date(g.at)) === etToday())} />
 
       {/* and the weeks before that night: what is coming and when, for everyone, with the dates for their own calendar.
           A friend meets it before the invite: someone in with just a name has nothing else to bring them back */}
@@ -332,7 +335,7 @@ export function PoolHome() {
           nobody can settle or invite into) */}
       {me?.is_commish && isGuestEmail(session?.user?.email) && <KeepSeat host />}
 
-      <PoolGameCards key={gamesAt} />
+      <PoolGameCards games={games} />
       {bracketFirst && crewCard}
 
       {me?.role === 'gm' && !gamesOnly && !blank && <PoolHowTo league={league?.league_id ?? 0} />}
@@ -378,8 +381,9 @@ export function PoolHome() {
       <SurvivorCard />
       {!gamesOnly && <Section title="Latest calls" icon={<Sparkles className="h-5 w-5 text-gold" />}><CallsFeed trades={trades} markets={markets ?? []} /></Section>}
       {!alone && !crew && !telling && <InviteCard />}
+    </Held>
     </div>
-    {chatBeside && <Suspense fallback={null}><SideChat onHide={() => setSide(true)} /></Suspense>}
+    {chatBeside && <SideChat onHide={() => setSide(true)} />}
     </div>
   );
 }
@@ -958,7 +962,7 @@ export function PoolLeaders() {
   const best = useMemo(() => bestCall(markets ?? [], positions), [markets, positions]);
   const games = board?.games ?? [];
   const g = games.find((x) => x.key === params.get('g')) ?? games[0];
-  const played = useChances(g), chances = g && chancesTell(g) ? played : null;
+  const played = useChances(g), chances = (g && chancesTell(g) && played) || null;
   const shareBoard = () => g && shareCard({ kind: 'leaders', brand: cardBrand, title: g.title,
     rows: g.rows.slice(0, 6).map((r) => { const t = teams.find((x) => x.id === r.team_id); const k = kindOf(g.kind);
       return { name: t?.gm_name ?? t?.name ?? '', worth: r.score, rank: r.rank, label: k.coins ? undefined : `${Number.isInteger(r.score) ? r.score : r.score.toFixed(1)} ${k.unit(r.score)}`, color: t?.color ?? cardBrand.color, me: r.team_id === me?.id }; }) },
@@ -966,28 +970,31 @@ export function PoolLeaders() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Crown className="h-6 w-6 text-gold" />} title="Table" sub={games.length > 1 ? 'Every game in the pool, ranked. The arrows show today’s moves.' : 'Where everyone stands. The arrows show today’s moves.'} />
-      {board === undefined ? <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" /> : !g ? (
+      {/* the chances are played out a moment after the table is read, and stand above it: the page waits for both */}
+      <Held until={board !== undefined}>{!g ? (
         <Empty icon="🏁" title="Nothing to rank yet">{me?.is_commish ? <>The table starts with the first question or game.<Link to="/host" className="btn-gold mx-auto mt-3 block w-fit">Add the first one</Link></> : 'The host is setting the pool up. Check back soon.'}</Empty>
       ) : (
         <>
           <GameChips games={games} sel={g.key} onPick={(key) => setParams({ g: key }, { replace: true })} />
-          <MyPlace g={g} solo={games.length < 2} />
-          {chances && chances.size > 0 && <ChanceCard g={g} chances={chances} />}
-          {g.kind === 'questions' && best && (() => {
-            const t = teams.find((x) => x.id === best.team_id);
-            return (
-              <div className="card flex items-center gap-3 p-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl" aria-hidden><Ico e="🎯" /></span>
-                <p className="min-w-0 flex-1 text-sm leading-snug text-slate-200"><b className="text-white">{t?.gm_name ?? t?.name}</b> called <span className="text-white">{best.answer}</span> on “{best.title}” at {pct(best.price)}, the longest shot to come in so far. Paid <Coins n={best.paid} />.</p>
-              </div>
-            );
-          })()}
-          <BoardRows g={g} extra={g.kind === 'questions' ? (r) => { const l = leaders?.find((x) => x.team_id === r.team_id); return l ? <><Coins n={l.coins} /> in hand</> : null; }
-            : chances ? (r) => { const c = chances.get(r.team_id); return c ? <span className={`whitespace-nowrap ${c >= 0.25 ? 'text-emerald-300' : ''}`}>{c > 0 && c < 0.01 ? '<1%' : `${Math.round(c * 100)}%`} to win</span> : null; } : undefined} />
-          <ShareButton className="btn-gold w-full py-3" label="Share the table" make={async () => shareBoard()} />
-          <p className="px-1 text-center text-sm text-mute"><Link to={newPoolPath('scoreboard_cta')} className="reach font-semibold text-sky-300">Start your own pool</Link></p>
+          <Held key={g.key} until={!(chancesTell(g) && played === undefined)}>
+            <MyPlace g={g} solo={games.length < 2} />
+            {chances && chances.size > 0 && <ChanceCard g={g} chances={chances} />}
+            {g.kind === 'questions' && best && (() => {
+              const t = teams.find((x) => x.id === best.team_id);
+              return (
+                <div className="card flex items-center gap-3 p-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gold/15 text-xl" aria-hidden><Ico e="🎯" /></span>
+                  <p className="min-w-0 flex-1 text-sm leading-snug text-slate-200"><b className="text-white">{t?.gm_name ?? t?.name}</b> called <span className="text-white">{best.answer}</span> on “{best.title}” at {pct(best.price)}, the longest shot to come in so far. Paid <Coins n={best.paid} />.</p>
+                </div>
+              );
+            })()}
+            <BoardRows g={g} extra={g.kind === 'questions' ? (r) => { const l = leaders?.find((x) => x.team_id === r.team_id); return l ? <><Coins n={l.coins} /> in hand</> : null; }
+              : chances ? (r) => { const c = chances.get(r.team_id); return c ? <span className={`whitespace-nowrap ${c >= 0.25 ? 'text-emerald-300' : ''}`}>{c > 0 && c < 0.01 ? '<1%' : `${Math.round(c * 100)}%`} to win</span> : null; } : undefined} />
+            <ShareButton className="btn-gold w-full py-3" label="Share the table" make={async () => shareBoard()} />
+            <p className="px-1 text-center text-sm text-mute"><Link to={newPoolPath('scoreboard_cta')} className="reach font-semibold text-sky-300">Start your own pool</Link></p>
+          </Held>
         </>
-      )}
+      )}</Held>
     </div>
   );
 }
@@ -998,6 +1005,7 @@ export function PoolLeaders() {
 function HostCrown() {
   const { board, reload } = usePoolScoreboard();
   const { busy, run } = useAction();
+  useHolding(board === undefined);
   const games = board?.games ?? [];
   if (games.length < 2) return null;
   return (
@@ -1022,10 +1030,9 @@ function HostCrown() {
 
 export function PoolHost() {
   const { me, league } = useLeague();
-  const addRef = useRef<HTMLDivElement>(null);
   const [hostParams] = useSearchParams();
   const toAdd = hostParams.get('add') === '1';
-  useEffect(() => { if (toAdd) { const t = setTimeout(() => addRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 600); return () => clearTimeout(t); } }, [toAdd]);
+  useEffect(() => { if (toAdd) goToPart('host-games'); }, [toAdd]);
   const [deleting, setDeleting] = useState(false);
   const brand = useBrand();
   const now = useNow(30000);
@@ -1058,6 +1065,7 @@ export function PoolHost() {
   return (
     <div className="space-y-5">
       <PageHeader icon={<Wand2 className="h-6 w-6 text-gold" />} title="Host" sub={show ? 'Ask the questions, settle them from what airs, and keep the coins flowing.' : 'Ask the questions, settle them once the answer is known, and keep the coins flowing.'} right={<button type="button" className="btn-gold inline-flex items-center gap-1.5" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Ask</button>} />
+      <Held until={markets !== null}>
       <div className="card divide-y divide-white/[.05] p-1">
         <div className="label px-3 pb-1 pt-2">What’s next</div>
         {next.map((n, i) => {
@@ -1071,7 +1079,7 @@ export function PoolHost() {
           : <div className="card p-4 text-sm text-mute">Nothing to settle. Questions land here when they close.</div>}
       </Section>}
       {/* the pool home's "the playoffs are open" card lands here (#/host?add=1) */}
-      <div ref={addRef} className="scroll-mt-bar"><HostGames /></div>
+      <div id="host-games" className="scroll-mt-bar"><HostGames /></div>
       <HostCrown />
       <SoccerRounds onAdded={reload} />
       <Section title="Coin drops">
@@ -1105,6 +1113,7 @@ export function PoolHost() {
       </Section>
       {league && <DeletePool pool={{ league_id: league.league_id, name: league.name, kind: 'predict' }} open={deleting} onClose={() => setDeleting(false)}
         onDone={() => { location.hash = '#/pools'; location.reload(); }} />}
+      </Held>
     </div>
   );
 }

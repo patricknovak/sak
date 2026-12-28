@@ -1,18 +1,45 @@
-// the calendar date in the league's time zone
-export const etCalendarToday = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const etHour = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+// A phone builds a date's or a number's format from the ground up each time one is asked for, and a page asks thousands of
+// times as it draws: half of what My Team did as it opened was asking what day it is. Each format is built once, the first
+// time it is wanted, and the day is worked out once a minute (28 December 2026, docs/DEVELOPMENT.md §9.152). A format keeps
+// the time zone it was built in, so one on the reader's own clock is built again when a phone lands in another.
+export const dated = (options: Intl.DateTimeFormatOptions, locale?: string) => {
+  let f: Intl.DateTimeFormat | undefined, zone = 0;
+  return (d: Date) => {
+    if (Number.isNaN(d.getTime())) return 'Invalid Date';
+    const now = options.timeZone ? 0 : new Date().getTimezoneOffset();
+    if (!f || now !== zone) { f = new Intl.DateTimeFormat(locale, options); zone = now; }
+    return f.format(d);
+  };
+};
+const NUMBERS = new Map<string, Intl.NumberFormat>();
+const numbered = (v: number, least: number, most: number) => {
+  const k = `${least}-${most}`;
+  let f = NUMBERS.get(k);
+  if (!f) NUMBERS.set(k, f = new Intl.NumberFormat(undefined, { minimumFractionDigits: least, maximumFractionDigits: most }));
+  return f.format(v);
+};
+
+// a moment's day in the league's own time zone, and the day and the hour it is there now
+export const etDate = dated({ timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }, 'en-CA');
+const etClock = dated({ timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }, 'en-US');
+let et = { minute: NaN, day: '', hour: 0 };
+const eastern = () => {
+  const now = new Date(), minute = Math.floor(now.getTime() / 60_000);
+  if (minute !== et.minute) et = { minute, day: etDate(now), hour: Number(etClock(now)) };
+  return et;
+};
+export const etCalendarToday = () => eastern().day;
 // the league day: it stays on the previous date until that night's last game is final (the store sets the hold
 // while one is still going), and turns over at 6 am ET no matter what, the same rule as the server's today_et()
 let dayHold: string | null = null;
 export const setLeagueDayHold = (d: string | null) => { dayHold = d; };
 export const etToday = () => {
-  const cal = etCalendarToday();
-  return dayHold && dayHold < cal && etHour() < 6 ? dayHold : cal;
+  const { day, hour } = eastern();
+  return dayHold && dayHold < day && hour < 6 ? dayHold : day;
 };
 
 export const fmtPts = (n: number | null | undefined, d = 1) =>
-  n == null ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  n == null ? '—' : numbered(Number(n), d, d);
 
 // A figure that wears its sign takes the sign from what is shown: one that rounds to nothing has none, so a page never
 // reads "−0" or "+0.0" (docs/DEVELOPMENT.md §9.151). `withSign` is for a figure with a format of its own.
@@ -26,23 +53,23 @@ export const signed = (v: number, d = 1) => withSign((x) => x.toFixed(d))(v);
 export const fmtMoney = (n: number | null | undefined) => {
   if (n == null || Number.isNaN(Number(n))) return '—';
   const v = Math.round(Number(n) * 100) / 100 || 0;
-  return '$' + v.toLocaleString(undefined, { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  return '$' + numbered(v, v % 1 ? 2 : 0, 2);
 };
 
-export const fmtTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const clock = dated({ hour: 'numeric', minute: '2-digit' });
+export const fmtTime = (iso: string) => clock(new Date(iso));
 
 // when the side bets settle, on the reader's own clock (the settle-bets job, 12:45 UTC, the morning after the last game day)
 export const settleTime = () => fmtTime(`${new Date().toISOString().slice(0, 10)}T12:45:00Z`);
 
-export const fmtDateTime = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const dayAndClock = dated({ weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const fmtDateTime = (iso: string) => dayAndClock(new Date(iso));
 
 // a sentence that ends on a time. A Canadian or British phone writes "7:30 p.m.", which has its own full stop already
 export const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
 
-export const fmtDate = (d: string) =>
-  new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const dayInFull = dated({ weekday: 'short', month: 'short', day: 'numeric' }), monthAndDay = dated({ month: 'short', day: 'numeric' });
+export const fmtDate = (d: string) => dayInFull(new Date(d + 'T12:00:00'));
 
 export function ago(iso: string, now = Date.now()) {
   const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
@@ -50,7 +77,7 @@ export function ago(iso: string, now = Date.now()) {
   if (s < 3600) return `${Math.round(s / 60)}m`;
   if (s < 86400) return `${Math.round(s / 3600)}h`;
   if (s < 7 * 86400) return `${Math.round(s / 86400)}d`;
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return monthAndDay(new Date(iso));
 }
 
 // the same as words in a sentence: "just now", "4m ago", "on Dec 20"

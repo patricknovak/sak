@@ -5,7 +5,7 @@ import { isNativeApp } from '../lib/platform';
 import { realtimeChannel, supabase } from '../lib/supabase';
 import { keepPage, keepRead, pages } from '../lib/keep';
 import type { Message, Reaction } from '../lib/types';
-import { ago, bubble, readable } from '../lib/format';
+import { ago, bubble, etDate, readable } from '../lib/format';
 import { TeamBadge, useToast } from './ui';
 import { ArrowDown, Ban, BarChart3, Check, Copy, Download, Flag, ImagePlus, Pencil, Plus, Reply, SendHorizontal, Share2, Trash2, X } from 'lucide-react';
 import { useBlocks } from '../lib/blocks';
@@ -40,7 +40,7 @@ const linkLabel = (path: string) => LINK_LABEL.find(([p]) => path.startsWith(p))
 const CHIRPS = ['🚨 REACH!', 'Steal of the draft 🥷', 'Enjoy {booby} 🪣', 'Sell me that guy 💰', 'Who? 🤔', 'Lock it in 🔒', 'GG 🍺', 'Scoreboard. 📈', 'Ice cold 🧊', 'Put him on IR, he’s embarrassing you 🚑', 'Cup or bust 🏆', 'Fleeced 🐑'];
 
 // a message's day on the league's clock, for the separators between days
-const dayKey = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const dayKey = (iso: string) => etDate(new Date(iso));
 const dayWords = (key: string, now: number) => {
   const today = dayKey(new Date(now).toISOString());
   const y = dayKey(new Date(now - 86_400_000).toISOString());
@@ -82,6 +82,19 @@ function Bubble({ open, onTap, holds, className, style, children }: { open: bool
     </>
   );
 }
+
+// a conversation on its way: the shapes of one, seen only when the wait is long enough to notice
+const SHAPES: [number, number, boolean?][] = [[46, 1], [70, 2], [38, 1], [54, 1, true], [62, 2], [34, 1, true], [58, 1]];
+const OnTheirWay = () => (
+  <div aria-hidden className="late flex min-h-full flex-col justify-end gap-3 px-1">
+    {SHAPES.map(([w, lines, mine], i) => (
+      <div key={i} className={`flex items-end gap-2 ${mine ? 'justify-end' : ''}`}>
+        {!mine && <div className="skeleton h-8 w-8 shrink-0 !rounded-full" />}
+        <div className="skeleton !rounded-2xl" style={{ width: `${w}%`, height: lines === 2 ? 58 : 38 }} />
+      </div>
+    ))}
+  </div>
+);
 
 // channel 'all' is the merged feed: every channel this GM can see except the draft room and the game threads, newest
 // last; posting from it goes to Trash Talk. A game's thread is channel 'game:<game id>' (GameThread, in the box score).
@@ -210,48 +223,59 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const q = supabase.from('messages').select('*');
     return feed ? q.not('channel', 'like', 'game:%') : all ? q.neq('channel', 'draft').not('channel', 'like', 'game:%') : q.eq('channel', channel);
   }, [channel, all, feed]);
-  const loadReactions = async (rows: Message[], add: boolean): Promise<Reaction[]> => {
-    if (!rows.length) { if (!add) setReactions([]); return []; }
-    const { data: rx } = await supabase.from('reactions').select('message_id,team_id,emoji').in('message_id', rows.map((r) => r.id));
-    setReactions((r) => [...(add ? r : []), ...((rx ?? []) as Reaction[])]);
-    return (rx ?? []) as Reaction[];
+  const reactionsTo = async (rows: Message[]): Promise<Reaction[]> => {
+    if (!rows.length) return [];
+    const { data } = await supabase.from('reactions').select('message_id,team_id,emoji').in('message_id', rows.map((r) => r.id));
+    return (data ?? []) as Reaction[];
   };
   // the newest page as this phone last read it (src/lib/keep.ts, docs/DEVELOPMENT.md §9.87): the chat opens on it and
   // the read below lands over it
   // (not a game's thread: there is one per game, and nobody opens last week's twice)
   const keptKey = session && league && !channel.startsWith('game:') ? `page:${session.user.id}:${league.league_id}:chat.${channel}` : null;
   const landed = useRef(false);
+  // whether the chat has been read since it opened: until then an empty screen means nothing yet, and it never says there are no messages
+  const [readYet, setReadYet] = useState<'no' | 'yes' | 'lost'>('no');
+  // whether there is anything on the screen yet, and what arrived live while the newest page was being read
+  const bare = useRef(true), arrived = useRef<Message[]>([]);
+  bare.current = !read.length;
   const load = useCallback(async (before?: number) => {
     loading.current = true;
+    if (!before) arrived.current = [];
     let q = base().order('id', { ascending: false }).limit(page);
     if (before) q = q.lt('id', before);
     const { data, error } = await q;
-    loading.current = false;
     // a read that didn't come back leaves what's on screen (the kept copy, most often) alone
-    if (error) return;
-    const rows = ((data ?? []) as Message[]).reverse();
+    if (error) { loading.current = false; if (!before) setReadYet('lost'); return; }
+    const rows = ((data ?? []) as Message[]).reverse(), asked = reactionsTo(rows);
+    // from nothing, the messages come on with their reactions: a row of them landing a moment later makes its bubble
+    // taller and moves every line on the screen (docs/DEVELOPMENT.md §9.152)
+    if (bare.current && !before) await asked;
+    loading.current = false;
     if (rows.length < page) setOlder(false);
-    if (!before) { setGap(false); setBelow(0); landed.current = true; }
-    setMsgs((m) => (before ? [...rows, ...m] : rows));
-    const rx = await loadReactions(rows, !!before);
+    if (!before) { setGap(false); setBelow(0); landed.current = true; setReadYet('yes'); }
+    const last = rows[rows.length - 1]?.id ?? 0;
+    setMsgs((m) => (before ? [...rows, ...m] : [...rows, ...arrived.current.filter((n) => n.id > last)]));
+    const rx = await asked;
+    setReactions((r) => [...(before ? r : []), ...rx]);
     if (!before && keptKey) keepPage(keptKey, { msgs: rows, reactions: rx });
   }, [base, page, keptKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // open the chat at one message: the 60 before it and what came after (up to 200; more than that leaves a gap)
   const loadAround = useCallback(async (id: number) => {
     loading.current = true;
-    const [{ data: b }, { data: a }] = await Promise.all([
+    const [{ data: b, error }, { data: a }] = await Promise.all([
       base().lte('id', id).order('id', { ascending: false }).limit(60),
       base().gt('id', id).order('id', { ascending: true }).limit(200),
     ]);
     const rows = [...((b ?? []) as Message[]).reverse(), ...((a ?? []) as Message[])];
     loading.current = false;
+    setReadYet(error ? 'lost' : 'yes');
     stick.current = false;
     setOlder((b ?? []).length >= 60);
     setGap((a ?? []).length >= 200);
     setMsgs(rows);
     setLit(id);
-    await loadReactions(rows, false);
+    setReactions(await reactionsTo(rows));
   }, [base]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const gapRef = useRef(false);
@@ -273,7 +297,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
     const opening = !target.current && !jump;
     const had = opening && keptKey ? (pages.get(keptKey) as { msgs: Message[]; reactions: Reaction[] } | undefined) : undefined;
     setMsgs(had?.msgs ?? []); setReactions(had?.reactions ?? []); setOlder(true); stick.current = true;
-    placed.current = false; setNewAt(null);
+    placed.current = false; setNewAt(null); setReadYet('no');
     if (opening && keptKey && !had) {
       void keepRead<{ msgs: Message[]; reactions: Reaction[] }>(keptKey).then((k) => {
         if (!alive || !k || landed.current || target.current) return;
@@ -289,6 +313,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         const seen = showRef.current(n);
         if (gapRef.current) { if (seen) setBelow((x) => x + 1); return; }
         if (!stick.current && seen) setBelow((x) => x + 1);
+        if (loading.current) arrived.current.push(n);
         setMsgs((m) => (m.some((x) => x.id === n.id) ? m : [...m, n]));
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', ...(all ? {} : { filter: `channel=eq.${channel}` }) }, (p) => {
@@ -546,6 +571,8 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
       ? <span key={i} data-at className={`font-semibold ${me && part.slice(1).toLowerCase() === me.gm_name.toLowerCase() ? 'rounded bg-amber-400/30 px-0.5 text-amber-200' : 'text-sky-300'}`}>{part}</span>
       : named(part, i));
 
+  // an empty screen: still being read, not to be had, or truly nothing here
+  const unread = !msgs.length && readYet === 'no', lost = !msgs.length && readYet === 'lost', none = shown.length === 0 && !unread && !lost;
   // where a message came from, shown on the merged feed
   const tagOf = (c: string) => {
     if (c === 'general') return { label: 'Trash Talk', cls: 'bg-goal/20 text-rose-200' };
@@ -647,11 +674,17 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             <span className="num shrink-0 rounded-full bg-white/[.08] px-2 py-0.5 text-xs font-bold">{chirp.n} reactions</span>
           </button>
         )}
-        {shown.length === 0 && !isGarry && (!feed || (what === 'all' && !gm)) && <div className="py-10 text-center text-sm text-mute">{kind === 'predict' ? 'No messages yet. Say something about your first call.' : <>No messages yet. Fire the first shot. <Ico e="🏒" /></>}</div>}
-        {feed && shown.length === 0 && !isGarry && (what !== 'all' || gm) && (
+        {unread && <OnTheirWay />}
+        {lost && (
+          <div className="py-10 text-center text-sm text-mute">The chat can’t be read right now.
+            <button type="button" className="btn-ghost btn-sm mx-auto mt-3 flex" onClick={() => { setReadYet('no'); void load(); }}>Try again</button>
+          </div>
+        )}
+        {none && !isGarry && (!feed || (what === 'all' && !gm)) && <div className="py-10 text-center text-sm text-mute">{kind === 'predict' ? 'No messages yet. Say something about your first call.' : <>No messages yet. Fire the first shot. <Ico e="🏒" /></>}</div>}
+        {feed && none && !isGarry && (what !== 'all' || gm) && (
           <div className="py-10 text-center text-sm text-mute">{older ? 'Looking further back…' : `Nothing here yet${gm ? ` from ${gm.gm_name}` : ''}.${gm && !mentions ? ' Turn on “and mentions” to see the league’s lines about them.' : ' Try another filter.'}`}</div>
         )}
-        {isGarry && shown.length === 0 && (
+        {isGarry && none && (
           <div className="px-3 py-8 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e="🎙️" /></div>
             <div className="mt-2 font-semibold">Your private line to {bot}</div>

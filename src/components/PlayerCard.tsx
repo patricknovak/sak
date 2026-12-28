@@ -1,25 +1,29 @@
-import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { Sparkline } from './charts';
 import { useNavigate } from 'react-router-dom';
 import { useLeague, useSport } from '../lib/store';
 import { isFinal, isLive, periodShort } from '../lib/sport';
-import { rpc, supabase } from '../lib/supabase';
+import { rpc } from '../lib/supabase';
 import type { Game, Player } from '../lib/types';
 import { clubGlow, injuryBack, fmtDate, fmtPts, fmtTime, gameLine, injuryBadge, NHL_COLORS, NHL_TEAMS, STAT_LABELS } from '../lib/format';
 import { Headshot, LiveDot, NhlLogo, Pos, Sheet, TeamBadge, TeamName, useAction, slides } from './ui';
-import { careerCell, careerGaps, careerPoints, careerRows, type CareerRow } from '../lib/career';
+import { careerCell, careerGaps, careerPoints } from '../lib/career';
+import { useCareer, usePlayerGames, usePlayerNews } from '../lib/aboutPlayer';
+import { Held } from './Held';
 import { ownLately, ownLine } from '../lib/playerstats';
 import { ProjOutlook } from './ProjOutlook';
-import { LatestNews, PlayerNewsList, usePlayerNews } from './PlayerNews';
+import { LatestNews, PlayerNewsList } from './PlayerNews';
 import { GameStatusBox, GameStatusChip, NewsDot } from './GameStatus';
 import { InjuryReport } from './InjuryReport';
 import { useBrand } from '../lib/brand';
 import { useWatchlist } from '../lib/watchlist';
 import { Ico, lead } from './Ico';
+import { part, useAhead } from '../lib/part';
 
-// the add chooser (his numbers beside your roster's, with the scouting behind them) loads when a GM taps Add
-const AddPlayerPanel = lazy(() => import('./AddPlayer').then((m) => ({ default: m.AddPlayerPanel })));
+// the add chooser (his numbers beside your roster's, with the scouting behind them) is a file of its own, fetched once a card
+// that can add him is open
+const AddPlayerPanel = part(async () => ({ default: (await import('./AddPlayer')).AddPlayerPanel }), <div className="card mt-3 h-24 animate-pulse" />);
 
 // a player named in a sentence (an offer, a list): the name, his injury and tonight's status, and the news dot, all
 // opening his card in place (lib/playerInfo)
@@ -106,8 +110,6 @@ export function usePlayerSheet() {
   return { open: (pid: number) => nav(`/player/${pid}`), sheet: null };
 }
 
-interface GameLine { game_id: number; date: string; nhl_team: string; stats: Record<string, number>; fpts: number }
-
 // `start`: the tab it opens on ('news' when a GM tapped the news dot)
 export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: number | null; onClose: () => void; actions?: ReactNode; start?: 'overview' | 'news' }) {
   const { players, owner, team, league, season, kind } = useLeague();
@@ -117,23 +119,11 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
   const nav = useNavigate();
   const p = id ? players.get(id) : undefined;
   const r = id ? owner.get(id) : undefined;
-  const [log, setLog] = useState<GameLine[]>([]);
-  const [career, setCareer] = useState<CareerRow[] | 'failed' | null>(null);
-  const news = usePlayerNews(id, 10);
+  const [games, noGames] = usePlayerGames(id), log = (games ?? []).slice(0, 15), [news, noNews] = usePlayerNews(id);
   const [tab, setTab] = useState<'overview' | 'career' | 'news'>('overview');
-
-  useEffect(() => {
-    setLog([]); setCareer(null); setTab(start);
-    if (!id) return;
-    supabase.from('league_games').select('game_id,date,nhl_team,stats,fpts').eq('player_id', id).order('date', { ascending: false }).limit(15)
-      .then(({ data }) => setLog((data ?? []) as GameLine[]));
-  }, [id, start]);
-  useEffect(() => {
-    if (tab !== 'career' || !id || career) return;
-    supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' })
-      .then(({ data, error }) => setCareer(error ? 'failed' : careerRows(data)))
-      .catch(() => setCareer('failed'));
-  }, [tab, id, career]);
+  // his seasons are read once their tab is opened
+  const [about, noAbout] = useCareer(tab === 'career' ? id : null), career = about?.rows ?? (noAbout ? 'failed' : null);
+  useEffect(() => { setTab(start); }, [id, start]);
 
   if (!p) return null;
   const s = season.get(p.id);
@@ -158,6 +148,9 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
         </div>
       </div>
 
+      {/* what can be done with him comes right under who he is, where nothing that loads can move it */}
+      {actions && <div className="mt-3 flex flex-wrap gap-2">{actions}</div>}
+      <PlayerActions p={p} onDone={onClose} />
       <GameStatusBox id={p.id} />
       <InjuryReport p={p} />
 
@@ -199,10 +192,9 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
         </div>
       )}
 
-      {tab === 'news' && <div className="mt-3"><PlayerNewsList items={news} name={p.name} /></div>}
+      {tab === 'news' && <div className="mt-3"><PlayerNewsList items={news} failed={noNews} name={p.name} /></div>}
 
       {tab === 'overview' && <>
-      <LatestNews items={news} onMore={() => setTab('news')} />
       {pool ? (
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           {([['This season', ownLine(isGoalie, s?.gp, s?.totals)], ['Last 14 days', ownLately(isGoalie, log)], ['Last season', ownLine(isGoalie, p.last_stats?.gp, p.last_stats)]] as const).map(([k, v]) => (
@@ -215,9 +207,12 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
         <div className="rounded-xl bg-boards/60 p-2"><div className="label">Last season</div><div className="font-display text-xl font-bold">{fmtPts(p.last_fp)}</div><div className="text-[11px] text-mute">{p.last_stats?.gp ?? 0} GP</div></div>
         <div className="rounded-xl bg-boards/60 p-2"><div className="label">Projection</div><div className="font-display text-xl font-bold">{fmtPts(p.proj, 0)}</div><div className="text-[11px] text-mute">Rank #{p.rank ?? '—'}</div></div>
       </div>
-      <ProjOutlook p={p} />
       </>}
 
+      {/* the rest comes whole: his latest news, the outlook, last season and his games, each above the next (§9.152) */}
+      <Held key={p.id} until={(!!games || noGames) && (!!news || noNews)} className="">
+      <LatestNews items={news} hurt={!!p.injury_status} onMore={() => setTab('news')} />
+      {!pool && <ProjOutlook p={p} />}
       {p.last_stats && (
         <div className="mt-3">
           <div className="label mb-1">2025-26 stats</div>
@@ -246,14 +241,10 @@ export function PlayerSheet({ id, onClose, actions, start = 'overview' }: { id: 
           </div>
         </div>
       )}
-
+      </Held>
       </>}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {actions}
-        <button className="btn-blue" onClick={() => { onClose(); nav(`/player/${p.id}`); }}><Ico e="📇" /> Full player page</button>
-      </div>
-      <PlayerActions p={p} onDone={onClose} />
+      <button className="btn-blue mt-4 w-full" onClick={() => { onClose(); nav(`/player/${p.id}`); }}><Ico e="📇" /> Full player page</button>
     </Sheet>
   );
 }
@@ -269,6 +260,7 @@ function Actions({ p, onDone }: { p: Player; onDone?: () => void }) {
   // adding opens the chooser: his numbers beside your roster's, with an optional (or, when full, required) drop
   const [adding, setAdding] = useState(false);
   const r = owner.get(p.id);
+  useAhead(r ? [] : [AddPlayerPanel.fetch]);
   const mine = r && me && r.team_id === me.id;
   const inSeason = league?.phase === 'season';
   const watch = useWatchlist();
@@ -298,7 +290,7 @@ function Actions({ p, onDone }: { p: Player; onDone?: () => void }) {
         )}
       </div>
 
-      {adding && <Suspense fallback={<div className="card mt-3 h-24 animate-pulse" />}><AddPlayerPanel p={p} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); onDone?.(); }} /></Suspense>}
+      {adding && <AddPlayerPanel p={p} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); onDone?.(); }} />}
     </>
   );
 }

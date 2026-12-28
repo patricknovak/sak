@@ -23,6 +23,7 @@ import { ticketOutcome } from '../lib/betresults';
 import { useBrand } from '../lib/brand';
 import { useBook } from '../lib/book';
 import { Ico, lead } from './Ico';
+import { useHolding } from './Held';
 
 const KIND: Record<MarketKind, { icon: string; label: string }> = { winner: { icon: '🏒', label: 'Moneyline' }, total: { icon: '🥅', label: 'Total goals' }, ot: { icon: '⏱️', label: 'Overtime' }, prop: { icon: '⭐', label: 'Player prop' }, custom: { icon: '🎯', label: 'Commish special' }, future: { icon: '🔮', label: 'Season future' }, season_prop: { icon: '📅', label: 'Season prop' }, race: { icon: '🏁', label: 'Race' } };
 const SEASON = new Set<MarketKind>(['future', 'season_prop']);
@@ -71,7 +72,8 @@ export function BookTab() {
   const brand = useBrand();
   const now = useNow(30_000);
   const { busy, run } = useAction();
-  const { markets, tickets, standings, reload } = useBook();
+  const { markets, tickets, standings, loaded, reload } = useBook();
+  useHolding(!loaded);
   const liveOdds = useLiveOdds(markets, games);
   // the options as priced right now (the stored ones are the opening odds)
   const liveOpts = (m: Market): MarketOption[] => (m.status === 'open' && liveOdds[String(m.id)]) || m.options;

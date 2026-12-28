@@ -1,6 +1,5 @@
 // The draft analysis: every pick against where it was taken, every roster (keepers + picks) played out over the
-// real schedule, finish odds, position and category ranks, and what each GM should do next. Pure; the page and
-// the offline report both call analyzeDraft().
+// real schedule, finish odds, position and category ranks, and what each GM should do next. Pure.
 import { flexValues, forecastPlayoffs, forecastTeam, playoffDays, rankIn, seasonOdds, type FGame, type FPlayer, type NhlOdds, type Odds, type SeasonOdds, type TeamForecast } from './forecast';
 
 export interface APick { overall: number; round: number; team: number; player: number }
@@ -39,15 +38,15 @@ const zOf = (vals: number[], v: number) => {
 };
 const NAMES: Record<string, string> = { C: 'centres', LW: 'left wings', RW: 'right wings', D: 'defence', G: 'goaltending', g: 'goals', a: 'assists', ppp: 'power-play points', sog: 'shots', hit: 'hits', blk: 'blocks', pm: 'plus/minus', w: 'goalie wins', sv: 'saves', sho: 'shutouts' };
 
-export function analyzeDraft(opts: {
+// It stops between its parts (a generator), so a page runs it a few milliseconds at a time (inSlices, src/lib/slices.ts).
+export function* draftAnalysis(opts: {
   teams: ATeam[]; players: Map<number, FPlayer & { name: string; age?: number | null }>;
   rosters: { team_id: number; player_id: number; acquired: string }[]; picks: APick[];
   games: FGame[]; caps: Record<string, number>; from: string; current?: Map<number, number>;
   to?: string;                                   // last day of the regular season
   nhl?: Map<string, NhlOdds>;                    // NHL playoff odds (no playoffs forecast without them)
   currentPo?: Map<number, number>;               // playoff points banked
-  flex?: boolean;                                // work out each multi-position player's value (slower)
-}): DraftAnalysis {
+}): Generator<undefined, DraftAnalysis> {
   const { teams, players, rosters, picks, games, caps, from } = opts;
   const nhl = opts.nhl ?? new Map<string, NhlOdds>();
   const P = (id: number) => players.get(id);
@@ -66,10 +65,15 @@ export function analyzeDraft(opts: {
   // play out every roster
   const rosterOf = (t: number) => rosters.filter((r) => r.team_id === t).map((r) => P(r.player_id)).filter((p): p is NonNullable<typeof p> => !!p);
   const regDone = !!opts.to && from > opts.to;
-  const fcs = teams.map((t) => forecastTeam(t.id, rosterOf(t.id), regDone ? [] : games, caps, from, opts.current?.get(t.id) ?? 0, opts.to));
+  const fcs: TeamForecast[] = [], pos: TeamForecast[] = [], flexes: { id: number; gain: number }[][] = [];
+  for (const t of teams) { fcs.push(forecastTeam(t.id, rosterOf(t.id), regDone ? [] : games, caps, from, opts.current?.get(t.id) ?? 0, opts.to)); yield; }
   const days = playoffDays(nhl);
-  const pos = teams.map((t) => forecastPlayoffs(t.id, rosterOf(t.id), days, caps, opts.currentPo?.get(t.id) ?? 0));
-  const so = seasonOdds(fcs, pos, players as Map<number, FPlayer>, nhl);
+  for (const t of teams) { pos.push(forecastPlayoffs(t.id, rosterOf(t.id), days, caps, opts.currentPo?.get(t.id) ?? 0)); yield; }
+  for (const t of teams) {
+    const by = regDone ? null : (yield* flexValues(t.id, rosterOf(t.id), games, caps, from, opts.to)).by;
+    flexes.push(by ? [...by].map(([id, gain]) => ({ id, gain })).sort((a, b) => b.gain - a.gain) : []);
+  }
+  const so = yield* seasonOdds(fcs, pos, players as Map<number, FPlayer>, nhl);
   const odds = so.map((x) => x.reg);
   const years = fcs.map((f, i) => f.total + pos[i].total);
   const totals = years;
@@ -79,9 +83,7 @@ export function analyzeDraft(opts: {
   const avgEmpty = fcs.reduce((s, f) => s + f.emptySlots, 0) / fcs.length;
 
   const out: TeamAnalysis[] = teams.map((t, i) => {
-    const fc = fcs[i], od = odds[i], po = pos[i];
-    const fv = opts.flex === false || regDone ? null : flexValues(t.id, rosterOf(t.id), games, caps, from, opts.to);
-    const flex = fv ? [...fv.by].map(([id, gain]) => ({ id, gain })).sort((a, b) => b.gain - a.gain) : [];
+    const fc = fcs[i], od = odds[i], po = pos[i], flex = flexes[i];
     const weakPts = [...fc.players.values()].filter((c) => (nhl.get(P(c.id)?.nhl_team ?? '')?.playoff_odds ?? 1) < 0.35).reduce((a, c) => a + c.pts, 0);
     const poRisk = nhl.size && fc.ros > 0 ? weakPts / fc.ros : 0;
     const mine = evals.filter((e) => e.team === t.id).sort((a, b) => a.overall - b.overall);
@@ -135,7 +137,7 @@ export function analyzeDraft(opts: {
     const flexTotal = flex.reduce((a, f) => a + Math.max(0, f.gain), 0);
     if (flexTotal >= 60) strengths.push(`Flexible: ${flex.length} multi-position players fill gaps worth about ${Math.round(flexTotal)} points`);
     if (flex.length <= 1 && fc.emptySlots > avgEmpty) moves.push(`Only ${flex.length || 'no'} multi-position forward${flex.length === 1 ? '' : 's'}: a C/LW or LW/RW type fills the nights your single-position players are off. Worth a premium in trades.`);
-    if (nhl.size && poRisk >= 0.3) moves.push(`${Math.round(poRisk * 100)}% of your lineup points come from NHL teams unlikely to make the playoffs. Fine for the regular season, but the SAK playoffs and the Cup need players who keep playing into May and June.`);
+    if (nhl.size && poRisk >= 0.3) moves.push(`${Math.round(poRisk * 100)}% of your lineup points come from NHL teams unlikely to make the playoffs. Fine for the regular season, but the playoffs need players who keep playing into May and June.`);
     if (nhl.size && so[i].po.first >= 0.25 && so[i].reg.first < 0.15) strengths.push('Built for the playoffs: deep on NHL contenders');
     if (od.top3 < 0.2 && avgAge != null && avgAge < 27.5) moves.push('Young roster and long odds this year: take upside swings and future picks in trades.');
     if (od.top3 >= 0.6) moves.push('A real contender: trade depth and future picks for starters before the deadline.');

@@ -9,7 +9,7 @@ import { fmtTime, ordinal } from '../lib/format';
 import { poolBout } from '../lib/bout';
 import { Crest } from './Crest';
 import { GameTile, ScoreLine } from './GameTile';
-import { NhlLogo, TeamBadge } from './ui';
+import { NhlLogo, Skeleton, TeamBadge } from './ui';
 import { fixtureThread, threadOf, ThreadSheet, useChannelCounts } from './GameThread';
 import { Ico } from './Ico';
 
@@ -58,11 +58,12 @@ function CheerAlert({ cheer, f, clubs, onOpen, onDone }: { cheer: Cheer; f: Pool
   );
 }
 
-export function PoolRoomCard({ room }: { room: PoolRoom }) {
+// `today`: the pool has games on today, so the card is on its way: its place is kept for it
+export function PoolRoomCard({ room, today = false }: { room: PoolRoom; today?: boolean }) {
   const { team, me } = useLeague();
   const [open, setOpen] = useState<number | null>(null);
   const counts = useChannelCounts(useMemo(() => room.fixtures.map(poolThread), [room.fixtures]));
-  if (!room.live || (!room.fixtures.length && !room.swings.length)) return null;
+  if (!room.fixtures.length && !room.swings.length) return today && room.joining ? <Skeleton className="h-[13rem]" /> : null;
   const at = room.fixtures.find((f) => f.id === open);
   const fx = new Map(room.fixtures.map((f) => [f.id, f]));
   // under way first, then what is still to come, then the finals
@@ -77,12 +78,12 @@ export function PoolRoomCard({ room }: { room: PoolRoom }) {
       {room.cheer && cheered && room.clearCheer && <CheerAlert cheer={room.cheer} f={cheered} clubs={room.clubs} onOpen={() => setOpen(cheered.id)} onDone={room.clearCheer} />}
       <div className="flex items-center gap-3 border-b border-white/[.06] bg-gradient-to-r from-goal/[.10] via-transparent to-transparent px-3 py-2.5">
         <span className="relative flex h-2.5 w-2.5 shrink-0">
-          {anyLive && <span className="absolute inset-0 animate-ping rounded-full bg-goal/60" />}
+          {anyLive && room.live && <span className="absolute inset-0 animate-ping rounded-full bg-goal/60" />}
           <span className={`relative h-2.5 w-2.5 rounded-full ${anyLive ? 'bg-goal' : 'bg-gold'}`} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="font-display text-[15px] font-extrabold uppercase leading-none tracking-wide">Live room</div>
-          <div className="mt-1 text-[11px] leading-tight text-mute">{anyLive ? 'Every score and every climb, as it lands' : `${room.fixtures.length} game${room.fixtures.length === 1 ? '' : 's'} today on your pool's events`}</div>
+          <div className="mt-1 text-[11px] leading-tight text-mute">{!room.live ? 'Getting the latest scores' : anyLive ? 'Every score and every climb, as it lands' : `${room.fixtures.length} game${room.fixtures.length === 1 ? '' : 's'} today on your pool's events`}</div>
         </div>
         {watching.length > 0 && (
           <div className="flex shrink-0 items-center gap-1.5" title={watching.map((t) => t!.gm_name).join(', ')}>

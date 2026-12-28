@@ -15,7 +15,7 @@ import { GarryShaper } from '../components/GarryShaper';
 import { useBrand } from '../lib/brand';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LeagueIdentity } from '../components/LeagueIdentity';
-import { SetupGuide } from '../components/SetupGuide';
+import { SetupGuide, type Setup } from '../components/SetupGuide';
 import { SeatManager } from '../components/SeatManager';
 import { RosterEditor } from '../components/RosterEditor';
 import { FantraxRosters } from '../components/FantraxRosters';
@@ -26,6 +26,9 @@ import { inviteLink } from '../lib/host';
 import { shareOrCopy } from '../lib/share';
 import { Ico, lead } from '../components/Ico';
 import { JumpRow } from '../components/JumpRow';
+import { Held } from '../components/Held';
+import { useKept } from '../lib/keepState';
+import { goToPart } from '../lib/place';
 
 // datetime-local <-> ISO in the viewer's zone
 const toLocal = (iso: string | null) => {
@@ -54,15 +57,16 @@ export default function Commish() {
   const [coin, setCoin] = useState({ team: '', amount: '', reason: '' });
   const [spec, setSpec] = useState({ name: '', email: '', pw: '', color: '#64748b', emoji: '🍿' });
   // the platform owner also gets the running-costs dashboard
-  const [platformAdmin, setPlatformAdmin] = useState(false);
-  useEffect(() => { rpc<boolean>('is_platform_admin').then(setPlatformAdmin, () => {}); }, []);
+  const [platformAdmin, setPlatformAdmin, noAdmin] = useKept<boolean | null>('platform-admin', null);
+  useEffect(() => { rpc<boolean>('is_platform_admin').then(setPlatformAdmin, () => noAdmin(false)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // a league still in setup (migration 242: started by its commissioner, not yet taken live) has no nightly jobs to
   // report on; the seats still open are the first thing to fill
-  const [leagueLive, setLeagueLive] = useState(true);
+  const [setup, setSetup, noSetup] = useKept<Setup | null>('setup', null);
   useEffect(() => {
     if (!league?.league_id) return;
-    supabase.from('leagues').select('status').eq('id', league.league_id).maybeSingle().then(({ data }) => setLeagueLive(!data?.status || data.status === 'active'));
-  }, [league?.league_id]);
+    supabase.from('leagues').select('status,owner_user').eq('id', league.league_id).maybeSingle().then(({ data }) => (data ? setSetup(data as Setup) : noSetup({ status: null, owner_user: null })));
+  }, [league?.league_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leagueLive = !setup?.status || setup.status === 'active';
   const openSeats = teams.filter((t) => t.role === 'gm' && !t.user_id).length;
 
   useEffect(() => {
@@ -83,18 +87,10 @@ export default function Commish() {
     setOrder(r1.length ? r1 : teams.map((t) => t.id));
   }, [r1Key, teams.length]);
 
-  // a link here can name the part it means (#/commish?to=settings), as the setup guide's own steps do. What sits above
-  // it is still loading, so the page is brought back to it for a moment, until the commissioner moves it themselves.
+  // a link here can name the part it means (#/commish?to=settings), as the setup guide's own steps do
   const [params] = useSearchParams();
-  const to = params.get('to'), commish = !!me?.is_commish;
-  useEffect(() => {
-    if (!to || !commish) return;
-    const timers = [60, 400, 1200].map((ms) => window.setTimeout(() => document.getElementById(to)?.scrollIntoView({ block: 'start' }), ms));
-    const leave = () => timers.forEach(clearTimeout);
-    const moves = ['touchstart', 'wheel', 'keydown'] as const;
-    moves.forEach((e) => window.addEventListener(e, leave, { once: true, passive: true }));
-    return () => { leave(); moves.forEach((e) => window.removeEventListener(e, leave)); };
-  }, [to, commish]);
+  const to = params.get('to');
+  useEffect(() => { if (to) goToPart(to, { smooth: false }); }, [to]);
 
   if (!me?.is_commish) return <div className="card p-6 text-center text-sm text-mute">Commissioner only. Nice try. <Ico e="🤡" /></div>;
 
@@ -120,9 +116,10 @@ export default function Commish() {
       <PageHeader icon={<Wrench size={22} className="text-gold" />} title="Commissioner" sub={`With great power comes great responsibility, ${me.gm_name}.`} />
       <JumpRow />
 
+      <Held until={platformAdmin !== null && setup !== null}>
       {/* a league in setup sees its checklist first, and the GMs' invites right under it while seats are open; the
           system status (the nightly jobs) means nothing until the league is live */}
-      <SetupGuide />
+      <SetupGuide setup={setup} onLive={() => setup && setSetup({ ...setup, status: 'active' })} />
       {openSeats > 0 && (
         <Section id="invites" place="Invites" title="📨 Invite your GMs">
           <Invites />
@@ -380,6 +377,7 @@ export default function Commish() {
           </div>
         </div>
       </Section>
+      </Held>
     </div>
   );
 }

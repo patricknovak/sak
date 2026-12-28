@@ -14,6 +14,8 @@ import { moneyShown, showsFeature, withoutSums } from '../lib/features';
 import { Constitution } from '../components/Constitution';
 import { HistoryEditor } from '../components/HistoryEditor';
 import { Ico, lead } from '../components/Ico';
+import { Held } from '../components/Held';
+import { useKept } from '../lib/keepState';
 
 type Tab = 'history' | 'rules' | 'money' | 'votes' | 'log';   // money moved to its own page (/money)
 
@@ -39,7 +41,7 @@ export default function LeaguePage() {
         ))}
       </div>
       {tab === 'history' && <HistoryEditor />}
-      {tab === 'history' && <History />}
+      {tab === 'history' && <Held until={loaded}><History /></Held>}
       {tab === 'rules' && <Rules />}
       {tab === 'votes' && <Votes />}
       {tab === 'log' && <CommishLog />}
@@ -200,16 +202,16 @@ function Rules() {
 
 function Votes() {
   const { me, team, teams, league } = useLeague();
-  const [props, setProps] = useState<Proposal[]>([]);
-  const [votes, setVotes] = useState<Vote[]>([]);
+  const [kept, keep] = useKept<{ props: Proposal[]; votes: Vote[] } | null>('proposals', null), props = kept?.props ?? [], votes = kept?.votes ?? [];
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: '', body: '' });
   const { busy, run } = useAction();
-  const load = () => {
-    supabase.from('proposals').select('*').order('id', { ascending: false }).then(({ data }) => setProps((data ?? []) as Proposal[]));
-    supabase.from('proposal_votes').select('*').then(({ data }) => setVotes((data ?? []) as Vote[]));
+  const load = async () => {
+    const [p, v] = await Promise.all([supabase.from('proposals').select('*').order('id', { ascending: false }), supabase.from('proposal_votes').select('*')]);
+    // a read that didn't get through leaves what's on the screen
+    if (!p.error && !v.error) keep({ props: p.data as Proposal[], votes: v.data as Vote[] });
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const rookie = me?.joined_season === league?.season;
   return (
     <div className="space-y-3">
@@ -304,11 +306,11 @@ function YearOne() {
 interface LogRow { id: number; team_id: number | null; action: string; at: string }
 function CommishLog() {
   const { team } = useLeague();
-  const [rows, setRows] = useState<LogRow[] | null>(null);
+  const [rows, setRows] = useKept<LogRow[] | null>('commish.log', null);
   useEffect(() => {
     supabase.from('commish_log').select('id,team_id,action,at').order('at', { ascending: false }).limit(200)
-      .then(({ data }) => setRows((data ?? []) as LogRow[]));
-  }, []);
+      .then(({ data }) => { if (data) setRows(data as LogRow[]); });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows) return <div className="card h-40 animate-pulse" />;
   // grouped by day, the way a GM looks back ("what happened Tuesday?")
   const days = new Map<string, LogRow[]>();

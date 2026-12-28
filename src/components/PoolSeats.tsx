@@ -8,6 +8,7 @@ import { UserMinus } from 'lucide-react';
 import { cancelOpenLinks } from '../lib/poolDoor';
 import { rpc, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
+import { useKept } from '../lib/keepState';
 import { Section, TeamBadge, useAction } from './ui';
 
 interface Out { team_id: number; name: string; at: string }
@@ -15,10 +16,10 @@ interface Out { team_id: number; name: string; at: string }
 export function PoolSeats({ onLink }: { onLink: () => void }) {
   const { me, teams, league, refresh, session } = useLeague();
   const { busy, run } = useAction();
-  const [out, setOut] = useState<Out[] | null>(null);
+  const [out, setOut, noOut] = useKept<Out[] | null>('pool.removed', null);
   const [just, setJust] = useState<string | null>(null);
-  const load = useCallback(async () => { const r = await rpc<Out[] | null>('pool_removed_seats'); setOut(Array.isArray(r) ? r : null); }, []);
-  useEffect(() => { load().catch(() => setOut(null)); }, [load]);
+  const load = useCallback(async () => { const r = await rpc<Out[] | null>('pool_removed_seats'); setOut(Array.isArray(r) ? r : null); }, [setOut]);
+  useEffect(() => { load().catch(() => noOut(null)); }, [load, noOut]);
   // only the person the pool belongs to names a co-host or takes the role back; a co-host can step down. A pool set up
   // for someone (its owner has no host's seat in it) is run by whoever hosts it.
   const uid = session?.user?.id;

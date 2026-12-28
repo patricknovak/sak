@@ -3,6 +3,7 @@
 // sees only a first name and an initial. Read straight from lounge_messages (row-level security keeps each member to
 // the rooms of their pools) and kept live through realtime: a new post arrives as an insert, a removed one as a delete.
 import { useCallback, useEffect, useState } from 'react';
+import { useKept } from './keepState';
 import { RT_PRIVATE, rpc, supabase } from './supabase';
 
 export interface Lounge {
@@ -18,10 +19,10 @@ export interface LoungeMessage { id: number; lounge: string; from_league: number
 
 const PAGE = 60;
 
-// the rooms of the caller's pools, the ones the pool open now is in first
+// the rooms of the caller's pools, the ones the pool open now is in first; kept, since the chat's row of filters starts with them
 export function useLounges() {
-  const [lounges, setLounges] = useState<Lounge[] | null>(null);
-  const load = useCallback(() => rpc<Lounge[]>('my_lounges').then((l) => setLounges(l ?? []), () => setLounges([])), []);
+  const [lounges, setLounges, noLounges] = useKept<Lounge[] | null>('chat.lounges', null);
+  const load = useCallback(() => rpc<Lounge[]>('my_lounges').then((l) => setLounges(l ?? []), () => noLounges([])), [setLounges, noLounges]);
   useEffect(() => { load(); }, [load]);
   return { lounges, reload: load };
 }
