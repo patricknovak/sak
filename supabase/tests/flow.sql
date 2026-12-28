@@ -2827,8 +2827,9 @@ update league_rules set phase = 'predraft' where league_id = :league4;
 update draft_state set order_set = false, status = 'scheduled' where league_id = :league4;
 select set_config('request.jwt.claim.sub', :'pond_commish_user', false);
 set role authenticated;
-select pg_temp.expect('the commissioner sets the league''s own slots, and the draft follows', (commish_set_roster('{"C": 2, "LW": 2, "RW": 2, "D": 4, "G": 2, "Util": 2, "BN": 6, "IR": 1}'::jsonb)->>'rounds')::int = 20 - (select keepers from league));
-select pg_temp.expect('the rules carry it', (select roster->>'D' = '4' and roster->>'BN' = '6' and draft_rounds = 20 - keepers from league));
+-- (nobody is on its teams yet, so nobody is kept: a round for every place, migration 415)
+select pg_temp.expect('the commissioner sets the league''s own slots, and the draft follows', (commish_set_roster('{"C": 2, "LW": 2, "RW": 2, "D": 4, "G": 2, "Util": 2, "BN": 6, "IR": 1}'::jsonb)->>'rounds')::int = 20);
+select pg_temp.expect('the rules carry it', (select roster->>'D' = '4' and roster->>'BN' = '6' and draft_rounds = 20 and keepers > 0 from league) and not exists (select 1 from rosters where league_id = :league4));
 select pg_temp.raises('a league needs a goalie', 'select commish_set_roster(''{"C": 2, "LW": 2, "RW": 2, "D": 4, "G": 0, "Util": 2, "BN": 6, "IR": 1}''::jsonb)', 'G takes');
 select pg_temp.raises('every slot is counted', 'select commish_set_roster(''{"C": 2}''::jsonb)', 'needs a count');
 select pg_temp.raises('half a defenceman is no slot', 'select commish_set_roster(''{"C": 2, "LW": 2, "RW": 2, "D": 3.5, "G": 2, "Util": 2, "BN": 6, "IR": 1}''::jsonb)', 'D takes');
@@ -3931,8 +3932,9 @@ select _pool_start_new('00000000-0000-0000-0000-000000000091', 'Pod Watchers', '
 reset role;
 select pg_temp.expect('a brand-new account hosts its new pool, under the name it gave', (select t.is_commish and t.gm_name = 'Maya' and t.user_id = '00000000-0000-0000-0000-000000000091'
   from teams t where t.league_id = :nw));
-select pg_temp.expect('it is a member, with the pack loaded and 1,000 coins', exists (select 1 from league_members where user_id = '00000000-0000-0000-0000-000000000091' and league_id = :nw)
-  and (select count(*) from pool_markets where league_id = :nw) = 16 and (select sum(amount) from coin_ledger c join teams t on t.id = c.team_id where t.league_id = :nw) = 1000);
+select pg_temp.expect('it is a member, with the pack loaded, 1,000 coins and whatever the pack has given out so far', exists (select 1 from league_members where user_id = '00000000-0000-0000-0000-000000000091' and league_id = :nw)
+  and (select count(*) from pool_markets where league_id = :nw) = 16 and (select sum(amount) from coin_ledger c join teams t on t.id = c.team_id where t.league_id = :nw)
+    = 1000 + coalesce((select sum(amount) from pool_drops where league_id = :nw and at <= now()), 0));
 select pg_temp.expect('and the pool opens for it', (select active_league_id from accounts where user_id = '00000000-0000-0000-0000-000000000091') = :nw);
 set role service_role;
 select pg_temp.raises('an account already in a pool uses My pools instead', $$select _pool_start_new('00000000-0000-0000-0000-000000000091', 'Second Pool', null, null, 'Maya', 'iphash-aaaa-1')$$, 'already in a pool');
@@ -9479,3 +9481,47 @@ update teams set user_id = '00000000-0000-0000-0000-000000000002' where id = 2;
 select set_config('request.jwt.claim.sub', '', false);
 select set_config('app.league_id', '', false);
 select 'glance feeds', true;
+
+-- the first day of a league and of a pool (migration 415): a draft that fills the roster, a host given what the pack has
+-- already given out, and one place for a member in each pool
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000004f1', 'firstday1@example.com'), ('00000000-0000-0000-0000-0000000004f2', 'firstday2@example.com') on conflict do nothing;
+insert into pool_packs (slug, name, drops) values ('first-day', 'First Day', jsonb_build_array(
+  jsonb_build_object('at', now() - interval '2 days', 'amount', 300, 'note', 'The first night'), jsonb_build_object('at', now() + interval '5 days', 'amount', 200, 'note', 'The second night')));
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000004f1', false);
+set role authenticated;
+select pool_start('First Day Pool', null, 'first-day')->>'id' as fdp \gset
+select pg_temp.expect('a host has the coins the pack has already given out', (select balance from coin_balances where team_id = my_team()) = 1300);
+select glance_link() as fdg \gset
+select fantasy_start('Nobody Kept', null, 4)->>'id' as fd0 \gset
+select pg_temp.expect('a league that keeps nobody drafts the whole roster', (select league_id = :fd0 and keepers = 0 and draft_rounds = 24 from league));
+select fantasy_start('Three Kept', null, 4, 'season', null, 3)->>'id' as fd3 \gset
+select pg_temp.expect('so does a new league with keepers: nobody is on a team to be kept yet', (select league_id = :fd3 and keepers = 3 and draft_rounds = 24 from league));
+select pg_temp.expect('and the roster editor saves it the same', (commish_set_roster((select roster from league))->>'rounds')::int = 24);
+reset role;
+insert into rosters (league_id, player_id, team_id, slot, acquired)
+  values (:fd3, (select min(id) from players), (select min(id) from teams where league_id = :fd3), 'BN', 'import');
+set role authenticated;
+select pg_temp.expect('once a team has somebody to keep, the keepers come off the draft', (commish_set_roster((select roster from league))->>'rounds')::int = 21);
+select pg_temp.expect('and the league carries it', (select draft_rounds = 21 from league));
+select pg_temp.raises('and the count is not the web''s to ask for', format('select _draft_rounds(%s)', :fd0), 'permission denied');
+reset role;
+select pg_temp.expect('the host is paid once, whenever the hourly job comes round', _pool_pay_drops(:fdp) = 0);
+insert into pool_markets (league_id, title, outcomes, closes_at, b, q) values (:fdp, 'Does it rain?', '[{"key": "yes", "label": "Yes"}, {"key": "no", "label": "No"}]'::jsonb, now() + interval '3 days', 100, '{"yes": 0, "no": 0}'::jsonb);
+insert into teams (name, abbrev, gm_name, league_id, role) values ('Second In', 'SEC', 'Second In', :fdp, 'gm') returning id as fd2 \gset
+insert into coin_ledger (team_id, amount, reason) values (:fd2, 1300, 'Opening balance');
+select set_config('t.fd', (select e->'summary' from jsonb_array_elements(my_pools()) e where (e->>'league_id')::int = :fdp)::text, false);
+select pg_temp.expect('everyone level: my pools says who is in and gives no place', (current_setting('t.fd')::jsonb)->'rank' = 'null'::jsonb
+  and ((current_setting('t.fd')::jsonb)->>'of')::int = 2 and ((current_setting('t.fd')::jsonb)->>'worth')::numeric = 1300);
+select pg_temp.expect('nor does the widget''s address', (select g->'rank' = 'null'::jsonb and (g->>'members')::int = 2 from glance_feed(:'fdg') g));
+insert into coin_ledger (team_id, amount, reason) values (:fd2, 40, 'Ahead');
+select pg_temp.expect('somebody ahead: a place, the same in both', (select (e->'summary'->>'rank')::int = 2 and e->'summary'->>'game' = 'questions' from jsonb_array_elements(my_pools()) e where (e->>'league_id')::int = :fdp)
+  and (select (g->>'rank')::int = 2 from glance_feed(:'fdg') g));
+-- a pool whose main game is not its questions: the place is that game's, as its table has it, whatever the coins say
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('app.league_id', :'lib', false);
+select pg_temp.expect('the place is the main game''s own', (select count(*) > 1 and bool_and(w.score is not distinct from q.score and w.members = q.members and w.kind = q.kind
+    and (w.rank = q.rank or (w.rank is null and q.rank = 1)))
+  from _pool_ranked() q cross join lateral _pool_place(q.team_id) w where q.game = _pool_crown()));
+select set_config('app.league_id', '', false);
+select 'the first day', true;

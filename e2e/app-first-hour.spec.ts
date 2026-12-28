@@ -149,3 +149,26 @@ for (const inApp of [true, false]) {
     }
   });
 }
+
+// Since migration 415 a pool's place on My pools is the one in its main game, and there is none while everyone is level.
+test('my pools gives a place in each pool’s own game, and none while everyone is level', async ({ page }) => {
+  const mine = (league_id: number, name: string, summary: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ league_id, slug: `pool-${league_id}`, name, short: name.slice(0, 2).toUpperCase(), kind: 'predict', status: 'active', sport: 'nfl',
+    role: 'gm', team_id: league_id * 10, team: 'Marcus', here: false, brand: { colors: { gold: '#4cc3ff' }, coin: { name: 'Coins', emoji: '🪙' } }, summary, ...more });
+  await open(page, pool([seat(1, 'Marcus', 'Marcus', 'mine'), seat(2, 'Dana', 'Dana', 'taken', { is_commish: true })]), { my_pools: [
+    mine(11, 'Sunday Club', { rank: 2, of: 9, score: 23, game: 'pickem', title: 'NFL pick’em', worth: 1000, coins: 1000 }),
+    mine(12, 'Last One Standing', { rank: 1, of: 6, score: 1, game: 'survivor', title: 'Last one standing', worth: 1000, coins: 1000 }),
+    mine(13, 'Awards Night', { rank: 3, of: 12, score: 1340, game: 'questions', title: 'The questions', worth: 1340, coins: 260 }),
+    mine(14, 'Brand New', { rank: null, of: 4, score: 0, game: 'pickem', title: 'NFL pick’em', worth: 1000, coins: 1000 }),
+    mine(15, 'Just Opened', { rank: null, of: 1, score: 1000, game: 'questions', title: 'The questions', worth: 1000, coins: 1000 }),
+  ] });
+  await page.goto('./#/pools');
+  const card = (name: string) => page.locator('main .group').filter({ has: page.getByRole('button', { name, exact: true }) });
+  await expect(card('Sunday Club')).toContainText('2nd', { timeout: 30_000 });
+  await expect(card('Sunday Club')).toContainText('23 pts');
+  await expect(card('Last One Standing')).toContainText('1 week');
+  await expect(card('Awards Night')).toContainText('1,340 worth');
+  await expect(card('Brand New')).toContainText('4 in, all level so far');
+  await expect(card('Brand New')).not.toContainText(/1st|worth/);
+  await expect(card('Just Opened')).toContainText('Just you so far');
+  await shot(page, 'my-pools');
+});

@@ -12,6 +12,7 @@ import { rpc } from '../lib/supabase';
 import { openPool } from '../lib/host';
 import { useNow } from '../lib/store';
 import { countdown, fmtPts, ordinal } from '../lib/format';
+import { kindOf } from '../lib/boardKinds';
 import { Empty, LoadError, PageHeader, Section, Skeleton, useAction } from '../components/ui';
 import { DeletePool } from '../components/DeletePool';
 import { PoolCrest, poolHex as hex, poolRgb as rgb } from '../components/PoolCrest';
@@ -19,8 +20,9 @@ import { trackJoinGroup } from '../lib/analytics';
 import { Ico } from '../components/Ico';
 
 interface PoolSummary {
-  rank?: number; of?: number; points?: number; today?: number; back?: number; record?: string;
-  worth?: number; coins?: number; closing?: number; open?: number; next_drop?: string | null;
+  rank?: number | null; of?: number; points?: number; today?: number; back?: number; record?: string;
+  // a pool's place is the one in its main game (migration 415), none while nobody is ahead of anybody
+  game?: string; title?: string; score?: number; worth?: number; coins?: number; closing?: number; open?: number; next_drop?: string | null;
   trade_offers?: number; draft?: 'live' | 'paused' | null; on_clock?: boolean; deadline?: string | null;
   unread_chat?: number; alerts?: number;
 }
@@ -55,6 +57,9 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
   const coin = p.brand.coin?.emoji ?? '🪙';
   const pool = p.kind === 'predict';
   const drop = s.next_drop ? new Date(s.next_drop).getTime() - now : null;
+  // the pool's main game: its questions, counted in coins, or a game with a score of its own
+  const kind = pool && s.game ? kindOf(s.game) : null;
+  const score = Math.round((s.score ?? 0) * 10) / 10;
   const chips: ReactNode[] = [];
   if (s.on_clock) chips.push(<Chip key="clock" tone="red" pulse onClick={() => go('/draft')}>On the clock{s.deadline ? ` · ${countdown(new Date(s.deadline).getTime() - now)}` : ''}</Chip>);
   else if (s.draft === 'live') chips.push(<Chip key="draft" tone="mint" pulse onClick={() => go('/draft')}>Draft is live</Chip>);
@@ -94,11 +99,15 @@ function PoolCard({ p, now, onDelete }: { p: MyPool; now: number; onDelete: () =
             <span className="ml-1.5 text-sm text-mute">of {s.of}</span>
           </div>
           <div className="min-w-0 flex-1 pb-0.5 text-sm text-slate-300">
-            {pool ? <><b className="num text-white">{Math.round(s.worth ?? 0).toLocaleString()}</b> worth <span className="text-mute">· {coin} {(s.coins ?? 0).toLocaleString()} to spend</span></>
+            {kind && s.game !== 'questions' ? <span className="dots"><span>{kind.coins && `${coin} `}<b className="num text-white">{score.toLocaleString()}</b> {kind.coins ? 'won' : kind.unit(score)}</span><span className="text-mute">{s.title}</span></span>
+              : pool ? <span className="dots"><span><b className="num text-white">{Math.round(s.worth ?? 0).toLocaleString()}</b> worth</span><span className="text-mute">{coin} {(s.coins ?? 0).toLocaleString()} to spend</span></span>
               : s.record ? <><b className="num text-white">{s.record}</b> <span className="text-mute">record</span></>
               : <><b className="num text-white">{fmtPts(s.points)}</b> pts{s.today ? <span className="text-emerald-300"> · +{fmtPts(s.today)} today</span> : null}{s.back ? <span className="text-mute"> · {fmtPts(s.back)} back</span> : s.rank === 1 ? <span className="text-amber-200"> · in front</span> : null}</>}
           </div>
         </div>
+      )}
+      {pool && s.rank == null && !!s.of && (
+        <div className="dots mt-3 text-sm text-slate-300"><span>{s.of > 1 ? `${s.of} in, all level so far` : 'Just you so far'}</span>{s.title && <span className="text-mute">{s.title}</span>}</div>
       )}
       {chips.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{chips}</div>}
     </div>

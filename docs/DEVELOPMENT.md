@@ -4554,12 +4554,26 @@ belongs to, or the place you came from.
 
 **Read aloud.** Every page of a league and a pool was swept for a button or a box with no name; eleven switches had none (`Toggle`'s `name`, where the words stand beside it).
 
-**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. Still in the database, for a later migration: a new league that keeps
-nobody drafts 18 rounds for 24 places (the roster editor offers the right number meanwhile), a joiner has the drops a host is paid an hour later, and My pools counts places by coins.
+**Held** by `new-person.test.mjs` and ten journeys in `e2e/app-first-hour.spec.ts`, one of which gives the browser a clock, which no journey had. What the same look found in the database is §9.148.
+
+### 9.148 The first day, in the database (28 December 2026, migration 415)
+
+Three things a new league or pool was given wrong, found by the same look (§9.147).
+
+**A draft that fills the roster.** A new league took SaK's 18 rounds, which are 24 places less its six keepers, whatever it keeps itself: the sample league drafted 18 for 24. `_draft_rounds` is the one
+rule now: a round for every place on the roster, IR aside, less the keepers once a team has anybody to keep. A keeper league's first draft fills the roster, since nobody is on a team yet; bringing
+rosters over from another site takes the keepers' rounds off again. The roster editor works it out the same way (`src/lib/draftRounds.ts`) and says when the league's own number differs.
+
+**A host's coins.** Everyone who joins a pool is given, at the door, the coins its pack has already handed out. The host waited for the hourly job, so a host with 1,000 looked up at friends with 1,300. `_pool_open`
+pays them as the pool opens.
+
+**One place for a member in each pool.** My pools ranked every pool by coins, in the order people joined while everyone was level: a host was "1st of 4" in a pick'em nobody had picked. `_pool_place` is the one answer: the place in the
+pool's main game (the crown its table opens on), shared by everyone level on it, and none while nobody is ahead of anybody. My pools and the widget's own address (§9.99) both read it, so new code that says a member's
+place on one line asks it too. The address names the game as well, and a score is said in that game's words: "3 weeks", not "3 pts" (`src/lib/boardKinds.ts`, which the Worker reads too).
 
 ### 9.149 The right page, on every screen (28 December 2026)
 
-The same look again on an iPad, and on what a pool shares with a fantasy league. (§9.146 and §9.148 belong to migrations 414 and 415, written and waiting.)
+The same look again on an iPad, and on what a pool shares with a fantasy league.
 
 **What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
 calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.

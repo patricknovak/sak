@@ -3,6 +3,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { Sheet, useAction } from './ui';
 import { normName, playerMatcher, type ImportTeam } from '../lib/rosterMatch';
+import { draftRounds, rosterOpen, rosterSize } from '../lib/draftRounds';
 
 // A league that played elsewhere brings its rosters with it (docs/SUPERPOOLS.md item 9, imports: rosters next; migration
 // 256). The other site's public API answers any website with each team's players, so the commissioner pastes the
@@ -22,7 +23,7 @@ export interface RosterSource {
 }
 
 export function RosterImport({ source }: { source: RosterSource }) {
-  const { league, teams, players, draft, refresh, kind } = useLeague();
+  const { league, teams, players, rosters, draft, refresh, kind } = useLeague();
   const { busy, run } = useAction();
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState('');
@@ -35,7 +36,7 @@ export function RosterImport({ source }: { source: RosterSource }) {
   const mine = teams.filter((t) => t.role === 'gm');
   const draftOn = draft?.status === 'live' || draft?.status === 'paused';
   // the roster here, less IR: a team bigger than this is refused by the database, so it is said before the button
-  const max = Object.entries((league.roster as Record<string, number>) ?? {}).filter(([k]) => k !== 'IR').reduce((t, [, v]) => t + (v ?? 0), 0);
+  const slots = league.roster as Record<string, number> | null, max = rosterSize(slots);
 
   const find = async () => {
     if (!link.trim() && !source.noLink) return;
@@ -65,7 +66,11 @@ export function RosterImport({ source }: { source: RosterSource }) {
   // each team written is replaced whole, so the commissioner says so before anything moves (SaK is production)
   const write = () => confirm(`Bring in ${matched} players on ${going.length} team${going.length === 1 ? '' : 's'}? Each of those teams is replaced whole with what ${source.title} has; a team left out keeps what it has.`) && run(async () => {
     await rpc('commish_import_rosters', { p_teams: going.map((t) => ({ team_id: who[t.id], players: t.picks.filter((p) => p.player_id).map((p) => ({ player_id: p.player_id, slot: p.ir ? 'IR' : 'BN' })) })) });
-    await refresh(['rosters']);
+    // a draft still set to fill empty teams gives up the keepers' rounds, now that there is somebody to keep
+    if (!rosters.length && matched && league.keepers > 0 && rosterOpen(league.phase, draft) && league.draft_rounds === draftRounds(slots, league.keepers, false)) {
+      await rpc('commish_set_roster', { p_roster: slots, p_set_rounds: true });
+    }
+    await refresh(['rosters', 'league']);
     setOpen(false);
   }, `${matched} players on ${going.length} team${going.length === 1 ? '' : 's'}, from ${source.title}`);
 
