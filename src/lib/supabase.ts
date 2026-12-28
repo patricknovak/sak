@@ -80,6 +80,14 @@ export async function rpc<T = unknown>(fn: string, args?: Record<string, unknown
 const afterRpc = new Set<(fn: string) => void>();
 export const onRpc = (f: (fn: string) => void) => { afterRpc.add(f); return () => { afterRpc.delete(f); }; };
 
+// What an edge function said when it turned a call down: its own words (`error`) and whatever it sent beside them ride in the
+// answer's body. With no way through to it at all they are ours (line.ts). Null when it said nothing we can read.
+export interface Refusal { error?: string; code?: string; signIn?: boolean; needEmail?: boolean; notYet?: boolean }
+export async function refusal(error: unknown): Promise<Refusal | null> {
+  const answer = (error as { context?: unknown } | null)?.context;
+  return answer instanceof Response ? answer.json().then((b) => (b && typeof b === 'object' ? b as Refusal : null), () => null) : null;
+}
+
 // a read's rows; one that didn't come back throws, so whoever asked says so rather than take it for an empty list
 export function got<T>(r: { data: T | null; error: unknown } | null): T | null {
   if (r?.error) throw r.error;

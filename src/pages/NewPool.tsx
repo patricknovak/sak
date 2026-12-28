@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { funnelHit } from '../lib/funnel';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronRight, Lock, Plus, Sparkles } from 'lucide-react';
 import { COMING, comingLine, notYetLine } from '../lib/comingEvents';
-import { rpc, setRemember, supabase } from '../lib/supabase';
+import { refusal, rpc, setRemember, supabase } from '../lib/supabase';
 import { markShareAfterCreate, openPool } from '../lib/host';
 import { SheetPhoto, keepPoolAbout, keepPoolPhoto } from '../components/WriteSheet';
 import { linkAbout } from '../lib/aboutParam';
@@ -28,6 +27,7 @@ import { humanField } from '../lib/turnstile';
 import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
+import { cutOff } from '../lib/line';
 
 // "Start a pool" (#/new), open to anyone, in steps (docs/POOL-TYPES.md §4). First what you're starting: a sports pool,
 // a questions pool or a fantasy league (migration 242: a league of your own, its choices made up front). Then, for a
@@ -495,8 +495,9 @@ export default function NewPool() {
     const { data, error } = await supabase.functions.invoke('join', { body: { pool: { name: pool.trim(), color, pack: openPack }, name: name.trim(), guest: true, ...attributionFields(), ...(await humanField()) } });
     const made = data as { pool?: { id: number; slug: string }; email?: string; password?: string } | null;
     if (error || !made?.email || !made.password) {
-      const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const b = await refusal(error);
       setBusy(false);
+      if (cutOff(b)) { setErr(b!.error!); return; } // nothing got through: the door is as it was
       setWithEmail(true);
       setErr(b?.needEmail && b?.error ? b.error : 'Add an email and a password to start the pool.');
       return;
@@ -518,7 +519,7 @@ export default function NewPool() {
     const login = String(body.email);
     const { data, error } = await supabase.functions.invoke('join', { body });
     if (error) {
-      const b = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+      const b = await refusal(error);
       // an email that already has an account: the password field stays, the sign-in happens right here
       if (b?.signIn) { setCodeFor(null); setHaveAccount(true); setPw(''); setErr('That email already has an account. Type its password and the pool starts on it.'); setSignIn(false); setBusy(false); return; }
       setErr(b?.error ?? 'Couldn’t start the pool right now. Try again in a minute.');

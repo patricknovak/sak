@@ -5,7 +5,7 @@
 // sign-in. Until the migration is live the preview call fails and the card keeps the old way: write to us.
 import { useEffect, useState } from 'react';
 import { ArrowRight, Crown, Shield, Trash2, UserX } from 'lucide-react';
-import { rpc, supabase } from '../lib/supabase';
+import { refusal, rpc, supabase } from '../lib/supabase';
 import { Section, Sheet, Spinner, useToast } from './ui';
 import { blockCount, unblockEveryone } from '../lib/blocks';
 import { useBrand } from '../lib/brand';
@@ -88,7 +88,7 @@ export function DeleteAccountSheet({ plan, bot, open, onClose }: { plan: DeleteP
     if (error || !data?.ok) {
       let msg = (data as { error?: string } | null)?.error;
       // a refusal comes back as a non-2xx: its words are in the response body
-      if (!msg && error && 'context' in error) msg = await (error as { context: Response }).context.json().then((j: { error?: string }) => j.error, () => undefined);
+      if (!msg && error) msg = (await refusal(error))?.error;
       setErr(msg || 'Couldn’t delete it just now. Try again in a minute.');
       setBusy(false);
       return;

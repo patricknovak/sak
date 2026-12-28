@@ -4,9 +4,8 @@
 // In the iPhone app on a phone with Apple Intelligence the phone's own model writes it instead (src/lib/catchLocal.ts,
 // §9.102), and the server is asked only when the phone can't.
 import { useState } from 'react';
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { ChevronRight, Sparkles, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { refusal, supabase } from '../lib/supabase';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
 import { catchUpOnPhone } from '../lib/catchLocal';
@@ -19,7 +18,7 @@ import { thisDevice } from '../lib/platform';
 async function catchUp(league: number, since: number): Promise<{ result: Caught | null; read?: number }> {
   const { data, error } = await supabase.functions.invoke(`garry?task=catchup&league=${league}`, { method: 'POST', body: { since } });
   if (error) {
-    const said = error instanceof FunctionsHttpError ? await error.context.json().then((j: { error?: string }) => j?.error, () => null) : null;
+    const said = (await refusal(error))?.error;
     throw new Error(said || 'The catch-up didn’t come back. Try again in a moment.');
   }
   if (!data?.ok) throw new Error(data?.error ?? 'The catch-up didn’t come back. Try again in a moment.');

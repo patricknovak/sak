@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
 import { useBrand } from '../lib/brand';
-import { rpc, supabase } from '../lib/supabase';
+import { refusal, rpc, supabase } from '../lib/supabase';
 import { fmtDateTime } from '../lib/format';
 import { askAi } from '../lib/aiAllowed';
 import { useAction } from './ui';
@@ -41,7 +41,7 @@ export function GarryShaper() {
   // the edge function, as the commissioner: it works out the league from the session
   const ask = (task: 'learn' | 'evolve') => run(async () => {
     const { data, error } = await supabase.functions.invoke(`garry?task=${task}`, { method: 'POST', body: {} });
-    if (error) throw new Error(error.message);
+    if (error) throw new Error((await refusal(error))?.error ?? `${name} didn’t answer. Try again in a minute.`);
     if (data && data.ok === false) throw new Error(data.error ?? `${name} didn’t answer`);
     load();
   }, task === 'learn' ? `${name} read the chat` : `${name} rewrote the voice notes`);

@@ -4,7 +4,8 @@
 // once and asks for a fresh one behind it, and nothing is fetched for a club nobody has opened. When the function answers
 // with a copy it is still rebuilding (`refreshing`, supabase/functions/nhl-hub `cached`), the page asks the function
 // itself again a little later, twice at most. NHL centre reads through it too since 28 December 2026 (§9.152).
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWhenBack } from './back';
 import { hub } from './nhlhub';
 import { onRefresh } from './store';
 
@@ -65,7 +66,7 @@ export async function keepCopy(key: string, body: unknown) {
 // one is on its way; `failed` only when there is nothing at all to show.
 export function useKeptHub<T>(task: string, q: Record<string, string>, key: string, enabled = true) {
   const id = `${task}:${key}`;
-  const [state, setState] = useState<{ id: string; data: T | null; fresh: boolean; failed: boolean }>(() => ({ id, data: (mem.get(id)?.body as T) ?? null, fresh: false, failed: false }));
+  const [state, setState] = useState<{ id: string; data: T | null; fresh: boolean; failed: boolean; lost?: boolean }>(() => ({ id, data: (mem.get(id)?.body as T) ?? null, fresh: false, failed: false }));
   const [tries, setTries] = useState(0);
   const qRef = useRef(q);
   qRef.current = q;
@@ -88,8 +89,9 @@ export function useKeptHub<T>(task: string, q: Record<string, string>, key: stri
       keepCopy(id, d);
     }, () => {
       if (!live) return;
-      // the feed down: the kept copy stays on screen, and only a page with nothing says so
-      setState((s) => ({ ...s, fresh: true, failed: !s.data && !mem.get(id) }));
+      // the feed down: the kept copy stays on screen, and only a page with nothing says so; either way it is asked for again
+      // when there is a way through
+      setState((s) => ({ ...s, fresh: true, failed: !s.data && !mem.get(id), lost: true }));
     });
     ask(0);
     return () => { live = false; timers.forEach(clearTimeout); };
@@ -97,10 +99,12 @@ export function useKeptHub<T>(task: string, q: Record<string, string>, key: stri
   // a full update by hand (pull to refresh, the header's chip) asks the function again
   useEffect(() => onRefresh(() => setTries((n) => n + 1)), []);
   const mine = state.id === id;
+  const retry = useCallback(() => setTries((n) => n + 1), []);
+  useWhenBack(mine && !!state.lost, retry);
   return {
     data: mine ? state.data : ((mem.get(id)?.body as T) ?? null),
     updating: enabled && (!mine || !state.fresh),
     failed: mine && state.failed,
-    retry: () => setTries((n) => n + 1),
+    retry,
   };
 }

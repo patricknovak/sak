@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useBrand } from '../lib/brand';
-import { supabase } from '../lib/supabase';
+import { refusal, supabase } from '../lib/supabase';
 import type { BookPreview, BookRequest, Market, MarketOption } from '../lib/types';
 import { askAi } from '../lib/aiAllowed';
 import { fmtDate } from '../lib/format';
@@ -42,12 +42,12 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
     setTurns(next); setBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke('garry?task=book', { method: 'POST', body: { messages: next.slice(-8).map((t) => ({ role: t.role, content: t.content })) } });
-      if (error) throw new Error(error.message);
-      if (!data?.ok) throw new Error(data?.error ?? `${name} didn’t answer`);
+      const no = error ? (await refusal(error))?.error : data?.ok ? null : data?.error;
+      if (error || !data?.ok) throw new Error(no ?? `${name} stepped away from the window. Try again in a minute.`);
       const r = data.result as { reply: string; picks: Pick[]; requests: Req[] };
       setTurns((t) => [...t, { role: 'assistant', content: r.reply, picks: r.picks, requests: r.requests }]);
     } catch (e) {
-      setTurns((t) => [...t, { role: 'assistant', content: `${name} stepped away from the window (${(e as Error).message}). Try again in a minute.` }]);
+      setTurns((t) => [...t, { role: 'assistant', content: (e as Error).message }]);
     } finally { setBusy(false); }
   };
 

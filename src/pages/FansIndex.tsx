@@ -18,6 +18,7 @@ import { FanCalls, FanMeBar, FanVoiceProvider } from '../components/fan/FanVoice
 import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton } from '../components/fan/FanShare';
 import { Ico } from '../components/Ico';
+import { useRead } from '../lib/back';
 
 const CLUB_KEY = 'sp-fan-club';
 const rankWord = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
@@ -42,16 +43,10 @@ export default function FansIndex() {
   // the club the fan last opened: an NHL club (EDM) or another league's (nfl/KC)
   const mine = (() => { try { return localStorage.getItem(CLUB_KEY); } catch { return null; } })();
   const [mineLeague, mineClub] = mine && mine.includes('/') ? mine.split('/') : ['nhl', mine];
-  useEffect(() => {
-    document.title = 'Fan zones · Super Pools';
-    fanIndex().then(setIdx, () => {});
-    fanLeaguesIndex().then(setLidx, () => {});
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    let live = true;
-    for (const x of leagues ?? []) fanDir(x.key).then((d) => { if (live) setDirs((m) => ({ ...m, [x.key]: d })); }, () => {});
-    return () => { live = false; };
-  }, [leagues]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.title = 'Fan zones · Super Pools'; }, []);
+  useRead(() => fanIndex(), setIdx);
+  useRead(fanLeaguesIndex, setLidx);
+  useRead(() => leagues && Promise.all(leagues.map((x) => fanDir(x.key).then((d) => setDirs((m) => ({ ...m, [x.key]: d }))))), () => {}, [leagues]);
   const mineDir = mineLeague ? dirs[mineLeague] : null;
   const mineName = mineClub ? (mineLeague === 'nhl' ? NHL_TEAMS[mineClub] : mineDir?.byCode[mineClub]?.name) : null;
   useEffect(() => { if (post) goToPart('fz-league'); }, [post]);

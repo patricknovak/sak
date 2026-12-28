@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLeague } from '../lib/store';
-import { supabase } from '../lib/supabase';
+import { refusal, supabase } from '../lib/supabase';
 import { keeperGrades, keeperGradeColor, type KeeperReport as Report, type TeamKeepers } from '../lib/keepergrades';
 import { ago } from '../lib/format';
 import { Facts, Pos, Section, TeamBadge, TeamName, useAction } from './ui';
@@ -63,7 +63,7 @@ export function KeeperReport({ onPlayer }: { onPlayer: (id: number) => void }) {
   const takeFor = (id: number) => report?.teams.find((t) => t.team_id === id)?.take;
   const regen = () => run(async () => {
     const { data, error } = await supabase.functions.invoke('garry?task=keepers', { method: 'POST', body: {} });
-    if (error) throw error;
+    if (error) throw new Error((await refusal(error))?.error ?? `${brand.bot.name} didn’t answer. Try again in a minute.`);
     if (data && data.ok === false) throw new Error(data.error);
     await refresh(['league']);
   }, `${brand.bot.name} filed the keeper report ${brand.bot.emoji}`);

@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRightLeft, CalendarDays, Check, ChevronLeft, ChevronRight, ExternalLink, Flag, Globe2, ListOrdered, Plus, Shield, Star, X } from 'lucide-react';
-import { PageHeader, Sheet } from '../components/ui';
+import { LoadError, PageHeader, Sheet } from '../components/ui';
 import { Fresh } from '../components/Fresh';
 import { Held } from '../components/Held';
 import { CentreTabs, SportDesk, deskTabs, type DeskTab } from '../components/SportDesk';
@@ -26,6 +26,7 @@ import {
 } from '../lib/sports';
 import { Ico } from '../components/Ico';
 import { thisDevice } from '../lib/platform';
+import { useRead } from '../lib/back';
 
 // ── A league's scores, day by day
 function LeagueScores({ league }: { league: SportsLeague }) {
@@ -156,23 +157,19 @@ function MyHeadlines({ leagues }: { leagues: SportsLeague[] }) {
   const now = useNow(60_000);
   const { clubs } = useClubs();
   const [mine, setMine] = useState(false);
-  const [again, setAgain] = useState(0);
-  useEffect(() => onRefresh(() => setAgain((x) => x + 1)), []);
-  useEffect(() => {
-    let on = true;
-    const hadNews = (l: SportsLeague) => lastAnswer<{ items: Story[] }>('sport-news', { sport: l.path })?.d.items ?? [];
+  const [lost, again] = useRead(async () => {
+    const hadNews = (l: SportsLeague) => lastAnswer<{ items: Story[] }>('sport-news', { sport: l.path })?.d.items ?? null;
     // a league whose headlines didn't come keeps the ones it had
-    Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => {
+    const all = await Promise.all(leagues.map((l) => hub<{ items: Story[] }>('sport-news', { sport: l.path }).then((d) => {
       if (!Array.isArray(d?.items)) return hadNews(l);
       keepAnswer('sport-news', { sport: l.path }, d);
       return d.items;
-    }, () => hadNews(l)).then((s) => s.map((x) => ({ ...x, league: l }))))).then((all) => {
-      const list = oneList(all);
-      keepAnswer('my-news', { keys }, list);
-      if (on) setItems(list);
-    });
-    return () => { on = false; };
-  }, [keys, again]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, () => hadNews(l)).then((s) => s?.map((x) => ({ ...x, league: l })) ?? null)));
+    if (leagues.length && all.every((s) => s === null)) throw new Error('no league answered');
+    return oneList(all.map((s) => s ?? []));
+  }, (list) => { keepAnswer('my-news', { keys }, list); setItems(list); }, [keys]);
+  useEffect(() => onRefresh(again), [again]);
+  if (lost && !items?.length) return <LoadError what="the headlines" onRetry={again} />;
   if (!items) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>;
   if (!items.length) return <div className="card p-6 text-center text-sm text-mute">No headlines right now.</div>;
   // a story about a club followed: ESPN tags it with the club's full name

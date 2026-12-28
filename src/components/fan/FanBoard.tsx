@@ -8,12 +8,13 @@ import {
   KINDS, dirName, fanBlock, fanBoard, fanModerate, fanPost, fanRemove, fanReport, fanVote, shareLink, topicsFor, zoneLink,
   type FanKind, type FanPost, type Sort,
 } from '../../lib/fanVoice';
-import { supabase } from '../../lib/supabase';
+import { useRead } from '../../lib/back';
+import { got, supabase } from '../../lib/supabase';
 import { useNow } from '../../lib/store';
 import { ago } from '../../lib/format';
 import { useLast } from '../../lib/keepState';
 import { goToPart } from '../../lib/place';
-import { Sheet, Spinner, useToast } from '../ui';
+import { LoadError, Sheet, Spinner, useToast } from '../ui';
 import { Chips } from './kit';
 import { useVoice } from './FanVoice';
 import { Ico, lead } from '../Ico';
@@ -116,15 +117,8 @@ function usePosts(club: string, kind: FanKind | null, sort: Sort, size: number, 
   const name = `fan.posts:${league}:${club}:${kind ?? 'all'}:${sort}:${size}`;
   const [posts, setPosts] = useLast<FanPost[] | null>(name, null);
   const [more, setMore] = useLast(`${name}:more`, false);
-  const [failed, setFailed] = useState(false);
-  const had = posts?.length ?? 0;
-  useEffect(() => {
-    let live = true;
-    const n = Math.min(Math.max(size, had), 99);
-    setFailed(false);
-    fanBoard(club, kind, sort, n + 1, 0, league).then((r) => { if (!live) return; setMore(r.length > n); setPosts(r.slice(0, n)); }, () => { if (live) { setPosts((p) => p ?? []); setFailed(true); } });
-    return () => { live = false; };
-  }, [club, kind, sort, size, tick, league]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = Math.min(Math.max(size, posts?.length ?? 0), 99);
+  const [lost, again] = useRead(async () => ({ n, r: await fanBoard(club, kind, sort, n + 1, 0, league) }), (got) => { setMore(got.r.length > got.n); setPosts(got.r.slice(0, got.n)); }, [club, kind, sort, size, tick, league]);
   const loadMore = useCallback(async () => {
     const have = posts?.length ?? 0;
     const r = await fanBoard(club, kind, sort, size + 1, have, league);
@@ -133,7 +127,7 @@ function usePosts(club: string, kind: FanKind | null, sort: Sort, size: number, 
   }, [club, kind, sort, size, posts, league, setMore, setPosts]);
   const change = useCallback((x: FanPost) => setPosts((p) => p?.map((y) => (y.id === x.id ? x : y)) ?? p), [setPosts]);
   const gone = useCallback((id: number) => setPosts((p) => p?.filter((y) => y.id !== id) ?? p), [setPosts]);
-  return { posts, more, failed, loadMore, change, gone };
+  return { posts, more, lost: lost && !posts, again, loadMore, change, gone };
 }
 
 const BOARD_KINDS = [['idea', 'Ideas'], ['ask', 'Questions'], ['insight', 'Insights'], ['fix', 'Fixes'], ['all', 'Everything']] as const;
@@ -145,16 +139,12 @@ export function FanBoard({ post }: { post?: number | null }) {
   const [sort, setSort] = useLast<Sort>(`fan.board.order:${v.league}:${v.club}`, 'hot');
   const [tick, setTick] = useState(0);
   const [compose, setCompose] = useState<FanKind | null>(null);
-  const { posts, more, failed, loadMore, change, gone } = usePosts(v.club, kind === 'all' ? null : kind, sort, 12, tick, v.league);
+  const { posts, more, lost, again, loadMore, change, gone } = usePosts(v.club, kind === 'all' ? null : kind, sort, 12, tick, v.league);
   const [shared, setShared] = useState<FanPost | null>(null);
   // a shared link (?post=12) opens on its post, wherever it sits on the board
-  useEffect(() => {
-    if (!post) { setShared(null); return; }
-    supabase.from('fan_posts').select('*').eq('id', post).maybeSingle().then(({ data }) => {
-      if (!data) return;
-      setShared({ ...(data as FanPost & { created_at: string }), at: (data as { created_at: string }).created_at });
-      goToPart(`post-${post}`, { block: 'center' });
-    });
+  useRead(async () => post ? got(await supabase.from('fan_posts').select('*').eq('id', post).maybeSingle()) as (FanPost & { created_at: string }) | null : null, (d) => {
+    setShared(d && { ...d, at: d.created_at });
+    if (d) goToPart(`post-${post}`, { block: 'center' });
   }, [post]);
   const add = (k: FanKind) => (v.signedIn ? setCompose(k) : v.ask('Sign in to post. Just a name will do.'));
   const here = kind === 'all' ? 'idea' : kind;
@@ -171,13 +161,9 @@ export function FanBoard({ post }: { post?: number | null }) {
         <button type="button" onClick={() => add(here)} className="btn-club btn-sm ml-auto shrink-0 px-3!"><Plus className="h-3.5 w-3.5" />{KIND[here].one}</button>
       </div>
       {shared && !posts?.some((x) => x.id === shared.id) && <PostCard p={shared} lit onChange={setShared} onGone={() => setShared(null)} onBlock={() => setTick((n) => n + 1)} />}
-      {posts == null ? <div className="flex justify-center py-6"><Spinner /></div>
-        : failed && posts.length === 0 ? (
-          <div className="card p-5 text-center">
-            <p className="text-sm text-slate-300">The board didn’t load.</p>
-            <button type="button" className="btn-ghost mt-3" onClick={() => setTick((n) => n + 1)}>Try again</button>
-          </div>
-        ) : posts.length === 0 ? (
+      {lost ? <LoadError what="the board" onRetry={again} />
+        : posts == null ? <div className="flex justify-center py-6"><Spinner /></div>
+        : posts.length === 0 ? (
           <button type="button" onClick={() => add(here)} className="card block w-full p-5 text-center hover:bg-white/[.03]">
             <div className="text-3xl"><Ico e={kind === 'all' ? '📣' : KIND[kind].emoji} /></div>
             <p className="mt-1 text-sm text-slate-300">{empty}</p>

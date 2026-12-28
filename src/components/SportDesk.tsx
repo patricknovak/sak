@@ -12,6 +12,7 @@ import { SPORTS_LEAGUES, clubIn, useFeed, type Story } from '../lib/sports';
 import { Link } from 'react-router-dom';
 import { useNow } from '../lib/store';
 import { Ico, lead } from './Ico';
+import { LoadError } from './ui';
 
 export interface DeskComp { sport: string; ext_id?: string | null }
 // where ESPN keeps a competition: soccer by its league code, the rest by sport and league
@@ -45,7 +46,6 @@ const SPAN: Record<string, number> = { 'sport-news': 600_000, 'sport-standings':
 const isClub = (follow: string[], name: string, short?: string | null) => follow.some((f) => f === name || f === short || name.endsWith(` ${f}`) || (!!short && f.endsWith(` ${short}`)));
 
 const Loading = () => <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-white/[.04]" />)}</div>;
-const Failed = ({ what, err }: { what: string; err: string }) => <div className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-3 text-sm text-amber-100">The {what} didn’t load: {err}</div>;
 // a picture that won't load goes rather than leave a broken frame
 const hide = (e: React.SyntheticEvent<HTMLImageElement>) => { e.currentTarget.style.display = 'none'; };
 const Nothing = ({ children }: { children: React.ReactNode }) => <div className="card p-6 text-center text-sm text-mute">{children}</div>;
@@ -58,7 +58,7 @@ export function DeskNews({ sport, follow = [] }: { sport: string; follow?: strin
   // the clubs the pool follows that the news names, to filter by
   const named = useMemo(() => follow.filter((c) => (data?.items ?? []).some((s) => s.tags.includes(c) || s.headline.includes(c))), [data, follow]);
   const list = (data?.items ?? []).filter((s) => !only || s.tags.includes(only) || s.headline.includes(only));
-  if (err && !data) return <Failed what="news" err={err} />;
+  if (err && !data) return <LoadError what="the news" onRetry={fresh.onRefresh} />;
   if (!data) return <Loading />;
   if (!data.items.length) return <Nothing>No headlines right now.</Nothing>;
   const chip = (on: boolean) => `shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${on ? 'bg-gold text-[#0b1220]' : 'bg-white/[.05] text-mute'}`;
@@ -86,7 +86,7 @@ export function DeskStandings({ sport, follow = [], club }: { sport: string; fol
   const { data, err, fresh } = useDesk<Table & { at?: string; stale?: boolean }>('sport-standings', sport);
   const [view, setView] = useState<'groups' | 'divisions' | 'overall'>('groups');
   const league = SPORTS_LEAGUES.find((l) => l.path === sport);
-  if (err && !data) return <Failed what="standings" err={err} />;
+  if (err && !data) return <LoadError what="the standings" onRetry={fresh.onRefresh} />;
   if (!data) return <Loading />;
   if (!data.groups?.length) return <Nothing>No table yet this season.</Nothing>;
   const groups = data[view] ?? data.groups;
@@ -131,7 +131,7 @@ const tone = (s: string) => /out|injured reserve|-il|60-day|suspend/i.test(s) ? 
 export function DeskInjuries({ sport, follow = [] }: { sport: string; follow?: string[] }) {
   const { data, err, fresh } = useDesk<{ teams: { team: string; rows: Inj[] }[] } & { at?: string; stale?: boolean }>('sport-injuries', sport);
   const [q, setQ] = useState('');
-  if (err && !data) return <Failed what="injury report" err={err} />;
+  if (err && !data) return <LoadError what="the injury report" onRetry={fresh.onRefresh} />;
   if (!data) return <Loading />;
   if (!data.teams.length) return <Nothing>Nobody on the injury report right now.</Nothing>;
   // the pool's clubs first, then everyone else alphabetically
@@ -173,7 +173,7 @@ interface Lead { name: string; team: string | null; pos: string | null; headshot
 export function DeskLeaders({ sport }: { sport: string }) {
   const { data, err, fresh } = useDesk<{ cats: { name: string; rows: Lead[] }[] } & { at?: string; stale?: boolean }>('sport-leaders', sport);
   const [cat, setCat] = useState(0);
-  if (err && !data) return <Failed what="leaders" err={err} />;
+  if (err && !data) return <LoadError what="the leaders" onRetry={fresh.onRefresh} />;
   if (!data) return <Loading />;
   if (!data.cats.length || !data.cats.some((c) => c.rows.length)) return <Nothing>No leaders yet this season.</Nothing>;
   const c = data.cats[Math.min(cat, data.cats.length - 1)];

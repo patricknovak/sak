@@ -15,7 +15,7 @@ import {
 import { clubVars, leagueVars, sportVars } from '../data/clubColors';
 import { CLUB_LORE } from '../data/clubHistory';
 import { NHL_TEAMS, fmtDate } from '../lib/format';
-import { Spinner, useToast } from '../components/ui';
+import { LoadError, Spinner, useToast } from '../components/ui';
 import { FanVoiceProvider, useVoice } from '../components/fan/FanVoice';
 import { ShareButton } from '../components/fan/FanShare';
 import { ClubMark, ClubPlate } from '../components/fan/kit';
@@ -30,8 +30,9 @@ export default function FanPulse() {
   const board = !lp && !!param && /^[a-z]/.test(param);
   const league = lp ?? (board ? param! : 'nhl');
   const club = board ? league.toUpperCase() : (param ?? 'EDM').toUpperCase();
-  const { dir, failed } = useFanDir(league);
-  if (failed) return <div className="card p-6 text-center text-sm text-mute">There&apos;s no fan zone for {league.toUpperCase()}. <Link to="/fans" className="text-sky-300 underline">Every fan zone</Link></div>;
+  const { dir, none, lost, again } = useFanDir(league);
+  if (lost) return <LoadError what="the fan zone" onRetry={again} />;
+  if (none) return <div className="card p-6 text-center text-sm text-mute">There&apos;s no fan zone for {league.toUpperCase()}. <Link to="/fans" className="text-sky-300 underline">Every fan zone</Link></div>;
   if (!dir) return <div className="flex justify-center py-20"><Spinner /></div>;
   const ok = club === dir.board || (league === 'nhl' ? !!NHL_TEAMS[club] : !!dir.byCode[club]);
   if (!ok) return <div className="card p-6 text-center text-sm text-mute">There&apos;s no club {club} in the {dir.name}. <Link to={zonePath(league)} className="text-sky-300 underline">Every club&apos;s fan zone</Link></div>;
@@ -51,7 +52,7 @@ function Pulse({ club }: { club: string }) {
   const board = club === v.board;
   const name = dirName(v.dir, club);
   useEffect(() => { document.title = `${name} fan pulse · Super Pools`; }, [name]);
-  if (!p) return <div className="flex justify-center py-20"><Spinner /></div>;
+  if (!p) return v.lost ? <LoadError what="the fan pulse" onRetry={v.reloadPulse} /> : <div className="flex justify-center py-20"><Spinner /></div>;
   const defs = callsFor(v.sport, board);
   const label = (t: string, c: string, n?: string | null) => callLabel(t, c, n, v.sport, board, v.dir);
   const calls = Object.values(p.calls).reduce((t, s) => t + s.total, 0);

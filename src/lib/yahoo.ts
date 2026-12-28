@@ -1,14 +1,11 @@
 // Client for the yahoo edge function: a GM's other Yahoo Fantasy Hockey leagues, run from inside SaK.
-import { supabase } from './supabase';
+import { refusal, supabase } from './supabase';
 
 export async function yahoo<T>(task: string, body: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.functions.invoke('yahoo', { body: { task, ...body } });
   if (error) {
     // the function answers non-2xx with {error}; surface that message instead of "non-2xx status code"
-    const ctx = (error as { context?: Response }).context;
-    let msg = error.message;
-    try { const j = await ctx?.clone().json(); if (j?.error) msg = j.error; } catch { /* keep the generic message */ }
-    throw new Error(msg);
+    throw new Error((await refusal(error))?.error ?? 'Yahoo isn’t answering just now. Try again in a minute.');
   }
   if (data?.error) throw new Error(data.error);
   return data as T;
