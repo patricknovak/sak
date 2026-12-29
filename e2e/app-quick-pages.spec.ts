@@ -194,7 +194,7 @@ test('the places in the dock open with no connection once the home has settled',
   await expect.poll(() => file(page, 'QuickFind'), { message: 'all of them are on their way before they are asked for', timeout: 20_000 }).toBe(true);
   for (const name of ['MyTeam', 'TeamForecast', 'Scoreboard', 'Chat', 'NHL']) expect(await file(page, name), name).toBe(true);
   // from here no code comes through at all, so a page that draws had everything it needed
-  const { again } = loads(page);
+  const seen = loads(page);
   await noSite(page);
   await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
   await expect(page.getByText('Two goals already')).toBeVisible();
@@ -206,7 +206,7 @@ test('the places in the dock open with no connection once the home has settled',
   await expect(page.getByRole('heading', { name: 'The long view' })).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.getByText(/Couldn’t load|Something hit the post/)).toHaveCount(0);
-  expect(again, 'and nothing loaded the site again').toBe(0);
+  expect(seen.again, 'and nothing loaded the site again').toBe(0);
 });
 
 // Until 28 December 2026 a page whose file couldn't be had was taken for one a new version replaced, and the site was
@@ -216,6 +216,11 @@ test('a page out of reach says so, leaves the rest of the site up, and opens by 
   await page.goto('./#/');
   await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => file(page, 'QuickFind'), { timeout: 20_000 }).toBe(true);
+  // an iPhone's browser remembers a script it couldn't have, and doesn't look for it again while the site is open. Chromium
+  // forgets, so the test remembers for it
+  const failed = new Set<string>();
+  page.on('requestfailed', (r) => { if (r.resourceType() === 'script') failed.add(r.url()); });
+  await page.route('**/assets/*.js', (route) => (route.request().resourceType() === 'script' && failed.has(route.request().url()) ? route.abort() : route.fallback()));
   const seen = loads(page);
   await context.setOffline(true);
   await page.evaluate(() => { location.hash = '#/standings'; });
@@ -232,6 +237,7 @@ test('a page out of reach says so, leaves the rest of the site up, and opens by 
   await context.setOffline(false);
   await expect(page.getByRole('heading', { name: 'Standings', level: 1 })).toBeVisible({ timeout: 20_000 });
   await expect(lost).toHaveCount(0);
+  expect(seen.again, 'with nothing loaded again for it').toBe(0);
 });
 
 test('a sheet out of reach says it didn’t open and to check the connection', async ({ page, context }) => {

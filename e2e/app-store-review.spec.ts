@@ -181,6 +181,38 @@ test('on the site a message goes as it always has', async ({ page }) => {
   expect(sent[1]).toBe(`Six now${KEPT}`);
 });
 
+// An iPhone draws the rest of a word it guesses in grey after the letters, and left it in the box a message had just gone from
+// (§9.165). Its browser is known by something it alone supports, which Chromium is made to say here
+test('the box a message has gone from is typed in and cleared, so a grey guess doesn’t stay in it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = CSS.supports.bind(CSS) as (a: string, b?: string) => boolean;
+    CSS.supports = ((a: string, b?: string) => a === '-webkit-touch-callout' || (b === undefined ? real(a) : real(a, b))) as typeof CSS.supports;
+  });
+  const sent = await open(page, false);
+  await page.goto('./#/chat');
+  await expect(box(page)).toBeVisible({ timeout: 30_000 });
+  // what the page puts in the box, from here on
+  await box(page).evaluate((el) => {
+    const was = Object.getOwnPropertyDescriptor(el, 'value')!, put: string[] = [];
+    (window as unknown as { put: string[] }).put = put;
+    Object.defineProperty(el, 'value', { configurable: true, get() { return was.get!.call(el); }, set(v) { put.push(v); was.set!.call(el, v); } });
+  });
+  const put = () => page.evaluate(() => (window as unknown as { put: string[] }).put);
+  await box(page).click();
+  await page.keyboard.type('Good mor');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(put).toEqual(['', ' ', '']);
+  await expect(box(page)).toBeFocused();
+  // the next one is only what was typed, and emptying the box by hand is left alone
+  await page.keyboard.type('Hi');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('Second');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => sent).toEqual(['Good mor', 'Second']);
+  await expect.poll(put).toEqual(['', ' ', '', '', ' ', '']);
+});
+
 for (const inApp of [true, false]) {
   test(`the NHL’s film and radio ${inApp ? 'stay out of the app' : 'play on the site'}`, async ({ page }) => {
     await open(page, inApp);

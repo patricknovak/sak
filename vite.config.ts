@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -13,9 +14,24 @@ function storeBanner(id: string): Plugin {
   };
 }
 
+// Every `import()` in the built site goes through a helper of Vite's that names a page's files in links before it asks for
+// the page. Ours takes its place: it fetches them first (src/lib/filesFirst.ts says why).
+function filesFirst(): Plugin {
+  let ours = false;
+  return {
+    name: 'files-first', apply: 'build', enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('vite/preload-helper.js')) return undefined;
+      ours = true;
+      return `export { filesFirst as __vitePreload } from ${JSON.stringify(fileURLToPath(new URL('./src/lib/filesFirst.ts', import.meta.url)))};`;
+    },
+    generateBundle() { if (!ours) this.error('Vite keeps its preload helper somewhere else now, and src/lib/filesFirst.ts is not in the build'); },
+  };
+}
+
 // relative base so the build works at https://<user>.github.io/<repo>/ and on any custom domain
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), tailwindcss(), storeBanner((loadEnv(mode, process.cwd(), 'VITE_').VITE_IOS_APP_ID ?? '').trim())],
+  plugins: [filesFirst(), react(), tailwindcss(), storeBanner((loadEnv(mode, process.cwd(), 'VITE_').VITE_IOS_APP_ID ?? '').trim())],
   build: { chunkSizeWarningLimit: 900 },
 }));

@@ -4951,6 +4951,14 @@ no signal, one tap on Lineup in a tunnel left a member with the browser's own "n
 - **A page out of reach says so** where it would have been (`PageLost`), with the top bar, the dock and every page the phone does have still
   there, and opens by itself when there is a way through. A tab says it couldn't be loaded (`LoadError`), and what opens over a page that it
   didn't open and to check the connection. After twelve seconds with no answer at all the page says so too, and is drawn whenever it comes.
+- **A page's files are fetched first, and only then run** (`src/lib/filesFirst.ts`, put by `vite.config.ts` where Vite has a helper of its own,
+  so every `import()` goes through it). Tried by hand in Safari 27.2 with the server stopped and started: an iPhone's browser remembers a
+  script it couldn't have, and doesn't look for it again while the page is open
+  ([WebKit 319492](https://bugs.webkit.org/show_bug.cgi?id=319492)). A file Vite names in a `modulepreload` link is worse: it stayed out of
+  reach through the next loads of the site as well ([WebKit 270357](https://bugs.webkit.org/show_bug.cgi?id=270357)). So a page first tapped
+  with no signal cost a new load of everything once it was back, and could still be missing after it. A plain `fetch` isn't remembered, and
+  the script then comes out of the browser's cache, so nothing comes down the line twice. It costs the first opening of a page that wasn't
+  fetched ahead about 50 ms on a computer slowed to a cheap phone's speed.
 - **A page brings what it opens with.** The dock's pages are fetched ahead, and My Team's forecast is a file of its own that wasn't: with no
   signal the lineup opened with a hole in it. A file names the parts it draws as it opens (`opensWith`), and whoever fetches it early has them
   come along.
@@ -4958,8 +4966,9 @@ no signal, one tap on Lineup in a tunnel left a member with the browser's own "n
   the page went was never heard. Where it is now is asked for once more on the way out (`keep` in `src/lib/place.ts`).
 
 A `part` (`src/lib/part.tsx`) is given the name to say when it can't be loaded, `A_PAGE` for a whole page; code fetched late in any other way
-goes through `needed`. **Held** by `fetched.test.mjs` and four journeys in `e2e/app-quick-pages.spec.ts`; the two that
-GitHub failed now fail on the code before however fast the machine.
+goes through `needed`. **Held** by `fetched.test.mjs`, `files-first.test.mjs` and four journeys in `e2e/app-quick-pages.spec.ts`; the two that
+GitHub failed now fail on the code before however fast the machine, and one remembers failed scripts as an iPhone does, since Chromium
+forgets them. The build stops if Vite ever moves its helper.
 
 ### 9.164 A no to the AI (28 December 2026)
 
@@ -5000,5 +5009,12 @@ the phone puts its keys away. The tests press Send too, but a desktop's browser 
   the lounges' form.
 - Reply, a comment on a trade and Edit put the cursor in the box as they are tapped, so the keys come up with them.
 
+- With the cursor left in it, an emptied box showed something of the phone's own. An iPhone guesses the rest of a word and draws it in grey
+  after the letters: "Good mor" sent with "ning" still showing left "ning" in the empty box, over the hint, until the next key. Eight ways of
+  emptying a box were tried in Safari and three left it clean. A space typed and taken back is one of them, and leaves the keyboard's
+  own guesses right too (`clearGuess`). `Grow` does it by itself whenever the page empties it, so every box people write sentences in has it.
+- "Super Pools is typing" showed under a message to everyone when the box was then pointed at the voice's private line. The message says where it
+  was asked now, not where the next one is going.
+
 **Held** by a journey in `e2e/app-fantasy-league.spec.ts`: a message sent, a name taken and the plus pressed with the cursor where it was, and Reply
-and Edit putting it in the box.
+and Edit putting it in the box; and by two in `e2e/app-store-review.spec.ts`, for the grey letters and for who is typing.
