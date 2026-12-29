@@ -724,15 +724,17 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const answerTo = (c: string) => (c === 'general' ? 'to everyone' : c === 'draft' ? 'in the draft room' : c.startsWith('garry:') ? `to ${bot}` : c.startsWith('dm:') ? `to ${tagOf(c).label.replace('DM · ', '')}` : 'here');
   // in the one feed the main room needs no label: only the draft room and the private lines say where they are
   const Tag = ({ c }: { c: string }) => { if (!all || (feed && c === 'general')) return null; const t = tagOf(c); return <span className={`rounded px-1 py-px text-[10px] font-semibold ${t.cls}`}>{lead(t.label)}</span>; };
-  // Garry is "typing" for a bit after someone asks him something
   const isGarry = postTo.startsWith('garry:');
   // what the empty box says, as much of it as the box has room for
   const hint = useHint(box, photo ? ['Add a caption…'] : replyTo && all ? [`Reply ${answerTo(replyTo.channel)}…`, 'Reply…'] : isGarry ? (noAi ? [`Ask ${bot} about the ${pool ? 'pool' : 'league'}…`, 'Ask…'] : [`Ask ${bot} anything…`, 'Ask anything…'])
     : postTo === 'draft' ? ['Chirp the picks…'] : postTo.startsWith('dm:') ? [`Message ${withWhom(postTo)?.gm_name ?? 'them'} privately…`, 'Just the two of you…', 'Private…'] : all ? [`Post, or ask ${bot}…`, 'Post, or ask…', 'Post…']
       : channel.startsWith('game:') ? ['Talk about the game…', 'The game…'] : [`Talk trash, or ask ${bot}…`, 'Talk trash…']);
   const roastTarget = useMemo(() => { const others = teams.filter((t) => t.id !== me?.id && t.role !== 'spectator'); return others.length ? others[Math.floor(Math.random() * others.length)].gm_name : null; }, [teams, me?.id]);
+  // Garry is "typing" for a bit after someone asks him something: anything said on his own line, or his name in a room he
+  // reads. The message says where that was; the box may be pointed somewhere else by now
   const last = msgs[msgs.length - 1];
-  const asked = !!last && last.kind === 'user' && last.team_id === me?.id && (isGarry || new RegExp(`\\b${bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(last.body));
+  const asked = !!last && last.kind === 'user' && last.team_id === me?.id && (last.channel.startsWith('garry:')
+    || (!last.channel.startsWith('dm:') && new RegExp(`\\b${bot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(last.body)));
   const [, tick] = useState(0);
   useEffect(() => { if (!asked) return; const t = setTimeout(() => tick((n) => n + 1), 25_000); return () => clearTimeout(t); }, [asked, last?.id]);
   const garryTyping = asked && Date.now() - new Date(last!.created_at).getTime() < 25_000;
@@ -740,11 +742,11 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   useEffect(() => {
     if (!garryTyping || !last) return;
     const i = setInterval(async () => {
-      const { data } = await supabase.from('messages').select('*').eq('channel', postTo).gt('id', last.id).order('id');
+      const { data } = await supabase.from('messages').select('*').eq('channel', last.channel).gt('id', last.id).order('id');
       if (data?.length) setMsgs((m) => [...m, ...(data as Message[]).filter((x) => !m.some((y) => y.id === x.id))]);
     }, 3000);
     return () => clearInterval(i);
-  }, [garryTyping, last?.id, postTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [garryTyping, last?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // chat_report tells whoever runs the pool, unless the message is theirs, and Super Pools either way
   const toldWho = (m: Message) => (teams.find((t) => t.id === m.team_id)?.is_commish ? 'Thanks. It’s been reported to Super Pools.' : kind === 'predict' ? 'Thanks. The host has been told.' : 'Thanks. The commissioner has been told.');

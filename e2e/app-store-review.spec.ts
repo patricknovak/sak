@@ -121,12 +121,17 @@ test('a no to the AI sends the message too, marked for it to be left alone, and 
   // on the voice's private line it says where its answers come from, with the way to change that. Not now changes nothing
   await page.getByRole('group', { name: 'Send to' }).getByRole('button', { name: 'Super Pools' }).click();
   await expect(page.getByText('You keep your messages from the AI, so Super Pools answers from the pool’s own numbers.')).toBeVisible();
+  // what was just said to everyone was no question to the voice, wherever the next one is going
+  const answering = page.getByText('Super Pools is typing…');
+  await expect(answering).toHaveCount(0);
   if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/ai-private-line.png` }); }
   await page.getByRole('button', { name: 'Let the AI answer' }).click();
   await expect(page.getByRole('button', { name: 'Send without it' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Not now' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(page.getByText('You keep your messages from the AI')).toBeVisible();
+  await say(page, 'Where do I stand?');
+  await expect(answering).toBeVisible();
 
   // the profile says the same, and changes it either way with nothing asked
   await page.goto('./#/profile');
@@ -136,13 +141,13 @@ test('a no to the AI sends the message too, marked for it to be left alone, and 
   await expect(mine).toHaveAttribute('aria-checked', 'true');
   await page.goto('./#/chat');
   await say(page, 'Hello again');
-  await expect.poll(() => sent.length).toBe(3);
+  await expect.poll(() => sent.length).toBe(4);
   await page.goto('./#/profile');
   await mine.click();
   await page.goto('./#/chat');
   await say(page, 'One more');
-  await expect.poll(() => sent.length).toBe(4);
-  expect(sent.slice(2)).toEqual(['Hello again', `One more${KEPT}`]);
+  await expect.poll(() => sent.length).toBe(5);
+  expect(sent.slice(2)).toEqual([`Where do I stand?${KEPT}`, 'Hello again', `One more${KEPT}`]);
   await expect(sheet(page)).toHaveCount(0);
 });
 
