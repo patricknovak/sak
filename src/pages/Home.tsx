@@ -36,7 +36,7 @@ import { part } from '../lib/part';
 import { useRead } from '../lib/back';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
-const H2HHome = part(async () => ({ default: (await import('../components/HeadToHead')).H2HHome }), <div className="card h-32 animate-pulse" />);
+const H2HHome = part(async () => ({ default: (await import('../components/HeadToHead')).H2HHome }), <div className="card h-32 animate-pulse" />, 'the matchup');
 
 // something waiting on this GM, or on someone else: one line, the ones to answer with the word that says so
 function Waiting({ e, to, act, children }: { e: string; to: string; act: string | null; children: ReactNode }) {

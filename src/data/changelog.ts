@@ -6,6 +6,10 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-28', icon: '🔒', tag: 'everyone', title: 'Keep your words from the AI', to: '/profile',
+    body: 'The voice in your chat is an AI, and you can keep what you write from it. Turn off Let the AI read what I write on your profile: your messages still reach everyone, and the AI is never given them. The voice answers you from the numbers instead, remembers nothing you said, and leaves your words out when somebody asks what they missed. In the iPhone app the question comes with your first message, and the chat works whichever way you answer.' },
+  { date: '2026-12-28', icon: '⚡', tag: 'everyone', title: 'The keyboard stays up', to: '/chat',
+    body: 'On a phone the keyboard no longer goes away each time you send a message, so three quick ones are three quick ones. Tap Reply, or go back to fix a typo, and it comes up with the cursor already in the box.' },
   { date: '2026-12-28', icon: '💬', tag: 'everyone', title: 'Say it now, signal or not', to: '/chat',
     body: 'What you say in the chat is on the screen the moment you send it, and so is a photo. With no signal it waits there and goes by itself when you have one, whichever page you are on. Close the app in the meantime and it goes the next time you open it. Changed your mind while it waits? Take it back. One from half a day ago asks you before it goes.' },
   { date: '2026-12-28', icon: '📱', tag: 'everyone', title: 'The page stays put when you type', to: '/chat',

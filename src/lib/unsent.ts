@@ -13,14 +13,17 @@ export interface Unsent {
   user: string; // whose it is, since a phone can change hands
   league: number; team: number; channel: string; body: string; reply_to: number | null;
   photo?: { path: string; w: number; h: number }; // the picture that goes up first, under a name of its own
+  no_ai?: true; // its writer keeps it from the AI (aiAllowed.ts, §9.164)
   at: number; // when it was said, by this phone's clock
   after: number; // the newest message this phone knew of then: its own row will have a higher number
   tries: number; // how many times it has gone out
   waiting?: string; // why it hasn't got through, in line.ts's words
   asked?: number; // too old to go by itself, and the member said to send it: when they did
 }
-export type Said = Pick<Unsent, 'user' | 'league' | 'team' | 'channel' | 'body' | 'reply_to' | 'after' | 'photo'>;
+export type Said = Pick<Unsent, 'user' | 'league' | 'team' | 'channel' | 'body' | 'reply_to' | 'after' | 'photo' | 'no_ai'>;
 export interface Row { id: number; channel: string; team_id: number | null; body: string; reply_to: number | null; created_at: string; league_id?: number | null; meta?: Record<string, unknown> | null }
+// what its row in the chat carries besides the words
+export const metaOf = ({ photo, no_ai }: Pick<Unsent, 'photo' | 'no_ai'>) => (photo || no_ai ? { ...(photo ? { image: photo } : {}), ...(no_ai ? { no_ai } : {}) } : null);
 // what became of one: it is in the chat, or the server said no and why
 export type News = { row: Row; was: Unsent } | { back: Unsent; why: string };
 

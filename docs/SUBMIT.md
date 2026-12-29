@@ -21,7 +21,8 @@ Eastern.
 
 **2. The build is 1.0.1 (12), and it is on the version page** since 28 December 2026, from `b3707b3` (pull request 518). Builds 5 to 11 are not for
 Apple: in 11 a tapped text box drew the pages larger than the screen, and they stayed so (docs/DEVELOPMENT.md §9.157). If the words
-or the photos under "For you to decide" change, it takes one more build, 13. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+or the photos under "For you to decide" change, it takes one more build, 13. That build would also bring what the site has had
+since: a chat that waits for a signal, a no to the AI that still sends (§9.164) and a keyboard that stays up between messages. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -49,8 +50,9 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 - In a pool on this season's NFL games, the home page says when the playoff bracket opens. "Remind me from my calendar" opens the
   phone's share sheet.
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
-- Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Not now: nothing is sent. Send again, tap Allow:
-  it goes.
+- Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Send without it: the message goes, and so does the
+  next one with nothing asked. On Profile, "Let the AI read what I write" is off; turn it on. (In build 12 the button is Not now,
+  and nothing is sent until you tap Allow.)
 - Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the emblem we drew for it, and never its own logo.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
@@ -160,7 +162,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (2,653 of 4,000):
+- **Notes** (2,898 of 4,000; with build 12 on the page the AI paragraph ends at "before the first message goes there"):
 
 ```
 Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
@@ -175,7 +177,7 @@ In the sample fantasy hockey league you will see "Side Bets", "The Book" and "Be
 
 Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
-AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI, says what is sent and asks for permission before the first message goes there. Permission can be taken back on Profile.
+AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI, says what is sent and asks for permission before the first message goes there. Someone who says no still posts in the chat like everyone else: their messages are marked, the AI is never given them, and the voice answers them from the pool's own numbers. The answer can be changed on Profile.
 
 Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
 

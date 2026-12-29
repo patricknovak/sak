@@ -4,13 +4,14 @@
 // (src/lib/keep.ts).
 import { useEffect, useRef, useState } from 'react';
 import { useWhenBack } from './back';
+import { aiMayRead } from './aiAllowed';
 import { drawnFrom, IMAGE_BODY, isOurs, uploadPhoto } from './chatMedia';
 import { keepDrop, keepRead, keepWrite } from './keep';
 import { BUSY, cutOff } from './line';
 import { isNativeApp, thisDevice } from './platform';
 import { supabase } from './supabase';
 import type { Message } from './types';
-import { since, isIt, oneTab, tooOld, unsentQueue, type News, type Said, type Unsent } from './unsent';
+import { since, isIt, metaOf, oneTab, tooOld, unsentQueue, type News, type Said, type Unsent } from './unsent';
 
 const UNSENT = 'sp-unsent:';
 // storage switched off, or full: kept as long as the page is open
@@ -60,7 +61,7 @@ const queue = unsentQueue({
       if (no) return { error: cutOff(no) ? no : turnedDown(no.status, no.message) };
       isUp.add(x.photo.path);
     }
-    const { data, error, status } = await supabase.from('messages').insert({ channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, ...(x.photo ? { meta: { image: x.photo } } : {}) })
+    const { data, error, status } = await supabase.from('messages').insert({ channel: x.channel, team_id: x.team, body: x.body, reply_to: x.reply_to, meta: metaOf(x) })
       .select().single().setHeader('x-league', String(x.league));
     return !error || cutOff(error) ? { row: data as Message | null, error } : { error: turnedDown(status, error.message, error.code) };
   },
@@ -84,7 +85,7 @@ const queue = unsentQueue({
 if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (!e.key || e.key.startsWith(UNSENT)) queue.changed(); });
 
 export const { take, anyway, settle } = queue;
-export { tooOld, inChat, type Unsent, type News } from './unsent';
+export { tooOld, inChat, metaOf, type Unsent, type News } from './unsent';
 
 // said by a member, with the picture that goes with it when there is one
 export function say(what: Said, picture?: Blob) {
@@ -94,6 +95,15 @@ export function say(what: Said, picture?: Blob) {
     void keepWrite(PHOTO + what.photo.path, picture);
   }
   return queue.say(what);
+}
+// A line a page writes for a member in the main room (a mock draft's grade, an open challenge at the rink), asked about and
+// marked like their own words (§9.164): true once it is there, false when the question was put aside. It throws what went wrong
+export async function postLine(team: number, body: string): Promise<boolean> {
+  const read = await aiMayRead();
+  if (read === null) return false;
+  const { error } = await supabase.from('messages').insert({ channel: 'general', team_id: team, body, meta: metaOf(read ? {} : { no_ai: true }) });
+  if (error) throw error;
+  return true;
 }
 // what is on its way, each photo among it drawn from the copy kept here: the server has nothing to show of it yet
 const onTheWay = () => {

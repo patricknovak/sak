@@ -14,7 +14,7 @@ import { GameSheetProvider } from './components/GameSheet';
 import { AppLockGate } from './components/AppLock';
 import { PageOf } from './components/PageOf';
 import { ToastHost } from './components/ui';
-import { ErrorBoundary, SheetBoundary, reloadForNewVersion } from './components/ErrorBoundary';
+import { ErrorBoundary, SheetBoundary } from './components/ErrorBoundary';
 import { ConsentBanner } from './components/ConsentBanner';
 import { initAnalytics, trackPageView } from './lib/analytics';
 import { initErrorReports } from './lib/errors';
@@ -28,7 +28,6 @@ import { startKeyboard } from './lib/keyboard';
 import { startStrip } from './lib/strip';
 import { followWidth } from './lib/textSize';
 import { PagePlace } from './lib/place';
-import { onlyAhead } from './lib/part';
 import {
   Bets, BracketSheet, Calibration, Chat, Commish, Costs, DraftCentre, DraftTV, FanPulse, FanZone, FansAbout, FansIndex,
   Features, Home, Join, LeaguePage, Money, MyTeam, NHL, NewPool, News, Performance, Picks, Platform, PlayerPage,
@@ -45,11 +44,6 @@ initAnalytics();
 initErrorReports();
 if (configured) startSeatKeep();
 
-// Vite fires this when a lazily-loaded page can't be fetched (a new deploy replaced it, or the connection dropped): the
-// app reloads once rather than leaving a blank screen, and a second failure inside the guard's window shows the error
-// (one listener since 4 November 2026; reloadForNewVersion shares its guard with the ErrorBoundary)
-// A page only fetched ahead of time can wait: it is asked for again when it is opened (part.tsx)
-window.addEventListener('vite:preloadError', (e) => { if (!onlyAhead() && reloadForNewVersion()) e.preventDefault(); });
 import Login from './pages/Login';
 import { AccountFoot } from './components/DeleteAccount';
 import { InviteBox } from './components/InviteBox';

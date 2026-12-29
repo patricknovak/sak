@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from './fixtures';
 
-// What the App Store asks of the app and the site doesn't (docs/DEVELOPMENT.md §9.130): the AI is named and allowed
-// before the first word reaches it, a slur never leaves the box, and the NHL's own film and radio stay on the site.
+// What the App Store asks of the app and the site doesn't (docs/DEVELOPMENT.md §9.130): the AI is named before the first
+// word reaches it, and left out of it by a no, a slur never leaves the box, and the NHL's own film and radio stay on the site.
 const USER = { id: 'e2e-review-user', aud: 'authenticated', role: 'authenticated', email: 'host@example.com', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00.000Z' };
 const json = (data: unknown, status = 200) => { const n = Array.isArray(data) ? data.length : 1; return { status, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(n - 1, 0)}/${n}` }, body: JSON.stringify(data) }; };
 const team = (id: number, name: string) => ({ id, name, abbrev: name.slice(0, 3).toUpperCase(), gm_name: name, login_email: id === 1 ? USER.email : null, user_id: id === 1 ? USER.id : `other-${id}`, color: '#fb7185', emoji: '⭐', role: 'gm', is_commish: id === 1, tv: null, joined_season: 2026 });
@@ -52,9 +52,9 @@ async function open(page: Page, inApp: boolean, lines: unknown[] = []) {
     if (table === 'league') return route.fulfill(json({ league_id: 5, id: 5, name: 'Test Pool', season: '2026', phase: 'season', format: 'season', features: {} }));
     if (table === 'draft_state') return route.fulfill(json({ status: 'idle', pick: 0, round: 0, on_clock: null, deadline: null }));
     if (table === 'messages' && route.request().method() === 'POST') {
-      const b = route.request().postDataJSON() as { body: string };
-      sent.push(b.body);
-      return route.fulfill(json({ id: 100 + sent.length, league_id: 5, channel: 'general', team_id: 1, body: b.body, kind: 'user', meta: null, reply_to: null, deleted: false, created_at: new Date().toISOString() }, 201));
+      const b = route.request().postDataJSON() as { body: string; channel: string; meta: { no_ai?: boolean } | null };
+      sent.push(b.body + (b.meta?.no_ai ? KEPT : ''));
+      return route.fulfill(json({ id: 100 + sent.length, league_id: 5, channel: b.channel, team_id: 1, body: b.body, kind: 'user', meta: b.meta, reply_to: null, deleted: false, created_at: new Date().toISOString() }, 201));
     }
     if (table === 'messages' && route.request().method() === 'GET') return route.fulfill(json(lines));
     return route.fulfill(json([]));
@@ -71,8 +71,10 @@ const crests: string[] = [];
 const box = (page: Page) => page.locator('textarea').last();
 const say = async (page: Page, text: string) => { await box(page).fill(text); await page.getByRole('button', { name: 'Send', exact: true }).click(); };
 const sheet = (page: Page) => page.getByText('Can the AI read this?');
+// said after the words of a message that went marked: its writer keeps it from the AI
+const KEPT = ' (kept from the AI)';
 
-test('inside the app the AI is named and allowed before the first message reaches it', async ({ page }) => {
+test('inside the app the AI is named before the first message reaches it, and a yes is asked for once', async ({ page }) => {
   const sent = await open(page, true);
   await page.goto('./#/chat');
   await expect(box(page)).toBeVisible({ timeout: 30_000 });
@@ -80,8 +82,13 @@ test('inside the app the AI is named and allowed before the first message reache
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByText('Grok, run by xAI')).toBeVisible();
   if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/ai-ask.png` }); }
-  // a no sends nothing and leaves the words in the box
-  await page.getByRole('button', { name: 'Not now' }).click();
+  // both answers are in sight on the smallest phone too: nobody has to scroll to find the no
+  for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    for (const name of ['Send without it', 'Allow']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  // put aside, it is no answer: nothing goes, and the words are still in the box
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(box(page)).toHaveValue('Who is winning this?');
   expect(sent).toEqual([]);
@@ -90,15 +97,58 @@ test('inside the app the AI is named and allowed before the first message reache
   await page.getByRole('button', { name: 'Allow' }).click();
   await expect.poll(() => sent).toEqual(['Who is winning this?']);
   await say(page, 'And who is last?');
-  await expect.poll(() => sent.length).toBe(2);
+  await expect.poll(() => sent).toEqual(['Who is winning this?', 'And who is last?']);
   await expect(sheet(page)).toHaveCount(0);
-  // taken back on the profile, the next message asks again
+});
+
+// 28 December 2026 (§9.164): a no used to keep the message in the box and ask again at the next one, so whoever didn't want
+// the AI couldn't use the chat at all
+test('a no to the AI sends the message too, marked for it to be left alone, and is a no from then on', async ({ page }) => {
+  const sent = await open(page, true);
+  await page.goto('./#/chat');
+  await expect(box(page)).toBeVisible({ timeout: 30_000 });
+  await say(page, 'Who is winning this?');
+  await page.getByRole('button', { name: 'Send without it' }).click();
+  await expect.poll(() => sent).toEqual([`Who is winning this?${KEPT}`]);
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByText('Your messages go without the AI now')).toBeVisible();
+  await expect(box(page)).toHaveValue('');
+  await say(page, 'And who is last?');
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe(`And who is last?${KEPT}`);
+  await expect(sheet(page)).toHaveCount(0);
+
+  // on the voice's private line it says where its answers come from, with the way to change that. Not now changes nothing
+  await page.getByRole('group', { name: 'Send to' }).getByRole('button', { name: 'Super Pools' }).click();
+  await expect(page.getByText('You keep your messages from the AI, so Super Pools answers from the pool’s own numbers.')).toBeVisible();
+  // what was just said to everyone was no question to the voice, wherever the next one is going
+  const answering = page.getByText('Super Pools is typing…');
+  await expect(answering).toHaveCount(0);
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/ai-private-line.png` }); }
+  await page.getByRole('button', { name: 'Let the AI answer' }).click();
+  await expect(page.getByRole('button', { name: 'Send without it' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByText('You keep your messages from the AI')).toBeVisible();
+  await say(page, 'Where do I stand?');
+  await expect(answering).toBeVisible();
+
+  // the profile says the same, and changes it either way with nothing asked
   await page.goto('./#/profile');
-  await page.getByRole('switch', { name: /Let the AI read what I write/ }).click();
+  const mine = page.getByRole('switch', { name: /Let the AI read what I write/ });
+  await expect(mine).toHaveAttribute('aria-checked', 'false');
+  await mine.click();
+  await expect(mine).toHaveAttribute('aria-checked', 'true');
   await page.goto('./#/chat');
   await say(page, 'Hello again');
-  await expect(sheet(page)).toBeVisible();
-  expect(sent.length).toBe(2);
+  await expect.poll(() => sent.length).toBe(4);
+  await page.goto('./#/profile');
+  await mine.click();
+  await page.goto('./#/chat');
+  await say(page, 'One more');
+  await expect.poll(() => sent.length).toBe(5);
+  expect(sent.slice(2)).toEqual([`Where do I stand?${KEPT}`, 'Hello again', `One more${KEPT}`]);
+  await expect(sheet(page)).toHaveCount(0);
 });
 
 for (const inApp of [true, false]) {
@@ -120,6 +170,47 @@ test('on the site a message goes as it always has', async ({ page }) => {
   await say(page, 'Holy shit, five goals');
   await expect.poll(() => sent).toEqual(['Holy shit, five goals']);
   await expect(sheet(page)).toHaveCount(0);
+  // nobody is asked there, and a no can be given all the same
+  await page.goto('./#/profile');
+  const mine = page.getByRole('switch', { name: /Let the AI read what I write/ });
+  await expect(mine).toHaveAttribute('aria-checked', 'true');
+  await mine.click();
+  await page.goto('./#/chat');
+  await say(page, 'Six now');
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toBe(`Six now${KEPT}`);
+});
+
+// An iPhone draws the rest of a word it guesses in grey after the letters, and left it in the box a message had just gone from
+// (§9.165). Its browser is known by something it alone supports, which Chromium is made to say here
+test('the box a message has gone from is typed in and cleared, so a grey guess doesn’t stay in it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = CSS.supports.bind(CSS) as (a: string, b?: string) => boolean;
+    CSS.supports = ((a: string, b?: string) => a === '-webkit-touch-callout' || (b === undefined ? real(a) : real(a, b))) as typeof CSS.supports;
+  });
+  const sent = await open(page, false);
+  await page.goto('./#/chat');
+  await expect(box(page)).toBeVisible({ timeout: 30_000 });
+  // what the page puts in the box, from here on
+  await box(page).evaluate((el) => {
+    const was = Object.getOwnPropertyDescriptor(el, 'value')!, put: string[] = [];
+    (window as unknown as { put: string[] }).put = put;
+    Object.defineProperty(el, 'value', { configurable: true, get() { return was.get!.call(el); }, set(v) { put.push(v); was.set!.call(el, v); } });
+  });
+  const put = () => page.evaluate(() => (window as unknown as { put: string[] }).put);
+  await box(page).click();
+  await page.keyboard.type('Good mor');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(put).toEqual(['', ' ', '']);
+  await expect(box(page)).toBeFocused();
+  // the next one is only what was typed, and emptying the box by hand is left alone
+  await page.keyboard.type('Hi');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('Second');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => sent).toEqual(['Good mor', 'Second']);
+  await expect.poll(put).toEqual(['', ' ', '', '', ' ', '']);
 });
 
 for (const inApp of [true, false]) {

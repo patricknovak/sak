@@ -4,7 +4,7 @@
 import type { ComponentType } from 'react';
 import { Spinner } from '../components/ui';
 import { firstPage } from './native';
-import { fetchAhead, part, type Part } from './part';
+import { A_PAGE, fetchAhead, part, type Part } from './part';
 import { openedAt, type Kind } from './pagePaths';
 
 const known: { at: string; kind?: Kind; fetch: () => Promise<void> }[] = [];
@@ -13,7 +13,7 @@ export const Loading = () => <div className="late grid min-h-[50dvh] place-items
 // `at` and `kind`: where it opens, as pagePaths.ts reads them
 function page<P extends object = object>(at: string, load: () => Promise<{ default: ComponentType<P> }>, kind?: Kind): Part<P> {
   // the first page drawn takes the app's launch picture down
-  const it = part(load, <Loading />, firstPage);
+  const it = part(load, <Loading />, A_PAGE, firstPage);
   known.push({ at, kind, fetch: it.fetch });
   return it;
 }
@@ -68,7 +68,7 @@ export const Scoreboard = page('/scoreboard', () => import('../pages/Scoreboard'
 export const Performance = page('/performance', () => import('../pages/Performance'));
 export const NHL = page('/nhl', () => import('../pages/NHL'));
 // the fan zones' own frame, for somebody signed out or in no league
-export const PublicFans = part(() => import('../pages/PublicFans'), <Loading />, firstPage);
+export const PublicFans = part(() => import('../pages/PublicFans'), <Loading />, A_PAGE, firstPage);
 export const FansIndex = page('/fans', () => import('../pages/FansIndex'));
 export const FansAbout = page('/fans/about', () => import('../pages/FansAbout'));
 export const FanZone = page('/fans/', () => import('../pages/FanZone'));

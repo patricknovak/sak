@@ -10,12 +10,12 @@ import { part, useAhead, type Part } from '../lib/part';
 type Tab = 'room' | 'keepers' | 'order' | 'analysis' | 'sheet' | 'mock';
 const wait = <div className="space-y-2"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
 const TAB: Record<Tab, Part<{ embedded?: boolean }>> = {
-  room: part(() => import('./Draft'), wait),
-  keepers: part(() => import('./Keepers'), wait),
-  order: part(() => import('./DraftList'), wait),
-  analysis: part(() => import('./DraftAnalysis'), wait),
-  sheet: part(() => import('./CheatSheet'), wait),
-  mock: part(() => import('./Mock'), wait),
+  room: part(() => import('./Draft'), wait, 'the draft room'),
+  keepers: part(() => import('./Keepers'), wait, 'the keepers'),
+  order: part(() => import('./DraftList'), wait, 'the draft order'),
+  analysis: part(() => import('./DraftAnalysis'), wait, 'the analysis'),
+  sheet: part(() => import('./CheatSheet'), wait, 'the cheat sheet'),
+  mock: part(() => import('./Mock'), wait, 'the mock draft'),
 };
 
 export default function DraftCentre() {

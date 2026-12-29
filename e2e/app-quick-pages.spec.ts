@@ -106,8 +106,11 @@ test('a page loaded again comes back to its place, however long its numbers take
   await page.evaluate(() => window.scrollTo(0, 1200));
   await expect.poll(() => top(page)).toBe(1200);
   await late(page, 'league_players', 1500, PLAYERS);
-  await page.reload();
-  await expect.poll(() => top(page), { timeout: 20_000 }).toBe(1200);
+  // moved a little more in the same breath as it is loaded again: the browser hasn't told of that scroll yet
+  const loaded = page.waitForEvent('load');
+  await page.evaluate(() => { window.scrollTo(0, 1250); location.reload(); });
+  await loaded;
+  await expect.poll(() => top(page), { timeout: 20_000 }).toBe(1250);
   // the reader's own finger ends it: nothing takes the page back
   await page.mouse.move(200, 500);
   await page.mouse.wheel(0, -900);
@@ -177,21 +180,82 @@ test('the dock comes back the way it was left, from the page’s first moment', 
 
 const file = (page: Page, name: string) => page.evaluate((n) => performance.getEntriesByType('resource').some((e) => new RegExp(`/assets/${n}-`).test(e.name)), name);
 
+// nothing gets through from here: the site doesn't answer either, which is how a page knows it is the signal
+const noSite = async (page: Page) => {
+  await page.route((u) => u.port === '4174', (route) => route.abort());
+};
+const loads = (page: Page) => { const n = { again: 0 }; page.on('load', () => { n.again++; }); return n; };
+
 test('the places in the dock open with no connection once the home has settled', async ({ page }) => {
   await open(page, season(), {}, false);
   await page.goto('./#/');
   await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
-  for (const name of ['MyTeam', 'Scoreboard', 'Chat', 'NHL']) await expect.poll(() => file(page, name), { message: `${name} is on its way before it is asked for`, timeout: 20_000 }).toBe(true);
-  await page.waitForTimeout(300);
+  // one file at a time, the finder's last
+  await expect.poll(() => file(page, 'QuickFind'), { message: 'all of them are on their way before they are asked for', timeout: 20_000 }).toBe(true);
+  for (const name of ['MyTeam', 'TeamForecast', 'Scoreboard', 'Chat', 'NHL']) expect(await file(page, name), name).toBe(true);
   // from here no code comes through at all, so a page that draws had everything it needed
-  await page.route('**/assets/**', (route) => route.abort());
+  const seen = loads(page);
+  await noSite(page);
   await page.getByRole('link', { name: 'Chat', exact: true }).first().click();
   await expect(page.getByText('Two goals already')).toBeVisible();
   await page.getByRole('link', { name: 'NHL centre', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'NHL centre' })).toBeVisible();
   await page.getByRole('link', { name: 'Lineup', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Theo’s Team' })).toBeVisible();
-  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+  // to its foot: what the lineup draws there came with it
+  await expect(page.getByRole('heading', { name: 'The long view' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByText(/Couldn’t load|Something hit the post/)).toHaveCount(0);
+  expect(seen.again, 'and nothing loaded the site again').toBe(0);
+});
+
+// Until 28 December 2026 a page whose file couldn't be had was taken for one a new version replaced, and the site was
+// loaded again: with no signal, that left the browser's own page in place of the league
+test('a page out of reach says so, leaves the rest of the site up, and opens by itself when the signal is back', async ({ page, context }) => {
+  await open(page, season(), {}, false);
+  await page.goto('./#/');
+  await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => file(page, 'QuickFind'), { timeout: 20_000 }).toBe(true);
+  // an iPhone's browser remembers a script it couldn't have, and doesn't look for it again while the site is open. Chromium
+  // forgets, so the test remembers for it
+  const failed = new Set<string>();
+  page.on('requestfailed', (r) => { if (r.resourceType() === 'script') failed.add(r.url()); });
+  await page.route('**/assets/*.js', (route) => (route.request().resourceType() === 'script' && failed.has(route.request().url()) ? route.abort() : route.fallback()));
+  const seen = loads(page);
+  await context.setOffline(true);
+  await page.evaluate(() => { location.hash = '#/standings'; });
+  const lost = page.getByRole('heading', { name: 'Couldn’t load this page' });
+  await expect(lost).toBeVisible();
+  // the league is still there, and a page that is here opens
+  await page.getByRole('link', { name: /^Chat/ }).first().click();
+  await expect(page.getByText('Two goals already')).toBeVisible();
+  await page.goBack();
+  await expect(lost).toBeVisible();
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(lost).toBeVisible();
+  expect(seen.again).toBe(0);
+  await context.setOffline(false);
+  await expect(page.getByRole('heading', { name: 'Standings', level: 1 })).toBeVisible({ timeout: 20_000 });
+  await expect(lost).toHaveCount(0);
+  expect(seen.again, 'with nothing loaded again for it').toBe(0);
+});
+
+test('a sheet out of reach says it didn’t open and to check the connection', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, season(), {}, false);
+  await page.goto('./#/');
+  await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
+  await page.route('**/assets/QuickFind-*', (route) => route.abort());
+  await context.setOffline(true);
+  await page.keyboard.press('ControlOrMeta+k');
+  const said = page.getByRole('alert').getByText('The search didn’t open. Check your connection and try again.');
+  await expect(said).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(said).toHaveCount(0);
+  await context.setOffline(false);
+  await page.unroute('**/assets/QuickFind-*');
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByRole('dialog', { name: 'Find anything' })).toBeVisible({ timeout: 20_000 });
 });
 
 test('a finger on a link fetches the page it leads to before it lifts', async ({ page }) => {

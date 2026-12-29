@@ -9,7 +9,7 @@ import { useLeague } from '../lib/store';
 import { IMAGE_BODY, readyPhoto } from '../lib/chatMedia';
 import { say } from '../lib/outbox';
 import { checkShareIn, dropShared, shareInHere, useSharedIn } from '../lib/shareIn';
-import { askAi } from '../lib/aiAllowed';
+import { aiMayRead } from '../lib/aiAllowed';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { Sheet, useToast } from './ui';
 
@@ -41,11 +41,12 @@ export function ShareInSheet() {
     const body = text.trim();
     if ((!body && !item.image) || sending) return;
     if (!mayPost(body)) { toast(POST_REFUSED, 'err'); return; }
-    if (!(await askAi())) return;
+    const read = await aiMayRead();
+    if (read === null) return;
     setSending(true);
     try {
       const picture = item.image ? await readyPhoto(league.league_id, me.id, item.image) : null;
-      say({ user: session.user.id, league: league.league_id, team: me.id, channel: 'general', body: body || IMAGE_BODY, reply_to: null, after: 0, photo: picture?.photo }, picture?.blob);
+      say({ user: session.user.id, league: league.league_id, team: me.id, channel: 'general', body: body || IMAGE_BODY, reply_to: null, after: 0, photo: picture?.photo, no_ai: read ? undefined : true }, picture?.blob);
       dropShared();
       nav('/chat');
     } catch (e) { toast((e as Error).message, 'err'); }

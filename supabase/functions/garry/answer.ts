@@ -161,7 +161,8 @@ async function matchupChance(db: Db, league: any, m: any, side: number): Promise
   return side === m.home_team ? home : 1 - home;
 }
 
-export async function answer(db: Db, question: string, askerTeam: number, opts: { plain?: boolean } = {}): Promise<Answer> {
+// `aside`: they keep what they write from the AI, and this is their own line (heard.ts)
+export async function answer(db: Db, question: string, askerTeam: number, opts: { plain?: boolean; aside?: boolean } = {}): Promise<Answer> {
   const q = norm(question.replace(new RegExp(`@?${db.brand.bot.name}[,:!]?`, 'ig'), ' ')).trim();
   const { league, teams, standings, playoffs } = await base(db);
   const HELP = help(db, league);
@@ -433,5 +434,5 @@ export async function answer(db: Db, question: string, askerTeam: number, opts: 
   if (topic) return reply(topic, HELP[topic]);
   if (has(/\b(chat|dm|message|ask)\b/)) return reply('chat', HELP.chat);
 
-  return reply('unknown', `No idea what you’re on about, but here’s what I know: standings, your lineup, any player by name, tonight’s games, injuries, free agents, trades, keepers, the draft, bets and coins, scoring, rules and prize money. Try “${db.brand.bot.name}, who should I pick up?” or “${db.brand.bot.name}, how’s Makar doing?”`);
+  return reply('unknown', `${opts.aside ? 'You keep your messages from the AI, so I answer from the league’s own numbers' : 'No idea what you’re on about, but here’s what I know'}: standings, your lineup, any player by name, tonight’s games, injuries, free agents, trades, keepers, the draft, bets and coins, scoring, rules and prize money. Try “${db.brand.bot.name}, who should I pick up?” or “${db.brand.bot.name}, how’s Makar doing?”`);
 }

@@ -56,6 +56,27 @@ function putAway() {
   }, { passive: true });
 }
 
+// What stands round a box somebody is writing in (Send, the names it offers, the row that says who will read it) is pressed
+// with the cursor left where it is: an iPhone puts its keys away the moment a box loses the cursor, and in a chat they went
+// down after every message and had to be called up again for the next one (§9.165). It goes on `onMouseDown` of what holds
+// them all; the button's own click comes as ever.
+export const keepsCursor = (e: { target: EventTarget | null; preventDefault: () => void }) => {
+  if (!(e.target instanceof Element && e.target.closest('input, textarea, select'))) e.preventDefault();
+};
+
+// An iPhone guesses the rest of the word being typed and draws it in grey after the letters. When the page empties the box with
+// the guess still up (a message sent on a word it had an idea about), the grey letters stay, over the hint, until the next
+// key (seen in Safari 27.2, §9.165). A letter typed and taken back clears them, so the page types a space and takes it back.
+const guesses = () => typeof CSS !== 'undefined' && CSS.supports('-webkit-touch-callout', 'none');
+export function clearGuess(box: HTMLTextAreaElement) {
+  if (!guesses() || document.activeElement !== box) return;
+  requestAnimationFrame(() => {
+    if (box.value) return;   // the next message has been begun, which clears them too
+    box.value = ' ';
+    requestAnimationFrame(() => { if (box.value === ' ') box.value = ''; });
+  });
+}
+
 let started = false;
 export function startKeyboard() {
   if (started || typeof window === 'undefined') return;

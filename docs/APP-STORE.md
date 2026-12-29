@@ -106,7 +106,7 @@ Analytics never loads inside the app (`src/lib/analytics.ts`).
 
 The same nine answers are in the app's own privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`); change both together.
 What a member writes in a pool's chat is also sent to xAI, which writes the voice's replies: it is still "other user
-content, app functionality" on the label, and the app asks first (§9.130).
+content, app functionality" on the label. The app asks first (§9.130), and what somebody writes after a no is never sent there (§9.164).
 
 Not collected: location, contacts, health, financial or payment details, browsing or search history, purchases,
 advertising data, audio. The camera and the photo library are opened only when a member adds a photo to the chat or
@@ -160,8 +160,9 @@ host and our moderators, and a post in a shared room is taken down after three r
 tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
 AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names
-xAI, says what is sent and asks for permission before the first message goes there. Permission can be taken back on
-Profile.
+xAI, says what is sent and asks for permission before the first message goes there. Someone who says no still posts in
+the chat like everyone else: their messages are marked, the AI is never given them, and the voice answers them from the
+pool's own numbers. The answer can be changed on Profile.
 
 Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
 
@@ -260,8 +261,10 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
    reviewer's notes don't mention it. Email alone is fine by this rule.
 5. **Guideline 5.1.1 (data).** Account deletion is in the app; the privacy manifest and the camera and photo
    reasons are in the build (docs/DEVELOPMENT.md §9.81).
-6. **Guideline 5.1.2(i) (sharing with another company's AI).** The app names xAI and asks before the first message goes
-   to it (`src/lib/aiAllowed.ts`, §9.130).
+6. **Guidelines 5.1.2(i) and 5.1.1(iv) (sharing with another company's AI, and a no).** The app names xAI and asks before
+   the first message goes to it (`src/lib/aiAllowed.ts`, §9.130). Whoever says no keeps the whole app, the chat included
+   (§9.164). In builds up to 12 a no kept the message back and asked again at the next one, so the notes above are for build
+   13 on; with 12 on the page they end at "before the first message goes there".
 7. **Guideline 5.2 (other people's work).** The NHL's clips, recaps and team radio are left out of the store app
    (`leagueMediaShown`, §9.130), and so are team logos from ESPN and, by Patrick's decision of 26 December 2026,
    the NHL's crests (`clubLogosShown`, §9.137); in their place are emblems we drew, with no part of a club's mark in them (§9.144). From the build after 9 they show what a club is named for,

@@ -812,7 +812,8 @@ for (const phoneAnswers of [true, false]) {
         nativeCallback: () => undefined,
       };
     }, phoneAnswers);
-    const posts = Array.from({ length: 10 }, (_, i) => ({ id: 101 + i, league_id: 5, channel: 'general', team_id: 2, body: i === 8 ? 'Alex, is Northwind for sale?' : `Northwind is carrying that team, take ${i + 1}`, kind: 'user', meta: null, reply_to: null, deleted: false,
+    // the last of them is kept from the AI by whoever wrote it (§9.164)
+    const posts = Array.from({ length: 11 }, (_, i) => ({ id: 101 + i, league_id: 5, channel: 'general', team_id: 2, body: i === 8 ? 'Alex, is Northwind for sale?' : i === 10 ? 'This one is for people' : `Northwind is carrying that team, take ${i + 1}`, kind: 'user', meta: i === 10 ? { no_ai: true } : null, reply_to: null, deleted: false,
       created_at: new Date(Date.now() - (20 - i) * 60_000).toISOString() }));
     await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([...posts].reverse())));
     await page.route('**/rest/v1/chat_reads**', (route) => route.fulfill(json(route.request().method() === 'GET' ? [{ channel: 'general', last_read_id: 100 }] : [])));
@@ -820,11 +821,11 @@ for (const phoneAnswers of [true, false]) {
     await page.route('**/functions/v1/garry**', (route) => {
       if (!/task=catchup/.test(route.request().url())) return route.fulfill(json({}));
       server++;
-      return route.fulfill(json({ task: 'catchup', ok: true, league: 5, read: 10, result: { headline: 'The voice read it', forYou: [], points: [{ text: 'Sam went on about Northwind all night', ids: [105] }] } }));
+      return route.fulfill(json({ task: 'catchup', ok: true, league: 5, read: 10, kept: [111], result: { headline: 'The voice read it', forYou: [], points: [{ text: 'Sam went on about Northwind all night', ids: [105] }] } }));
     });
 
     await page.goto('./#/chat');
-    await expect(page.getByText('10 messages since you were last here')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('11 messages since you were last here')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Catch me up' }).click();
     if (phoneAnswers) {
       await expect(page.getByText('Sam has thoughts on Northwind')).toBeVisible();
@@ -840,6 +841,7 @@ for (const phoneAnswers of [true, false]) {
       expect(asked[0].instructions).toContain('You catch Alex up');
       expect(asked[0].prompt.split('\n')).toHaveLength(10);
       expect(asked[0].prompt.split('\n')[8]).toBe('[109] Sam (post): Alex, is Northwind for sale?');
+      expect(asked[0].prompt).not.toContain('This one is for people');
     } else {
       // the server's writer is another company's AI: named and allowed once before the first read (§9.130)
       await expect(page.getByText('Can the AI read this?')).toBeVisible();
@@ -849,6 +851,8 @@ for (const phoneAnswers of [true, false]) {
       await expect(page.getByText('Written from the messages by the league’s voice.')).toBeVisible();
       expect(server).toBe(1);
     }
+    await expect(page.getByText('One message isn’t in here: whoever wrote it keeps theirs from the AI.')).toBeVisible();
+    if (process.env.SHOT) { await expect(page.getByText('Can the AI read this?')).toHaveCount(0); await page.screenshot({ path: `${process.env.SHOT}/catch-up-kept-${phoneAnswers ? 'phone' : 'server'}.png` }); }
     expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
   });
 }
@@ -1382,6 +1386,50 @@ test('a tap on the page or a list pulled down puts the keyboard away, a tap on a
   await expect(box).toBeFocused();
   await touch(feed, 120);
   await expect(box).not.toBeFocused();
+});
+
+// 28 December 2026 (§9.165): on an iPhone the keyboard went down after every message, since a tap on Send took the cursor
+// out of the box. What stands round the box leaves it there, and a message picked to be answered or fixed puts it there
+test('the cursor stays in the chat’s box from one message to the next, and a reply or a fix puts it there', async ({ page }) => {
+  await open(page);
+  const msg = (id: number, team_id: number, body: string) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null as number | null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (20 - id) * 1000).toISOString() });
+  const rows = [msg(7, 2, 'One line is carrying that team'), msg(8, 1, 'See you at the drft tonight?')];
+  await page.route('**/rest/v1/messages**', (route) => {
+    const r = route.request();
+    if (r.method() !== 'POST') return route.fulfill(json(r.method() === 'GET' ? [...rows].reverse() : []));
+    rows.push({ ...msg(rows.length + 7, 1, ''), ...(r.postDataJSON() as { body: string }) });
+    return route.fulfill({ ...json(rows[rows.length - 1]), status: 201 });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./#/chat');
+  const box = page.locator('textarea');
+  await expect(page.getByText('One line is carrying that team')).toBeVisible({ timeout: 30_000 });
+  await box.click();
+  await page.keyboard.type('First');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(box).toHaveValue('');
+  await expect(box).toBeFocused();
+  // so the next one is typed straight on, and a name offered over the box goes in without leaving it
+  await page.keyboard.type('Second, @Sa');
+  await page.getByRole('button', { name: '@Sam' }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue('Second, @Sam ');
+  await page.getByRole('button', { name: 'Chirps and polls' }).click();
+  await expect(box).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => rows.map((m) => m.body)).toEqual(['One line is carrying that team', 'See you at the drft tonight?', 'First', 'Second, @Sam']);
+
+  // a tap on the talk itself lets go of it
+  await page.getByText('One line is carrying that team').click();
+  await expect(box).not.toBeFocused();
+  await page.getByRole('button', { name: 'Reply' }).click();
+  await expect(box).toBeFocused();
+  await page.getByRole('button', { name: 'Not a reply after all' }).click();
+  await expect(box).toBeFocused();
+  await page.getByText('See you at the drft tonight?').click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue('See you at the drft tonight?');
 });
 
 test('a team name nobody may post is refused where it’s typed, and a good one is saved', async ({ page }) => {

@@ -12,10 +12,11 @@ import { catchUpOnPhone } from '../lib/catchLocal';
 import { askAi } from '../lib/aiAllowed';
 import { haptic } from '../lib/native';
 import { CATCH_MIN, type CatchUp as Caught, type CatchPoint } from '../../supabase/functions/garry/catchup';
+import { keptWords } from '../../supabase/functions/garry/heard';
 import { Spinner } from './ui';
 import { thisDevice } from '../lib/platform';
 
-async function catchUp(league: number, since: number): Promise<{ result: Caught | null; read?: number }> {
+async function catchUp(league: number, since: number): Promise<{ result: Caught | null; kept?: number[] }> {
   const { data, error } = await supabase.functions.invoke(`garry?task=catchup&league=${league}`, { method: 'POST', body: { since } });
   if (error) {
     const said = (await refusal(error))?.error;
@@ -30,6 +31,10 @@ export const worthCatchingUp = (missed: number) => missed >= CATCH_MIN;
 export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league: number; since: number; missed: number; onOpen: (id: number) => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [got, setGot] = useState<Caught | null>(null);
+  // the ones whose writers keep them from the AI (heard.ts): said to be missing, and a tap opens the first. Without them
+  // there can be too few left to write up
+  const [kept, setKept] = useState<number[]>([]);
+  const [few, setFew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // written on this phone, when its own model did the writing
   const [onPhone, setOnPhone] = useState(false);
@@ -42,12 +47,11 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
       // the phone first where it can; anything short of a checked answer and the server is asked as before
       const local = me ? await catchUpOnPhone({ since, me: me.id, reader: me.gm_name || me.name, room: kind === 'predict' ? 'pool’s chat' : 'league’s chat', bot: brand.bot.name,
         name: (id) => { const t = team(id); return t ? t.gm_name || t.name : undefined; } }).catch(() => null) : null;
-      if (local === 'few') { onClose(); return; }
-      if (local) { setOnPhone(true); setGot(local.result); haptic('success'); return; }
-      if (!(await askAi())) return;
-      const r = await catchUp(league, since);
-      if (!r.result) { onClose(); return; }
-      setGot(r.result); haptic('success');
+      if (!local && !(await askAi())) return;
+      const r: { result: Caught | null; kept?: number[] } = local ?? await catchUp(league, since);
+      // too few to be worth it: they just read them
+      if (!r.result) { if (r.kept?.length) setFew(true); else onClose(); return; }
+      setOnPhone(!!local); setKept(r.kept ?? []); setGot(r.result); haptic('success');
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   };
@@ -67,16 +71,22 @@ export function CatchUpCard({ league, since, missed, onOpen, onClose }: { league
           <div className="text-[10px] font-black uppercase tracking-[.16em] text-gold">{got ? 'While you were away' : 'What did I miss?'}</div>
           <div className="text-balance text-sm font-semibold leading-snug text-white">{got ? got.headline || `${missed} messages, in short` : `${missed}${missed >= 150 ? '+' : ''} messages since you were last here`}</div>
         </div>
-        {!got && <button type="button" className="btn-gold btn-sm shrink-0" disabled={busy} onClick={go}>{busy ? <Spinner /> : 'Catch me up'}</button>}
+        {!got && !few && <button type="button" className="btn-gold btn-sm shrink-0" disabled={busy} onClick={go}>{busy ? <Spinner /> : 'Catch me up'}</button>}
         <button type="button" aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10" onClick={onClose}><X className="h-4 w-4" /></button>
       </div>
       {error && <div className="px-3 pb-2.5 text-xs text-red-200">{error}</div>}
+      {few && <p role="status" className="text-pretty px-3 pb-2.5 text-xs leading-relaxed text-mute">Some of these are kept from the AI by whoever wrote them, and there is too little left to write up. They are all below.</p>}
       {got && (
         <div className="space-y-1 px-1.5 pb-2">
           {got.forYou.length > 0 && <div className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-[.14em] text-gold">For you</div>}
           {got.forYou.map((p, i) => line(p, i, true))}
           {got.forYou.length > 0 && got.points.length > 0 && <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-[.14em] text-mute">The rest</div>}
           {got.points.map((p, i) => line(p, i, false))}
+          {kept.length > 0 && (
+            <button type="button" onClick={() => onOpen(kept[0])} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs leading-snug text-mute transition hover:bg-white/[.06]">
+              <span className="min-w-0 flex-1 text-pretty">{keptWords(kept.length)}</span><ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
+            </button>
+          )}
           <p className="px-2 pt-1 text-[11px] text-mute">{onPhone ? `Written on your ${thisDevice()} from the messages, which went nowhere.` : 'Written from the messages by the league’s voice.'} Tap a line to read it yourself.</p>
         </div>
       )}

@@ -23,7 +23,7 @@ import { part, useAhead } from '../lib/part';
 
 // the add chooser (his numbers beside your roster's, with the scouting behind them) is a file of its own, fetched once a card
 // that can add him is open
-const AddPlayerPanel = part(async () => ({ default: (await import('./AddPlayer')).AddPlayerPanel }), <div className="card mt-3 h-24 animate-pulse" />);
+const AddPlayerPanel = part(async () => ({ default: (await import('./AddPlayer')).AddPlayerPanel }), <div className="card mt-3 h-24 animate-pulse" />, 'this');
 
 // a player named in a sentence (an offer, a list): the name, his injury and tonight's status, and the news dot, all
 // opening his card in place (lib/playerInfo)

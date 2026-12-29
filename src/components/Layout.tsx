@@ -25,6 +25,7 @@ import { part, useAhead } from '../lib/part';
 import { fetchPage, linksLeadFrom } from '../lib/pages';
 import { isNativeApp } from '../lib/platform';
 import { Sheet, TeamBadge, useToast } from './ui';
+import { SheetBoundary } from './ErrorBoundary';
 import { centreName } from '../lib/poolGames';
 import { InstallPrompt } from './InstallPrompt';
 import { PullToRefresh, SyncChip } from './SyncChip';
@@ -346,7 +347,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   <NavLink key={i.to} to={i.to} end={i.to === '/'} onClick={() => toTopIfOpen(i.to)} className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition ${a ? 'bg-gradient-to-r from-white/[.14] to-white/[.03] text-white shadow-[inset_0_1px_0_rgba(255,255,255,.08)]' : 'text-slate-400 hover:bg-white/[.05] hover:text-slate-100'}`}>
                     {a && <span className="accent-bar absolute bottom-2 left-0 top-2 w-1 rounded-r-full" />}
                     <i.icon size={18} strokeWidth={a ? 2.4 : 2} className={a ? 'text-gold' : ''} />{i.label}
-                    {i.to === '/chat' && chatUnread && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-white shadow-[0_0_8px_rgba(239,42,79,.9)]"><span>{chatCount > 99 ? '99+' : chatCount || ''}<span className="sr-only"> new messages</span></span></span>}
+                    {i.to === '/chat' && chatUnread && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-badge px-1.5 text-[11px] font-bold text-white shadow-[0_0_8px_rgba(239,42,79,.9)]"><span>{chatCount > 99 ? '99+' : chatCount || ''}<span className="sr-only"> new message{chatCount === 1 ? '' : 's'}</span></span></span>}
                     {i.to === '/draft' && draft?.status === 'live' && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-emerald-400"><span className="sr-only">on now</span></span>}
                     {i.to === '/scoreboard' && gamesLive && <span className="ml-auto h-2 w-2 animate-pulse rounded-full bg-goal"><span className="sr-only">games on now</span></span>}
                   </NavLink>
@@ -416,7 +417,7 @@ export function Layout({ children }: { children: ReactNode }) {
         items={items.map((i) => ({
           to: i.to, label: i.short ?? i.label, icon: i.icon, active: lit === i.to, live: i.to === '/scoreboard' && gamesLive,
           badge: i.to === '/chat' && chatUnread ? (chatCount > 0
-            ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-badge px-1 text-[9px] font-bold leading-none text-white"><span>{chatCount > 99 ? '99+' : chatCount}<span className="sr-only"> new messages</span></span></span>
+            ? <span className="absolute left-[calc(50%+4px)] top-[7px] grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-[#101a31] bg-badge px-1 text-[9px] font-bold leading-none text-white"><span>{chatCount > 99 ? '99+' : chatCount}<span className="sr-only"> new message{chatCount === 1 ? '' : 's'}</span></span></span>
             : <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 rounded-full border-2 border-[#101a31] bg-goal"><span className="sr-only">new messages</span></span>)
             : i.to === '/draft' && draft?.status === 'live' ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-emerald-400"><span className="sr-only">on now</span></span>
               : i.to === '/scoreboard' && gamesLive ? <span className="absolute left-[calc(50%+7px)] top-[9px] h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#101a31] bg-goal shadow-[0_0_8px_rgba(239,42,79,.9)]"><span className="sr-only">games on now</span></span> : null,
@@ -445,7 +446,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <button className="btn-ghost mt-4 w-full" onClick={() => { setMore(false); signOut(); }}><LogOut size={16} /> Sign out</button>
       </Sheet>
 
-      {findUsed && <QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || questionsOn} />}
+      {findUsed && <SheetBoundary what="The search" on={find} onClose={() => { closeFind(); setFindUsed(false); }}><QuickFind open={find} onClose={closeFind} pages={findPages} clubs={pool ? nhl : true} questions={pool || questionsOn} /></SheetBoundary>}
 
       <Sheet open={bell} onClose={() => setBell(false)} title="Notifications">
         {notifications.length === 0 ? <div className="py-8 text-center text-sm text-mute">Nothing yet. Go start something in the chat.</div> : (

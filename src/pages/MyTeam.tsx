@@ -37,14 +37,16 @@ import { part, useAhead } from '../lib/part';
 function ViewLoading({ tall = true }: { tall?: boolean }) {
   return <div className={`card animate-pulse ${tall ? 'h-72' : 'h-32'}`} />;
 }
-const TeamStats = part(async () => ({ default: (await import('../components/TeamStats')).TeamStats }), <ViewLoading />);
-const LineupPlanner = part(async () => ({ default: (await import('../components/LineupPlanner')).LineupPlanner }), <ViewLoading />);
-const TeamForecastCard = part(async () => ({ default: (await import('../components/TeamForecast')).TeamForecastCard }), <ViewLoading tall={false} />);
-const WeekView = part(async () => ({ default: (await import('../components/lineup/WeekView')).WeekView }), <ViewLoading />);
-const LeagueView = part(async () => ({ default: (await import('../components/lineup/LeagueView')).LeagueView }), <ViewLoading />);
-const CompareView = part(async () => ({ default: (await import('../components/lineup/CompareView')).CompareView }), <ViewLoading />);
-const InsightsView = part(async () => ({ default: (await import('../components/lineup/InsightsView')).InsightsView }), <ViewLoading />);
+const TeamStats = part(async () => ({ default: (await import('../components/TeamStats')).TeamStats }), <ViewLoading />, 'the stats');
+const LineupPlanner = part(async () => ({ default: (await import('../components/LineupPlanner')).LineupPlanner }), <ViewLoading />, 'the daily lineups');
+const TeamForecastCard = part(async () => ({ default: (await import('../components/TeamForecast')).TeamForecastCard }), <ViewLoading tall={false} />, 'the forecast');
+const WeekView = part(async () => ({ default: (await import('../components/lineup/WeekView')).WeekView }), <ViewLoading />, 'the week');
+const LeagueView = part(async () => ({ default: (await import('../components/lineup/LeagueView')).LeagueView }), <ViewLoading />, 'the league');
+const CompareView = part(async () => ({ default: (await import('../components/lineup/CompareView')).CompareView }), <ViewLoading />, 'the comparison');
+const InsightsView = part(async () => ({ default: (await import('../components/lineup/InsightsView')).InsightsView }), <ViewLoading />, 'the insights');
 const VIEWS = [WeekView, LineupPlanner, LeagueView, CompareView, InsightsView, TeamStats].map((v) => v.fetch);
+// at the foot of the lineup, so it comes with the page when the page is fetched ahead (part.tsx)
+export const opensWith = [TeamForecastCard.fetch];
 
 const STARTERS: Slot[] = ['C', 'LW', 'RW', 'D', 'Util', 'G'];
 

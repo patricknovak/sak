@@ -10,6 +10,7 @@ import { rpc } from '../lib/supabase';
 import { ago } from '../lib/format';
 import { myPosts, useLoungeFeed, type Lounge } from '../lib/lounge';
 import { useFoot } from '../lib/foot';
+import { keepsCursor } from '../lib/keyboard';
 import { Grow } from './Grow';
 import { LoadError, Spinner, useToast } from './ui';
 import { lead } from './Ico';
@@ -137,7 +138,7 @@ export function LoungePanel({ lounge, picker }: { lounge: Lounge; picker?: React
       </div>
 
       {canPost ? (
-        <form onSubmit={send} className="shrink-0 border-t border-white/[.07] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
+        <form onSubmit={send} onMouseDown={keepsCursor} className="shrink-0 border-t border-white/[.07] p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:pb-2">
           <div className="flex items-end gap-2">
             <Grow value={text} onChange={(e) => setText(e.target.value)} maxLength={800} placeholder={`Say something to the ${lounge.name} lounge…`}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}

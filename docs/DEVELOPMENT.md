@@ -3937,6 +3937,8 @@ it hadn't loaded yet did this after every deploy, and there are several deploys 
   A second failure inside the guard's thirty seconds is unchanged: the card that says a new version is out.
 - **Held by**: a journey in `e2e/app-fantasy-league.spec.ts` takes the standings page's file away from an open tab.
   One reload, the error screen never shows, nothing is logged as a fault. It fails on the code before the fix.
+- **Since 28 December 2026** nothing listens for `vite:preloadError`: a file that doesn't come is asked about before the site
+  is loaded again for it (§9.163).
 
 ### 9.124 The coin beside every stake is the league's own (22 December 2026)
 
@@ -4080,12 +4082,12 @@ and Super Bowl squares. What it found, and what holds now:
 A read of the app against Apple's review guidelines before the first submission. `docs/SUBMIT.md` is what is left to do;
 `docs/APP-STORE.md` is why each answer is what it is.
 
-- **The AI is named and allowed first** (5.1.2(i)): `askAi()` in `src/lib/aiAllowed.ts`, the sheet and Profile's switch in
-  `src/components/AiAsk.tsx`. Inside the store app the first message to a room the voice reads, the first "Catch me
-  up" the phone can't write itself, the question writer and the Book's chat wait on it. It says the voice is Grok, run
-  by xAI, and what goes there. "Not now" sends nothing and leaves the words in the box. The yes is kept on the phone for the
-  account that gave it. On the web `askAi()` is always true. **New UI that sends a member's words or picture to a model
-  asks it first.**
+- **The AI is named and allowed first** (5.1.2(i)): the question is `src/lib/aiAllowed.ts`, its sheet and Profile's switch
+  `src/components/AiAsk.tsx`. It says the voice is Grok, run by xAI, and what goes there. Inside the store app it comes with the
+  first message to a room the voice reads (`aiMayRead()`), which goes with either answer since 28 December 2026 (§9.164), and
+  before what only the AI can do: a "Catch me up" the phone can't write itself, the question writer, the Book's chat
+  (`askAi()`), where "Not now" does nothing. The answer is kept on the phone for the account that gave it. On the web nobody
+  is asked, and a no given on Profile holds. **New UI that sends a member's words or picture to a model asks one or the other.**
 - **A slur or a threat never leaves the box** (1.2): `mayPost()` in `src/lib/postGuard.ts`, on the site and in the app, for
   a chat message, an edit, a poll, a shared picture's caption, a lounge post and a fan post. A short list, kept turned thirteen
   letters along; swearing goes through. It runs on the phone, so it stops a member and not a script: reports, blocks
@@ -4692,7 +4694,7 @@ worked out once a minute. Code that writes a date in a row or a loop takes it fr
 **The first opening.** The app starts on little of its code, and each page's came the first time it was opened. React holds whatever stands in for a page for three tenths of a second, however soon the page comes, so every first opening blinked. `part` (`src/lib/part.tsx`) is its
 `lazy` without that: a file already here is drawn at once, with nothing in between. Every page is listed with its address in `src/lib/pages.tsx`, and while the phone has nothing else to do the places in the dock are fetched (`useAhead`; in the app, where the files are on the phone already,
 everything in More with them), as are the draft centre's other tabs and the parts of a game's sheet. Where a file does have to be waited for, what is in it is drawn a little at a time (a transition), so a big one, the draft's board, no longer holds the phone for a second while it is built. A finger landing on a link starts the page behind it, and so does a mouse over it. A first opening took 300 to 540 thousandths of a second behind a spinner; it takes 27 to 132 with none. A member who
-asked their phone to spare data is spared the guessing, and a file that couldn't be had early is nobody's trouble: it is asked for again when it is opened, and the app isn't loaded again for it as it is for a page a new version replaced (`onlyAhead`).
+asked their phone to spare data is spared the guessing, and a file that couldn't be had early is nobody's trouble: it is asked for again when it is opened, and the app isn't loaded again for it (§9.163).
 
 **Its top, and back.** A page you go to opens at its top, and going back (the phone's swipe, Android's Back, a link that says so) puts you where you were on the one before. Neither was sure: a page opened a second time was drawn as far down as the page you came from, and going back to a page
 still reading its numbers left you at its top, since the browser tries only once. `PagePlace` (`src/lib/place.ts`) is one rule for every page. It keeps where each step of the visit was left, through a reload too, and goes back to it once the page is as tall as it was; a finger, a wheel or a key takes over at once. A page
@@ -4936,3 +4938,83 @@ said to them sat in its logs beside what matters.
 Held by `unsent.test.mjs`, `line.test.mjs` and nine journeys: eight in `e2e/app-no-signal.spec.ts` (a slow answer with the live line
 ahead of it, a tunnel with the app closed in it, two tabs, an answer lost, one said from far up the chat, one turned down, a private
 reply, a photo) and one in `e2e/app-fantasy-league.spec.ts` (sent the moment the chat opens).
+
+### 9.163 A page out of reach (28 December 2026)
+
+Two of GitHub's browser tests failed on a slow machine, and both were right. A page keeps its code in a file of its own (§9.153). When
+that file couldn't be had the site took it for one a new version had replaced (§9.123) and loaded itself again, whatever the reason. With
+no signal, one tap on Lineup in a tunnel left a member with the browser's own "no internet" page where their league had been.
+
+- **Which it is, the site says by answering or not** (`src/lib/fetched.ts`). A file that didn't come: the site itself is asked, past every
+  cache. No answer is no way through, so nothing is loaded again and what is on the screen stays. An answer means something gets through:
+  the file is asked for once more, and if it still won't come it really is gone, and the new version loads, once.
+- **A page out of reach says so** where it would have been (`PageLost`), with the top bar, the dock and every page the phone does have still
+  there, and opens by itself when there is a way through. A tab says it couldn't be loaded (`LoadError`), and what opens over a page that it
+  didn't open and to check the connection. After twelve seconds with no answer at all the page says so too, and is drawn whenever it comes.
+- **A page's files are fetched first, and only then run** (`src/lib/filesFirst.ts`, put by `vite.config.ts` where Vite has a helper of its own,
+  so every `import()` goes through it). Tried by hand in Safari 27.2 with the server stopped and started: an iPhone's browser remembers a
+  script it couldn't have, and doesn't look for it again while the page is open
+  ([WebKit 319492](https://bugs.webkit.org/show_bug.cgi?id=319492)). A file Vite names in a `modulepreload` link is worse: it stayed out of
+  reach through the next loads of the site as well ([WebKit 270357](https://bugs.webkit.org/show_bug.cgi?id=270357)). So a page first tapped
+  with no signal cost a new load of everything once it was back, and could still be missing after it. A plain `fetch` isn't remembered, and
+  the script then comes out of the browser's cache, so nothing comes down the line twice. It costs the first opening of a page that wasn't
+  fetched ahead about 50 ms on a computer slowed to a cheap phone's speed.
+- **A page brings what it opens with.** The dock's pages are fetched ahead, and My Team's forecast is a file of its own that wasn't: with no
+  signal the lineup opened with a hole in it. A file names the parts it draws as it opens (`opensWith`), and whoever fetches it early has them
+  come along.
+- **Loaded again right after a scroll**, a page came back at its top: a browser tells of a scroll a moment after it, and one made just before
+  the page went was never heard. Where it is now is asked for once more on the way out (`keep` in `src/lib/place.ts`).
+
+A `part` (`src/lib/part.tsx`) is given the name to say when it can't be loaded, `A_PAGE` for a whole page; code fetched late in any other way
+goes through `needed`. **Held** by `fetched.test.mjs`, `files-first.test.mjs` and four journeys in `e2e/app-quick-pages.spec.ts`; the two that
+GitHub failed now fail on the code before however fast the machine, and one remembers failed scripts as an iPhone does, since Chromium
+forgets them. The build stops if Vite ever moves its helper.
+
+### 9.164 A no to the AI (28 December 2026)
+
+Real taps in a simulator found it: in the iPhone app somebody who answered "Not now" to "Can the AI read this?" could not post in the chat at
+all. The question came back with every message until it was a yes. Apple wants another way for whoever doesn't agree (5.1.1(iv)), and a group's
+chat is not the AI's to hold back.
+
+- **A message goes with either answer.** The question comes once, with the first message to a room the voice reads: "Send without it" or
+  "Allow". The sheet put aside is no answer, and sends nothing. The two buttons stay in sight on the smallest phone and in the largest words.
+- **After a no it goes marked** (`meta.no_ai`, put there by `metaOf` in `src/lib/unsent.ts` as it is sent). Everybody in the room reads it as
+  ever. A line a page writes for a member (a mock draft's result, a game's score) asks and is marked the same way (`postLine`). Direct
+  messages, lounges and photos never went to the AI, so nothing asks about them.
+- **The AI is never given it.** In `garry`, a read of the chat leaves the marked messages in the database by itself (`from('messages')`), so
+  the next task somebody writes is right without knowing of them. The few reads that need every message say so (`everyMessage()`) and hand none
+  of its words on. That covers what it answers from, the thread, what it remembers, the catch-up and a pool's morning. The rules are
+  `garry/heard.ts`, which the phone's own catch-up reads too.
+- **Asked something in a marked message, the voice still answers**, from the pool's or the league's own numbers, with no model anywhere
+  near it (the stand-ins of §9.160). On the private line a sentence over the box says so, with "Let the AI answer".
+- **A catch-up says what it left out**: how many messages, and a tap opens the first. With too few left to write up it says that.
+- **A poll's question** is typed by a member and posted in a line of the site's, which nobody can mark. The AI is told a poll was started,
+  never what it asks.
+- **The switch is on Profile**, on the website too, where nobody is asked: "Let the AI read what I write". It counts for what is written from
+  then on, from that phone or that browser. A message already sent stays as it was, and fixing one that went to the AI asks first.
+
+What the voice writes about by itself, a pool's questions, picks, table and results, carries the names members go by whatever they answered,
+and the sheet and `#/privacy` say so. Leaving a name out of that would need the answer kept with the seat.
+
+**Held** by `garry-heard.test.mjs`, which runs the real function against a stand-in database and a stand-in model and reads every word that
+model is sent; `unsent.test.mjs`; `e2e/app-store-review.spec.ts` and the catch-up's journeys in `e2e/app-fantasy-league.spec.ts`.
+
+### 9.165 The keyboard stays up between messages (28 December 2026)
+
+The same taps found the other: on an iPhone the keyboard went down with every message sent. A tap on Send takes the cursor out of the box, and
+the phone puts its keys away. The tests press Send too, but a desktop's browser has no keys to lose.
+
+- What stands round a box somebody is writing in is pressed with the cursor left where it is: `onMouseDown={keepsCursor}`
+  (`src/lib/keyboard.ts`) on what holds Send, the names an @ offers, the row of who will read it, the actions under a tapped message, and
+  the lounges' form.
+- Reply, a comment on a trade and Edit put the cursor in the box as they are tapped, so the keys come up with them.
+
+- With the cursor left in it, an emptied box showed something of the phone's own. An iPhone guesses the rest of a word and draws it in grey
+  after the letters: "Good mor" sent with "ning" still showing left "ning" in the empty box, over the hint, until the next key. Eight ways of
+  emptying a box were tried in Safari and three left it clean. A space typed and taken back is one of them, and leaves the keyboard's
+  own guesses right too (`clearGuess`). `Grow` does it by itself whenever the page empties it, so every box people write sentences in has it.
+- "Super Pools is typing" showed under a message to everyone when the box was then pointed at the voice's private line. The message says where it
+  was asked now, not where the next one is going.
+
+**Held** by a journey in `e2e/app-fantasy-league.spec.ts`: a message sent, a name taken and the plus pressed with the cursor where it was, and Reply
+and Edit putting it in the box; and by two in `e2e/app-store-review.spec.ts`, for the grey letters and for who is typing.

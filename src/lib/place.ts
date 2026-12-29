@@ -19,7 +19,10 @@ let stop: (() => void) | null = null;   // a return still under way
 function read(): [string, number][] {
   try { return JSON.parse(sessionStorage.getItem(KEEP) ?? '[]') as [string, number][]; } catch { return []; }
 }
+// The page is going (loaded again, put away). Where it is now is asked for once more: the browser tells of a scroll a moment
+// after it, and one made in the last of them was never heard, so the page came back at its top (§9.163)
 function keep() {
+  if (here && !stop) places.set(here, window.scrollY);
   try { sessionStorage.setItem(KEEP, JSON.stringify([...places].slice(-MOST))); } catch { /* nowhere to keep them */ }
 }
 
