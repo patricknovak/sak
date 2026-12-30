@@ -1174,6 +1174,9 @@ test('where a Home Screen’s page ends above the home bar, nothing on it keeps 
   // the home bar is over the page: the dock stands clear of it, and the chat ends above the dock
   expect(await said('--cut')).toBe('0px');
   await expect.poll(() => foot(dock)).toBe(894 - 34 - 8);
+  // measured once the page has stopped sliding in: half a pixel of the way still to go made this 10 on one run and 11 on another
+  let was = -1;
+  await expect.poll(async () => { const { y } = await box(col), still = y === was; was = y; return still; }).toBe(true);
   const between = (await box(dock)).y - await foot(col);
   await cut(62);
   await expect.poll(() => foot(dock)).toBe(894 - 8);
