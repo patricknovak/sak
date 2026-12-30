@@ -54,7 +54,7 @@ const NOT_OURS = ['nfl', 'nhl', 'nba', 'mlb', 'ncaa', 'mls', 'fifa', 'ufc', 'esp
   'emmy', 'grammy', 'traitors', 'love is blind'];
 for (const w of NOT_OURS) assert.ok(!all.includes(w), `"${w}" is somebody else's name`);
 
-// the app's own words: what the store app would not say, its page in the store does not say either. "props" was a keyword for twenty
+// the app's own words: what the store app would not say, its page in the store does not say either. "props" was a keyword for a few
 // minutes on 30 December 2026, the day the app stopped saying it.
 const ours = (text, what) => {
   assert.equal(plain(text), text, `${what} says a word the store app has taken out`);

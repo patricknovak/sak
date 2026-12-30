@@ -1,4 +1,6 @@
-Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
+Sign in with the demo account below; it sits in two sample pools and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
+
+Where things are: the demo account is in three places and My pools lists them. To open My pools, tap the small button to the right of the logo at the top of the screen (it reads Switch on wider screens), or open More; on a wide iPad it is in the sidebar. Sample Hockey League is a fantasy hockey league. Sunday Crew is a football pool with weekly picks, a squares grid and the playoff bracket's card. Awards Night Crew is a questions pool about an awards night.
 
 The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with the NFL.
 

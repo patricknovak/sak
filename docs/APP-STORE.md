@@ -143,8 +143,9 @@ the browser before the app can sign them in; the prompt and the welcome say so (
 
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
-The notes are one text, `docs/app-review-notes.txt`: 3,140 of the 4,000 characters the box takes, each paragraph on one line, so it goes in as it
-is. They say what the reviewer will find in the build: how to get in, what is expected before the playoffs' teams are known, what Supercoins are,
+The notes are one text, `docs/app-review-notes.txt`: 3,606 of the 4,000 characters the box takes, each paragraph on one line, so it goes in as it
+is. They say what the reviewer will find in the build: how to get in, where the demo account's three sample places are and how to move between
+them, what is expected before the playoffs' teams are known, what Supercoins are,
 how clubs and players are shown, chat safety, the AI, deleting an account, and the features only the app has. So a change to what the app shows or
 collects changes the file in the same pull request, and the notes go on the page with the build they are true for.
 
