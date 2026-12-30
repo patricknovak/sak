@@ -21,9 +21,7 @@
   <meta name="twitter:title" content="The hockey pool that runs itself" />
   <meta name="twitter:description" content="Keepers, the draft room, live points at every puck drop, a league voice. Your rules, your history, no spreadsheet. Never money." />
   <meta name="twitter:image" content="https://superpoolsai.com/og.png" />
-  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/Apple/.test(navigator.vendor) || ['barlow-condensed-900', 'barlow-condensed-900-italic', 'inter'].forEach((n) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: `./fonts/${n}.woff2` })))</script>
   <link rel="stylesheet" href="./site.css" />
   <link rel="stylesheet" href="./site-commish.css" />
   <!-- the questions commissioners ask, for search: the same words as the FAQ on the page -->

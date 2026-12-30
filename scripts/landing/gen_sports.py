@@ -123,9 +123,7 @@ def head(p):
   <meta name="twitter:title" content="{e(p['og_title'])}" />
   <meta name="twitter:description" content="{e(p['og_desc'])}" />
   <meta name="twitter:image" content="{og}" />
-  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/Apple/.test(navigator.vendor) || ['barlow-condensed-900', 'barlow-condensed-900-italic', 'inter'].forEach((n) => document.head.append(Object.assign(document.createElement('link'), {{ rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: `./fonts/${{n}}.woff2` }})))</script>
   <link rel="stylesheet" href="./site.css" />
   <link rel="stylesheet" href="./site-sports.css" />{extra_css}
   <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->

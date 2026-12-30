@@ -44,8 +44,9 @@ for (const name of pages) {
   }
   if (name === 'example-pool.html') {
     assert.equal((html.match(/class="q-card"/g) || []).length, 16, 'all sixteen question cards are static HTML');
-    // the FAQ's JSON-LD is data, not code; any other script but site.js is refused
-    assert.doesNotMatch(html, /<script(?![^>]*src="\.\/site\.js")(?![^>]*type="application\/ld\+json")/i, 'no inline or extra scripts');
+    // the FAQ's JSON-LD is data, not code, and the line that names the fonts is every page's own (landing-review.test.mjs
+    // holds it); any other script but site.js is refused
+    assert.doesNotMatch(html.replace(/<script>\/Apple\/\.test\(navigator\.vendor\) [^\n]*<\/script>\n/, ''), /<script(?![^>]*src="\.\/site\.js")(?![^>]*type="application\/ld\+json")/i, 'no inline or extra scripts');
     assert.match(html, /Every name and every number on this page is an illustration, not a live pool/);
     assert.match(html, /Illustration only\. No live pool, no real players\./);
     assert.match(html, /It is an illustration built to show the shape of a Love Is Blind pool/);

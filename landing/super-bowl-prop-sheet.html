@@ -21,9 +21,7 @@
   <meta name="twitter:title" content="The Super Bowl prop sheet that scores itself" />
   <meta name="twitter:description" content="Eight calls on the game, filled in on any phone from one link, marked quarter by quarter. No printing, no pencil. Never money." />
   <meta name="twitter:image" content="https://superpoolsai.com/og-super-bowl-props.png" />
-  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/Apple/.test(navigator.vendor) || ['barlow-condensed-900', 'barlow-condensed-900-italic', 'inter'].forEach((n) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: `./fonts/${n}.woff2` })))</script>
   <link rel="stylesheet" href="./site.css" />
   <link rel="stylesheet" href="./site-sports.css" />
   <!-- the questions people ask, for search: the same words as the FAQ on the page (written from it) -->

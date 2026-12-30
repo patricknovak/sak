@@ -5159,3 +5159,21 @@ Patrick when they are refused, with the table's name (`scripts/live-line-check.m
 opens a line of its own making), and by journeys in `e2e/app-no-signal.spec.ts` over a stand-in that answers as the server does
 (`e2e/liveLine.ts`): the line goes out on the renewed sign-in, says Live only once it has been taken, and a score then moves with nothing read
 again; one that is turned down never says Live, and is on by itself once it is taken; what a pool hears; and the page nobody is looking at.
+
+### 9.169 The front page speaks before its letters come (30 December 2026)
+
+An iPhone's browser draws nothing at all while a font named in the page's head is on its way (§9.166), and every page of superpoolsai.com named two
+or three there, to have them in time. On a slow line (60 KB a second, iOS 27.2) the front page stayed white for 4.2 seconds, the last second and a
+half of it for its letters alone. It is up after 2.7 now, and the letters change over when they come.
+
+- **No page names a font for Apple's browsers.** A line of script above the stylesheet names them for every other browser, which draws meanwhile and
+  has them sooner for it. On an iPhone, an iPad and a Mac's Safari the stylesheet asks for them, and the page is drawn by then. Every page has the
+  same line; `gen_sports.py` and `landing-changelog.mjs` write it into the pages they make.
+- **What it is read in meanwhile** is the phone's own condensed letters at Barlow's width and on its line (`Barlow Stand-in` in `landing/site.css`:
+  Avenir Next Condensed at 87, 88.5 and 90.5 percent, measured side by side), so a headline breaks where it will and is as tall as it will be.
+  Safari knows a line of its own for a stand-in
+  [from 27.3 on](https://web-platform-dx.github.io/web-features-explorer/features/font-metric-overrides); before that the words settle three to
+  five points lower as the letters change. Wherever Barlow Condensed is asked for, the stand-in comes next.
+
+**Held** by `landing-review.test.mjs` (every page has the line and names no font of its own accord, and every condensed letter has its stand-in) and
+`e2e/landing.spec.ts` (the letters come with the page, and in an iPhone's browser after its words).
