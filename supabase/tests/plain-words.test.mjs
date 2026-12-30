@@ -65,6 +65,7 @@ const is = (got, want) => { if (got !== want) fail(`got ${got}\n  wanted ${want}
 is(plainLine('🏆 Sam wins the bet "I bet the Leafs lose" (4-2)'), '🏆 Sam wins the challenge "I bet the Leafs lose" (4-2)');
 is(plain('Bet this game'), 'Call this game');
 is(plain('Side Bets'), 'Challenges');
+is(plain('Book Brier'), 'Board Brier');
 is(plain('Betty is in the lead'), 'Betty is in the lead');
 is(plain('A notebook, the Facebook page and the spot'), 'A notebook, the Facebook page and the spot');
 

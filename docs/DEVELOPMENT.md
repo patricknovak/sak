@@ -5958,8 +5958,12 @@ Read in the same pass, in pictures of the store app's shell at 390 points:
 - **A question's card under its own heading.** The Questions page sorts its cards under their group ("The whole season", "Before
   the premiere"), and every card began with the same words again, in gold. A card told the heading it stands under (`under`)
   leaves it out; the home's two lists aren't sorted by group and keep it.
+- **A live game with nothing to say reads "Live".** A period the feed sends without its kind had `periodName` hand its missing
+  kind on, and the game sheet's head and the pill under the score wrote it out: "null". A period with no kind has no name now,
+  and an intermission with none says "Intermission". Seen on a made-up league, where a live game had no period yet; the NHL's
+  own feed has always sent the kind.
 
-`new-person.test.mjs` holds the last two; the first was checked in pictures at 360, 390, 700 and 1,280 points.
+`new-person.test.mjs` holds the two before the last; the first and the last were checked in pictures.
 
 ### 9.187 A pot is a total, never a prize (30 December 2026)
 
@@ -5980,7 +5984,8 @@ word its own page says it has none of, on a grid the reviewer's sample pool has.
   (§9.70): both ask `moneyShown()`, and a season edited in the app keeps what was written in on the site. And the boxes where a
   commissioner names what the league plays for stood under "Prizes": Trophies in the app, which is what they are.
 - **A spaced word the list missed.** "Player over / under" and "My team over / under" are written with spaces, and the rule and
-  its guard knew the word without. Both forms now, and the three labels go through `said`.
+  its guard knew the word without. Both forms now, and the three labels go through `said`. The calibration page's third tile said
+  "Book Brier", the one bare "Book" left on a page: Board Brier in the app.
 - **A league's own words.** The app leaves out a league's written sentence that names a sum (§9.70). SaK's rules have a section
   headed Money that names none ("the prize pool is split 60% regular season and 40% playoffs. Each pot pays 1st / 2nd / 3rd
   60 / 30 / 10"), and its first trophy's story ends "the lion's share of the prize pool": the app showed both to SaK's GMs. The

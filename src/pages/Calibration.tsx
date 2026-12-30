@@ -122,7 +122,7 @@ export default function Calibration() {
       <div className="grid grid-cols-3 gap-2">
         {[{ v: total ? f1(miss) : '–', l: 'Avg miss, pts', s: total ? `${total} player nights` : 'none scored yet' },
           { v: total ? signed(bias) : '–', l: 'Lean', s: total ? (bias > 0 ? 'calls run high' : bias < 0 ? 'calls run low' : 'dead on') : '' },
-          { v: brier == null ? '–' : brier.toFixed(3), l: 'Book Brier', s: 'lower is better; 0.25 is a coin flip' }].map((x) => (
+          { v: brier == null ? '–' : brier.toFixed(3), l: said('Book Brier'), s: 'lower is better; 0.25 is a coin flip' }].map((x) => (
           <div key={x.l} className="rounded-2xl border border-white/[.07] bg-white/[.04] px-3 py-2.5">
             <div className="num font-display text-2xl font-extrabold leading-none text-white min-[400px]:text-3xl">{x.v}</div>
             <div className="label mt-1">{x.l}</div>

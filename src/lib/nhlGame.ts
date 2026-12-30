@@ -30,13 +30,14 @@ export type Scores = { date: string; prev: string | null; next: string | null; g
 export const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
 
 export type Clocked = Pick<HubGame, 'state' | 'outcome' | 'clock' | 'period' | 'start'> & Partial<Pick<HubGame, 'scheduleState'>>;
-// a period in the words every page uses: 1st, 2nd, 3rd, OT, SO
-export const periodName = (g: Pick<HubGame, 'period'>) => (!g.period ? '' : g.period.type === 'REG' ? ['', '1st', '2nd', '3rd'][g.period.n] ?? `${g.period.n}th` : g.period.type);
+// a period in the words every page uses: 1st, 2nd, 3rd, OT, SO; a period the feed sent without its kind has no name,
+// so a live game with nothing else to say reads "Live" and never "null"
+export const periodName = (g: Pick<HubGame, 'period'>) => (!g.period?.type ? '' : g.period.type === 'REG' ? ['', '1st', '2nd', '3rd'][g.period.n] ?? `${g.period.n}th` : g.period.type);
 export const status = (g: Clocked) => {
   if (g.scheduleState === 'PPD' || g.state === 'PPD') return 'Postponed';
   if (g.scheduleState === 'CNCL' || g.state === 'CNCL') return 'Cancelled';
   if (DONE.has(g.state)) return g.outcome && g.outcome !== 'REG' ? `Final/${g.outcome}` : 'Final';
-  if (LIVE.has(g.state)) return g.clock?.intermission ? `End ${periodName(g)}` : `${periodName(g)} ${g.clock?.time ?? ''}`.trim() || 'Live';
+  if (LIVE.has(g.state)) return g.clock?.intermission ? (periodName(g) ? `End ${periodName(g)}` : 'Intermission') : `${periodName(g)} ${g.clock?.time ?? ''}`.trim() || 'Live';
   return fmtTime(g.start);
 };
 export const fmtDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
