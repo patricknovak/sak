@@ -139,49 +139,27 @@ the browser before the app can sign them in; the prompt and the welcome say so (
 
 ## 4. Notes for the reviewer (the "App Review Information" box)
 
-```
-Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other
-members, so every screen has something on it. You can also start a pool with just a name from the first screen, or
-join one from its invite link with just a name.
+The notes are one text, `docs/app-review-notes.txt`: 3,140 of the 4,000 characters the box takes, each paragraph on one line, so it goes in as it
+is. They say what the reviewer will find in the build: how to get in, what is expected before the playoffs' teams are known, what Supercoins are,
+how clubs and players are shown, chat safety, the AI, deleting an account, and the features only the app has. So a change to what the app shows or
+collects changes the file in the same pull request, and the notes go on the page with the build they are true for.
 
-The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams
-are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this
-season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with
-the NFL.
-
-Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or
-the game starts.
-
-Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app
-purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
-
-Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's
-host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no
-tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
-
-AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names
-xAI, says what is sent and asks for permission before the first message goes there. Someone who says no still posts in
-the chat like everyone else: their messages are marked, the AI is never given them, and the voice answers them from the
-pool's own numbers. The answer can be changed on Profile.
-
-Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
-
-Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a fantasy
-league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("Where do I
-stand in Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), a pool's deadlines as a
-calendar subscription, Super Pools in the share sheet, and a catch-up written on the device on a phone with Apple
-Intelligence.
-
-The age rating answers take Apple's definitions at their strictest: calls are made with Supercoins at moving
-prices, though no money or prize is ever involved.
-```
+**Putting a build and its notes on the page.** `node scripts/store-build.mjs <build>` says which build the page carries, which ones Apple holds for
+the version and whether the notes on the page are the file's (by their length and a mark of their contents; `--show` prints the page's own), and
+changes nothing. With `--send` it puts that build on the page, reads it back, and only then puts the notes there, and only when Patrick asks. A build
+Apple is still reading, has refused or has let expire doesn't go, and neither do notes written for it. It uses the App Store Connect key on the Mac
+that builds (§9.128), leaves alone a version that is with Apple, and submits nothing. The reviewer's sign-in sits in the same box as the notes: the
+script asks Apple for the notes alone and writes the notes alone, so the sign-in is never read, printed or changed. Run it from the commit the build
+was made from, or a later one that changed nothing the notes speak of. `supabase/tests/store-build.test.mjs` runs it against a stand-in with Apple's
+rules ([the build](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-appstoreversions-_id_-relationships-build),
+[the notes](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-appstorereviewdetails-_id_)) and holds the file to the box's size.
 
 The native features line is for 1.0.1 (5) and later, which carry the share extension, the on-phone catch-up (§9.102) and the
 widget's own address (§9.99). From §9.107 the reviewer can also say "Open Oscars Night in Super Pools" to open a pool by name.
 
-Still needed before submitting, all Patrick's: a **demo account** in a seeded pool and league (never a real GM's
-seat; the password goes in App Store Connect, not here), a contact phone number, and a short screen recording of the
-Live Activity, since a reviewer won't wait for a game night.
+The rest of the box is Patrick's and is typed on the page: the contact, the **demo account** in a seeded pool and league (never a real GM's
+seat; its password goes in App Store Connect, never here), and a short screen recording of the Live Activity, since a reviewer won't wait for a
+game night. What is still to do before submitting is `docs/SUBMIT.md`.
 
 ## 5. Screenshots
 

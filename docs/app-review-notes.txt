@@ -1,0 +1,21 @@
+Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
+
+The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with the NFL.
+
+Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or the game starts.
+
+Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
+
+In the sample fantasy hockey league, "Challenges" and "the Board" are friendly calls between league members, scored in the league's coins. Members can also write down what the loser owes, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
+
+Players are shown by their initials; the app shows no player photos, news pictures or game video (guideline 5.2). Clubs are shown by name and logo, to say which team a score, a standing or a pick is about. Super Pools is not affiliated with or endorsed by any league or club.
+
+Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
+
+AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI, says what is sent and asks for permission before the first message goes there. Someone who says no still posts in the chat like everyone else: their messages are marked, the AI is never given them, and the voice answers them from the pool's own numbers. The answer can be changed on Profile.
+
+Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
+
+Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("Where do I stand in Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), a pool's deadlines as a calendar subscription, Super Pools in the share sheet, and a catch-up written on the device on a phone with Apple Intelligence.
+
+The age rating answers take Apple's definitions at their strictest: calls are made with Supercoins at moving prices, though no money or prize is ever involved.
