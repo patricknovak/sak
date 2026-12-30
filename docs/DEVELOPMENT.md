@@ -5443,3 +5443,47 @@ nothing but a club's logo of today is touched, and both places that draw a logo 
 resvg) and measures the ink: round and as large as its square allows, where the sheet as it came is half again as tall; and a journey in
 `e2e/app-store-review.spec.ts` reads a shared picture back and measures the mark on its tile (on the code before, 60 by 92), and reads the
 picture's colour just over the footer's rule and just under it.
+
+### 9.178 An answer without its numbers is a read that failed (30 December 2026)
+
+Found reading the app's own log in the simulator, on the made-up league of the App Store's pictures (`scripts/app-demo.mjs`): NHL centre's standings
+was the whole-screen error card, "undefined is not an object (evaluating 'e.map')". That world's feed answers `{}` for what it wasn't given, and the
+page read `standings.rows.map(...)` as it came. Tried on every page that reads the sports feed, with the feed answering `{}`: NHL centre's standings,
+schedule, leaders and a club's sheet came down, and so did every fan zone page, the NHL's and the other leagues'. With `null` nothing was caught at
+all: the read threw inside its own answer and the page stood on its shimmer for good.
+
+It can happen for real. The feed hands out copies it kept (`cached` in nhl-hub: `hub_cache`, fifteen minutes to twelve hours old, older still while one
+is being rebuilt or the NHL is down) and so does the phone (`src/lib/hubKeep.ts`, its two dozen most recent, for as long as nobody opens them). A copy
+made before a page learned to read something doesn't have it, and the page opens on the copy first.
+
+- **One rule for each answer** (`src/lib/hubWhole.ts`): the lists and parts its page reads with no guard, the ones its type says are always there.
+  The names are held to the type, so one that isn't in it won't build. What was added to an answer later is optional in its type and read with a guard
+  (`table?`, `moves?`), so a copy from before it existed still draws, and it stays out of the rule.
+- **Held at the two doors.** Fresh from the feed (`hub` in `src/lib/nhlhub.ts`) an answer that isn't whole is a read that failed: the edge's copy
+  sends the question on to the function itself, and the function's throws. From the phone's own copies (`useKeptHub`) one that isn't whole is not
+  shown. The page then does what it does for any read that failed (§9.156): keeps what it had, or says it couldn't be read and offers to ask again.
+- **A task with no rule passes as it came.** The scores and the news are read with a guard everywhere (`games ?? []`, `items ?? []`), and the test
+  below names them: a new answer read through `useKeptHub` gets a rule or joins that list.
+- **Nothing that works today is turned away.** Asked of the live feed before this went anywhere: 23 answers across the eleven tasks (three NHL clubs,
+  the NFL, the NBA and the Premier League, some of them copies being rebuilt) and all 185 copies in `hub_cache`, the oldest two weeks old. Every one
+  is whole. And each rule is held to nhl-hub's own code, so it can never ask for a part the function doesn't build.
+
+**A feed that stays down is asked less and less often.** What waits for a way through is asked again after ten seconds, then twenty, forty, up to five
+minutes (`src/lib/waiting.ts`). A read through `useKeptHub` forgot between asks that it was waiting, and took the page's "couldn't load" away for the
+length of each ask, so the card and its place in the queue were made anew every time: seven asks in the first minute, each one a call to the function,
+from every phone on the page, for as long as it stood open. What was lost now stays lost, and said, until an answer lands, as `useRead` has it: three
+asks in the first minute, five in the first five. A read nobody is waiting on (a tab that isn't open) waits for nothing.
+
+**Try again answers the tap.** With the words standing through the ask, a tap on Try again showed nothing until the answer came. The button says
+"Trying again…" for a moment and can't be tapped twice (`LoadError`, on every page that has one).
+
+**The made-up world sends nothing out.** The page that came down in the simulator was reported to the live project as if a member had met it, twice:
+the reports' sender keeps the browser's own `fetch`, so the world answering the app's `fetch` never saw it go. What the app sends about itself (error
+reports, the counts) stands down for a browser that says a script is driving it, so `scripts/store/demo.mjs` says so before the app's code runs.
+The two reports were closed in Sentry with a note of where they came from.
+
+**Held** by `supabase/tests/hub-whole.test.mjs` (each rule takes the least answer and nothing less; each name is one nhl-hub's builder writes into its
+answer; both doors ask; every answer read through `useKeptHub` has a rule or is guarded), `supabase/tests/made-up-world.test.mjs`, and
+`e2e/app-feed-answers.spec.ts`: each of the pages says it couldn't be read where it came down, is whole on the next try, and opens on what the phone
+kept when the feed loses its numbers again; a copy kept without its table isn't shown; and a feed that stays down is asked three times in the first
+minute, where the code before asked seven.

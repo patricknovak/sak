@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '📶', tag: 'everyone', title: 'Pages stay up without their numbers', to: '/nhl?t=standings',
+    body: 'When the sports feed sent an answer with its numbers missing, NHL centre\'s standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page. Each now keeps what it last showed you, or says it couldn\'t load and offers Try again. And Try again now says it is trying the moment you tap it, on every page that has it.' },
   { date: '2026-12-30', icon: '📣', tag: 'everyone', title: 'Shared pictures keep a logo\'s shape', to: '/fans',
     body: 'A picture shared from an NHL club\'s fan zone, and the picture its link unfolds with in a chat, drew the club\'s logo stretched half again as tall as it is. Both now draw it at its own shape, as large as its tile.' },
   { date: '2026-12-30', icon: '🔎', tag: 'everyone', title: 'NHL logos at their full size', to: '/nhl?t=standings',

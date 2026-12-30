@@ -136,10 +136,17 @@ export function Empty({ icon = '🏒', title, children }: { icon?: ReactNode; ti
 // request as "nothing here"), with a way to try again, and trying again by itself once there is a way through (lib/back.ts)
 export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
   useWhenBack(true, onRetry);
+  // a tap is answered at once: these words stand while it is asked for again, so for a moment the button says it is trying
+  const [trying, setTrying] = useState(false);
+  useEffect(() => {
+    if (!trying) return;
+    const t = setTimeout(() => setTrying(false), 1500);
+    return () => clearTimeout(t);
+  }, [trying]);
   return (
     <div className="card flex flex-col items-center gap-3 p-5 text-center" role="alert">
       <div className="text-sm text-slate-200">Couldn’t load {what} just now. Check your connection and try again.</div>
-      {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" onClick={onRetry}>Try again</button>}
+      {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" disabled={trying} onClick={() => { setTrying(true); onRetry(); }}>{trying ? 'Trying again…' : 'Try again'}</button>}
     </div>
   );
 }

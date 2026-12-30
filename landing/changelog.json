@@ -3,6 +3,13 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "Pages stay up without their numbers",
+   "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
+   "body": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page. Each now keeps what it last showed you, or says it couldn't load and offers Try again. And Try again now says it is trying the moment you tap it, on every page that has it.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
+  },
+  {
+   "date": "2026-12-30",
    "title": "Shared pictures keep a logo's shape",
    "line": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is.",
    "body": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is. Both now draw it at its own shape, as large as its tile.",

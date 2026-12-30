@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 import { APP_URL, isNativeApp, siteHostname } from './platform';
 import { NO_LINE } from './line';
 import { withoutPhotos } from './features';
+import { NOT_WHOLE, whole } from './hubWhole';
 
 // On the product's addresses the app's own Worker answers /api/hub from Cloudflare's edge cache (worker/hub.ts): one
 // call to the function per refresh window per location instead of one per person. Anywhere else (the GitHub Pages copy,
@@ -22,13 +23,15 @@ export async function hub<T>(task: string, q: Record<string, string> = {}, o: { 
     const late = AbortSignal.timeout(PATIENCE);
     const r = await fetch(`${HUB}?${qs}`, { signal: late }).catch(() => null);
     const body = r ? await r.json().catch(() => null) : null;
-    if (r?.ok && body && !body.error) return withoutPhotos(body as T);
+    if (r?.ok && body && !body.error && whole(task, body)) return withoutPhotos(body as T);
     if (late.aborted) throw new Error(NO_LINE);
-    // the edge had nothing to give: ask the function itself
+    // the edge had nothing to give, or a copy without its numbers: ask the function itself
   }
   const { data, error } = await supabase.functions.invoke(`nhl-hub?${qs}`, { method: 'GET', timeout: PATIENCE });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
+  // an answer without what its page reads is a read that failed, not something to draw (hubWhole.ts)
+  if (!whole(task, data)) throw new Error(NOT_WHOLE);
   return withoutPhotos(data as T);
 }
 
