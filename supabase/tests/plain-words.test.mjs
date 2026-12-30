@@ -3,10 +3,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseSync } from 'rolldown/utils';
-import { plain, plainLine } from '../functions/_shared/plainWords.ts';
+import { BETTING, plain, plainLine } from '../functions/_shared/plainWords.ts';
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
-const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over\/under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in)\b|[’']s Book\b|🎰/iu;
 // what the app never shows, and what isn't a word of ours on a page
 const NOT_SHOWN = [
   /^pages\/(Money|Costs|Platform)\.tsx$/, /^components\/MoneySettings\.tsx$/,   // dollars stay on the site (moneyShown); the platform's own pages are its keeper's

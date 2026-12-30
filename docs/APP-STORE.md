@@ -11,14 +11,18 @@ what it is.
 ## 1. The listing (Apple's limits in brackets)
 
 - **Name** (30): `Super Pools`
-- **Subtitle** (30): `Pools for your group chat`
+- **Subtitle** (30, 27 used): `Brackets, Squares & Pick'em`. On the page since 30 December 2026 in place of `Pools for your group chat`, which
+  said "Pools" a second time and named nothing a person types into the App Store's search (docs/DEVELOPMENT.md §9.183). The promise is
+  still the first picture's line and the website's headline.
 - **Promotional text** (170, changeable without review): `Football playoff brackets open the night of January 10.
   Start your pool now and send one link: friends join with just a name. Free, played in Supercoins, never money.`
   After 16 January: `Start a pool in a minute: pick'em, brackets, squares, survivor, or your own questions about
   anything. Free, played in Supercoins, never money.`
-- **Keywords** (100, exactly 100 used): `fantasy,hockey,football,pickem,bracket,squares,survivor,office
-  pool,predictions,playoff,league,draft` (typed on one line, no line break). No league's trademark is in it: Apple
-  turns keywords down for that.
+- **Keywords** (100, exactly 100 used): `football,pickem,survivor,hockey,fantasy,playoff,bowl,picks,office,confidence,ballot,basketball,draft`
+  (typed on one line, no line break; on the page since 30 December 2026). Apple reads the name, the subtitle and the keywords together, so no
+  word of the first two is said again here, bar `pickem`, which is how Pick'em is typed. Each word is something the app has, in the words the
+  app itself uses: none is a betting word (`plain`, §9.174), which is why `props` is not there. No league's trademark is in it: Apple turns
+  keywords down for that. `supabase/tests/store-words.test.mjs` holds all of this.
 - **Category**: Sports. Second: Entertainment.
 - **Support URL**: `https://superpoolsai.com` (the Help button is on every page). **Marketing URL**: the same.
   **Privacy policy URL**: `https://superpoolsai.com/privacy`.
