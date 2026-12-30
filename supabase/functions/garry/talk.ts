@@ -173,6 +173,11 @@ export function needleFor(raw: unknown, gm: string, lines: string, crude: RegExp
 // morning. A phrase of three words he has used in two of his last few posts is worn out; the writer is told which, and
 // the editor holds him to it. Names and numbers don't count (a GM's name in three posts is no tic).
 const THIN = new Set([...COMMON, 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'is', 'it', 'he', 'him', 'as', 'by', 'or', 'be', 'so', 'up', 'off', 'back', 'another', 'points', 'point']);
+// the table's own words: every wrap says where someone is and by how much, so "from fifth to third" or "points behind
+// first" is no tic (the 29 December wrap lost Craig's climb into third to a check that took the table's words for one)
+const TABLE = new Set(['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'last', 'place', 'behind', 'ahead', 'lead',
+  'gap', 'table', 'bottom', 'moved', 'moves', 'passed', 'passes', 'climbs', 'climbed', 'jumps', 'jumped', 'season', 'best', 'worst']);
+const plainWord = (w: string) => !THIN.has(w) && !TABLE.has(w) && w.length > 2;
 export function stalePhrases(previous: string[], names: string[], max = 12): string[] {
   const who = new Set(names.map((n) => n.toLowerCase()));
   const grams = (body: string) => {
@@ -180,7 +185,7 @@ export function stalePhrases(previous: string[], names: string[], max = 12): str
     const out = new Set<string>();
     for (let k = 0; k + 2 < ws.length; k++) {
       const g = ws.slice(k, k + 3);
-      if (g.filter((w) => !THIN.has(w) && w.length > 2).length >= 2) out.add(g.join(' '));
+      if (g.filter(plainWord).length >= 2) out.add(g.join(' '));
     }
     return out;
   };
@@ -194,5 +199,47 @@ export function staleCheck(stale: string[]) {
     const low = ' ' + (body.toLowerCase().replace(/[’]/g, "'").match(/[\p{L}']+/gu) ?? []).map((w) => w.replace(/'s$/, '')).join(' ') + ' ';
     const hit = stale.find((g) => low.includes(` ${g} `));
     return hit ? `it says "${hit}" again, which you've used in your last few posts: find a new way to say it` : null;
+  };
+}
+
+// a line from one of his last wraps, said again: four words running, names and numbers aside, two of them his own
+// (not the table's). The looser check for a conversation (repeatCheck) took "Craig jumps from fifth to third with 23.8,
+// putting Todd and Patrick now looking up at him" on 29 December for an old line, since every wrap names the same GMs
+// and places, and the night's biggest story was cut.
+export function wrapRepeatCheck(previous: string[], names: string[]) {
+  const who = new Set(names.map((n) => n.toLowerCase()));
+  const run = (s: string) => (s.toLowerCase().replace(/[’]/g, "'").match(/[\p{L}']+/gu) ?? []).map((w) => w.replace(/'s$/, '')).filter((w) => !who.has(w));
+  const seen = new Set<string>();
+  for (const p of previous) for (const s of sentencesOf(p)) {
+    const ws = run(s);
+    for (let k = 0; k + 3 < ws.length; k++) { const g = ws.slice(k, k + 4); if (g.filter(plainWord).length >= 2) seen.add(g.join(' ')); }
+  }
+  return (body: string): string | null => {
+    for (const s of sentencesOf(body)) {
+      const ws = run(s);
+      for (let k = 0; k + 3 < ws.length; k++) if (seen.has(ws.slice(k, k + 4).join(' '))) return `it says again "${s}", a line from one of your last wraps: say something new`;
+    }
+    return null;
+  };
+}
+
+// the table moving is always told: every GM who climbed tonight is named in the wrap (29 December: Craig went from fifth
+// to third and the wrap said nothing; he asked why). `climbs` are the climb stories, mover first.
+export type Climb = { gm: string; team?: string; text: string };
+export function climbsTold(climbs: Climb[]) {
+  // named in a sentence that says where they went or that they went up
+  const PLACE = /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+(st|nd|rd|th)|pass(es|ed)?|climb\w*|jump\w*|leap\w*|vault\w*|mov(e|es|ed|ing)|up)\b/i;
+  const named = (body: string, c: Climb) => body.split(/(?<=[.!?])\s+|\n+/).some((s) => PLACE.test(s) && [c.gm.split(/\s+/)[0], ...(c.team ? [c.team] : [])]
+    .some((n) => new RegExp(`(^|[^\\p{L}])@?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu').test(s)));
+  return {
+    check: (body: string): string | null => {
+      const left = climbs.filter((c) => !named(body, c));
+      return left.length ? `it leaves out ${left.map((c) => `${c.gm}'s climb (${c.text})`).join(' and ')}: a move up the table is always told` : null;
+    },
+    // what's still missing goes on the end in plain words, so the story is never lost to a rewrite
+    mend: (body: string): string => {
+      const left = climbs.filter((c) => !named(body, c));
+      return left.length ? `${body.trim()}\n\n${left.map((c) => c.text.charAt(0).toUpperCase() + c.text.slice(1).replace(/;.*$/, '') + '.').join(' ')}` : body;
+    },
   };
 }

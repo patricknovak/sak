@@ -1,7 +1,7 @@
 // Garry answering a GM (11 December 2026): Craig's goalie swap of 10 December replayed, and the 4 December wrap that
 // gave Terry's lead to Jason.
 import assert from 'node:assert/strict';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine, needleFor, stalePhrases, staleCheck } from '../functions/garry/talk.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine, needleFor, stalePhrases, staleCheck, wrapRepeatCheck, climbsTold } from '../functions/garry/talk.ts';
 import { beatsCheck, fractionUnder } from '../functions/garry/beats.ts';
 
 // what Craig asked, in order, and what Garry said back
@@ -123,5 +123,29 @@ assert.ok(!stale.some((g) => /dangler/.test(g)), 'the bonus keeps its name');
 assert.match(staleCheck(stale)('Jason pads it again after eighteen straight nights on top.') ?? '', /used in your last few posts/);
 assert.equal(staleCheck(stale)('Jason pads the lead for an eighteenth night running.'), null);
 assert.match(repeatCheck(wraps, 'a line from one of your last wraps')('Jason’s lead over Terry stretches another 4.1 to 75.8 after seventeen straight nights on top.') ?? '', /last wraps/);
+
+
+// 29 December: Craig went from fifth to third and the wrap cut it as "a line from one of your last wraps", since the
+// 23 December wrap had "Craig storms into third ... while Patrick and Todd get shoved down the podium"
+const lastSix = ['Jason keeps racking up first-place nights like he’s on a 21-game heater that started without the rest of the league.',
+  'Patrick slides into third past Craig while Todd sneaks into fourth; Craig now sits 0.5 back in fifth. The middle of the table just keeps trading elbows.',
+  'Craig storms into third for the first time since October while Patrick and Todd get shoved down the podium.',
+  'Craig storms the podium and drags Patrick off it while Todd shoves from the other side.',
+  'Jason sleeps on the throne for seventeen straight nights while Todd banks the Dangler of the Day and turns the podium into a shoving match.',
+  'Jason banks the night’s best 24.6 and stretches his lead over Terry to 71.7 after sixteen straight nights on top. The throne’s starting to collect dust up there.'];
+const gms = ['Jason', 'Terry', 'Craig', 'Todd', 'Patrick', 'Darin', 'Panagiotis', 'Trystan'];
+const again = wrapRepeatCheck(lastSix, gms);
+assert.equal(again('Craig jumps from fifth to third with 23.8, putting Todd and Patrick now looking up at him.'), null);
+assert.equal(again('Terry posts the night’s high and Jason still leads by 68.4.'), null);
+assert.match(again('Jason sleeps on the throne again while the room naps.') ?? '', /last wraps/);
+assert.match(again('The middle of the table just keeps trading elbows.') ?? '', /last wraps/);
+// a climb is always told; still left out after the rewrite, it goes on the end in plain words
+const climb = climbsTold([{ gm: 'Craig', team: 'Ravens', text: 'Craig passed Todd and Patrick and moved from 5th to 3rd; Craig is 34.9 behind Terry (2nd)' }]);
+const wrap29 = "Jason's 22-night grip on first stays firm even when Terry posts the night's high.\n\n@Terry left 4.3 points sitting on the bench during his 31.2-point night and still trails by 68.4.";
+assert.match(climb.check(wrap29) ?? '', /Craig's climb/);
+assert.equal(climb.check('The Ravens vault into third.'), null);
+assert.equal(climb.check('@Craig, that 7-point outing just invited company.'), 'it leaves out Craig\'s climb (Craig passed Todd and Patrick and moved from 5th to 3rd; Craig is 34.9 behind Terry (2nd)): a move up the table is always told');
+assert.match(climb.mend(wrap29), /\n\nCraig passed Todd and Patrick and moved from 5th to 3rd\.$/);
+assert.equal(climb.check(climb.mend(wrap29)), null);
 
 console.log('garry talk tests passed');
