@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, LineChart } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { got, supabase } from '../lib/supabase';
-import { etToday, fmtPts, signed } from '../lib/format';
+import { etToday, fmtPts, signed, percent } from '../lib/format';
 import { useNhlOdds, usePlayoffOdds, useProjDetails, useProjections, useSchedule, useSeasonGames } from '../lib/projections';
 import { draftAnalysis, type DraftAnalysis as DA, type PickEval, type TeamAnalysis } from '../lib/draftanalysis';
 import { inSlices } from '../lib/slices';
@@ -129,7 +129,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
               <Box label={`🏆 ${bare(brand.trophy)} (full year)`} value={fmtPts(t.year, 0)} sub={`${pct(t.so.cup.first)} to win it · ${fmtPts(t.so.cup.p10, 0)}–${fmtPts(t.so.cup.p90, 0)}`} />
               <Box label="Regular season" value={fmtPts(t.fc.total, 0)} sub={said`${pct(t.odds.first)} title · ${pct(t.odds.top3)} in the money · ${pct(t.odds.last)} last`} />
               <Box label="Playoffs (from zero)" value={fmtPts(t.po.total, 0)} sub={said`${pct(t.so.po.first)} title · ${pct(t.so.po.top3)} in the money`} />
-              <Box label="Keepers vs draft" value={`${Math.round((t.keeperPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}% / ${Math.round((t.draftPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}%`} sub="share of lineup points" />
+              <Box label="Keepers vs draft" value={`${percent(t.keeperPts / Math.max(1, t.keeperPts + t.draftPts))}% / ${percent(t.draftPts / Math.max(1, t.keeperPts + t.draftPts))}%`} sub="share of lineup points" />
               <Box label="Draft value" value={signed(t.draftScore - avgDraft, 0)} sub="points vs the average draft" />
             </div>
             {t.flex.length > 0 && (

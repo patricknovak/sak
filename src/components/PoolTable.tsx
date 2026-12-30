@@ -12,6 +12,7 @@ import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
 import { Facts, Fit, Rank, TeamBadge } from './ui';
 import { said as ours } from '../lib/plainWords';
+import { percent } from '../lib/format';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -178,7 +179,7 @@ export function useChances(g: BoardGame | undefined): Map<number, number> | null
   return useMemo(() => (!id ? null : said?.id !== id ? undefined : said.by.length ? new Map(said.by) : null), [id, said]);
 }
 
-const pctOf = (x: number) => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${Math.round(x * 100)}%`);
+const pctOf = (x: number) => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : `${percent(x)}%`);
 
 // the caller's chance day by day, from the prediction log (each day's first look writes it, migration 175); null while it is
 // on its way

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { Facts, NhlLogo } from '../ui';
-import { fmtDate, signed } from '../../lib/format';
+import { fmtDate, percent, signed } from '../../lib/format';
 import type { Blame, GoaliePlan, GoalieRead, MarketGoalie } from '../../lib/fanOffice';
 import { Head, ShareBar, pctStr } from './kit';
 import { CreaseArrival } from './FanMoves';
@@ -34,18 +34,18 @@ export function FanCrease({ reads, blame, plan, market, owner, moves }: { reads:
           <b className="text-white">The plan in goal</b>
           <div className="mt-2 flex h-8 overflow-hidden rounded-xl ring-1 ring-white/10">
             {priced.after.who.map((w, i) => (
-              <div key={w.id} className={`grid place-items-center px-2 text-xs font-bold ${i === 0 ? '' : 'bg-white/[.08] text-slate-200'}`} style={{ width: `${w.share * 100}%`, ...(i === 0 && { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }) }}>{w.name.split(' ').slice(-1)[0]} {Math.round(w.share * 100)}%</div>
+              <div key={w.id} className={`grid place-items-center px-2 text-xs font-bold ${i === 0 ? '' : 'bg-white/[.08] text-slate-200'}`} style={{ width: `${w.share * 100}%`, ...(i === 0 && { background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }) }}>{w.name.split(' ').slice(-1)[0]} {percent(w.share)}%</div>
             ))}
           </div>
-          <p className="mt-2 text-sm leading-snug text-slate-300">The roster as it stands: {priced.after.who.map((w) => `${w.name} ${Math.round(w.share * 100)}%${w.arrived ? ' (new)' : ''}`).join(', ')}. Expected save percentage {pctStr(priced.after.svp)} from here against {pctStr(priced.before.svp)} from the crease that played the games so far: {signed(priced.goals, 2)} goals a game, priced into the outlook.</p>
+          <p className="mt-2 text-sm leading-snug text-slate-300">The roster as it stands: {priced.after.who.map((w) => `${w.name} ${percent(w.share)}%${w.arrived ? ' (new)' : ''}`).join(', ')}. Expected save percentage {pctStr(priced.after.svp)} from here against {pctStr(priced.before.svp)} from the crease that played the games so far: {signed(priced.goals, 2)} goals a game, priced into the outlook.</p>
         </div>
       )}
       {plan && !priced && (
         <div className="card overflow-hidden p-4" style={{ background: 'linear-gradient(160deg, rgb(var(--club-rgb) / .14), transparent 60%)' }}>
           <b className="text-white">The plan in goal</b>
           <div className="mt-2 flex h-8 overflow-hidden rounded-xl ring-1 ring-white/10">
-            <div className="grid place-items-center px-2 text-xs font-bold" style={{ width: `${plan.split * 100}%`, background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{plan.starter.name.split(' ').slice(-1)[0]} {Math.round(plan.split * 100)}%</div>
-            {plan.backup && <div className="grid flex-1 place-items-center bg-white/[.08] px-2 text-xs font-bold text-slate-200">{plan.backup.name.split(' ').slice(-1)[0]} {Math.round((1 - plan.split) * 100)}%</div>}
+            <div className="grid place-items-center px-2 text-xs font-bold" style={{ width: `${plan.split * 100}%`, background: 'rgb(var(--club-fill))', color: 'var(--club-ink)' }}>{plan.starter.name.split(' ').slice(-1)[0]} {percent(plan.split)}%</div>
+            {plan.backup && <div className="grid flex-1 place-items-center bg-white/[.08] px-2 text-xs font-bold text-slate-200">{plan.backup.name.split(' ').slice(-1)[0]} {percent(1 - plan.split)}%</div>}
           </div>
           <p className="mt-2 text-sm leading-snug text-slate-300">{plan.text}</p>
         </div>

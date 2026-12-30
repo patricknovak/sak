@@ -49,6 +49,16 @@ export const withSign = (fmt: (v: number) => string) => (v: number) => {
 };
 export const signed = (v: number, d = 1) => withSign((x) => x.toFixed(d))(v);
 
+// A share of one whole (0.805) as a whole percentage. A share that sits exactly halfway between two whole numbers goes to
+// the even one, so the two sides of one thing always add up to 100, whichever page writes them and whether it writes one
+// side or both: 80.5 and 19.5 read 80 and 20, where rounding each one up read 81 and 20 (docs/DEVELOPMENT.md §9.184). A
+// feed's chances come to three places and a small pool's picks split into eighths, so halves are common. Three or more
+// shares are each the nearest whole number and may come to a point or two either side of 100: no page says they add up.
+export const percent = (share: number) => {
+  const x = share * 100, under = Math.floor(x + 1e-9);
+  return Math.abs(x - under - 0.5) < 1e-6 ? under + (under % 2) : Math.round(x);
+};
+
 // to the cent, and never "$-0" (an empty total negated, or a rounding crumb below a cent)
 export const fmtMoney = (n: number | null | undefined) => {
   if (n == null || Number.isNaN(Number(n))) return '—';

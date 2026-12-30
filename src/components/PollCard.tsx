@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { BarChart3, Check, Plus, X } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useRead } from '../lib/back';
-import { dated } from '../lib/format';
+import { dated, percent } from '../lib/format';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { got, supabase } from '../lib/supabase';
 import { Grow } from './Grow';
@@ -65,7 +65,7 @@ export function PollCard({ id, tag, children }: { id: number; tag?: ReactNode; c
       </div>
       <div className="space-y-1.5">
         {poll.options.map((o, i) => {
-          const n = tally[i].length, pct = total ? Math.round((100 * n) / total) : 0, my = mine === i;
+          const n = tally[i].length, pct = total ? percent(n / total) : 0, my = mine === i;
           const who = tally[i].map((v) => team(v.team_id)?.gm_name).filter((x): x is string => !!x);
           // ahead, or once it has closed what the room settled on
           const top = n > 0 && n === most;

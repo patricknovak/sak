@@ -6,7 +6,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, HeartPulse, LogIn, LogOut, Shield } from 'lucide-react';
 import { usePlayerInfo } from '../../lib/playerInfo';
-import { signed, counted } from '../../lib/format';
+import { signed, counted, percent } from '../../lib/format';
 import { pctWord } from '../../lib/share';
 import type { MoveGoalie } from '../../lib/fanZone';
 import type { MoveItem, MovePrice, Outlook } from '../../lib/fanDeep';
@@ -47,8 +47,8 @@ export function FanMoves({ price, out, base, club, compact }: { price: MovePrice
       </div>
       {!compact && price.crease && (
         <p className="px-1 text-[12px] leading-snug text-mute">
-          The crease: <b className="text-slate-200">{pctStr(price.crease.before.svp)}</b> expected from the goalies who played the games so far ({price.crease.before.who.map((w) => `${w.name.split(' ').slice(-1)[0]} ${Math.round(w.share * 100)}%`).join(', ')}),
-          {' '}<b className="text-slate-200">{pctStr(price.crease.after.svp)}</b> from the roster now ({price.crease.after.who.map((w) => `${w.name.split(' ').slice(-1)[0]} ${Math.round(w.share * 100)}%`).join(', ')}).
+          The crease: <b className="text-slate-200">{pctStr(price.crease.before.svp)}</b> expected from the goalies who played the games so far ({price.crease.before.who.map((w) => `${w.name.split(' ').slice(-1)[0]} ${percent(w.share)}%`).join(', ')}),
+          {' '}<b className="text-slate-200">{pctStr(price.crease.after.svp)}</b> from the roster now ({price.crease.after.who.map((w) => `${w.name.split(' ').slice(-1)[0]} ${percent(w.share)}%`).join(', ')}).
           Each goalie is his save percentage over this season and the last three, pulled toward the league&apos;s by 2,000 shots. A skater&apos;s points are about a sixth of a goal a game each, half of it replaced by the next man up; six goals are a win.
         </p>
       )}

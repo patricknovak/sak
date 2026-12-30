@@ -5,6 +5,7 @@
 import qrcode from 'qrcode-generator';
 import type { ShareJob } from './share';
 import { rpc } from './supabase';
+import { percent } from './format';
 import { inviteLinkWithSrc } from './inviteShare';
 
 export interface CardBrand { wordmark: { a: string; b: string }; color: string; coin: { name: string; emoji: string }; pool: string }
@@ -195,7 +196,7 @@ export async function drawCard(c: Joinable): Promise<Blob> {
       ctx.font = `900 96px ${DISPLAY}`; ctx.fillStyle = color; ctx.fillText(value, x, y + 100);
     };
     if (c.kind === 'call') {
-      stat('Called at', `${Math.round(c.chance * 100)}%`, 80, c.answerColor);
+      stat('Called at', `${percent(c.chance)}%`, 80, c.answerColor);
       stat('Pays if right', `${c.brand.coin.emoji} ${n(c.pays)}`, 560);
       ctx.font = `600 34px ${SANS}`; ctx.fillStyle = '#ffffffaa';
       ctx.fillText(`${n(c.staked)} ${c.brand.coin.name.toLowerCase()} in${c.staked > 0 ? `, ${(c.pays / c.staked).toFixed(1)}× back if it hits` : ''}`, 80, y + 170);

@@ -3,6 +3,18 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "Squares fit a big screen",
+   "line": "On an iPad held sideways or a computer, a squares grid was as wide as the page: you saw half of it at a time, with small marks in big squares.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
+  {
+   "date": "2026-12-30",
+   "title": "Two sides add up to 100",
+   "line": "A game could read 81% for one club and 20% for the other, and a pool's picks 13% against 88%, because each side was rounded by itself.",
+   "to": "https://app.superpoolsai.com/#/picks"
+  },
+  {
+   "date": "2026-12-30",
    "title": "A busy night says so",
    "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
    "to": "https://app.superpoolsai.com/#/"
@@ -11,18 +23,6 @@
    "date": "2026-12-30",
    "title": "Pages stay up without their numbers",
    "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
-   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Shared pictures keep a logo's shape",
-   "line": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is.",
-   "to": "https://app.superpoolsai.com/#/fans"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "NHL logos at their full size",
-   "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
    "to": "https://app.superpoolsai.com/#/nhl?t=standings"
   }
  ]

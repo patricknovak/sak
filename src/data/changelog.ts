@@ -6,6 +6,10 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '🔲', tag: 'everyone', title: 'Squares fit a big screen', to: '/picks',
+    body: 'On an iPad held sideways or a computer, a squares grid was as wide as the page: you saw half of it at a time, with small marks in big squares. Now the whole grid fits the screen, every mark as big as its square, with the game, what it pays and the game by game beside it, and it stays put while you read down a long series. On an iPad held upright it stops where the screen does. On a phone it is as it was.' },
+  { date: '2026-12-30', icon: '💯', tag: 'everyone', title: 'Two sides add up to 100', to: '/picks',
+    body: 'A game could read 81% for one club and 20% for the other, and a pool\'s picks 13% against 88%, because each side was rounded by itself. The two sides of anything now come to 100 wherever you read them: a game\'s chances, how the pool picked, a poll, each chance to win in a pool of two. With three answers or more, each one is the nearest whole number, so together they can land a point or two either side of 100, and the questions page no longer says they add up.' },
   { date: '2026-12-30', icon: '⏱️', tag: 'everyone', title: 'A busy night says so', to: '/',
     body: 'When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself: the opening screen, a part of a page that couldn\'t load, and an invite you have just tapped. Nothing tells you to check your connection when the trouble was ours. A save that didn\'t go through changed nothing, so it is safe to tap again.' },
   { date: '2026-12-30', icon: '📶', tag: 'everyone', title: 'Pages stay up without their numbers', to: '/nhl?t=standings',

@@ -10,6 +10,7 @@ import { Crest } from './Crest';
 import { Section, useAction, slides } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
+import { percent } from '../lib/format';
 import type { Club } from '../pages/Picks';
 
 export interface PropQuestion { key: string; q: string; line?: number; options: { v: string; label: string }[] }
@@ -125,7 +126,7 @@ export function PropSheetGame({ gameId, data, status, reload, actAs, scoreWord =
                   {q.options.map((o) => {
                     const on = mine === o.v;
                     const isAns = ans === o.v;
-                    const pct = n ? Math.round(((split?.[o.v] ?? 0) / n) * 100) : null;
+                    const pct = n ? percent((split?.[o.v] ?? 0) / n) : null;
                     return (
                       <button aria-pressed={on} key={o.v} type="button" disabled={!open || busy} onClick={() => setDraft({ ...answers, [q.key]: o.v })}
                         className={`relative overflow-hidden rounded-xl px-2 py-2.5 text-center text-[13px] font-bold ring-1 transition disabled:cursor-default

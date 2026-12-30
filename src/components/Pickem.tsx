@@ -21,7 +21,7 @@ import { Ico } from './Ico';
 import { JumpRow } from './JumpRow';
 import { meet } from './GameTile';
 import { hueOf } from '../lib/clubOf';
-import { clubGlow, stop, versus, counted } from '../lib/format';
+import { clubGlow, stop, versus, counted, percent } from '../lib/format';
 import { said } from '../lib/plainWords';
 
 type Side = 'H' | 'D' | 'A';
@@ -314,7 +314,7 @@ export function PickemGame({ gameId, first, fresh, status: gameStatus, name, rel
               {(['H', 'D', 'A'] as Side[]).filter((k) => f.split![k] > 0).map((k) => <span key={k} className="rounded-full" style={{ width: `${(f.split![k] / total) * 100}%`, background: k === 'D' ? '#64748b' : versus(hueOf(f.home), hueOf(f.away))[k === 'H' ? 0 : 1] }} />)}
             </div>
             <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-300">
-              <span>{short(f.home)} {Math.round((f.split.H / total) * 100)}%</span>{data.draws && <span>Draw {Math.round((f.split.D / total) * 100)}%</span>}<span>{short(f.away)} {Math.round((f.split.A / total) * 100)}%</span>
+              <span>{short(f.home)} {percent(f.split.H / total)}%</span>{data.draws && <span>Draw {percent(f.split.D / total)}%</span>}<span>{short(f.away)} {percent(f.split.A / total)}%</span>
             </div>
             {open === f.id && f.calls && (
               <div className="mt-2 flex flex-wrap gap-1.5">{f.calls.map((c) => (
