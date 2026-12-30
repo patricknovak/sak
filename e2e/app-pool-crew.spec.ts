@@ -81,6 +81,8 @@ test.describe('Who’s in, on a thin pool’s home', () => {
     await expect(sheet).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
+    // and slid away: opened again on its way out it is the same one, and nothing is drawn for the key below to land on
+    await expect(page.locator('.sheet-panel')).toHaveCount(0);
     await expect(card(page)).toBeVisible();
     // on a slow phone the key can land the instant the sheet is drawn, before anything else has run: it is heard then too
     await page.evaluate(() => {

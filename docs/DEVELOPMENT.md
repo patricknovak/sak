@@ -5129,7 +5129,8 @@ December (§9.56).
 A line that hears a table move is opened with `realtimeChannel` (`src/lib/supabase.ts`), and that is where both are settled now:
 
 - **It is open once the database is listening, and not before** (`postgres_changes_options: { wait: true }`). Turned down, it comes back as an error:
-  the chip says Not live, and it is asked for again on the widening wait of §9.56. One that is taken is on in a few tenths of a second.
+  the chip says Not live, and it is asked for again on the widening wait of §9.56. One that is taken is on in a few tenths of a second, and one that
+  is never answered is given up on after 25 seconds (it was ten): the client lets the database have its fifteen first.
 - **It goes out as the member**: the sign-in is had first, renewed if it must be.
 - **It asks only for what can be heard**: a table on the publication `supabase_realtime`, never a view. A new one joins it in its migration
   (`alter publication supabase_realtime add table ...`), live before the site that asks for it.
