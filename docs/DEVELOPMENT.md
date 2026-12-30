@@ -5591,3 +5591,8 @@ is left alone; a page that didn't take the build keeps its old notes; a box nobo
 own line ends don't make the same notes look new. It also holds the file under the box's 4,000 characters, each paragraph on one line, and fails
 when either doc grows a copy of its own. Broken five ways by hand (the whole box asked for, a build still being read sent anyway, the build not read
 back, the box written whole, no look for the box first), the test caught each.
+
+**On the real page** the same morning, on Patrick's word for build 14. A look first, from the Mac: the page carried 13, Apple had finished reading
+14, and the notes in the box were 2,898 characters whose mark is that of the text `docs/SUBMIT.md` had on 28 December, so nothing anybody had typed
+on the page since would be lost. Then `--send`: build 14 in place of 13, the notes after it, each read back, and a second look that found both there.
+The version is still being prepared; nothing was submitted.

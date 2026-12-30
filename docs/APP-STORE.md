@@ -152,7 +152,7 @@ that builds (§9.128), leaves alone a version that is with Apple, and submits no
 script asks Apple for the notes alone and writes the notes alone, so the sign-in is never read, printed or changed. Run it from the commit the build
 was made from, or a later one that changed nothing the notes speak of. `supabase/tests/store-build.test.mjs` runs it against a stand-in with Apple's
 rules ([the build](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-appstoreversions-_id_-relationships-build),
-[the notes](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-appstorereviewdetails-_id_)) and holds the file to the box's size.
+[the notes](https://developer.apple.com/documentation/appstoreconnectapi/patch-v1-appstorereviewdetails-_id_)) and holds the file to the box's size. It first ran on the real page on 30 December 2026, for build 14.
 
 The native features line is for 1.0.1 (5) and later, which carry the share extension, the on-phone catch-up (§9.102) and the
 widget's own address (§9.99). From §9.107 the reviewer can also say "Open Oscars Night in Super Pools" to open a pool by name.

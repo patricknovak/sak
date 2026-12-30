@@ -19,20 +19,21 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. Put build 1.0.1 (14) on the version page.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request 532. Build 13
-is on the page since 29 December; 14 replaces it, because it is the
-first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174), and
-the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game night card that starts by itself
-(§9.175) and a busy night that says so (§9.179). Don't submit 13: the reviewer's notes (`docs/app-review-notes.txt`) are written for 14.
+**2. Build 1.0.1 (14) is on the version page, with its notes.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request
+532, and onto the page the same morning in place of 13, with the reviewer's notes written for it (`docs/app-review-notes.txt`). Both were read back
+from Apple. It is the first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app
+(docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
+night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
 
-From the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and whether the
-notes on the page are the file's, and changes nothing. The same line with ` --send` puts build 14 on the page and then the notes. It submits nothing
-and never touches the reviewer's sign-in. By hand it is the version page: under **Build** take 13 off and add 14, then paste the file into the Notes
-box of step 9.
+To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
+whether the notes on the page are the file's, and changes nothing.
 
-A later build goes the same way. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
-`scripts/ios-release.sh upload`, and once Apple has read it `node scripts/store-build.mjs <its number> --send`. Or on GitHub, which makes, signs and
-sends it with no Mac:
+A later build goes the same way: once Apple has read it, `node scripts/store-build.mjs <its number> --send` puts it on the page and then the notes,
+submits nothing and never touches the reviewer's sign-in. By hand it is the version page: under **Build** take the old one off and add the new, then
+paste the file into the Notes box of step 9.
+
+To send a build: on the Mac, on an up to date `main` with Node 24, `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`. Or on GitHub,
+which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -173,8 +174,8 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (3,140 of 4,000, for build 14): the file `docs/app-review-notes.txt`, as it is. They say what is in the build, so they go on the
-  page with it (step 2).
+- **Notes** (3,140 of 4,000, for build 14): on the page since 30 December. The text is the file `docs/app-review-notes.txt`; it says what is in
+  the build, so it goes on the page with it (step 2).
 
 - **Version Release**: choose **Manually release this version**. Then you pick the day.
 
