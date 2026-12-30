@@ -123,7 +123,7 @@ This one box can be changed any day without a review. After the brackets lock on
 Start a pool in a minute: pick'em, brackets, squares, survivor, or your own questions about anything. Free, played in Supercoins, never money.
 ```
 
-**Description** (2,244 of 4,000)
+**Description** (2,499 of 4,000, on the page since 30 December)
 
 ```
 Super Pools is where your group runs its pools: the playoff bracket, the football pick'em, the squares for the big game, the hockey league, and the questions only your crowd would ask about awards night or the season finale.
@@ -138,13 +138,16 @@ SQUARES THAT COME ALIVE ON GAME DAY
 Claim your squares and watch the digits turn over when they are drawn. While a football, hockey or baseball game is on, the grid shows whose square is in front and whose the next score would land on. Share the whole grid as a picture.
 
 EVERY KIND OF POOL
-Weekly pick'em. Brackets. Squares. Last one standing. Call the score. Question sheets for the big game. Daily streaks. Win totals. Team draws. And question pools about anything, settled by the host.
+Weekly pick'em, with confidence points if you like. Brackets. Squares. Survivor, where the last one standing wins. Call the score. Question sheets for the big game. Daily streaks. Win totals. Team draws. And question pools about anything, settled by the host: an
+awards-night ballot, a season finale, whatever your crowd argues about.
+
+Football, basketball, hockey, baseball and soccer.
 
 A FULL FANTASY HOCKEY LEAGUE
 Keeper leagues with a live draft room, daily lineups with a best-lineup helper, trades with a league vote, head to head or season points, and a scoreboard that moves with every goal. On game night your points and place are live on the Lock Screen and in the Dynamic Island.
 
 ON YOUR PHONE
-A widget for your place and your next deadline. Alerts with buttons, and a switch for each kind so only what you want rings. Your pool's deadlines in your own calendar.
+A widget for your place and your next deadline. Ask Siri where you stand. Alerts with buttons, and a switch for each kind so only what you want rings. Your pool's deadlines in your own calendar. Face ID to open the app, if you want it.
 
 ONE CHAT FOR THE WHOLE POOL
 Talk, trades and results in one feed, a thread for every game, and a catch-up that tells you what you missed.
