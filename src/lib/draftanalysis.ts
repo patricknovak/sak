@@ -1,6 +1,7 @@
 // The draft analysis: every pick against where it was taken, every roster (keepers + picks) played out over the
 // real schedule, finish odds, position and category ranks, and what each GM should do next. Pure.
 import { flexValues, forecastPlayoffs, forecastTeam, playoffDays, rankIn, seasonOdds, type FGame, type FPlayer, type NhlOdds, type Odds, type SeasonOdds, type TeamForecast } from './forecast';
+import { said } from './plainWords.ts';
 
 export interface APick { overall: number; round: number; team: number; player: number }
 export interface ATeam { id: number; name: string; gm: string }
@@ -139,7 +140,7 @@ export function* draftAnalysis(opts: {
     if (flex.length <= 1 && fc.emptySlots > avgEmpty) moves.push(`Only ${flex.length || 'no'} multi-position forward${flex.length === 1 ? '' : 's'}: a C/LW or LW/RW type fills the nights your single-position players are off. Worth a premium in trades.`);
     if (nhl.size && poRisk >= 0.3) moves.push(`${Math.round(poRisk * 100)}% of your lineup points come from NHL teams unlikely to make the playoffs. Fine for the regular season, but the playoffs need players who keep playing into May and June.`);
     if (nhl.size && so[i].po.first >= 0.25 && so[i].reg.first < 0.15) strengths.push('Built for the playoffs: deep on NHL contenders');
-    if (od.top3 < 0.2 && avgAge != null && avgAge < 27.5) moves.push('Young roster and long odds this year: take upside swings and future picks in trades.');
+    if (od.top3 < 0.2 && avgAge != null && avgAge < 27.5) moves.push(said('Young roster and long odds this year: take upside swings and future picks in trades.'));
     if (od.top3 >= 0.6) moves.push('A real contender: trade depth and future picks for starters before the deadline.');
 
     return {

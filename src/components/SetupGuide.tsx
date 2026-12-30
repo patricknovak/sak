@@ -7,6 +7,7 @@ import { fmtDateTime } from '../lib/format';
 import { goToPart } from '../lib/place';
 import { Ico } from './Ico';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 // The commissioner's season setup, in the order it happens: the league's look, the GMs, the rules, draft night, the
 // order, the platform switching the league on (or, for a league its commissioner started, migration 242, the
@@ -44,8 +45,8 @@ export function SetupGuide({ setup, onLive }: { setup: Setup | null; onLive: () 
     { key: 'when', title: 'Set draft night', detail: league.draft_at ? `${fmtDateTime(league.draft_at)} · ${league.pick_seconds}s a pick · ${league.draft_rounds} rounds` : 'Pick the date, the pick clock and the rounds.', done: !!league.draft_at, to: 'settings' },
     { key: 'order', title: 'Draw the order', detail: draft.order_set ? 'The order is set.' : 'Randomize it, or set it by hand.', done: draft.order_set, to: 'draft' },
     ...(status && status !== 'active' ? [mine
-      ? { key: 'live', title: 'Take it live', detail: 'Once the steps above are done, switch it on: the nightly jobs start (scores, lineups and the Book).', done: false, live: true }
-      : { key: 'live', title: 'Super Pools switches you on', detail: 'Once your commissioner seat is in, the league goes on the nightly jobs: scores, lineups and the Book.', done: false }] : []),
+      ? { key: 'live', title: 'Take it live', detail: said('Once the steps above are done, switch it on: the nightly jobs start (scores, lineups and the Book).'), done: false, live: true }
+      : { key: 'live', title: 'Super Pools switches you on', detail: said('Once your commissioner seat is in, the league goes on the nightly jobs: scores, lineups and the Book.'), done: false }] : []),
     { key: 'go', title: 'Drop the puck', detail: draft.status === 'live' || draft.status === 'paused' ? 'The draft is on.' : 'Start the draft from the draft room when everyone is in.', done: draft.status === 'live' || draft.status === 'paused', to: 'draft' },
   ];
   const next = steps.find((x) => !x.done && !x.optional);

@@ -3,6 +3,7 @@ import { rpc } from '../lib/supabase';
 import { useBrand } from '../lib/brand';
 import { bestBall, hasFeature, liveRoomOn, moneyShown, type Feature } from '../lib/features';
 import { Toggle, useAction } from './ui';
+import { said } from '../lib/plainWords';
 
 // commissioner: what the league keeps on the site beyond the game. Each is optional; turning one off hides it and
 // keeps everything already recorded, so turning it back on picks up where it left off. The live room starts on.
@@ -14,7 +15,7 @@ export function LeagueFeatures({ only }: { only?: string[] } = {}) {
   const { busy, run } = useAction();
   const rows: { k: Feature | 'live_room' | 'usage' | 'bestball' | 'guillotine'; title: string; blurb: string }[] = [
     ...(moneyShown() ? [
-      { k: 'money' as const, title: 'League money', blurb: 'Entry fees, the prize pots, payouts and who owes what, for everyone to see.' },
+      { k: 'money' as const, title: 'League money', blurb: said('Entry fees, the prize pots, payouts and who owes what, for everyone to see.') },
       { k: 'fund' as const, title: `The ${brand.fund}`, blurb: 'Money held for the league (cash, or shares priced each weekday), shared equally by the GMs.' },
     ] : []),
     { k: 'live_room', title: 'The live room', blurb: 'On game nights, the home page and the scoreboard show who’s watching, the night’s swings and the league’s reactions.' },

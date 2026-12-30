@@ -66,6 +66,7 @@ import { ChevronRight, Dices, Megaphone } from 'lucide-react';
 import { remindText } from '../lib/poolRemind';
 import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico, lead } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
 const SideChat = part(() => import('../components/SideChat'), null, 'the chat');
@@ -757,7 +758,7 @@ export function Question() {
             return (
               <div key={h.outcome} className="flex items-center justify-between gap-2 py-1 text-sm">
                 <span><b style={{ color: answerColor(m, h.outcome) }}>{lead(lbl)}</b> · {Math.floor(h.shares).toLocaleString()} shares</span>
-                <span className="text-mute">{m.status === 'resolved' ? (h.paid ? <b className="text-emerald-300">won <Coins n={h.paid} /></b> : 'no payout') : <>pays <Coins n={Math.floor(h.shares)} /> if right</>}</span>
+                <span className="text-mute">{m.status === 'resolved' ? (h.paid ? <b className="text-emerald-300">won <Coins n={h.paid} /></b> : said('no payout')) : <>pays <Coins n={Math.floor(h.shares)} /> if right</>}</span>
               </div>
             );
           })}
@@ -910,7 +911,7 @@ function HostSettle({ m, onDone }: { m: PoolMarket; onDone: () => void }) {
         </>
       )}
       <button type="button" className="btn-ghost mt-3 w-full text-rose-300" disabled={busy}
-        onClick={() => confirm('Void it? Every stake goes back, and any payouts are taken back first.') && run(async () => { await rpc('pool_resolve', { p_market: m.id, p_winner: null, p_note: note || null }); onDone(); }, 'Voided; stakes refunded')}>
+        onClick={() => confirm(said('Void it? Every stake goes back, and any payouts are taken back first.')) && run(async () => { await rpc('pool_resolve', { p_market: m.id, p_winner: null, p_note: note || null }); onDone(); }, said('Voided; stakes refunded'))}>
         Void it and refund everyone
       </button>
     </div>

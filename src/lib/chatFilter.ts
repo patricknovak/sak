@@ -1,4 +1,5 @@
 import type { Message, Team } from './types';
+import { said } from './plainWords.ts';
 
 // The league chat is one feed (14 October 2026, Patrick: "merge all the chat header bar categories into one chat"):
 // every message a member can see, the draft room and private lines included, sorted by what it is so a filter can
@@ -12,7 +13,7 @@ export const CHAT_KINDS: { k: ChatWhat; label: string; icon: string }[] = [
   { k: 'all', label: 'Everything', icon: '💬' },
   { k: 'talk', label: 'Talk', icon: '🔥' },
   { k: 'moves', label: 'Transactions', icon: '🔄' },
-  { k: 'bets', label: 'Bets', icon: '🎲' },
+  { k: 'bets', label: said('Bets'), icon: said('🎲') },
   { k: 'garry', label: '{bot}', icon: '🎙️' },
   { k: 'draft', label: 'Draft', icon: '📋' },
   { k: 'private', label: 'Private', icon: '🔒' },

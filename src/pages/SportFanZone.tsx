@@ -30,6 +30,7 @@ import { FanTrend } from '../components/fan/FanTrend';
 import { trendOfSport } from '../lib/fanTrend';
 import { goToPart } from '../lib/place';
 import { ChanceTiles, RaceTable, dayOf, kickoff, recordOfRow, useLeagueRead, useSportClub, useSportHistory, useSportLeague } from '../components/fan/SportBits';
+import { said } from '../lib/plainWords';
 
 const CLUB_KEY = 'sp-fan-club';
 
@@ -186,7 +187,7 @@ function OutlookLine({ l, ch, dir }: { l: SportLeague; ch: Chances; dir: NonNull
 function Deeper({ league, club }: { league: string; club: string }) {
   const items: [ZonePage, string, string, typeof Trophy][] = [
     ['analysis', 'The analysis', 'Every measure ranked, the players, the front office’s bigger questions, the needs and the moves.', Sparkles],
-    ['outlook', 'The outlook', 'The chances, the seeds, the first round, the race, the games ahead with their odds.', Activity],
+    ['outlook', 'The outlook', said('The chances, the seeds, the first round, the race, the games ahead with their odds.'), Activity],
     ['history', 'The history', 'Every season since the tables began, the titles, the eras and the facts.', Trophy],
   ];
   return (

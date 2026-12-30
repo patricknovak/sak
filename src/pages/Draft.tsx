@@ -22,6 +22,7 @@ import { unlockAudio } from '../lib/sounds';
 import { Tv } from 'lucide-react';
 import { Ico, lead } from '../components/Ico';
 import { justPicked } from '../lib/draftRoom';
+import { said } from '../lib/plainWords';
 
 type Tab = 'players' | 'board' | 'queue' | 'team' | 'chat' | 'call';
 
@@ -269,7 +270,7 @@ export default function Draft() {
         {me?.is_commish && (
           <div className="flex flex-wrap gap-2">
             {!league?.draft_at && <Link to="/commish?to=settings" className="btn-gold"><Ico e="📅" /> Set draft night</Link>}
-            <button className="btn-ghost" disabled={busy || league?.phase === 'keepers'} onClick={() => confirm('Randomize the draft order? This is the lottery!') && run(() => rpc('draft_randomize_order'), 'Draft order set 🎲')}><Ico e="🎲" /> Randomize order</button>
+            <button className="btn-ghost" disabled={busy || league?.phase === 'keepers'} onClick={() => confirm('Randomize the draft order? This is the lottery!') && run(() => rpc('draft_randomize_order'), said('Draft order set 🎲'))}><Ico e={said('🎲')} /> Randomize order</button>
             <button className="btn-primary" disabled={busy || !draft?.order_set || league?.phase === 'keepers'} onClick={() => confirm('Start the draft now?') && run(() => rpc('draft_start'), 'Draft is live!')}><Ico e="🟢" /> Start draft</button>
           </div>
         )}
@@ -289,7 +290,7 @@ export default function Draft() {
         </div>
       )}
       <Link to="/draft?t=mock" className="relative mt-4 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="🧪" /></span><span className="flex-1"><span className="block font-bold leading-snug">Dress rehearsal: run {draftOf(league?.draft_at, now)} now</span><span className="mt-0.5 block text-xs leading-snug text-white/70">The real order{(league?.keepers ?? 0) > 0 ? ', traded picks and everyone’s keepers' : ' and any traded picks'}, against bot GMs. See who’ll be there at your picks, then get graded.</span></span><span className="text-sky-300">→</span></Link>
-      <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="📋" /></span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.</span></span><span className="text-sky-300">→</span></Link>
+      <Link to="/draft?t=sheet" className="relative mt-3 flex items-center gap-3 rounded-2xl border border-gold/25 bg-gold/[.08] p-3 transition active:scale-[.98]"><span className="text-2xl"><Ico e="📋" /></span><span className="flex-1"><span className="block font-bold leading-snug">Your cheat sheet</span><span className="mt-0.5 block text-xs leading-snug text-white/70">{said('Your gaps, the best 10 available at each, and the odds each one lasts to your next pick. One screen, no scrolling under the clock.')}</span></span><span className="text-sky-300">→</span></Link>
       {callOffered(league?.info) && <div className="relative mt-3"><DraftCall /></div>}
       <div className="relative mt-3"><PushCard hideWhenOn compact /></div>
       <div className="relative mt-4 flex items-center gap-2 text-xs text-white/70">

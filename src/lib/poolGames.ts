@@ -1,3 +1,4 @@
+import { said } from './plainWords.ts';
 // The kinds of sports pool a host can start (docs/POOL-TYPES.md §2, migrations 165, 167 and 170), in words: what each is,
 // how long it takes, and the scoring presets. The start page and the Host page read the same list.
 
@@ -34,7 +35,7 @@ export interface SquaresRules { series: number; size: 5 | 10; cost: number; cap:
 export const SQUARES_DEFAULT: Omit<SquaresRules, 'series'> = { size: 10, cost: 10, cap: 0, pays: 'innings', digits: 'once' };
 export const SIZES: { key: 5 | 10; label: string; line: string }[] = [
   { key: 10, label: '10 × 10', line: '100 squares, one digit a side: the classic, for a big group.' },
-  { key: 5, label: '5 × 5', line: '25 squares, two digits a side: better odds each, made for a small group.' },
+  { key: 5, label: '5 × 5', line: said('25 squares, two digits a side: better odds each, made for a small group.') },
 ];
 // what a grid can pay on, by sport (migration 200): its periods, or the final score only; the first is the default
 export const PAYS: { key: SquaresPays; label: string; line: string; sports: string[] }[] = [
@@ -91,7 +92,7 @@ export const KINDS: Record<GameKind, { title: string; badge: string; line: strin
     time: 'Five minutes, once',
   },
   props: {
-    title: 'The prop sheet', badge: 'One game', emoji: '📋',
+    title: said('The prop sheet'), badge: 'One game', emoji: '📋',
     line: 'Eight calls on one game: who wins, the total, the margin, who leads early and at the halfway mark, and more. A point each, settled from the score, no host needed.',
     time: 'One minute, once',
   },

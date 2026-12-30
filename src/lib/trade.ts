@@ -14,6 +14,7 @@ import { activeAfter } from './tradeCount';
 export { activeAfter };
 import { forecastPlayoffs, forecastTeam, type FGame, type FPlayer } from './forecast';
 import { injuryBack } from './format';
+import { said } from './plainWords.ts';
 
 export const NEED: Record<string, number> = { C: 2, LW: 2, RW: 2, D: 3, G: 2 };
 export const POS = ['C', 'LW', 'RW', 'D', 'G'];
@@ -197,7 +198,7 @@ export function posture(me: number, standings: Standing[], progress: number) {
   const sorted = [...standings].sort((a, b) => a.rank - b.rank);
   const third = Number(sorted[Math.min(2, sorted.length - 1)].points), lead = Number(sorted[0].points), pts = Number(mine.points);
   const gapToMoney = third - pts, gapToLead = lead - pts;
-  if (mine.rank <= 3) return { mode: 'buy' as const, text: `You're ${mine.rank === 1 ? 'leading' : `${Math.round(gapToLead)} back of the lead`} and in the money. Buy: trade depth and picks for starters.` };
+  if (mine.rank <= 3) return { mode: 'buy' as const, text: said`You're ${mine.rank === 1 ? 'leading' : `${Math.round(gapToLead)} back of the lead`} and in the money. Buy: trade depth and picks for starters.` };
   if (progress > 0.6 && gapToMoney > 60) return { mode: 'sell' as const, text: `${Math.round(gapToMoney)} points out of the money with ${Math.round((1 - progress) * 100)}% of the season left. Sell: move veterans for next year's picks and young upside.` };
   return { mode: 'buy' as const, text: `${Math.round(gapToMoney)} points out of 3rd. Still in it: target one clear upgrade at your weakest position.` };
 }
@@ -424,7 +425,7 @@ export function gradeSide(e: SideEval, extra: { outAge?: number | null; inAge?: 
   if (auto.length) notes.push({ tone: 'bad', text: `One player too many: has to drop ${auto.map((d) => `${d.p.name}, the weakest he can spare (${r(d.value)} pts the rest of the way)`).join(' and ')}. That's counted.` });
   if (e.fills.length) notes.push({ tone: 'good', text: `Frees a roster spot: ${e.fills.map((f) => `${f.p.name} (${r(f.value)})`).join(', ')}, the best free agent, can fill it with a pickup.` });
   if (Math.abs(e.pickupValue) >= 1) notes.push({ tone: e.pickupValue > 0 ? 'good' : 'bad', text: `Pickups ${e.pickupValue > 0 ? 'in' : 'out'}: worth about ${r(e.pickupValue)} points (what the best free agents add over the weakest player, less for each one already in hand).` });
-  if (e.coinsNet) notes.push({ tone: 'info', text: `${e.coinsNet > 0 ? 'Gets' : 'Pays'} ${Math.abs(e.coinsNet).toLocaleString()} ${extra.coin ?? 'coins'}: side-bet money, not counted in the grade.` });
+  if (e.coinsNet) notes.push({ tone: 'info', text: said`${e.coinsNet > 0 ? 'Gets' : 'Pays'} ${Math.abs(e.coinsNet).toLocaleString()} ${extra.coin ?? 'coins'}: side-bet money, not counted in the grade.` });
   for (const w of e.warnings) { notes.push({ tone: 'bad', text: w }); score -= w.startsWith('Only') ? 12 : 6; }
   return { team: e.team, grade: tradeLetter(score), score, notes };
 }

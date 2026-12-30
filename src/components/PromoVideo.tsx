@@ -4,8 +4,9 @@
 import { clubLogosShown } from '../lib/features';
 import { isNativeApp } from '../lib/platform';
 import { remoteAsset } from '../lib/platform';
+import { said } from '../lib/plainWords';
 const VIDEOS = [
-  { src: 'draft-day.mp4', poster: 'draft-day-poster.jpg', title: '🎬 Draft Day 2026-27', blurb: 'The SAK Superleague’s 13th season, in 70 seconds: the new crest, the draft room, cheat sheets, keeper grades, Garry’s Book and everything else that landed this month. Sound on.', file: 'SAK-Superleague-draft-day-2026-27.mp4' },
+  { src: 'draft-day.mp4', poster: 'draft-day-poster.jpg', title: '🎬 Draft Day 2026-27', blurb: said('The SAK Superleague’s 13th season, in 70 seconds: the new crest, the draft room, cheat sheets, keeper grades, Garry’s Book and everything else that landed this month. Sound on.'), file: 'SAK-Superleague-draft-day-2026-27.mp4' },
   { src: 'promo.mp4', poster: 'promo-poster.jpg', title: '🎬 The 2026-27 promo', blurb: 'Everything the league can do, in 76 seconds. Share it with anyone who still thinks we run this on a spreadsheet.', file: 'SaK-2026-27-promo.mp4' },
 ];
 export function PromoVideo({ only }: { only?: 'draft' | 'promo' } = {}) {

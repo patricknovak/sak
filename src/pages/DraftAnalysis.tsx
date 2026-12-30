@@ -16,6 +16,7 @@ import { PlayerSheet } from '../components/PlayerCard';
 import { Headshot, LoadError, PageHeader, Pos, Section, Skeleton, slides, TeamBadge, TeamName } from '../components/ui';
 import { Ico, lead } from '../components/Ico';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 interface Commentary {
   overview: string[];
@@ -126,8 +127,8 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
             {c && <div className="space-y-2 text-sm leading-relaxed text-slate-200">{c.body.map((p, k) => <p key={k}>{p}</p>)}</div>}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               <Box label={`🏆 ${bare(brand.trophy)} (full year)`} value={fmtPts(t.year, 0)} sub={`${pct(t.so.cup.first)} to win it · ${fmtPts(t.so.cup.p10, 0)}–${fmtPts(t.so.cup.p90, 0)}`} />
-              <Box label="Regular season" value={fmtPts(t.fc.total, 0)} sub={`${pct(t.odds.first)} title · ${pct(t.odds.top3)} in the money · ${pct(t.odds.last)} last`} />
-              <Box label="Playoffs (from zero)" value={fmtPts(t.po.total, 0)} sub={`${pct(t.so.po.first)} title · ${pct(t.so.po.top3)} in the money`} />
+              <Box label="Regular season" value={fmtPts(t.fc.total, 0)} sub={said`${pct(t.odds.first)} title · ${pct(t.odds.top3)} in the money · ${pct(t.odds.last)} last`} />
+              <Box label="Playoffs (from zero)" value={fmtPts(t.po.total, 0)} sub={said`${pct(t.so.po.first)} title · ${pct(t.so.po.top3)} in the money`} />
               <Box label="Keepers vs draft" value={`${Math.round((t.keeperPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}% / ${Math.round((t.draftPts / Math.max(1, t.keeperPts + t.draftPts)) * 100)}%`} sub="share of lineup points" />
               <Box label="Draft value" value={signed(t.draftScore - avgDraft, 0)} sub="points vs the average draft" />
             </div>
@@ -235,7 +236,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
                 </table>
               </div>
             </div>
-            <p className="mt-1 px-1 text-xs text-mute">{tbl === 'cup' ? `${brand.trophy} is the whole year, draft to Stanley Cup final: regular season plus playoff points.` : tbl === 'po' ? 'The playoffs start everyone at zero with the same rosters. Players only score while their NHL team is alive, so the forecast leans on each NHL team’s playoff odds and how deep it should go.' : 'Regular season points, kept as they stand when the NHL regular season ends.'} Roster grade: the whole team (keepers and picks) played out day by day with the best lineup each night, for the full year. Multi-position players count for what they’re worth: on nights a C or LW is off, a C/LW keeps the slot filled. Draft grade: this year’s value from the picks alone, each one against the best player still on the board at that slot. Prospect stashes are judged in later years.</p>
+            <p className="mt-1 px-1 text-xs text-mute">{tbl === 'cup' ? `${brand.trophy} is the whole year, draft to Stanley Cup final: regular season plus playoff points.` : tbl === 'po' ? said('The playoffs start everyone at zero with the same rosters. Players only score while their NHL team is alive, so the forecast leans on each NHL team’s playoff odds and how deep it should go.') : 'Regular season points, kept as they stand when the NHL regular season ends.'} Roster grade: the whole team (keepers and picks) played out day by day with the best lineup each night, for the full year. Multi-position players count for what they’re worth: on nights a C or LW is off, a C/LW keeps the slot filled. Draft grade: this year’s value from the picks alone, each one against the best player still on the board at that slot. Prospect stashes are judged in later years.</p>
           </Section>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -245,7 +246,7 @@ export default function DraftAnalysisPage({ embedded = false }: { embedded?: boo
           {a.stashes.length > 0 && (
             <Section title="🔮 Prospect stashes">
               <div className="card divide-y divide-white/[.06]">{a.stashes.map((e) => pickLine(e))}</div>
-              <p className="mt-1 px-1 text-xs text-mute">No NHL track record yet: keeper bets on the future, worth nothing this season.</p>
+              <p className="mt-1 px-1 text-xs text-mute">{said('No NHL track record yet: keeper bets on the future, worth nothing this season.')}</p>
             </Section>
           )}
           {a.runs.length > 0 && (

@@ -6,6 +6,7 @@
 // pool in a tap (the Host page, Add a game). Once the event is in the list the link opens on it and nothing here is read.
 import { lockEt } from './lockEt.ts';
 import { KIND_WHEN, KINDS, finalName, inFinal, type GameKind, type PoolEvent } from './poolGames.ts';
+import { said } from './plainWords.ts';
 
 export type ComingEvent = {
   // what the event is called in a sentence
@@ -28,7 +29,7 @@ export type ComingEvent = {
 export const COMING: Record<string, ComingEvent> = {
   'nfl-post-2026': {
     name: 'the NFL playoffs', opens: 'the night the field is set, Sunday January 10', now: 'nfl', lead: 'pickem', until: '2027-01-16T21:30:00Z', remind: '2027-01-11T14:00:00Z',
-    what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: 'Playoff prop sheets', sweep: 'The playoff sweepstake' },
+    what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: said('Playoff prop sheets'), sweep: 'The playoff sweepstake' },
     later: { props: 'The Super Bowl’s own sheet opens a week before the game, Sunday February 7.' },
   },
   // March Madness 2027 (ncaa.com, read 1 December 2026): Selection Sunday 14 March, the First Round from 18 March. Until
@@ -40,7 +41,7 @@ export const COMING: Record<string, ComingEvent> = {
   },
   'nhl-post-2027': {
     name: 'the Stanley Cup playoffs', opens: 'the night the field is set, Saturday April 10', now: 'nhl-2026', lead: 'players', until: '2027-04-14T16:00:00Z', remind: '2027-04-11T13:00:00Z',
-    what: { players: 'The playoff box pool', bracket: 'The playoff bracket', series: 'Playoff series picks', props: 'Playoff prop sheets', squares: 'Playoff squares', sweep: 'The playoff sweepstake' },
+    what: { players: 'The playoff box pool', bracket: 'The playoff bracket', series: 'Playoff series picks', props: said('Playoff prop sheets'), squares: 'Playoff squares', sweep: 'The playoff sweepstake' },
   },
 };
 
@@ -66,8 +67,8 @@ export function notYetLine(e: PoolEvent, kind: string | null, now = Date.now()):
   const k = kind as GameKind, offered = e.kinds.includes(k) || (k === 'squares' && (!!e.grids?.length || !!e.game_grids?.length));
   if (k === 'props') {
     const next = e.next_lock ? Date.parse(e.next_lock) - WEEK : NaN, last = !e.word && e.final_starts ? Date.parse(e.final_starts) - WEEK : NaN;
-    if (!offered && next > now) return { head: `The ${inFinal(e) ? `${finalName(e).replace(/^The /, '')} ` : ''}prop sheet opens ${DAY.format(next)}.`, body: 'It’s eight calls on one game, a point each, settled from the score, and it opens a week before kickoff. Start your pool today on what’s open now and get your crew in, then add the sheet from the Host page, under Add a game: same pool, same people, one tap.' };
-    if (offered && last > now) return { head: `${finalName(e)} prop sheet opens ${DAY.format(last)}.`, body: 'Until then your pool gets a sheet on each playoff game, starting with the next one: eight calls, a point each, settled from the score. The final’s joins them by itself.' };
+    if (!offered && next > now) return { head: said`The ${inFinal(e) ? `${finalName(e).replace(/^The /, '')} ` : ''}prop sheet opens ${DAY.format(next)}.`, body: 'It’s eight calls on one game, a point each, settled from the score, and it opens a week before kickoff. Start your pool today on what’s open now and get your crew in, then add the sheet from the Host page, under Add a game: same pool, same people, one tap.' };
+    if (offered && last > now) return { head: said`${finalName(e)} prop sheet opens ${DAY.format(last)}.`, body: 'Until then your pool gets a sheet on each playoff game, starting with the next one: eight calls, a point each, settled from the score. The final’s joins them by itself.' };
   }
   if (offered) return null;
   return { head: `${KINDS[k].title} isn’t open on the ${e.name.replace(/^The /, '')} right now.`, body: `It’s played ${KIND_WHEN[k].charAt(0).toLowerCase()}${KIND_WHEN[k].slice(1)} What’s open today is below.` };

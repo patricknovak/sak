@@ -84,7 +84,7 @@ Apple works the rating out from the answers; these are the honest ones.
 | Contests | Frequent | A pool is a ranking among friends, and pools are what the app is for. |
 | Shared Location, Dating and Relationships (new in November 2026) | No | The app never asks where anyone is, and it isn't for meeting people. |
 | Gambling | No | Nothing is staked, bought or paid out in money. |
-| Simulated Gambling | **Frequent** (see section 6) | A pool's questions are called by staking Supercoins at moving prices, and a fantasy league has Side Bets in coins. Apple's definition is "betting or wagering without using real money", and that is what it is whatever the app calls it. It is a main part of the app, not an aside, so the truthful level is Frequent, and Apple's rating for that is 18+ (checked 22 December 2026). |
+| Simulated Gambling | **Frequent** (see section 6) | A pool's questions are called by staking Supercoins at moving prices, and a fantasy league has challenges in coins. Apple's definition is "betting or wagering without using real money", and that is what it is whatever the app calls it. It is a main part of the app, not an aside, so the truthful level is Frequent, and Apple's rating for that is 18+ (checked 22 December 2026). |
 | Everything else (violence, mature themes, medical, alcohol...) | None | |
 
 ## 3. App Privacy (the "nutrition label")
@@ -247,10 +247,9 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
    reading it as real-money gaming. Super Pools gives no prizes and sells nothing, which is the strong answer, and the
    reviewer's notes say so first. Supercoins staked on an outcome are still simulated gambling by Apple's definition,
    so the questionnaire says "yes" and the app takes the higher age rating that comes with it; answering "no" and
-   being found out costs the listing. The app's words can make a reviewer's first read harder than it need be: a
-   fantasy league's menu says "Side Bets" under a dice icon, a game's sheet has a "Lines & bets" tab, and the chat
-   filter has "Bets". Rewording those in the store apps ("Side calls", "Lines & calls") is a small change behind
-   `isNativeApp()` and is Patrick's call; it softens the read, it does not change the answer.
+   being found out costs the listing. From build 14 the app has its own words
+   for a fantasy league's coin games: Challenges, the Board, prices and calls, where the site says Side Bets, the Book and odds (§9.174,
+   Patrick's decision of 30 December 2026). That softens the read; it does not change the answer.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
 3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent, in everything a
@@ -269,8 +268,9 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
    (`leagueMediaShown`, §9.130), and so are team logos from ESPN and, by Patrick's decision of 26 December 2026,
    the NHL's crests (`clubLogosShown`, §9.137); in their place are emblems we drew, with no part of a club's mark in them (§9.144). From the build after 9 they show what a club is named for,
    in its colours, which is nearer to its mark than the city symbols build 9 has: a reviewer could look harder at them (docs/BRAND.md §6).
-   Emoji are not used as interface icons (5.2.5). Team names, headshots and news pictures still show, and a photograph can have
-   a club's crest on a sweater; a reviewer can ask what allows them, and there is no licence to show. No league's mark is in the listing or the pictures.
+   Emoji are not used as interface icons (5.2.5). From build 14 there are no player photos
+   and no news pictures either (`photosShown`, §9.174): a player is his initials on his club's colour, a story is its headline. Team and player names,
+   scores and headlines still show. No league's mark is in the listing or the pictures.
 
 ## 7. Google Play, when the account exists
 
