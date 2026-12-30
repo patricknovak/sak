@@ -5424,6 +5424,9 @@ without which satori pulls a picture to the width and height it is given.
   still leaves the crest we drew, and six seconds is still all a logo gets.
 - **A drawing we haven't measured** is told its sheet's size, so it comes out small and true. One on another sheet keeps its own view: the table's
   numbers mean nothing there.
+- **The faint mark stops at the footer's rule.** The large faint logo behind a shared picture ran under its footer. The NHL's marks carry their ®
+  at the bottom right, and drawn at its shape the Oilers' came out just after SUPER POOLS, as if it were ours (seen in the simulator). The faint mark
+  is cut at the rule now, for every league, and the product's line stands on plain ground.
 - **When it shows.** The Worker keeps a picture it drew for an hour, and a chat app keeps what it fetched until the page's numbers change the
   picture's tag. The fan zones' front page has a tag that never changed, so it was moved on by hand (`fan-zones-3`).
 
@@ -5438,4 +5441,5 @@ and no page draws a logo without asking the switch. `e2e/app-fantasy-league.spec
 and of a pool's game day. `supabase/tests/logo-fit.test.mjs` holds the table: every club of today has its part, on the sheet and about its middle,
 nothing but a club's logo of today is touched, and both places that draw a logo ask. It also draws a cut drawing the way the Worker does (satori, then
 resvg) and measures the ink: round and as large as its square allows, where the sheet as it came is half again as tall; and a journey in
-`e2e/app-store-review.spec.ts` reads a shared picture back and measures the mark on its tile (on the code before, 60 by 92).
+`e2e/app-store-review.spec.ts` reads a shared picture back and measures the mark on its tile (on the code before, 60 by 92), and reads the
+picture's colour just over the footer's rule and just under it.

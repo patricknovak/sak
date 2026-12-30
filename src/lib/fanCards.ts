@@ -26,7 +26,7 @@ export type FanCard =
   | { kind: 'post'; club: CardClub; eyebrow: string; emoji: string; title: string; body: string; author: string; score: number }
   | { kind: 'question'; club: CardClub; eyebrow: string; title: string; verdict: string; evidence: string[]; action: string; fans: { keep: number; adjust: number; rethink: number; n: number } | null };
 
-const W = 1080, H = 1350;
+const W = 1080, H = 1350, FOOT = 150;   // the footer's rule stands FOOT from the bottom, and the product's line is under it
 const DISPLAY = "'Barlow Condensed', 'Inter', system-ui, sans-serif", SANS = "'Inter', system-ui, sans-serif";
 const TONE = { good: '#34d399', bad: '#f87171' };
 
@@ -77,11 +77,12 @@ async function frame(ctx: Ctx, club: CardClub, eyebrow: string) {
   g = ctx.createRadialGradient(W, 0, 40, W, 0, 900); g.addColorStop(0, rgba(club.color, 0.5)); g.addColorStop(1, rgba(club.color, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // the club's stripe down the left, fading
   g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, club.color); g.addColorStop(1, rgba(club.color, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, 14, H);
-  // the logo, large and faint, off the bottom right
+  // the logo, large and faint, off the bottom right, and never under the footer: the NHL's marks carry their ® at the
+  // bottom right, and one came out beside our own name as if it were ours
   const [light, dark] = await Promise.all([loadImage(club.logo), loadImage(club.logoDark ?? club.logo)]);
   const ours = light ? null : await ourCrest(club);
   const faint = dark ?? ours?.symbol;
-  if (faint) { ctx.save(); ctx.globalAlpha = 0.1; drawIn(ctx, faint, W - 560, H - 640, 620); ctx.restore(); }
+  if (faint) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H - FOOT); ctx.clip(); ctx.globalAlpha = 0.1; drawIn(ctx, faint, W - 560, H - 640, 620); ctx.restore(); }
   // the header: the logo on a white tile (our crest needs none), the club, the eyebrow
   if (!ours?.crest) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(72, 72, 132, 132, 30); ctx.fill(); }
   if (light) drawIn(ctx, light, 86, 86, 104);
@@ -92,7 +93,7 @@ async function frame(ctx: Ctx, club: CardClub, eyebrow: string) {
   ctx.fillStyle = '#ffffff';
   name.lines.forEach((l, i) => ctx.fillText(l, 232, 182 + i * name.px * 0.92));
   // the footer
-  ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(72, H - 150, W - 144, 2);
+  ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(72, H - FOOT, W - 144, 2);
   ctx.font = `700 30px ${SANS}`; ctx.fillStyle = '#e2e8f0'; ctx.fillText(club.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), 72, H - 92);
   ctx.font = `italic 900 36px ${DISPLAY}`; ctx.textAlign = 'right'; ctx.fillStyle = '#f7c548'; ctx.fillText('SUPER', W - 72 - ctx.measureText(' POOLS').width, H - 92); ctx.fillStyle = '#ffffff'; ctx.fillText(' POOLS', W - 72, H - 92); ctx.textAlign = 'left';
   ctx.font = `500 24px ${SANS}`; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText('Fan zones: every club read like a front office. Free and open, made by fans.', 72, H - 50);

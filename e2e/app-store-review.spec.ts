@@ -512,7 +512,9 @@ test('a picture shared from an NHL club’s fan zone draws the club’s logo at 
     const px = g.getImageData(72, 72, 132, 132).data;
     let l = 999, t = 999, r = -1, b = -1;
     for (let y = 0; y < 132; y++) for (let x = 0; x < 132; x++) { const o = (y * 132 + x) * 4; if (px[o] > 200 && px[o + 1] < 80 && px[o + 2] > 200) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } }
-    return { size: [bmp.width, bmp.height], wide: r - l + 1, tall: b - t + 1, left: l, top: t };
+    // the large faint mark behind the card, read where the round one stands: just over the footer's rule, and just under it
+    const at = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+    return { size: [bmp.width, bmp.height], wide: r - l + 1, tall: b - t + 1, left: l, top: t, over: at(830, 1190), under: at(830, 1215), clear: at(300, 1215) };
   });
   const seen = JSON.stringify(ink);
   expect(ink.size).toEqual([1080, 1350]);
@@ -522,6 +524,10 @@ test('a picture shared from an NHL club’s fan zone draws the club’s logo at 
   expect(ink.wide, seen).toBeLessThanOrEqual(98);
   expect(Math.abs(ink.left - (132 - ink.wide) / 2), seen).toBeLessThanOrEqual(2);
   expect(Math.abs(ink.top - (132 - ink.tall) / 2), seen).toBeLessThanOrEqual(2);
+  // the faint mark stops at the footer's rule: nothing of a club's mark, its ® least of all, stands beside the product's name
+  const tint = ([r, g]: number[]) => r - g;
+  expect(tint(ink.over), seen).toBeGreaterThan(tint(ink.clear) + 10);
+  expect(Math.abs(tint(ink.under) - tint(ink.clear)), seen).toBeLessThanOrEqual(3);
 });
 
 // the screens are the ones there today; this reads the code for the next one
