@@ -37,6 +37,7 @@ import {
   Trophy, Tv, UserRound, Wrench, Wallet, Flame, type LucideIcon, BarChart3, Sparkles, Crown, Wand2, Layers, ChevronDown, Swords, Gamepad2, Joystick, Globe2 } from 'lucide-react';
 import { Ico, lead } from './Ico';
 import { useRead } from '../lib/back';
+import { said, saidLine } from '../lib/plainWords';
 
 // short: the phone dock's label, one line; group: the heading it sits under in More and the sidebar
 // Find anything (⌘K, docs/DEVELOPMENT.md §9.111), a file of its own
@@ -256,7 +257,7 @@ export function Layout({ children }: { children: ReactNode }) {
     // in season the draft room is history: last in the group
     ...(draftish ? [] : [{ to: '/draft', label: 'Draft Centre', icon: ClipboardList, group: 'Your team' }]),
     { to: '/standings', label: 'Standings', icon: Trophy, group: 'The league' },
-    { to: '/bets', label: 'Side Bets', icon: Dices, group: 'The league' },
+    { to: '/bets', label: said('Side Bets'), icon: isNativeApp() ? Swords : Dices, group: 'The league' },
     ...(showsFeature(league, 'money') || showsFeature(league, 'fund') ? [{ to: '/money', label: 'Money', icon: Wallet, group: 'The league' }] : []),
     { to: '/league', label: 'League & History', icon: Landmark, group: 'The league' },
     { to: '/commish', label: 'Commish', icon: Wrench, commish: true, group: 'You' },
@@ -327,7 +328,7 @@ export function Layout({ children }: { children: ReactNode }) {
   if (loc.pathname === '/draft/tv') return <>{children}</>;
 
   const banner = draft?.status === 'live' && !!current && !loc.pathname.startsWith('/draft');
-  const nKind: Record<string, string> = { trade: '🔄', bet: '🎲', mention: '💬', draft: '📋', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐', pool_invite: '✉️', lineup: '🔁' };
+  const nKind: Record<string, string> = { trade: '🔄', bet: said('🎲'), mention: '💬', draft: '📋', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐', pool_invite: '✉️', lineup: '🔁' };
   return (
     <div className="lg:flex" style={{ '--banner': banner ? '2.25rem' : '0px' } as React.CSSProperties}>
       <PageSaid path={loc.pathname} />
@@ -458,7 +459,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <Sheet open={bell} onClose={() => setBell(false)} title="Notifications">
         {notifications.length === 0 ? <div className="py-8 text-center text-sm text-mute">Nothing yet. Go start something in the chat.</div> : (
           <div className="divide-y divide-white/[.06]">
-            {notifications.map((n) => {
+            {notifications.map((note) => {
+              const n = { ...note, body: saidLine(note.body) };
               // a line that opens with its own mark (🚑, 🔥, 🩺) wears it as the icon once, rather than beside a second one
               const mark = n.body.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u);
               const isNew = fresh.has(n.id);

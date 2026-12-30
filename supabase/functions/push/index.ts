@@ -11,6 +11,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
 import { apnsCheck, fcmCheck, sendNative, type NativeAlert } from '../_shared/nativePush.ts';
+import { plainLine } from '../_shared/plainWords.ts';
 import { alertCategory } from '../_shared/alertActions.ts';
 import { alertGroup, alertRings, TIME_SENSITIVE } from '../_shared/alertGroups.ts';
 
@@ -58,6 +59,9 @@ async function init() {
   ready = true;
 }
 
+// kinds whose line quotes what a member wrote
+const WRITTEN = new Set(['mention', 'idea', 'trade']);
+
 const ICONS: Record<string, string> = { draft: '⏰', trade: '🔄', bet: '🎲', mention: '💬', injury: '🚑', big_night: '🔥', weekly: '🏆', health: '🩺', idea: '💡', matchup: '⚔️', watch: '⭐' };
 
 // the number on the app's icon: unread alerts across every team this phone is signed up for (one phone, every league
@@ -71,12 +75,15 @@ async function unreadOn(token: string, web = false): Promise<number | undefined>
   return error || count == null ? undefined : Math.min(count, 99);
 }
 
-async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/', native: { category?: string; base?: string; urgent?: boolean } = {}) {
+async function sendToTeam(teamId: number, payload: Record<string, unknown>, route = '/', native: { ours?: boolean;  category?: string; base?: string; urgent?: boolean } = {}) {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint,p256dh,auth').eq('team_id', teamId);
   // the store app's phones (migration 397); before it is applied the read fails and only browsers are rung
   const { data: phones } = await db.from('push_devices').select('token,platform').eq('team_id', teamId);
   let sent = 0, gone = 0;
-  const alert: NativeAlert = { title: String(payload.title ?? ''), body: String(payload.body ?? ''), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent, ...native };
+  // the store app has its own words for a league's coin games (plainWords.ts), so its alerts do too; `ours` is false for a
+  // line that carries what a member wrote
+  const { ours = false, ...more } = native, words = ours ? plainLine : (t: string) => t;
+  const alert: NativeAlert = { title: String(payload.title ?? ''), body: words(String(payload.body ?? '')), route, tag: String(payload.tag ?? 'alert'), urgent: !!payload.urgent, ...more };
   await Promise.all((phones ?? []).map(async (d) => {
     const r = await sendNative(d.platform, d.token, d.platform === 'ios' ? { ...alert, badge: await unreadOn(d.token) } : alert);
     if (r === 'sent') { sent++; await db.from('push_devices').update({ last_ok: new Date().toISOString() }).eq('token', d.token).eq('team_id', teamId); }
@@ -153,7 +160,7 @@ Deno.serve(async (req) => {
       urgent: n.kind === 'draft',
       // the buttons under the alert (alertActions.ts): a browser is sent them whole, the app knows them by category
       ...(cat ? { actions: cat.actions.map((x) => ({ action: x.id, title: x.title, url: lg.open(x.path) })) } : {}),
-    }, lg.route(n.link), { ...(cat ? { category: cat.id, base: lg.base } : {}), ...(TIME_SENSITIVE.has(n.kind) ? { urgent: true } : {}) });
+    }, lg.route(n.link), { ours: !WRITTEN.has(n.kind), ...(cat ? { category: cat.id, base: lg.base } : {}), ...(TIME_SENSITIVE.has(n.kind) ? { urgent: true } : {}) });
     return new Response(JSON.stringify(r), { headers: { ...cors, 'Content-Type': 'application/json' } });
   } catch (e) {
     console.error(e);

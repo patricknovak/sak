@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, fmtPts, readable, teamLogo } from '../lib/format';
-import { clubLogosShown } from '../lib/features';
+import { clubLogosShown, photosShown } from '../lib/features';
+import { saidLine } from '../lib/plainWords';
 import { Crest, CrestShadow } from './Crest';
 export { Sheet } from './Sheet';
 import { haptic } from '../lib/native';
@@ -50,7 +51,7 @@ export function Mug({ src, name, abbr, size = 40, bare }: { src?: string | null;
   const c = (abbr && NHL_COLORS[abbr]) || '#243152';
   const bg = `radial-gradient(circle at 50% 30%, color-mix(in oklab, ${c} 70%, white 10%), color-mix(in oklab, ${c} 55%, #070c18) 75%)`;
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const face = src && !err
+  const face = src && !err && photosShown()
     ? <img src={src} alt="" loading="lazy" onError={() => setErr(true)} className="shrink-0 rounded-full object-cover ring-1 ring-white/15" style={{ width: size, height: size, background: bg }} />
     : (
       <span aria-hidden className="still grid shrink-0 place-items-center rounded-full font-display font-bold text-white/80 ring-1 ring-white/10" style={{ width: size, height: size, fontSize: size * 0.38, background: bg }}>
@@ -210,7 +211,7 @@ export function useAction() {
       if (ok) toast(ok);
       return true;
     } catch (e) {
-      toast((e as Error).message || 'Something went wrong', 'err');
+      toast(saidLine((e as Error).message || 'Something went wrong'), 'err');
       return false;
     } finally {
       setBusy(false);

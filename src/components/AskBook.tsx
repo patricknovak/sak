@@ -11,20 +11,21 @@ import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS, stop } from '../lib/
 import { Coin, Headshot, LoadError, Spinner, useAction } from './ui';
 import { Ico, lead } from './Ico';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
+import { american } from '../lib/book';
 
 const TEMPLATES: { key: BookTemplate; icon: string; label: string; blurb: string }[] = [
-  { key: 'game', icon: '🏒', label: 'A game', blurb: 'Moneyline, total or overtime on a game later in the week. Settles from the final like tonight’s.' },
+  { key: 'game', icon: '🏒', label: 'A game', blurb: said('Moneyline, total or overtime on a game later in the week. Settles from the final like tonight’s.') },
   { key: 'player_race', icon: '🏁', label: 'Player race', blurb: 'Up to eight players, one stat, one window. Most goals in October, most saves this week. Add the field to run them against the rest of the league.' },
-  { key: 'player_line', icon: '📈', label: 'Player line', blurb: 'One player, one stat, over or under the Book’s number for the window.' },
+  { key: 'player_line', icon: '📈', label: 'Player line', blurb: said('One player, one stat, over or under the Book’s number for the window.') },
   { key: 'club_race', icon: '🏆', label: 'NHL race', blurb: 'Clubs against each other: most points over a window, the division, the conference, the Presidents’ Trophy, the Cup, or in or out of the playoffs.' },
-  { key: 'club_line', icon: '📊', label: 'Club points', blurb: 'A club’s regular-season points, over or under the Book’s projection.' },
+  { key: 'club_line', icon: '📊', label: 'Club points', blurb: said('A club’s regular-season points, over or under the Book’s projection.') },
 ];
 const SKATER_STATS: [string, string][] = [['fpts', 'Fantasy points'], ['g', 'Goals'], ['a', 'Assists'], ['pts', 'Points'], ['sog', 'Shots'], ['hit', 'Hits'], ['blk', 'Blocks'], ['ppp', 'PP points']];
 const GOALIE_STATS: [string, string][] = [['fpts', 'Fantasy points'], ['w', 'Wins'], ['sv', 'Saves'], ['sho', 'Shutouts']];
 const RACES: [ClubRace, string][] = [['points', 'Most points over a window'], ['division', 'First in the division'], ['conference', 'First in the conference'], ['president', 'Presidents’ Trophy'], ['cup', 'Stanley Cup'], ['playoffs', 'Makes the playoffs?']];
 const STAKES = [10, 25, 50, 100, 250];
 const CLUBS = Object.keys(NHL_TEAMS).sort();
-const american = (o: number) => (o >= 2 ? `+${Math.round((o - 1) * 100)}` : `${Math.round(-100 / (o - 1))}`);
 const addDays = (d: string, n: number) => new Date(new Date(d + 'T12:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 const endOfMonth = (d: string) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCMonth(x.getUTCMonth() + 1, 0); return x.toISOString().slice(0, 10); };
 
@@ -87,7 +88,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-mute">The Book only prices what someone asks for. Pick a template, see the odds, and open the market by taking the first ticket: it goes on the board for everyone, marked as yours. Prices keep moving with the games; your ticket keeps the price you took. Three open requests per GM.</p>
+      <p className="text-xs text-mute">{said('The Book only prices what someone asks for. Pick a template, see the odds, and open the market by taking the first ticket: it goes on the board for everyone, marked as yours. Prices keep moving with the games; your ticket keeps the price you took. Three open requests per GM.')}</p>
 
       {suggestions && suggestions.length > 0 && (
         <div>
@@ -117,7 +118,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
           )}
           <WindowPicker req={req} set={set} today={today} seasonEnd={league?.season_end ?? null} />
           {req.template === 'player_line' && (
-            <label className="block text-xs text-mute">Line (leave blank for the Book’s number{preview?.subject.mean != null ? `, it expects ${preview.subject.mean}` : ''})
+            <label className="block text-xs text-mute">{said('Line (leave blank for the Book’s number')}{preview?.subject.mean != null ? `, it expects ${preview.subject.mean}` : ''})
               <input className="input mt-1 w-32" inputMode="decimal" placeholder={preview ? String(preview.subject.line ?? '') : 'e.g. 7.5'} value={req.line ?? ''} onChange={(e) => set({ line: e.target.value === '' ? null : Number(e.target.value.replace(/[^\d.]/g, '')) })} />
             </label>
           )}
@@ -133,7 +134,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       {req.template === 'club_line' && (
         <>
           <ClubPicker clubs={req.club ? [req.club] : []} max={1} onChange={(c) => set({ club: c[0] })} hint="Pick the club" />
-          <label className="block text-xs text-mute">Line (leave blank for the Book’s projection{preview?.subject.mean != null ? `: ${preview.subject.mean}` : ''})
+          <label className="block text-xs text-mute">{said('Line (leave blank for the Book’s projection')}{preview?.subject.mean != null ? `: ${preview.subject.mean}` : ''})
             <input className="input mt-1 w-32" inputMode="decimal" placeholder={preview ? String(preview.subject.line ?? '') : 'e.g. 98.5'} value={req.line ?? ''} onChange={(e) => set({ line: e.target.value === '' ? null : Number(e.target.value.replace(/[^\d.]/g, '')) })} />
           </label>
         </>
@@ -155,7 +156,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
                   </button>
                 ))}
               </div>
-              <div className="text-[11px] text-mute">{preview.note} Tickets until {stop(fmtDateTime(preview.closes_at))}</div>
+              <div className="text-[11px] text-mute">{preview.note} {said('Tickets until')} {stop(fmtDateTime(preview.closes_at))}</div>
             </div>
           )}
         </div>
@@ -164,7 +165,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
       {preview && (
         <>
           <div>
-            <div className="label mb-1">Your first ticket{balance != null ? ` (you have ${balance} ${brand.coin.emoji} available)` : ''}</div>
+            <div className="label mb-1">{said('Your first ticket')}{balance != null ? ` (you have ${balance} ${brand.coin.emoji} available)` : ''}</div>
             <div className="flex flex-wrap gap-1.5">
               {STAKES.map((s) => <button aria-pressed={stake === s && !custom} key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
               <input className="input w-24 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
@@ -172,7 +173,7 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
           </div>
           {pick && <div className="flex items-center justify-between rounded-xl bg-white/[.04] px-3 py-2 text-sm"><span className="text-mute">Pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={14} /> {pay} <span className="text-xs text-mute">(+{pay - stake})</span></span></div>}
           <button className="btn-primary w-full" disabled={busy || pricing || !pick || stake < 5 || stake > 500} onClick={ask}>{pick ? `Open it: ${stake} ${brand.coin.emoji} on ${pick.label}` : 'Pick a side to open the market'}</button>
-          <p className="text-center text-xs text-mute">Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500 <Coin />.</p>
+          <p className="text-center text-xs text-mute">{said('Your stake leaves your bank now and opens the market for everyone. Posted to Trash Talk. 5 to 500')} <Coin />.</p>
         </>
       )}
     </div>
@@ -190,7 +191,7 @@ function GamePicker({ req, set, today }: { req: BookRequest; set: (p: Partial<Bo
   return (
     <div className="space-y-2">
       <div className="flex gap-1.5">
-        {([['winner', 'Moneyline'], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button aria-pressed={req.bet === k} key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
+        {([['winner', said('Moneyline')], ['total', 'Total goals'], ['ot', 'Overtime']] as const).map(([k, l]) => <button aria-pressed={req.bet === k} key={k} className={`chip py-1 ${req.bet === k ? 'bg-sky-500 text-ice' : ''}`} onClick={() => set({ bet: k })}>{lead(l)}</button>)}
       </div>
       {!games && (lost ? <LoadError what="the schedule" onRetry={again} /> : <div className="flex items-center gap-2 text-sm text-mute"><Spinner /> Loading the schedule…</div>)}
       {games && days.length === 0 && <div className="text-sm text-mute">No games on the schedule in the next two weeks.</div>}

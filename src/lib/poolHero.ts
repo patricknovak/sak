@@ -1,3 +1,4 @@
+import { said } from './plainWords.ts';
 // What a pool says about the games before anything has happened in them (28 December 2026, docs/DEVELOPMENT.md §9.147).
 // The top of the pool's home used to read the games' table, where everyone has a row from the minute they join: a friend
 // who had picked nothing was told "Picks: In" and "53% chance to win", and the one thing to do sat five cards down. The
@@ -33,7 +34,7 @@ export function nextLock(games: readonly HeroGame[] | null | undefined, now: num
 /** The one thing to do next, in the words of the game it is in. */
 export function firstJob(g: HeroGame): { title: string; left: string } {
   const title = { pickem: 'Make your picks', series: 'Make your picks', bracket: 'Fill in your bracket', rank: 'Rank the teams', players: 'Pick your players',
-    props: 'Fill in the prop sheet', squares: 'Claim your squares', streak: 'Make your pick for the day', wins: 'Call the season’s wins' }[g.kind] ?? 'Make your picks';
+    props: said('Fill in the prop sheet'), squares: 'Claim your squares', streak: 'Make your pick for the day', wins: 'Call the season’s wins' }[g.kind] ?? 'Make your picks';
   return { title, left: g.kind === 'pickem' || g.kind === 'series' ? `${g.to_pick} to pick` : '' };
 }
 

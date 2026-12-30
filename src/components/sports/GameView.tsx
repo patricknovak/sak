@@ -13,6 +13,8 @@ import { clubIn, glowIn, homeFirst, useFeed, type BoxGroup, type GamePage, type 
 import { versus } from '../../lib/format';
 import { hueOf } from '../../lib/clubOf';
 import { Bones, Heading, Trouble, hide, time } from './GameCard';
+import { said } from '../../lib/plainWords';
+import { photosShown } from '../../lib/features';
 
 const Face = ({ s }: { s: Star | null }) => !s ? null : s.headshot ? <img src={s.headshot} alt="" className="h-9 w-9 shrink-0 rounded-full bg-white/[.06] object-cover" loading="lazy" onError={hide} /> : null;
 
@@ -229,14 +231,14 @@ export function GameView({ league: l, id }: { league: SportsLeague; id: string }
               )}
               {g.clips.length > 0 && (
                 <section className="space-y-2 lg:col-span-2"><Heading>Clips on ESPN</Heading>
-                  <div className="scroll-x flex gap-2">{g.clips.map((c) => <a key={c.link} href={c.link} target="_blank" rel="noreferrer" className="card w-52 shrink-0 overflow-hidden"><div className="relative aspect-video bg-white/[.04]">{c.image && <img src={c.image} alt="" className="h-full w-full object-cover" loading="lazy" onError={hide} />}<span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white"><Play size={10} className="fill-current" />{c.secs ? `${Math.floor(c.secs / 60)}:${String(c.secs % 60).padStart(2, '0')}` : 'Watch'}</span></div><div className="p-2 text-xs font-semibold leading-snug text-white">{c.headline}</div></a>)}</div>
+                  <div className="scroll-x flex gap-2">{g.clips.map((c) => <a key={c.link} href={c.link} target="_blank" rel="noreferrer" className="card w-52 shrink-0 overflow-hidden"><div className={`relative bg-white/[.04] ${photosShown() ? 'aspect-video' : 'h-9'}`}>{c.image && <img src={c.image} alt="" className="h-full w-full object-cover" loading="lazy" onError={hide} />}<span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white"><Play size={10} className="fill-current" />{c.secs ? `${Math.floor(c.secs / 60)}:${String(c.secs % 60).padStart(2, '0')}` : 'Watch'}</span></div><div className="p-2 text-xs font-semibold leading-snug text-white">{c.headline}</div></a>)}</div>
                 </section>
               )}
               <section className="card space-y-1.5 p-3 text-sm text-slate-300 lg:col-span-2">
                 {g.venue && <div className="flex gap-2"><MapPin size={15} className="mt-0.5 shrink-0 text-mute" />{g.venue}{g.city ? `, ${g.city}` : ''}{g.weather ? ` · ${g.weather}` : ''}</div>}
                 {g.tv.length > 0 && <div className="flex gap-2"><Tv size={15} className="mt-0.5 shrink-0 text-mute" />On TV in the US: {g.tv.join(', ')}</div>}
                 {g.attendance && <div className="flex gap-2"><Users size={15} className="mt-0.5 shrink-0 text-mute" />{g.attendance.toLocaleString()} there</div>}
-                {g.odds && <div className="text-mute">Line: {[g.odds.line, g.odds.total ? `over/under ${g.odds.total}` : null].filter(Boolean).join(', ')}</div>}
+                {g.odds && <div className="text-mute">Line: {[g.odds.line, g.odds.total ? said`over/under ${g.odds.total}` : null].filter(Boolean).join(', ')}</div>}
                 {g.link && <a href={g.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-gold">This game on ESPN <ExternalLink size={12} /></a>}
               </section>
             </div>

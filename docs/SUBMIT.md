@@ -1,6 +1,6 @@
 # Super Pools for iPhone and iPad: what is left before you press Submit
 
-Written 22 December 2026, last checked against the app on 29 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
+Written 22 December 2026, last checked against the app on 30 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
 Tick a step off by deleting it.
 
 **The dates.** NFL playoff brackets open on the night of Sunday 10 January 2027 and lock on Saturday 16 January at 4:30 pm
@@ -19,11 +19,9 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. The build is 1.0.1 (13), and it is on the version page** since 29 December 2026, from `f7c5f76` (pull request 521). Builds 5 to 12 are not for
-Apple: in 11 a tapped text box drew the pages larger than the screen, and they stayed so (docs/DEVELOPMENT.md §9.157), and in 12 a
-member who said no to the AI couldn't post at all (§9.164). If the words or the photos under "For you to decide" change, it takes one
-more build, 14. That build would also bring the one opening (§9.167): the mark in one place from the tap to the page, and nothing said
-over the phone's own Face ID. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+**2. Send build 1.0.1 (14), and put it on the version page.** Build 13 is on the page since 29 December 2026; 14 replaces it, because it is the
+first with your decision of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174).
+It also brings the one opening (§9.167). Don't submit 13: the reviewer's notes below are written for 14. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -54,6 +52,8 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Send without it: the message goes, and so does the
   next one with nothing asked. On Profile, "Let the AI read what I write" is off; turn it on.
 - Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the emblem we drew for it, and never its own logo.
+- Open NHL centre, News, then a player. There is no photo and no news picture: a player is his initials on his club's colour.
+- In your fantasy league, More says Challenges, and its second tab is the Board. Nothing says bet, odds or stake.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
 - Profile, at the foot: "Delete my account" opens. Don't finish it.
@@ -162,7 +162,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (2,898 of 4,000, on the page as they stand here since 29 December):
+- **Notes** (3,029 of 4,000, for build 14: paste them when it goes on the page):
 
 ```
 Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
@@ -173,7 +173,9 @@ Squares: members claim squares on a grid with Supercoins, and the digits are dra
 
 Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
 
-In the sample fantasy hockey league you will see "Side Bets", "The Book" and "Bet this game". Those are friendly calls between league members, scored in the league's coins. Members can also write down a stake of their own, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
+In the sample fantasy hockey league, "Challenges" and "the Board" are friendly calls between league members, scored in the league's coins. Members can also write down what the loser owes, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
+
+Players are shown by their initials and clubs by emblems we drew ourselves; the app shows no player photos, news pictures, team logos or game video (guideline 5.2).
 
 Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
@@ -194,7 +196,7 @@ The age rating answers take Apple's definitions at their strictest: calls are ma
 
 - **Name** (11 of 30): `Super Pools`. **Subtitle** (25 of 30): `Pools for your group chat`
 - **Category**: Sports. Second: Entertainment.
-- **Content Rights**: Yes, it shows third-party content. See "For you to decide" below before you tick the second box.
+- **Content Rights**: Yes, it shows third-party content. See "What you decided" below before you tick the second box.
 - **Age Rating**, Edit:
   - Simulated Gambling: **Frequent**. Contests: **Frequent**. Gambling: **No**. Loot Boxes: **No**.
   - Messaging and Chat: **Yes**. User-Generated Content: **Yes**. Advertising: **No**. Unrestricted Web Access: **No**.
@@ -234,19 +236,15 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 **13. Tell the website.** Once `https://apps.apple.com/app/id6849899137` opens, set `VITE_IOS_APP_ID=6849899137` in
 `.env.production` and merge. Safari then offers the app on every page.
 
-## For you to decide
+## What you decided
 
-1. **Fantasy league words.** A fantasy league in the app still says "Side Bets", "The Book" and "Bet this game". Nothing breaks if they
-   stay, and the age answer is the same. They make a reviewer's first look harder and they break our own copy rule. My
-   advice: reword them in the store app before the build. It is a small change; ask for it.
-2. **Player photos and news pictures** still show in the app beside the names and scores. You decided on 26 December to take
-   the NHL's crests out as well as the other leagues' team logos. In build 9 every club has a badge we drew ourselves: its
-   colours, its letters and a symbol of its city. From build 10 it has an emblem of what it is named for, in its colours, never
-   the way the club itself draws it: all 124 were laid beside every mark their clubs have used (docs/BRAND.md §6). Those sit nearer to the
-   real logos than the badges did, so a reviewer could look harder at them. The website keeps the real ones. A photo can still have a crest on a sweater or on the ice. Apple can ask what gives
-   us the right to the photos and pictures (guideline 5.2). We have no licence to show them. Many score apps run this way,
-   but it is a real risk, and only you can tick the Content Rights box.
-3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over.
+1. **Words, photos and pictures (30 December 2026).** The app shows no player photos, no news pictures and no betting words. The website is
+   as it was. What is left of other people's work in the app is facts: names, scores, standings and the headlines, each with a link to
+   its source. Only you can tick the Content Rights box.
+2. **Emblems (26 December).** Every club has an emblem we drew, of what it is named for, in its colours. All 124 were laid beside every mark their
+   clubs have used (docs/BRAND.md §6). A reviewer could still look hard at them.
+3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over. The new words don't change the
+   answer: calls with coins at moving prices are what Apple's question describes.
 
 ## What nobody has checked
 

@@ -11,6 +11,7 @@ import type { Decision, Need, Question, coaching as coachingFn } from '../../lib
 import { Chips, Head } from './kit';
 import { QUESTION_CALLS } from '../../lib/fanLists';
 import { VerdictCall } from './FanVoice';
+import { said } from '../../lib/plainWords';
 
 const VERDICT = { Rethink: 'bg-red-500/15 text-red-200 ring-red-400/30', Adjust: 'bg-amber-500/15 text-amber-200 ring-amber-400/30', Keep: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30' } as const;
 
@@ -67,7 +68,7 @@ function Moves({ needs }: { needs: Need[] }) {
                   <span className="flex flex-wrap items-center gap-1.5 text-sm"><b className="text-white">{p.name}</b><span className="text-[11px] text-mute">{p.pos}{p.age != null ? ` · ${p.age}` : ''} · {p.team}</span>{p.seller && <span className="rounded-full bg-amber-500/15 px-1.5 py-px text-[10px] font-bold text-amber-200 ring-1 ring-amber-400/30">Seller</span>}</span>
                   <span className="block text-[11px] leading-snug text-slate-300">{n.stat(p)}</span>
                 </span>
-                {p.odds != null && <span className="shrink-0 text-right"><span className="num block text-sm font-bold text-white">{Math.round(p.odds * 100)}%</span><span className="block text-[9px] text-mute">their odds</span></span>}
+                {p.odds != null && <span className="shrink-0 text-right"><span className="num block text-sm font-bold text-white">{Math.round(p.odds * 100)}%</span><span className="block text-[9px] text-mute">{said('their odds')}</span></span>}
               </button>
             ))}
           </div>

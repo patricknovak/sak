@@ -6,6 +6,7 @@ import { useForVisit } from './keepState';
 import { supabase } from './supabase';
 import type { NewsItem, Player, PlayerEvent, Transaction } from './types';
 import { etToday } from './format';
+import { withoutPhotos } from './features';
 
 export interface GameLine { game_id: number; date: string; nhl_team: string; stats: Record<string, number>; fpts: number }
 export interface Bio {
@@ -41,7 +42,7 @@ export const useInjury = (p: Player) => useForVisit<{ detail: string | null; mis
 // his seasons in the NHL and who he is, from the NHL's own page
 export const useCareer = (id: Who) => useForVisit<{ rows: CareerRow[]; bio: Bio | null }>(id ? `career:${id}` : null, async () => {
   const { data, error } = await supabase.functions.invoke(`player-info?id=${id}`, { method: 'GET' });
-  return error ? null : { rows: careerRows(data), bio: (data?.bio ?? null) as Bio | null };
+  return error ? null : { rows: careerRows(data), bio: withoutPhotos((data?.bio ?? null) as Bio | null) };
 });
 // his news, the newest first; a list that didn't come back leaves the other's
 export const usePlayerNews = (id: Who) => useForVisit<NewsEntry[]>(id ? `news:${id}` : null, async () => {
@@ -51,7 +52,7 @@ export const usePlayerNews = (id: Who) => useForVisit<NewsEntry[]>(id ? `news:${
   ]);
   if (n.error && e.error) return null;
   return [
-    ...((n.data ?? []) as NewsItem[]).map((item) => ({ kind: 'headline' as const, at: item.published ?? '', item })),
+    ...(withoutPhotos(n.data ?? []) as NewsItem[]).map((item) => ({ kind: 'headline' as const, at: item.published ?? '', item })),
     ...((e.data ?? []) as PlayerEvent[]).map((item) => ({ kind: item.kind, at: item.at, item })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 });

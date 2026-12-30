@@ -6,6 +6,7 @@ import { ago } from '../lib/format';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { FEATURE_GROUPS, type Feature } from '../data/features';
 import { moneyShown } from '../lib/features';
+import { said } from '../lib/plainWords';
 import { CHANGELOG } from '../data/changelog';
 import { LoadError, PageHeader, Skeleton, TeamBadge, useAction } from '../components/ui';
 import { PromoVideo } from '../components/PromoVideo';
@@ -13,7 +14,7 @@ import { Ico, lead } from '../components/Ico';
 import { useRead } from '../lib/back';
 
 // the store app shows no dollars, so its tour leaves out what is about them (docs/DEVELOPMENT.md §9.70)
-const GROUPS = FEATURE_GROUPS.map((g) => ({ ...g, features: g.features.filter((f) => moneyShown() || !f.web) }));
+const GROUPS = FEATURE_GROUPS.map((g) => ({ ...g, title: said(g.title), features: g.features.filter((f) => moneyShown() || !f.web).map((f) => ({ ...f, title: said(f.title), blurb: said(f.blurb), points: f.points.map((p) => said(p)) })) }));
 const BUILT = GROUPS.reduce((n, g) => n + g.features.length, 0);
 
 interface Comment { id: number; feature_key: string; team_id: number; body: string; created_at: string }
@@ -201,8 +202,8 @@ export default function Features() {
                     <div className="card flex items-start gap-3 p-3">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[.06] text-xl">{lead(c.icon)}</span>
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-slate-100">{c.title}</div>
-                        <p className="mt-0.5 text-sm text-mute">{c.body}</p>
+                        <div className="font-semibold text-slate-100">{said(c.title)}</div>
+                        <p className="mt-0.5 text-sm text-mute">{said(c.body)}</p>
                         {c.to && <Link to={c.to} className="mt-1.5 inline-block text-xs font-semibold text-sky-300">Take a look ›</Link>}
                       </div>
                     </div>

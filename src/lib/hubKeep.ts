@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onRefresh, useWhenBack } from './back';
 import { hub } from './nhlhub';
+import { withoutPhotos } from './features';
 
 interface Kept { key: string; at: number; body: unknown }
 const mem = new Map<string, Kept>();
@@ -38,7 +39,7 @@ export async function keptCopy<T>(key: string): Promise<T | null> {
   return new Promise((res) => {
     try {
       const r = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-      r.onsuccess = () => { const v = r.result as Kept | undefined; if (v) mem.set(key, v); res((v?.body as T) ?? null); };
+      r.onsuccess = () => { const v = r.result as Kept | undefined; if (v) { v.body = withoutPhotos(v.body); mem.set(key, v); } res((v?.body as T) ?? null); };
       r.onerror = () => res(null);
     } catch { res(null); }
   });

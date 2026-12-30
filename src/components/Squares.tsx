@@ -20,6 +20,7 @@ import { hueOf } from '../lib/clubOf';
 import { clubGlow, readable } from '../lib/format';
 import { momentOf, nextScores, seenOf, type GridNow, type Moment, type NextScore, type Seen } from '../lib/squaresLive';
 import type { Team } from '../lib/types';
+import { said } from '../lib/plainWords';
 
 export interface SqClub { id: number; name: string; short: string | null; logo: string | null; color: string | null }
 export interface SqGame {
@@ -235,7 +236,7 @@ export function SquaresGame({ data, gameId, status, reload, name, fresh }: { dat
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {[['Pot', data.pot.toLocaleString(), 'coins'], ['Squares', `${data.claimed}`, `of ${size * size}`], ['Yours', `${mine}`, data.cap ? `up to ${data.cap}` : `${data.cost} ${data.cost === 1 ? 'coin' : 'coins'} each`]].map(([k, v, s]) => (
+            {[[said('Pot'), data.pot.toLocaleString(), 'coins'], ['Squares', `${data.claimed}`, `of ${size * size}`], ['Yours', `${mine}`, data.cap ? `up to ${data.cap}` : `${data.cost} ${data.cost === 1 ? 'coin' : 'coins'} each`]].map(([k, v, s]) => (
               <div key={k} className="rounded-2xl bg-black/25 px-3 py-2 ring-1 ring-white/10">
                 <div className="text-[10px] font-bold uppercase tracking-[.16em] text-white/60">{k}</div>
                 <div className="num text-xl font-black leading-tight text-white">{v}</div>
@@ -370,7 +371,7 @@ export function SquaresGame({ data, gameId, status, reload, name, fresh }: { dat
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-mute">The last digit of each club&apos;s {w.score} names the square. An empty square passes its coins along the row to the next claimed one. {data.draw ? '' : 'Amounts grow with the pot until the draw.'}</p>
+        <p className="mt-2 text-[11px] leading-snug text-mute">The last digit of each club&apos;s {w.score} names the square. An empty square passes its coins along the row to the next claimed one. {data.draw ? '' : said('Amounts grow with the pot until the draw.')}</p>
       </div>
 
       {/* every game so far */}

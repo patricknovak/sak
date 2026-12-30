@@ -33,6 +33,7 @@ import { BUSY } from '../lib/line';
 import { showsFeature } from '../lib/features';
 import { bringFront, inFront } from '../lib/inFront';
 import { Ico, lead, words } from './Ico';
+import { said as ours, saidLine } from '../lib/plainWords';
 
 // a message in its place among the ones here: two said in the same second can arrive the other way round
 const withRow = (list: Message[], m: Message) => (list.some((x) => x.id === m.id) ? list
@@ -46,7 +47,7 @@ const ASK_POOL = ['Roast me', 'Who’s winning?', 'What closes next?', 'How are 
 // Garry and the league's own lines (the Book opening, a market settling) point at pages with "👉 #/path"; those
 // become buttons, never an address to read
 const LINK_LABEL: [string, string][] = [['/player/', 'Player page'], ['/team', 'My lineup'], ['/standings', 'Standings'], ['/trades', 'Trades'], ['/players', 'Players'],
-  ['/draft?t=keepers', 'Keepers'], ['/draft', 'Draft room'], ['/bets?t=book', 'The Book'], ['/bets', 'Side bets'], ['/performance', 'Performance'], ['/profile', 'Profile'], ['/nhl?t=injuries', 'Injuries'], ['/nhl', 'NHL centre'], ['/features', 'Features'], ['/money', 'Money'], ['/league', 'Rulebook'], ['/rink', 'Take them on'], ['/rod', 'Take them on'],
+  ['/draft?t=keepers', 'Keepers'], ['/draft', 'Draft room'], ['/bets?t=book', ours('The Book')], ['/bets', ours('Side bets')], ['/performance', 'Performance'], ['/profile', 'Profile'], ['/nhl?t=injuries', 'Injuries'], ['/nhl', 'NHL centre'], ['/features', 'Features'], ['/money', 'Money'], ['/league', 'Rulebook'], ['/rink', 'Take them on'], ['/rod', 'Take them on'],
   // a pool's own pages
   ['/questions', 'Questions'], ['/picks', 'Your picks'], ['/survivor', 'Last one standing'], ['/predictor', 'Call the score'], ['/pools', 'My pools'], ['/host', 'Host page']];
 const linkLabel = (path: string) => LINK_LABEL.find(([p]) => path.startsWith(p))?.[1] ?? 'Open';
@@ -698,7 +699,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
   const typing = useTyping(lid, (c) => (feed || all ? c === 'general' || (feed && c === 'draft') : c === channel)).filter((id) => id !== me?.id && !blocks.blocked.has(id));
 
   // the league's own line opens on its mark, drawn like every other icon; a member's emoji stays as they sent it
-  const leagueLine = (body: string) => { const said = words(body); return said === body ? highlight(body) : <>{lead(body.slice(0, body.length - said.length))} {highlight(said)}</>; };
+  const leagueLine = (line: string) => { const body = saidLine(line), said = words(body); return said === body ? highlight(body) : <>{lead(body.slice(0, body.length - said.length))} {highlight(said)}</>; };
   // whether a message's words hold something to tap: a page, a link, a player's name
   const holds = (body: string) => body.split(CUTS).some((part) => part.startsWith('👉') || URL_RE.test(part) || (!part.startsWith('@') && namesIn(part).some((x) => x.id != null)));
   const highlight = (body: string) =>
@@ -828,7 +829,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-500/15 text-4xl ring-1 ring-emerald-400/30"><Ico e={brand.bot.emoji} /></div>
             <div className="mt-2 font-semibold">Your private line to {bot}</div>
             <div className="mx-auto mt-1 max-w-sm text-sm text-mute">{pool ? 'Ask who’s winning, what closes next, how your calls are doing, what you missed or how the pool scores.'
-              : `Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets${showsFeature(league, 'money') ? ', rules or the prize money' : ' or the rules'}.`} Only you can see this. Expect some cheek.</div>
+              : ours`Ask about standings, your lineup, any player, tonight’s games, trades, pickups, the draft, bets${showsFeature(league, 'money') ? ', rules or the prize money' : ' or the rules'}.`} Only you can see this. Expect some cheek.</div>
           </div>
         )}
         {drawn.map((m, i) => {
@@ -883,7 +884,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
                     <div className="mb-0.5 px-1 text-[11px]"><span className="font-semibold text-emerald-300">{bot}</span> <span className="text-mute">· {pool ? 'the pool’s voice' : 'league bot'} · {ago(m.created_at, now)}</span> <Tag c={m.channel} /></div>
                     <Bubble open={picker === m.id} onTap={() => setPicker(picker === m.id ? null : m.id)} holds={holds(m.body)} className="cursor-pointer rounded-2xl rounded-bl-md border border-emerald-400/25 bg-gradient-to-br from-emerald-500/20 to-emerald-900/30 px-3 py-2 text-[15px] leading-snug shadow-[0_8px_24px_-14px_rgba(52,211,153,.8)]">
                       {parent && <div className="mb-1 border-l-2 border-emerald-500/50 pl-2 text-xs opacity-75">{team(parent.team_id)?.gm_name}: {parent.body.slice(0, 80)}</div>}
-                      <span className="whitespace-pre-wrap break-words">{highlight(m.body)}</span>
+                      <span className="whitespace-pre-wrap break-words">{highlight(saidLine(m.body))}</span>
                     </Bubble>
                     {actions(m, false)}
                   </div>

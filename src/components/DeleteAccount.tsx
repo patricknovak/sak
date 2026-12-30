@@ -12,6 +12,7 @@ import { useBrand } from '../lib/brand';
 import { Ico } from './Ico';
 import { useRead } from '../lib/back';
 import { cutOff } from '../lib/line';
+import { said } from '../lib/plainWords';
 
 export type SeatPlan = {
   league_id: number; league: string; kind: string; team: string; role: string; hosts: boolean;
@@ -159,7 +160,7 @@ export function DeleteAccountSheet({ plan, bot, open, onClose }: { plan: DeleteP
           </div>
           <div className="rounded-2xl border border-white/[.08] bg-white/[.03] p-3">
             <div className="mb-1 font-semibold text-slate-200">Kept, without your name</div>
-            <p className="text-mute">Each team’s roster, points, trades and bets, and each pool seat’s calls and coins, so everyone else’s tables stay right.</p>
+            <p className="text-mute">{said('Each team’s roster, points, trades and bets, and each pool seat’s calls and coins, so everyone else’s tables stay right.')}</p>
           </div>
         </div>
 

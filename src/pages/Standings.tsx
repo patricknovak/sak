@@ -19,6 +19,7 @@ import { StandingsTable } from '../components/StandingsTable';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
 import { Ico, lead } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 interface Daily { team_id: number; date: string; points: number }
 
@@ -116,7 +117,7 @@ export default function Standings() {
         <div className="card p-4 text-sm text-slate-300"><Ico e="🔥" /> <b>The {brand.short} playoffs</b> run alongside the NHL playoffs. The regular season table is saved as it stands, and everyone starts the playoffs at zero with their current roster, including any trades and pickups. Same daily lineups, same rules. Every fantasy point scored in an NHL playoff game counts here, and {useMoney ? <>the top three split {money.playoffPct}% of the prize pool for the {bare(brand.playoff)}</> : <>the top team takes the {bare(brand.playoff)}</>}. Players whose NHL team is eliminated stop scoring, so depth on deep playoff teams wins it.</div>
       )}
       {isCup && (
-        <div className="card p-4 text-sm text-slate-300"><Ico e="🏆" /> <b>{brand.trophy}</b> goes to the best team over the whole year, from the draft to the Stanley Cup final: every regular season point plus every playoff point{useMoney ? <>, for {money.cupPct}% of the prize pool</> : null}. {!playoffsOn && 'Until the playoffs start it matches the regular season table.'} Odds for it are on the <Link className="link" to="/draft?t=analysis">forecast page</Link>.</div>
+        <div className="card p-4 text-sm text-slate-300"><Ico e="🏆" /> <b>{brand.trophy}</b> goes to the best team over the whole year, from the draft to the Stanley Cup final: every regular season point plus every playoff point{useMoney ? <>, for {money.cupPct}% of the prize pool</> : null}. {!playoffsOn && 'Until the playoffs start it matches the regular season table.'} {said('Odds for it are on the')} <Link className="link" to="/draft?t=analysis">forecast page</Link>.</div>
       )}
       {scored && table.length >= 3
         ? <Podium caption={isCup ? `${bare(brand.trophy)} race right now` : isPo ? 'Playoff podium right now' : 'If the season ended today'} rows={table.slice(0, 3).map((s) => ({ t: team(s.team_id), name: team(s.team_id)?.name ?? '', gm: team(s.team_id)?.gm_name ?? '', pts: Number(s.points) }))} />

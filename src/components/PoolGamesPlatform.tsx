@@ -8,12 +8,13 @@ import { poolLink } from '../lib/host';
 import { KINDS, type GameKind } from '../lib/poolGames';
 import { Section } from './ui';
 import { Ico } from './Ico';
+import { said } from '../lib/plainWords';
 
 interface Game { id: number; kind: string; title: string; status: 'open' | 'done'; competition: string; locked: boolean; pickers: number; last: string | null }
 // `auto`: the names of the events it opens prop sheets on by itself
 interface Pool { league_id: number; name: string; slug: string; color: string | null; players: number; last: string | null; auto: string[]; games: Game[] }
 
-const emoji = (k: string) => (k in KINDS ? KINDS[k as GameKind].emoji : k === 'score' ? '🎯' : '🎲');
+const emoji = (k: string) => (k in KINDS ? KINDS[k as GameKind].emoji : k === 'score' ? '🎯' : said('🎲'));
 
 export function PoolGamesPlatform() {
   const [pools, setPools] = useState<Pool[] | null>(null);

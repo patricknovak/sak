@@ -21,6 +21,7 @@ import { useSticky } from '../lib/sticky';
 import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../components/SportDesk';
 import { follows, usePoolCompetitions } from '../lib/poolOwn';
 import { Ico, lead } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 interface Fixture {
   id: number; ext_id?: string; kickoff: string; date: string; state: 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled'; status: string | null; minute: number | null;
@@ -179,7 +180,7 @@ function MatchCard({ f, clubs, sp, pk, sport, on, talk, onThread }: { f: Fixture
       {/* the pool's sheet or grid on this game, a tap away: open until kickoff */}
       {on?.map((x) => ({ ...x, open: x.open && f.state === 'scheduled' && new Date(f.kickoff) > new Date() })).map((x) => (
         <Link key={x.id} to={`/picks?g=${x.id}`} className="flex items-center justify-between gap-2 border-t border-white/[.06] bg-gold/[.06] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-gold/[.1]">
-          <span>{x.kind === 'props' ? <><Ico e="📋" /> {'The pool\'s prop sheet'}</> : <><Ico e="🔲" /> {'The pool\'s squares'}</>}</span>
+          <span>{x.kind === 'props' ? <><Ico e="📋" /> {said('The pool\'s prop sheet')}</> : <><Ico e="🔲" /> {'The pool\'s squares'}</>}</span>
           <span className="text-gold">{x.kind === 'props' ? (x.open ? 'Make your calls →' : 'See the calls →') : (x.open && !x.mine ? 'Claim a square →' : 'See the grid →')}</span>
         </Link>
       ))}

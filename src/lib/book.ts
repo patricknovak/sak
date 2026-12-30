@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { onRefresh, useWhenBack } from './back';
 import { completed, laidOver, withMarkets, type Shelf } from './bookShelf';
 import { useKept } from './keepState';
+import { isNativeApp } from './platform';
+import { said } from './plainWords.ts';
 import { got, realtimeChannel, reopened, selectAll, supabase } from './supabase';
 import type { BookStanding, Market, MarketBet } from './types';
 
@@ -18,6 +20,14 @@ async function byId<T>(table: string, ids: number[]): Promise<T[]> {
   return (await Promise.all(some.map(async (part) => got(await supabase.from(table).select('*').in('id', part)) as T[]))).flat();
 }
 
+// a price the way American sports pages write it (-125, +110), beside the plain one; the store app gives the plain one alone
+export const american = (o: number) => (isNativeApp() ? '' : o >= 2 ? `+${Math.round((o - 1) * 100)}` : `${Math.round(-100 / (o - 1))}`);
+
+// a market's name, its terms and its answers are the Book's own words; one the commissioner wrote is the commissioner's
+const inOurWords = (s: Shelf): Shelf => (!isNativeApp() ? s : { ...s, markets: s.markets.map((m) => (m.kind === 'custom' ? m : {
+  ...m, title: said(m.title), subject: { ...m.subject, ...(m.subject?.terms ? { terms: said(m.subject.terms) } : {}) }, options: m.options.map((o) => ({ ...o, label: said(o.label) })),
+})) });
+
 // the whole Book: what is open and the last few days', every ticket, and the older markets those were on
 async function readWhole(held: () => Shelf | null): Promise<Shelf> {
   const since = new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10);
@@ -27,14 +37,14 @@ async function readWhole(held: () => Shelf | null): Promise<Shelf> {
     bettors(),
   ]);
   const { shelf, missing } = completed({ markets, tickets, standings }, held());
-  return withMarkets(shelf, await byId<Market>('markets', missing));
+  return inOurWords(withMarkets(shelf, await byId<Market>('markets', missing)));
 }
 // and only what moved
 interface Moved { markets: number[]; tickets: number[] }
 async function readMoved(held: Shelf, ids: Moved): Promise<Shelf> {
   const [markets, tickets, standings] = await Promise.all([byId<Market>('markets', ids.markets), byId<MarketBet>('market_bets', ids.tickets), bettors()]);
   const { shelf, missing } = completed(laidOver(held, ids, { markets, tickets, standings }), held);
-  return withMarkets(shelf, await byId<Market>('markets', missing));
+  return inOurWords(withMarkets(shelf, await byId<Market>('markets', missing)));
 }
 
 // Opens on what this phone last had (keepState.ts). `loaded` once there is something to show, so a page never says the Book is

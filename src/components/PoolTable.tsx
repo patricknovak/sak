@@ -11,6 +11,7 @@ import { kindOf, outOfIt, type BoardGame, type BoardRow } from '../lib/poolScore
 import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
 import { Facts, Fit, Rank, TeamBadge } from './ui';
+import { said as ours } from '../lib/plainWords';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -87,7 +88,7 @@ export function MyPlace({ g, solo }: { g: BoardGame; solo?: boolean }) {
             {g.crown && !solo && <span><Ico e="👑" /> Main game</span>}<span className={g.status === 'open' ? 'text-emerald-300' : 'text-mute'}>{g.status === 'open' ? '● On' : 'Final'}</span>
           </div>
           <div className="break-words font-display text-xl font-extrabold leading-tight text-white">{g.title}</div>
-          <p className="mt-0.5 text-xs leading-snug text-mute">{k.blurb}</p>
+          <p className="mt-0.5 text-xs leading-snug text-mute">{ours(k.blurb)}</p>
         </div>
       </div>
       {m ? (

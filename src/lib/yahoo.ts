@@ -1,5 +1,6 @@
 // Client for the yahoo edge function: a GM's other Yahoo Fantasy Hockey leagues, run from inside SaK.
 import { refusal, supabase } from './supabase';
+import { withoutPhotos } from './features';
 
 export async function yahoo<T>(task: string, body: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase.functions.invoke('yahoo', { body: { task, ...body } });
@@ -8,7 +9,7 @@ export async function yahoo<T>(task: string, body: Record<string, unknown> = {})
     throw new Error((await refusal(error))?.error ?? 'Yahoo isn’t answering just now. Try again in a minute.');
   }
   if (data?.error) throw new Error(data.error);
-  return data as T;
+  return withoutPhotos(data as T);
 }
 
 export interface YStatus { configured: boolean; connected: boolean; guid: string | null; since: string | null; writeOk: boolean | null; redirect: string }

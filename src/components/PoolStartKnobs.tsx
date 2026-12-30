@@ -3,6 +3,7 @@
 // 2026) so the start page, a stranger's first screen, doesn't pull in the whole picks page to draw them.
 import { useEffect } from 'react';
 import { SIZES, START_WORD, gridGame, gridLabel, paysFor, type Grid, type SheetGame, type SquaresRules } from '../lib/poolGames';
+import { said } from '../lib/plainWords';
 
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -70,7 +71,7 @@ export function SquaresKnobs({ grids, on, setOn, grid, setGrid, dark, sport }: {
       {cur && <p className="text-xs text-slate-300">{gridLabel(cur)} · {cur.best_of === 1 ? `${(START_WORD[sport ?? ''] ?? 'start').replace(/^./, (c) => c.toUpperCase())} ${lockText(cur.starts_at, cur.tbd)}` : `Game 1 ${lockText(cur.starts_at, cur.tbd)} · up to ${cur.best_of} games`}</p>}
       {row('Grid', SIZES.map((x) => <button aria-pressed={grid.size === x.key} key={x.key} type="button" onClick={() => setGrid({ ...grid, size: x.key })} className={chip(grid.size === x.key)}>{x.label}</button>), SIZES.find((x) => x.key === grid.size)!.line)}
       {row('A square costs', [5, 10, 25, 50].map((c) => <button aria-pressed={grid.cost === c} key={c} type="button" onClick={() => setGrid({ ...grid, cost: c })} className={chip(grid.cost === c)}>{c} coins</button>),
-        `A full grid is a pot of ${(grid.cost * grid.size * grid.size).toLocaleString()} coins.`)}
+        said`A full grid is a pot of ${(grid.cost * grid.size * grid.size).toLocaleString()} coins.`)}
       {row('Pays', pays.map((x) => <button aria-pressed={grid.pays === x.key} key={x.key} type="button" onClick={() => setGrid({ ...grid, pays: x.key })} className={chip(grid.pays === x.key)}>{x.label}</button>), (pays.find((x) => x.key === grid.pays) ?? pays[0]).line)}
       {(cur?.best_of ?? 2) > 1 && row('Digits', ([['once', 'One draw'], ['each', 'Fresh each game']] as const).map(([k, l]) => <button aria-pressed={grid.digits === k} key={k} type="button" onClick={() => setGrid({ ...grid, digits: k })} className={chip(grid.digits === k)}>{l}</button>),
         grid.digits === 'once' ? 'The same numbers all series: a good square stays good.' : 'New numbers every game, so a bad square gets another chance.')}

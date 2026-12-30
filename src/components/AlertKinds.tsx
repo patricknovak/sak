@@ -8,6 +8,7 @@ import { ALERT_GROUPS } from '../../supabase/functions/_shared/alertGroups';
 import { haptic } from '../lib/native';
 import { useToast } from './ui';
 import { thisDevice } from '../lib/platform';
+import { said } from '../lib/plainWords';
 
 export function AlertKinds() {
   const { me, kind, league } = useLeague();
@@ -44,7 +45,7 @@ export function AlertKinds() {
             <button key={g.id} type="button" role="switch" aria-checked={on} aria-label={g.title} onClick={() => flip(g.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-white/[.03]">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{g.title}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-mute">{kind === 'predict' && g.id === 'results' ? 'A question settles, and the week’s winners.' : g.blurb}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-mute">{kind === 'predict' && g.id === 'results' ? 'A question settles, and the week’s winners.' : said(g.blurb)}</span>
               </span>
               <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-gold' : 'bg-white/15'}`}>
                 <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />

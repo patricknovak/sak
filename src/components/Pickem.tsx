@@ -22,6 +22,7 @@ import { JumpRow } from './JumpRow';
 import { meet } from './GameTile';
 import { hueOf } from '../lib/clubOf';
 import { clubGlow, stop, versus, counted } from '../lib/format';
+import { said } from '../lib/plainWords';
 
 type Side = 'H' | 'D' | 'A';
 interface PkPick { pick: Side; conf?: number; line?: number; auto?: boolean }
@@ -401,7 +402,7 @@ export function PickemGame({ gameId, first, fresh, status: gameStatus, name, rel
       {!actAs && lockedMine.length > 0 && <ShareButton className="btn-ghost w-full" label={`Share my ${data.word.toLowerCase()} ${data.round} picks`} make={shareRound} />}
       <p className="px-1 text-xs text-mute">
         {data.missed === 'favourite' && 'Forget one and it takes the favourite when the game starts. '}
-        {data.ats && 'Against the spread: your pick takes the line shown when you save it (or the line when the game starts, if none is out yet), and keeps it while you stay on that side. Your side has to cover; landing right on the line is a push. '}
+        {data.ats && said('Against the spread: your pick takes the line shown when you save it (or the line when the game starts, if none is out yet), and keeps it while you stay on that side. Your side has to cover; landing right on the line is a push. ')}
         {data.confidence ? `Number your picks from 1 to ${data.size}: your surest is ${data.size}, and a right pick earns its number. Taking a number another ${one} has swaps the two.` : 'A right pick is a point.'} Each pick locks when its {one} starts{data.draws ? '; a draw is the result after ninety minutes' : data.ats ? '; a tie is scored against the line like any other result' : '; a tie counts for nobody'}. A postponed {one} counts for nobody.
       </p>
       <ThreadSheet channel={tf ? fixtureThread(tf.id) : null} onClose={() => setThread(null)} title={tf ? `${short(tf.home)} v ${short(tf.away)}` : ''}

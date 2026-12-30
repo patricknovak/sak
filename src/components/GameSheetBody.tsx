@@ -20,6 +20,7 @@ import { useGameSheet, type GameTab } from './GameSheet';
 import type { Game as DbGame } from '../lib/types';
 import { Ico, lead } from './Ico';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 // a game the feed hasn't answered for yet, drawn from the games table: enough for the header and the tabs
 const club = (abbrev: string, score: number | null): NTeam => ({ id: 0, abbrev, name: NHL_TEAMS[abbrev] ?? abbrev, place: '', score, sog: null, logo: teamLogo(abbrev), radio: null, record: null });
@@ -79,7 +80,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
 
   // three tabs (13 November 2026, Patrick): the game and its box score are one page, so a live game reads top to bottom
   // without flipping between them, and every live game opens on it
-  const TABS: [GameTab, string, string][] = [['game', live ? '🔴' : '🏒', live ? 'Live' : 'Game & box'], ['thread', '💬', 'Thread'], ['more', '📈', pool ? 'Lines' : 'Lines & bets']];
+  const TABS: [GameTab, string, string][] = [['game', live ? '🔴' : '🏒', live ? 'Live' : 'Game & box'], ['thread', '💬', 'Thread'], ['more', '📈', pool ? 'Lines' : said('Lines & bets')]];
   const started = live || done;
   const boxScore = d?.box && started ? (
     <Section title="Box score" right={<div className="flex gap-1">{(['away', 'home'] as const).map((s) => <button aria-pressed={side === s} key={s} type="button" className={`rounded-full px-2.5 py-1.5 text-xs font-semibold ${side === s ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setSide(s)}>{x[s].abbrev}</button>)}</div>}>
@@ -222,7 +223,7 @@ export default function GameSheet({ id, hint, tab: asked, onClose }: { id: numbe
         {tab === 'more' && (
           <div className="space-y-4">
             <Section title="Lines"><GameLines gameId={x.id} date={date} live={live} away={x.away} home={x.home} onOpen={onClose} /></Section>
-            {!pool && <Section title="Bet this game"><GameBook gameId={x.id} away={x.away} home={x.home} /></Section>}
+            {!pool && <Section title={said('Bet this game')}><GameBook gameId={x.id} away={x.away} home={x.home} /></Section>}
           </div>
         )}
       </div>

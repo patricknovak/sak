@@ -13,6 +13,7 @@ import { NeedsStrip, RosterNeeds } from '../components/RosterNeeds';
 import { Headshot, PageHeader, Pos, Section, TeamBadge, TeamName, useToast, slides } from '../components/ui';
 import { ClockRing, POS_BG, celebrate } from '../components/draftkit';
 import { Ico, lead } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 type Phase = 'setup' | 'live' | 'done';
 type Tab = 'avail' | 'board' | 'team';
@@ -188,7 +189,7 @@ export default function Mock({ embedded = false }: { embedded?: boolean } = {}) 
             <>
               <div className="relative">
                 <div className="label mb-1.5 text-white/70">Your draft slot</div>
-                <Opt v={slot} set={setSlot} opts={[0, ...teams.map((_, i) => i + 1)]} fmt={(x) => (x ? `#${x}` : '🎲 Random')} />
+                <Opt v={slot} set={setSlot} opts={[0, ...teams.map((_, i) => i + 1)]} fmt={(x) => (x ? `#${x}` : said('🎲 Random'))} />
               </div>
               <div className="relative">
                 <div className="label mb-1.5 text-white/70">Rounds</div>

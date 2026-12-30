@@ -18,6 +18,7 @@ import { got, supabase } from '../lib/supabase';
 import { fmtDate } from '../lib/format';
 import { LoadError, PageHeader, Section, Spinner } from '../components/ui';
 import { Ico } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 interface Acc { kind: string; week: string; basis: string | null; n: number; avg_predicted: number; avg_outcome: number; bias: number; avg_miss: number }
 interface Cal { kind: string; bucket: number; n: number; expected: number; happened: number; brier: number }
@@ -29,7 +30,7 @@ interface Chance { kind: string; bucket: number; n: number; expected: number; ha
 const CHANCES: Record<string, string> = { pool_win: 'Chance to win a pool game', pool_split: 'A pool’s favourite', pool_question: 'A pool’s priced favourite on its questions', h2h_win: 'Head-to-head win chances' };
 const SPORT: Record<string, string> = { soccer: 'Soccer', nfl: 'NFL football', mlb: 'Baseball', nhl: 'Hockey' };
 
-const KINDS: Record<string, string> = { winner: 'Who wins', ot: 'Goes to overtime', total: 'Over / under', prop: 'Player props', race: 'Races', season: 'Season markets' };
+const KINDS: Record<string, string> = { winner: 'Who wins', ot: 'Goes to overtime', total: 'Over / under', prop: said('Player props'), race: 'Races', season: 'Season markets' };
 const WAIT: Record<string, string> = {
   player_night: 'Player nights', trade_value: 'Trade forecasts (scored at the regular season’s end)',
   draft_value: 'Draft classes (scored at the regular season’s end)', keeper_value: 'Keepers (scored at the regular season’s end)',
@@ -151,7 +152,7 @@ export default function Calibration() {
         )}
       </Section>
 
-      <Section title="The Book">
+      <Section title={said('The Book')}>
         {kinds.length ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {kinds.map((k) => (
@@ -256,19 +257,19 @@ export default function Calibration() {
               );
             })}
           </div>
-        ) : <div className="card p-4 text-sm text-mute">No pool’s picks scored yet. Each pick’em match, series and prop call with three picks or more counts once it’s over.</div>}
-        <p className="mt-2 px-1 text-[11px] text-mute">Each pick’em match, each series in Pick the series and each prop call is a forecast from its pool: the side most of them picked, and how many agreed. A wise crowd is right about as often as it agrees; the market bar is what the bookmakers gave the same side at kick-off, where the feed carried a line.</p>
+        ) : <div className="card p-4 text-sm text-mute">{said('No pool’s picks scored yet. Each pick’em match, series and prop call with three picks or more counts once it’s over.')}</div>}
+        <p className="mt-2 px-1 text-[11px] text-mute">{said('Each pick’em match, each series in Pick the series and each prop call is a forecast from its pool: the side most of them picked, and how many agreed. A wise crowd is right about as often as it agrees; the market bar is what the bookmakers gave the same side at kick-off, where the feed carried a line.')}</p>
       </Section>
 
       <Section title={`${brand.bot.name}’s picks`}>
         {gpN ? (
           <div className="card p-3">
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <span className="font-semibold text-slate-100">{gpCame >= gpSaid ? 'Beating the Book' : 'Behind the Book'} by {Math.abs(Math.round((gpCame - gpSaid) * 100))} points</span>
+              <span className="font-semibold text-slate-100">{gpCame >= gpSaid ? said('Beating the Book') : said('Behind the Book')} by {Math.abs(Math.round((gpCame - gpSaid) * 100))} points</span>
               <span className="text-[11px] text-mute">{gpN} picks settled</span>
             </div>
             <div className="grid grid-cols-[3.75rem_1fr_2.5rem] items-center gap-x-2 gap-y-1 text-[11px]">
-              <span className="text-mute">odds said</span>
+              <span className="text-mute">{said('odds said')}</span>
               <span className="h-2 overflow-hidden rounded-full bg-white/[.06]"><span className="block h-full rounded-full bg-sky-400" style={{ width: pct(gpSaid) }} /></span>
               <span className="num text-right text-slate-300">{pct(gpSaid)}</span>
               <span className="text-mute">came in</span>
@@ -276,8 +277,8 @@ export default function Calibration() {
               <span className="num text-right font-semibold text-white">{pct(gpCame)}</span>
             </div>
           </div>
-        ) : <div className="card p-4 text-sm text-mute">{gpWaiting ? `${gpWaiting} picks are out, waiting on their markets to settle.` : `No picks yet. Every pick ${brand.bot.name} gives at the Book is logged here and scored when its market settles.`}</div>}
-        <p className="mt-2 px-1 text-[11px] text-mute">Each pick against the chance its odds gave it when he made it; above the Book’s line means his picks come in more often than the prices say.</p>
+        ) : <div className="card p-4 text-sm text-mute">{gpWaiting ? `${gpWaiting} picks are out, waiting on their markets to settle.` : said`No picks yet. Every pick ${brand.bot.name} gives at the Book is logged here and scored when its market settles.`}</div>}
+        <p className="mt-2 px-1 text-[11px] text-mute">{said('Each pick against the chance its odds gave it when he made it; above the Book’s line means his picks come in more often than the prices say.')}</p>
       </Section>
 
       <Section title="The auto-pilot">
@@ -299,7 +300,7 @@ export default function Calibration() {
         ) : <div className="card p-4 text-sm text-mute">{apWaiting ? `${apWaiting} lineups are in, waiting on their nights to finish.` : 'No auto-pilot lineups yet. Each one it sets is logged here and scored once the night is final.'}</div>}
         <p className="mt-2 px-1 text-[11px] text-mute">Each lineup the auto-pilot sets: the points it expected from its starters, against what they scored. A night the GM changed afterwards is theirs, so it’s left out.</p>
       </Section>
-      <Section title="Matchup odds">
+      <Section title={said('Matchup odds')}>
         {hwN ? (
           <div className="card p-3">
             <div className="mb-2 flex items-baseline justify-between gap-2">
@@ -350,7 +351,7 @@ export default function Calibration() {
         <div className="card divide-y divide-white/[.06]">
           {open.length ? open.sort((a, b) => a.kind.localeCompare(b.kind)).map((o) => (
             <div key={o.kind + o.status} className="flex items-center justify-between px-3 py-2 text-sm">
-              <span className="text-slate-200">{o.kind === 'garry_pick' ? `${brand.bot.name}’s picks at the Book (scored when the market settles)` : WAIT[o.kind] ?? o.kind}</span>
+              <span className="text-slate-200">{o.kind === 'garry_pick' ? said`${brand.bot.name}’s picks at the Book (scored when the market settles)` : WAIT[o.kind] ?? o.kind}</span>
               <span className="num text-mute">{o.n} {o.status}</span>
             </div>
           )) : <div className="px-3 py-3 text-sm text-mute">Nothing logged yet.</div>}

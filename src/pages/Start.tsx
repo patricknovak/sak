@@ -5,6 +5,7 @@ import { Spinner } from '../components/ui';
 import { themed } from '../components/LeagueIdentity';
 import { ProductMark } from '../components/Brand';
 import { Ico, lead } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 // "Start your league" (#/start), open to anyone, signed in or not: the way a commissioner asks Super Pools for a league
 // until sign-up is self-serve. The request lands in the Platform page's inbox (request_league), and the league comes
@@ -12,7 +13,7 @@ import { Ico, lead } from '../components/Ico';
 
 const PLAYS = [['yahoo', 'Yahoo'], ['espn', 'ESPN'], ['fantrax', 'Fantrax'], ['cbs', 'CBS'], ['sheet', 'A spreadsheet'], ['new', 'Starting fresh']] as const;
 const POINTS = [
-  ['🏒', 'It runs itself', 'Points from the box scores as the games happen, lineups set weeks ahead or by the auto-pilot, bets settled with nobody keeping score.'],
+  ['🏒', 'It runs itself', said('Points from the box scores as the games happen, lineups set weeks ahead or by the auto-pilot, bets settled with nobody keeping score.')],
   ['🎙️', 'It talks back', 'A league voice you name that posts the recap, grades the trades and answers “who should I start?” in the chat.'],
   ['🔒', 'Built by a keeper league', 'Keepers, a draft room with a clock and a TV board, trade reviews, the money between friends. Thirteen seasons of rules, baked in.'],
 ];
