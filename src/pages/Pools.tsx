@@ -19,7 +19,7 @@ import { PoolCrest, poolHex as hex, poolRgb as rgb } from '../components/PoolCre
 import { trackJoinGroup } from '../lib/analytics';
 import { Ico } from '../components/Ico';
 import { useRead } from '../lib/back';
-import { said } from '../lib/plainWords';
+import { said, titled } from '../lib/plainWords';
 
 interface PoolSummary {
   rank?: number | null; of?: number; points?: number; today?: number; back?: number; record?: string;
@@ -159,7 +159,7 @@ export default function Pools() {
   const [invites, setInvites] = useKept<Invite[] | null>('my.invites', null);
   const [noInvites, loadInvites] = useRead(() => rpc<Invite[]>('my_invites'), (d) => setInvites(d ?? []));
   // a load that didn't get through says so, rather than "no pools yet"; a refresh that fails keeps what's showing
-  const [failed, loadPools] = useRead(() => rpc<MyPool[]>('my_pools'), (d) => setRows(d ?? []));
+  const [failed, loadPools] = useRead(() => rpc<MyPool[]>('my_pools'), (d) => setRows((d ?? []).map((p) => (p.summary ? { ...p, summary: titled(p.summary) } : p))));
   const load = () => { void loadPools(); void loadInvites(); };
   useEffect(() => {
     // back on the page after a while in another app: fresh numbers

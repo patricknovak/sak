@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLeague } from './store';
 import { supabase } from './supabase';
 import { etToday } from './format';
+import { titled } from './plainWords';
 import { useKept } from './keepState';
 
 export type PoolFixture = { id: number; competition: string; kickoff: string; home_club: number | null; away_club: number | null; home_abbr?: string; away_abbr?: string; state: string; minute: string | null; home_score: number | null; away_score: number | null };
@@ -17,6 +18,9 @@ export type PoolSwing = {
   fixture?: number; score?: [number | null, number | null]; state?: string; minute?: string | null;
   team?: number; from?: number; to?: number; title?: string;
 };
+// the table's name is its game's, as the database wrote it: in the app's words where the room's news lands
+const named = (t: unknown) => (t ? titled(t as NonNullable<PoolTable>) : null);
+const news = (s: unknown) => ((s as PoolSwing[] | undefined) ?? []).map(titled);
 // cheer: the side you picked just scored (your pick'em pick, your last-one-standing club), for the banner
 export type Cheer = { id: number; fixture: number; side: 'H' | 'A' };
 // `live`: the line is up; until it is, the day's games are the ones this phone last had. `joining`: nothing has come over it yet
@@ -68,9 +72,9 @@ export function usePoolRoom(onTable?: () => void): PoolRoom {
         try { m = JSON.parse(ev.data); } catch { return; }
         if (m.t === 'pool') {
           tries = 0; setHeard(true);
-          keep({ day: etToday(), fixtures: m.fixtures as PoolFixture[], clubs: (m.clubs as PoolClub[]) ?? [], swings: (m.swings as PoolSwing[]) ?? [] });
+          keep({ day: etToday(), fixtures: m.fixtures as PoolFixture[], clubs: (m.clubs as PoolClub[]) ?? [], swings: news(m.swings) });
           for (const f of m.fixtures as PoolFixture[]) scores.current.set(f.id, [f.home_score ?? 0, f.away_score ?? 0]);
-          setRoom((r) => ({ ...r, live: true, fixtures: m.fixtures as PoolFixture[], table: m.table as PoolTable, clubs: clubs(m.clubs as PoolClub[], r.clubs), swings: m.swings as PoolSwing[] }));
+          setRoom((r) => ({ ...r, live: true, fixtures: m.fixtures as PoolFixture[], table: named(m.table), clubs: clubs(m.clubs as PoolClub[], r.clubs), swings: news(m.swings) }));
         } else if (m.t === 'tick') {
           // a score for the side you're on: say so (the room's scores, against the last ones it sent)
           for (const f of m.fixtures as PoolFixture[]) {
@@ -81,7 +85,7 @@ export function usePoolRoom(onTable?: () => void): PoolRoom {
           setRoom((r) => {
             const fx = new Map(r.fixtures.map((f) => [f.id, f]));
             for (const f of m.fixtures as PoolFixture[]) fx.set(f.id, f);
-            return { ...r, fixtures: (m.all as PoolFixture[] | undefined) ?? [...fx.values()], table: (m.table as PoolTable | undefined) ?? r.table, clubs: clubs(m.clubs as PoolClub[], r.clubs), swings: [...r.swings, ...(m.swings as PoolSwing[])].slice(-120) };
+            return { ...r, fixtures: (m.all as PoolFixture[] | undefined) ?? [...fx.values()], table: named(m.table) ?? r.table, clubs: clubs(m.clubs as PoolClub[], r.clubs), swings: [...r.swings, ...news(m.swings)].slice(-120) };
           });
           if (m.table) cb.current?.();
         } else if (m.t === 'who') setRoom((r) => ({ ...r, watching: m.teams as number[] }));

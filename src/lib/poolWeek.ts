@@ -7,6 +7,7 @@ import { usePoll } from './poll';
 import { rpc } from './supabase';
 import { ordinal } from './format';
 import { kindOf } from './poolScoreboard';
+import { titled } from './plainWords';
 
 export interface WeekRow { team_id: number; rank: number; score: number; then_rank: number | null; then_score: number | null }
 export interface PoolWeek {
@@ -24,7 +25,7 @@ export function usePoolWeek() {
   const [week, setWeek] = useKept<PoolWeek | null | undefined>('pool.week', undefined);
   const [, load] = useRead(() => rpc<PoolWeek | null>('pool_week'), (w) => setWeek(w ? {
     ...w,
-    game: w.game ? { ...w.game, rows: (w.game.rows ?? []).map((r) => ({ ...r, score: Number(r.score), then_score: r.then_score == null ? null : Number(r.then_score) })) } : null,
+    game: w.game ? { ...titled(w.game), rows: (w.game.rows ?? []).map((r) => ({ ...r, score: Number(r.score), then_score: r.then_score == null ? null : Number(r.then_score) })) } : null,
     best: w.best ? { ...w.best, won: Number(w.best.won), staked: Number(w.best.staked) } : null,
     miss: w.miss ? { ...w.miss, lost: Number(w.miss.lost) } : null,
   } : null));

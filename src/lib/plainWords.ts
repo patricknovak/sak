@@ -15,3 +15,13 @@ export function said(text: string | TemplateStringsArray, ...names: unknown[]): 
 }
 
 export const saidLine = (text: string): string => (isNativeApp() ? plainLine(text) : text);
+
+// A pool game's own title is the database's ("Props · Week 15: BUF at KC" for a question sheet). Where a game is read it is
+// put in the app's words, once, so every tab, heading, card and shared picture drawn from it has them
+// (docs/DEVELOPMENT.md §9.185). A question's title is its host's and never comes this way.
+export const titled = <T extends { title?: string | null }>(game: T): T => (isNativeApp() && game.title ? { ...game, title: plainLine(game.title) } : game);
+
+// A question's rule is its host's and stays as written. The rule of a question the product asked itself (a pack's, or a
+// match that settles from its fixture: "voided, every stake refunded") is ours, and says the app's words like the rest.
+export const ruleSaid = (m: { rule: string; pack?: string | null; source?: { kind?: string } | null }): string =>
+  (m.pack || m.source?.kind === 'result' ? saidLine(m.rule) : m.rule);

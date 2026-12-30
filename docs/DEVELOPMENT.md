@@ -5820,3 +5820,37 @@ middle of big squares.
   with its digits drawn game by game.
 
 Both are the site's. The store app shows them from the build after 14.
+
+### 9.185 The database's own words that a page draws (30 December 2026)
+
+The store app says its own words (§9.174): the app's strings go through `said`, and what the database or the voice wrote goes through
+`saidLine` in the chat, the bell and a refusal, and through `plainLine` in an alert. A look at one game of every kind on an iPad, in the
+app's shell, found words the database wrote that come another way: a page draws them from what it read.
+
+- **A question sheet's title.** The database titles a sheet "Props · Week 15: BUF at KC", and the page's heading, its tab, the table, the
+  home's hero and My pools drew that as it came. The list did know the word, as the Board's player lines, so the title would have come out
+  as a wrong name had it gone through. The list now has the title's own lead (`Props · ` is "Question sheet · ", ahead of the word alone),
+  and the table that adds every sheet on an event up ("Every prop sheet · NFL") follows the rule that was there.
+- **Where a title comes in.** `titled` (`src/lib/plainWords.ts`) puts a game's title in the app's words where it is read, once, so every
+  tab, heading, card, reminder and shared picture drawn from it has them: the list of games (`usePoolGames`), a game's board, the
+  scoreboard, what is ahead (the hero, the calendar file), the pool's week, My pools' place, and the table and its news from the pool's
+  live room. A game's title is always the database's (no host names a game), so nothing of a member's is touched. The copy kept on the
+  phone holds the app's words from its next read.
+- **A rule of ours.** A match that settles itself from its fixture is asked by the database, and its rule ends "Postponed or abandoned:
+  voided, every stake refunded." One question in the NHL's pack says the same. The question's page draws a rule through `ruleSaid`: a
+  question the product asked (it names its pack, or its source is a result) is read through the list, and a host's own question never is.
+  A host can rewrite the rule of such a question until somebody has called it, and the app can't tell that they did: it is read the same
+  way, and only the listed words change.
+- **A sentence, not a word.** The list made that phrase "every coins refunded", in the chat's line for a voided question too. It now has the
+  phrase: "all the coins handed back".
+- **What else was read.** Every sentence in the newest body of the 266 database functions on the pool's side, and every stored question,
+  rule, category, event, series and pack name in a copy of the database, went through the list. What it changes is otherwise a chat line,
+  an alert or a refusal, which already went through it. Two things were left: the Traitors pack names its prize "The Prize Pot", the
+  show's own words and a pool's brand, which is the pool's to change; and a host's refusals are shown by whichever page asked, most of
+  them through `useAction`, which reads them through the list.
+- **Held by** `supabase/tests/game-titles.test.mjs`: the title's lead as the newest `_pool_game_create` writes it, every other kind's title
+  left alone, nothing those functions write left with a word the app doesn't say, both readers in the app and on the site and for a host's
+  own rule, and every file that reads a pool's games putting them through `titled`.
+
+The site is unchanged: it says what the database says. The store app shows this from the build after 14, and an alert from the next
+deploy of the functions.

@@ -6,6 +6,7 @@ import { useRead } from './back';
 import { usePoll } from './poll';
 import { rpc } from './supabase';
 import { lockPath } from './ics';
+import { titled } from './plainWords';
 import type { BoardKind } from './boardKinds.ts';
 
 export { BOARD_KIND, kindOf, type BoardKind } from './boardKinds.ts';
@@ -21,7 +22,7 @@ export function usePoolScoreboard() {
   const [board, setBoard] = useKept<Scoreboard | null | undefined>('pool.board', undefined);
   const [lost, reload] = useRead(() => rpc<Scoreboard>('pool_scoreboard'), (b) => setBoard(b ? {
     crown: b.crown,
-    games: (b.games ?? []).map((g) => ({
+    games: (b.games ?? []).map((g) => titled({
       ...g,
       mine: g.mine ? { ...g.mine, score: Number(g.mine.score), possible: num(g.mine.possible), behind: Number(g.mine.behind ?? 0) } : null,
       rows: g.rows.map((r) => ({ ...r, score: Number(r.score), possible: num(r.possible) })),
@@ -42,7 +43,7 @@ export type AheadGame = { fixture: number; event: string; home: string; away: st
 export type Ahead = { games: AheadGame[]; locks: AheadLock[]; members: number };
 export function usePoolAhead(hours = 30) {
   const [ahead, setAhead] = useKept<Ahead | null | undefined>(`pool.ahead.${hours}`, undefined);
-  const [, reload] = useRead(() => rpc<Ahead>('pool_ahead', { p_hours: hours }), (a) => setAhead(a ? { games: a.games ?? [], locks: a.locks ?? [], members: a.members ?? 0 } : null), [hours]);
+  const [, reload] = useRead(() => rpc<Ahead>('pool_ahead', { p_hours: hours }), (a) => setAhead(a ? { games: a.games ?? [], locks: (a.locks ?? []).map(titled), members: a.members ?? 0 } : null), [hours]);
   // a lock passes and a pick lands: look again every five minutes while the page is on screen
   usePoll(reload, 300_000, true, [reload]);
   return { ahead, reload };

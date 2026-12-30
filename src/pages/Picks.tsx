@@ -33,7 +33,7 @@ import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../component
 import { Ico, lead } from '../components/Ico';
 import { hueOf } from '../lib/clubOf';
 import { clubGlow, onClub, readable, stop, counted, percent } from '../lib/format';
-import { said } from '../lib/plainWords';
+import { said, titled } from '../lib/plainWords';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
 // The pool's games (migration 165, docs/POOL-TYPES.md): Pick the series (each series' winner and how many games it
@@ -78,7 +78,7 @@ export function usePoolGames() {
   const [games, setGames] = useKept<PoolGame[] | null>('pool.games', null);
   // a list that didn't load is `failed`, not an empty pool (the Picks page offers Try again); a refresh that fails keeps
   // what's showing
-  const [failed, reload] = useRead(() => !!me && rpc<PoolGame[]>('pool_games_list'), (g) => setGames(g ?? []), [me?.id, league?.league_id]);
+  const [failed, reload] = useRead(() => !!me && rpc<PoolGame[]>('pool_games_list'), (g) => setGames((g ?? []).map(titled)), [me?.id, league?.league_id]);
   return { games, reload, failed };
 }
 
@@ -594,7 +594,7 @@ export default function Picks() {
   // a minute's refresh that fails keeps the board showing; only a first load that fails says so. An answer about a game
   // the page has moved on from is dropped
   const load = useCallback(() => {
-    if (gid) rpc<GameBoard>('pool_game_board', { p_game: gid }).then((b) => { if (showing.current === gid) { setBoard(b); setFresh(gid); } }, () => { if (showing.current === gid) noBoard(null); });
+    if (gid) rpc<GameBoard>('pool_game_board', { p_game: gid }).then((b) => { if (showing.current === gid) { setBoard(b && titled(b)); setFresh(gid); } }, () => { if (showing.current === gid) noBoard(null); });
   }, [gid, setBoard, noBoard]);
   // read now, every minute on screen, and the moment the phone comes back to it (a game day is opened and pocketed all night)
   usePoll(load, 60_000, true, [load]);
