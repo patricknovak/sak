@@ -21,7 +21,7 @@ import { Ico } from './Ico';
 import { JumpRow } from './JumpRow';
 import { meet } from './GameTile';
 import { hueOf } from '../lib/clubOf';
-import { clubGlow, stop, versus } from '../lib/format';
+import { clubGlow, stop, versus, counted } from '../lib/format';
 
 type Side = 'H' | 'D' | 'A';
 interface PkPick { pick: Side; conf?: number; line?: number; auto?: boolean }
@@ -186,7 +186,7 @@ export function PickemGame({ gameId, first, fresh, status: gameStatus, name, rel
       .sort((a, b) => Number(b.right != null) - Number(a.right != null));
     const hits = rows.filter((x) => x.right).length, decided = rows.filter((x) => x.right != null).length;
     return shareCard({ kind: 'sheet', eyebrow: 'My picks', brand: cardBrand, who: '', title: `${data.word} ${data.round}`,
-      score: decided ? `${hits} of ${decided} right` : `${rows.length} picks in`, rows }, `My ${data.word} ${data.round} picks.`);
+      score: decided ? `${hits} of ${decided} right` : `${counted(rows.length, 'pick')} in`, rows }, `My ${data.word} ${data.round} picks.`);
   };
 
   // one match: the two sides, the pick, and what came of it

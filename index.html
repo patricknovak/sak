@@ -16,14 +16,165 @@
     <!-- the Super Pools mark; a league with a crest of its own puts it here while it is open (src/lib/homeIcon.ts) -->
     <link rel="icon" href="./app.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./app-180.png" />
-    <!-- the fonts are packed with the site (src/fonts.css): the three every page draws with, asked for as the page starts -->
+    <!-- the fonts are packed with the site (src/fonts.css): the three every page draws with, asked for as the page starts (below) -->
     <link rel="preload" href="/src/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/src/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/src/fonts/barlow-condensed-800i.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- the page is dark, and has its mark, before any of the site's files are here (docs/DEVELOPMENT.md §9.166 and §9.167) -->
+    <meta name="color-scheme" content="dark" />
+    <style>
+      html, body { margin: 0; background: #05080f; }
+      /* as large as on the store app's own launch picture (scripts/app-icons.mjs), and smaller on a phone lying down; in the
+         page's middle, or where the script below says the middle is */
+      .launch { --side: min(var(--launch-side, 18.3vmax), 40vmin, 252px); --middle: var(--launch-tall, 50%); position: fixed; inset: 0; z-index: 200; background: #05080f; }
+      @media (orientation: landscape) { .launch { --middle: var(--launch-wide, 50%); } }
+      .launch > div { position: absolute; top: clamp(36%, var(--middle), 56%); left: 50%; translate: -50% -50%; transition: transform .3s; }
+      .launch > div:has(button) { transform: translateY(-56px); }
+      .launch > div > svg, #launch img { display: block; width: var(--side); height: var(--side); }
+      #launch img { scale: .73; }
+      /* a ring going out from the dot, once there has been a moment to wait */
+      .launch > div::before { content: ''; position: absolute; inset: 13.5%; border-radius: 50%; box-shadow: 0 0 0 2px #f3c04a; opacity: 0; }
+      #launch > div:has(img)::before { border-radius: 24%; box-shadow: 0 0 0 2px #ef2a4f; }
+      @media (prefers-reduced-motion: no-preference) {
+        .launch > div::before { animation: launch-ring 2.2s 1.2s ease-out infinite; }
+        /* a page that opens at once shows no mark on the way; from a Home Screen it is there already, on the phone's own picture */
+        @media (display-mode: browser) { #launch > div { animation: launch-in .3s .15s both; } }
+      }
+      @keyframes launch-in { from { opacity: .01; } } /* with 0 a browser would say it had drawn nothing yet */
+      @keyframes launch-ring { from { opacity: .6; } 70%, to { opacity: 0; transform: scale(1.6); } }
+      .launch section { position: absolute; top: 100%; left: 50%; width: min(340px, 88vw); translate: -50%; text-align: center; }
+      #launch p { margin: 18px 0 0; color: #9fadcc; font: 500 15px/1.45 -apple-system, system-ui, sans-serif; text-wrap: balance; }
+      #launch button { min-height: 44px; margin-top: 14px; padding: 0 22px; border: 1px solid rgb(255 255 255 / .16); border-radius: 14px; background: rgb(255 255 255 / .07); color: #fff; font: 700 15px/1 -apple-system, system-ui, sans-serif; }
+    </style>
+    <script>
+      // An iPhone or an iPad lays a page out for its whole screen first, and once more when it knows where its bars stand; from a
+      // Home Screen it leaves the height of its clock out of the page. What stands in the page's middle is seen to move then, so
+      // there the mark goes by the screen, which never changes: its very middle from a Home Screen, where the phone's own picture
+      // has the mark, and in a browser about the middle of what its bars leave. The store app is the whole screen already
+      (function () {
+        var ua = navigator.userAgent, phone = /iPhone|iPod/.test(ua), pad = /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+        if (window.Capacitor || !phone && !pad) return;
+        var to = document.documentElement.style, long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+        var middle = navigator.standalone ? .5 : phone ? .42 : .46;
+        to.setProperty('--launch-side', long * .183 + 'px');
+        to.setProperty('--launch-tall', long * middle + 'px');
+        to.setProperty('--launch-wide', short * middle + 'px');
+      })();
+    </script>
     <title>Super Pools</title>
   </head>
   <body>
+    <!-- One opening for the site, its copy on a Home Screen and the store app: the phone's launch picture is this very mark in
+         this very place (src/lib/homeIcon.ts, scripts/app-icons.mjs), and it stays over the page until the app has something to
+         show (src/lib/opening.tsx), so from the tap to the page nothing jumps. While a member's phone asks who is there, the
+         lock's cover is this mark in this place once more (src/components/AppLock.tsx) -->
+    <div id="launch" class="launch"><div>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="launch-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe699"/><stop offset=".5" stop-color="#f3c04a"/><stop offset="1" stop-color="#c9850c"/></linearGradient><linearGradient id="launch-ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ea"/><stop offset="1" stop-color="#1553b4"/></linearGradient></defs><circle cx="32" cy="32" r="20" fill="url(#launch-ice)"/><path fill="#fff" d="M39.75 35.5H45.75A1.5 1.5 0 0 1 45.75 38.5H41.85A0.6 0.6 0 0 0 41.25 39.1V41.75A1.5 1.5 0 0 1 38.25 41.75V37A1.5 1.5 0 0 1 39.75 35.5ZM24.25 35.5H18.25A1.5 1.5 0 0 0 18.25 38.5H22.15A0.6 0.6 0 0 1 22.75 39.1V41.75A1.5 1.5 0 0 0 25.75 41.75V37A1.5 1.5 0 0 0 24.25 35.5ZM39.75 28.5H45.75A1.5 1.5 0 0 0 45.75 25.5H41.85A0.6 0.6 0 0 1 41.25 24.9V22.25A1.5 1.5 0 0 0 38.25 22.25V27A1.5 1.5 0 0 0 39.75 28.5ZM24.25 28.5H18.25A1.5 1.5 0 0 1 18.25 25.5H22.15A0.6 0.6 0 0 0 22.75 24.9V22.25A1.5 1.5 0 0 1 25.75 22.25V27A1.5 1.5 0 0 1 24.25 28.5Z"/><circle cx="32" cy="32" r="21" fill="none" stroke="url(#launch-gold)" stroke-width="4.75"/><circle cx="32" cy="32" r="4.75" fill="url(#launch-gold)"/></svg>
+      <section><p role="status"></p></section>
+    </div></div>
     <div id="root"></div>
+    <script>
+      // How the page comes by its files. In the built page the links to the stylesheet and the fonts are asleep (data-rel, put
+      // there by vite.config.ts): each file is fetched here, as often as it takes, and its link is woken once it is in. An
+      // iPhone's browser shows nothing at all while a stylesheet or a font is on its way, and remembers one it couldn't have
+      // through every later load. A script that didn't come is fetched until it has, and then the page is loaded once more:
+      // that browser never looks again for a script while the page is open. Where this phone keeps the version before
+      // (public/sw.js), that opens instead. Written in old words on purpose: this has to run where nothing else could be had.
+      (function () {
+        var KEY = 'sp-again', owed = 0, failed = false, settled = false, going = false, waiting = [], looks = 0, look;
+        var launch = function () { return document.querySelector('#launch section'); };
+        // whether this phone keeps a version of the site (public/sw.js), known a moment after the page starts
+        var kept = false, worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (worker && window.caches) caches.match('./').then(function (r) { kept = !!r; }).catch(function () { /* none, then */ });
+        // SaK's own address opens on SaK's crest, as the app does there
+        if (/^sak\./.test(location.hostname)) document.querySelector('#launch svg').outerHTML = '<img src="./icon.svg" alt="" />';
+
+        function say(words, button) {
+          var at = launch();
+          if (!at) return;
+          at.querySelector('p').textContent = words;
+          if (!button || at.querySelector('button')) return;
+          var b = document.createElement('button');
+          b.type = 'button'; b.textContent = 'Try again';
+          // what waits to be asked for again is; on a line that has only gone quiet nothing does, and the page is loaded afresh,
+          // as it is when it was being loaded again and that went quiet too
+          b.onclick = function () { say('Trying again\u2026'); setTimeout(function () { if (waiting.length && !going) now(); else load(true); }, 400); };
+          at.appendChild(b);
+        }
+        function lost() { say('Super Pools didn\u2019t load. Check your signal: this page tries again by itself when it\u2019s back.', true); }
+
+        // done after so long, or as soon as the reader asks or there may be a way through
+        function later(what, ms) {
+          var go = function () { var i = waiting.indexOf(go); if (i > -1) { waiting.splice(i, 1); what(); } };
+          waiting.push(go);
+          setTimeout(go, ms);
+        }
+        function now() { waiting.slice().forEach(function (go) { go(); }); }
+
+        // the page once more: three times by itself, each a little later than the one before, then every quarter of a minute
+        function lately() {
+          try { return JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (at) { return Date.now() - at < 60000; }); }
+          catch (e) { return [1, 1, 1]; } // no storage to count in
+        }
+        function load(asked, here) {
+          if (going && !asked) return; // unless the reader asks: the one under way may be waiting on what never comes
+          going = true;
+          var goes = asked ? [] : lately();
+          if (goes.length > 2) { lost(); later(function () { going = false; load(true); }, 15000); return; }
+          try { sessionStorage.setItem(KEY, JSON.stringify(goes.concat(Date.now()))); } catch (e) { /* as above */ }
+          if (kept) worker.postMessage({ stay: true });
+          // what is still on its way is let go of first: iOS 18 held the new page back for it, a minute and a half
+          setTimeout(function () { window.stop(); location.reload(); }, here || kept ? 200 : [200, 2000, 5000][goes.length]);
+        }
+
+        // One file, until it is here: past what the browser keeps from the second go on, since it may have been given the page
+        // under the file's name while an update was going out. The app starts without its fonts, so one missing says nothing.
+        function bring(url, then, go, font) {
+          fetch(url, { cache: go ? 'no-cache' : 'default' }).then(function (r) {
+            if (r.ok && !/html/.test(r.headers.get('content-type'))) return r.arrayBuffer().then(then);
+            if (!go) bring(url, then, 1, font);
+            else if (!font) load(); // the site has moved on from the version this page names
+          }).catch(function () {
+            if (font ? go > 5 : kept) return font || load();
+            if (!font && (go > 1 || navigator.onLine === false)) lost();
+            later(function () { bring(url, then, go + 1, font); }, Math.min(5000, 1000 * (go + 1)));
+          });
+        }
+        [].forEach.call(document.querySelectorAll('link[data-rel]'), function (t) {
+          var rel = t.getAttribute('data-rel');
+          bring(t.href, function () { t.rel = rel; }, 0, rel === 'preload');
+        });
+
+        // Loaded again once every script has come or failed, so none is cut short. The page's load event says when; iOS 18 never
+        // sends it once a script that others lean on has failed, and there the browser's own list of what has come says it
+        function allIn() {
+          return settled || [].every.call(document.scripts, function (s) { return !s.src || performance.getEntriesByName(s.src).length; });
+        }
+        function check() {
+          clearTimeout(look);
+          if (!failed || owed) return;
+          if (allIn() || ++looks > 10) load(false, true); else look = setTimeout(check, 500);
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target || {}, own = t.tagName === 'SCRIPT' ? /\/assets\//.test(t.src) : t.rel === 'stylesheet' && t.getAttribute('data-rel');
+          if (!own) return;
+          if (kept) return load();
+          failed = true; owed += 1;
+          bring(t.src || t.href, function () { owed -= 1; check(); }, 1);
+        }, true);
+        window.addEventListener('load', function () { settled = true; check(); });
+        window.addEventListener('online', now);
+        // nobody is left with words alone: a copy on a Home Screen, or an app's own browser, has nothing to load a page again with
+        function slow(last) {
+          var at = launch(), up = document.querySelector('#launch[data-up]');
+          if (!at || at.querySelector('button')) return;
+          if (kept && !last && !up && !lately().length) load();
+          else say('Still loading. Your signal looks slow.', last && !up);
+        }
+        setTimeout(slow, 8000, false);
+        setTimeout(slow, 20000, true);
+      })();
+    </script>
     <script>
       // the site needs a 2023-or-newer browser (iOS 16.4+, Chrome 111+, Firefox 128+): say so instead of showing a broken page
       (function () {

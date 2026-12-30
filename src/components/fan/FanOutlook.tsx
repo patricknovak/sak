@@ -51,7 +51,7 @@ export function FanOutlook({ d, out, base, tr, champ, div, ah, share }: { d: Fan
           <p className="mt-2 text-sm leading-snug text-slate-300">
             On their pace so far they would finish with <b className="text-white">{Math.round(out.pace)}</b> points.{' '}
             {out.need != null && out.needPace != null && (out.need > 0
-              ? <>They need about <b className="text-white">{out.need}</b> more from the last {out.left} games: a {pctStr(out.needPace)} points pace.</>
+              ? <>They need about <b className="text-white">{out.need}</b> more from the last {out.left === 1 ? 'game' : `${out.left} games`}: a {pctStr(out.needPace)} points pace.</>
               : <>They are already past the usual line.</>)}
           </p>
         </div>

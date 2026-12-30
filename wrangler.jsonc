@@ -12,8 +12,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // the app routes in the hash (#/team), so every path is the one page
-    "not_found_handling": "single-page-application",
+    // a path with no file behind it is the Worker's to answer (worker/index.ts): a build file that isn't there is a 404,
+    // anything else is the one page, since the app routes in the hash (#/team). As "single-page-application" Cloudflare
+    // gave the page for both, and a browser that asked for a script while an update was going out was handed the page
+    // under the script's name and told to keep it for a year (docs/DEVELOPMENT.md §9.166)
+    "not_found_handling": "none",
     // the paths the Worker answers itself; the rest go straight to the files
     "run_worker_first": ["/.well-known/*", "/api/*", "/j/*", "/p/*", "/u", "/cal/*", "/og/*", "/fans", "/fans/*", "/robots.txt", "/sitemap.xml"]
   },

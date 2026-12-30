@@ -21,7 +21,10 @@ async function mock(page: import('@playwright/test').Page, phone: boolean) {
       // the phone says yes only once the test lets it
       (window as unknown as { __spAppLockTest: unknown }).__spAppLockTest = {
         available: async () => ({ ok: true, kind: 'face' }),
-        verify: async () => ({ ok: sessionStorage.getItem('e2e-face') !== 'no' }),
+        verify: async () => {
+          while (sessionStorage.getItem('e2e-face') === 'asks') await new Promise((ok) => setTimeout(ok, 50));
+          return { ok: sessionStorage.getItem('e2e-face') !== 'no' };
+        },
       };
     }
   }, [session, phone] as const);
@@ -79,6 +82,32 @@ test('switched on, the app opens behind a cover until the phone says yes', async
   // and the owner's: it comes down
   await page.evaluate(() => sessionStorage.removeItem('e2e-face'));
   await cover.getByRole('button', { name: 'Unlock' }).click();
+  await expect(cover).toHaveCount(0);
+  await expect(page.getByText('You in this pool')).toBeVisible();
+});
+
+// the cover while the phone asks is the opening mark, where the page and the phone's launch picture have it (§9.167): the
+// asking is the phone's own, and until 29 December 2026 the cover talked over it, under a smaller mark in SaK's red glow
+test('while the phone asks, the cover is the opening mark and nothing else', async ({ page }) => {
+  await mock(page, true);
+  await page.addInitScript(() => {
+    localStorage.setItem('sp-app-lock', '1');
+    sessionStorage.setItem('e2e-face', 'asks');
+    const w = window as unknown as { __mark?: string };
+    const look = () => { const m = document.querySelector('#launch svg'); if (m) w.__mark = JSON.stringify(m.getBoundingClientRect()); if (m || !w.__mark) requestAnimationFrame(look); };
+    look();
+  });
+  await page.goto('./#/profile');
+  const cover = page.getByRole('dialog', { name: 'Super Pools is locked' });
+  await expect(cover).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#launch')).toHaveCount(0);
+  await expect(cover).toHaveText('');
+  expect(await cover.locator('svg').evaluate((m) => JSON.stringify(m.getBoundingClientRect()))).toBe(await page.evaluate(() => (window as unknown as { __mark?: string }).__mark));
+  // a phone that never answers doesn't leave its owner with a picture: there is a button before long
+  await expect(cover.getByRole('button', { name: 'Unlock' })).toBeVisible({ timeout: 12_000 });
+  await expect(cover.getByRole('heading', { name: 'Super Pools is locked' })).toBeVisible();
+  // and the answer counts whenever it comes
+  await page.evaluate(() => sessionStorage.removeItem('e2e-face'));
   await expect(cover).toHaveCount(0);
   await expect(page.getByText('You in this pool')).toBeVisible();
 });

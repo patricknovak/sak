@@ -4,7 +4,7 @@ import { ClipboardList, Repeat2, Scale } from 'lucide-react';
 import { useLeague, useSport } from '../lib/store';
 import { positionKeys } from '../lib/sport';
 import type { DraftPick, Player } from '../lib/types';
-import { fmtPts, readable } from '../lib/format';
+import { fmtPts, readable, counted } from '../lib/format';
 import { PlayerRow } from './PlayerCard';
 import { Pos, Section, TeamBadge } from './ui';
 import { PlayerPeek, ScoutBar, StatStrip, sortPlayers, useScout, useScoutCtx } from './TradeScout';
@@ -132,7 +132,7 @@ export function TeamScout({ teamId, hideRoster }: { teamId: number; hideRoster?:
             const traded = picks.filter((k) => k.season === s && k.original_team === teamId && k.team_id !== teamId && !k.player_id);
             return (
               <div key={s} className="card p-3">
-                <div className="mb-2 flex items-center justify-between"><span className="font-bold">{s} draft <span className="text-xs font-normal text-mute">· {whenOf(s)}</span></span><span className="text-xs text-mute">{list.length} picks</span></div>
+                <div className="mb-2 flex items-center justify-between"><span className="font-bold">{s} draft <span className="text-xs font-normal text-mute">· {whenOf(s)}</span></span><span className="text-xs text-mute">{counted(list.length, 'pick')}</span></div>
                 <div className="flex flex-wrap gap-1.5">
                   {list.map((k) => {
                     const on = wantPicks.has(k.id);

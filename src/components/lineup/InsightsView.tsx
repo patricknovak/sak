@@ -104,7 +104,7 @@ export function InsightsView({ kit, teamId, onDay, onInfo }: { kit: Kit; teamId:
               <button key={l.d} type="button" onClick={() => onDay(l.d)} className="flex w-full items-center gap-3 rounded-xl bg-sky-400/[.06] px-3 py-2 text-left ring-1 ring-sky-400/20">
                 <span className="w-12 shrink-0 text-center"><span className="block text-[10px] font-bold uppercase text-sky-200">{weekday(l.d)}</span><span className="block text-sm font-black text-white">{monthDay(l.d)}</span></span>
                 <span className="min-w-0 flex-1 text-xs text-slate-300">
-                  <b className="text-white">{l.n} games.</b> {l.who.length ? <>{l.who.length} of yours play: {l.who.map((x) => <span key={x.p.id} className={isStart(l.slots.get(x.p.id)) ? 'text-emerald-200' : 'text-amber-200'}>{x.p.last_name ?? x.p.name}{isStart(l.slots.get(x.p.id)) ? '' : ' (bench)'}</span>).reduce<React.ReactNode[]>((t, e, i) => (i ? [...t, ', ', e] : [e]), [])}</> : 'None of yours play.'}
+                  <b className="text-white">{l.n} {l.n === 1 ? 'game' : 'games'}.</b> {l.who.length ? <>{l.who.length} of yours {l.who.length === 1 ? 'plays' : 'play'}: {l.who.map((x) => <span key={x.p.id} className={isStart(l.slots.get(x.p.id)) ? 'text-emerald-200' : 'text-amber-200'}>{x.p.last_name ?? x.p.name}{isStart(l.slots.get(x.p.id)) ? '' : ' (bench)'}</span>).reduce<React.ReactNode[]>((t, e, i) => (i ? [...t, ', ', e] : [e]), [])}</> : 'None of yours play.'}
                 </span>
               </button>
             ))}

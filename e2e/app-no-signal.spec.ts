@@ -35,10 +35,11 @@ async function line(page: Page) {
     back: async () => { at.down = false; await page.evaluate(() => { if (!localStorage.getItem('e2e-cut')) return; localStorage.removeItem('e2e-cut'); window.dispatchEvent(new Event('online')); }); },
   };
 }
+// how much this phone keeps, once the league's own copy is there: a page's is written a moment sooner, and counts for nothing alone
 const kept = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
   const req = indexedDB.open('sp-keep', 1);
   req.onupgradeneeded = () => { req.result.createObjectStore('league'); };
-  req.onsuccess = () => { const c = req.result.transaction('league').objectStore('league').count(); c.onsuccess = () => done(c.result); c.onerror = () => done(-1); };
+  req.onsuccess = () => { const k = req.result.transaction('league').objectStore('league').getAllKeys(); k.onsuccess = () => done(k.result.some((x) => /^[^:]+:\d+$/.test(String(x))) ? k.result.length : 0); k.onerror = () => done(-1); };
   req.onerror = () => done(-1);
 }));
 
@@ -66,6 +67,39 @@ test('opened hours later with no signal, the league is there at once, and comes 
   await expect(page.getByText('530.0').first()).toBeVisible({ timeout: 20_000 });
   expect(signal.at.renewed).toBeGreaterThan(0);
   await expect(page.getByText('512.5')).toHaveCount(0);
+});
+
+test('a phone whose storage takes its time opens on the league it kept all the same', async ({ page }) => {
+  let points = 512.5, wait = 0;
+  await open(page, season({ standings: () => [stand(2, points, 1), stand(1, 498, 2), stand(3, 401.25, 3), stand(4, 388, 4)] }));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('e2e-slow')) return;
+    const real = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (...a: Parameters<IDBFactory['open']>) {
+      const req = real.apply(this, a), late = { get result() { return req.result; } } as IDBOpenDBRequest;
+      req.onsuccess = (e) => setTimeout(() => late.onsuccess?.(e), 1200);
+      return late;
+    };
+  });
+  await page.route(/supabase\.co\/rest/, async (route) => { await new Promise((ok) => setTimeout(ok, wait)); await route.fallback(); });
+  const signal = await line(page);
+  await page.goto('./#/');
+  await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => localStorage.setItem('e2e-slow', '1'));
+
+  // with no signal it is all there is: it was shown the door, with its league in its pocket
+  await signal.cut();
+  await page.reload();
+  await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 6000 });
+  await expect(page.getByRole('heading', { name: 'Can’t reach Super Pools' })).toHaveCount(0);
+
+  // and when it is the server that is slower still, its numbers come in behind what was kept
+  await signal.back();
+  points = 530; wait = 5000;
+  await page.reload();
+  await expect(page.getByText('512.5').first()).toBeVisible({ timeout: 4000 });
+  await expect(page.getByText('530.0').first()).toBeVisible({ timeout: 20_000 });
 });
 
 // each page's own read lost for want of a signal: what it says then, what it must never say, and what is there once it is back

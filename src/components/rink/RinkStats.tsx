@@ -4,7 +4,7 @@
 // (migration 354), with shots on goal, so its cards add shooting and save percentages.
 import { useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Flame, Sparkles, Target, Timer, Trophy, Zap } from 'lucide-react';
-import { signed } from '../../lib/format';
+import { signed, counted } from '../../lib/format';
 import { selectAll } from '../../lib/supabase';
 import type { Team } from '../../lib/types';
 import { LoadError, Section, Sheet, Skeleton, TeamBadge } from '../ui';
@@ -118,15 +118,15 @@ function MyLine({ p, total, onOpen }: { p: PlayerStats; total: number; onOpen: (
 function Records({ r, team, game }: { r: LeagueRecords; team: (id: number | null) => Team | undefined; game: TableGame }) {
   const items: { icon: React.ReactNode; label: string; value: string; who: string }[] = [];
   if (r.hardest) items.push({ icon: <Zap size={15} className="text-gold" />, label: 'Hardest goal', value: `${r.hardest.kmh} km/h`, who: team(r.hardest.team)?.name ?? '' });
-  if (r.rally && game === 'air') items.push({ icon: <Flame size={15} className="text-orange-400" />, label: 'Longest rally', value: `${r.rally.n} exchanges`, who: r.rally.teams.map((t) => team(t)?.name ?? '').join(' v ') });
+  if (r.rally && game === 'air') items.push({ icon: <Flame size={15} className="text-orange-400" />, label: 'Longest rally', value: counted(r.rally.n, 'exchange'), who: r.rally.teams.map((t) => team(t)?.name ?? '').join(' v ') });
   if (r.rout) items.push({ icon: <Target size={15} className="text-sky-300" />, label: 'Biggest win', value: `${r.rout.gf}–${r.rout.ga}`, who: `${team(r.rout.team)?.name ?? ''} over ${r.rout.vs != null ? team(r.rout.vs)?.name ?? '' : levelName(r.rout.level, game)?.who ?? 'the computer'}` });
   if (r.sniper) items.push({ icon: <Target size={15} className="text-emerald-300" />, label: 'Sniper', value: pctS(r.sniper.pct), who: `${team(r.sniper.team)?.name ?? ''} · ${r.sniper.shots} shots` });
   if (r.wall) items.push({ icon: <span className="text-sm"><Ico e="🧱" /></span>, label: 'Brick wall', value: `${pctS(r.wall.pct)} saves`, who: `${team(r.wall.team)?.name ?? ''} · ${r.wall.shots} faced` });
-  if (r.ownGoals) items.push({ icon: <span className="text-sm">🙈</span>, label: 'Own goal king', value: `${r.ownGoals.n} own goals`, who: team(r.ownGoals.team)?.name ?? '' });
+  if (r.ownGoals) items.push({ icon: <span className="text-sm">🙈</span>, label: 'Own goal king', value: counted(r.ownGoals.n, 'own goal'), who: team(r.ownGoals.team)?.name ?? '' });
   return (
     <div>
       <div className="mb-2 flex items-center gap-3 px-1 text-xs text-mute">
-        <span><b className="num text-white">{r.games}</b> games</span><span><b className="num text-white">{r.duels}</b> duels</span><span><b className="num text-white">{r.goals}</b> goals</span>
+        <span><b className="num text-white">{r.games}</b> {r.games === 1 ? 'game' : 'games'}</span><span><b className="num text-white">{r.duels}</b> {r.duels === 1 ? 'duel' : 'duels'}</span><span><b className="num text-white">{r.goals}</b> {r.goals === 1 ? 'goal' : 'goals'}</span>
       </div>
       {items.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
@@ -201,12 +201,12 @@ function PlayerCard({ p, team, game }: { p: PlayerStats; team: (id: number | nul
       <RatingChart path={p.path} />
 
       <div className="grid grid-cols-3 gap-2">
-        <Tile label="Played" value={p.all.gp} sub={`${p.duels.gp} duels`} />
+        <Tile label="Played" value={p.all.gp} sub={counted(p.duels.gp, 'duel')} />
         <Tile label="Won–lost" value={`${p.all.w}–${p.all.l}`} sub={pctS(p.all.gp ? p.all.w / p.all.gp : null)} />
         <Tile label="Goal diff" value={`${p.all.gf - p.all.ga > 0 ? '+' : ''}${p.all.gf - p.all.ga}`} />
         <Tile label="Goals" value={p.all.gf} sub={`${one(p.all.gp ? p.all.gf / p.all.gp : null)} a game`} />
         <Tile label="Against" value={p.all.ga} sub={`${one(p.all.gp ? p.all.ga / p.all.gp : null)} a game`} />
-        <Tile label="Own goals" value={p.all.own} sub={p.all.own ? `1 every ${one(p.all.gp / p.all.own)} games` : 'clean'} />
+        <Tile label="Own goals" value={p.all.own} sub={p.all.own ? `1 every ${p.all.gp === p.all.own ? 'game' : `${one(p.all.gp / p.all.own)} games`}` : 'clean'} />
         <Tile label="Hardest" value={p.best ? `${p.best}` : '—'} sub="km/h" />
         {game === 'rod'
           ? <Tile label="Shooting" value={pctS(shootPct(p.all))} sub={`${p.all.sf} shots`} />

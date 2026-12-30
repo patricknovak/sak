@@ -10,7 +10,7 @@ import { useLeague, useSport } from '../lib/store';
 import { calledOff, hasStarted, plays, positionKeys } from '../lib/sport';
 import { got, rpc, supabase } from '../lib/supabase';
 import { useRead } from '../lib/back';
-import { etToday, fmtPts, injuryBack } from '../lib/format';
+import { etToday, fmtPts, injuryBack, counted } from '../lib/format';
 import { optimize, slotOk as canPlay, gamesOf, availability, type Basis, type LContext } from '../lib/lineup';
 import { lineFor, minSample, rosPoints, statValue, fmtStat, TIMEFRAMES, type Timeframe } from '../lib/playerstats';
 import { useProjDetails, useSeasonGames } from '../lib/projections';
@@ -190,7 +190,7 @@ export function LineupPlanner({ kit, roster, teamId, initialDay }: { kit: Kit; r
     const targets = days.filter((d) => d > today).slice(0, n);
     let prev = effective(targets[0] ?? today).slots;
     void keep(targets.map((d) => { prev = optimizeDay(d, prev); return { d, next: prev, cur: effective(d).slots }; }),
-      `Best lineup set for the next ${targets.length} days, pins respected`);
+      targets.length === 1 ? 'Best lineup set for the next day, pins respected' : `Best lineup set for the next ${targets.length} days, pins respected`);
   };
 
   const clearDay = () => { void keep([{ d: day, next: null, cur: eff.slots }], `${dayLabel(day)} ${monthDay(day)} carries forward again`); };
@@ -369,7 +369,7 @@ export function LineupPlanner({ kit, roster, teamId, initialDay }: { kit: Kit; r
         <div className="flex flex-wrap gap-1.5 text-[11px]">
           <span className="chip">{playingNow} of {roster.filter((x) => gameFor(x.p, day)).length} with games in the lineup</span>
           {benchedPlaying.length > 0 && <span className="chip bg-amber-500/15 text-amber-200"><Ico e="⚠️" /> {benchedPlaying.length} benched with a game</span>}
-          {idleStarters.length > 0 && <span className="chip bg-white/[.05] text-mute">{idleStarters.length} starters idle</span>}
+          {idleStarters.length > 0 && <span className="chip bg-white/[.05] text-mute">{counted(idleStarters.length, 'starter')} idle</span>}
           {emptyOnGameDay > 0 && <span className="chip bg-amber-500/15 text-amber-200">{emptyOnGameDay} empty starting slot{emptyOnGameDay > 1 ? 's' : ''}</span>}
           {over.map((o) => <span key={o} className="chip bg-red-500/20 text-red-200"><Ico e="⛔" /> {o}</span>)}
         </div>

@@ -29,9 +29,32 @@ function filesFirst(): Plugin {
   };
 }
 
+// The page has its launch mark on the screen the moment its own few lines arrive, and asks for its files itself
+// (index.html, docs/DEVELOPMENT.md §9.166). A stylesheet or a font named in it keeps an iPhone's screen white until it has
+// come, wherever the link stands: those links are put to sleep here, for the page to wake. The files the first script needs
+// are named too, so that they come together and not one after the other. The build names them in modulepreload links, and
+// that browser remembers one it couldn't have through every later load of the page (WebKit 270357): a first visit cut off
+// half way stayed an empty screen for as long as the tab was open. They are scripts of their own here, after the first one,
+// which has run them all by the time their turn comes.
+function drawsFirst(): Plugin {
+  return {
+    name: 'draws-first',
+    transformIndexHtml: { order: 'post', handler(html) {
+      const first: string[] = [], needs: string[] = [];
+      const rest = html
+        .replace(/<link rel="(stylesheet|preload)"(?=[^>]*(?:assets\/|as="font"))/g, '<link data-rel="$1"')
+        .replace(/\n?[ \t]*(?:<link rel="modulepreload"[^>]*? href="([^"]*assets\/[^"]+)"[^>]*>|<script type="module"[^>]*assets\/[^>]*><\/script>)/g, (tag, file?: string) => {
+          if (file) needs.push(`<script type="module" crossorigin src="${file}"></script>`); else first.push(tag.trim());
+          return '';
+        });
+      return first.length ? rest.replace('</body>', () => `  ${[...first, ...needs].join('\n    ')}\n  </body>`) : html;
+    } },
+  };
+}
+
 // relative base so the build works at https://<user>.github.io/<repo>/ and on any custom domain
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [filesFirst(), react(), tailwindcss(), storeBanner((loadEnv(mode, process.cwd(), 'VITE_').VITE_IOS_APP_ID ?? '').trim())],
+  plugins: [filesFirst(), react(), tailwindcss(), drawsFirst(), storeBanner((loadEnv(mode, process.cwd(), 'VITE_').VITE_IOS_APP_ID ?? '').trim())],
   build: { chunkSizeWarningLimit: 900 },
 }));

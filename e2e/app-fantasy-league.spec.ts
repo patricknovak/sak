@@ -937,7 +937,8 @@ test('a page the new version replaced reloads without flashing the error screen'
   await expect(page.getByText('Blue Liners').first()).toBeVisible({ timeout: 30_000 });
   let loads = 0;
   page.on('load', () => { loads++; });
-  await page.route('**/assets/Standings-*.js', (route) => route.abort());
+  // kept from the site's own worker too, which asks for the page's files since 29 December 2026 (public/sw.js)
+  await page.context().route('**/assets/Standings-*.js', (route) => route.abort());
   await page.evaluate(() => { window.location.hash = '#/standings'; });
   await expect(page.getByText('A new version of the site is out. Reload to get it.')).toBeVisible({ timeout: 30_000 });
   expect(loads, 'one reload, not a loop').toBe(1);

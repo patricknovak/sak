@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { calledOff } from '../lib/sport';
 import { rpc } from '../lib/supabase';
-import { etToday, fmtPts } from '../lib/format';
+import { etToday, fmtPts, counted } from '../lib/format';
 import { optimize, weekEndOf, gamesLeftThisWeek, locked as isLocked, type Basis, type LContext, type Mode, type Plan } from '../lib/lineup';
 import { addDays, planDays, type DayPlan } from '../lib/lineupplan';
 import { dayAhead } from '../lib/savedDays';
@@ -164,13 +164,13 @@ export function LineupTools({ kit, open, onClose, roster }: { kit: Kit; open: bo
                   const better = (d: DayPlan) => d.moves > 0 && d.value - d.before > 0.05;
                   const changed = span.filter(better).length;
                   return <>
-                    <div className="text-sm"><span className="font-semibold">{span.length} days</span><span className="text-mute"> · as your days stand now: {fmtPts(before)} → best each day: </span><span className="font-semibold text-emerald-300">{fmtPts(after)}</span><span className="text-mute"> projected pts</span>{after - before >= 0.5 && <span className="ml-1 chip bg-emerald-500/15 text-emerald-200">+{fmtPts(after - before)}</span>}</div>
+                    <div className="text-sm"><span className="font-semibold">{counted(span.length, 'day')}</span><span className="text-mute"> · as your days stand now: {fmtPts(before)} → best each day: </span><span className="font-semibold text-emerald-300">{fmtPts(after)}</span><span className="text-mute"> projected pts</span>{after - before >= 0.5 && <span className="ml-1 chip bg-emerald-500/15 text-emerald-200">+{fmtPts(after - before)}</span>}</div>
                     <div className="scroll-x mt-2 flex gap-1">
                       {span.map((d) => <div key={d.date} className={`w-11 shrink-0 rounded-lg px-1 py-1 text-center text-[10px] ${better(d) ? 'bg-sky-500/15 text-sky-100' : 'bg-white/[.04] text-mute'}`}><div>{new Date(d.date + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'narrow', timeZone: 'UTC' })} {Number(d.date.slice(8))}</div><div className="num font-bold">{fmtPts(d.value, 0)}</div></div>)}
                     </div>
                     <p className="mt-1.5 text-[11px] text-mute">Each day gets its own best lineup (shaded days gain points). Today is set now; the other days are saved on Daily lineups and replace anything you saved for them.</p>
                     {changed === 0 ? <div className="mt-2 text-center text-sm text-emerald-200"><Ico e="✅" /> Every day is already set to its best lineup.</div>
-                      : <button className="btn-blue mt-2 w-full" disabled={busy} onClick={() => confirm(`Set the best lineup for each of the next ${span.length} days? It replaces lineups you already saved for those days.`) && applySpan(span)}>Set {span.length} days ({changed} gain points)</button>}
+                      : <button className="btn-blue mt-2 w-full" disabled={busy} onClick={() => confirm(span.length === 1 ? 'Set the best lineup for that day? It replaces one you already saved for it.' : `Set the best lineup for each of the next ${span.length} days? It replaces lineups you already saved for those days.`) && applySpan(span)}>Set {counted(span.length, 'day')} ({changed} {changed === 1 ? 'gains' : 'gain'} points)</button>}
                   </>;
                 })()}
               </div>

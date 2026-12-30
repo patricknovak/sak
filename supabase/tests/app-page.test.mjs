@@ -4,7 +4,7 @@
 // website's may, since people zoom in to read there.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { heldStill } from '../../scripts/app-web.mjs';
+import { awake, heldStill } from '../../scripts/app-web.mjs';
 
 const site = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const viewport = (html) => [...html.matchAll(/<meta name="viewport" content="([^"]*)"/g)].map((m) => m[1]);
@@ -16,5 +16,10 @@ assert.equal(heldStill(heldStill(site)), heldStill(site), 'once is enough');
 // a page whose viewport is written another way stops the build, rather than going to a phone that can zoom it
 assert.throws(() => heldStill('<head><title>Super Pools</title></head>'), /no viewport/);
 assert.throws(() => heldStill('<meta name="viewport" content="width=device-width, maximum-scale=5" />'), /no viewport/);
+
+// the website's links sleep until the page has fetched their files; the app's files are on the phone, and its links are ordinary ones
+const asleep = '<link data-rel="preload" href="./assets/inter-AAAAAAAA.woff2" as="font" crossorigin />\n<link data-rel="stylesheet" crossorigin href="./assets/index-AAAAAAAA.css">\n<script>document.querySelectorAll(\'link[data-rel]\')</script>';
+assert.equal(awake(asleep), asleep.replaceAll('<link data-rel=', '<link rel='), 'the links and nothing else');
+assert.equal(awake(site), site, 'none is asleep before the build');
 
 console.log('app page tests passed');

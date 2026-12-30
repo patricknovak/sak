@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { extraTime } from '../lib/sport';
 import { got, supabase } from '../lib/supabase';
-import { fmtPts } from '../lib/format';
+import { fmtPts, counted } from '../lib/format';
 import { scoringLine } from './GameSheet';
 import { Headshot, LoadError, Pos, slides } from './ui';
 import type { Game, Player, Roster } from '../lib/types';
@@ -74,13 +74,13 @@ export function PastDay({ day, roster, teamId, onInfo }: { day: string; roster: 
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="font-semibold">{dayName}</div>
-            <div className="text-xs text-mute">{snaps.length === 0 ? 'None of your players had a game that day.' : `The lineup as it was locked at each ${start}. ${scored} of ${starters.length} starters scored.`}</div>
+            <div className="text-xs text-mute">{snaps.length === 0 ? 'None of your players had a game that day.' : `The lineup as it was locked at each ${start}. ${scored} of ${counted(starters.length, 'starter')} scored.`}</div>
           </div>
           <div className="text-right text-xs"><div className="num text-base font-bold text-emerald-300">{fmtPts(total, 2)}</div><div className="text-mute">points that day</div></div>
         </div>
         {snaps.length > 0 && (
           <div className="flex flex-wrap gap-1.5 text-[11px]">
-            <span className="chip">{starters.length} starters with a game</span>
+            <span className="chip">{counted(starters.length, 'starter')} with a game</span>
             {benched > 0 && <span className="chip bg-amber-500/15 text-amber-200">{fmtPts(benched, 1)} left on the bench</span>}
             {best?.pg && <span className="chip bg-emerald-500/15 text-emerald-200"><Ico e="⭐" /> {best.p?.name} {fmtPts(best.pg.fpts, 1)}</span>}
           </div>

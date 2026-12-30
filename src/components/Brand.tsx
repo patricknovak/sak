@@ -1,18 +1,27 @@
 // The league wordmark: the first word in championship gold, the second in tracked silver caps ("SAK" +
 // "SUPERLEAGUE" for SaK; whatever the league's brand row says on Super Pools). One component so the
 // sidebar, phone header, login screen and TV board all match.
+import { useId } from 'react';
 import { useBrand } from '../lib/brand';
 import { badgeLetters } from '../lib/badge';
 import { useLeague } from '../lib/store';
 
-// the product's faceoff-dot mark (docs/BRAND.md): used on #/start, #/new and the product sign-in
-export function ProductMark({ size = 56 }: { size?: number }) {
+// The product's faceoff dot (docs/BRAND.md §6) as it is on the icon and the launch picture, standing free: its ring and dot
+// wear the accent of the league the page is in. `own` is the opening's: the product's own gold whatever league is open, in
+// the same 64-point box as index.html's, for the lock's cover, which stands where that mark did
+const ACCENT = ['var(--gold-btn-hi)', 'var(--color-gold)', 'var(--gold-lo)'], GOLD = ['#ffe699', '#f3c04a', '#c9850c'];
+export function ProductMark({ size = 56, own = false }: { size?: number; own?: boolean }) {
+  const id = useId();
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden className="text-gold">
-      <rect width="64" height="64" rx="14" fill="#111b30" />
-      <circle cx="32" cy="32" r="21" fill="#1f6fd0" stroke="currentColor" strokeWidth="4.75" />
+    <svg viewBox={own ? '0 0 64 64' : '8 8 48 48'} width={size} height={size} aria-hidden>
+      <defs>
+        <linearGradient id={`${id}ring`} x1="0" y1="0" x2="0" y2="1">{(own ? GOLD : ACCENT).map((c, i) => <stop key={c} offset={i / 2} style={{ stopColor: c }} />)}</linearGradient>
+        <linearGradient id={`${id}ice`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5fb4ea" /><stop offset="1" stopColor="#1553b4" /></linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="20" fill={`url(#${id}ice)`} />
       <path fill="#fff" d="M39.75 35.5H45.75A1.5 1.5 0 0 1 45.75 38.5H41.85A0.6 0.6 0 0 0 41.25 39.1V41.75A1.5 1.5 0 0 1 38.25 41.75V37A1.5 1.5 0 0 1 39.75 35.5ZM24.25 35.5H18.25A1.5 1.5 0 0 0 18.25 38.5H22.15A0.6 0.6 0 0 1 22.75 39.1V41.75A1.5 1.5 0 0 0 25.75 41.75V37A1.5 1.5 0 0 0 24.25 35.5ZM39.75 28.5H45.75A1.5 1.5 0 0 0 45.75 25.5H41.85A0.6 0.6 0 0 1 41.25 24.9V22.25A1.5 1.5 0 0 0 38.25 22.25V27A1.5 1.5 0 0 0 39.75 28.5ZM24.25 28.5H18.25A1.5 1.5 0 0 1 18.25 25.5H22.15A0.6 0.6 0 0 0 22.75 24.9V22.25A1.5 1.5 0 0 1 25.75 22.25V27A1.5 1.5 0 0 1 24.25 28.5Z" />
-      <circle cx="32" cy="32" r="4.75" fill="currentColor" />
+      <circle cx="32" cy="32" r="21" fill="none" stroke={`url(#${id}ring)`} strokeWidth="4.75" />
+      <circle cx="32" cy="32" r="4.75" fill={`url(#${id}ring)`} />
     </svg>
   );
 }

@@ -220,7 +220,7 @@ test('a page out of reach says so, leaves the rest of the site up, and opens by 
   // forgets, so the test remembers for it
   const failed = new Set<string>();
   page.on('requestfailed', (r) => { if (r.resourceType() === 'script') failed.add(r.url()); });
-  await page.route('**/assets/*.js', (route) => (route.request().resourceType() === 'script' && failed.has(route.request().url()) ? route.abort() : route.fallback()));
+  await context.route('**/assets/*.js', (route) => (route.request().resourceType() === 'script' && failed.has(route.request().url()) ? route.abort() : route.fallback()));
   const seen = loads(page);
   await context.setOffline(true);
   await page.evaluate(() => { location.hash = '#/standings'; });
@@ -245,7 +245,7 @@ test('a sheet out of reach says it didn’t open and to check the connection', a
   await open(page, season(), {}, false);
   await page.goto('./#/');
   await expect(page.getByText('Welcome, Theo')).toBeVisible({ timeout: 30_000 });
-  await page.route('**/assets/QuickFind-*', (route) => route.abort());
+  await context.route('**/assets/QuickFind-*', (route) => route.abort());
   await context.setOffline(true);
   await page.keyboard.press('ControlOrMeta+k');
   const said = page.getByRole('alert').getByText('The search didn’t open. Check your connection and try again.');
@@ -253,7 +253,7 @@ test('a sheet out of reach says it didn’t open and to check the connection', a
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(said).toHaveCount(0);
   await context.setOffline(false);
-  await page.unroute('**/assets/QuickFind-*');
+  await context.unroute('**/assets/QuickFind-*');
   await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByRole('dialog', { name: 'Find anything' })).toBeVisible({ timeout: 20_000 });
 });

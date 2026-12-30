@@ -32,7 +32,7 @@ import { placesIn } from '../lib/poolHero';
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
 import { Ico, lead } from '../components/Ico';
 import { hueOf } from '../lib/clubOf';
-import { clubGlow, onClub, readable, stop } from '../lib/format';
+import { clubGlow, onClub, readable, stop, counted } from '../lib/format';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
 // The pool's games (migration 165, docs/POOL-TYPES.md): Pick the series (each series' winner and how many games it
@@ -559,7 +559,7 @@ export function PoolGameCards({ games }: { games: PoolGame[] | null }) {
       })}
       {done.length > 2 && (
         <button type="button" onClick={() => setShowDone(!showDone)} className="rounded-2xl border border-white/[.07] bg-white/[.03] px-4 py-3 text-left text-sm font-semibold text-slate-300 hover:text-white md:col-span-2">
-          {showDone ? 'Hide the finished games' : `Show ${done.length} finished games`}
+          {showDone ? `Hide the finished ${done.length === 1 ? 'game' : 'games'}` : `Show ${counted(done.length, 'finished game')}`}
         </button>
       )}
     </div>

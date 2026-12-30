@@ -40,4 +40,11 @@ const layer = (n) => readFileSync(inApp(`Assets/${named.find((f) => f.includes(n
 const [, r, wide] = mark.match(/r="([\d.]+)" fill="none" stroke="url\(#gold\)" stroke-width="([\d.]+)"/).map(Number), dot = Number(mark.match(/r="([\d.]+)" fill="url\(#gold\)"/)[1]);
 for (const radius of [r + wide / 2, r - wide / 2]) assert.match(layer('ring'), new RegExp(`a${radius * 16} ${radius * 16} `), `the ring at ${radius}`);
 assert.match(layer('puck'), new RegExp(`a${dot * 16} ${dot * 16} `));
+// the mark the page opens on, and the one on the app's own pages and the lock's cover, are that drawing in those colours (§9.167)
+const brand = readFileSync(new URL('../../src/components/Brand.tsx', import.meta.url), 'utf8');
+for (const [name, at] of [['index.html', html], ['Brand.tsx', brand]]) {
+  assert.ok(at.includes(mark.match(/<path fill="#fff" d="[^"]+"/)[0]), `${name} draws other marks`);
+  assert.match(at, new RegExp(`r="${r}" fill="none" stroke=\\S+ stroke-?[wW]idth="${wide}"`), `${name} draws another ring`);
+  for (const id of ['gold', 'ice']) for (const [, c] of mark.match(new RegExp(`<linearGradient id="${id}".*?</linearGradient>`))[0].matchAll(/stop-color="(#\w+)"/g)) assert.ok(at.includes(c), `${name} has no ${c}`);
+}
 console.log('home-icon: ok');

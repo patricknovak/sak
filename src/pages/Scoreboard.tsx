@@ -7,7 +7,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeague, useNow, useSport } from '../lib/store';
 import { calledOff, hasStarted, isFinal, isLive, type SportConfig } from '../lib/sport';
 import { got, selectAll, supabase } from '../lib/supabase';
-import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, stop } from '../lib/format';
+import { fmtDate, fmtDateTime, fmtPts, fmtTime, NHL_COLORS, ordinal, readable, stop, counted } from '../lib/format';
 import { clubLogosShown } from '../lib/features';
 import { Facts, LoadError, NhlLogo, PageHeader, Pos, Section, TeamBadge } from '../components/ui';
 import { PlayerTag } from '../components/PlayerCard';
@@ -401,7 +401,7 @@ export default function Scoreboard() {
                   </span>
                 )}
                 foot={(st?.all ?? 0) > 0 && <>
-                  <span className="rounded-full bg-black/30 px-1.5 py-1 text-slate-200" title="League starters in this game">{st!.all} starters</span>
+                  <span className="rounded-full bg-black/30 px-1.5 py-1 text-slate-200" title="League starters in this game">{counted(st!.all, 'starter')}</span>
                   {st!.mine > 0 && <span className="rounded-full bg-sky-300/90 px-1.5 py-1 font-bold text-[#06101f]" title="Your starters in this game">you {st!.mine}</span>}
                 </>} />
             );

@@ -5018,3 +5018,91 @@ the phone puts its keys away. The tests press Send too, but a desktop's browser 
 
 **Held** by a journey in `e2e/app-fantasy-league.spec.ts`: a message sent, a name taken and the plus pressed with the cursor where it was, and Reply
 and Edit putting it in the box; and by two in `e2e/app-store-review.spec.ts`, for the grey letters and for who is typing.
+
+### 9.166 The website opens, whatever the signal (29 December 2026)
+
+The store app carries the site's files inside it. A browser, and the copy of the site on a Home Screen, asked for the page again at every
+opening, so with no signal a member got the browser's own error where their league had been, whatever this phone had kept of it (§9.87).
+Looking at how the website opens found three more things wrong with it.
+
+- **With no signal, or hardly any.** A member's browser keeps the site's own files (`public/sw.js`, told by `src/lib/keepSite.ts` which
+  version this is and which files were used, once the page has settled). Online the page always comes from the site, so an update is on every
+  phone at its next opening. What is kept opens with no way through, or after three seconds without an answer (eight for whoever loads the
+  page again, who wants the newest); one older than two weeks only with no way through at all.
+  - One cache for each version, named by its first script, the page put in last: a version is there whole or it isn't there. The last two stay,
+    for a tab that is still running the older one.
+  - An update brings along, under their new names, the pages and parts this phone has opened before, or yesterday's pages wouldn't open on a
+    train today after an update nobody noticed. A file's name without its eight changing letters says which is which.
+  - Nothing comes down the line twice, and it costs the opening nothing: 237 ms with it and 231 without on that slowed computer.
+  - Only the site's files are kept, the same for everybody. What a member last saw of their league is `keep.ts`'s, as before. Somebody reading
+    an invite, the store app and a browser driven by a script keep nothing.
+- **While it comes.** An iPhone's browser shows nothing at all, not even the page's dark background, until the page's stylesheet and its fonts
+  are in, wherever in the page their links stand (tried in the simulator, iOS 27.2). The launch mark is in `index.html` itself now, the links to
+  those files sleep in the built page (`data-rel`, `drawsFirst` in `vite.config.ts`), and the page's own few lines fetch each file and wake its
+  link once it is in. `src/main.tsx` waits for the stylesheet, and the mark stays until the app has something to show (§9.167). After eight
+  seconds a slow line is told so. The store app's page keeps ordinary links (`awake` in `scripts/app-web.mjs`): its files are on the phone.
+- **A first visit cut off half way.** That browser also remembers a file it couldn't have: one named in a link through every later load of the page
+  ([WebKit 270357](https://bugs.webkit.org/show_bug.cgi?id=270357)), a script for as long as the page is open (§9.163). A file out of reach for a
+  second and a half left an empty screen for as long as the tab was open. What a page fetches for itself it can ask for again, so each file is asked
+  for until it is here. The files the first script needs, which the build names in `modulepreload` links, are scripts of their own after the first
+  one; when one of those didn't come, the page is loaded once more as soon as all of them can be had. After three goes it says so, with Try again.
+  The page's load event says when every script has come or failed. On iOS 18 it comes 80 seconds late once a script that others lean on has
+  failed, so the browser's own list of what has come is looked at too (`allIn`). Asked to load the page again there, it sat on that as well, for as
+  long, so what is still on its way is let go of first (`window.stop()`), and Try again asks for the page once more whatever is under way.
+- **A line that goes quiet.** A page's file that has said nothing for ten seconds is given up on (`QUIET` in `src/lib/filesFirst.ts`), and the next
+  go starts afresh. It was waited for as long as the browser would, a minute and more, and Try again waited with it. The opening itself has Try
+  again after twenty seconds in which nothing came and nothing failed: a copy on a Home Screen, and the browser inside another app, have no button
+  of their own that loads a page once more.
+- **A phone whose storage is slow.** What it kept of the league had 400 ms to come out of its storage (§9.87). After that the member stood before
+  "Can't reach Super Pools" with their league on the phone. It is opened on whenever it comes, as long as the server hasn't answered first, and with
+  no way through it has five seconds (`openOn` in `src/lib/store.tsx`).
+- **What it costs.** On a slow line and a computer slowed to a cheap phone the page is dark after 0.2 seconds, where it was white for 1.5, with its
+  mark a moment later, and the app is up as soon as before (3.25 seconds and 3.24). A later visit is 0.04 seconds slower.
+- **An update on its way out.** Cloudflare gave the page for any path it had no file for
+  ([single-page-application](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)), and `/assets/*` tells a
+  browser to keep what it gets for a year. One that asked for a new script a moment before it was there kept the page under the script's name,
+  and had an empty screen until somebody cleared it. A build file that isn't there is a 404 now, kept by nobody (`not_found_handling` is `none`,
+  `worker/index.ts`), any other path still opens the app, and a browser that holds the page under a file's name asks past it and gets the file.
+
+If keeping the site ever goes wrong, take the `fetch` listener out of `public/sw.js` and deploy: every browser asks for that file at every opening
+and never keeps it.
+
+**Held** by `site-worker.test.mjs` (the real `sw.js` with a stand-in browser), `worker/test/site.test.mjs` (the Worker under wrangler), the seventeen
+journeys of `e2e/app-no-connection.spec.ts`, against a server the test can take away, slow down, cut off or move on to a new version
+(`e2e/ownSite.ts`), and one of `e2e/app-no-signal.spec.ts` for the slow storage. A journey that takes a file of the site away does it for the whole
+browser (`context.route`): the page's own worker may be the one that asks for it, and `page.route` never sees that.
+
+### 9.167 One opening, from the tap to the page (29 December 2026)
+
+Between the tap on the icon and the first page a member saw up to three things: the phone's own picture of the app, or a white screen for the
+site's copy on a Home Screen, then the mark in `index.html`, then the app's opening screen. That last one drew a flat tile of the mark with the red
+glow of SaK's goal light behind it and the name under it, and in Safari it stood 80 points higher than the mark before it, which jumped. Now it is
+one mark in one place, from the first frame to the page.
+
+- **The mark** is `#launch` in `index.html`: the faceoff dot in full dress, standing free, as large as on the store app's launch picture (18.3% of
+  the screen's longer side, never more than 40% of the shorter one or 252 points). It lies over the page until the app has something to show.
+  `Opening` is drawn while the league isn't here yet, `Opened` stands beside the app and outside whatever may fail (`src/lib/opening.tsx`), and
+  between them they take the mark away in the same breath as the page appears. Nothing else draws an opening screen.
+- **Where it stands** goes by the screen on an iPhone and an iPad, never by the page. Safari lays a page out for the whole screen first and a blink
+  later for what its bars leave of it, and from a Home Screen iOS 26 and 27 leave the height of the clock out of the page
+  ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)). In the page's middle the mark jumped 80 points in Safari's first blink and
+  stood 31 above the one on the phone's own picture (iPhone 17 Pro Max, iOS 27.2). A few lines before anything is drawn say where the middle is
+  (`--launch-tall`, and `--launch-wide` on its side): the screen's own from a Home Screen, about the middle of what the bars leave in a browser.
+  Everywhere else, the store app too, it is the page's middle.
+- **What moves.** A ring goes out from the dot once there has been a second to wait. In a browser the mark fades in after a moment, so a page that
+  opens at once shows nothing on the way. With Reduce Motion neither. Words, and Try again, come under it only when there is something to say.
+- **From a Home Screen** an iPhone shows a white screen until the page has drawn, unless the page names a picture of exactly that screen's size
+  ([how it is asked for](https://web.dev/learn/pwa/enhancements?hl=en)). There are some forty sizes with the iPads. So the phone draws its own, a
+  few seconds after the site has opened in Safari (`startLaunchPicture` in `src/lib/homeIcon.ts`): the same mark in the same place, SaK's crest on
+  SaK's own address, upright for an iPhone and both ways for an iPad. The phone takes the picture along as the copy is added (it lies beside the
+  icon as `startup.png`, seen in the simulator on iOS 27.2 and 18.2), so a copy added before this still begins on white, until the page's own mark
+  is there. Taking it off and adding it again would cure that and sign its owner out (§9.119): nobody is told to.
+- **Face ID.** The lock's cover (§9.88) talked over the phone's own asking, under the tile and the red glow. It is the opening mark where the
+  launch picture had it while the phone asks, and says what to do once the phone has said no, or nothing for eight seconds.
+- **In the app** `ProductMark` (the sign-in page, the start page, an invite, the fan zones) is that drawing too, with the ring and the dot in the
+  accent of the league the page is in.
+
+**Held** by `e2e/app-launch-picture.spec.ts` (the picture an iPhone and an iPad draw has its mark within a dot of the page's own, and the mark stays
+where it is whatever the bars take),
+`e2e/app-lock.spec.ts` (the cover's mark is where the opening's was), `e2e/app-no-connection.spec.ts` (what stands there while the site is slow or
+out of reach) and `home-icon.test.mjs` (the page's mark, the app's and the icon's are one drawing in the same colours).

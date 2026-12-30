@@ -22,7 +22,8 @@
 //   /api/seat         a name-only seat's way back in when a phone's browser has cleared its storage (worker/seat.ts)
 //   /u?e=…&s=…       the unsubscribe link in a lifecycle email (worker/unsubscribe.ts): a page with one button, and
 //                     the mail app's own one-click unsubscribe (a POST)
-// Everything else is the app, unchanged. Postgres stays the source of truth: the Worker reads only what the public key
+// Everything else is the app: its files, which Cloudflare serves without asking the Worker, and for a path with no file the
+// one page, or a 404 for a build file that isn't there. Postgres stays the source of truth: the Worker reads only what the public key
 // may (invite_preview, league_by_host) and the public sports feeds.
 import { hub, img } from './hub';
 import { live, LiveRoom } from './live';
@@ -88,8 +89,13 @@ export default {
       }
       return withSecurity(new Response('Something went wrong', { status: 502 }));
     }
-    // static assets: public/_headers also applies; this covers any path that still hits the Worker
-    return withSecurity(await env.ASSETS.fetch(req));
+    // What is left has no file behind it: Cloudflare answers for the files itself and never comes here for them. A build
+    // file that isn't there is an older version's, or a newer one's on its way out: said plainly, and kept by nobody
+    if (p.startsWith('/assets/')) return withSecurity(new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } }));
+    // a page's address typed without its hash (…/new, …/team/5) opens the page it names
+    if (/^(\/[\w-]+)+\/?$/.test(p) && req.headers.get('sec-fetch-mode') === 'navigate') return withSecurity(Response.redirect(`${url.origin}/#${p}${url.search}`, 302));
+    // any other path is the app, which routes in the hash (public/_headers applies to its page)
+    return withSecurity(await env.ASSETS.fetch(new Request(new URL('/', url), { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: req.headers })));
   },
 } satisfies ExportedHandler<Env>;
 

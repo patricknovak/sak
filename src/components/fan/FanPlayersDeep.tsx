@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Flame, Snowflake } from 'lucide-react';
 import { usePlayerInfo } from '../../lib/playerInfo';
 import { fmtToi } from '../../lib/fanZone';
-import { signed } from '../../lib/format';
+import { signed, counted } from '../../lib/format';
 import type { CreaseRead, Milestone, PlayerRead } from '../../lib/fanDeep';
 import { Chips, pctStr } from './kit';
 
@@ -107,7 +107,7 @@ export function Milestones({ list }: { list: Milestone[] }) {
             </span>
             <span className="shrink-0 text-right">
               <span className="num block font-display text-lg font-extrabold leading-none" style={{ color: 'var(--club)' }}>{m.at}</span>
-              <span className="block text-[10px] text-mute">{m.what === 'games' ? `in ${m.games} games` : `~${m.games} games`}</span>
+              <span className="block text-[10px] text-mute">{`${m.what === 'games' ? 'in ' : '~'}${counted(m.games, 'game')}`}</span>
             </span>
           </button>
         ))}

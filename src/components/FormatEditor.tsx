@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLeague } from '../lib/store';
 import { got, rpc, supabase } from '../lib/supabase';
-import { fmtDate } from '../lib/format';
+import { fmtDate, counted } from '../lib/format';
 import { LoadError, Skeleton, useAction } from './ui';
 import { lead } from './Ico';
 import { useRead } from '../lib/back';
@@ -41,7 +41,7 @@ export function FormatEditor() {
       {h2h && (
         <div className="rounded-xl border border-white/10 bg-black/25 p-3 text-sm">
           {!weeks ? (lost ? <LoadError what="the schedule" onRetry={load} /> : <Skeleton className="h-10" />) : weeks.n ? (
-            <p className="text-slate-200">{weeks.n} weeks scheduled, starting {weeks.first ? fmtDate(weeks.first) : ''}{(league.h2h_playoffs ?? 0) >= 2 ? `, then ${roundsFor(league.h2h_playoffs!)} ${roundsFor(league.h2h_playoffs!) === 1 ? 'week' : 'weeks'} of playoffs for the top ${league.h2h_playoffs}` : ', no playoffs'}.</p>
+            <p className="text-slate-200">{counted(weeks.n, 'week')} scheduled, starting {weeks.first ? fmtDate(weeks.first) : ''}{(league.h2h_playoffs ?? 0) >= 2 ? `, then ${roundsFor(league.h2h_playoffs!)} ${roundsFor(league.h2h_playoffs!) === 1 ? 'week' : 'weeks'} of playoffs for the top ${league.h2h_playoffs}` : ', no playoffs'}.</p>
           ) : <p className="text-slate-200">No schedule yet.</p>}
           {weeks && !weeks.started && (
             <>

@@ -11,7 +11,7 @@ import { applyBrandColors, brandOf, SAK_BRAND, type Brand } from './brand';
 import { applyHomeIcon } from './homeIcon';
 import { calledOff, isFinal, NHL, type SportConfig } from './sport';
 import { hostLeague, tabLeague, type HostLeague } from './host';
-import { keepClear, keepRead, keepWrite } from './keep';
+import { keepClear, keepRead, keepWrite, type Kept } from './keep';
 import { setIconBadge } from './webBadge';
 import { useDraftRoom } from './draftRoom';
 
@@ -309,12 +309,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const whole = useCallback(() => { waiting.current?.(); waiting.current = null; }, []);
   useEffect(() => whole, [whole]);
   const onDemand = useRef(false);
+  const came = useRef(false); // anything at all has come back since the league was opened
   const refresh = useCallback(async (what?: Table[]): Promise<boolean> => {
     // in a pool, a hockey table nothing has read yet stays unloaded: the first read loads it fresh (need, below)
     const keys = (what ?? (Object.keys(loaders) as Table[])).filter((k) => !(onDemand.current && ON_DEMAND.includes(k) && !requested.current.has(k)));
     for (const k of keys) requested.current.add(k);
     let ok = true;
-    await Promise.all(keys.map((k) => loaders[k]().catch((e) => { ok = false; lost(e); console.warn('load', k, e); })));
+    await Promise.all(keys.map((k) => loaders[k]().then(() => { came.current = true; }, (e) => { ok = false; lost(e); console.warn('load', k, e); })));
     // every read came back: what's on screen matches the server as of now
     if (ok && keys.length) patchSync({ at: Date.now() });
     return ok;
@@ -361,13 +362,14 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       const lid = tabLeague() ?? host?.id ?? 0;
       const key = kindKey(session.user.id, lid);
       const guess = host && lid === host.id && host.kind ? host.kind : readKind(key);
-      // open on what this phone last saw, if it kept a copy (a slow phone's storage is not waited for)
+      // Open on what this phone last saw, if it kept a copy. A slow phone's storage is not waited for, and is opened on all
+      // the same when it answers before the server has: with no signal it is all there is
       keepKey.current = `${session.user.id}:${lid}`;
       keepOk.current = false;
-      const kept = await Promise.race([keepRead<KeptLeague>(keepKey.current), new Promise<null>((r) => setTimeout(() => r(null), 400))]).catch(() => null);
-      if (!alive) return false;
-      const old = kept?.data;
-      if (old?.league && Array.isArray(old.allTeams) && (!lid || old.league.league_id === lid)) {
+      came.current = false;
+      const openOn = (kept: Kept<KeptLeague> | null) => {
+        const old = kept?.data;
+        if (!alive || opened || came.current || !old?.league || !Array.isArray(old.allTeams) || (lid && old.league.league_id !== lid)) return;
         setLeague(old.league); setBrand(old.brand); setSport(old.sport); kindRef.current = old.kind; setKind(old.kind);
         setAllTeams(old.allTeams); setPlayers(old.players); setRosters(old.rosters); setPicks(old.picks); setDraft(old.draft);
         setStandings(old.standings); setPlayoffs(old.playoffs); setCup(old.cup); setSeason(old.season); setWindows(old.windows);
@@ -377,11 +379,16 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         patchSync({ at: kept!.at });
         setLoaded(true);
         opened = true;
-      }
+      };
+      const kept = keepRead<KeptLeague>(keepKey.current).catch(() => null).then(openOn);
+      const within = (ms: number) => Promise.race([kept, new Promise<void>((r) => setTimeout(r, ms))]);
+      await within(400);
+      if (!alive) return false;
       const rest = (Object.keys(loaders) as Table[]).filter((k) => k !== 'league' && !HOCKEY.includes(k));
       const base = refresh(rest);
       const early = guess === 'fantasy' ? refresh(HOCKEY) : null;
       const first = await refresh(['league']);
+      if (!first && !opened) await within(5000);
       const k = kindRef.current;
       writeKind(key, k);
       if (k === 'predict') {
