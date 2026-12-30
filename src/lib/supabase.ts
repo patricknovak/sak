@@ -145,10 +145,30 @@ export const RT_PRIVATE = (() => {
     return localStorage.getItem('rt-private') === '1';
   } catch { return false; }
 })();
-// Realtime hands back an existing channel when the topic matches, and adding listeners to an
+// A line that hears a table move. Realtime hands back an existing channel when the topic matches, and adding listeners to an
 // already-subscribed channel throws. Give every mount its own topic so two components (or a
 // remount racing the old unsubscribe) never share one.
-export const realtimeChannel = (name: string) => supabase.channel(`${name}:${Math.random().toString(36).slice(2, 10)}`, { config: { private: RT_PRIVATE } });
+//
+// Two things it does that a bare channel doesn't (30 December 2026, docs/DEVELOPMENT.md §9.168):
+// - It is open once the database is listening, and not before (`wait`). Left to itself the server says yes at once and asks
+//   the database after. Turned down there, it says so once, in a message nobody heard, and never asks again: for months the
+//   store's line asked for one table that can't be listened to, all of it was turned down for that, and the chip said Live.
+//   Every table asked for has to be on the live line (the publication `supabase_realtime`); `live-line.test.mjs` holds it.
+// - It goes out as the member. A visit most often begins on a sign-in that has run out, and a line opened while that was
+//   being renewed went out as a stranger's and stayed one for as long as it lasted: open, and told nothing.
+export const realtimeChannel = (name: string) => {
+  const ch = supabase.channel(`${name}:${Math.random().toString(36).slice(2, 10)}`, { config: { private: RT_PRIVATE, postgres_changes_options: { wait: true } } });
+  const join = ch.subscribe.bind(ch);
+  ch.subscribe = (told, timeout) => {
+    void token().catch(() => null).then((mine) => {
+      if (!supabase.getChannels().includes(ch)) return; // whoever wanted it has gone
+      if (mine) void supabase.realtime.setAuth(mine);
+      join(told, timeout);
+    });
+    return ch;
+  };
+  return ch;
+};
 // Handed to `subscribe`: what moved while the line was shut (the phone asleep, a tunnel, another network) never comes down it,
 // so `again` reads it each time it opens again, and the first time too when it was slow to open (28 December 2026,
 // docs/DEVELOPMENT.md §9.156).

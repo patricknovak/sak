@@ -215,8 +215,9 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const loaders: Record<Table, () => Promise<void>> = useMemo(() => ({
     league: async () => {
       const data = got(await supabase.from('league').select('*').maybeSingle());
-      if (data) setLeague(data as League);
       const lg = got(await supabase.from('leagues').select('brand,short_name,sport,kind').eq('id', (data as League | null)?.league_id ?? 1).maybeSingle()) as { brand: unknown; short_name: string | null; sport: string | null; kind: string | null } | null;
+      // the league and what kind it is, together: what the live line below asks for hangs on both
+      if (data) setLeague(data as League);
       setBrand(brandOf(lg?.brand as Partial<Brand> | null, lg?.short_name as string | null));
       // the ref at once too: the first load reads it the moment this returns, before the next render
       kindRef.current = lg?.kind === 'predict' ? 'predict' : 'fantasy';
@@ -420,14 +421,16 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
 
   // realtime: refetch the affected table (debounced) whenever the database changes. A league's own tables are heard
   // for this league only (inserts and updates carry league_id, so the filter holds them back at the server); deletes
-  // can't be filtered by Realtime, so they are still heard from every league and only cost a refetch.
-  const rtLeague = league?.league_id ?? null;
+  // can't be filtered by Realtime, so they are still heard from every league and only cost a refetch. Nothing is heard
+  // before the league is known, and a pool hears no rosters, draft or box scores: it has none, and a hockey night's are
+  // thousands of rows.
+  const rtLeague = league?.league_id ?? null, rtFantasy = kind === 'fantasy';
   // the line is opened afresh (a new epoch) when it drops, and when the phone comes back from a long sleep: a socket a
   // phone put to sleep can look open while nothing comes down it, and whatever moved in the meantime was never heard
   const [rtEpoch, setRtEpoch] = useState(0);
   const rtRetry = useRef(0);
   const rtLive = useRef(false);
-  const door = useRef(false);
+  const door = useRef(false), drafting = useRef(false);
   door.current = loadFailed;
   // There is a way through again: a league on screen is read again, with a fresh live line unless this one is open, and a
   // phone still at the door is let in
@@ -438,7 +441,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   };
   useEffect(() => {
     if (!session) return;
-    let closing = false, retry = 0;
+    let closing = false, resting = false, retry = 0;
     rtLive.current = false;
     const timers = new Map<Table, number>();
     const bump = (t: Table, delay = 250) => {
@@ -447,13 +450,21 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       timers.set(t, window.setTimeout(() => refresh([t]), delay));
     };
     const map: Record<string, Table[]> = {
-      // the rules row lives in league_rules (the `league` the site reads is a view of the caller's row), so its changes arrive under that name
-      league: ['league'], league_rules: ['league'], teams: ['teams'], rosters: ['rosters', 'standings'], draft_picks: ['picks'],
-      draft_state: ['draft'], games: ['games'], notifications: ['notifications'], transactions: ['standings'], player_status: ['gameday'],
+      // The rules row lives in league_rules (the `league` the site reads is a view of the caller's row), so its changes arrive
+      // under that name. Never ask for `league` itself: a view can't be listened to, and the one table that can't be takes the
+      // whole line down with it (docs/DEVELOPMENT.md §9.168)
+      league_rules: ['league'], teams: ['teams'], notifications: ['notifications'], games: ['games'],
+      ...(rtFantasy ? { rosters: ['rosters', 'standings'], draft_picks: ['picks'], draft_state: ['draft'], transactions: ['standings'], player_status: ['gameday'] } : {}),
     };
     const perLeague = new Set(['league_rules', 'teams', 'rosters', 'draft_picks', 'draft_state', 'notifications', 'transactions']);
-    const ch = realtimeChannel('league-db');
-    for (const table of Object.keys(map)) {
+    // The rows of the games that moved are laid over the slate together, a moment after the first of them: every other
+    // reader of the slate is drawn again each time, and the hour's schedule comes as a hundred rows at once
+    const moved = new Map<number, Game>();
+    let laid = 0;
+    const lay = () => { laid = 0; const rows = new Map(moved); moved.clear(); setGames((all) => all.map((g) => (rows.has(g.id) ? { ...g, ...rows.get(g.id) } : g))); };
+    const from = Date.now();
+    const ch = rtLeague == null ? null : realtimeChannel('league-db');
+    if (ch) for (const table of Object.keys(map)) {
       const on = (payload: { new: Record<string, unknown> | null }) => {
         // draft state is latency-sensitive: apply it directly
         if (table === 'draft_state' && payload.new && 'status' in payload.new) { setDraft(payload.new as unknown as DraftState); return; }
@@ -461,12 +472,11 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         // row is applied as it comes, so every page moves together without reading the slate again
         if (table === 'games' && payload.new && 'id' in payload.new) {
           const row = payload.new as unknown as Game;
-          const known = gamesRef.current.some((g) => g.id === row.id);
-          if (known) { setGames((all) => all.map((g) => (g.id === row.id ? { ...g, ...row } : g))); return; }
+          if (gamesRef.current.some((g) => g.id === row.id)) { moved.set(row.id, row); laid ||= window.setTimeout(lay, 60); return; }
         }
         map[table].forEach((t) => bump(t, table === 'games' ? 2000 : 250));
       };
-      if (rtLeague != null && perLeague.has(table)) {
+      if (perLeague.has(table)) {
         const filter = `league_id=eq.${rtLeague}`;
         ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, on);
         ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, on);
@@ -476,19 +486,19 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       }
     }
     // the box scores moved (stats_gen, migration 248): tonight's points and the standings read once, for every page
-    ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'stats_gen' }, () => { if (!roomFed()) bump('points', 3000); bump('standings', 3000); });
+    if (rtFantasy) ch?.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'stats_gen' }, () => { if (!roomFed()) bump('points', 3000); bump('standings', 3000); });
     patchSync({ rt: 'connecting' });
-    ch.subscribe((status) => {
-      if (closing) return;
+    ch?.subscribe((status) => {
+      if (closing || resting) return;
       if (status === 'SUBSCRIBED') {
         patchSync({ rt: 'live' });
         rtLive.current = true;
-        // back after a drop: read what moved while nothing was heard (a line reopened after a sleep follows a full read),
-        // or everything, when something couldn't be read meanwhile
-        if (rtRetry.current > 0) {
-          if (!waiting.current) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
-          isBack();
-        }
+        clearTimeout(retry);
+        retry = 0;
+        // back after a drop, or a while in opening: read what moved while nothing was heard (a line reopened after a sleep
+        // follows a full read), or everything, when something couldn't be read meanwhile
+        if ((rtRetry.current > 0 || (firstOver.current && Date.now() - from > 3000)) && !waiting.current) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
+        if (rtRetry.current > 0) isBack();
         rtRetry.current = 0;
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         patchSync({ rt: 'down' });
@@ -517,13 +527,21 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
       if (tick % 60 === 0) refresh(['players', 'league', 'teams']);
     }, 60_000);
     // back on screen. A short look away reads what moves on a game night; a long one (the phone slept, the app sat in the
-    // background) reads everything again and opens a fresh line, so nothing on screen is older than the moment it came back
-    let hiddenAt = document.visibilityState === 'visible' ? 0 : Date.now();
+    // background) reads everything again and opens a fresh line, so nothing on screen is older than the moment it came back.
+    // So a line nobody is looking at is let go after a minute: a page left open on a desk would hear tens of thousands of
+    // rows a day, and each is counted (docs/DEVELOPMENT.md §9.168). A draft keeps it, for the tab that says it's your pick
+    let hiddenAt = 0, rest = 0;
+    const turnedAway = () => {
+      hiddenAt = Date.now();
+      rest = window.setTimeout(() => { if (!ch || drafting.current) return; resting = true; rtLive.current = false; clearTimeout(retry); supabase.removeChannel(ch); }, 60_000);
+    };
+    if (document.visibilityState !== 'visible') turnedAway();
     const onVis = () => {
-      if (document.visibilityState !== 'visible') { hiddenAt = Date.now(); return; }
+      clearTimeout(rest);
+      if (document.visibilityState !== 'visible') { turnedAway(); return; }
       const away = hiddenAt ? Date.now() - hiddenAt : 0;
       hiddenAt = 0;
-      if (away > 60_000) { refreshAll(); setRtEpoch((e) => e + 1); }
+      if (resting || away > 60_000) { refreshAll(); setRtEpoch((e) => e + 1); }
       else refresh(['draft', 'picks', 'rosters', 'standings', 'notifications', 'gameday', 'games', 'points']);
     };
     document.addEventListener('visibilitychange', onVis);
@@ -535,14 +553,16 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     return () => {
       closing = true;
       clearTimeout(retry);
-      supabase.removeChannel(ch);
+      clearTimeout(rest);
+      if (laid) { clearTimeout(laid); lay(); }
+      if (ch && !resting) supabase.removeChannel(ch);
       clearInterval(i1);
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('offline', onOff);
       window.removeEventListener('online', onOn);
       timers.forEach((t) => clearTimeout(t));
     };
-  }, [uid, loaders, refresh, rtLeague, rtEpoch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uid, loaders, refresh, rtLeague, rtFantasy, rtEpoch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // presence: who's online right now, GMs and spectators alike. Everyone in a league shares its 'online:<league>'
   // topic, so wait for any previous copy (a quick sign-out/in) to finish leaving before joining again.
@@ -569,6 +589,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   }, [me?.id, presenceLeague]);
 
   const draftLive = draft?.status === 'live' || draft?.status === 'paused' || (draft?.status === 'scheduled' && draft.order_set);
+  drafting.current = draftLive;
   // the draft room at the edge (lib/draftRoom): it keeps the pick clock and pushes every pick the moment it's made.
   // Its word is taken for the draft and the picks it carries, so the board moves the moment a pick is made.
   const roomOverall = useRef<number | null>(null);

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from './fixtures';
+import { liveLine } from './liveLine';
 import { fantasy, json, open, PLAYERS, pool, seat, SEATS, USER } from './member';
 
 // The app with no way through to the server (28 December 2026, docs/DEVELOPMENT.md §9.156), with Supabase mocked: it opens
@@ -226,38 +227,103 @@ test('the draft queue: a star before it has loaded wipes nothing, and one tapped
   expect(wrote[0], 'what is new goes in before anything comes out').toBe('POST');
 });
 
-// ---- the live line, stood in for: it answers what joins it, can be told to pass on a row that moved, and can drop
-type Join = { topic: string; changes: { id: number; event: string; table: string }[]; say: (event: string, payload: unknown) => void };
-async function liveLine(page: Page) {
-  let up = true, ids = 0;
-  const open = new Set<{ close: () => void; joins: Join[] }>();
-  await page.routeWebSocket(/realtime/, (ws) => {
-    if (!up) { void ws.close(); return; }
-    const me = { close: () => { open.delete(me); void ws.close(); }, joins: [] as Join[] };
-    open.add(me);
-    ws.onClose(() => { open.delete(me); });
-    ws.onMessage((m) => {
-      if (typeof m !== 'string') return; // a broadcast (somebody is typing) goes as bytes, and wants no answer
-      const j = JSON.parse(m), listed = Array.isArray(j);
-      const [joined, ref, topic, event, payload] = listed ? j : [j.join_ref, j.ref, j.topic, j.event, j.payload];
-      const say = (e: string, p: unknown, to = null as unknown) => ws.send(JSON.stringify(listed ? [joined, to, topic, e, p] : { join_ref: joined, ref: to, topic, event: e, payload: p }));
-      const changes = event === 'phx_join' ? ((payload?.config?.postgres_changes ?? []) as Join['changes']).map((c) => ({ ...c, id: ++ids })) : [];
-      if (event === 'phx_join') me.joins.push({ topic, changes, say });
-      say('phx_reply', { status: 'ok', response: changes.length ? { postgres_changes: changes } : {} }, ref);
-    });
-  });
-  return {
-    drop: () => { up = false; for (const c of [...open]) c.close(); },
-    back: () => { up = true; },
-    // a row of a table moved: everyone who listens to it hears
-    tell: (table: string, type: 'INSERT' | 'UPDATE', record: Record<string, unknown>) => {
-      for (const c of open) for (const j of c.joins) {
-        const heard = j.changes.filter((x) => x.table === table && (x.event === '*' || x.event === type)).map((x) => x.id);
-        if (heard.length) j.say('postgres_changes', { ids: heard, data: { schema: 'public', table, type, commit_timestamp: new Date().toISOString(), columns: Object.keys(record).map((name) => ({ name, type: 'text' })), record, old_record: {}, errors: null } });
-      }
-    },
-  };
-}
+// ---- the live line itself (30 December 2026, docs/DEVELOPMENT.md §9.168)
+const ON_NOW = { id: 9100, date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()), start_utc: new Date(Date.now() - 45 * 60_000).toISOString(), home: 'EDM', away: 'VAN', state: 'LIVE', home_score: 3, away_score: 1, period: '2', clock: '10:36' };
+const chip = (page: Page) => page.locator('button[aria-label*="numbers update"], button[aria-label*="live line"], button[aria-label*="update by themselves"]').first();
+
+test('the live line goes out as the member, says Live once the database is listening, and a score then moves with nothing read again', async ({ page }) => {
+  // opened hours later: the sign-in this phone holds has run out, and is renewed as the page opens
+  await page.addInitScript(() => localStorage.setItem('e2e-ran-out', '1'));
+  let read = 0;
+  await open(page, season({ games: () => { read++; return [ON_NOW]; } }));
+  const signal = await line(page);
+  const wire = await liveLine(page, { member: (token) => /^b\d+$/.test(token ?? '') });
+  wire.at.waits = true;
+  await page.goto('./#/scoreboard');
+  const tile = page.locator('[data-game="9100"]').first();
+  await expect(tile).toContainText('2nd 10:36', { timeout: 30_000 });
+  // the line is asked for, and nobody has answered: nothing says Live
+  await expect.poll(() => wire.at.joins.length, { timeout: 15_000 }).toBeGreaterThan(1);
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Connecting/);
+  wire.answer();
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./);
+  // every line went out on the sign-in that was renewed, and none was turned down
+  expect(signal.at.renewed).toBe(1);
+  expect(wire.at.joins.map((j) => [j.token, j.said])).toEqual(wire.at.joins.map(() => ['b1', 'yes']));
+
+  // a goal: the rows come down the line, and the slate isn't asked for
+  const before = read;
+  expect(wire.tell('games', 'UPDATE', { ...ON_NOW, home_score: 4, clock: '09:58' })).toBe(1);
+  await expect(tile).toContainText('2nd 09:58');
+  await expect(tile).toContainText('4');
+  expect(read).toBe(before);
+});
+
+test('a live line the database turns down never says Live, and is on by itself once it is taken', async ({ page }) => {
+  await page.addInitScript(() => new MutationObserver(() => { if (document.querySelector('button[aria-label^="Live."]')) document.documentElement.dataset.saidLive = '1'; }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label'] }));
+  await open(page, season({ games: [ON_NOW] }));
+  const wire = await liveLine(page);
+  wire.at.refuses = true;
+  await page.goto('./#/scoreboard');
+  const tile = page.locator('[data-game="9100"]').first(), late = page.getByRole('button', { name: /^Not live on this/ });
+  await expect(tile).toContainText('2nd 10:36', { timeout: 30_000 });
+  await expect(late).toBeVisible({ timeout: 15_000 });
+  // asked again, turned down again
+  const asked = () => wire.at.joins.filter((j) => j.topic.startsWith('realtime:league-db')).length;
+  await expect.poll(asked, { timeout: 15_000 }).toBeGreaterThan(1);
+  await expect(chip(page)).not.toHaveAttribute('aria-label', /^(Live|Connecting)/);
+  expect(await page.locator('html').getAttribute('data-said-live')).toBeNull();
+
+  wire.at.refuses = false;
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./, { timeout: 25_000 });
+  await expect(late).toHaveCount(0);
+  await expect.poll(() => wire.tell('games', 'UPDATE', { ...ON_NOW, state: 'OFF', home_score: 5, period: '3', clock: '00:00' })).toBe(1);
+  await expect(tile).toContainText('Final');
+});
+
+test('a pool listens to its own tables and the slate, never to a fantasy league’s', async ({ page }) => {
+  await open(page, pool([seat(1, 'Theo', 'Theo', 'mine', { is_commish: true }), seat(2, 'Sam', 'Sam', 'taken')]));
+  const wire = await liveLine(page);
+  await page.goto('./#/');
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./, { timeout: 30_000 });
+  const store = wire.at.joins.filter((j) => j.topic.startsWith('realtime:league-db'));
+  expect(store.map((j) => j.tables.sort())).toEqual([['games', 'league_rules', 'notifications', 'teams']]);
+});
+
+test('a page nobody is looking at lets its live line go after a minute, and comes back up to date on a fresh one', async ({ page }) => {
+  await page.clock.install();
+  let clock = '10:36', read = 0;
+  await open(page, season({ games: () => { read++; return [{ ...ON_NOW, clock }]; } }));
+  const wire = await liveLine(page);
+  await page.goto('./#/scoreboard');
+  const tile = page.locator('[data-game="9100"]').first();
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./, { timeout: 30_000 });
+  await expect(tile).toContainText('2nd 10:36');
+  const look = (at: 'visible' | 'hidden') => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, at);
+  const heard = () => wire.tell('games', 'UPDATE', { ...ON_NOW, clock });
+
+  // away for half a minute: the line is kept
+  await look('hidden');
+  await page.clock.runFor(30_000);
+  expect(heard()).toBe(1);
+  await look('visible');
+  await page.clock.runFor(45_000);
+  expect(heard()).toBe(1);
+
+  // away for longer: nobody hears, and what moved meanwhile is read on the way back
+  await look('hidden');
+  await page.clock.runFor(61_000);
+  await expect.poll(heard).toBe(0);
+  clock = '04:12';
+  const before = read;
+  await look('visible');
+  await expect(tile).toContainText('2nd 04:12');
+  expect(read).toBeGreaterThan(before);
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./);
+  expect(heard()).toBe(1);
+});
+
+// ---- the chat, and what is said in it while the live line is down
 const said = (id: number, team_id: number, body: string, more: Record<string, unknown> = {}) => ({ id, league_id: 5, channel: 'general', team_id, body, kind: 'user', meta: null, reply_to: null, deleted: false, edited_at: null, created_at: new Date(Date.now() - (90 - id) * 60_000).toISOString(), ...more });
 
 test('a chat left open shows what was said while the live line was down', async ({ page }) => {

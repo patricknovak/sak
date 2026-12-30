@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '🟢', tag: 'everyone', title: 'Live means live', to: '/',
+    body: 'With the app open, hockey scores and clocks, tonight\'s points, the table, lineups and alerts now change on your screen the moment they move. The line that brings them was not getting through, while the button at the top said Live, so some of what you saw was up to five minutes old. Now it says Live only when it is.' },
   { date: '2026-12-29', icon: '📶', tag: 'everyone', title: 'The website opens with no signal too', to: '/',
     body: 'In a browser or from your Home Screen, Super Pools now opens with no signal at all, as the app does, on your league as you last saw it and with the pages you have used. On a slow line it waits three seconds and then shows you what it has. A page cut off half way while it loads finds its own way back, where it used to stay an empty screen. And a copy you add to an iPhone\'s Home Screen from now on opens on the mark, never on a white screen.' },
   { date: '2026-12-28', icon: '🔒', tag: 'everyone', title: 'Keep your words from the AI', to: '/profile',
