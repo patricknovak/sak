@@ -2371,6 +2371,8 @@ logs). The phone was the gap:
   windows were read once at sign-in, so an app left open for days kept the first copy of the players.
 - **Silent failures.** Each loader read `{ data }` and dropped the `error`, so a read that failed (an expired sign-in at
   the moment of waking, no signal) left the old numbers on screen as if they were current.
+- **The line itself** (found on 30 December): the database never took it, whatever the chip said, so an open app had its
+  numbers from the reads below and the live room alone. §9.168.
 
 What changed (no migration):
 
@@ -5046,9 +5048,10 @@ Looking at how the website opens found three more things wrong with it.
   second and a half left an empty screen for as long as the tab was open. What a page fetches for itself it can ask for again, so each file is asked
   for until it is here. The files the first script needs, which the build names in `modulepreload` links, are scripts of their own after the first
   one; when one of those didn't come, the page is loaded once more as soon as all of them can be had. After three goes it says so, with Try again.
-  The page's load event says when every script has come or failed. On iOS 18 it comes 80 seconds late once a script that others lean on has
-  failed, so the browser's own list of what has come is looked at too (`allIn`). Asked to load the page again there, it sat on that as well, for as
-  long, so what is still on its way is let go of first (`window.stop()`), and Try again asks for the page once more whatever is under way.
+  The page's load event says when every script has come or failed. On iOS 18 it came 80 seconds late once a script that others lean on had
+  failed, so the browser's own list of what has come is looked at too (`allIn`). Asked to load the page again, that simulator once held it back as
+  long again, so what is still on its way is let go of first (`window.stop()`), and Try again asks for the page once more whatever is under way.
+  The next time nothing was held back, with that or without: the page was up in 4 to 7 seconds.
 - **A line that goes quiet.** A page's file that has said nothing for ten seconds is given up on (`QUIET` in `src/lib/filesFirst.ts`), and the next
   go starts afresh. It was waited for as long as the browser would, a minute and more, and Try again waited with it. The opening itself has Try
   again after twenty seconds in which nothing came and nothing failed: a copy on a Home Screen, and the browser inside another app, have no button
@@ -5106,3 +5109,50 @@ one mark in one place, from the first frame to the page.
 where it is whatever the bars take),
 `e2e/app-lock.spec.ts` (the cover's mark is where the opening's was), `e2e/app-no-connection.spec.ts` (what stands there while the site is slow or
 out of reach) and `home-icon.test.mjs` (the page's mark, the app's and the icon's are one drawing in the same colours).
+
+### 9.168 The live line is live (30 December 2026)
+
+The store's realtime line is what makes an open app live: scores and clocks, tonight's points, the table, rosters, the draft, the alerts and the
+league's rules, the moment they move. It brought none of it. The database turned it down every time a member opened the app, and the chip in the
+top bar said Live all the same. The live project's log goes back a week and has it for every opening; by what the database has counted since
+September it has most likely been so since October. Numbers still came, because the store also reads every five minutes, reads everything again
+when the app is back on screen, and has tonight's points from the live room: right, and minutes late, which is what Patrick asked about on 6
+December (§9.56).
+
+- **One table took the rest with it.** The line asked for `league`, which has been a view since migration 62. A view can't be listened to, and a
+  line is taken whole or not at all. The server had already said yes by then: it answers a line that opens at once, asks the database after, and
+  when it is turned down there says so in one message, which nobody was listening for, and doesn't ask again. The Money page had a line of its
+  own on `ledger`, which was never on the live line either.
+- **Some went out as a stranger's.** A sign-in is good for an hour, so a visit most often begins by renewing one. What a line opens with is
+  settled the moment it is asked for, and it was asked for before that was done: open, as nobody, and told nothing. About one opening in five.
+
+A line that hears a table move is opened with `realtimeChannel` (`src/lib/supabase.ts`), and that is where both are settled now:
+
+- **It is open once the database is listening, and not before** (`postgres_changes_options: { wait: true }`). Turned down, it comes back as an error:
+  the chip says Not live, and it is asked for again on the widening wait of §9.56. One that is taken is on in a few tenths of a second.
+- **It goes out as the member**: the sign-in is had first, renewed if it must be.
+- **It asks only for what can be heard**: a table on the publication `supabase_realtime`, never a view. A new one joins it in its migration
+  (`alter publication supabase_realtime add table ...`), live before the site that asks for it.
+
+What a line that works changes, tried on the live project on a night with games on before it was written (a tab of our own, reading only):
+
+- Scores and clocks come every twenty seconds, for every game on, and a schedule's hour comes as a hundred rows at once. The rows are laid over the
+  slate together, a moment after the first of them, so the app is drawn once for them all.
+- A pool hears its rules, its members, its alerts and the slate. It has no rosters, draft or box scores to hear of, and a hockey night's are
+  thousands of rows.
+- A page nobody looks at lets the store's line go after a minute, as it already did its live room. Whoever is away for longer has everything read
+  again on a fresh line anyway. A draft keeps it, since the tab's name says when it is your pick.
+- "Not live on this phone" on the scoreboard waits for a line that is down. While it is being opened the numbers are as the page has just read them.
+
+What it costs. Supabase counts a message for each row and each phone that hears it, with
+[five million a month in the plan](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages) and $2.50 for each million more.
+On a night with games on that is about 80 a minute in a fantasy league (two thirds of them say that a box score moved) and 25 in a pool, for as
+long as the app is on screen: a thousand hours of a fantasy league's game nights a month before it costs anything.
+
+To see it on the live project: `select entity, count(*) from realtime.subscription group by 1` lists what is being heard right now, and has `games`
+in it while anybody has the app open. A line that is turned down is in the Realtime log as "Unable to subscribe to changes with given parameters".
+
+**Held** by `live-line.test.mjs` (every table the site asks for, read out of its code, is on the live line as the migrations leave it, and no page
+opens a line of its own making), and by journeys in `e2e/app-no-signal.spec.ts` over a stand-in that answers as the server does
+(`e2e/liveLine.ts`): the line goes out on the renewed sign-in, says Live only once it has been taken, and a score then moves with nothing read
+again; one that is turned down never says Live, and is on by itself once it is taken; what a pool hears; and the page nobody is looking at.

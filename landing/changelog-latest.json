@@ -1,6 +1,12 @@
 {
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "entries": [
+  {
+   "date": "2026-12-30",
+   "title": "Live means live",
+   "line": "With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
   {
    "date": "2026-12-29",
    "title": "The website opens with no signal too",
@@ -17,12 +23,6 @@
    "date": "2026-12-28",
    "title": "The keyboard stays up",
    "line": "On a phone the keyboard no longer goes away each time you send a message, so three quick ones are three quick ones.",
-   "to": "https://app.superpoolsai.com/#/chat"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "Say it now, signal or not",
-   "line": "What you say in the chat is on the screen the moment you send it, and so is a photo.",
    "to": "https://app.superpoolsai.com/#/chat"
   }
  ]

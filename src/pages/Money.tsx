@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Wallet } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
-import { got, realtimeChannel, reopened, rpc, selectAll, supabase } from '../lib/supabase';
+import { got, rpc, selectAll, supabase } from '../lib/supabase';
 import { fmtDate, fmtDateTime, fmtMoney } from '../lib/format';
 import { PLACES, potsOf, prizes, type PotKey } from '../lib/prizes';
 import { bare, useBrand } from '../lib/brand';
@@ -60,10 +60,6 @@ export default function Money() {
   }, [useFund]);
   const [, readPickups] = useRead(() => supabase.from('pickup_status').select('*').then(got), (p) => setPickups((p ?? []) as PickupStatus[]));
   const load = () => { void readLines(); void readFund(); void readPickups(); };
-  useEffect(() => {
-    const ch = realtimeChannel('money').on('postgres_changes', { event: '*', schema: 'public', table: 'ledger' }, load).subscribe(reopened(load));
-    return () => { supabase.removeChannel(ch); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const money = prizes(league, teams.length);
   const balOf = (id: number) => bal?.find((b) => b.team_id === id);

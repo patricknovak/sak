@@ -352,8 +352,9 @@ export default function Scoreboard() {
     </span>
   );
   // "updated" above says when the NHL last moved a box score; this says whether this phone is hearing it as it happens.
-  // A game on and the live line down (asleep, a bad connection): the numbers can be behind, said plainly with a way out
-  const behind = !past && anyLive && (sync.rt !== 'live' || !sync.online || sync.failed);
+  // A game on and the live line down (asleep, a bad connection): the numbers can be behind, said plainly with a way out.
+  // While it is being opened they are as the page has just read them
+  const behind = !past && anyLive && (sync.rt === 'down' || !sync.online || sync.failed);
   const updatedLine = fresh && (
     <div className={`-mt-1 mb-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 px-1 text-[11px] leading-tight ${behind ? '' : 'sm:hidden'}`}>
       <span className="contents sm:hidden">{liveDot}<span className="font-semibold text-slate-200">{fresh.head}</span><span className="text-mute">· {fresh.sub}</span></span>

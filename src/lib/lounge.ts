@@ -4,7 +4,7 @@
 // the rooms of their pools) and kept live through realtime: a new post arrives as an insert, a removed one as a delete.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useKept } from './keepState';
-import { got, reopened, rpc, RT_PRIVATE, supabase } from './supabase';
+import { got, realtimeChannel, reopened, rpc, supabase } from './supabase';
 import { useRead } from './back';
 import { caughtUp } from './chatSince';
 
@@ -54,7 +54,7 @@ export function useLoungeFeed(key: string | null) {
   }, [key]);
   useEffect(() => {
     if (!key) return;
-    const ch = supabase.channel(`lounge:${key}`, { config: { private: RT_PRIVATE } })
+    const ch = realtimeChannel(`lounge:${key}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'lounge_messages', filter: `lounge=eq.${key}` }, (p) => {
         const m = p.new as LoungeMessage;
         setMsgs((cur) => (cur && !cur.some((x) => x.id === m.id) ? [...cur, m] : cur));
