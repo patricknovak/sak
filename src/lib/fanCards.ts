@@ -6,6 +6,7 @@
 // the fan shares it; the link under the picture opens the page it came from.
 import { APP_URL, isNativeApp, siteHostname } from './platform';
 import { fit } from './shareCard';
+import { contain, cutSheet } from './logoFit';
 import type { ShareJob } from './share';
 
 export interface CardClub {
@@ -35,17 +36,27 @@ const TONE = { good: '#34d399', bad: '#f87171' };
 const EDGE = typeof location !== 'undefined' && /(^|\.)superpools?ai\.com$/.test(siteHostname());
 const IMG = () => (isNativeApp() ? `${APP_URL}api/img` : '/api/img');
 const CORS_OK = /^https:\/\/a\.espncdn\.com\//;
+const picture = (src: string) => new Promise<HTMLImageElement | null>((res) => {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => res(img); img.onerror = () => res(null);
+  img.src = src;
+});
+// six seconds for a logo, and then the card is drawn without it
+const inTime = <T,>(made: Promise<T | null>) => Promise.race([made.catch(() => null), new Promise<null>((res) => setTimeout(() => res(null), 6000))]);
 function loadImage(url: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null);
-  const src = url.startsWith('data:') || CORS_OK.test(url) ? url : EDGE ? `${IMG()}?u=${encodeURIComponent(url)}` : null;
-  if (!src) return Promise.resolve(null);
-  return new Promise((res) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => res(img); img.onerror = () => res(null);
-    img.src = src;
-    setTimeout(() => res(null), 6000);
-  });
+  if (url.startsWith('data:') || CORS_OK.test(url)) return inTime(picture(url));
+  if (!EDGE) return Promise.resolve(null);
+  const door = `${IMG()}?u=${encodeURIComponent(url)}`;
+  // A drawing, which every NHL logo is, comes as its words: it says no size, and a canvas stretches a picture with none
+  // to the square it is given, so it is told its mark's part and a size before it is a picture (cutSheet says why)
+  if (/\.svg$/.test(url)) return inTime(fetch(door).then((r) => (r.ok ? r.text() : null)).then((svg) => (svg ? picture(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(cutSheet(svg, url))}`) : null)));
+  return inTime(picture(door));
+}
+// a logo or a crest in its square at its own shape: as wide or as tall as the square, never both by force
+function drawIn(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, side: number) {
+  ctx.drawImage(img, ...contain(img.naturalWidth, img.naturalHeight, x, y, side, side));
 }
 // with no logo to draw (none came, or clubLogosShown says no) our own crest for the club takes its place
 async function ourCrest(club: CardClub) {
@@ -70,11 +81,11 @@ async function frame(ctx: Ctx, club: CardClub, eyebrow: string) {
   const [light, dark] = await Promise.all([loadImage(club.logo), loadImage(club.logoDark ?? club.logo)]);
   const ours = light ? null : await ourCrest(club);
   const faint = dark ?? ours?.symbol;
-  if (faint) { ctx.save(); ctx.globalAlpha = 0.1; ctx.drawImage(faint, W - 560, H - 640, 620, 620); ctx.restore(); }
+  if (faint) { ctx.save(); ctx.globalAlpha = 0.1; drawIn(ctx, faint, W - 560, H - 640, 620); ctx.restore(); }
   // the header: the logo on a white tile (our crest needs none), the club, the eyebrow
   if (!ours?.crest) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(72, 72, 132, 132, 30); ctx.fill(); }
-  if (light) ctx.drawImage(light, 86, 86, 104, 104);
-  else if (ours?.crest) ctx.drawImage(ours.crest, 64, 64, 148, 148);
+  if (light) drawIn(ctx, light, 86, 86, 104);
+  else if (ours?.crest) drawIn(ctx, ours.crest, 64, 64, 148);
   else { ctx.fillStyle = club.deep; ctx.font = `900 ${club.code.length > 3 ? 40 : 50}px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillText(club.code, 138, 156); ctx.textAlign = 'left'; }
   ctx.font = `800 30px ${SANS}`; ctx.fillStyle = club.color; ctx.fillText(eyebrow.toUpperCase().split('').join(' '), 232, 118);
   const name = fit(ctx, club.name.toUpperCase(), W - 232 - 72, 2, 70, 44, (px) => `italic 900 ${px}px ${DISPLAY}`);

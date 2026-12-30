@@ -489,6 +489,41 @@ test('a picture shared from an NHL club’s fan zone in the app asks our Worker 
   expect(crests.some((u) => /\/api\/img\?u=.*EDM_/.test(decodeURIComponent(u)))).toBe(true);
 });
 
+// A canvas stretches a drawing that says no size to the square it is given, and the NHL's say none: in every shared
+// picture a club's logo stood half again as tall as it is. Here the door answers a round mark where the Oilers' stands
+// on its sheet, in a colour no club has; read back out of the picture it is round, and it fills its white tile as
+// another league's logo does (src/lib/logoFit.ts, docs/DEVELOPMENT.md §9.177)
+test('a picture shared from an NHL club’s fan zone draws the club’s logo at its own shape, filling its tile', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  await page.route(/\/api\/img\?/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640"><circle cx="479.5" cy="319.5" r="282" fill="#f0f"/></svg>' }));
+  await page.goto('./#/fans/EDM');
+  await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: 30_000 });
+  await page.getByRole('tab', { name: 'The verdict' }).click();
+  const shown = page.locator('img[src^="blob:"]').first();
+  await expect(shown).toBeVisible({ timeout: 30_000 });
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/share-logo.png` }); }
+  // the white tile at the picture's top left is 132 points each way from 72; the mark is what is magenta in it
+  const ink = await shown.evaluate(async (img) => {
+    const bmp = await createImageBitmap(await (await fetch((img as HTMLImageElement).src)).blob());
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0);
+    const px = g.getImageData(72, 72, 132, 132).data;
+    let l = 999, t = 999, r = -1, b = -1;
+    for (let y = 0; y < 132; y++) for (let x = 0; x < 132; x++) { const o = (y * 132 + x) * 4; if (px[o] > 200 && px[o + 1] < 80 && px[o + 2] > 200) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } }
+    return { size: [bmp.width, bmp.height], wide: r - l + 1, tall: b - t + 1, left: l, top: t };
+  });
+  const seen = JSON.stringify(ink);
+  expect(ink.size).toEqual([1080, 1350]);
+  expect(Math.abs(ink.wide - ink.tall), seen).toBeLessThanOrEqual(2);
+  // a mark of 564 in a part of 620, in a square of 104: about 95 points, where the stretched one was 61 by 92
+  expect(ink.wide, seen).toBeGreaterThanOrEqual(92);
+  expect(ink.wide, seen).toBeLessThanOrEqual(98);
+  expect(Math.abs(ink.left - (132 - ink.wide) / 2), seen).toBeLessThanOrEqual(2);
+  expect(Math.abs(ink.top - (132 - ink.tall) / 2), seen).toBeLessThanOrEqual(2);
+});
+
 // the screens are the ones there today; this reads the code for the next one
 test('no page draws a club’s logo without asking whether it may', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url));

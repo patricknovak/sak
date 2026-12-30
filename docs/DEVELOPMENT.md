@@ -5411,6 +5411,22 @@ against the table (it draws each one and finds how far its ink reaches) and name
 on any change to the table, and by hand. It needs a way through to assets.nhle.com, which a cloud session doesn't have. The website is put right by a
 merge; the app carries its own copy of the table, so there a changed logo waits for the next build, cut by no more than it grew.
 
+**A picture drawn for sharing.** Two places draw a club's logo themselves and are handed the drawing, not an address: the canvas a fan's shared
+picture is made on (`src/lib/fanCards.ts`) and the Worker's cards, the pictures a fan zone's link unfolds with (`worker/fans.ts`). Neither has a
+shape to go by when a drawing says no size, and both stretched it to the square they gave it: every NHL club's logo has stood half again as tall as
+it is in both, since the pictures were first made (a round mark came out 60 points wide and 92 tall on its white tile). `cutSheet` tells the drawing
+itself the part its mark stands in, the same part the address names, and a size of that shape. Then whoever draws it keeps the shape: the canvas
+draws every logo and crest through `contain` (its own shape, in the middle of its square), and the Worker's two pictures say `objectFit: 'contain'`,
+without which satori pulls a picture to the width and height it is given.
+
+- **The shared picture reads the drawing as words.** It asks the Worker's door (`/api/img`) for an NHL logo as before, now with `fetch`, hands the
+  words to `cutSheet` and makes the picture from what comes back (a `data:` address, the way our own crests are drawn). A door that answers nothing
+  still leaves the crest we drew, and six seconds is still all a logo gets.
+- **A drawing we haven't measured** is told its sheet's size, so it comes out small and true. One on another sheet keeps its own view: the table's
+  numbers mean nothing there.
+- **When it shows.** The Worker keeps a picture it drew for an hour, and a chat app keeps what it fetched until the page's numbers change the
+  picture's tag. The fan zones' front page has a tag that never changed, so it was moved on by hand (`fan-zones-3`).
+
 **Also found in that look.** The Chiefs' zone, which nobody had opened for two days, said its next game was Sunday's, already played: a zone opens on
 the copy last kept and the fresh one lands behind it (§9.30). A game that began over five hours ago isn't next (`stillAhead`, `src/lib/fanZone.ts`):
 another league's zone leaves the line out until the fresh copy lands, and the NHL's takes the first game still ahead. `fan-zone.test.mjs` holds it.
@@ -5420,4 +5436,6 @@ in a row or a tile is larger than it (the stand-in says no size, as the NHL's do
 square; a club whose logo doesn't come has our crest in the app; a shared picture asks the Worker for the club's crest and is drawn without it too;
 and no page draws a logo without asking the switch. `e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` have the tiles of a game night
 and of a pool's game day. `supabase/tests/logo-fit.test.mjs` holds the table: every club of today has its part, on the sheet and about its middle,
-nothing but a club's logo of today is touched, and both places that draw a logo ask.
+nothing but a club's logo of today is touched, and both places that draw a logo ask. It also draws a cut drawing the way the Worker does (satori, then
+resvg) and measures the ink: round and as large as its square allows, where the sheet as it came is half again as tall; and a journey in
+`e2e/app-store-review.spec.ts` reads a shared picture back and measures the mark on its tile (on the code before, 60 by 92).

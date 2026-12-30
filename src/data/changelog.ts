@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '📣', tag: 'everyone', title: 'Shared pictures keep a logo\'s shape', to: '/fans',
+    body: 'A picture shared from an NHL club\'s fan zone, and the picture its link unfolds with in a chat, drew the club\'s logo stretched half again as tall as it is. Both now draw it at its own shape, as large as its tile.' },
   { date: '2026-12-30', icon: '🔎', tag: 'everyone', title: 'NHL logos at their full size', to: '/nhl?t=standings',
     body: 'An NHL club\'s logo was drawn at a little over half the size of any other league\'s, in every score, table, lineup and fan zone. Each one now fills its place, and no row is any taller for it.' },
   { date: '2026-12-30', icon: '🏒', tag: 'everyone', title: 'Finished games fit their cards again', to: '/nhl?t=scores',

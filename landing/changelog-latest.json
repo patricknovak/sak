@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "Shared pictures keep a logo's shape",
+   "line": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is.",
+   "to": "https://app.superpoolsai.com/#/fans"
+  },
+  {
+   "date": "2026-12-30",
    "title": "NHL logos at their full size",
    "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
    "to": "https://app.superpoolsai.com/#/nhl?t=standings"
@@ -17,12 +23,6 @@
    "date": "2026-12-30",
    "title": "More room on your iPhone",
    "line": "The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more.",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Live means live",
-   "line": "With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move.",
    "to": "https://app.superpoolsai.com/#/"
   }
  ]
