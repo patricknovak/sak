@@ -107,4 +107,23 @@ assert.deepEqual([rosterOpen('predraft', D('scheduled')), rosterOpen('predraft',
   assert.deepEqual(shownChips(over, 'e', false).map((g) => g.key), ['e'], 'a pool whose games are all over shows the one it is on');
 }
 
+// what a page says about a member is true where it stands, and a card doesn't repeat the heading over it (§9.186)
+{
+  const { scoreTiles } = await import('../../src/lib/poolGames.ts');
+  const { readFileSync } = await import('node:fs');
+  // Call the score: three points all season from one exact score, nothing this matchweek
+  const tiles = scoreTiles({ points: 3, week: 0, exact: 1 }, 1, 3, 2);
+  assert.deepEqual(tiles, [['Rank', '1st', 'of 3'], ['Season', '3', '1 spot on'], ['MW2', '0', 'points']]);
+  assert.ok(!/spot on/.test(tiles[2].join(' ')), 'the season\u2019s exact scores are never said under one week');
+  assert.equal(scoreTiles({ points: 7, week: 1, exact: 0 }, 12, 40, 31)[2][2], 'point', 'one is one');
+  assert.equal(scoreTiles({ points: 7, week: 1, exact: 0 }, 12, 40, 31)[0][1], '12th');
+  // the Questions page sorts its cards under their group's heading, so a card there leaves the group out
+  const card = readFileSync(new URL('../../src/components/Pool.tsx', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../src/pages/Pool.tsx', import.meta.url), 'utf8');
+  assert.match(card, /\{m\.category && m\.category !== under && /, 'a card under its own heading doesn\u2019t say it again');
+  assert.match(page, /<Section key=\{g\} title=\{g\}>[^]{0,220}<MarketCard [^>]*under=\{g\}/, 'and the Questions page tells its cards the heading');
+  assert.equal((page.match(/<MarketCard /g) ?? []).length, 3, 'the home\u2019s two lists are not under a group, and keep it');
+  assert.equal((page.match(/<MarketCard [^>]*under=/g) ?? []).length, 1);
+}
+
 console.log('new person: what the first screens say, places, tabs and a league’s colour all hold');

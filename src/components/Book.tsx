@@ -224,19 +224,20 @@ export function BookTab() {
 
   return (
     <div className="space-y-4">
-      <div className="card flex flex-wrap items-center gap-3 p-3" style={{ background: 'linear-gradient(160deg, rgba(76,195,255,.12), rgba(15,23,41,.75) 55%)' }}>
-        <BookOpen size={22} className="text-sky-300" />
-        <div className="min-w-0 flex-1 text-sm">
-          <div className="font-semibold">{brand.bot.name}{said('’s Book')}</div>
-          <div className="text-xs text-mute">{said('Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500')} <Coin /> {said('a ticket.')}</div>
-        </div>
+      {/* on a phone its name and the member's own record share a line and the rule runs under them at the card's full
+          width: beside the record the rule had a column a hand wide and ran to ten lines. With room, one band as before */}
+      <div className="card grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-y-0"
+        style={{ background: 'linear-gradient(160deg, rgba(76,195,255,.12), rgba(15,23,41,.75) 55%)' }}>
+        <BookOpen size={22} className="col-start-1 row-start-1 text-sky-300 sm:row-span-2" />
+        <div className="col-start-2 row-start-1 break-words text-sm font-semibold">{brand.bot.name}{said('’s Book')}</div>
         {mine && (mine.bets > 0 || mine.open_coins > 0) && (
-          <div className="text-right text-xs text-mute">
+          <div className="col-start-3 row-start-1 text-right text-xs text-mute sm:row-span-2">
             <div><span className={`num font-display text-lg font-extrabold ${mine.net > 0 ? 'text-emerald-300' : mine.net < 0 ? 'text-red-300' : 'text-white'}`}>{mine.net > 0 ? '+' : ''}{mine.net}</span> <Coin /> lifetime</div>
             <div>{mine.wins}-{mine.bets - mine.wins}{mine.open_coins ? said` · ${mine.open_coins} riding` : ''}</div>
           </div>
         )}
-        <div className="flex w-full gap-1.5 sm:w-auto">
+        <p className="col-span-3 row-start-2 text-xs text-mute sm:col-span-1 sm:col-start-2">{said('Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500')} <Coin /> {said('a ticket.')}</p>
+        <div className="col-span-3 row-start-3 mt-1 flex flex-wrap gap-1.5 empty:hidden sm:col-span-1 sm:col-start-4 sm:row-span-2 sm:row-start-1 sm:mt-0">
           {can('bets') && me?.role !== 'spectator' && <button className="btn-blue btn-sm" onClick={() => setAsking(true)}><Sparkles size={14} /> {said('Ask the Book')}</button>}
           {me?.is_commish && <button className="btn-ghost btn-sm" onClick={() => setNewMarket(true)}><Plus size={14} /> Market</button>}
         </div>

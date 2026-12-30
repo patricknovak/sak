@@ -5930,7 +5930,7 @@ app's shell, found words the database wrote that come another way: a page draws 
 The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
 a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.
 
-### 9.186 A pool with a season behind it (30 December 2026)
+### 9.186 A pool with a season behind it, and three pages read again (30 December 2026)
 
 Seen on a test pool that has played sixty games, which is where a pool on a whole season ends up: a question sheet on every game of a
 series, squares every week.
@@ -5945,3 +5945,18 @@ series, squares every week.
   rounds". It reads "Out in its first round".
 
 No pool on the live site has more than two games today, so nobody has met the first of these yet.
+
+Read in the same pass, in pictures of the store app's shell at 390 points:
+
+- **The Board's opening card.** On a phone the card that says what the Board is stood its rule between its picture and the
+  member's own record, in a column some 210 points wide: ten lines of small print before the first market. Its name and the
+  record share a line now and the rule runs under them at the card's own width (seven lines); from 640 points it is the one band
+  it was, to the pixel. One grid placed two ways, so nothing is drawn twice and hidden.
+- **Call the score's three tiles.** The third read "MW2 0" over "1 spot on". The exact scores are the season's count
+  (`predictor_board`'s `exact`, the table's second key), so under a week worth nothing they contradicted the figure above them.
+  The count stands under the season and the week says points (`scoreTiles` in `src/lib/poolGames.ts`).
+- **A question's card under its own heading.** The Questions page sorts its cards under their group ("The whole season", "Before
+  the premiere"), and every card began with the same words again, in gold. A card told the heading it stands under (`under`)
+  leaves it out; the home's two lists aren't sorted by group and keep it.
+
+`new-person.test.mjs` holds the last two; the first was checked in pictures at 360, 390, 700 and 1,280 points.

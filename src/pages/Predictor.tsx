@@ -6,6 +6,7 @@ import { useHolding } from '../components/Held';
 import { useKept } from '../lib/keepState';
 import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
+import { scoreTiles } from '../lib/poolGames';
 import { Empty, LoadError, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { HostResult, useOverrides } from '../components/HostResult';
@@ -171,7 +172,7 @@ export default function Predictor() {
         <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Called it best all season</div></div></div>
       ) : mine && (
         <div className="grid grid-cols-3 gap-2">
-          {[['Rank', `${ordinal(rank + 1)}`, `of ${board.table.length}`], ['Season', String(mine.points), mine.points === 1 ? 'point' : 'points'], [`MW${board.gameweek}`, String(mine.week), `${mine.exact} spot on`]].map(([k, v, s]) => (
+          {scoreTiles(mine, rank + 1, board.table.length, board.gameweek).map(([k, v, s]) => (
             <div key={k} className="rounded-2xl border border-white/10 bg-white/[.04] p-3">
               <div className="text-[10px] font-bold uppercase tracking-[.18em] text-mute">{k}</div>
               <div className="num mt-0.5 text-2xl font-black text-white">{v}</div>

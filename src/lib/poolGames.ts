@@ -1,3 +1,4 @@
+import { ordinal } from './format.ts';
 import { said } from './plainWords.ts';
 // The kinds of sports pool a host can start (docs/POOL-TYPES.md §2, migrations 165, 167 and 170), in words: what each is,
 // how long it takes, and the scoring presets. The start page and the Host page read the same list.
@@ -184,3 +185,12 @@ export const FOLD_PAST = 2;
 export function shownChips<G extends { key: string; status: string }>(games: G[], sel: string, all: boolean): G[] {
   return all || games.filter((g) => g.status === 'done').length <= FOLD_PAST ? games : games.filter((g) => g.status !== 'done' || g.key === sel);
 }
+
+// Call the score's three tiles for the member: their place, the season, the matchweek on the page. The exact scores are the
+// season's count (the table's second key), so they stand under the season: under the week they read as that week's,
+// beside a week worth nothing.
+export const scoreTiles = (me: { points: number; week: number; exact: number }, place: number, of: number, gameweek: number): [string, string, string][] => [
+  ['Rank', ordinal(place), `of ${of}`],
+  ['Season', String(me.points), `${me.exact} spot on`],
+  [`MW${gameweek}`, String(me.week), me.week === 1 ? 'point' : 'points'],
+];
