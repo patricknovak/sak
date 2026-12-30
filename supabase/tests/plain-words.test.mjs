@@ -99,6 +99,12 @@ for (const [from, to] of [
 is(plain('Prizes'), 'Trophies');
 is(plain('How the league looks and talks to its GMs: the name on every page, the wordmark, the colour, the prizes and the coins.'), 'How the league looks and talks to its GMs: the name on every page, the wordmark, the colour, the trophies and the coins.');
 is(plain('Wordmark, colour, prize names and the coins.'), 'Wordmark, colour, trophy names and the coins.');
+// "over / under" is written with spaces on two pages, which the rule and its guard didn't know: both forms, and the
+// guard catches either, so a label written the spaced way can't go round the list again
+for (const [from, to] of [
+  ['Player over / under', 'Player over or under'], ['My team over / under', 'My team over or under'], ['Over / under', 'Over or under'],
+  ['over/under', 'over or under'], ['Over/under on wins', 'Over or under on wins'],
+]) { is(plain(from), to); is(plain(to), to); if (!BETTING.test(from)) fail(`the guard lets "${from}" through`); if (BETTING.test(to)) fail(`the guard stops "${to}"`); }
 // two things kept dollars in the app: the box for what a past season paid, and the ready question about prize money
 {
   const editor = readFileSync(`${SRC}components/HistoryEditor.tsx`, 'utf8'), chat = readFileSync(`${SRC}components/ChatPanel.tsx`, 'utf8');
