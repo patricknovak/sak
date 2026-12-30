@@ -57,7 +57,8 @@ export function NhlGameCard({ g, v, stake, fp, talk, hero }: { g: HubGame; v: Ve
             const both = t.score != null && other.score != null, win = done && both && t.score! > other.score!, lost = done && both && t.score! < other.score!;
             return (
               <div key={t.abbrev} className={`flex items-center gap-2 py-1 ${lost ? 'text-mute' : ''}`}>
-                <NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 40 : 32} className={lost ? 'opacity-60' : undefined} />
+                {/* dimmed from outside: a class handed to the logo is taken as its size, and with none it was drawn as large as the row (§9.177) */}
+                <span className={`shrink-0 ${lost ? 'faded' : ''}`}><NhlLogo abbr={t.abbrev} src={t.logo} size={hero ? 40 : 32} /></span>
                 <span className={`min-w-0 flex-1 font-semibold leading-tight ${hero ? 'text-base' : 'text-sm'}`}>{t.place ? `${t.place} ${t.name}` : t.name} <span className="text-xs font-normal text-mute">{t.abbrev}{t.record && !done && !live ? ` · ${t.record}` : ''}</span></span>
                 {t.sog != null && (live || done) && <span className="num fits-12 text-right text-[11px] text-mute">{t.sog} SOG</span>}
                 <span className={`num fits-8 text-right font-display font-extrabold ${hero ? 'text-3xl' : 'text-2xl'} ${win || live ? 'text-white' : ''}`}>{t.score != null && (live || done) ? <Tick n={t.score} digits={0} /> : ''}</span>

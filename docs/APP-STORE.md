@@ -265,12 +265,16 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
    (§9.164). In builds up to 12 a no kept the message back and asked again at the next one, so the notes above are for build
    13 on; with 12 on the page they end at "before the first message goes there".
 7. **Guideline 5.2 (other people's work).** The NHL's clips, recaps and team radio are left out of the store app
-   (`leagueMediaShown`, §9.130), and so are team logos from ESPN and, by Patrick's decision of 26 December 2026,
-   the NHL's crests (`clubLogosShown`, §9.137); in their place are emblems we drew, with no part of a club's mark in them (§9.144). From the build after 9 they show what a club is named for,
-   in its colours, which is nearer to its mark than the city symbols build 9 has: a reviewer could look harder at them (docs/BRAND.md §6).
-   Emoji are not used as interface icons (5.2.5). From build 14 there are no player photos
+   (`leagueMediaShown`, §9.130). From build 14 there are no player photos
    and no news pictures either (`photosShown`, §9.174): a player is his initials on his club's colour, a story is its headline. Team and player names,
-   scores and headlines still show. No league's mark is in the listing or the pictures.
+   scores and headlines still show. Emoji are not used as interface icons (5.2.5). No league's or club's mark is in the listing or the pictures.
+
+   **The clubs' logos are the open risk here.** Builds 6 to 13 left them out (Patrick's decision of 26 December 2026, §9.137) and drew emblems
+   of ours in their place (§9.144). From build 14 the app shows each club's own logo, ESPN's and the NHL's, as the website does: his decision
+   of 30 December 2026, made knowing what follows (`clubLogosShown`, §9.177). We hold no licence for one. Rule 5.2.1 asks for permission to
+   use another's trademark and 5.2.2 says it must be shown when asked; there is none to show, the reviewer's notes claim none, and the Content
+   Rights answer is his alone to give. If the app is refused for it, the way back is the emblems, which are still in the app and stand in
+   for a logo that doesn't load: one line and a new build, which costs days. It is never a switch thrown after a review (2.3.1).
 
 ## 7. Google Play, when the account exists
 

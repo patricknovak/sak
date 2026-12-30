@@ -47,7 +47,7 @@ function loadImage(url: string | null | undefined): Promise<HTMLImageElement | n
     setTimeout(() => res(null), 6000);
   });
 }
-// with no logo to draw (the store app draws none, clubLogosShown) our own crest for the club takes its place
+// with no logo to draw (none came, or clubLogosShown says no) our own crest for the club takes its place
 async function ourCrest(club: CardClub) {
   const art = await import('./crest').catch(() => null);
   if (!art) return { crest: null, symbol: null };

@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '🏒', tag: 'everyone', title: 'Finished games fit their cards again', to: '/nhl?t=scores',
+    body: 'In NHL centre\'s scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday. It is back to its size, greyed out beside the score.' },
   { date: '2026-12-30', icon: '📱', tag: 'everyone', title: 'More room on your iPhone', to: '/',
     body: 'The bar at the foot of the app now stands as low as the ones in the iPhone\'s own apps, so every page shows you a line more. Opened from your Home Screen it no longer floats high above the foot when the phone cuts the page short.' },
   { date: '2026-12-30', icon: '🟢', tag: 'everyone', title: 'Live means live', to: '/',

@@ -33,12 +33,16 @@ export const withoutSums = (text: string) => (namesSum(text) ? (text.match(SENTE
 // as it was. New UI that plays a league's film or sound asks this.
 export const leagueMediaShown = () => !isNativeApp();
 
-// A club's logo is the club's mark, whether it comes from ESPN's feed or the NHL's (its crests, since 26 December 2026,
-// Patrick's decision), and a store app needs the right to show it (Apple's rule 5.2.1). The store app draws a crest of
-// ours for every club instead (src/lib/crest.ts: an emblem in its colours, or a soccer club's shirt, never the club's
-// own mark); the site shows the logo. Every club is drawn by Crest, ClubMark or NhlLogo, which ask this; never an <img> of a
-// logo on a page. e2e/app-store-review.spec.ts holds it.
-export const clubLogosShown = () => !isNativeApp();
+// A club's logo is the club's mark, whether it comes from ESPN's feed or the NHL's, and a store app needs the right to
+// show it (Apple's rule 5.2.1). We hold no licence for one. From 26 December 2026 the store app drew a crest of ours for
+// every club instead (src/lib/crest.ts: an emblem in its colours, or a soccer club's shirt, never the club's own mark),
+// while the site showed the logo. Patrick, 30 December 2026: the app shows the clubs' actual logos too, in the version
+// sent for review as well, knowing Apple can ask for the leagues' permission and that there is none to show
+// (docs/DEVELOPMENT.md §9.177). Our crest is what stands in when a logo doesn't come.
+// If Apple asks, the way back is this one line (`!isNativeApp()`) and a new build. It is never thrown after a review:
+// what the reviewer is shown is what the store has (Apple's rule 2.3.1). Every club is drawn by Crest, ClubMark or
+// NhlLogo, which ask this; never an <img> of a logo on a page. e2e/app-store-review.spec.ts holds it.
+export const clubLogosShown = () => true;
 
 // A player's photo, a news story's picture and a clip's first frame belong to the leagues, the news desks and the
 // photographers, and a store app needs the right to show them (Apple's rule 5.2). The store app leaves them out (30 December 2026,

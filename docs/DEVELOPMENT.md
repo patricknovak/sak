@@ -4216,6 +4216,8 @@ nothing shows before it is run).
 
 ### 9.137 Before build 6: no club logos in the app, nothing about a group's money, co-host in the chat (26 December 2026)
 
+The clubs' logos are back in the app from build 14: Patrick's decision of 30 December 2026, §9.177. The rest of this section stands.
+
 - **A club's logo from ESPN is its mark** (Apple's rule 5.2.1). In the store app `Crest` and `ClubMark` draw the club's
   letters on its own colour, the way `/nfl-playoff-bracket` goes without logos, and the standings show the name alone;
   a fan zone's shared picture has the club's code. One switch, `clubLogosShown()` in `src/lib/features.ts`; the site is as
@@ -4402,7 +4404,8 @@ visuals throughout. The app should be amazing and beautiful". Every main screen 
 season, then redrawn. No migration.
 
 **The clubs' crests.** §9.137 took the clubs' own logos out of the store app and left letters. We have no licence for a club's mark, and
-a switch that brought them back after approval would break 2.3.1. So the app has crests of our own:
+a switch that brought them back after approval would break 2.3.1. So the app has crests of our own (since 30 December 2026 it draws the clubs'
+own logos again and these stand in for one that doesn't come, §9.177):
 
 - `src/data/crests/`: an emblem for each of the 124 clubs of the NHL, NFL, NBA and MLB, the shirts of 131 soccer clubs with the feed's
   letters on the chest, a mark for each league (its game's gear, never its shield), and a cut stone with its letters for any other club.
@@ -5267,7 +5270,7 @@ out." It is the store app alone, on an iPhone, an iPad and Android; the site is 
   (-125) and the dice are left out too.
 - **Pictures.** `photosShown` is the third of its kind beside `leagueMediaShown` and `clubLogosShown`. Photos and news pictures are taken out where they arrive (`withoutPhotos`:
   every answer from nhl-hub, fresh or kept, the player function, Yahoo and the news table), so the app doesn't even ask for one, and `Mug` draws a
-  player's initials on his club's colour with our emblem. A member's own picture in the chat stays.
+  player's initials on his club's colour with our emblem (the club's own logo since later that day, §9.177). A member's own picture in the chat stays.
 - **The age answer stays.** Coins on an outcome at moving prices are what Apple means by simulated gambling, whatever they are called.
 
 **Held** by `supabase/tests/plain-words.test.mjs`, which reads every page and fails on a betting word that isn't put through the list, or that the list
@@ -5352,3 +5355,40 @@ numbers were right. Five other things were wrong.
 
 Tests: `garry-trade.test.mjs` (the 29 December offer from the live numbers), `garry-editor.test.mjs`, and new cases in
 `garry-talk.test.mjs` (the 28 December messages, the invented jabs, the worn phrases from the real wraps). No migration.
+
+### 9.177 The clubs' own logos are in the app (30 December 2026)
+
+Patrick, after two days with the emblems we drew (§9.144): "I am not a fan of the new logos. Ideally I want to add the actual logos for the app
+version". Asked when, with what it risks laid out, he chose "Now, in the next build" over waiting for Apple's first approval. It reverses his decision
+of 26 December (§9.137).
+
+- **What changed.** `clubLogosShown()` (`src/lib/features.ts`) says yes everywhere, so `Crest`, `ClubMark`, `ClubPlate`, `NhlLogo`, the corner of a
+  player's `Mug` and the scoreboard's tiles draw each club's logo in the app as on the site: ESPN's for every league but the NHL, the NHL's own
+  for its clubs. A picture shared from a fan zone has it too, asked through the Worker's `/api/img`, the one way a canvas may use it. The
+  leagues' own shields come with them where the site has them: on the fan zones' index and on a league's board.
+- **The emblems stay.** The crest we drew for a club stands in when its logo doesn't come: no signal, a host that is down, a club the feed has no
+  picture for. The app still has the drawings in hand before its first page (`src/lib/native.ts`), so that needs no way through either.
+  docs/BRAND.md §6 keeps the rules for drawing one, and a new club or league still gets its own.
+- **What he was told before he chose.** We hold no licence for any club's logo. Apple's rule 5.2.1 asks for permission to use another's
+  trademark, 5.2.2 says it must be shown when asked, and developers on Apple's own forum expect league logos to be refused without one. A refusal
+  costs the days of a new build and a new review, with the NFL playoffs opening on 10 January. A league can also complain to Apple after
+  release. The Content Rights answer in App Store Connect covers the logos now, and only Patrick can give it.
+- **The way back** is one line, `clubLogosShown = () => !isNativeApp()`, and a new build. It is never a switch thrown after a review: what the
+  reviewer is shown is what the store has (rule 2.3.1).
+- **What stays out of the app.** Player photos and news pictures (§9.174), the NHL's clips, recaps and team radio (`leagueMediaShown`), and the
+  two promo films: they were filmed on the site with the Book and Side Bets in the picture, so `PromoVideo` now asks `isNativeApp()` itself. The
+  App Store's pictures and listing still show no real league, event, club or player.
+- **The notes for the reviewer** (docs/SUBMIT.md) said the clubs were emblems we drew and that the app showed no team logos. For build 14 they say
+  what is true of it: clubs are shown by name and logo to say which team a score or a pick is about, and Super Pools is not affiliated with or
+  endorsed by any league or club. They claim no permission.
+
+**Found on the way, on the website.** Looking at the app's screens with logos in them showed a finished game's card in NHL centre's scores with the
+losing club's crest as wide as the card. It had been so on the live site since 28 December (§9.151): the crest was dimmed by handing `NhlLogo` a class,
+and a class there is taken as the picture's size, which the NHL's drawings don't say for themselves. Seven finished games had one 488 points wide
+that night. The app never showed it, having no logos then. The crest is dimmed from outside now (`faded`, as everywhere else), and `NhlLogo` writes
+its size on the picture whatever it is handed.
+
+**Held** by `e2e/app-store-review.spec.ts`: the Sports centre and thirteen NHL screens ask for the clubs' logos in the app and on the site, and no crest
+in a row or a tile is larger than it (the stand-in says no size, as the NHL's don't); a club whose logo doesn't come has our crest in the app; a shared
+picture asks the Worker for the club's crest and is drawn without it too; and no page draws a logo without asking the switch.
+`e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` have the tiles of a game night and of a pool's game day.

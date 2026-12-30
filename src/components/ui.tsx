@@ -77,8 +77,8 @@ export function Headshot({ p, size = 40, bare }: { p?: Player; size?: number; ba
 }
 
 // a club's logo: the NHL's version for a dark ground, or with `light` the one for a white tile (a navy or white club's
-// dark-ground logo would vanish on white). Every NHL club's mark on a page is drawn here, and in the store app, or when
-// the logo won't load, it is our own crest for the club instead (Crest, clubLogosShown). `src` is the feed's own address
+// dark-ground logo would vanish on white). Every NHL club's mark on a page is drawn here, and when the logo won't load,
+// or where clubLogosShown says no, it is our own crest for the club instead (Crest). `src` is the feed's own address
 // for it; `className` sizes and places it where the page needs more than a square (`size` still says how big the crest
 // is); `alone` is for a small one with no name beside it, where the letters are written out. A mark this big (120 points
 // and up) is a watermark behind a card: ours is the club's symbol alone.
@@ -96,7 +96,9 @@ export function NhlLogo({ abbr, size = 18, light, src, className, alone }: { abb
     );
   }
   const url = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
-  return className ? <img src={url} alt="" onError={() => setErr(true)} className={className} />
+  // `size` is written on the picture either way: the NHL's drawings say no size of their own, so one whose class named
+  // none was drawn as wide as the row it stood in (a finished game's losing club, 28 to 30 December 2026)
+  return className ? <img src={url} alt="" width={size} height={size} onError={() => setErr(true)} className={className} />
     : <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0" />;
 }
 

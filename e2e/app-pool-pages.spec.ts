@@ -564,8 +564,9 @@ test('a member leaves the pool from their profile', async ({ page }) => {
 });
 
 // a pool's game day in the app, with the clubs as the live table has them: a logo's address and no colour (docs/DEVELOPMENT.md §9.144)
-test('a pool’s game day is drawn with crests on the clubs’ own colours, and opens the game’s thread', async ({ page }) => {
+test('a pool’s game day is drawn with the clubs’ logos on their own colours, and opens the game’s thread', async ({ page }) => {
   const pool = await open(page, 'ios');
+  await page.route('https://a.espncdn.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4" cy="4" r="4"/></svg>' }));
   await page.setViewportSize({ width: 390, height: 844 });
   const club = (id: number, short: string, name: string, at: string) => ({ id, short, name, color: null, logo: `https://a.espncdn.com/i/teamlogos/${at}.png` });
   const game = (id: number, state: string, home: [number, number | null], away: [number, number | null], minute: string | null = null) =>
@@ -583,7 +584,8 @@ test('a pool’s game day is drawn with crests on the clubs’ own colours, and 
   await expect(tiles.nth(0)).toHaveText(/5:32 - 3rd.*KC.*20.*BUF.*17/s);
   await expect(tiles.nth(1)).toHaveText(/63'.*ARS.*2.*NEW.*1/s);
   await expect(tiles.nth(2)).toHaveText(/Final.*KC.*27.*BUF.*13/s);
-  await expect(tiles.nth(0).locator('img[data-crest="KC"]')).toHaveAttribute('src', /^data:image\/svg/);
+  // each club's own logo, in the app as on the site (30 December 2026, docs/DEVELOPMENT.md §9.177)
+  await expect(tiles.nth(0).locator('img[src*="/teamlogos/nfl/"][src$="/kc.png"]')).toBeVisible();
   // Kansas City's red and Buffalo's blue, where a club with no colour used to be a grey dot
   const [red, blue] = [...((await tiles.nth(0).getAttribute('style')) ?? '').matchAll(/color-mix\((?:in oklab, )?rgb\((\d+), (\d+), (\d+)\)/g)].map((x) => x.slice(1).map(Number));
   expect(red[0]).toBeGreaterThan(red[2] * 2);

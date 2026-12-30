@@ -3,9 +3,10 @@ import { darkLogo } from '../lib/clubOf';
 import { clubLogosShown } from '../lib/features';
 import { useCrests } from '../lib/crestLoad';
 
-// a club's mark: its own logo on the site, and always in the store app a crest of ours (src/lib/crest.ts: an emblem of the
-// club in its colours, or a soccer club's shirt; clubLogosShown says why). The crest also stands in on the site for a club
-// whose feed has no logo or whose logo won't load. Under 26 points it leaves out its fine detail and a shirt its letters.
+// a club's mark: its own logo, on the site and since 30 December 2026 in the store app too (clubLogosShown says why, and
+// how to go back). A crest of ours (src/lib/crest.ts: an emblem of the club in its colours, or a soccer club's shirt)
+// stands in for a club whose feed has no logo or whose logo won't load, and wherever clubLogosShown says no. Under 26
+// points it leaves out its fine detail and a shirt its letters.
 // `sport` says which of the feeds' letters these are when there is no logo whose address tells (the prop wins). Every
 // page is dark, so the logo drawn for a dark ground is asked for first; `light` is for one on a white tile
 export interface ClubLike { name: string | null; short?: string | null; logo: string | null; color?: string | null; sport?: string | null }
