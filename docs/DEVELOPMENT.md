@@ -5562,3 +5562,37 @@ stopped says so in our words and goes through on the second tap. All eight fail 
 the database stopped says Super Pools is busy and never "check your connection", says the other once the line itself is cut, and is there by itself;
 and an invite opened on a busy night says so, never a bad link, is asked again with its words still on the screen, and opens by itself. Both fail
 on the seventh commit. `line.test.mjs` holds which of the two was met last, and that whoever listens hears a change and nothing else.
+
+### 9.180 A build and its notes go on the App Store page from the Mac (30 December 2026)
+
+Build 14 went to TestFlight in the small hours and then waited. Putting a build on the version page, and the notes for the reviewer in their box, was
+done through Chrome signed in as Patrick, and Apple signs that browser out every few days. The pictures have gone on the page with the App Store
+Connect key since §9.145; the build and its notes now go the same way.
+
+- **`scripts/store-build.mjs`.** `node scripts/store-build.mjs 14` reads the version whose page can still be changed, the build it carries, the builds
+  Apple holds for that version and the notes in the box, and changes nothing. With `--send` it puts that build on the page, reads it back, and only
+  then puts the notes there and reads them back. Only when Patrick asks, as with a build and with pictures.
+- **The notes are one file.** `docs/app-review-notes.txt`, each paragraph on one line so it goes in as it is. Two copies had grown apart:
+  `docs/SUBMIT.md` had the notes for build 14, and `docs/APP-STORE.md` an older text without the paragraphs on the sample league's challenges and on
+  how clubs and players are shown. Both docs now point at the file.
+- **The notes go with their build.** They tell the reviewer what is in it ("clubs are shown by name and logo" is true of 14 and not of 13, §9.177),
+  so the script never writes notes for a build the page doesn't carry. A build Apple is still reading, could not use or has let expire stops it
+  before anything is written, and so does a page that didn't take the build.
+- **The sign-in is never in its hands.** The reviewer's user name and password sit in the same box as the notes. The script asks Apple for the notes
+  alone and writes the notes alone, so the sign-in is not read, printed or changed. A look tells the page's notes from the file's by their length
+  and a mark of their contents, and prints them only with `--show`.
+- **Not changed.** Nothing it does can submit a version for review, and a version that is with Apple is left alone (`openVersion`, shared with the
+  pictures' script). The contact, the attachment and the sign-in stay Patrick's, typed on the page.
+
+**Held** by `supabase/tests/store-build.test.mjs`, against a stand-in that keeps Apple's rules: a look writes nothing; the build goes first and the
+notes second, and nothing else in the box is written; a second run sends nothing twice; the notes go alone when a later commit changed them; a
+build that is still being read, is another version's, has expired or was refused never goes, and neither do its notes; a version that is with Apple
+is left alone; a page that didn't take the build keeps its old notes; a box nobody has filled in stops it before the build is changed; and Apple's
+own line ends don't make the same notes look new. It also holds the file under the box's 4,000 characters, each paragraph on one line, and fails
+when either doc grows a copy of its own. Broken five ways by hand (the whole box asked for, a build still being read sent anyway, the build not read
+back, the box written whole, no look for the box first), the test caught each.
+
+**On the real page** the same morning, on Patrick's word for build 14. A look first, from the Mac: the page carried 13, Apple had finished reading
+14, and the notes in the box were 2,898 characters whose mark is that of the text `docs/SUBMIT.md` had on 28 December, so nothing anybody had typed
+on the page since would be lost. Then `--send`: build 14 in place of 13, the notes after it, each read back, and a second look that found both there.
+The version is still being prepared; nothing was submitted.

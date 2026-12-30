@@ -56,17 +56,23 @@ export function asker(jwt, api = 'https://api.appstoreconnect.apple.com/v1') {
     }
   };
 }
-async function all(ask, path) {
+export async function all(ask, path) {
   const data = [], included = [];
   for (let next = path; next;) { const j = await ask('GET', next); data.push(...j.data); included.push(...(j.included ?? [])); next = j.links?.next; }
   return { data, included };
 }
 
-// What the page has and what would take its place: read, and nothing else.
-export async function plan({ ask, appId, pictures, header }) {
+// The iPhone and iPad version whose page can still be changed. One that is with Apple is nobody's to touch from here.
+export async function openVersion(ask, appId) {
   const versions = (await all(ask, `/apps/${appId}/appStoreVersions?fields[appStoreVersions]=platform,versionString,appVersionState&limit=20`)).data.filter((v) => v.attributes.platform === 'IOS');
   const version = versions.find((v) => OPEN.includes(v.attributes.appVersionState));
   if (!version) throw new Error(`no version’s page can be changed now: ${versions.map((v) => `${v.attributes.versionString} is ${v.attributes.appVersionState}`).join(', ') || 'there is none'}`);
+  return version;
+}
+
+// What the page has and what would take its place: read, and nothing else.
+export async function plan({ ask, appId, pictures, header }) {
+  const version = await openVersion(ask, appId);
   const ref = (await ask('GET', '/appAssetLibraryRefData?filter[features]=APP_STORE_VERSIONS')).data[0].attributes;
   const library = (await ask('GET', `/apps/${appId}/assetLibrary`)).data.id;
   const pages = [];

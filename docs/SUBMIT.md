@@ -19,15 +19,21 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. Put build 1.0.1 (14) on the version page.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request 532. Build 13
-is on the page since 29 December; 14 replaces it, because it is the
-first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174), and
-the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game night card that starts by itself
-(§9.175) and a busy night that says so (§9.179). Don't submit 13: the reviewer's notes below are written for 14. On the version page, under **Build**,
-take 13 off and add 14, then paste the notes of step 9.
+**2. Build 1.0.1 (14) is on the version page, with its notes.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request
+532, and onto the page the same morning in place of 13, with the reviewer's notes written for it (`docs/app-review-notes.txt`). Both were read back
+from Apple. It is the first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app
+(docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
+night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
 
-A later build goes the same way. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
-`scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
+To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
+whether the notes on the page are the file's, and changes nothing.
+
+A later build goes the same way: once Apple has read it, `node scripts/store-build.mjs <its number> --send` puts it on the page and then the notes,
+submits nothing and never touches the reviewer's sign-in. By hand it is the version page: under **Build** take the old one off and add the new, then
+paste the file into the Notes box of step 9.
+
+To send a build: on the Mac, on an up to date `main` with Node 24, `scripts/ios-release.sh check`, then `scripts/ios-release.sh upload`. Or on GitHub,
+which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
   **Deployment branches and tags** choose **Selected branches and tags**, press **Add deployment branch or tag rule** and type
@@ -86,7 +92,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. The page is filled in, except the demo account.** On 28 December 2026 the version was set to 1.0.1 and the pictures, the header, the texts below
-and the notes for the reviewer went in and were read back. Check that **Build** says 13 (step 2). The sign-in is step 9.
+and the notes for the reviewer went in and were read back. Check that **Build** says 14 (step 2). The sign-in is step 9.
 
 **8. The texts**, for the next time one changes. Pictures can also be changed from the Mac: `node scripts/store-pictures.mjs <folder> --header <picture>`
 says what would take the place of what, and the same line with ` --send` does it.
@@ -168,31 +174,8 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (3,140 of 4,000, for build 14: paste them when it goes on the page):
-
-```
-Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
-
-The playoff bracket: brackets for the NFL playoffs open on the night of Sunday, January 10, 2027, when the teams are known, and lock at the first game on Saturday, January 16 at 4:30 pm Eastern. Before that night a pool on this season's NFL games says when the bracket opens; that is expected, not a missing feature. We are not affiliated with the NFL.
-
-Squares: members claim squares on a grid with Supercoins, and the digits are drawn at random when the grid fills or the game starts.
-
-Supercoins are a score. They cannot be bought, sold, transferred out or exchanged for anything, there are no in-app purchases, and Super Pools awards no prizes. The app shows no entry fees, prize pots or cash amounts for any pool.
-
-In the sample fantasy hockey league, "Challenges" and "the Board" are friendly calls between league members, scored in the league's coins. Members can also write down what the loser owes, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
-
-Players are shown by their initials; the app shows no player photos, news pictures or game video (guideline 5.2). Clubs are shown by name and logo, to say which team a score, a standing or a pick is about. Super Pools is not affiliated with or endorsed by any league or club.
-
-Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
-
-AI (guideline 5.1.2(i)): the voice in the chat and the question writer are Grok, a model run by xAI. The app names xAI, says what is sent and asks for permission before the first message goes there. Someone who says no still posts in the chat like everyone else: their messages are marked, the AI is never given them, and the voice answers them from the pool's own numbers. The answer can be changed on Profile.
-
-Account deletion (5.1.1): Profile, at the foot of the page, "Delete my account...".
-
-Native features: alerts with action buttons, a Live Activity for game night (it starts by itself when a fantasy league's game is on; see the attached video), Home Screen and Lock Screen widgets, Siri and Shortcuts ("Where do I stand in Super Pools"), Home Screen quick actions, Face ID to open the app (Profile), a pool's deadlines as a calendar subscription, Super Pools in the share sheet, and a catch-up written on the device on a phone with Apple Intelligence.
-
-The age rating answers take Apple's definitions at their strictest: calls are made with Supercoins at moving prices, though no money or prize is ever involved.
-```
+- **Notes** (3,140 of 4,000, for build 14): on the page since 30 December. The text is the file `docs/app-review-notes.txt`; it says what is in
+  the build, so it goes on the page with it (step 2).
 
 - **Version Release**: choose **Manually release this version**. Then you pick the day.
 
