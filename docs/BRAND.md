@@ -223,6 +223,9 @@ README has the files and how to change them, `docs/CLAIMS-AUDIT-2026-11-04.md` w
   The iPhone's own is `ios/App/App/AppIcon.icon`: the same shapes in four layers (ice, marks, ring, dot) that the phone lights, tints and
   makes clear by itself. Open it in Apple's Icon Composer to see all six looks.
   `public/icon.svg` and `icon-*.png` are SaK's crest, for SaK alone (`src/lib/homeIcon.ts`).
+- The opening is the mark standing free, no tile and no name, in the middle of the night-coloured screen: the store app's launch picture
+  (`scripts/app-icons.mjs`), the page's (`index.html`), the Home Screen's and the lock's cover are one drawing in one place (docs/DEVELOPMENT.md
+  §9.167). On the app's own pages it is `ProductMark` (`src/components/Brand.tsx`), its ring and dot in the accent of the league the page is in.
 - `src/lib/brand.ts`, `PRODUCT`: name, tagline, domain, URL. Shown in the app footer and anywhere the product
   (not the league) is named.
 - Emails from hello@superpoolsai.com: Patrick's own voice and sign-off; the product voice above applies to

@@ -19,8 +19,6 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { initAnalytics, trackPageView } from './lib/analytics';
 import { initErrorReports } from './lib/errors';
 import { PRODUCT } from './lib/brand';
-import { isProductHost } from './lib/host';
-import { ProductMark } from './components/Brand';
 import { AiAsk } from './components/AiAsk';
 import { signOut } from './lib/guest';
 import { firstPage, startNative } from './lib/native';
@@ -28,6 +26,9 @@ import { startKeyboard } from './lib/keyboard';
 import { startStrip } from './lib/strip';
 import { followWidth } from './lib/textSize';
 import { PagePlace } from './lib/place';
+import { keepSite } from './lib/keepSite';
+import { startLaunchPicture } from './lib/homeIcon';
+import { Opened, Opening } from './lib/opening';
 import {
   Bets, BracketSheet, Calibration, Chat, Commish, Costs, DraftCentre, DraftTV, FanPulse, FanZone, FansAbout, FansIndex,
   Features, Home, Join, LeaguePage, Money, MyTeam, NHL, NewPool, News, Performance, Picks, Platform, PlayerPage,
@@ -78,6 +79,8 @@ function App() {
   // a slow line keeps the launch picture a second and a half, then shows the page as it stands; the sign-in, an invite
   // and the other pages outside the routes below have half a second to arrive
   useEffect(() => { const t = setTimeout(firstPage, ready ? 500 : 1500); return () => clearTimeout(t); }, [ready]);
+  // a member's browser keeps the site itself too, so it opens with no signal
+  useEffect(() => { if (me) keepSite(); }, [!!me]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!configured) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
@@ -89,20 +92,7 @@ function App() {
       </div>
     );
   }
-  if (!ready) {
-    return (
-      <div className="grid min-h-dvh place-items-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative h-20 w-20">
-            <div className="absolute inset-0 animate-glow rounded-[24px] bg-goal/40 blur-2xl" />
-            {/* the product's own mark on its own addresses; SaK's crest only on SaK's (a pool link never opens on a hockey badge) */}
-            {isProductHost() ? <span className="relative grid h-20 w-20 animate-pulse place-items-center"><ProductMark size={80} /></span> : <img src="./icon.svg" alt="" className="relative h-20 w-20 animate-pulse" />}
-          </div>
-          <div className="h-display text-shine text-xl tracking-[.2em]">{PRODUCT.name}</div>
-        </div>
-      </div>
-    );
-  }
+  if (!ready) return <Opening />;
   // an invite link opens its own page, signed in or not
   const join = pathname.match(/^\/join\/([a-z0-9-]+)/i);
   if (join) return <Join code={join[1]} />;
@@ -233,8 +223,9 @@ startKeyboard();
 startStrip();
 followWidth();
 startLinksAhead();
+startLaunchPicture();
 
-createRoot(document.getElementById('root')!).render(
+const start = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
       {/* the last net: whatever fails outside a page's own boundary, a screen that says so, never a blank one */}
@@ -253,6 +244,16 @@ createRoot(document.getElementById('root')!).render(
         </LeagueProvider>
       </ToastHost>
       </ErrorBoundary>
+      <Opened />
     </HashRouter>
   </StrictMode>,
 );
+
+// Nothing is drawn before the stylesheet is here: index.html fetches it, and wakes its link once it has come. The letters it
+// names are got ready while there is only the mark to see, or the first page would be drawn in the phone's own and change
+const sheet = document.querySelector<HTMLLinkElement>('link[data-rel="stylesheet"]');
+const dressed = () => {
+  for (const f of ['1em Inter', '800 1em "Barlow Condensed"', 'italic 800 1em "Barlow Condensed"']) document.fonts?.load(f).catch(() => { /* the phone's own, then */ });
+  start();
+};
+if (!sheet || sheet.sheet) dressed(); else sheet.addEventListener('load', dressed, { once: true });

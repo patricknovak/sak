@@ -1,6 +1,7 @@
 // The site as the store app carries it (docs/DEVELOPMENT.md §9.66): dist/ from `npm run build`, copied to dist-app/
 // without the promo films (17 MB the app doesn't show: src/components/PromoVideo.tsx), its page held at the size of the
-// screen (`heldStill`). `npm run app:sync` runs this and then `cap sync`, which copies dist-app/ into ios/ and android/.
+// screen (`heldStill`) and with its links awake (`awake`). `npm run app:sync` runs this and then `cap sync`, which copies
+// dist-app/ into ios/ and android/.
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 /**
@@ -15,10 +16,17 @@ export function heldStill(html) {
   return held;
 }
 
+/**
+ * On the website the links to the stylesheet and the fonts sleep until the page has fetched their files, so nothing holds its
+ * first picture back (vite.config.ts, docs/DEVELOPMENT.md §9.166). In the app every file is on the phone and the launch
+ * picture covers the page until it is drawn, so its links are ordinary ones.
+ */
+export const awake = (html) => html.replace(/<link data-rel="/g, '<link rel="');
+
 if (import.meta.url === new URL(process.argv[1], 'file:').href) {
   if (!existsSync('dist/index.html')) { console.error('dist/ is missing: run npm run build first'); process.exit(1); }
   rmSync('dist-app', { recursive: true, force: true });
   cpSync('dist', 'dist-app', { recursive: true, filter: (src) => !/\.(mp4|mov|webm)$/i.test(src) });
-  writeFileSync('dist-app/index.html', heldStill(readFileSync('dist/index.html', 'utf8')));
+  writeFileSync('dist-app/index.html', awake(heldStill(readFileSync('dist/index.html', 'utf8'))));
   console.log('dist-app ready');
 }

@@ -10,12 +10,15 @@ import { thisDevice } from '../lib/platform';
 
 // Face ID to open the app (docs/DEVELOPMENT.md §9.88). The cover goes up when the app opens and when it comes back
 // after more than a minute away, and comes down when the phone recognises its owner. Signed out there is nothing to
-// cover.
+// cover. While the phone is asking, the cover is the opening mark where the launch picture had it (index.html's `launch`),
+// and nothing else: the asking is the phone's own. What to do comes under it once the phone has said no.
 const AWAY = 60_000;
+const QUIET = 8_000; // a phone that says neither yes nor no in this long leaves its owner a button
 
 export function AppLockGate() {
   const { session } = useLeague();
   const [locked, setLocked] = useState(() => lockOn());
+  const [no, setNo] = useState(false);
   const asking = useRef(false);
   const ask = useCallback(async () => {
     if (asking.current) return;
@@ -23,17 +26,24 @@ export function AppLockGate() {
     const ok = await lockVerify(`Open ${PRODUCT.name}`);
     asking.current = false;
     if (ok) { setLocked(false); return; }
+    setNo(true);
     // a phone with no passcode left has nothing to check with: the lock comes off rather than shutting its owner out
     if (!(await lockAvailable()).ok) { setLockOn(false); setLocked(false); }
   }, []);
   // opening the app: ask at once
   useEffect(() => { if (locked && session) void ask(); }, [!!session]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waits = locked && !!session && !no;
+  useEffect(() => {
+    if (!waits) return;
+    const t = setTimeout(() => setNo(true), QUIET);
+    return () => clearTimeout(t);
+  }, [waits]);
   useEffect(() => {
     if (!lockHere()) return;
     let left = 0;
     const seen = () => {
       if (document.visibilityState === 'hidden') { left = Date.now(); return; }
-      if (left && Date.now() - left > AWAY && lockOn()) { setLocked(true); void ask(); }
+      if (left && Date.now() - left > AWAY && lockOn()) { setNo(false); setLocked(true); void ask(); }
       left = 0;
     };
     document.addEventListener('visibilitychange', seen);
@@ -41,16 +51,17 @@ export function AppLockGate() {
   }, [ask]);
   if (!locked || !session) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${PRODUCT.name} is locked`} className="px-safe-6 fixed inset-0 z-[300] grid place-items-center bg-[#05080f] py-6 text-center">
-      <div className="flex max-w-xs flex-col items-center">
-        <div className="relative h-20 w-20">
-          <div className="absolute inset-0 rounded-[24px] bg-goal/30 blur-2xl" />
-          <span className="relative grid h-20 w-20 place-items-center"><ProductMark size={80} /></span>
-        </div>
-        <h1 className="mt-5 text-lg font-bold">{PRODUCT.name} is locked</h1>
-        <p className="mt-1 text-sm text-slate-300">You asked this {thisDevice()} to check it’s you before the app opens.</p>
-        <button type="button" className="btn-gold mt-5 inline-flex items-center gap-2" onClick={() => void ask()}><Lock className="h-4 w-4" /> Unlock</button>
-        <button type="button" className="mt-4 text-xs text-mute underline" onClick={() => void signOut()}>Sign out instead</button>
+    <div role="dialog" aria-modal="true" aria-label={`${PRODUCT.name} is locked`} className="launch" style={{ zIndex: 300 }}>
+      <div className={no ? 'before:hidden' : ''}>
+        <ProductMark own />
+        {no && (
+          <section className="animate-slideup">
+            <h1 className="mt-4 text-lg font-bold">{PRODUCT.name} is locked</h1>
+            <p className="mt-1 text-sm text-slate-300">You asked this {thisDevice()} to check it’s you before the app opens.</p>
+            <button type="button" className="btn-gold mt-5 inline-flex items-center gap-2" onClick={() => void ask()}><Lock className="h-4 w-4" /> Unlock</button>
+            <button type="button" className="reach mx-auto mt-4 block text-xs text-mute underline" onClick={() => void signOut()}>Sign out instead</button>
+          </section>
+        )}
       </div>
     </div>
   );

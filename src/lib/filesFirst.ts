@@ -13,12 +13,23 @@ const brought = new Map<string, Promise<unknown>>();
 const gone = (url: string) => new TypeError(`Failed to fetch dynamically imported module: ${url}`);
 const isPage = (r: Response) => (r.headers.get('content-type') ?? '').startsWith('text/html');
 
+// one that has said nothing for this long isn't coming: it is given up on, and the next go starts afresh, on a line of its own.
+// Until 29 December 2026 it was waited for as long as the browser would, a minute and more, and Try again waited with it
+const QUIET = 10_000;
+
 async function script(url: string) {
-  let r = await fetch(url);
-  // for a file it hasn't got the site has answered with its page, to be kept for a year under the file's name
-  if (isPage(r)) r = await fetch(url, { cache: 'reload' });
-  if (!r.ok || isPage(r)) throw gone(url);
-  await r.arrayBuffer(); // to its end, or it isn't in the cache yet
+  const stop = new AbortController();
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const heard = () => { clearTimeout(t); t = setTimeout(() => stop.abort(), QUIET); };
+  const get = (cache?: RequestCache) => { heard(); return fetch(url, { cache, signal: stop.signal }); };
+  try {
+    let r = await get();
+    // for a file it hasn't got the site has answered with its page, to be kept for a year under the file's name
+    if (isPage(r)) r = await get('reload');
+    if (!r.ok || isPage(r)) throw gone(url);
+    const body = r.body!.getReader(); // to its end, or it isn't in the cache yet
+    while (!(await body.read()).done) heard();
+  } finally { clearTimeout(t); }
 }
 
 const style = (url: string) => new Promise<void>((done, fail) => {
