@@ -245,8 +245,12 @@ export default function NewPool() {
     setComing(early && !listsFailed ? comingLine(early, kindQ, !!ev) : direct ? notYetLine(direct, kindQ) : null);
     // and a kind it offers, #/new?comp=nba-2026-27&kind=wins, is ticked in place of its first (squares too, on an
     // event with a grid to draw, #/new?comp=mlb-post-2026&kind=squares from the World Series page)
+    // A grid asked for on an event that hasn't opened is not a grid on whatever game is next (29 December 2026): the
+    // Super Bowl squares link ticked Squares on that week's Thursday game, folded away under a line saying the Super
+    // Bowl grid opens later. It starts on the league's lead kind, as a bracket's link does, and the grid is added
+    // the night it opens.
     const want = ev?.kinds.find((k) => k === kindQ)
-      ?? (ev && kindQ === 'squares' && eventGrids(ev).length ? 'squares' as const : undefined)
+      ?? (ev && !early && kindQ === 'squares' && eventGrids(ev).length ? 'squares' as const : undefined)
       ?? (early ? ev?.kinds.find((k) => k === early.lead) : undefined);
     // a link that names the kind has answered the kinds step too, so it lands on the name; one that names only the
     // event lands on the kinds, the first one ticked

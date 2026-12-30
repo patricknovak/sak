@@ -135,6 +135,18 @@ test.describe('NewPool hash query re-selects template', () => {
     await page.goto('./#/new?comp=nfl-post-2026&kind=props&src=super-bowl-props');
     await expect(page.getByText(/Playoff prop sheets open the night the field is set/i)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/The Super Bowl’s own sheet opens a week before the game, Sunday February 7/i)).toBeVisible();
+    // the Super Bowl squares link, in a week whose games can each carry a grid: the pool starts on the week's picks,
+    // never on a grid for whichever game is next, which the line above it says nothing about
+    const GAME = { id: 71, kickoff: '2026-12-25T01:15:00Z', game_no: null, label: 'Week 16', home: 'Herons', away: 'Foxes' };
+    await page.unroute('**/rest/v1/rpc/pool_event_list');
+    await page.route('**/rest/v1/rpc/pool_event_list', (route) => route.fulfill(json([NHL, { ...NFL, game_grids: [GAME] }])));
+    await page.goto('./#/new?comp=nfl-post-2026&kind=squares&src=super-bowl');
+    await expect(page.getByText(/The Super Bowl grid opens the night the field is set/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/Pick.em \+ The questions|Pick.em · /i).first()).toBeVisible();
+    await expect(page.getByText(/^Squares/)).toHaveCount(0);
+    // a grid on this week's game is still there for the host who asks for the week itself
+    await page.goto('./#/new?comp=nfl&kind=squares&src=football');
+    await expect(page.getByText(/^Squares/).first()).toBeVisible({ timeout: 30_000 });
     await page.goto('./#/new?comp=nfl-post-2026&kind=bracket&src=nfl-playoffs');
     await expect(page.getByLabel(/Name your pool/i)).toBeVisible();
     await expect.poll(async () => page.getByLabel(/Name your pool/i).inputValue()).toMatch(/NFL/i);
