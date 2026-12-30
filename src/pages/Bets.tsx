@@ -332,7 +332,7 @@ export default function Bets() {
         )}
         {b.status === 'settled' && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            {b.push ? <span><Ico e="🤝" /> Push, coins returned</span> : pool ? <span><Ico e="🏆" /> {((b.result?.winners as number[] | undefined) ?? [b.winner_team!]).map((w) => gmOf(team(w))).join(' & ')} took the {String(b.result?.pot ?? '')} <Coin /> {said('pot')}</span>
+            {b.push ? <span><Ico e="🤝" /> {said('Push, coins returned')}</span> : pool ? <span><Ico e="🏆" /> {((b.result?.winners as number[] | undefined) ?? [b.winner_team!]).map((w) => gmOf(team(w))).join(' & ')} took the {String(b.result?.pot ?? '')} <Coin /> {said('pot')}</span>
               : <><Ico e="🏆" /> <TeamName link team={team(b.winner_team!)} /> won{b.result && (b.kind === 'h2h' || b.kind === 'player_vs') ? <span className="text-xs text-mute">{fmtPts(Number(b.result.a))} to {fmtPts(Number(b.result.b))}</span> : b.result && b.result.value != null ? <span className="text-xs text-mute">{fmtPts(Number(b.result.value))} vs line {String(b.result.line)}</span> : null}</>}
             {!b.push && !pool && (b.paid ? <span className="chip text-emerald-300">paid</span> : CASH && b.amount ? <span className="chip text-amber-300">unpaid {fmtMoney(b.amount)}</span> : null)}
             {!b.paid && !b.push && (b.winner_team === me?.id || me?.is_commish) && (!!b.amount || !!b.stake) && <button className="btn-ghost btn-sm ml-auto" onClick={() => run(async () => { await rpc('mark_bet_paid', { p_bet: b.id }); load(); }, 'Marked paid')}>Mark paid</button>}
@@ -340,10 +340,11 @@ export default function Bets() {
         )}
         {(TRACKED.has(b.kind) || (b.kind === 'season' && !!b.opponent_team)) && (b.status === 'accepted' || b.status === 'settled' || (pool && b.status === 'open')) && (
           <button className="mt-2 flex w-full items-center justify-between rounded-xl border border-sky-400/20 bg-sky-500/[.07] px-3 py-2 text-left text-xs text-sky-100 transition hover:border-sky-400/40 active:scale-[.99]" onClick={() => setMath(b)}>
-            <span><span className="mr-1"><Ico e="🧮" /></span><b>Show the math</b><span className="text-sky-200/70"> {said('· every game, the odds, the coins')}</span></span><span aria-hidden>›</span>
+            <span className="text-pretty"><span className="mr-1"><Ico e="🧮" /></span><b>Show the math</b><span className="text-sky-200/70"> {said('· every game, the odds, the coins')}</span></span><span aria-hidden>›</span>
           </button>
         )}
-        <div className="mt-3 flex flex-wrap gap-2">
+        {/* what the reader can do with it, or a word on when it settles; with neither, no row and no gap for one */}
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
           {canJoin && <button className="btn-primary btn-sm" disabled={busy} onClick={() => setJoining(b)}>{said('Buy in (')}{b.coins} <Coin />)</button>}
           {inPool && b.status === 'open' && !late && b.creator_team !== me?.id && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('leave_pool', { p_bet: b.id }); load(); }, 'You’re out')}>Back out</button>}
           {b.status === 'open' && late && <span className="self-center text-xs text-amber-200"><Ico e="⏰" /> Its games have started: too late to {pool ? 'join' : 'take'}.</span>}
@@ -360,7 +361,7 @@ export default function Bets() {
           {b.status === 'accepted' && !TRACKED.has(b.kind) && mine && !b.proposed_winner && !pool && (
             <>
               <button className="btn-blue btn-sm" disabled={busy} onClick={() => run(async () => { await rpc('claim_bet', { p_bet: b.id, p_winner: me!.id }); load(); }, 'Claim sent. They need to confirm.')}>I won</button>
-              <button className="btn-ghost btn-sm" disabled={busy} onClick={() => confirm(said('Concede this bet?')) && run(async () => { await rpc('claim_bet', { p_bet: b.id, p_winner: other }); load(); }, 'Conceded. Pay up. 💸')}>I lost</button>
+              <button className="btn-ghost btn-sm" disabled={busy} onClick={() => confirm(said('Concede this bet?')) && run(async () => { await rpc('claim_bet', { p_bet: b.id, p_winner: other }); load(); }, said('Conceded. Pay up. 💸'))}>I lost</button>
             </>
           )}
           {b.status === 'accepted' && b.proposed_winner && (
@@ -635,7 +636,7 @@ export default function Bets() {
           )}
           <button className="btn-primary w-full" disabled={busy || !ready} onClick={create}>{isPool(f.kind) ? 'Open the pool' : 'Post it to the league'}</button>
           <p className="text-center text-[11px] text-mute">{isPool(f.kind) ? said('If nobody else buys in within 7 days, the pool expires.') : 'If nobody takes it within 7 days it expires and any coins you put up are freed.'}</p>
-          <p className="text-center text-xs text-mute">{TRACKED.has(f.kind) ? 'Tracked from the box scores and settled automatically. Ties push.' : said('Bets are announced in Trash Talk. Settle up between yourselves; the commish is the final ruling.')}</p>
+          <p className="text-center text-xs text-mute">{TRACKED.has(f.kind) ? said('Tracked from the box scores and settled automatically. Ties push.') : said('Bets are announced in Trash Talk. Settle up between yourselves; the commish is the final ruling.')}</p>
         </div>
       </Sheet>
 
@@ -703,7 +704,7 @@ function Ruling({ b, entries, onDone }: { b: Bet; entries: BetEntry[]; onDone: (
     <div className="space-y-3 text-sm">
       <p className="text-xs text-mute">{b.status === 'settled' ? said('Already settled. A ruling undoes every coin this bet moved, then applies the outcome you pick.') : 'Settle it now, whatever the system would have done.'} Everyone sees the ruling in Trash Talk.</p>
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/[.04] p-1">
-        {(['winner', 'push', 'void'] as const).map((o) => <button aria-pressed={outcome === o} key={o} className={`rounded-lg px-2 py-1.5 text-xs font-semibold ${outcome === o ? 'bg-sky-500 text-ice' : 'text-mute'}`} onClick={() => setOutcome(o)}>{o === 'winner' ? 'Winner' : o === 'push' ? 'Push (tie)' : 'Void'}</button>)}
+        {(['winner', 'push', 'void'] as const).map((o) => <button aria-pressed={outcome === o} key={o} className={`rounded-lg px-2 py-1.5 text-xs font-semibold ${outcome === o ? 'bg-sky-500 text-ice' : 'text-mute'}`} onClick={() => setOutcome(o)}>{o === 'winner' ? 'Winner' : o === 'push' ? said('Push (tie)') : 'Void'}</button>)}
       </div>
       {outcome === 'winner' && (
         <div className="space-y-1">

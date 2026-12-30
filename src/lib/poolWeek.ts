@@ -5,7 +5,7 @@ import { useRead } from './back';
 import { useKept } from './keepState';
 import { usePoll } from './poll';
 import { rpc } from './supabase';
-import { ordinal } from './format';
+import { inLine, ordinal } from './format';
 import { kindOf } from './poolScoreboard';
 import { titled } from './plainWords';
 
@@ -74,7 +74,7 @@ export function weekStory(w: PoolWeek | null | undefined, teams: Seat[], coin: {
     if (top.score > 0 || took) {
       const tied = g.rows.filter((r) => r.rank === top.rank).length;
       out.push({ key: 'lead', icon: '👑', label: tied > 1 ? 'Level at the top' : took ? 'New leader' : 'Leads the pool', team_id: top.team_id, ...seat(top.team_id), link: `/leaders?g=${encodeURIComponent(g.key)}`,
-        text: `${took ? `Took first place from ${ordinal(top.then_rank!)}` : tied > 1 ? `Shares first with ${tied - 1} other${tied > 2 ? 's' : ''}` : `Top of ${g.title}`}, on ${score(top.score)}.` });
+        text: `${took ? `Took first place from ${ordinal(top.then_rank!)}` : tied > 1 ? `Shares first with ${tied - 1} other${tied > 2 ? 's' : ''}` : `Top of ${inLine(g.title)}`}, on ${score(top.score)}.` });
     }
     if (moved) {
       const up = g.rows.filter((r) => r.then_rank != null && r.then_rank - r.rank >= 1 && !(took && r.team_id === top.team_id))

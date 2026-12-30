@@ -32,7 +32,7 @@ import { placesIn } from '../lib/poolHero';
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
 import { Ico, lead } from '../components/Ico';
 import { hueOf } from '../lib/clubOf';
-import { clubGlow, onClub, readable, stop, counted, percent } from '../lib/format';
+import { clubGlow, onClub, readable, stop, counted, inLine, percent } from '../lib/format';
 import { said, titled } from '../lib/plainWords';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
@@ -251,7 +251,7 @@ function SeriesGame({ board, reload, name, actAs }: { board: GameBoard; reload: 
     });
     const me = board.table.find((t) => t.team_id === board.me);
     return shareCard({ kind: 'sheet', eyebrow: 'My series calls', brand: cardBrand, who: '', title: board.title, score: `${me?.points ?? 0} ${me?.points === 1 ? 'point' : 'points'}`, rows },
-      `My calls in ${board.title}.`);
+      `My calls in ${inLine(board.title)}.`);
   };
   return (
     <>
@@ -642,7 +642,7 @@ export default function Picks() {
         </div>
       )}
       {board.status === 'done' ? (
-        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${board.title}` : `won ${board.title}`}</div></div></div>
+        <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">{sq ? `took the most coins in ${inLine(board.title)}` : `won ${inLine(board.title)}`}</div></div></div>
       ) : mine && !sq && board.kind !== 'streak' && board.kind !== 'sweep' && (
         <div className="grid grid-cols-3 gap-2">
           {[['Rank', place == null ? '–' : ordinal(place), `of ${board.table.length}`], ['Points', String(mine.points), board.kind === 'series' || board.kind === 'pickem' || board.kind === 'props' || board.kind === 'wins' ? `${mine.right} right` : board.kind === 'players' ? `${mine.right} G · ${mine.exact} A` : 'so far'], board.kind === 'players' ? ['Picked by', String(board.players?.picked ?? 0), 'in the pool'] : ['Up to', String(mine.possible), 'by the end']].map(([k, v, s]) => (

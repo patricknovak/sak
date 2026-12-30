@@ -80,6 +80,9 @@ export const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
 
 // a count with its word, said right for one too: "1 starter", "3 starters". A word whose plural isn't an s gives both
 export const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+// a game's title said inside a sentence: "won the bracket", where the title alone is "The bracket". Only our own
+// plain titles change; a name a host gave ("The Office Cup") stays as they wrote it
+export const inLine = (title: string) => title.replace(/^The (?=\p{Ll})/u, 'the ');
 
 const dayInFull = dated({ weekday: 'short', month: 'short', day: 'numeric' }), monthAndDay = dated({ month: 'short', day: 'numeric' });
 export const fmtDate = (d: string) => dayInFull(new Date(d + 'T12:00:00'));

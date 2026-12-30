@@ -200,7 +200,7 @@ export function BetResultsCard() {
             <Link to="/bets" key={b.id} className="block px-3 py-1.5 text-sm">
               <div className="flex items-center gap-2"><span className="min-w-0 flex-1 truncate font-semibold">{b.title}</span><span className="shrink-0 text-[11px] text-mute">{b.settled_at ? fmtDate(b.settled_at.slice(0, 10)) : ''}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
-                {b.push ? <span className="text-mute"><Ico e="🤝" /> Push</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
+                {b.push ? <span className="text-mute"><Ico e="🤝" /> {said('Push')}</span> : winners.length === 0 ? <span className="text-mute">No winner</span> : winners.map(([t, x]) => (
                   <span key={t} className="flex items-center gap-1"><TeamBadge team={team(t)} size={13} />{gmOf(team(t))} <b className="text-emerald-300">won{x.coins ? ` +${x.coins} ${brand.coin.emoji}` : ''}{moneyShown() && x.cash ? ` +${fmtMoney(x.cash)}` : ''}</b></span>
                 ))}
               </div>

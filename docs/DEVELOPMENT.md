@@ -5886,6 +5886,27 @@ app's shell, found words the database wrote that come another way: a page draws 
 - **A time in UTC.** The road in that sheet said a challenge settles "the morning of Thu, Dec 31, 12:45 UTC", two lines above a sentence
   that gave the same time on the reader's own clock. Both ask `settleTime()` now.
 - **Small words.** "A pool needs a buy-in in coins" came out as "a entry"; the list says "an entry" after "a".
+- **A title inside a sentence.** Our own plain titles begin "The" ("The bracket", "The daily streak"), and the sentences that carry
+  one were written as if it didn't: a finished game's card said "won The bracket", the week card "Top of The bracket", a member's
+  share line "My calls in The bracket", and the pool table's "The The bracket table in Pod Squad". `inLine` (`src/lib/format.ts`) says
+  such a title with a small letter inside a sentence, and the table's line takes the title's own "The" off before it adds its own, as
+  the chances card beside it already did. A name a host gave ("The Office Cup") is theirs and stays as written: the rule changes a
+  title only when a small letter follows its "The". On the site and in the app alike.
+- **Two things in the sheet that explains a challenge.** A long line under "What actually moved" ran into its amount, with no room
+  between them; the line wraps and the amount keeps its place, as in the coin history. And a game that is final with no score on file
+  was written "null–null F"; it says "Final". No game on the live site is final without a score today, so this is for the day a feed
+  is late.
+- **A tie.** A challenge that ends dead even, or a pick that lands right on its line, is "a push" on the site: "Push, coins
+  returned", "Dead even is a push", "landing right on the line is a push", the chat's "🤝 Push:" and a ruling's "is a push". It is the
+  trade's word, and the last of them the app still said. The app says what happened: "A tie, coins returned", "Dead even is a tie", a
+  pick that "counts for nobody". Whole phrases only in the list and no rule for the word alone: "a push" is an ordinary thing for the
+  voice or a member to say ("gave the Oilers a push in the third" stays whole), and it is what an alert is called. Conceding a
+  challenge answered "Conceded. Pay up. 💸", a banknote in an app that shows no dollars; there it says "Conceded. The coins are theirs."
+- **How a challenge's card is drawn** (site and app). The row of actions under "Show the math" was drawn with nothing in it on a
+  settled challenge and left its gap; it is gone when it is empty. That button's line broke with "coins" alone on a second line once
+  "the odds" became "the chances", and at 360 points on the site too; it wraps without a lone last word (`text-pretty`). In the sheet,
+  the green "matches the settlement count" was a small line left inline, so its second line stood a full line of the bigger words
+  apart; it is a line of its own.
 - **What else was read.** Every sentence in the newest body of all 686 database functions, each of the 597 refusals any migration can
   raise (read twice over, to see that a second pass changes nothing), and every stored question, rule, category, event, series and pack
   name in a copy of the database, went through the list. What it changes is otherwise a chat line, an alert or a refusal, which already
@@ -5897,7 +5918,10 @@ app's shell, found words the database wrote that come another way: a page draws 
   own rule, every file that reads a pool's games putting them through `titled`; every lead the migrations write on a coin history line
   read the way the app reads it, a member's name after the colon untouched, the one reader of `preview_market`, each place the
   Board's two sheets and the coin history draw a word, and the terms of a challenge: its words in the app, somebody's own sentence
-  left whole, and neither the page nor the sheet saying them outside `said`.
+  left whole, and neither the page nor the sheet saying them outside `said`; a title inside a sentence, a host's own name left alone,
+  and no page carrying a bare one after "won", "in", "of" or "from"; the words for a tie in the app and on the site, the three lines
+  the database writes about one as the migrations still write them, an ordinary sentence with "push" in it left whole, and none of
+  the six files saying it outside `said`.
 
-The site says what the database says, as before; the one thing it gains is a coin history line that wraps. The store app shows this
-from the build after 14, and an alert from the next deploy of the functions.
+The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
+a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.

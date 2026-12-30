@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { plain, plainLine, BETTING } from '../functions/_shared/plainWords.ts';
 import { titled, ruleSaid, reasonSaid, said } from '../../src/lib/plainWords.ts';
+import { inLine } from '../../src/lib/format.ts';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -171,5 +172,62 @@ for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx']) {
 const mathSheet = read('src/components/BetMath.tsx');
 assert.ok(!/\d UTC\b/.test(mathSheet.replace(/\/\/[^\n]*/g, '')), 'the bet math sheet writes no time in UTC');
 assert.equal((mathSheet.match(/settleTime\(\)/g) ?? []).length, 2);
+
+// 9. A title said inside a sentence. Our own plain titles begin "The" ("The bracket"), so a sentence that carried one
+// read "won The bracket" and a share line "The The bracket table". A name a host gave is theirs and stays as written.
+for (const [title, mid] of [['The bracket', 'the bracket'], ['The daily streak', 'the daily streak'], ['The box pool', 'the box pool'],
+  ['The Office Cup', 'The Office Cup'], ['Second-chance bracket', 'Second-chance bracket'], ['NFL pick\u2019em', 'NFL pick\u2019em'],
+  ['Theatre night', 'Theatre night'], ['The 2027 bracket', 'The 2027 bracket']])
+  assert.equal(inLine(title), mid, `${title} inside a sentence`);
+// every plain title of ours is read the same way wherever a sentence carries it
+const picksPage = read('src/pages/Picks.tsx');
+assert.ok(picksPage.includes('`won ${inLine(board.title)}`') && picksPage.includes('in ${inLine(board.title)}`'), 'the winner\u2019s card');
+assert.ok(picksPage.includes('`My calls in ${inLine(board.title)}.`'), 'the share line of a member\u2019s calls');
+assert.ok(read('src/lib/poolWeek.ts').includes('`Top of ${inLine(g.title)}`'), 'the week card');
+assert.ok(!/`The \$\{g\.title\} /.test(read('src/pages/Pool.tsx')), 'no share line says "The The bracket table"');
+for (const f of ['src/pages/Picks.tsx', 'src/pages/Pool.tsx', 'src/lib/poolWeek.ts', 'src/components/PoolTable.tsx']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').match(/.{0,20}\b(won|in|of|from) \$\{(board|g)\.title\}.{0,20}/);
+  assert.equal(bare, null, `${f} carries a bare title in a sentence: ${JSON.stringify(bare?.[0])}`);
+}
+// a finished game whose score has not come says Final in the bet math sheet, never "null\u2013null"
+assert.ok(/us == null \|\| them == null \? 'Final'/.test(mathSheet), 'a final with no score says Final');
+assert.ok(!/\$\{home \? g\.home_score : g\.away_score\}/.test(mathSheet), 'no score is written without asking whether it is there');
+
+// 10. A tie. A challenge that ends dead even, or a pick that lands right on its line, is a push in the trade's words. The
+// app says what happened: a tie, or a pick that counts for nobody. And conceding a challenge is coins, with no banknote.
+app(true);
+for (const [from, to] of [
+  ['Push', 'Tie'], ['Push (tie)', 'Tie'], ['Push, coins returned', 'A tie, coins returned'], ['Push: stakes returned', 'A tie: coins returned'],
+  ['a push', 'a tie'], ['Dead even is a push.', 'Dead even is a tie.'], ['A push moves nothing.', 'A tie moves nothing.'],
+  ['Landing exactly on the line is a push.', 'Landing exactly on the line counts for nobody.'],
+  ['A push: it landed right on the line', 'No point either way: it landed right on the line'],
+  ['A line hit exactly is a push, for nobody.', 'A line hit exactly counts for nobody.'],
+  ['Tracked from the box scores and settled automatically. Ties push.', 'Tracked from the box scores and settled automatically. A tie returns the coins.'],
+  ['Conceded. Pay up. 💸', 'Conceded. The coins are theirs.'],
+]) assert.equal(said(from), to);
+assert.ok(said('Your side has to cover; landing right on the line is a push. ').endsWith('landing right on the line counts for nobody. '));
+assert.ok(said('Pools show each entrant\'s share of the pot minus their buy-in. Pushes return every stake.').endsWith('A tie returns the coins.'));
+assert.ok(said('the underdog can lose by less. Landing right on the number is a push, worth nothing.').endsWith('Landing right on the number is worth nothing.'));
+// the three lines the database writes about one, a member's own title left as it was given
+for (const [from, to] of [
+  ['🤝 Push: "Push it to Friday" ended dead even. Coins back to both.', '🤝 A tie: "Push it to Friday" ended dead even. Coins back to both.'],
+  ['⚖️ Commissioner ruling: "Late pool" is a push, coins back to everyone. Both were hurt.', '⚖️ Commissioner ruling: "Late pool" is a tie, coins back to everyone. Both were hurt.'],
+  ['Kansas City right on 10.5, a push', 'Kansas City right on 10.5, which counts for nobody'],
+]) { assert.equal(plainLine(from), to); assert.equal(plainLine(to), to, 'a second reading changes nothing'); }
+// the database still writes them the way these rules read them
+const sqlNow = readdirSync(new URL('supabase/migrations/', root)).filter((f) => f.endsWith('.sql')).map((f) => read(`supabase/migrations/${f}`)).join('\n');
+assert.ok(sqlNow.includes(`'🤝 Push: "%s" ended dead even. Coins back to both.'`) && sqlNow.includes(`"%s" is a push, coins back to everyone%s'`) && sqlNow.includes(`'%s right on %s, a push'`));
+// an ordinary sentence with the word in it is somebody's, and stays whole
+for (const s of ['That goal gave the Oilers a push in the third.', 'Push the pace, Todd.', 'A push from the bench got them going', 'Send yourself a test push from your profile', 'Push: the new alert is on', 'Pay up, Darin.'])
+  assert.equal(plainLine(s), s, `${JSON.stringify(s)} is somebody's sentence`);
+app(false);
+assert.equal(said('Push, coins returned'), 'Push, coins returned', 'the site keeps its words');
+// and no page says it outside said(): comments, what said() is handed, the bets column and code's own push() are taken out
+for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx', 'src/components/HomeCards.tsx', 'src/components/WinTotals.tsx', 'src/components/Pickem.tsx', 'src/lib/poolGames.ts']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').replace(/said\((['`])(?:(?!\1)[^\\]|\\.)*\1\)/g, '').replace(/said`[^`]*`/g, '')
+    .replace(/\.push\b|'push'|\bpush[:,)]|\bpush =|\bpush\?/g, '');
+  const left = bare.match(/.{0,30}(\b[Pp]ush(es)?\b|Pay up).{0,30}/);
+  assert.equal(left, null, `${f} says ${JSON.stringify(left?.[0])} outside said()`);
+}
 
 console.log('drawn words ok');

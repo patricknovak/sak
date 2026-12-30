@@ -950,7 +950,7 @@ export function PoolLeaders() {
   const shareBoard = () => g && shareCard({ kind: 'leaders', brand: cardBrand, title: g.title,
     rows: g.rows.slice(0, 6).map((r) => { const t = teams.find((x) => x.id === r.team_id); const k = kindOf(g.kind);
       return { name: t?.gm_name ?? t?.name ?? '', worth: r.score, rank: r.rank, label: k.coins ? undefined : `${Number.isInteger(r.score) ? r.score : r.score.toFixed(1)} ${k.unit(r.score)}`, color: t?.color ?? cardBrand.color, me: r.team_id === me?.id }; }) },
-    `The ${g.title} table in ${cardBrand.pool}.`);
+    `The ${g.title.replace(/^The /, '')} table in ${cardBrand.pool}.`);
   return (
     <div className="space-y-5">
       <PageHeader icon={<Crown className="h-6 w-6 text-gold" />} title="Table" sub={games.length > 1 ? 'Every game in the pool, ranked. The arrows show today’s moves.' : 'Where everyone stands. The arrows show today’s moves.'} />
