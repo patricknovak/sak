@@ -5301,9 +5301,9 @@ first of their own players to take the ice brings it up on a phone whose app is 
 - **Letting go.** The switch on Profile and signing out end the cards and call `live_start_forget`, which needs no sign-in, only the phone's own token.
   A seat that changes hands and an account that is deleted drop both tables' rows. The switch is this phone's: the member's others keep theirs.
 - **What it waits on.** Migration 417 is on the live database since 30 December 2026 (Patrick's yes; the functions it replaced were the repo's, and
-  the one card on file was left as it was). Two things are still to come: Broadcast Capability ticked for the app's id in the Apple Developer account
-  (until then Apple answers FeatureNotEnabled, nothing starts, and Launch switches on the Platform page says so), and an app build that carries it,
-  14 or later. An activity lasts eight hours at most, Apple's own limit, so on a day of games from one in the afternoon to midnight the card ends in
+  the one card on file was left as it was). Build 1.0.1 (14), on TestFlight since 30 December 2026, is the first that carries it. One thing is
+  still to come: Broadcast Capability ticked for the app's id in the Apple Developer account (until then Apple answers FeatureNotEnabled, nothing
+  starts, and Launch switches on the Platform page says so). An activity lasts eight hours at most, Apple's own limit, so on a day of games from one in the afternoon to midnight the card ends in
   the evening and the app puts a new one up when it is opened.
 
 **Held** by `lock-start.test.mjs` (the server's part whole, against a stand-in for the database and for Apple), `flow.sql`, and the journey through
