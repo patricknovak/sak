@@ -71,12 +71,18 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 - Profile, at the foot: "Delete my account" opens. Don't finish it.
 - An alert arrives on the phone.
 
-**4. Set up the demo account.** The reviewer signs in with an email and a password.
+**4. Finish the demo account.** The reviewer signs in with an email and a password. The account is there, and it has neither yet.
 
-- Make a new account that isn't a real person's. Give it a seat in a sample hockey league and in a sample question pool, each
-  with a few members and some chat. Never a seat in a real league.
-- Give it a seat in a pool on this season's NFL games with a squares grid, so the reviewer sees the "bracket opens" card and a
-  grid. Add the playoff bracket there on the night of 10 January if the review is still going.
+- It was made on 21 December 2026 and is shown as **Alex Review**. It is a name-only account: no email, no password, and signed in in one place
+  only, Chrome on the Mac. Don't make a second one.
+- **Yours alone:** in that Chrome, open the pool Awards Night Crew at `https://app.superpoolsai.com` and fill in **Keep your pool** with an email
+  you can read (a password reset is sent there) and a password used nowhere else. Nobody else can do this step: a password is yours to type.
+- What it sits in, read from the live site on 30 December: it is commissioner of **Sample Hockey League**, which has its four teams, their rosters
+  and a busy chat, and it hosts the questions pool **Awards Night Crew**, where it was still alone. No pool was on this season's NFL games, so
+  there was no "bracket opens" card and no squares grid for the reviewer to open, though the notes of step 9 describe both.
+- Five made-up members for that pool, with calls and talk, and a second pool on the NFL's weeks with a squares grid are written and tried on a
+  copy of the database (docs/DEVELOPMENT.md §9.181). They go on the live site only on your yes. Add the playoff bracket to the football pool
+  on the night of 10 January if the review is still going.
 - Sign in with it once on a phone, inside the app.
 - The password goes in App Store Connect only (step 9). Never in this repo, which is public.
 
@@ -247,6 +253,5 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
   name.
 - The TestFlight button from start to finish: building on GitHub's Mac, signing and uploading.
 - The app on a real phone since the fixes. Only the phone-sized browser tests and Apple's simulator build in CI ran.
-- Whether a demo account with a password already exists.
 - App Store Connect took 1206 x 2622 and refused 1320 x 2868 when you tried on 20 December. Apple's help page lists both. If it refuses one,
   read what the slot asks for.

@@ -5596,3 +5596,46 @@ back, the box written whole, no look for the box first), the test caught each.
 14, and the notes in the box were 2,898 characters whose mark is that of the text `docs/SUBMIT.md` had on 28 December, so nothing anybody had typed
 on the page since would be lost. Then `--send`: build 14 in place of 13, the notes after it, each read back, and a second look that found both there.
 The version is still being prepared; nothing was submitted.
+
+### 9.181 What Apple's reviewer finds on signing in (30 December 2026)
+
+The notes on the App Store page tell the reviewer that the demo account "sits in a sample pool and a sample fantasy hockey league with other
+members", and they describe squares. With build 14 and its notes on the page (§9.180), the live site was read to see whether that is so. Reading
+only; nothing was changed.
+
+- **The account has no sign-in yet.** It was made on 21 December as a name-only account, shown as Alex Review, and it still is one: no email, no
+  password, and one session, in Chrome on Patrick's Mac. A reviewer could not sign in as it today. Giving it an email and a password is the "Keep
+  your pool" card on its pool's home (the join function's `claim`), and that is Patrick's: nobody else types a password.
+- **The league is as the notes say.** Sample Hockey League has its four teams, their rosters and a chat that has been busy since the 21st: the
+  night's jobs run for it and the voice posts there.
+- **The pool held the reviewer alone.** Awards Night Crew had its nineteen questions and nobody else: no calls, every price where it started, one
+  message, a table of one.
+- **No squares anywhere.** Nobody has made a grid on the live site, and no pool was on this season's NFL games, which is where the "bracket
+  opens" card shows (`comingFor`, `src/lib/comingEvents.ts`). The notes send the reviewer to look for both.
+
+**The sample world**, written and tried, and put on the live site only on Patrick's yes:
+
+- **Five made-up members in the pool**: they take their seats by the pool's own invite, make some fifty small calls on its questions over the nine days
+  since it opened, and talk about them. The calls are small because the pack's questions move fast (`b` 60: thirty coins take a six-way question
+  from 17% to 49%), and the seven questions the talk is about carry only the calls it mentions, so what is said in the chat is true of the
+  board. One question is left untouched, for the reviewer to be the first to call.
+- **A pool on the NFL's weeks**, opened by the reviewer's account the way the start page opens one: weekly picks for weeks 17 and 18 and a squares
+  grid on a Week 18 game, 26 of its 100 squares taken. The game is far enough off that the grid is still open while the app is with Apple.
+- **Through the site's own doors.** A seat is `_accept_invite`, a call `pool_buy`, a week of picks `pool_pickem_save`, squares
+  `pool_squares_claim`, the pool `pool_start` and `pool_start_games`, each called as the person doing it. So the coins, prices, tables and alerts
+  are what the product makes of them, never numbers written by hand. Written directly: the five accounts, their messages, and the times.
+- **The five accounts** are shaped like the ones the join function makes for a name-only member, as `commish_add_spectator` has made accounts
+  from the database since migration 16. Their addresses are read by nobody, their password was never seen by anybody, so nobody can sign in as
+  them; they are marked `accounts.is_test`, so the platform's counts leave them out, and reminder emails never go to such an address.
+- **The reviewer's own seat is not touched**: no calls, no picks, no squares, the same coins, and the account opens on the league it opened on.
+- **All or nothing, and once.** It is one block. A run that fails keeps nothing (seen, when the copy had no football schedule), and it refuses a
+  pool that has anyone else in it, so it cannot go in twice.
+
+**Tried** on a local copy made to match the live site: the same pack and its nineteen questions, the NFL's weeks 17 and 18 as the live site holds
+them, and the live database's own `_accept_invite` (migration 345's; 412 is not live). The other 39 functions the script goes through have the
+same fingerprints there as here. It is kept with the project's files, not in this repo: it runs once, on live data, as the paste files of other
+one-off changes do.
+
+**What it wants afterwards.** The pool's questions close on 10 January and the NFL's weeks end that weekend, so the sample world goes stale then. Every
+later version of the app is reviewed with the same account: it wants something fresh before each submission, the playoff bracket from the night
+of the 10th first.
