@@ -105,7 +105,8 @@ function History() {
             <div className="relative grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-gold/30 to-gold/5 text-3xl ring-1 ring-gold/30"><Ico e={t.emoji} /></div>
             <div className="h-display text-gold-shine mt-2 text-xl">{t.name}</div>
             <div className="text-[11px] text-mute">since {t.since}</div>
-            <p className="mt-1 text-sm text-slate-300">{withoutSums(t.desc)}</p>
+            {/* a story that was only about the money isn't drawn in the store app: the trophy keeps its name and its year */}
+            {withoutSums(t.desc) && <p className="mt-1 text-sm text-slate-300">{withoutSums(t.desc)}</p>}
           </div>
         ))}
       </div>

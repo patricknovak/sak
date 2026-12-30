@@ -5981,10 +5981,19 @@ word its own page says it has none of, on a grid the reviewer's sample pool has.
   commissioner names what the league plays for stood under "Prizes": Trophies in the app, which is what they are.
 - **A spaced word the list missed.** "Player over / under" and "My team over / under" are written with spaces, and the rule and
   its guard knew the word without. Both forms now, and the three labels go through `said`.
+- **A league's own words.** The app leaves out a league's written sentence that names a sum (§9.70). SaK's rules have a section
+  headed Money that names none ("the prize pool is split 60% regular season and 40% playoffs. Each pot pays 1st / 2nd / 3rd
+  60 / 30 / 10"), and its first trophy's story ends "the lion's share of the prize pool": the app showed both to SaK's GMs. The
+  money by its name is a sum too now (`SUM` in `src/lib/features.ts`: the prize pool, the prize money, an entry fee, a buy-in),
+  and a section headed for money (`aboutMoney`: Money, Dues, Fees, Payouts…) stays on the website whole, since one sentence
+  left standing of it says less than nothing. The line under the rules reads "Rules about money are on the website." What
+  friends play for ("The prize is a round at the pub") and a league's own word for its race ("the regular-season pot") are
+  theirs, and stay. No league but SaK has such words today, and Apple's reviewer is not in it.
 - **Held by** `plain-words.test.mjs`: no phrase a page says through the list names a prize, a reward or a jackpot, no sentence
   any migration writes is given one, the sentences above read as written here and are stable, and the two places that kept
   dollars stay shut. `e2e/app-store-review.spec.ts` asks for the question about prize money three ways (the app, the site in a
-  league with none, the site in a league with money).
+  league with none, the site in a league with money). `right-page.test.mjs` and `e2e/app-right-league.spec.ts` hold a league's
+  own words: the sentence, the section and the trophy's story, in the app and on the site.
 
 The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
 word: the build that goes to review should be the one after it.

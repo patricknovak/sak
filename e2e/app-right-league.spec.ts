@@ -153,8 +153,12 @@ test('a long week of picks goes by day, and a day that is over is a line', async
 });
 
 // ---- the store app shows no dollars (docs/DEVELOPMENT.md §9.70): the league's own words, its Money page and the tour
-const WORDS = [{ title: 'Pickups', sort: 1, items: ['Ten free pickups a season. After that a pickup costs $1.50 each.', 'Waivers clear at noon.'] }, { title: 'Entry', sort: 2, items: ['The entry is $200 a GM.'] }];
-const TROPHY = [{ name: 'The Old Cup', since: '2013', emoji: '🏆', description: 'Bought for $40 at a yard sale. It has a dent.', sort: 1 }];
+// the money by its name is held back like a sum (§9.187): a sentence that names the prize pool or the entry fee, and a
+// section headed Money whole, since what is left of one ("Each pot pays 60 / 30 / 10") says less than nothing
+const WORDS = [{ title: 'Pickups', sort: 1, items: ['Ten free pickups a season. After that a pickup costs $1.50 each.', 'Waivers clear at noon.'] }, { title: 'Entry', sort: 2, items: ['The entry is $200 a GM.'] },
+  { title: 'Format', sort: 3, items: ['Most points wins. The entry fee is due by the draft.'] }, { title: 'Money', sort: 4, items: ['From this season the prize pool is split 60% and 40%. Each pot pays 60 / 30 / 10.'] }];
+const TROPHY = [{ name: 'The Old Cup', since: '2013', emoji: '🏆', description: 'Bought for $40 at a yard sale. It has a dent.', sort: 1 },
+  { name: 'The Big One', since: '2014', emoji: '🥇', description: 'Awarded with the lion’s share of the prize pool.', sort: 2 }];
 for (const inApp of [true, false]) {
   test(`a league’s dollars are ${inApp ? 'nowhere in the app' : 'on the website'}`, async ({ page }) => {
     // the founding league's own number, for the tour that only it has
@@ -166,7 +170,15 @@ for (const inApp of [true, false]) {
     await expect(page.getByText(/Ten free pickups a season/)).toBeVisible();
     await expect(page.getByText(/\$1\.50/)).toHaveCount(seen);
     await expect(page.getByText(/entry is \$200/)).toHaveCount(seen);
-    await expect(page.getByText('Rules that name a sum are on the website.')).toHaveCount(1 - seen);
+    await expect(page.getByText('Rules about money are on the website.')).toHaveCount(1 - seen);
+    await expect(page.getByText(/Most points wins\./)).toBeVisible();
+    await expect(page.getByText(/entry fee is due/)).toHaveCount(seen);
+    await expect(page.getByRole('heading', { name: 'Money', exact: true })).toHaveCount(seen);
+    await expect(page.getByText(/Each pot pays/)).toHaveCount(seen);
+    await page.goto('./#/league');
+    await expect(page.getByText('The Big One')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/It has a dent\./)).toBeVisible();
+    await expect(page.getByText(/lion’s share of the prize pool/)).toHaveCount(seen);
     await page.goto('./#/features');
     await expect(page.getByRole('heading', { name: inApp ? 'Challenges, pools and chances' : 'Side bets, pools and odds' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: /The cash tab|Money: prize pools/ })).toHaveCount(2 * seen);
