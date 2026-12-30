@@ -23,7 +23,7 @@ import { Held } from '../components/Held';
 import { useKept } from '../lib/keepState';
 import { useRead } from '../lib/back';
 import { cutOff } from '../lib/line';
-import { said } from '../lib/plainWords';
+import { reasonSaid, said } from '../lib/plainWords';
 import { isNativeApp } from '../lib/platform';
 
 const SideIcon = isNativeApp() ? Swords : Dices;   // no dice in the store app (plainWords.ts)
@@ -406,7 +406,7 @@ export default function Bets() {
           <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
             {tie ? <span className="grid h-7 w-7 place-items-center text-mute">–</span> : <Rank n={i + 1} />}
             <TeamBadge team={t} size={30} />
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(t)}</div><div className="text-[11px] text-mute">{said('bets')} {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(t)}</div><div className="text-[11px] text-mute">{said('bets')} {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : '−'}{fmtMoney(Math.abs(n))}</span> : ''}</div></div>
             <div className="flex items-center gap-1.5"><Coin size={18} /><span className="num text-gold-shine font-display text-xl font-extrabold">{c.balance.toLocaleString()}</span></div>
           </div>
         );
@@ -435,8 +435,8 @@ export default function Bets() {
               <div className="card mt-2 divide-y divide-white/[.06]">
                 {myCoins.map((c) => (
                   <div key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <span className="flex-1 truncate">{c.reason}</span><span className="text-xs text-mute">{ago(c.created_at, now)}</span>
-                    <span className={`w-16 text-right font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span>
+                    <span className="min-w-0 flex-1 break-words leading-snug">{reasonSaid(c.reason)}</span><span className="shrink-0 text-xs text-mute">{ago(c.created_at, now)}</span>
+                    <span className={`w-16 shrink-0 text-right font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span>
                   </div>
                 ))}
               </div>

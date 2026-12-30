@@ -16,7 +16,8 @@ import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } fro
 import { Coin, LoadError, TeamBadge } from './ui';
 import { Ico } from './Ico';
 import { useRead } from '../lib/back';
-import { said } from '../lib/plainWords';
+import { reasonSaid, said } from '../lib/plainWords';
+import { moneyShown } from '../lib/features';
 
 type GameRow = Pick<Game, 'id' | 'date' | 'home' | 'away' | 'home_score' | 'away_score' | 'state' | 'period' | 'clock' | 'start_utc'> & { game_type?: number | null };
 type PLine = { game_id: number; player_id: number; date: string; nhl_team: string | null; stats: Record<string, number>; fpts: number };
@@ -409,12 +410,12 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
               <div>A push moves nothing.</div>
             </>
           ) : <div>No coins on this one.</div>}
-          {!!b.amount && <div>Plus ${b.amount} cash, paid between you and marked paid on the card.</div>}
+          {moneyShown() && !!b.amount && <div>Plus ${b.amount} cash, paid between you and marked paid on the card.</div>}
           {b.stake && <div>Plus: {b.stake}</div>}
           {coins.length > 0 && (
             <div className="mt-2 border-t border-white/[.06] pt-2">
               <div className="mb-1 text-[11px] text-mute">What actually moved</div>
-              {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {c.reason}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
+              {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {reasonSaid(c.reason)}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
               {!pool && <div className="mt-1 text-[11px]">{moved === 0 ? <span className="text-emerald-300">✓ Nets to zero: every coin won was a coin lost.</span> : <span className="text-amber-300"><Ico e="⚠" /> Nets to {moved}, not zero.</span>}</div>}
               {pool && <div className="mt-1 text-[11px] text-mute">{pot - (coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)) > 0 ? said`${pot - coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)} coin(s) of the pot weren't paid out: a tie that didn't split evenly.` : said('✓ The whole pot was paid out.')}</div>}
             </div>

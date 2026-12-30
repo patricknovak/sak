@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "Your coin history reads whole",
+   "line": "On a phone, a long line of your coin history was cut off at the edge of the screen, and with it the name of the game the coins were for.",
+   "to": null
+  },
+  {
+   "date": "2026-12-30",
    "title": "Squares fit a big screen",
    "line": "On an iPad held sideways or a computer, a squares grid was as wide as the page: you saw half of it at a time, with small marks in big squares.",
    "to": "https://app.superpoolsai.com/#/picks"
@@ -18,12 +24,6 @@
    "title": "A busy night says so",
    "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
    "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Pages stay up without their numbers",
-   "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
-   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
   }
  ]
 }

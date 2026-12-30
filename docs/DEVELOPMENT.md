@@ -5855,14 +5855,37 @@ app's shell, found words the database wrote that come another way: a page draws 
   way, and only the listed words change.
 - **A sentence, not a word.** The list made that phrase "every coins refunded", in the chat's line for a voided question too. It now has the
   phrase: "all the coins handed back".
-- **What else was read.** Every sentence in the newest body of the 266 database functions on the pool's side, and every stored question,
-  rule, category, event, series and pack name in a copy of the database, went through the list. What it changes is otherwise a chat line,
-  an alert or a refusal, which already went through it. Two things were left: the Traitors pack names its prize "The Prize Pot", the
-  show's own words and a pool's brand, which is the pool's to change; and a host's refusals are shown by whichever page asked, most of
-  them through `useAction`, which reads them through the list.
-- **Held by** `supabase/tests/game-titles.test.mjs`: the title's lead as the newest `_pool_game_create` writes it, every other kind's title
+- **Asking the Board for a line** (a fantasy league, as the reviewer's sample league is). The Board's stored lines were already read in
+  the app's words (`inOurWords`, §9.174). What it *would* put up for a request was not: `preview_market` answers a name, the answers and a
+  note ("The Book expects 3.4 … a ticket keeps the price it was bought at"), and the request sheet drew them as they came. They go through
+  `previewSaid` (`src/lib/book.ts`) now, and the sheet's own line for a request the database turns down ("Tonight's games get their
+  markets from the Book at 9:35 ET") through `saidLine`.
+- **The voice's advice on the Board.** "What should I call" is answered by the model in the league's own voice, which says bet, odds and
+  the Book as the site does. Its reply and each reason are drawn through `saidLine`, a suggested call's name and answer through `said`
+  (a line the commissioner wrote keeps the commissioner's words, as it does on the Board), and a line it suggests asking for through
+  `previewSaid`. Only what is drawn changes: the turns handed back to the model are as they were
+  written, and what the member typed is never touched.
+- **The coin history.** A line of it starts with the database's words and often goes on with a name a member gave ("Won bet: Oilers by
+  two", "Pool buy-in: Friday pot", "Book: EDM @ TBL: who wins? · EDM @ 1.76"). `reasonSaid` (`src/lib/plainWords.ts`) reads the lead, up to
+  the first colon, through the list and leaves the rest as written: "Won challenge: Oilers by two", "Pool entry: Friday pot". The list has
+  the Board's own lead for it ("Book: ", "Book win: " and "Book refund (void): " at the start of a line are the Board's), since the word
+  alone is too common to change anywhere else. My coin history and the bet math sheet draw a line through it, and on the site and in
+  the app the line now wraps: it was cut at the edge of a phone, with the name of the game lost.
+- **A dollar that was left.** The sheet that explains a settled challenge said "Plus $20 cash, paid between you" for a challenge with a
+  cash side. It asks `moneyShown()` now, like every other dollar (§9.70). On the site, where the cash tab lives, the bank wrote a GM who
+  is down as "cash $-20"; it reads "cash −$20", as the cash tab itself always did.
+- **Small words.** "A pool needs a buy-in in coins" came out as "a entry"; the list says "an entry" after "a".
+- **What else was read.** Every sentence in the newest body of all 686 database functions, each of the 597 refusals any migration can
+  raise (read twice over, to see that a second pass changes nothing), and every stored question, rule, category, event, series and pack
+  name in a copy of the database, went through the list. What it changes is otherwise a chat line, an alert or a refusal, which already
+  went through it. Left alone: the Traitors pack names its prize "The Prize Pot", the show's own words and a pool's brand, which is the
+  pool's to change; a refusal is shown by whichever page asked, most of them through `useAction`, which reads it through the list; and
+  the voice's sheet can't be tried on a local copy (it asks the `garry` function), so its words are held by the test and not by a picture.
+- **Held by** `supabase/tests/drawn-words.test.mjs`: the title's lead as the newest `_pool_game_create` writes it, every other kind's title
   left alone, nothing those functions write left with a word the app doesn't say, both readers in the app and on the site and for a host's
-  own rule, and every file that reads a pool's games putting them through `titled`.
+  own rule, every file that reads a pool's games putting them through `titled`; every lead the migrations write on a coin history line
+  read the way the app reads it, a member's name after the colon untouched, the one reader of `preview_market`, and each place the
+  Board's two sheets and the coin history draw a word.
 
-The site is unchanged: it says what the database says. The store app shows this from the build after 14, and an alert from the next
-deploy of the functions.
+The site says what the database says, as before; the one thing it gains is a coin history line that wraps. The store app shows this
+from the build after 14, and an alert from the next deploy of the functions.

@@ -43,6 +43,8 @@ const SWAPS: readonly Swap[] = [
   [/\bhands every stake back\b/g, 'hands all the coins back'],
   [/\breturn every stake\b/g, 'return all the coins'],
   [/\bEvery stake goes back\b/g, 'All the coins go back'],
+  // a coin history line for a call on the Board, as the database starts it ("Book: EDM @ TBL: who wins? · EDM @ 1.76")
+  [/^Book( win| refund \(void\))?: /, 'Board$1: '],
   // a question that is voided, in the pool's chat line and in the rule of a match that settles itself
   [/\bevery stake refunded\b/g, 'all the coins handed back'],
   [/\bthe house keeps (\d+%)/g, '$1 is kept back'],
@@ -105,7 +107,7 @@ const SWAPS: readonly Swap[] = [
   [/\bBoth stakes\b/g, 'Both sides’ coins'], [/\bthe two stakes\b/g, 'the two sides'], [/\bYour stake leaves\b/g, 'Your coins leave'], [/\b([Yy])our stake\b/g, '$1our coins'],
   [/\bdouble your stake\b/g, 'double your coins'], [/\bstaked\b/g, 'put in'], [/\bStakes?\b/g, 'Coins'], [/\bstakes?\b/g, 'coins'],
   [/\bprize pots\b/g, 'prizes'], [/\bpots\b/g, 'prizes'], [/\bPot\b/g, 'Prize'], [/\bpot\b/g, 'prize'],
-  [/\bbuy-ins\b/g, 'entries'], [/\bbuy-in\b/g, 'entry'], [/\bBuy in\b/g, 'Join in'], [/\bbuys in(to)?\b/g, (_: string, to?: string) => (to ? 'joins' : 'joins in')] as unknown as Swap, [/\bto buy in\b/g, 'to join in'],
+  [/\b([Aa]) buy-in\b/g, '$1n entry'], [/\bbuy-ins\b/g, 'entries'], [/\bbuy-in\b/g, 'entry'], [/\bBuy in\b/g, 'Join in'], [/\bbuys in(to)?\b/g, (_: string, to?: string) => (to ? 'joins' : 'joins in')] as unknown as Swap, [/\bto buy in\b/g, 'to join in'],
   [/\bpayouts\b/g, 'prizes'], [/\bpayout\b/g, 'reward'], [/\bPayout\b/g, 'Reward'], [/\bWinnings\b/g, 'Prizes won'], [/\bwinnings\b/g, 'prizes won'],
   [/\bOdds\b/g, 'Chances'], [/\bodds\b/g, 'chances'],
   // the pictures that go with them
