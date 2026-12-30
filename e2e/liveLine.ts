@@ -29,8 +29,8 @@ export async function liveLine(page: Page, as: { member?: (token: string | undef
       if (event === 'phx_leave') me.joins = me.joins.filter((x) => x.topic !== topic);
       if (!changes.length) { yes(); return; }
       const token = payload.access_token as string | undefined, member = as.member ? as.member(token) : true;
-      const no = at.refuses || changes.some((c) => !ON_IT.has(c.table) || (c.filter?.startsWith('league_id') && !member));
-      const why = 'Unable to subscribe to changes with given parameters.';
+      const no = at.refuses ? changes[0] : changes.find((c) => !ON_IT.has(c.table) || (c.filter?.startsWith('league_id') && !member));
+      const why = `Unable to subscribe to changes with given parameters. Please check Realtime is enabled for the given connect parameters: [event: ${no?.event}, schema: public, table: ${no?.table}, filters: [], select: nil]`;
       const join: Join = { topic, token, tables: [...new Set(changes.map((c) => c.table))], said: no ? 'no' : 'yes', changes, say };
       at.joins.push(join);
       const hears = () => { if (!no) me.joins.push(join); };

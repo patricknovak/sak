@@ -5151,6 +5151,8 @@ long as the app is on screen: a thousand hours of a fantasy league's game nights
 
 To see it on the live project: `select entity, count(*) from realtime.subscription group by 1` lists what is being heard right now, and has `games`
 in it while anybody has the app open. A line that is turned down is in the Realtime log as "Unable to subscribe to changes with given parameters".
+Nobody has to look for it: the uptime check (§9.37) asks the live project for the same tables a few times a day, on the site's public key, and tells
+Patrick when they are refused, with the table's name (`scripts/live-line-check.mjs`).
 
 **Held** by `live-line.test.mjs` (every table the site asks for, read out of its code, is on the live line as the migrations leave it, and no page
 opens a line of its own making), and by journeys in `e2e/app-no-signal.spec.ts` over a stand-in that answers as the server does
