@@ -14,7 +14,7 @@ import {
 } from '../lib/fanVoice';
 import { clubVars, leagueVars, sportVars } from '../data/clubColors';
 import { CLUB_LORE } from '../data/clubHistory';
-import { NHL_TEAMS, fmtDate } from '../lib/format';
+import { NHL_TEAMS, fmtDate, counted } from '../lib/format';
 import { LoadError, Spinner, useToast } from '../components/ui';
 import { FanVoiceProvider, useVoice } from '../components/fan/FanVoice';
 import { ShareButton } from '../components/fan/FanShare';
@@ -120,7 +120,7 @@ function Pulse({ club }: { club: string }) {
               const top = s[0];
               return (
                 <div key={k} className="px-3 py-2.5">
-                  <div className="flex items-baseline gap-2 text-sm"><b className="min-w-0 flex-1 text-white">{area}</b><span className="text-[11px] text-mute">{p.calls[k].total} fans</span></div>
+                  <div className="flex items-baseline gap-2 text-sm"><b className="min-w-0 flex-1 text-white">{area}</b><span className="text-[11px] text-mute">{counted(p.calls[k].total, 'fan')}</span></div>
                   <div className="print-bar mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-white/[.06]">
                     {VERDICTS.map(([c]) => { const x = s.find((y) => y.choice === c); return x ? <div key={c} style={{ width: `${x.pct * 100}%`, background: TONE[c] }} className="h-2.5 border-r-2 border-[#0e1527] last:border-r-0" /> : null; })}
                   </div>

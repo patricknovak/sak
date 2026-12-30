@@ -253,7 +253,7 @@ export function assess(d: FanData, now = new Date()): Assessment {
   const recs: Recommendation[] = [];
   const r = by;
   const pk = r('pk'), pp = r('pp'), ga = r('ga'), sa = r('sa'), sv5 = r('sv5'), sat = r('sat'), fo = r('fo'), ahead = r('satAhead'), give = r('give60'), gf = r('gf');
-  const sample = early ? ` Only ${gp} games in, so treat it as a lean, not a verdict.` : '';
+  const sample = early ? ` Only ${gp} game${gp === 1 ? '' : 's'} in, so treat it as a lean, not a verdict.` : '';
   if (pk && bottom(pk)) recs.push({ area: 'Penalty kill', priority: 'high', title: 'Fix the penalty kill', why: `${pk.fmt(pk.value)} killed ranks ${rankWord(pk.rank)} of ${pk.of} (league average ${pk.fmt(pk.avg)}). Every point of PK is worth goals: tighten the box, pressure the flanks, and give the kill to the players winning their draws and blocking shots.${sample}` });
   if (sv5 && bottom(sv5) && ga && ga.rank > ga.of / 2) recs.push({ area: 'Goaltending', priority: 'high', title: 'Shore up the crease', why: `The 5-on-5 save percentage of ${sv5.fmt(sv5.value)} ranks ${rankWord(sv5.rank)}, and they allow ${ga.fmt(ga.value)} goals a game (${rankWord(ga.rank)}). If the shots against are ordinary, the gap is in net: ride the hotter goalie and look at the market for a proven starter.${sample}` });
   if (sa && bottom(sa)) recs.push({ area: 'Defending', priority: 'high', title: 'Give up fewer shots', why: `${sa.fmt(sa.value)} shots against a game ranks ${rankWord(sa.rank)}. That points at structure more than goaltending: quicker breakouts, tighter gaps in the neutral zone, and forwards back on time.` });
@@ -276,7 +276,7 @@ export function assess(d: FanData, now = new Date()): Assessment {
 
   const ptsPct = by('ptsPct');
   const summary = !ptsPct ? `${d.name}: the season is about to start.`
-    : `${d.name} are ${d.standing ? `${rankWord(d.standing.leagueRank)} in the league (${d.standing.w}-${d.standing.l}-${d.standing.otl})` : `${rankWord(ptsPct.rank)} of ${ptsPct.of} by points percentage`}${strengths.length ? `, built on ${strengths.slice(0, 2).map((x) => x.label.toLowerCase()).join(' and ')}` : ''}${weaknesses.length ? `, held back by ${weaknesses.slice(0, 2).map((x) => x.label.toLowerCase()).join(' and ')}` : ''}.${luck?.tone === 'hot' ? ' Some of it is bounces.' : luck?.tone === 'cold' ? ' The bounces owe them.' : ''}${early ? ` ${gp} games in: early, and the numbers will move.` : ''}`;
+    : `${d.name} are ${d.standing ? `${rankWord(d.standing.leagueRank)} in the league (${d.standing.w}-${d.standing.l}-${d.standing.otl})` : `${rankWord(ptsPct.rank)} of ${ptsPct.of} by points percentage`}${strengths.length ? `, built on ${strengths.slice(0, 2).map((x) => x.label.toLowerCase()).join(' and ')}` : ''}${weaknesses.length ? `, held back by ${weaknesses.slice(0, 2).map((x) => x.label.toLowerCase()).join(' and ')}` : ''}.${luck?.tone === 'hot' ? ' Some of it is bounces.' : luck?.tone === 'cold' ? ' The bounces owe them.' : ''}${early ? ` ${gp} game${gp === 1 ? '' : 's'} in: early, and the numbers will move.` : ''}`;
   return { ranks, strengths, weaknesses, grade, score, early, luck, stars, depth, dShare, goalies, development, youngCore, recs, summary };
 }
 

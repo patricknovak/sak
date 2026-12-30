@@ -181,7 +181,7 @@ export default function PlayerPage() {
             )}
 
             {!pool && recent.length > 1 && (
-              <Section title="Recent form" right={<span className="text-xs text-mute">last {recent.length} games · avg {fmtPts(recent.reduce((t, g) => t + g.fpts, 0) / recent.length, 2)}</span>}>
+              <Section title="Recent form" right={<span className="text-xs text-mute">last {recent.length === 1 ? 'game' : `${recent.length} games`} · avg {fmtPts(recent.reduce((t, g) => t + g.fpts, 0) / recent.length, 2)}</span>}>
                 <div className="card p-3"><FormChart games={recent} color={tc} /></div>
               </Section>
             )}

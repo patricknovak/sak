@@ -12,7 +12,7 @@ import { historyFacts } from '../../lib/fanDeep';
 import type { Chances, SportRead, Sport } from '../../lib/fanSport';
 import type { SportHistory } from '../../lib/fanSportHistory';
 import { facts as sportFacts, seasonLabel, titlesOf, totals } from '../../lib/fanSportHistory';
-import { NHL_TEAMS } from '../../lib/format';
+import { NHL_TEAMS, counted } from '../../lib/format';
 import { clubLogosShown } from '../../lib/features';
 import { clubTheme, sportTheme } from '../../data/clubColors';
 import { CLUB_LORE } from '../../data/clubHistory';
@@ -76,7 +76,7 @@ export function nhlOptions(code: string, a: Assessment | null, out: Outlook | nu
     const card: FanCard = { kind: 'outlook', club, eyebrow: 'Fan zone · the outlook', headline: { label: 'Playoff chances', pct: out.playoffs },
       tiles: [{ k: 'Win the division', v: pctWord(out.division) }, { k: 'Stanley Cup', v: pctWord(out.rounds.cup), tone: 'club' }, { k: 'Top of the conference', v: pctWord(out.conference) }, { k: 'First-round opponent', v: out.firstRound[0] ? out.firstRound[0].abbrev : '–', sub: out.firstRound[0] ? `${pctWord(out.firstRound[0].chance)} of seasons` : undefined }],
       projected: { label: 'points, most likely', mid: String(out.projected.mid), range: `${out.projected.low} to ${out.projected.high} in eight seasons of ten` }, record,
-      line: out.need != null && out.needPace != null ? (out.need > 0 ? `The playoff line sits near ${out.line}: ${out.need} more points from ${out.left} games, a ${out.needPace.toFixed(3).replace(/^0/, '')} pace.` : 'Already past the usual playoff line.') : null };
+      line: out.need != null && out.needPace != null ? (out.need > 0 ? `The playoff line sits near ${out.line}: ${counted(out.need, 'more point')} from ${counted(out.left, 'game')}, a ${out.needPace.toFixed(3).replace(/^0/, '')} pace.` : 'Already past the usual playoff line.') : null };
     opts.push({ key: 'outlook', label: 'The outlook', hint: 'The chances, the projected finish and what it takes.', make: () => fanCardJob(card, `${name}: ${pctWord(out.playoffs)} to make the playoffs, ${pctWord(out.rounds.cup)} for the Cup, projected ${out.projected.mid} points.`, `${name}: the outlook`) });
   }
   if (hist?.seasons.length) {

@@ -429,7 +429,7 @@ export interface PlayerRead {
   p60: number | null; sat: number | null; satRel: number | null; zs: number | null; onPdo: number | null; sh: number | null; careerSh: number | null;
   luck: 'hot' | 'cold' | null; luckNote: string | null; hits: number | null; blocks: number | null; take: number | null; give: number | null;
 }
-export interface Milestone { id: number; name: string; what: string; at: number; now: number; need: number; games: number | null; headshot: string | null }
+export interface Milestone { id: number; name: string; what: string; at: number; now: number; need: number; games: number; headshot: string | null }
 export function players(d: FanData): { rows: PlayerRead[]; milestones: Milestone[]; usageLeaders: { ev: PlayerRead | null; pp: PlayerRead | null; sh: PlayerRead | null } } {
   const use = new Map((d.usage ?? []).map((u) => [u.id, u]));
   const left = Math.max(0, SEASON_GAMES - (d.standing?.gp ?? 0));
@@ -474,7 +474,7 @@ export function players(d: FanData): { rows: PlayerRead[]; milestones: Milestone
       if (games != null && games <= left) milestones.push({ id: p.id, name: p.name, what, at, now, need, games, headshot: p.headshot });
     }
   }
-  milestones.sort((a, b) => (a.games ?? 99) - (b.games ?? 99));
+  milestones.sort((a, b) => a.games - b.games);
   const top = (k: 'evToi' | 'ppToi' | 'shToi') => rows.filter((r) => r[k] != null).sort((a, b) => (b[k] ?? 0) - (a[k] ?? 0))[0] ?? null;
   return { rows, milestones: milestones.slice(0, 12), usageLeaders: { ev: top('evToi'), pp: top('ppToi'), sh: top('shToi') } };
 }
@@ -546,7 +546,7 @@ export function deepRecs(d: FanData, o: { out: Outlook | null; tr: Truth | null;
   const t = d.league.find((x) => x.abbrev === d.abbrev);
   if (!t) return recs;
   const gp = t.gp;
-  const sample = gp < 20 ? ` Only ${gp} games in, so treat it as a lean, not a verdict.` : '';
+  const sample = gp < 20 ? ` Only ${gp} game${gp === 1 ? '' : 's'} in, so treat it as a lean, not a verdict.` : '';
   const rankOf = (k: string) => { const m = METRICS.find((x) => x.key === k)!; const vals = d.league.map((x) => metricValue(x, m)).filter((v): v is number => v != null); const v = metricValue(t, m); if (v == null || vals.length < 16) return null; return { v, rank: 1 + vals.filter((x) => (m.low ? x < v : x > v)).length, of: vals.length, fmt: m.fmt }; };
   const bottom = (r: { rank: number; of: number } | null) => !!r && r.rank > r.of - Math.round(r.of / 3);
   const topR = (r: { rank: number; of: number } | null) => !!r && r.rank <= Math.round(r.of / 3);
@@ -642,7 +642,7 @@ export function historyFacts(h: FanHistory): string[] {
   if (bestStreak >= 3) out.push(`The longest run of playoff springs: ${bestStreak} straight, ending ${seasonName(bestEnd)}.`);
   if (worstDrought >= 3) out.push(`The longest drought: ${worstDrought} seasons without the playoffs, through ${seasonName(droughtEnd)}.`);
   const finals = S.filter((s) => s.po && s.po.round >= 4);
-  if (finals.length) out.push(`${finals.length} trips to the Stanley Cup Final: ${finals.map((s) => `${String(s.season).slice(4)}${s.po!.won ? ' 🏆' : ''}`).join(', ')}.`);
+  if (finals.length) out.push(`${finals.length} trip${finals.length === 1 ? '' : 's'} to the Stanley Cup Final: ${finals.map((s) => `${String(s.season).slice(4)}${s.po!.won ? ' 🏆' : ''}`).join(', ')}.`);
   const tr = h.totals.regular, po = h.totals.playoffs;
   if (tr) out.push(`All-time in the regular season: ${tr.w.toLocaleString()} wins, ${tr.l.toLocaleString()} losses${tr.t ? `, ${tr.t} ties` : ''}${tr.otl ? `, ${tr.otl} overtime losses` : ''} and ${tr.gf.toLocaleString()} goals in ${tr.gp.toLocaleString()} games.`);
   if (po?.seriesW != null) out.push(`In the playoffs: ${po.w}-${po.l} in games and ${po.seriesW}-${po.seriesL} in series, a ${Math.round((po.seriesW / ((po.seriesW + (po.seriesL ?? 0)) || 1)) * 100)}% series win rate.`);

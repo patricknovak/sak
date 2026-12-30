@@ -51,7 +51,7 @@ function playerRest(id: number, stat: string, from: string, to: string, ctx: Odd
   const n = gamesLeft(p.nhl_team, from, to, ctx, type);
   const dress = Math.min(1, gamesOf(p) / 82) * healthFactor(p.injury_status);
   let perGame: number, basis: string;
-  if (stat === 'fpts') { perGame = p.proj / gamesOf(p); basis = `projection ${Math.round(p.proj)} pts over ${Math.round(gamesOf(p))} games`; }
+  if (stat === 'fpts') { perGame = p.proj / gamesOf(p); basis = `projection ${Math.round(p.proj)} pts over ${Math.round(gamesOf(p))} game${Math.round(gamesOf(p)) === 1 ? '' : 's'}`; }
   else { const ls = p.last_stats ?? {}; perGame = ls.gp ? (ls[stat] ?? 0) / ls.gp : 0; basis = ls.gp ? `${ls[stat] ?? 0} in ${ls.gp} games this season` : 'no games yet this season'; }
   const mean = n * dress * perGame;
   // fantasy points swing about as much as their mean (plus a floor); counting stats are roughly Poisson

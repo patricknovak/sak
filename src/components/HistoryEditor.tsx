@@ -5,6 +5,7 @@ import { historyChanged, useHistory } from '../lib/history';
 import { useBrand } from '../lib/brand';
 import { Sheet, useAction } from './ui';
 import { parsePastedTable } from '../lib/historyPaste';
+import { counted } from '../lib/format';
 import { YahooHistory } from './YahooHistory';
 import { EspnHistory } from './EspnHistory';
 import { FantraxHistory } from './FantraxHistory';
@@ -92,7 +93,7 @@ export function HistoryEditor() {
                     return { team_name: g.team_name, gm_name: g.gm_name || (t && t.gm_name !== 'Open seat' ? t.gm_name : ''), team_id: t?.id ?? null, points: g.points, prize: '', last_place: false };
                   }).map((r, i, all) => (i === all.length - 1 ? { ...r, last_place: true } : r)));
                   setPaste(null);
-                }}>Read {paste.trim() ? parsePastedTable(paste).length : 0} teams</button>
+                }}>Read {counted(paste.trim() ? parsePastedTable(paste).length : 0, 'team')}</button>
                 <button type="button" className="btn-ghost" onClick={() => setPaste(null)}>Cancel</button>
               </div>
               <p className="text-[11px] text-mute">Places, W-L-T records, headers and money columns are left out; the team, its GM and its points come through. The last line is ticked last place; check it below.</p>

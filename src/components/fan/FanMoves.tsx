@@ -6,7 +6,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, HeartPulse, LogIn, LogOut, Shield } from 'lucide-react';
 import { usePlayerInfo } from '../../lib/playerInfo';
-import { signed } from '../../lib/format';
+import { signed, counted } from '../../lib/format';
 import { pctWord } from '../../lib/share';
 import type { MoveGoalie } from '../../lib/fanZone';
 import type { MoveItem, MovePrice, Outlook } from '../../lib/fanDeep';
@@ -29,7 +29,7 @@ export function FanMoves({ price, out, base, club, compact }: { price: MovePrice
         <div className="grid grid-cols-3 gap-2">
           {([
             ['Goals', signed(price.goals, 2), 'a game, from here', toneOf(price.goals)],
-            ['Points', signed(price.pts, 0), `over ${price.left} games left`, toneOf(price.goals)],
+            ['Points', signed(price.pts, 0), `over ${counted(price.left, 'game')} left`, toneOf(price.goals)],
             ['Playoffs', out ? (base && Math.abs(base.playoffs - out.playoffs) >= 0.005 ? `${pctWord(base.playoffs)} → ${pctWord(out.playoffs)}` : pctWord(out.playoffs)) : '–', base && out ? 'before → after' : 'as it stands', 'text-white'],
           ] as const).map(([k, v, sub, tone]) => (
             <div key={k} className="min-w-0 rounded-2xl bg-black/25 px-2.5 py-2 ring-1 ring-white/10">
@@ -115,7 +115,7 @@ export function CreaseArrival({ g, price, seasons, lgSvp }: { g: MoveGoalie; pri
           </div>
         )}
         {price.crease && (
-          <p className="mt-3 text-[13px] leading-snug text-slate-300">The crease goes from <b className="text-white">{pctStr(price.crease.before.svp)}</b> expected to <b className="text-white">{pctStr(price.crease.after.svp)}</b>: <b className={toneOf(price.crease.goals)}>{signed(price.crease.goals)}</b> goals a game, about <b className={toneOf(price.crease.goals)}>{signed((price.crease.goals * price.left * 2) / 6, 0)}</b> points over the {price.left} games left. Priced into the outlook.</p>
+          <p className="mt-3 text-[13px] leading-snug text-slate-300">The crease goes from <b className="text-white">{pctStr(price.crease.before.svp)}</b> expected to <b className="text-white">{pctStr(price.crease.after.svp)}</b>: <b className={toneOf(price.crease.goals)}>{signed(price.crease.goals)}</b> goals a game, about <b className={toneOf(price.crease.goals)}>{signed((price.crease.goals * price.left * 2) / 6, 0)}</b> points over the {counted(price.left, 'game')} left. Priced into the outlook.</p>
         )}
       </div>
     </div>

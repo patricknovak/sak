@@ -649,7 +649,7 @@ function TeamPage({ kit }: { kit: Kit }) {
               {savedAhead?.source === 'own' && <> <button className="font-semibold text-sky-300 hover:underline" disabled={working} onClick={clearDay}>Clear this day</button></>}
             </div>
           ) : <div className="dots relative mt-2 text-xs text-mute">
-            <span><Ico e="🔒" /> Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> ({nextLock.away} @ {nextLock.home})</> : ''}</span>
+            <span><Ico e="🔒" /> Players lock at their {sport.words.start}{nextLock ? <>; next lock <span className="text-slate-200">{fmtTime(nextLock.start_utc)}</span> <span className="whitespace-nowrap">({nextLock.away} @ {nextLock.home})</span></> : ''}</span>
             <span>Auto-pilot <button type="button" className="reach font-semibold text-sky-300 hover:underline" onClick={() => setTools(true)}>{me?.auto_mode && me.auto_mode !== 'off' ? `on, by ${{ proj: 'projection', form: 'hot hand', season: 'season average', ros: 'rest of season' }[me.auto_basis ?? 'proj']}` : 'off'}</button></span>
             {roster.some((x) => x.r.pin) && <span>{roster.filter((x) => x.r.pin).length} pinned</span>}
             {!!st?.bench && <span>{fmtPts(st.bench)} benched this season</span>}

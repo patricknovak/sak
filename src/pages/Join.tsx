@@ -48,7 +48,7 @@ const WHY: Record<string, string> = {
 // when a question closes, in the reader's own clock: "tomorrow at 3:00 a.m.", "Wednesday at 8:00 p.m.", "in 40 minutes"
 function closesWords(iso: string) {
   const d = new Date(iso), ms = d.getTime() - Date.now();
-  if (ms < 3600000) return `in ${Math.max(1, Math.round(ms / 60000))} minutes`;
+  if (ms < 3600000) { const m = Math.max(1, Math.round(ms / 60000)); return `in ${m} ${m === 1 ? 'minute' : 'minutes'}`; }
   const day = new Date(), tomorrow = new Date(Date.now() + 86400000);
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString();
   const when = same(d, day) ? 'today' : same(d, tomorrow) ? 'tomorrow' : ms < 6 * 86400000 ? d.toLocaleDateString(undefined, { weekday: 'long' }) : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });

@@ -17,7 +17,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { Activity, ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame, Lightbulb, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
 import { useLeague, useNow } from '../lib/store';
 import { useKeptHub } from '../lib/hubKeep';
-import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS, signed } from '../lib/format';
+import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS, signed, counted } from '../lib/format';
 import { assess, fmtToi, GROUPS, rankWord, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
 import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlookParts, players, priceMoves, splits, trackingRead, truth, type FanHistory, type Outlook } from '../lib/fanDeep';
 import { CLUB_LORE } from '../data/clubHistory';
@@ -299,7 +299,7 @@ function Chances({ out, club }: { out: Outlook | null; club: string }) {
           </div>
         ))}
       </div>
-      {out.firstRound[0] && <p className="px-1 text-[13px] leading-snug text-slate-300">The most likely first-round opponent: the <b className="text-white">{out.firstRound[0].name}</b> ({pctWord(out.firstRound[0].chance / Math.max(0.01, out.playoffs))} of the springs they make). {out.need != null && out.need > 0 ? `The playoff line sits near ${out.line} points: ${out.need} more from ${out.left} games.` : out.need === 0 ? 'Already past the usual playoff line.' : ''}</p>}
+      {out.firstRound[0] && <p className="px-1 text-[13px] leading-snug text-slate-300">The most likely first-round opponent: the <b className="text-white">{out.firstRound[0].name}</b> ({pctWord(out.firstRound[0].chance / Math.max(0.01, out.playoffs))} of the springs they make). {out.need != null && out.need > 0 ? `The playoff line sits near ${out.line} points: ${out.need} more from ${counted(out.left, 'game')}.` : out.need === 0 ? 'Already past the usual playoff line.' : ''}</p>}
     </section>
   );
 }
@@ -358,7 +358,7 @@ function FansSection({ d, club, post }: { d: FanData; club: string; post: number
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: 'rgb(var(--club-rgb) / .2)', boxShadow: 'inset 0 0 0 1px rgb(var(--club-rgb) / .45)' }}><Activity className="h-5 w-5" style={{ color: 'var(--club)' }} /></span>
         <span className="min-w-0 flex-1">
           <b className="block text-white">The {name} fan pulse</b>
-          <span className="block text-[12px] leading-snug text-mute">{p ? `${p.people} fan${p.people === 1 ? '' : 's'}, ${Object.values(p.calls).reduce((t, x) => t + x.total, 0)} calls, ${p.counts.idea ?? 0} ideas and ${p.counts.ask ?? 0} questions` : 'Every call and the top ideas'} on one page to share with anyone, the club included.</span>
+          <span className="block text-[12px] leading-snug text-mute">{p ? `${counted(p.people, 'fan')}, ${counted(Object.values(p.calls).reduce((t, x) => t + x.total, 0), 'call')}, ${counted(p.counts.idea ?? 0, 'idea')} and ${counted(p.counts.ask ?? 0, 'question')}` : 'Every call and the top ideas'} on one page to share with anyone, the club included.</span>
         </span>
         <BookOpen className="h-4 w-4 shrink-0 text-mute" />
       </Link>

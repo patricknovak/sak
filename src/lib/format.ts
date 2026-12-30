@@ -68,6 +68,9 @@ export const fmtDateTime = (iso: string) => dayAndClock(new Date(iso));
 // a sentence that ends on a time. A Canadian or British phone writes "7:30 p.m.", which has its own full stop already
 export const stop = (s: string) => (s.endsWith('.') ? s : `${s}.`);
 
+// a count with its word, said right for one too: "1 starter", "3 starters". A word whose plural isn't an s gives both
+export const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 const dayInFull = dated({ weekday: 'short', month: 'short', day: 'numeric' }), monthAndDay = dated({ month: 'short', day: 'numeric' });
 export const fmtDate = (d: string) => dayInFull(new Date(d + 'T12:00:00'));
 

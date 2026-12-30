@@ -156,7 +156,7 @@ export function FanHistorySection({ h, lore, share }: { h: FanHistory | null; lo
             {!lore?.rivals?.length && rv.map((r) => (
               <div key={r.name} className="flex items-center gap-2 text-sm">
                 <NhlLogo abbr={r.opp} size={22} /><span className="min-w-0 flex-1 text-slate-200">{r.name}</span>
-                <span className="num text-xs text-mute">{r.gp} playoff games</span><span className="num fits-12 text-right font-bold text-white">{r.w}-{r.l}</span>
+                <span className="num text-xs text-mute">{r.gp} playoff {r.gp === 1 ? 'game' : 'games'}</span><span className="num fits-12 text-right font-bold text-white">{r.w}-{r.l}</span>
               </div>
             ))}
           </div>

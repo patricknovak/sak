@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLeague, useSport } from '../lib/store';
 import { calledOff, notStarted, plays, positionKeys } from '../lib/sport';
 import { rpc } from '../lib/supabase';
-import { etToday, fmtPts, signed } from '../lib/format';
+import { etToday, fmtPts, signed, counted } from '../lib/format';
 import { gamesOf, rosPerGame, dressRate } from '../lib/lineup';
 import { forecastTeam, type FPlayer } from '../lib/forecast';
 import { toneCls, toneIcon, useProjDetails, useSchedule } from '../lib/projections';
@@ -156,7 +156,7 @@ export function PickupAdvisor() {
                     <Headshot p={i.add} size={36} />
                     <span className="min-w-0">
                       <span className="block break-words font-semibold"><Ico e="➕" /> {i.add.name} <span className="text-[11px] font-normal text-mute">{i.add.elig.join('/')} · {i.add.nhl_team}</span></span>
-                      <span className="block text-[11px] text-slate-300">{i.games} games{model && rates ? bestAt(model, rates.get(i.add.id) ?? null, i.add) : ` · ${i.exp.toFixed(2)} expected/game`}{i.filled >= 1 ? ` · fills ${Math.round(i.filled)} empty slot-night${Math.round(i.filled) > 1 ? 's' : ''}` : ''}</span>
+                      <span className="block text-[11px] text-slate-300">{counted(i.games, 'game')}{model && rates ? bestAt(model, rates.get(i.add.id) ?? null, i.add) : ` · ${i.exp.toFixed(2)} expected/game`}{i.filled >= 1 ? ` · fills ${Math.round(i.filled)} empty slot-night${Math.round(i.filled) > 1 ? 's' : ''}` : ''}</span>
                       {f && !catOn && <span className={`block truncate text-[11px] ${toneCls[f.tone]}`}>{toneIcon[f.tone]} <span className="text-slate-300">{f.text}</span></span>}
                       <span className="block break-words text-[11px] text-mute">{i.drop ? <><Ico e="➖" /> drop {i.drop.name} ({i.drop.elig.join('/')}{catOn ? '' : `, ${i.dropExp.toFixed(2)}/game`})</> : 'you have an open roster spot'}</span>
                     </span>

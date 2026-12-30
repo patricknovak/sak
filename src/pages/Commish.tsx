@@ -416,7 +416,7 @@ function KeepersForTeam() {
           </div>
           <div className="flex items-center gap-2">
             <span className="num text-sm font-bold">{sel.size}/{max}</span>
-            <button className="btn-primary btn-sm ml-auto" disabled={busy || sel.size === 0} onClick={() => confirm(`Save these ${sel.size} keepers for ${teams.find((t) => t.id === teamId)?.gm_name}?`) && run(async () => { await rpc('commish_set_keepers', { p_team: teamId, p_players: [...sel] }); await refresh(['rosters', 'teams']); }, 'Keepers saved for that GM')}>Save for this GM</button>
+            <button className="btn-primary btn-sm ml-auto" disabled={busy || sel.size === 0} onClick={() => confirm(`Save ${sel.size === 1 ? 'this keeper' : `these ${sel.size} keepers`} for ${teams.find((t) => t.id === teamId)?.gm_name}?`) && run(async () => { await rpc('commish_set_keepers', { p_team: teamId, p_players: [...sel] }); await refresh(['rosters', 'teams']); }, 'Keepers saved for that GM')}>Save for this GM</button>
           </div>
         </>
       )}

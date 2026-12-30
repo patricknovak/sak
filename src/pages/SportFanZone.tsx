@@ -9,7 +9,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowRight, BookOpen, CalendarClock, ExternalLink, Flame, HeartPulse, Megaphone, Snowflake, Sparkles, TrendingDown, TrendingUp, Trophy, Users } from 'lucide-react';
-import { ago, agoSaid, signed } from '../lib/format';
+import { ago, agoSaid, signed, counted } from '../lib/format';
 import {
   MEASURES, SPORTS, assess, chance, rankWord, type Chances, type MeasureGroup, type Ranked, type SportClub, type SportLeague, type SportRead,
 } from '../lib/fanSport';
@@ -625,7 +625,7 @@ function FansSection({ l, c, name, post }: { l: SportLeague; c: SportClub; name:
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl" style={{ background: 'rgb(var(--club-rgb) / .2)', boxShadow: 'inset 0 0 0 1px rgb(var(--club-rgb) / .45)' }}><Activity className="h-5 w-5" style={{ color: 'var(--club)' }} /></span>
         <span className="min-w-0 flex-1">
           <b className="block text-white">The {name} fan pulse</b>
-          <span className="block text-[12px] leading-snug text-mute">{p ? `${p.people} fan${p.people === 1 ? '' : 's'}, ${Object.values(p.calls).reduce((t, x) => t + x.total, 0)} calls, ${p.counts.idea ?? 0} ideas and ${p.counts.ask ?? 0} questions` : 'Every call and the top ideas'} on one page to share with anyone, the club included.</span>
+          <span className="block text-[12px] leading-snug text-mute">{p ? `${counted(p.people, 'fan')}, ${counted(Object.values(p.calls).reduce((t, x) => t + x.total, 0), 'call')}, ${counted(p.counts.idea ?? 0, 'idea')} and ${counted(p.counts.ask ?? 0, 'question')}` : 'Every call and the top ideas'} on one page to share with anyone, the club included.</span>
         </span>
         <BookOpen className="h-4 w-4 shrink-0 text-mute" />
       </Link>
