@@ -5300,10 +5300,15 @@ first of their own players to take the ice brings it up on a phone whose app is 
   every call from the site names the league it is about.
 - **Letting go.** The switch on Profile and signing out end the cards and call `live_start_forget`, which needs no sign-in, only the phone's own token.
   A seat that changes hands and an account that is deleted drop both tables' rows. The switch is this phone's: the member's others keep theirs.
-- **What it waits on.** Migration 417 is on the live database since 30 December 2026 (Patrick's yes; the functions it replaced were the repo's, and
-  the one card on file was left as it was). Build 1.0.1 (14), on TestFlight since 30 December 2026, is the first that carries it. One thing is
-  still to come: Broadcast Capability ticked for the app's id in the Apple Developer account (until then Apple answers FeatureNotEnabled, nothing
-  starts, and Launch switches on the Platform page says so). An activity lasts eight hours at most, Apple's own limit, so on a day of games from one in the afternoon to midnight the card ends in
+- **What it waited on.** Migration 417 is on the live database since 30 December 2026 (Patrick's yes; the functions it replaced were the repo's, and
+  the one card on file was left as it was). Build 1.0.1 (14), on TestFlight since 30 December 2026, is the first that carries it. Broadcast
+  Capability is ticked for the app's id in the Apple Developer account since 14:25 UTC the same day (Identifiers, the app's id, Push Notifications;
+  with it off Apple answers FeatureNotEnabled, nothing starts, and Launch switches on the Platform page says so). Two things to know about that
+  switch. Saving any change to an id's capabilities invalidates its provisioning profiles, Apple's one warning on the way in: the build script's
+  cloud signing makes them again at the next build (§9.128), and a build already at Apple is untouched. And it is never unticked to try something:
+  [Apple deletes every channel for the app when it goes off](https://developer.apple.com/documentation/usernotifications/setting-up-broadcast-push-notifications),
+  for good, and every card that listens to one goes quiet.
+- **Its limit.** An activity lasts eight hours at most, Apple's own, so on a day of games from one in the afternoon to midnight the card ends in
   the evening and the app puts a new one up when it is opened.
 
 **Held** by `lock-start.test.mjs` (the server's part whole, against a stand-in for the database and for Apple), `flow.sql`, and the journey through
