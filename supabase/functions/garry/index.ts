@@ -30,13 +30,15 @@ import { night, type Night, type TeamNight } from './tonight.ts';
 import { salvage } from './salvage.ts';
 import { movesCheck } from './moves.ts';
 import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, seasonOf, type Beat } from './beats.ts';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, type Intent } from './talk.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, stalePhrases, staleCheck, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { howTo, scoredBy, standIn, type Game } from './standin.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
 import { cleanDescription, cleanDraft, cleanImage, type UserTurn, WRITE_DAILY, writeSystem, writeUser } from './write.ts';
 import { CATCH_DAILY, CATCH_MAX, CATCH_MIN, catchSystem, catchUser, cleanCatchUp, type CatchLine } from './catchup.ts';
 import { keptFromAi, NO_AI, siteLine, UNMARKED } from './heard.ts';
+import { tradeDesk, TRADE_TALK, type DeskPlayer, type DeskPick } from './trade.ts';
+import { EDITOR_SYSTEM, editorPrompt, flagged, readNotes, reviseAsk } from './editor.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -436,20 +438,23 @@ async function recentLines(n = 6): Promise<string[]> {
 // `check`: a written post that fails it (a number or a time the facts don't hold) is written once more with the
 // reason, then falls back to the plain line
 async function write(task: string, facts: unknown, fallback: string, maxWords = 180, focus: number[] = [],
-  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number } = {}): Promise<string> {
+  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number; edit?: boolean; stale?: string[] } = {}): Promise<string> {
   if (dry()) runs.getStore()!.drafts = [...(runs.getStore()!.drafts ?? []), { body: '', meta: { task, facts } }];
   if (!hasModel()) return fallback;
   const { byId } = await base();
   const [remembered, st, now, mine] = await Promise.all([opts.fresh ? [] : recall(byId, focus, 40), state(), situation(), opts.fresh ? [] : recentLines(8)]);
   // a gag he used in his last few posts rests until they scroll out (19 November: Terry's "daddy" in four wraps of six)
   const mem = rested(remembered.filter((x) => !CRUDE.test(x)), mine, [bot(), ...[...byId.values()].map((t) => t.gm_name.split(/\s+/)[0])]).slice(0, opts.memories ?? 40);
-  const ask = (extra = '') => grok(system(st), [
+  const ask = (extra = '', effort: Effort = opts.effort ?? 'none') => grok(system(st), [
     `Right now: ${now}`,
     mem.length ? `Things you remember about the league and its GMs (use them naturally when relevant, never list them, never contradict the facts):\n${mem.map((m) => '- ' + m).join('\n')}` : '',
     mine.length ? `Your last few posts (don't reuse their openers, jokes or nudges):\n${mine.map((m) => '- ' + m).join('\n')}` : '',
+    opts.stale?.length ? `Worn out: you've used these in your last few posts, so don't use them again: ${opts.stale.map((x) => `"${x}"`).join(', ')}.` : '',
     `${task}\nKeep it under ${maxWords} words. Every number, stat and result you write is in the facts${opts.fresh ? '' : ' or what you remember'}; if it isn't, leave it out.${extra}\n\nFacts (JSON):\n${JSON.stringify(facts)}`,
-  ].filter(Boolean).join('\n\n'), 1200, opts.temperature ?? 0.75, false, opts.effort ?? 'none');
+  ].filter(Boolean).join('\n\n'), 1200, opts.temperature ?? 0.75, false, effort);
   let text = await ask();
+  // thinking harder takes longer: a medium call that timed out or failed gets one quick try before the plain fallback
+  if (!text && opts.effort === 'medium') text = await ask('', 'low');
   // a league post's numbers come from its facts, the league right now or what he remembers, nowhere else
   if (opts.numbers && !opts.check) {
     const numbers = numbersCheck(JSON.stringify(facts) + ' ' + fallback + ' ' + now + ' ' + mem.join(' '), facts), gaps = gapCheck(now, [...byId.values()]);
@@ -478,6 +483,18 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
         console.warn(kept ? 'write: dropping sentences' : 'write: falling back', opts.check(text));
         text = kept;
       }
+    }
+  }
+  // a second read (editor.ts): the sentences a GM would stop at get one more go, and what still doesn't work is cut
+  if (text && opts.edit) {
+    const draft = text;
+    const notes = readNotes(await grok(EDITOR_SYSTEM, editorPrompt(draft, JSON.stringify(facts).slice(0, 7000), opts.stale ?? []), 500, 0.2, true, 'low'), draft);
+    if (notes.length) {
+      console.warn('write: editor', JSON.stringify(notes));
+      const cut = flagged(notes);
+      const again = await ask(reviseAsk(notes));
+      const both = (b: string) => opts.check?.(b) ?? cut(b);
+      text = again && !both(again) ? again : salvage(draft, both) ?? draft;
     }
   }
   return text || fallback;
@@ -1188,6 +1205,12 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
   // wouldn't save, when a site bug was stopping it)
   const room = (talk ?? []).filter((x) => byId.has(x.team_id) && !CRUDE.test(x.body) && x.body.trim().length >= 8 && !(new RegExp(`\\b${bot()}\\b`, 'i').test(x.body) && intentOf(x.body, bot()) === 'help')).slice(0, 12).reverse()
     .map((x) => `${byId.get(x.team_id)!.gm_name}: ${String(x.body).replace(/\s+/g, ' ').slice(0, 160)}`);
+  // his last few wraps: a line from one of them isn't said again, and a phrase worn out across them is retired
+  const { data: lastWraps } = await from('messages').select('body').eq('kind', 'bot').contains('meta', { bot: 'garry', type: 'recap' }).order('id', { ascending: false }).limit(6);
+  const prevWraps = (lastWraps ?? []).map((x) => String(x.body));
+  const names = teams.flatMap((t) => [t.gm_name, ...t.name.split(/\s+/)]);
+  const stale = stalePhrases(prevWraps, names);
+  const sameLine = repeatCheck(prevWraps, 'a line from one of your last wraps: say something new'), worn = staleCheck(stale);
   const wrapFacts = {
     night: yesterday, stage: playoffs ? `${L.info.short_name} playoffs (NHL playoff games only; a separate table)` : 'regular season',
     stories_ranked: told.map((b) => b.text),
@@ -1198,14 +1221,16 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
 stories_ranked is the night, worked out and checked, most important first; it's all you know about the night. Pick the three or four with the most bite and skip the rest. every_teams_night lets you give any GM's own score or total beside their name. the_room_lately is what the GMs have been saying in the chat: when someone's own words just blew up in their face (they talked big and laid an egg, called a shot that missed), throw it back at them, quoting them exactly.
 How it reads:
 - Open with a headline-style first line that's already a joke about the night's biggest story, not a stat.
-- Every story you tell gets its fact AND a chirp aimed at the GM it's about: mock the egg, the bench blunder, the guy still in the basement after the best night of his life, the leader asleep and pulling away anyway; hype the hero like a broadcaster who can't believe it. Be specific and a little mean; it's a group of friends who want to be roasted.
+- Every story you tell gets its fact AND a chirp aimed at the GM it's about. Find the angle a sharp friend would: the comparison that stings (his whole night against one player's), the absurd fact (a bench that outscored the lineup), what it means for tomorrow or the race, the thing they said coming back to bite them. Hype a hero like a broadcaster who can't believe it. Be specific and a little mean; it's a group of friends who want to be roasted.
+- Give the stories different shapes: one told straight with its number, one as a question or a dare to the GM, one short and dry. Never start two paragraphs the same way, and not every paragraph opens on "@Name does X".
+- Every sentence has to make plain sense to someone reading it cold: who did what, and why it's funny. A joke you'd have to explain is cut.
 - Talk to them: tag the GM you're roasting (at most three tags).
 - Numbers are seasoning, not the meal: one or two per story, copied exactly from the story they come from, never moved to another GM's story, never worked out yourself. A gap that grew is never trimmed.
 - Name no player, stat or game the stories don't give.
 - Never mock anyone for asking for help, for a problem with the site, or for something the site did to their lineup.
 - Short punchy paragraphs, no list of every team, no sign-off asking anyone to bet, trade or talk.`,
     wrapFacts, fallback, 170, told.flatMap((b) => b.gms).map((g) => teams.find((t) => t.gm_name === g)?.id).filter((x): x is number => !!x),
-    { effort: 'low', memories: 16, temperature: 0.9, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) });
+    { effort: 'medium', memories: 16, temperature: 0.9, edit: true, stale, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) ?? sameLine(b) ?? worn(b) });
   await post(body, { type: 'recap', date: yesterday, when });
   return { posted: 'recap', date: yesterday, when, bonus: { gm: byId.get(winner.team_id)?.gm_name, coins: DAILY_BONUS }, stories: told.map((b) => b.text) };
 }
@@ -1247,7 +1272,7 @@ async function nudge() {
   // 11 December: "Guentzel plays tonight, Suzuki projects lower, so bench Suzuki and slot Geekie at C" left Craig guessing)
   const fixes = issues.map((i) => ({ gm: i.gm, lines: n.teams.get(teams.find((t) => t.gm_name === i.gm)!.id)!.swaps.slice(0, 3).map(moveLine) }));
   const st = await state();
-  const raw = await grok(system(st), `Lineup check before tonight's ${n.games} games. For each GM below, write one needle: a single short sentence (at most 14 words, no numbers, no player names, not starting with their name) that mocks them for leaving their lineup like this (never the fix itself, which is the right move), built on what's wrong (a goalie who isn't starting, an empty spot, a player with no game). The exact moves are added after your line by the site; don't restate them. Each GM gets a different joke.
+  const raw = await grok(system(st), `Lineup check before tonight's ${n.games} games. For each GM below, write one needle: a single short sentence (at most 14 words, no numbers, no player names, not starting with their name) that mocks them for leaving their lineup like this (never the fix itself, which is the right move), built on what's wrong (a goalie who isn't starting, an empty spot, a player with no game) and nothing else: you know the reason given and not the players' age, role or talent. The exact moves are added after your line by the site; don't restate them. Each GM gets a different joke.
 ${JSON.stringify(issues.map((i) => ({ gm: i.gm, whats_wrong: i.swaps })))}
 Return JSON only: {"<GM first name>": "<needle>", ...}`, 400, 0.95, true, 'none');
   let needles: Record<string, string> = {};
@@ -1461,7 +1486,10 @@ async function reply(messageId: number, dry = false) {
       if (answered?.length) return { skipped: 'duplicate question' };
     }
   }
-  const out = hasModel() ? await converse(m).catch((e) => { console.error('converse', e); return null; }) : null;
+  const said = hasModel() ? await converse(m).catch((e) => { console.error('converse', e); return null; }) : null;
+  // the message wasn't for him (a GM talking to another, his name only a word in it): he stays out of it
+  if (said && 'pass' in said) return { skipped: 'not to him' };
+  const out = said;
   if (dry) return out ?? { skipped: aside ? 'kept from the AI' : 'model unavailable' };
   let result: unknown;
   if (out) {
@@ -1567,6 +1595,39 @@ async function exchanges(m: ChatMsg, shown: Set<number>) {
     .map((x) => `${String(x.created_at).slice(0, 10)}${String(x.channel).startsWith('garry:') ? ' (private)' : ''} they said: "${String(q.get(x.reply_to)!.body).replace(/\s+/g, ' ').slice(0, 160)}" / you said: "${String(x.body).replace(/\s+/g, ' ').slice(0, 200)}"`);
 }
 
+// every open offer the asker or a GM they named is in, both seasons worked out (trade.ts): on 28 December Panagiotis asked
+// about Todd's offer and got this season's points three times, and "it's about the picks for next season" went unanswered
+async function tradeFacts(who: number[], byId: Map<number, Team>, standings: any[], league: any) {
+  const { data: ts } = await from('trades').select('id,status,from_team,to_team,created_at').eq('status', 'proposed').order('id', { ascending: false }).limit(20);
+  const open = (ts ?? []).filter((t) => who.includes(t.from_team) || who.includes(t.to_team));
+  if (!open.length) return [];
+  const { data: items } = await from('trade_items').select('trade_id,from_team,player_id,pick_id').in('trade_id', open.map((t) => t.id));
+  const sides = [...new Set(open.flatMap((t) => [t.from_team, t.to_team]))];
+  const { data: rs } = await from('rosters').select('team_id,player_id,slot').in('team_id', sides);
+  const pids = [...new Set([...(rs ?? []).map((r) => r.player_id), ...(items ?? []).map((x) => x.player_id).filter(Boolean)])];
+  const kids = [...new Set((items ?? []).map((x) => x.pick_id).filter(Boolean))];
+  const [{ data: ps }, { data: ss }, { data: ks }] = await Promise.all([
+    from('players').select('id,name,pos,elig,nhl_team,birth,proj,proj_gp,injury_status').in('id', pids),
+    from('player_season').select('player_id,fpts,gp').in('player_id', pids),
+    kids.length ? from('draft_picks').select('id,season,round,original_team').in('id', kids) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const season = new Map((ss ?? []).map((x) => [x.player_id, x]));
+  const players = new Map<number, DeskPlayer>((ps ?? []).map((p) => [p.id, { id: p.id, name: p.name, pos: p.pos, elig: (p.elig ?? []) as string[], club: p.nhl_team, birth: p.birth,
+    proj: Number(p.proj ?? 0), proj_gp: Number(p.proj_gp ?? 0), fpts: Number(season.get(p.id)?.fpts ?? 0), gp: Number(season.get(p.id)?.gp ?? 0), injury: p.injury_status ?? null }]));
+  const picks = new Map<number, DeskPick>((ks ?? []).map((k) => [k.id, { id: k.id, season: k.season, round: k.round, original: k.original_team }]));
+  const rosters = new Map<number, number[]>();
+  for (const r of rs ?? []) rosters.set(r.team_id, [...(rosters.get(r.team_id) ?? []), r.player_id]);
+  const caps = (league?.roster ?? {}) as Record<string, number>;
+  const rosterMax = Object.entries(caps).filter(([k]) => k !== 'IR').reduce((a, [, v]) => a + Number(v), 0) || undefined;
+  const today = ((await db.rpc('today_et')).data as string | null) ?? etDate(new Date());
+  return tradeDesk({
+    trades: open.map((t) => ({ id: t.id, status: t.status, from: t.from_team, to: t.to_team, created: String(t.created_at),
+      items: (items ?? []).filter((x) => x.trade_id === t.id).map((x) => ({ from: x.from_team, player: x.player_id, pick: x.pick_id })) })),
+    players, picks, rosters, gm: (t) => byId.get(t)?.gm_name ?? 'someone', rank: (t) => Number(standings.find((x) => x.team_id === t)?.rank) || null,
+    teams: byId.size, keepers: Number(league?.keepers ?? 0) || 6, topScorerRule: !!league?.top_scorer_rule, today, slots: caps, rosterMax,
+  }, who);
+}
+
 // the asker's lineup this minute and their saved plans, for the doctor in talk.ts
 async function lineupDoctor(teamId: number, caps: Record<string, number>) {
   const today = ((await db.rpc('today_et')).data as string | null) ?? etDate(new Date());
@@ -1627,6 +1688,12 @@ async function converse(m: ChatMsg) {
   const commishName = commish ? byId.get(commish)?.gm_name ?? 'the commissioner' : 'the commissioner';
   const doc = fantasy && intent === 'help' ? await lineupDoctor(m.team_id, (league?.roster ?? {}) as Record<string, number>).catch(() => null) : null;
   const before = await exchanges(m, shown).catch(() => [] as string[]);
+  // a trade question, or talk about one, gets every open offer it could be about, worked out for both seasons
+  const TRADEY = /\b(trades?|offers?|deals?|counter|picks?|keepers?|next (season|year)|foresight|future|rebuild)\b/i;
+  const aboutTrade = fantasy && (TRADEY.test(m.body) || (!!parent && (TRADEY.test(String(parent.body ?? '')) || !!(parent.meta as any)?.trade)));
+  const desk = aboutTrade ? await tradeFacts([m.team_id, ...mentioned.map((t) => t.id)], byId, standings, league).catch((e) => { console.error('tradeFacts', e); return []; }) : [];
+  // said to him, or only about him: "learn how to spell Garry" to Panagiotis on 28 December got an answer about the site
+  const addressed = m.channel.startsWith('garry:') || new RegExp(`@${esc(bot())}\\b|^\\s*${esc(bot())}\\b`, 'i').test(m.body) || parent?.kind === 'bot';
   // the site's own lines (a trade offer, a pickup, the Book) are the league feed, not a GM talking
   // the feed names teams, not GMs: say whose team it is, or the model guesses (10 December: Todd's open challenge,
   // posted as "Hughes Your Daddy", was told to the room as Terry's four times)
@@ -1652,6 +1719,7 @@ async function converse(m: ChatMsg) {
     doc ? `${asker?.gm_name}'s lineup, worked out this minute (true; the cause of a lineup problem is here or you don't know it):\n${doc.facts.map((x) => '- ' + x).join('\n')}` : '',
     intent === 'help' && fantasy ? `What the site's own messages mean:\n${SITE_MESSAGES.map((x) => '- ' + x).join('\n')}` : '',
     players.length ? `The players named, as they stand (facts you can use):\n${JSON.stringify(players)}` : '',
+    desk.length ? `The trade desk: every open offer this is about, worked out for this season and next (true; the only trade numbers you know). ${L.info.short_name} keeps ${Number(league?.keepers ?? 6)} players a team each year${league?.top_scorer_rule ? ', and a team can\'t keep its own top scorer' : ''}:\n${JSON.stringify(desk)}\nHow to talk about it:\n${TRADE_TALK.map((x) => '- ' + x).join('\n')}` : '',
     before.length ? `Your earlier back-and-forth with ${asker?.gm_name} (oldest first; hold them to what they said, follow up on what you told them, and don't repeat yourself):\n${before.map((x) => '- ' + x).join('\n')}` : '',
     poolBoard ? `The pool's board (facts you can use; a price is the pool's chance, in percent):\n${JSON.stringify(poolBoard)}` : '',
     watching.length ? `${asker?.gm_name}'s watch list, the players they've starred (private to them: fine on this line, never in the league chat): ${watching.join('; ')}` : '',
@@ -1660,21 +1728,23 @@ async function converse(m: ChatMsg) {
     replyingTo,
     lastAnswer ? `Your answers to ${asker?.gm_name} in this conversation so far (never say any of it again):\n${myAnswers.map((x) => '- ' + x.body.replace(/\s+/g, ' ').slice(0, 300)).join('\n')}` : '',
     pushed ? `${asker?.gm_name} is pushing back on your last answer. Assume it was wrong unless a fact above proves it right. Don't repeat it or reword it. If a fact above shows the real cause or the real answer, give it plainly${fedUp ? ' after owning the miss in a few words (no chirp back: they\'re annoyed, and they have a point)' : ''}; if nothing above shows it, say straight that you can't see it from here and that ${commishName} can check it. Never invent a cause.` : '',
-    focused ? `This is a ${intent === 'help' ? 'help question: something on the site isn\'t doing what they want, or how a rule works' : 'question about what to do with their team'}. Answer it first, in one or two plain sentences: the ${intent === 'help' ? 'cause and the fix, from the lineup and the messages above' : 'call and the fact behind it'}. If the facts above don't give you the answer, say you can't tell from here${intent === 'help' ? ` and that ${commishName} can check it` : ''}; never guess a cause. Then at most one short jab, about ${asker?.gm_name} and this question only. Bring in no other GM, no bet, no standings and no league news unless they asked about it. mode is "answer".` : '',
+    focused ? `This is a ${intent === 'help' ? 'help question: something on the site isn\'t doing what they want, or how a rule works' : 'question about what to do with their team'}. Answer it first, ${desk.length && intent === 'advice' ? 'in three or four sentences: the call, what the deal does to this season and to next season\'s keepers and picks (from the trade desk), and who it really suits' : `in one or two plain sentences: the ${intent === 'help' ? 'cause and the fix, from the lineup and the messages above' : 'call and the fact behind it'}`}. If the facts above don't give you the answer, say you can't tell from here${intent === 'help' ? ` and that ${commishName} can check it` : ''}; never guess a cause. Then at most one short jab, about ${asker?.gm_name} and this question only. Bring in no other GM${desk.length ? ' but the other side of the trade' : ''}, no bet, no standings and no league news unless they asked about it. mode is "answer".` : '',
     `Decide what ${asker?.gm_name} wants and reply:
 - "answer": a question about the ${L.kind === 'predict' ? 'pool, a question on its board, the odds, the table' : 'league, a player, a team'}, the rules or the site. Answer it straight with the real numbers, then one jab.
 - "roast": they asked you to trash talk someone, themselves or everyone (then one specific line per ${L.kind === 'predict' ? 'member' : 'GM'}). ${L.kind === 'predict' ? 'Their calls' : `${cap(W().game)} decisions`}, results, bets and chat only.
 - "joke": they want something funny. Make it about this league if you can.
-- "banter": anything else: talking to you, about you, at you, or about someone. React like a guy in the room: agree, argue, chirp back, take a side, have an opinion. Never list what you can do.
+- "banter": anything else: talking to you, about you, at you, or about someone. React like a guy in the room: agree, argue, chirp back, take a side, have an opinion. Never list what you can do.${!addressed && !privateLine ? `
+- "pass": the message isn't for you: ${asker?.gm_name} is talking to someone else and your name is only a word in it (a dig at how it's spelled, a reply to another GM). Then reply is "" and you say nothing. When they're talking about you to the room, a reply is fine, but answer ${asker?.gm_name}, not the room.` : ''}
 Lineup advice comes only from a GM's "tonight" facts: name a move only if it's in moves_worth_making; if there are none, they're set, and a player in sitting_with_no_fix is nothing to fix (say so, or chirp the bad luck). Never tell anyone to bench or swap otherwise.
 Be the sharpest guy in the room: connect what they said to something real (a number above, a move from the last three days, something they told you before, a running gag), take a position and back it with the facts, and when it's a real question about their team, end with the one thing worth doing (or say there's nothing to do). When they come back at you, answer what they actually said, build on the earlier exchange, and argue or concede on the facts; don't restart the bit.
 When they say you got something wrong, check it against the facts above before answering: if they're right, say so in a few words and fix it, and never repeat the mistake; if the facts say you were right, show them the fact. Questions about the rules or their roster are answered from "How the site works" and roster_now, plainly, before any joke.
 Rules: 1 to 4 sentences (a roast of everyone: one line per GM). Talk to ${asker?.gm_name} about what they said; bring in other GMs only when they asked about them or it's the point. Tag at most two GMs (every @ pings a phone), except in a roast of everyone. Don't run down the standings unless they asked. Read the room: praise for another GM is not a request to roast them, and sarcasm is sarcasm. Use only the facts given and what you remember; if you don't know something, say so in character. No stock openers, nothing from your last few lines, and a nudge only if it fits.
-Return JSON only: {"mode": "answer"|"roast"|"joke"|"banter", "target": "<first name of the GM you're roasting, or null>", "reply": "<your message>"}`,
+Return JSON only: {"mode": "answer"|"roast"|"joke"|"banter"${!addressed && !privateLine ? '|"pass"' : ''}, "target": "<first name of the GM you're roasting, or null>", "reply": "<your message>"}`,
   ].filter(Boolean).join('\n\n');
-  let text = await grok(system(st), prompt, everyone ? 1100 : 600, focused ? 0.5 : 0.9, true, focused ? 'low' : 'none');
+  let text = await grok(system(st), prompt, everyone ? 1100 : 600, focused ? 0.5 : 0.9, true, 'low');
   let j: { mode?: string; target?: string | null; reply?: string } | null = null;
   try { j = JSON.parse(text ?? ''); } catch { j = null; }
+  if (j?.mode === 'pass' && !addressed && !privateLine) return { pass: true as const };
   let body = String(j?.reply ?? '').trim();
   if (!body) return null;
   // every number in a reply comes from what he was given or what the GM said, and every quote from someone who said
@@ -1685,12 +1755,12 @@ Return JSON only: {"mode": "answer"|"roast"|"joke"|"banter", "target": "<first n
   const again = repeatCheck(myAnswers.map((x) => x.body));
   const ruled = forbidCheck(doc?.forbid ?? []);
   const others = teams.map((t) => t.gm_name.split(/\s+/)[0]);
-  const allowedGms = [asker?.gm_name ?? '', commishName, ...mentioned.map((t) => t.gm_name)].map((g) => g.split(/\s+/)[0]);
+  const allowedGms = [asker?.gm_name ?? '', commishName, ...mentioned.map((t) => t.gm_name), ...desk.flatMap((d) => d.sides.map((x) => x.gm))].map((g) => g.split(/\s+/)[0]);
   const check = (b: string) => numbers(b) ?? quotes(b) ?? again(b) ?? ruled(b);
   const bad = check(body);
   if (bad) {
     console.warn('converse: rewriting', bad);
-    text = await grok(system(st), `${prompt}\n\nYour first reply was wrong: ${bad}. Answer again from the facts only.`, everyone ? 1100 : 600, focused ? 0.4 : 0.7, true, focused ? 'low' : 'none');
+    text = await grok(system(st), `${prompt}\n\nYour first reply was wrong: ${bad}. Answer again from the facts only.`, everyone ? 1100 : 600, focused ? 0.4 : 0.7, true, 'low');
     try { const k = JSON.parse(text ?? ''); if (String(k?.reply ?? '').trim()) { j = k; body = String(k.reply).trim(); } } catch { /* keep the first */ }
     // still a number nobody gave him, or a quote nobody said: the sentences that carry it go, when most of the reply survives
     if (check(body)) body = salvage(body, check) ?? body;
@@ -2093,7 +2163,7 @@ async function weekly() {
     `Power rankings: ${rankings.map((r) => `${r.rank}. ${r.gm} (${arrow(r)})`).join(' · ')}.`,
     pick(['Trade deadline energy, please. Somebody make an offer.', 'Put some coins on next week\'s Team of the Week.', `Set your lineups. ${bot()} is watching.`]),
   ].filter(Boolean).join('\n');
-  const body = await write(`Write your Monday column for the league chat: ${gFacts ? 'open with the guillotine (who was just cut and with how many, how many teams are left, who\'s on the block now if the facts say), then ' : ''}${h2h?.results.length ? `lead with the week's head-to-head ${h2h.playoff ? 'playoff ' : ''}results (every matchup: who beat whom and by how much, a tie as a tie), then ` : ''}Team of the Week (and their coin bonus), Bust of the Week, Player of the Week, ${lineups ? 'one line on lineup management (the sharpest manager and who left the most points out, from lineup_management), ' : ''}then the power rankings as a numbered list with the movement arrows given. One dry line per team, built on that row's own last_14_days and season as given, never another row's gap.`, facts, fallback, (h2h?.results.length ? 340 : 260) + (lineups ? 40 : 0), [], { numbers: true });
+  const body = await write(`Write your Monday column for the league chat: ${gFacts ? 'open with the guillotine (who was just cut and with how many, how many teams are left, who\'s on the block now if the facts say), then ' : ''}${h2h?.results.length ? `lead with the week's head-to-head ${h2h.playoff ? 'playoff ' : ''}results (every matchup: who beat whom and by how much, a tie as a tie), then ` : ''}Team of the Week (and their coin bonus), Bust of the Week, Player of the Week, ${lineups ? 'one line on lineup management (the sharpest manager and who left the most points out, from lineup_management), ' : ''}then the power rankings as a numbered list with the movement arrows given. One dry line per team, built on that row's own last_14_days and season as given, never another row's gap.`, facts, fallback, (h2h?.results.length ? 340 : 260) + (lineups ? 40 : 0), [], { numbers: true, edit: true, effort: 'low' });
   await post(body, { type: 'weekly', date: end, rankings: rankings.map((r) => ({ team_id: r.team_id, rank: r.rank, prev: r.prev })), team_of_week: best.team_id });
   return { posted: 'weekly', team_of_week: best.gm, star };
 }
@@ -2307,7 +2377,7 @@ async function moments() {
   // to tell once every game is final (recap, above); a lead read between the early and late games isn't one
   if (!dry()) await from('garry_state').update({ moments: cur });
   if (!pick) return { skipped: 'nothing worth it' };
-  const body = await write(pick.task, pick.facts, pick.fallback, 70, pick.focus, { numbers: true });
+  const body = await write(pick.task, pick.facts, pick.fallback, 70, pick.focus, { numbers: true, edit: true, effort: 'low' });
   await post(body, { type: 'moment', key: pick.key, date: day });
   return { posted: pick.key };
 }

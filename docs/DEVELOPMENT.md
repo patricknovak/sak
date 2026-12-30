@@ -5307,3 +5307,48 @@ first of their own players to take the ice brings it up on a phone whose app is 
 the phone's bridge in `e2e/app-lock.spec.ts`. In the simulator the app was seen to take over a
 card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. Not tried on a real
 iPhone: a simulator takes no such push.
+
+### 9.176 Garry, round three: a trade desk, a second read, and knowing when he isn't being spoken to (30 December 2026)
+
+Patrick, 30 December: "Another round of Garry is needed to make Garry more intelligent, funnier, capable and
+interesting." First, the model is answering again: the meter shows paid calls every day from 25 to 29 December, so the
+stock lines of 24 and 28 December were the refused account (§9.160), not his writing. Then a read of everything he
+posted from 13 to 29 December (14 wraps, 7 nudges, 4 moments, 3 Monday columns, 6 replies) against the numbers. The
+numbers were right. Five other things were wrong.
+
+- **He had no foresight in a keeper league.** On 28 December Panagiotis asked what to do with Todd's offer (Raymond,
+  Clarke, Zibanejad and two 2027-28 picks for Eichel, Makar and two later picks). Garry said reject it because Makar and
+  Eichel carry his points, three answers running, and had nothing when Todd said "it's about the picks for next season".
+  Nothing he was given went past this season's points. Now `garry/trade.ts` builds a trade desk for every open offer the
+  asker (or a GM they name) is in, whenever the talk is about a trade: each player's age next season, his points so far,
+  about how many more this season and about how many next (his game rate over 78 games, bent by age); each pick's
+  round, owner and roughly where it falls after every team's keepers; for each side, the rest of this season in its best
+  lineup (after dropping whoever a full roster has to), and its six keepers if they were picked today, before and
+  after, at most two goalies, never its top scorer. That last one is the insight he lacked: Eichel is Panagiotis's top
+  scorer, so Panagiotis couldn't keep him next season anyway. A trade answer is the call, both seasons, and who the deal
+  really suits, in three or four sentences, and it may name the other side of the trade.
+- **He answered messages that weren't for him.** "Sucks ass. Also learn how to spell Garry", Patrick to Panagiotis, got
+  "Can't tell from here what needs fixing on the site": the word "how to" made it a help question. Help now wants "how
+  to" with a site verb, advice knows "what should I do", "how should I reply" and "the offer", and in the league chat a
+  message that doesn't @ him, start with his name or reply to him may get no answer at all (the model's `pass`).
+- **The wraps told the same joke every morning.** The leader "sleeping on the throne" or "napping at the top" after "N
+  straight nights on top" in eight of fourteen; someone "stormed" up the table in three. The prompt itself suggested
+  "the leader asleep and pulling away anyway". Now a three-word phrase used in two of his last six wraps is worn out
+  (`stalePhrases` in talk.ts; names and numbers don't count): he is told which, and a draft that uses one, or repeats a
+  line from one of those wraps, is written again. The prompt asks for different shapes (one told straight with its
+  number, one as a question or a dare, one short and dry), for angles a sharp friend would find, and for every sentence
+  to make plain sense read cold.
+- **True sentences that made no sense.** "Jason benches his way to the Dangler of the Day", "drops -2.6 on an
+  empty-lineup night that still beats his real one", "drops the Dangler on Cutter and Lehkonen", "Still first,
+  though." standing alone, "The Peter likes the effort". No number check can catch these. So the wrap, the Monday column
+  and the moments now get a second read before they go up (`garry/editor.ts`): an editor call with no voice of its own
+  reads the draft against its facts and flags up to four sentences as muddled, untrue, worn or flat; the writer gets one
+  go at those, and what still fails is cut. The wrap thinks harder too (reasoning effort medium; a wrap costs about a
+  cent), and so does every chat answer (low, where banter had none).
+- **The nudge's jab made things up.** "Sticking with the unproven rookie over the proven starter" put Askarov, the
+  starter, on the wrong side; "Leaving the rookie on the bench again" was about Erik Karlsson. The jab now knows only the
+  reason the optimizer gives, and one that calls anyone a rookie, a star, the future or the best is left out. "out
+  (Out)" reads "out tonight", and six moves to make room are one line pointing to Best lineup on My Team.
+
+Tests: `garry-trade.test.mjs` (the 29 December offer from the live numbers), `garry-editor.test.mjs`, and new cases in
+`garry-talk.test.mjs` (the 28 December messages, the invented jabs, the worn phrases from the real wraps). No migration.

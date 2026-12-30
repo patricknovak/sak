@@ -32,7 +32,8 @@ function whyNot(p: LPlayer, ctx: LContext): string {
   if (!gameToday(p.nhl_team, ctx)) return 'no game tonight';
   if (p.gs === 'scratched') return 'scratched';
   if (p.gs === 'backup') return 'backup goalie tonight';
-  if (p.gs === 'out' || isOut(p.injury_status)) return `out (${p.injury_status ?? 'injured'})`;
+  // "out (Out)" said nothing twice (29 December): a plain Out is "out tonight", a longer status keeps its words
+  if (p.gs === 'out' || isOut(p.injury_status)) return !p.injury_status || /^out$/i.test(p.injury_status) ? 'out tonight' : `out (${p.injury_status.toLowerCase()})`;
   if (p.injury_status) return `${p.injury_status}, may not play`;
   return 'projects lower tonight';
 }
