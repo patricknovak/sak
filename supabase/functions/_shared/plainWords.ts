@@ -44,6 +44,19 @@ const SWAPS: readonly Swap[] = [
   [/^You risk$/, 'You put up'], [/^risks$/, 'puts up'], [/^at risk against$/, 'put up against'],
   // the box for what else two GMs play for (a two-four, dinner): it is not their coins
   [/^Stakes \(optional\)$/, 'Anything else on it (optional)'],
+  // dead even, or right on a line: the trade calls it a push. The app says what happened, a tie, or that the pick counts
+  // for nobody. Whole phrases only, since "a push" is an ordinary thing for the voice or a member to say
+  [/^🤝 Push: /u, '🤝 A tie: '], [/\bis a push, coins back\b/g, 'is a tie, coins back'],
+  [/^Push(?: \(tie\))?$/, 'Tie'], [/^Push, coins returned$/, 'A tie, coins returned'], [/^Push: (?:stakes|coins) returned$/, 'A tie: coins returned'],
+  [/^a push$/, 'a tie'], [/\bDead even is a push\b/g, 'Dead even is a tie'], [/^A push moves nothing\.$/, 'A tie moves nothing.'],
+  [/\bTies push\./g, 'A tie returns the coins.'], [/\bPushes return (?:every stake|all the coins)\./g, 'A tie returns the coins.'],
+  [/\b([Ll])anding (right|exactly) on the line is a push\b/g, '$1anding $2 on the line counts for nobody'],
+  [/^A push: it landed right on the line$/, 'No point either way: it landed right on the line'],
+  [/\bLanding right on the number is a push, worth nothing\b/g, 'Landing right on the number is worth nothing'],
+  [/\bA line hit exactly is a push, for nobody\b/g, 'A line hit exactly counts for nobody'],
+  [/\b(right on [\d.]+), a push\b/g, '$1, which counts for nobody'],
+  // what the page says to the GM who concedes a challenge: it is coins, and no banknote
+  [/^Conceded\. Pay up\. 💸$/u, 'Conceded. The coins are theirs.'],
   [/\brisks what\b/g, 'puts up what'],
   [/\bthe coin sportsbook\b/g, 'coins on tonight’s games'],
   [/\bNet = what a ticket paid minus its stake\b/g, 'Net = what a call paid minus the coins put on it'],

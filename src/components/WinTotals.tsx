@@ -13,6 +13,7 @@ import { Section, useAction } from './ui';
 import { ShareButton, useCardBrand } from './ShareButton';
 import { shareCard } from '../lib/shareCard';
 import type { Club } from '../pages/Picks';
+import { said } from '../lib/plainWords';
 
 type Call = 'O' | 'U';
 export interface WinsClub extends Club {
@@ -130,7 +131,7 @@ export function WinsGame({ gameId, data, status, reload, actAs }: { gameId: numb
                     </div>
                   ) : (
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      {c.decided && <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${c.decided === 'P' ? 'bg-white/[.08] text-slate-200' : c.decided === 'O' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-sky-400/15 text-sky-300'}`}>{c.decided === 'P' ? 'Push' : c.decided === 'O' ? 'Over' : 'Under'}</span>}
+                      {c.decided && <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${c.decided === 'P' ? 'bg-white/[.08] text-slate-200' : c.decided === 'O' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-sky-400/15 text-sky-300'}`}>{c.decided === 'P' ? said('Push') : c.decided === 'O' ? 'Over' : 'Under'}</span>}
                       {mine
                         ? <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${hit === true ? 'bg-emerald-400/10 text-emerald-200 ring-emerald-400/30' : hit === false ? 'bg-rose-400/10 text-rose-200 ring-rose-400/30' : 'bg-white/[.04] text-slate-200 ring-white/10'}`}>
                             {hit === true ? <Check className="h-3 w-3" /> : hit === false ? <X className="h-3 w-3" /> : <Lock className="h-3 w-3" />}You: {mine === 'O' ? 'Over' : 'Under'}</span>
@@ -168,7 +169,7 @@ export function WinsGame({ gameId, data, status, reload, actAs }: { gameId: numb
       )}
       {!actAs && data.locked && Object.keys(saved).length > 0 && <ShareButton className="btn-ghost w-full" label="Share my calls" make={shareMine} />}
       <p className="px-1 text-xs text-mute">
-        A right call is a point: an over once the team passes its line, an under once it can't reach it with the games it has left, so points come in all season. A line hit exactly is a push, for nobody. Calls lock at the season's first game and show to everyone then. The most right calls wins; a tie is shared.
+        A right call is a point: an over once the team passes its line, an under once it can't reach it with the games it has left, so points come in all season. {said('A line hit exactly is a push, for nobody.')} Calls lock at the season's first game and show to everyone then. The most right calls wins; a tie is shared.
       </p>
     </div>
   );

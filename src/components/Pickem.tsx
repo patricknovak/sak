@@ -206,7 +206,7 @@ export function PickemGame({ gameId, first, fresh, status: gameStatus, name, rel
       : f.host || f.home_score == null || f.away_score == null || homeLine == null ? null : cover(f.home_score, f.away_score, homeLine);
     const right = done && p && p.pick === res;
     const note = !done || !p || res == null ? '' : right ? `${data.ats ? 'Covered' : 'Right'}: +${data.confidence ? p.conf : 1}`
-      : res === 'P' ? 'A push: it landed right on the line' : data.ats ? 'Didn\u2019t cover' : 'Not this time';
+      : res === 'P' ? said('A push: it landed right on the line') : data.ats ? 'Didn\u2019t cover' : 'Not this time';
     const canSettle = host && f.locked && !f.host && settle?.id !== f.id;
     const sides: { k: Side; label: string; club?: Club }[] = [{ k: 'H', label: short(f.home), club: f.home }, ...(data.draws ? [{ k: 'D' as Side, label: 'Draw' }] : []), { k: 'A', label: short(f.away), club: f.away }];
     const total = f.split ? f.split.H + f.split.D + f.split.A : 0;
