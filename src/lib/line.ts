@@ -22,6 +22,13 @@ export const cutOff = (e: unknown): boolean => {
 };
 // whether it was the server's own trouble, with a way through to it: nothing for the reader to check on their side
 export const busy = (e: unknown): boolean => String(((e ?? {}) as { message?: unknown }).message ?? e) === BUSY;
+// Which of the two the last request that didn't get through met. A part of a page that couldn't be read says the one that
+// is true (`LoadError`, the pull to update, an invite), through `useBusyLine` in back.ts: "check your connection" on a
+// crowded night sends a member to look at a Wi-Fi that is fine.
+let met: 'line' | 'busy' = 'line';
+const hearing = new Set<() => void>();
+export const lastMet = () => met;
+export const hearMet = (fn: () => void) => { hearing.add(fn); return () => { hearing.delete(fn); }; };
 
 // What has had no answer in this long is given up on: a dead Wi-Fi says nothing at all, and a browser waits a minute and
 // more. (The database itself stops whatever it is asked after eight seconds. The functions are left alone: Garry thinks.)
@@ -57,7 +64,10 @@ export interface Line {
 
 const written = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 // an answer in the shape each part of the client looks for its words in
-const says = (words: string, status = 504) => written(status, { message: words, msg: words, error: words, code: UNSENT, details: '', hint: '' });
+const says = (words: string, status = 504, now: typeof met = words === BUSY ? 'busy' : 'line') => {
+  if (now !== met) { met = now; for (const fn of [...hearing]) fn(); }
+  return written(status, { message: words, msg: words, error: words, code: UNSENT, details: '', hint: '' });
+};
 const unplugged = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 export function line({ key, league, held, runOut, token, lent, send = (i, n) => fetch(i, n) }: Line): typeof fetch {
@@ -131,7 +141,7 @@ export function line({ key, league, held, runOut, token, lent, send = (i, n) => 
       if (!json || (table && (r.status > 500 || PASSING.test(code)))) {
         // Something sent, and only the gateway to say its answer was lost: it may have been done, so nobody is told to try
         // again before they have looked. With a code of its own the database is saying that it was not
-        return says(table && !read && !code && MAYBE.includes(r.status) ? NO_ANSWER : BUSY, r.status);
+        return says(table && !read && !code && MAYBE.includes(r.status) ? NO_ANSWER : BUSY, r.status, 'busy');
       }
     }
     return r;

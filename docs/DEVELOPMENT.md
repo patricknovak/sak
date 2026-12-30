@@ -5539,8 +5539,16 @@ None of it has happened on live in the last day (the Postgres log has no stateme
   nobody is sent to fix a Wi-Fi that is fine. `busy(e)` in `line.ts` tells the two apart wherever the words differ (the draft queue's toast).
 - **The league's row, its brand and its sport are set together** (the store's `league` read), once all three have come: a sport's row that
   couldn't be read fails the read, where it fell back to hockey. A sport with no row is still hockey's.
-- **Not changed.** A part of a page that couldn't be read still says "Check your connection" for either (`LoadError`), and so does the chip. And
-  while one of the store's other tables waits to be asked again the page shows it empty, not "not known": the next step, if a night ever needs it.
+- **What couldn't be read says which it was** (an eighth commit, the same day). The line keeps which of the two the last request that didn't get
+  through met (`lastMet` in `line.ts`: the server's own trouble, or no way to it; a gateway that lost the answer to something sent counts as the
+  server's, since the connection is fine), and a page hears it change through `useBusyLine` (`src/lib/back.ts`). `LoadError` says "Couldn't load
+  the week just now. Super Pools is busy, and this tries again by itself in a moment." where it said "Check your connection and try again", which
+  it still says when the line is cut; the pull to update and the commissioner's history card follow it. An invite somebody has just tapped
+  (`src/pages/Join.tsx`) said "Couldn't reach Super Pools to read this invite. Check your connection" for any read that failed, and then waited
+  for a tap: it says busy when that is what it was, and asks again by itself either way, with what it says left on the screen until there is an
+  answer. Someone who tapped a link in the group chat on a crowded night has nothing else to go on.
+- **Not changed.** While one of the store's other tables waits to be asked again the page shows it empty, not "not known": the next step, if a
+  night ever needs it. The chip's "The last update didn't get through" is true of both.
 
 **Held** by `supabase/tests/line.test.mjs` (ten kinds of passing trouble, on a read and on a save, are `BUSY` with their status and no way through;
 a gateway's own answer, in JSON or as a page, is busy for a read and "no answer" for a save when it may have been done; four kinds of fault, a 500
@@ -5550,4 +5558,7 @@ never "you're not in a pool" nor Delete my account, is asked again after ten sec
 row didn't come, stopped or cut, meets the door and never the founding league's name; a football league whose sport's row didn't come meets the door
 and then names its own centre in the dock, never hockey's; a table stopped on the way in is asked for again once, with nobody touching anything,
 and no other table with it; one that stays stopped is asked for twice in the first minute and the rest not at all; and a lineup move the database
-stopped says so in our words and goes through on the second tap. All eight fail on the code before.
+stopped says so in our words and goes through on the second tap. All eight fail on the code before. Two more for what a page says: a part of a page
+the database stopped says Super Pools is busy and never "check your connection", says the other once the line itself is cut, and is there by itself;
+and an invite opened on a busy night says so, never a bad link, is asked again with its words still on the screen, and opens by itself. Both fail
+on the seventh commit. `line.test.mjs` holds which of the two was met last, and that whoever listens hears a change and nothing else.

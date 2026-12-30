@@ -9,8 +9,8 @@ import { saidLine } from '../lib/plainWords';
 import { Crest, CrestShadow } from './Crest';
 export { Sheet } from './Sheet';
 import { haptic } from '../lib/native';
-import { useWhenBack } from '../lib/back';
-import { useBrand } from '../lib/brand';
+import { useBusyLine, useWhenBack } from '../lib/back';
+import { PRODUCT, useBrand } from '../lib/brand';
 import { Ico, lead, leads } from './Ico';
 
 // a team's round picture. It stands beside the team's name nearly everywhere, so a phone reading the page aloud passes over
@@ -136,6 +136,8 @@ export function Empty({ icon = '🏒', title, children }: { icon?: ReactNode; ti
 // request as "nothing here"), with a way to try again, and trying again by itself once there is a way through (lib/back.ts)
 export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
   useWhenBack(true, onRetry);
+  // the server's own trouble is not the reader's connection (§9.179): nothing for them to check, and it is asked again
+  const busy = useBusyLine();
   // a tap is answered at once: these words stand while it is asked for again, so for a moment the button says it is trying
   const [trying, setTrying] = useState(false);
   useEffect(() => {
@@ -145,7 +147,7 @@ export function LoadError({ what, onRetry }: { what: string; onRetry?: () => voi
   }, [trying]);
   return (
     <div className="card flex flex-col items-center gap-3 p-5 text-center" role="alert">
-      <div className="text-sm text-slate-200">Couldn’t load {what} just now. Check your connection and try again.</div>
+      <div className="text-sm text-slate-200">Couldn’t load {what} just now. {busy ? `${PRODUCT.name} is busy${onRetry ? ', and this tries again by itself in a moment' : ''}.` : 'Check your connection and try again.'}</div>
       {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" disabled={trying} onClick={() => { setTrying(true); onRetry(); }}>{trying ? 'Trying again…' : 'Try again'}</button>}
     </div>
   );

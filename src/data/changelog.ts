@@ -7,7 +7,7 @@ export interface Change { date: string; icon: string; title: string; body: strin
 
 export const CHANGELOG: Change[] = [
   { date: '2026-12-30', icon: '⏱️', tag: 'everyone', title: 'A busy night says so', to: '/',
-    body: 'When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself. A save that didn\'t go through changed nothing, so it is safe to tap again.' },
+    body: 'When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself: the opening screen, a part of a page that couldn\'t load, and an invite you have just tapped. Nothing tells you to check your connection when the trouble was ours. A save that didn\'t go through changed nothing, so it is safe to tap again.' },
   { date: '2026-12-30', icon: '📶', tag: 'everyone', title: 'Pages stay up without their numbers', to: '/nhl?t=standings',
     body: 'When the sports feed sent an answer with its numbers missing, NHL centre\'s standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page. Each now keeps what it last showed you, or says it couldn\'t load and offers Try again. And Try again now says it is trying the moment you tap it, on every page that has it.' },
   { date: '2026-12-30', icon: '📣', tag: 'everyone', title: 'Shared pictures keep a logo\'s shape', to: '/fans',

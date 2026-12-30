@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mock } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
-import { BUSY, cutOff, line, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
+import { BUSY, cutOff, hearMet, lastMet, line, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
 
 const BASE = 'http://db.test', KEY = 'public-key';
 let knows = true; // whether the phone notices it has no connection
@@ -210,16 +210,42 @@ assert.deepEqual(await words(await go(REST, as('t0'))), [500, 'An unexpected err
 said = async () => json({ error: 'The NHL isn’t answering just now.' }, 503);
 assert.equal((await (await go(`${BASE}/functions/v1/nhl-hub?task=standings`, as('t0'))).json()).error, 'The NHL isn’t answering just now.');
 
+// Which of the two was met last is kept for what a page says when it couldn't read (`lastMet`; `LoadError`, the pull to
+// update, an invite): the server's own trouble is "busy", and so is a gateway that lost the answer to something sent, since
+// there was a way through to it and nothing of the reader's to check. A fault, or an answer, changes nothing; whoever
+// listens hears a change and nothing else.
+let heard = 0;
+const deaf = hearMet(() => { heard++; });
+said = async () => json({ code: '57014', message: 'canceling statement due to statement timeout' }, 500);
+await go(REST, as('t0'));
+assert.equal(lastMet(), 'busy');
+const before = heard;
+await go(REST, as('t0'));
+assert.equal(heard, before, 'the same trouble twice is no news');
+said = async () => json({ code: 'XX000', message: 'cache lookup failed for function 123' }, 500);
+await go(REST, as('t0'));
+said = async () => json([{ id: 1 }]);
+await go(REST, as('t0'));
+assert.equal(lastMet(), 'busy', 'a fault and an answer are neither');
+
 // a Wi-Fi that says nothing at all: twenty seconds, and not asked again
 mock.timers.enable({ apis: ['setTimeout'] });
 said = (_, init) => new Promise((_done, no) => { init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
 const silent = go(REST, as('t0'));
 await Promise.resolve(); mock.timers.tick(20_000);
 assert.deepEqual(await words(await silent), [504, NO_LINE]);
+assert.deepEqual([lastMet(), heard], ['line', before + 1], 'no way through is the line, and it was heard once');
+// a gateway that lost the answer to something sent: "no answer" for whoever sent it, and still the server's side
+said = async () => new Response('error code: 524', { status: 524, headers: { 'content-type': 'text/plain' } });
+assert.deepEqual(await words(await go(RPC, post)), [524, NO_ANSWER]);
+assert.equal(lastMet(), 'busy');
+said = (_, init) => new Promise((_done, no) => { init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
 // something sent into the same silence may have been done all the same, and says so
 const saved = go(`${BASE}/rest/v1/rpc/trade_accept`, { ...as('t0'), method: 'POST', body: '{}' });
 await Promise.resolve(); mock.timers.tick(20_000);
 assert.deepEqual(await words(await saved), [504, NO_ANSWER]);
+assert.equal(lastMet(), 'line', 'an answer that never came at all is the line');
+deaf();
 // Garry thinks for as long as he needs
 let thinking = true;
 void go(`${BASE}/functions/v1/garry`, { ...as('t0'), method: 'POST', body: '{}' }).finally(() => { thinking = false; });

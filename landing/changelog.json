@@ -5,7 +5,7 @@
    "date": "2026-12-30",
    "title": "A busy night says so",
    "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
-   "body": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself. A save that didn't go through changed nothing, so it is safe to tap again.",
+   "body": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself: the opening screen, a part of a page that couldn't load, and an invite you have just tapped. Nothing tells you to check your connection when the trouble was ours. A save that didn't go through changed nothing, so it is safe to tap again.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {

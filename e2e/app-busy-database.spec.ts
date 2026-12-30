@@ -8,7 +8,8 @@ import { fantasy, json, open, PLAYERS, SEATS } from './member';
 // row didn't come was drawn as the founding league, and one whose sport's row didn't come in hockey's words; a table that
 // didn't come stayed empty; and none of it was asked for again. It is a read that didn't get through (src/lib/line.ts):
 // the door says Super Pools is busy and opens by itself, a table is asked for again, and a save the database stopped says
-// so in our words.
+// so in our words. What a page reads for itself, and an invite somebody has just tapped, say the same: busy, never "check
+// your connection", and there by themselves once the database is itself again.
 
 const stand = (team_id: number, points: number, rank: number) => ({ team_id, points, today: 0, yesterday: 12.5, last7: 80, games: 120, rank, moves: 3, bench: 40, bench_today: 0, league_id: 5 });
 const season = (more: Record<string, unknown> = {}) => ({
@@ -165,4 +166,79 @@ test('a lineup move the database stopped says so in our words, and goes through 
   await move();
   await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible({ timeout: 15_000 });
   expect(sent).toEqual([{ 100: 'BN', 108: 'C' }, { 100: 'BN', 108: 'C' }]);
+});
+
+// ---- what a page reads for itself, and the link in the group chat
+const ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+const item = (id: number, from_team: number, to_team: number, player_id: number) => ({ id, trade_id: 31, from_team, to_team, player_id, pick_id: null, pickups: null, coins: null });
+const TRADES = [{ id: 31, season: '2026-27', from_team: 2, to_team: 3, status: 'proposed', counter_of: null, note: null, review_note: null, created_at: ago(1), responded_at: null, decided_at: null, parties: null, accepted_by: [], trade_items: [item(1, 2, 3, 101), item(2, 3, 2, 102)] }];
+
+test('a part of a page the database stopped says Super Pools is busy, never “check your connection”, and is there by itself', async ({ page }) => {
+  await open(page, season({ trades: TRADES }));
+  const stopped = await trouble(page, /\/rest\/v1\/trades\b/, STOPPED);
+  // the same read with no way through to the server at all, for later: asked for last, so it answers first
+  const cut = await trouble(page, /\/rest\/v1\/trades\b/, 'cut');
+  cut.on = false;
+  await page.clock.install();
+  await page.goto('./#/trades');
+  const lost = page.getByText(/Couldn’t load the league’s trades just now/);
+  await expect(lost.first()).toBeVisible({ timeout: 30_000 });
+  // the server answered: nothing of the reader's to check, and it says that it will ask again
+  await expect(page.getByText(/Super Pools is busy, and this tries again by itself in a moment/).first()).toBeVisible();
+  await expect(page.getByText(/Check your connection/)).toHaveCount(0);
+  await expect(page.getByText(/Nothing on the table|No open trades/)).toHaveCount(0);
+
+  // then the line itself goes: the same card says the other thing (asked again at ten seconds, three more times by the
+  // client, and then it is told)
+  cut.on = true;
+  await pass(page, 22);
+  await expect(page.getByText(/Couldn’t load the league’s trades just now\. Check your connection and try again\./).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Super Pools is busy/)).toHaveCount(0);
+
+  // and with a way through and the database itself again, nobody taps anything
+  cut.on = stopped.on = false;
+  await pass(page, 40);
+  await expect(page.getByText(/Casey WingerB1/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(lost).toHaveCount(0);
+});
+
+const INVITE = {
+  ok: true, reason: null, league_id: 77, league: 'Friday Watch Party', short: 'FWP', kind: 'predict', role: 'gm', team: null,
+  brand: { colors: { gold: '#fb7185' }, coin: { name: 'Coins', emoji: '🪙' }, tagline: 'A Super Pools pool', wordmark: { a: 'FRIDAY', b: 'WATCH PARTY' } },
+  host: 'Dana', members: 2, open_questions: 1, next_market: 1, next_question: 'Who goes home first?', next_closes: new Date(Date.now() + 30 * 36e5).toISOString(),
+  next_outcomes: [{ key: 'a', label: 'The chef', pct: 50 }, { key: 'b', label: 'The pilot', pct: 50 }],
+};
+
+test('an invite opened on a night the database is busy: it says so, never a bad link or “check your connection”, and opens by itself', async ({ page }) => {
+  // someone new, with nothing on the phone and nobody signed in: the link in the group chat is all they have
+  const at = { on: true, asked: 0 };
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.routeWebSocket(/realtime/, () => {});
+  await page.route('**/quakdkzdafzlhgjvmypg.supabase.co/**', (route) => {
+    const u = route.request().url();
+    if (u.includes('rpc/invite_preview')) { at.asked++; return route.fulfill(at.on ? json(STOPPED.body, STOPPED.status) : json(INVITE)); }
+    if (u.includes('/functions/v1/')) return route.fulfill(json({ ok: true, turnstile: '', human: false, codes: true }));
+    if (u.includes('/auth/v1/')) return route.fulfill(json({}));
+    if (u.includes('/rest/v1/rpc/')) return route.fulfill(json(null));
+    return route.fulfill(json([]));
+  });
+  await page.clock.install();
+  await page.goto('./#/join/e2ecode1');
+  const said = page.getByText(/Super Pools is busy just now, so this invite couldn’t be read/);
+  await expect(said).toBeVisible({ timeout: 30_000 });
+  // nothing is wrong with the link, or with their Wi-Fi
+  await expect(page.getByText(/Check your connection|invite link isn’t right|Ask whoever sent it/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+
+  // asked again ten seconds on, with what it says still on the screen and no spinner in its place
+  const first = at.asked;
+  await pass(page, 14);
+  expect(at.asked).toBeGreaterThan(first);
+  await expect(said).toBeVisible();
+
+  // the database is itself again, and nobody taps anything: the pool they were asked into is there
+  at.on = false;
+  await pass(page, 24);
+  await expect(page.getByRole('heading', { name: 'Friday Watch Party' })).toBeVisible({ timeout: 20_000 });
+  await expect(said).toHaveCount(0);
 });
