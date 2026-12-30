@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { plain, plainLine, BETTING } from '../functions/_shared/plainWords.ts';
-import { titled, ruleSaid, reasonSaid } from '../../src/lib/plainWords.ts';
+import { titled, ruleSaid, reasonSaid, said } from '../../src/lib/plainWords.ts';
 
 const root = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -143,5 +143,33 @@ for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx']) {
 }
 // and a challenge's cash side stays out of the app in the sheet that explains it (§9.70)
 assert.match(read('src/components/BetMath.tsx'), /\{moneyShown\(\) && !!b\.amount && /);
+
+// 8. the terms of a challenge between two GMs, as the form and the sheet that explains one say them. No word of these is
+// on the guard's list, so nothing else asks: the form opens on "Even money", and uneven terms said "You risk".
+app(true);
+for (const [from, to] of [
+  ['Even money: both sides put up the same.', 'Even terms: both sides put up the same.'],
+  ['Even money: each side risks', 'Even terms: each side puts up'],
+  ['You risk', 'You put up'], ['risks', 'puts up'], ['at risk against', 'put up against'],
+  ['. They’re the favourite, you get paid more if you’re right.', '. They’re the favourite, you win more if you’re right.'],
+  // the box for a side prize (a two-four, dinner) is not the coins, which "Stakes" reads as everywhere else
+  ['Stakes (optional)', 'Anything else on it (optional)'],
+  ['Stakes (optional, in coins)', 'Coins (optional, in coins)'],
+]) assert.equal(said(from), to);
+app(false);
+assert.equal(said('Even money: both sides put up the same.'), 'Even money: both sides put up the same.', 'the site keeps its words');
+// the words that stand between two names are handed over alone, so a sentence of anybody's that has them stays whole
+for (const s of ['You risk it all benching him', 'He risks 3 games if he does that again', 'Edmonton is at risk against the rush', 'each side risks a penalty'])
+  assert.equal(plainLine(s), s, `${JSON.stringify(s)} is somebody's sentence`);
+// and neither file says them outside said(): comments and what said() is handed are taken out, and nothing is left
+for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').replace(/said\((['`])(?:(?!\1)[^\\]|\\.)*\1\)/g, '').replace(/said`[^`]*`/g, '');
+  const left = bare.match(/.{0,30}(Even money|\bYou risk\b|\brisks\b|\bat risk\b|get paid more).{0,30}/);
+  assert.equal(left, null, `${f} says ${JSON.stringify(left?.[0])} outside said()`);
+}
+// when a challenge settles is told on the reader's own clock, in the sheet's road as in its sentence
+const mathSheet = read('src/components/BetMath.tsx');
+assert.ok(!/\d UTC\b/.test(mathSheet.replace(/\/\/[^\n]*/g, '')), 'the bet math sheet writes no time in UTC');
+assert.equal((mathSheet.match(/settleTime\(\)/g) ?? []).length, 2);
 
 console.log('drawn words ok');

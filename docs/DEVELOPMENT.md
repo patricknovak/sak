@@ -5874,6 +5874,17 @@ app's shell, found words the database wrote that come another way: a page draws 
 - **A dollar that was left.** The sheet that explains a settled challenge said "Plus $20 cash, paid between you" for a challenge with a
   cash side. It asks `moneyShown()` now, like every other dollar (§9.70). On the site, where the cash tab lives, the bank wrote a GM who
   is down as "cash $-20"; it reads "cash −$20", as the cash tab itself always did.
+- **The terms of a challenge.** The form for a new challenge opens on "Even money: both sides put up the same", uneven terms said "You
+  risk 200 to win their 100", a card "Todd risks 200, taker risks 100", and the sheet that explains one "Even money: each side risks
+  150". None of those words is on the guard's list (`BETTING`), so no test asked. They go through `said` now: "Even terms", "You put up",
+  "puts up". The words that stand between two GMs' names are handed to `said` by themselves (`said('risks')`) and the list has them as
+  whole strings (`/^risks$/`), so a name is never read through the list and a sentence of somebody's that says "risks" is never touched.
+- **A box that changed its meaning.** The form's box for a side prize ("A two-four, dinner") is labelled "Stakes (optional)" on the site,
+  and the list's word for stakes is coins: the app labelled it "Coins (optional)", right under the coins themselves. It reads "Anything
+  else on it (optional)". The label also sat on the box's edge, on the site too: `-mb-1` took four points off the gap while Tailwind's
+  `space-y` put its margin on the next child, and takes the whole gap away now that it puts it on the label itself (Tailwind 4).
+- **A time in UTC.** The road in that sheet said a challenge settles "the morning of Thu, Dec 31, 12:45 UTC", two lines above a sentence
+  that gave the same time on the reader's own clock. Both ask `settleTime()` now.
 - **Small words.** "A pool needs a buy-in in coins" came out as "a entry"; the list says "an entry" after "a".
 - **What else was read.** Every sentence in the newest body of all 686 database functions, each of the 597 refusals any migration can
   raise (read twice over, to see that a second pass changes nothing), and every stored question, rule, category, event, series and pack
@@ -5884,8 +5895,9 @@ app's shell, found words the database wrote that come another way: a page draws 
 - **Held by** `supabase/tests/drawn-words.test.mjs`: the title's lead as the newest `_pool_game_create` writes it, every other kind's title
   left alone, nothing those functions write left with a word the app doesn't say, both readers in the app and on the site and for a host's
   own rule, every file that reads a pool's games putting them through `titled`; every lead the migrations write on a coin history line
-  read the way the app reads it, a member's name after the colon untouched, the one reader of `preview_market`, and each place the
-  Board's two sheets and the coin history draw a word.
+  read the way the app reads it, a member's name after the colon untouched, the one reader of `preview_market`, each place the
+  Board's two sheets and the coin history draw a word, and the terms of a challenge: its words in the app, somebody's own sentence
+  left whole, and neither the page nor the sheet saying them outside `said`.
 
 The site says what the database says, as before; the one thing it gains is a coin history line that wraps. The store app shows this
 from the build after 14, and an alert from the next deploy of the functions.

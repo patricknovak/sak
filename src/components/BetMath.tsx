@@ -138,7 +138,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
     pool ? { done: b.status !== 'open', now: b.status === 'open', label: 'Entries close', sub: `${myEntries.length} in · ${b.entry_close ? `after ${fmtDate(b.entry_close)}` : ''}` }
       : { done: !!b.accepted_at, label: 'Taken', sub: b.accepted_at ? `${gm(b.opponent_team)} · ${fmtDate(b.accepted_at.slice(0, 10))}` : 'waiting for a taker' },
     { done: !!end && end < leagueDay, now: !!start && !!end && start <= leagueDay && leagueDay <= end, label: 'Games counted', sub: start && end ? `${fmtDate(start)} → ${fmtDate(end)} · ${played >= nightsAll.length ? 'all' : `${played} of`} ${nightsAll.length} day${nightsAll.length === 1 ? '' : 's'} done` : 'whole season' },
-    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? said`${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, 12:45 UTC` : '' },
+    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? said`${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, ${settleTime()}` : '' },
   ];
 
   // ── upcoming games (for the night-by-night list): a player's club's games still to play, a team's nights with games
@@ -404,7 +404,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
             </>
           ) : b.coins > 0 ? (
             <>
-              <div>{Number(b.odds) === 1 ? <>Even money: each side risks <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} {said('gave odds:')} {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> at risk against {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? said(' Both stakes were held until it settled.') : said(' Both stakes are held from the banks until it settles.')}</div>
+              <div>{Number(b.odds) === 1 ? <>{said('Even money: each side risks')} <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} {said('gave odds:')} {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> {said('at risk against')} {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? said(' Both stakes were held until it settled.') : said(' Both stakes are held from the banks until it settles.')}</div>
               <div>If {gm(b.creator_team)} wins: +{b.coins} to them, −{b.coins} from {gm(b.opponent_team)}.</div>
               <div>If {gm(b.opponent_team)} wins: +{creatorRisk} to them, −{creatorRisk} from {gm(b.creator_team)}.</div>
               <div>A push moves nothing.</div>

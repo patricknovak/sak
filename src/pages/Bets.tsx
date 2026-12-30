@@ -309,7 +309,7 @@ export default function Bets() {
           {(b.amount || b.stake || b.coins > 0) && (
             <div className="text-right text-sm tight:flex tight:basis-full tight:flex-wrap tight:items-center tight:gap-x-3 tight:text-left">
               {b.coins > 0 && <div className="flex items-center justify-end gap-1"><Coin size={16} /><span className="num text-gold-shine font-display text-lg font-extrabold">{Number(b.odds) !== 1 ? `${Math.round(b.coins * Number(b.odds))} v ${b.coins}` : b.coins}</span>{pool && <span className="text-[10px] text-mute">each</span>}</div>}
-              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{gmOf(team(b.creator_team))} risks {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? gmOf(team(b.opponent_team)) : 'taker'} risks {b.coins}</div>}
+              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{gmOf(team(b.creator_team))} {said('risks')} {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? gmOf(team(b.opponent_team)) : 'taker'} {said('risks')} {b.coins}</div>}
               {CASH && !!b.amount && <div className="font-display text-lg font-bold text-gold">{fmtMoney(b.amount)}</div>}
               <div className="max-w-28 text-[11px] text-mute tight:max-w-none">{b.stake}</div>
             </div>
@@ -621,12 +621,12 @@ export default function Bets() {
                   <button aria-pressed={f.odds === o} key={o} className={`chip py-1 ${f.odds === o ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, odds: o })}>{lead(l)}</button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-mute">{f.odds === 1 ? 'Even money: both sides put up the same.' : `You risk ${Math.round(Number(f.coins) * f.odds)} ${brand.coin.emoji} to win their ${f.coins} ${brand.coin.emoji}${f.odds > 1 ? '. Generous. Or confident.' : '. They\u2019re the favourite, you get paid more if you\u2019re right.'}`}</p>
+              <p className="mt-1 text-[11px] text-mute">{f.odds === 1 ? said('Even money: both sides put up the same.') : <>{said('You risk')} {Math.round(Number(f.coins) * f.odds)} {brand.coin.emoji} to win their {f.coins} {brand.coin.emoji}{f.odds > 1 ? '. Generous. Or confident.' : said('. They\u2019re the favourite, you get paid more if you\u2019re right.')}</>}</p>
             </div>
           )}
           {!isPool(f.kind) && (
             <>
-              <div className="label -mb-1">{CASH ? said('Real money / stakes (optional, tracked on the cash tab)') : said('Stakes (optional)')}</div>
+              <div className="label mb-1">{CASH ? said('Real money / stakes (optional, tracked on the cash tab)') : said('Stakes (optional)')}</div>
               <div className={`grid gap-2 ${CASH ? 'grid-cols-[110px_1fr]' : ''}`}>
                 {CASH && <input className="input" inputMode="decimal" placeholder="$ amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />}
                 <input className="input" placeholder={CASH ? 'or a two-four, dinner' : 'A two-four, dinner'} value={f.stake} onChange={(e) => setF({ ...f, stake: e.target.value })} />

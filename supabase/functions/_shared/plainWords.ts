@@ -37,6 +37,13 @@ const SWAPS: readonly Swap[] = [
   [/\bOdds on any bet: lay\b/g, 'Uneven terms on any challenge: give'],
   [/\bOdds: what you risk\b/g, 'Terms: what you put up'],
   [/\bgave odds:/g, 'gave uneven terms:'],
+  // the terms of a challenge, as the form and the sheet that explains one say them. The words that stand between two
+  // GMs' names are handed over by themselves, so a name is never read through the list
+  [/\bEven money: each side risks\b/g, 'Even terms: each side puts up'], [/\bEven money: /g, 'Even terms: '],
+  [/\bthe favourite, you get paid more\b/g, 'the favourite, you win more'],
+  [/^You risk$/, 'You put up'], [/^risks$/, 'puts up'], [/^at risk against$/, 'put up against'],
+  // the box for what else two GMs play for (a two-four, dinner): it is not their coins
+  [/^Stakes \(optional\)$/, 'Anything else on it (optional)'],
   [/\brisks what\b/g, 'puts up what'],
   [/\bthe coin sportsbook\b/g, 'coins on tonight’s games'],
   [/\bNet = what a ticket paid minus its stake\b/g, 'Net = what a call paid minus the coins put on it'],
