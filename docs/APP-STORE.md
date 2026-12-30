@@ -100,7 +100,7 @@ Analytics never loads inside the app (`src/lib/analytics.ts`).
 | Emails or text messages | Yes: private messages between two members | Yes | App functionality | `messages`, `dm:` channels |
 | Other user content | Yes: messages, picks, lineups, posts | Yes | App functionality | `messages`, the pool tables |
 | User ID | Yes | Yes | App functionality | the account id |
-| Device ID | Yes: the token Apple gives the phone for alerts and for the Lock Screen card | Yes | App functionality | `push_devices`, `live_activities` |
+| Device ID | Yes: the tokens Apple gives the phone for alerts, for the Lock Screen card and for starting one | Yes | App functionality | `push_devices`, `live_activities`, `live_starts` |
 | Product interaction | Yes: a count of pages opened per day, with no name on it | No | Analytics | `usage_daily` |
 | Crash data | Yes | No | App functionality | Sentry, `src/lib/errors.ts` |
 

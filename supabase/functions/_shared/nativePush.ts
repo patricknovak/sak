@@ -30,6 +30,7 @@ async function signedJwt(header: object, claims: object, key: CryptoKey, alg: Al
 }
 
 // ───────────── Apple ─────────────
+const appId = () => env('APNS_TOPIC') || 'com.superpoolsai.app';
 export const apnsReady = () => !!(env('APNS_KEY_ID') && env('APNS_TEAM_ID') && env('APNS_KEY'));
 // Apple names the downloaded key file AuthKey_<id>.p8, and the id is easily pasted with the file's name around it. Apple
 // then refuses every push (403 InvalidProviderToken) and nothing else says why: the first Lock Screen card on a real
@@ -55,7 +56,7 @@ async function apnsOnce(host: string, token: string, a: NativeAlert) {
     method: 'POST',
     headers: {
       authorization: `bearer ${await apnsJwt()}`,
-      'apns-topic': env('APNS_TOPIC') || 'com.superpoolsai.app',
+      'apns-topic': appId(),
       'apns-push-type': 'alert',
       'apns-priority': '10',
       'apns-expiration': String(Math.floor(Date.now() / 1000) + 600),
@@ -94,7 +95,7 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
     method: 'POST',
     headers: {
       authorization: `bearer ${await apnsJwt()}`,
-      'apns-topic': `${env('APNS_TOPIC') || 'com.superpoolsai.app'}.push-type.liveactivity`,
+      'apns-topic': `${appId()}.push-type.liveactivity`,
       'apns-push-type': 'liveactivity',
       // Apple budgets the urgent ones: a number that moved is urgent, a count that changed can wait its turn
       'apns-priority': o.loud ? '10' : '5',
@@ -122,6 +123,102 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
   }
 }
 
+// A card that starts by itself, with the app closed (§9.174). Apple starts it on a push to the phone's own start token,
+// and from then on the card listens to a channel, so it goes on moving whatever state the app is in. A channel needs one
+// switch in the Apple Developer account (the app's id, Push Notifications, Broadcast Capability); until it is on Apple
+// answers FeatureNotEnabled and nothing starts by itself. Production only: a channel belongs to one of Apple's two
+// services, and a build run from Xcode is on the other, so its token is simply let go of.
+const MANAGE = 'https://api-manage-broadcast.push.apple.com:2196';
+const reasonOf = (why: string) => { try { return String(JSON.parse(why).reason ?? ''); } catch { return ''; } };
+let noBroadcastUntil = 0; // Apple said the switch is off: not asked again on every run
+export async function apnsChannel(): Promise<{ id: string } | 'off' | 'failed'> {
+  if (!apnsReady() || Date.now() < noBroadcastUntil) return 'off';
+  try {
+    const r = await fetch(`${MANAGE}/1/apps/${appId()}/channels`, {
+      method: 'POST',
+      headers: { authorization: `bearer ${await apnsJwt()}`, 'content-type': 'application/json' },
+      // the last message waits for a phone that was out of reach
+      body: JSON.stringify({ 'message-storage-policy': 1, 'push-type': 'LiveActivity' }),
+    });
+    const why = await r.text(), id = r.headers.get('apns-channel-id');
+    if (r.ok && id) return { id };
+    if (reasonOf(why) === 'FeatureNotEnabled') { noBroadcastUntil = Date.now() + 10 * 60_000; return 'off'; }
+    console.error('apns channel failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
+    return 'failed';
+  } catch (e) {
+    console.error('apns channel failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
+// `attributes` are the card's fixed words (the Swift NightAttributes' fields); the alert is Apple's own condition for
+// starting a card, and with no sound named it lights the screen and stays quiet
+export async function sendApnsStart(token: string, channel: string, attributes: Record<string, unknown>, state: Record<string, unknown>, alert: { title: string; body: string }): Promise<NativeResult> {
+  if (!apnsReady()) return 'off';
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    const r = await fetch(`https://api.push.apple.com/3/device/${token}`, {
+      method: 'POST',
+      headers: {
+        authorization: `bearer ${await apnsJwt()}`, 'apns-topic': `${appId()}.push-type.liveactivity`,
+        'apns-push-type': 'liveactivity', 'apns-priority': '10', 'apns-expiration': String(now + 1800),
+      },
+      body: JSON.stringify({ aps: {
+        timestamp: now, event: 'start', 'content-state': state, 'attributes-type': 'NightAttributes', attributes,
+        'input-push-channel': channel, 'stale-date': now + 15 * 60, alert,
+      } }),
+    });
+    if (r.ok) return 'sent';
+    const why = await r.text();
+    if (r.status === 410 || /BadDeviceToken|DeviceTokenNotForTopic/.test(why)) return 'gone';
+    console.error('apns start failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
+    return 'failed';
+  } catch (e) {
+    console.error('apns start failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
+// New numbers for every card on a channel. 'gone' is the channel, not a phone.
+export async function sendApnsBroadcast(channel: string, state: Record<string, unknown>, o: { end?: boolean; loud?: boolean; staleIn?: number } = {}): Promise<NativeResult> {
+  if (!apnsReady()) return 'off';
+  const now = Math.floor(Date.now() / 1000);
+  try {
+    const r = await fetch(`https://api.push.apple.com/4/broadcasts/apps/${appId()}`, {
+      method: 'POST',
+      headers: {
+        authorization: `bearer ${await apnsJwt()}`, 'apns-channel-id': channel, 'apns-push-type': 'liveactivity',
+        'apns-priority': o.loud ? '10' : '5',
+        // kept for a phone that is out of reach, and gone well before the next day's card
+        'apns-expiration': String(now + (o.end ? 4 : 2) * 3600),
+      },
+      body: JSON.stringify({ aps: {
+        timestamp: now, event: o.end ? 'end' : 'update', 'content-state': state, 'stale-date': now + (o.staleIn ?? 15 * 60),
+        ...(o.end ? { 'dismissal-date': now + 30 * 60 } : {}),
+      } }),
+    });
+    if (r.ok) return 'sent';
+    const why = await r.text();
+    if (/ChannelNotRegistered|BadChannelId/.test(why)) return 'gone';
+    console.error('apns broadcast failed', r.status, why.slice(0, 200), tokenHint(r.status, why));
+    return 'failed';
+  } catch (e) {
+    console.error('apns broadcast failed', (e as Error).message);
+    return 'failed';
+  }
+}
+
+// Is that switch on? Asked by listing the channels, which makes none.
+export async function broadcastCheck(): Promise<KeyCheck> {
+  if (!apnsReady()) return { state: 'off' };
+  try {
+    const r = await fetch(`${MANAGE}/1/apps/${appId()}/all-channels`, { headers: { authorization: `bearer ${await apnsJwt()}` } });
+    const reason = reasonOf(await r.text());
+    if (r.ok) return { state: 'ok' };
+    return reason === 'FeatureNotEnabled' ? { state: 'off', reason } : { state: r.status === 403 ? 'refused' : 'unsure', reason: reason || `Apple answered ${r.status}` };
+  } catch { return { state: 'unsure', reason: 'Apple couldn’t be reached' }; }
+}
+
 // Does Apple take the key? Asked without a phone: a push to a phone that can't exist. Apple checks the signed token
 // first, so "no such phone" (400 BadDeviceToken) means the key, its id and the team are right, and a 403 names what
 // isn't. The Platform page shows the answer, so a mistyped secret is seen the day it is entered, not the first night a
@@ -132,7 +229,7 @@ export async function apnsCheck(): Promise<KeyCheck> {
   try {
     const r = await apnsOnce('api.push.apple.com', '0'.repeat(64), { title: 'check', body: 'check', route: '/', tag: 'check' });
     const why = await r.text();
-    const reason = (() => { try { return String(JSON.parse(why).reason ?? ''); } catch { return ''; } })();
+    const reason = reasonOf(why);
     if (r.status === 400 && reason === 'BadDeviceToken') return { state: 'ok' };
     if (r.status === 403) return { state: 'refused', reason: reason || 'refused' };
     return { state: 'unsure', reason: reason || `Apple answered ${r.status}` };

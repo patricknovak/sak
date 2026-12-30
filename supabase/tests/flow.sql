@@ -9324,26 +9324,76 @@ set role authenticated;
 select pg_temp.raises('a token that isn''t one is refused', 'select live_activity_register(''not a token'', today_et())', 'token');
 select pg_temp.raises('and a night long gone', 'select live_activity_register(repeat(''ab'', 40), today_et() - 9)', 'night');
 select pg_temp.expect('the app leaves its card''s token', live_activity_register(repeat('ab', 40), today_et()));
-select pg_temp.expect('a new card takes the old one''s place', live_activity_register(repeat('cd', 40), today_et()));
-select pg_temp.expect('the member can see they have one, and nothing of the token',
-  (select count(*) from live_activities) = 1 and not has_column_privilege('authenticated', 'public.live_activities', 'token', 'select'));
+select pg_temp.expect('and their other phone has one of its own (migration 417)', live_activity_register(repeat('cd', 40), today_et()));
+select pg_temp.expect('the member can see they have them, and nothing of the tokens',
+  (select count(*) from live_activities) = 2 and not has_column_privilege('authenticated', 'public.live_activities', 'token', 'select'));
 reset role;
-select pg_temp.expect('one card per team, in the member''s league',
-  (select array_agg(team_id || ':' || league_id || ':' || left(token, 2)) from live_activities) = array['1:1:cd']);
+select pg_temp.expect('a card per phone, in the member''s league',
+  (select array_agg(team_id || ':' || league_id || ':' || left(token, 2) || ':' || via order by token) from live_activities) = array['1:1:ab:token', '1:1:cd:token']);
 update live_activities set last = '{"points": 3}', sent_at = now() where team_id = 1;
 select pg_temp.as_team(1);
 set role authenticated;
 select pg_temp.expect('switching it off stops the server', live_activity_stop());
-select pg_temp.expect('and starting again clears what was sent', live_activity_register(repeat('ef', 40), today_et()));
+select pg_temp.expect('and starting again clears what was sent', live_activity_register(repeat('cd', 40), today_et()));
 reset role;
-select pg_temp.expect('a fresh card', (select last is null and ended_at is null and sent_at is null from live_activities where team_id = 1));
+select pg_temp.expect('a fresh card', (select last is null and ended_at is null and sent_at is null from live_activities where team_id = 1 and token = repeat('cd', 40)));
+update live_activities set day = today_et() - 5 where token = repeat('ab', 40);
+select pg_temp.as_team(1);
+set role authenticated;
+select live_activity_register(repeat('ef', 40), today_et());
+reset role;
+select pg_temp.expect('cards of nights gone by are cleared as a new one comes',
+  (select array_agg(left(token, 2) order by token) from live_activities where team_id = 1) = array['cd', 'ef']);
 select pg_temp.as_team(9);
 set role authenticated;
 select pg_temp.expect('a spectator has no night', not live_activity_register(repeat('ab', 40), today_et()));
 reset role;
 select pg_temp.expect('the web can''t write the table', not has_table_privilege('authenticated', 'public.live_activities', 'insert') and not has_table_privilege('anon', 'public.live_activities', 'select'));
+
+-- and the phones it may start on by itself (migration 417)
+select set_config('t.card', '{"league": "SaK", "team": "The Hip Czechs", "color": "#ef2a4f", "route": "/scoreboard", "pointsWord": "points tonight", "rankWord": "tonight", "dayWord": "Tonight", "liveWord": "on the ice", "leftWord": "to play", "more": "x"}', false);
+select pg_temp.as_team(1);
+set role authenticated;
+select pg_temp.raises('a phone''s token has to be one', 'select live_start_register(''nope'', current_setting(''t.card'')::jsonb)', 'token');
+select pg_temp.raises('and what the card says has to be a card', 'select live_start_register(repeat(''12'', 40), ''{"league": "SaK"}'')', 'card');
+select pg_temp.expect('the app says where a card may start', live_start_register(repeat('12', 40), current_setting('t.card')::jsonb, 'America/Vancouver'));
+select pg_temp.expect('its other phone too, which has tonight''s card already', live_start_register(repeat('34', 40), current_setting('t.card')::jsonb, 'Nowhere/Atall', today_et()));
+reset role;
+select pg_temp.expect('kept with the seat, its kind, the place, the night it has had and its own league''s address',
+  (select array_agg(concat_ws(':', left(token, 2), kind, team_id, league_id, tz, day = today_et(), card ->> 'route', card ? 'more') order by token) from live_starts)
+  = array['12:fantasy:1:1:America/Vancouver:/p/sak/scoreboard:f', '34:fantasy:1:1:t:/p/sak/scoreboard:f']);
+update live_starts set day = today_et(), seen_at = now() - interval '9 days' where token = repeat('12', 40);
+select pg_temp.as_team(1);
+set role authenticated;
+select live_start_register(repeat('12', 40), current_setting('t.card')::jsonb, null);
+reset role;
+select pg_temp.expect('opened again it keeps its place and the night it has had, and is seen now',
+  (select tz = 'America/Vancouver' and day = today_et() and seen_at > now() - interval '1 minute' from live_starts where token = repeat('12', 40)));
+select pg_temp.as_team(2);
+set role authenticated;
+select live_start_register(repeat('12', 40), current_setting('t.card')::jsonb, 'America/Toronto');
+reset role;
+select pg_temp.expect('somebody else signs in there: the phone is theirs, and their night hasn''t been on it',
+  (select array_agg(concat_ws(':', team_id, tz, day)) from live_starts where token = repeat('12', 40)) = array['2:America/Toronto']);
+select pg_temp.as_team(9);
+set role authenticated;
+select pg_temp.expect('a spectator has no night to start', not live_start_register(repeat('12', 40), current_setting('t.card')::jsonb));
+reset role;
+select pg_temp.expect('and the last one is off that phone', not exists (select 1 from live_starts where token = repeat('12', 40)));
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select pg_temp.raises('nobody signs a phone up without an account', 'select live_start_register(repeat(''12'', 40), current_setting(''t.card'')::jsonb)', 'permission denied');
+select pg_temp.expect('signing out lets go of it', live_start_forget(repeat('34', 40)));
+select pg_temp.expect('once', not live_start_forget(repeat('34', 40)));
+reset role;
+select pg_temp.expect('the web can''t read or write the phones', not has_table_privilege('authenticated', 'public.live_starts', 'select') and not has_table_privilege('anon', 'public.live_starts', 'select') and not has_table_privilege('authenticated', 'public.live_starts', 'insert'));
+-- one channel for each seat, kept beside the cards the app started
+insert into live_activities (team_id, league_id, token, via, day) values (1, 1, 'dHN0LXNyY2gtY2hubA==', 'channel', today_et());
+select pg_temp.raises('one channel for each seat', 'insert into live_activities (team_id, league_id, token, via, day) values (1, 1, ''b3RoZXI='', ''channel'', today_et())', 'live_activities_channel');
+insert into live_starts (token, kind, team_id, league_id, card) values (repeat('56', 40), 'fantasy', 1, 1, current_setting('t.card')::jsonb);
+
 update teams set user_id = null where id = 1;
-select pg_temp.expect('a seat that changes hands drops its card', not exists (select 1 from live_activities where team_id = 1));
+select pg_temp.expect('a seat that changes hands drops its cards and its phones', not exists (select 1 from live_activities where team_id = 1) and not exists (select 1 from live_starts where team_id = 1));
 update teams set user_id = '00000000-0000-0000-0000-000000000001' where id = 1;
 select set_config('request.jwt.claim.sub', '', false);
 select 'lock screen night', true;

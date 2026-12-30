@@ -10,7 +10,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { checkAdminKey } from '../_shared/adminKey.ts';
-import { apnsCheck, fcmCheck, sendNative, type NativeAlert } from '../_shared/nativePush.ts';
+import { apnsCheck, broadcastCheck, fcmCheck, sendNative, type NativeAlert } from '../_shared/nativePush.ts';
 import { alertCategory } from '../_shared/alertActions.ts';
 import { alertGroup, alertRings, TIME_SENSITIVE } from '../_shared/alertGroups.ts';
 
@@ -111,8 +111,8 @@ Deno.serve(async (req) => {
       const asUser = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } } });
       const { data: admin } = await asUser.rpc('is_platform_admin');
       if (admin !== true) return new Response(JSON.stringify({ error: 'Platform admins only' }), { status: 403, headers: cors });
-      const [apple, google] = await Promise.all([apnsCheck(), fcmCheck()]);
-      return new Response(JSON.stringify({ apple, google }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+      const [apple, google, cards] = await Promise.all([apnsCheck(), fcmCheck(), broadcastCheck()]);
+      return new Response(JSON.stringify({ apple, google, cards }), { headers: { ...cors, 'Content-Type': 'application/json' } });
     }
 
     if (body.test) {

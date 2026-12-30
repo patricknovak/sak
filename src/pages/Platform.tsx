@@ -459,14 +459,14 @@ function Switches() {
   const [s, setS] = useState<DoorSwitches | null>(null);
   // the store app's alerts (docs/DEVELOPMENT.md §9.122): the push function asks Apple and Google whether they take the
   // keys in its secrets, so a mistyped one shows here the day it is entered. Nothing until the function answers.
-  const [app, setApp] = useState<{ apple?: KeyCheck; google?: KeyCheck } | null>(null);
+  const [app, setApp] = useState<{ apple?: KeyCheck; google?: KeyCheck; cards?: KeyCheck } | null>(null);
   useEffect(() => { doorSwitches().then(setS); }, []);
   useEffect(() => {
-    supabase.functions.invoke('push', { body: { status: true } }).then(({ data }) => setApp((data as { apple?: KeyCheck } | null)?.apple ? (data as { apple?: KeyCheck; google?: KeyCheck }) : null), () => setApp(null));
+    supabase.functions.invoke('push', { body: { status: true } }).then(({ data }) => setApp((data as { apple?: KeyCheck } | null)?.apple ? (data as { apple?: KeyCheck; google?: KeyCheck; cards?: KeyCheck }) : null), () => setApp(null));
   }, []);
   if (!s) return null;
   const key = !!(builtSiteKey() || s.turnstile);
-  const apple = app?.apple, google = app?.google;
+  const apple = app?.apple, google = app?.google, cards = app?.cards;
   const stores = !apple ? [] : [
     {
       k: 'Alerts and Lock Screen cards on iPhone',
@@ -477,6 +477,14 @@ function Switches() {
         : apple.state === 'unsure' ? `Couldn’t tell just now (${apple.reason ?? 'no answer'}). Reload to ask Apple again.`
         : 'Off. Add APNS_KEY_ID, APNS_TEAM_ID and APNS_KEY to the function secrets.',
     },
+    ...(cards && apple.state === 'ok' ? [{
+      k: 'Lock Screen cards that start by themselves',
+      on: cards.state === 'ok', half: cards.state === 'refused' || cards.state === 'unsure',
+      label: cards.state === 'refused' ? 'Refused' : cards.state === 'unsure' ? 'Unsure' : undefined,
+      note: cards.state === 'ok' ? 'Apple takes broadcasts for the app, so a game night comes up on a member’s Lock Screen with the app closed.'
+        : cards.state === 'off' ? 'Off until Broadcast Capability is ticked for the app’s id in the Apple Developer account (Identifiers, com.superpoolsai.app, Push Notifications). Until then a card starts only while the app is open.'
+        : `Couldn’t tell just now (${cards.reason ?? 'no answer'}). Reload to ask Apple again.`,
+    }] : []),
     ...(google ? [{
       k: 'Alerts on Android',
       on: google.state === 'ok', half: google.state === 'refused' || google.state === 'unsure',

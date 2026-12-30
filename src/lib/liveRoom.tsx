@@ -15,7 +15,7 @@ import { fmtPts, STAT_LABELS } from './format';
 import { TeamBadge } from '../components/ui';
 import type { Game, Team } from './types';
 import { isFinal, isLive } from './sport';
-import { lockNightHere, nightState, useLockNight } from './liveNight';
+import { lockNightHere, nightState, useLockNight, useLockStart } from './liveNight';
 import { fantasyGlance, glanceHere, useGlance } from './glance';
 import { usePoolShelf } from './poolShelf';
 import { Ico } from '../components/Ico';
@@ -167,7 +167,9 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
       { team: (id) => team(id)?.name ?? '', player: (id) => players.get(id)?.name ?? 'Your player', did: (w) => swingWords(w).head },
       { live: (s) => isLive(sport, s), final: (s) => isFinal(sport, s) }, room.swings);
   }, [lock, room.night, room.swings, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLockNight(lock && me ? { league: leagueId!, day: room.day!, name: store.brand.short, team: me.name, color: store.brand.colors.gold, route: '/scoreboard' } : null, lockState);
+  useLockNight(lock && me ? { league: leagueId!, day: room.day!, name: store.brand.short, team: me.name, color: store.brand.colors.gold, kind: 'fantasy' } : null, lockState);
+  // and where the server may bring it up by itself, a pool's too (§9.174): asked for on every opening
+  useLockStart(!store.ready ? undefined : !session ? null : me && leagueId != null && kind ? { league: leagueId, day: store.leagueDay, name: store.brand.short, team: me.name, color: store.brand.colors.gold, kind } : undefined);
 
   // the Home Screen widget (the store apps only, src/lib/glance.ts): a fantasy league's place and next puck drop from
   // here, where the store is always at hand; a pool's from its home (Pool.tsx); nothing once signed out. The players

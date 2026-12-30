@@ -314,8 +314,8 @@ Deno.serve(async (req) => {
   try {
     const result = task === 'fixtures' ? await fixtures(url.searchParams.get('competition'), url.searchParams.get('full') === '1') : await live();
     // the pools' game days on members' Lock Screens (the store app, _shared/liveActivity.ts): new numbers for every card that moved
-    const lock = task === 'fixtures' ? { cards: 0, sent: 0 } : await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0 }; });
-    return Response.json({ task, ok: true, calls, espn: espnCalls, ...result, ...(lock.cards ? { lock } : {}) });
+    const lock = task === 'fixtures' ? { cards: 0, sent: 0, started: 0 } : await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0, started: 0 }; });
+    return Response.json({ task, ok: true, calls, espn: espnCalls, ...result, ...(lock.cards || lock.started ? { lock } : {}) });
   } catch (e) {
     console.error(task, e);
     return Response.json({ task, ok: false, calls, error: String((e as Error)?.message ?? e) }, { status: 500 });

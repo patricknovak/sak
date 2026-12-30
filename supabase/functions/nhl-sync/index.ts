@@ -136,8 +136,8 @@ async function scores() {
   // the players' season and windows, kept ready for every page (migration 244): rebuilt now the numbers have moved
   const kept = lines ? await keepStats() : 0;
   // the nights on members' Lock Screens (the store app, _shared/liveActivity.ts): new numbers for every card that moved
-  const lock = await lockNights(db, dbFor, days).catch((e) => { console.error('lock nights', e); return { cards: 0, sent: 0 }; });
-  return { games, snapshots: snaps, synced: todo.length, lines, moved, kept, ...(lock.cards ? { lock } : {}) };
+  const lock = await lockNights(db, dbFor, days).catch((e) => { console.error('lock nights', e); return { cards: 0, sent: 0, started: 0 }; });
+  return { games, snapshots: snaps, synced: todo.length, lines, moved, kept, ...(lock.cards || lock.started ? { lock } : {}) };
 }
 
 // the NHL revises stats (assists, hits, blocks, goalie decisions) after review; re-pull recent finals

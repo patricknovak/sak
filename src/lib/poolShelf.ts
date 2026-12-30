@@ -8,7 +8,7 @@
 import { useEffect } from 'react';
 import { glanceHere } from './glance';
 import { iconActions, type IconAction } from './iconActions';
-import { lockNightHere } from './liveNight';
+import { knowSlugs, lockNightHere } from './liveNight';
 import { nativePlugin } from './nativePlugin';
 import type { MyLeague } from './pageOf';
 import { rpc } from './supabase';
@@ -41,6 +41,7 @@ export function usePoolShelf(user: string | null | undefined, leagueId: number |
     rpc<MyLeague[]>('my_pools').then((rows) => {
       if (!live) return;
       const mine = rows ?? [];
+      knowSlugs(mine);
       hand('pools', mine.flatMap((r) => (r.slug && r.name ? [{ slug: r.slug, name: r.name, kind: r.kind === 'fantasy' ? 'fantasy' : 'predict' }] : [])));
       hand('actions', iconActions(mine));
     }, () => undefined);

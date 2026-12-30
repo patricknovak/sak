@@ -128,7 +128,7 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
       isNativePlatform: () => true, getPlatform: () => 'ios',
       PluginHeaders: [
         { name: 'AppLock', methods: [{ name: 'available', rtype: 'promise' }, { name: 'verify', rtype: 'promise' }] },
-        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance', 'pools', 'actions', 'places'].map((name) => ({ name, rtype: 'promise' })) },
+        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'startToken', 'glance', 'pools', 'actions', 'places'].map((name) => ({ name, rtype: 'promise' })) },
       ],
       nativePromise: (plugin: string, method: string, options?: unknown) => {
         calls.push(`${plugin}.${method}`);
@@ -136,6 +136,8 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
         if (plugin === 'LiveNight' && method === 'pools') w.__pools = options;
         if (plugin === 'LiveNight' && method === 'actions') w.__actions = options;
         if (plugin === 'LiveNight' && method === 'places') w.__places = options;
+        if (plugin === 'LiveNight' && method === 'end') w.__end = options;
+        if (method === 'startToken') return Promise.resolve({ token: 'cd'.repeat(40) });
         return Promise.resolve(plugin === 'AppLock' && method === 'available' ? { ok: true, kind: 'face' } : { ok: true });
       },
       nativeCallback: () => undefined,
@@ -143,6 +145,10 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   });
   // the seat's own address for the widget (migration 403): asked for once, handed over with the numbers
   await page.route('**/rest/v1/rpc/glance_link', (route) => route.fulfill(json('ab'.repeat(32))));
+  // where the server may bring the game night card up by itself (migration 417, §9.174)
+  const signed: Record<string, unknown>[] = [], forgot: unknown[] = [];
+  await page.route('**/rest/v1/rpc/live_start_register', (route) => { signed.push(route.request().postDataJSON()); return route.fulfill(json(true)); });
+  await page.route('**/rest/v1/rpc/live_start_forget', (route) => { forgot.push(route.request().postDataJSON()); return route.fulfill(json(true)); });
   // the member's leagues and pools, for "Open a pool" in Siri and Spotlight (§9.107)
   await page.route('**/rest/v1/rpc/my_pools', (route) => route.fulfill(json([
     { league_id: 5, slug: 'oscars-night', name: 'Oscars Night', short: 'Oscars', kind: 'predict', status: 'active', sport: 'none', role: 'commish', team_id: 1, team: 'Alex', here: true, brand: {} },
@@ -155,6 +161,18 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   const calls = await page.evaluate(() => (window as unknown as { __bridgeCalls: string[] }).__bridgeCalls);
   expect(calls).toContain('AppLock.available');
   expect(calls).toContain('AppLock.verify');
+  // the phone's own token goes to the database with the card's words, the switch says so, and off lets go of it
+  const card = page.getByRole('switch', { name: 'Game day on your Lock Screen' });
+  await expect(card).toContainText('It comes up by itself when the first game starts.');
+  expect(signed.at(-1)).toMatchObject({ p_token: 'cd'.repeat(40), p_card: { league: 'Oscars', pointsWord: 'in the pool', liveWord: 'live', leftWord: 'to start' } });
+  expect(Object.keys(signed.at(-1)!.p_card as object).sort()).toEqual(['color', 'dayWord', 'league', 'leftWord', 'liveWord', 'pointsWord', 'rankWord', 'route', 'team']);
+  await card.click();
+  await expect.poll(() => forgot).toEqual([{ p_token: 'cd'.repeat(40) }]);
+  await expect(card).not.toContainText('by itself');
+  expect(await page.evaluate(() => (window as unknown as { __end: unknown }).__end)).toEqual({ keep: false });
+  const before = signed.length;
+  await card.click();
+  await expect.poll(() => signed.length).toBe(before + 1);
   // the widget's numbers reach the phone too: the same handoff, from the home page
   await page.goto('./#/');
   await expect.poll(() => page.evaluate(() => (window as unknown as { __bridgeCalls: string[] }).__bridgeCalls.includes('LiveNight.glance')), { timeout: 20_000 }).toBe(true);

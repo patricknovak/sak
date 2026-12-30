@@ -143,8 +143,8 @@ Deno.serve(async (req) => {
     const nhl = check(await db.from('competitions').select('id,ext_season').eq('active', true).eq('provider', 'nhl-api')) as { id: string; ext_season: string }[];
     for (const c of nhl) out[c.id] = await nhlPlayoffs(c);
     // the pools' game days on members' Lock Screens (the store app, _shared/liveActivity.ts)
-    const lock = await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0 }; });
-    return Response.json({ ok: true, competitions: out, ...(lock.cards ? { lock } : {}) });
+    const lock = await lockNights(db, dbFor, etDays(), 'predict').catch((e) => { console.error('lock pools', e); return { cards: 0, sent: 0, started: 0 }; });
+    return Response.json({ ok: true, competitions: out, ...(lock.cards || lock.started ? { lock } : {}) });
   } catch (e) {
     console.error('mlb-sync', e);
     return Response.json({ ok: false, error: String((e as Error)?.message ?? e) }, { status: 500 });
