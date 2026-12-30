@@ -110,8 +110,15 @@ export function useLockStart(about: LockNight | null | undefined) {
       const p = await plugin();
       if (!p) return;
       if (!starter) {
-        void p.addListener('startToken', (e) => { starter = e.token; if (home) signUp(); });
-        starter = (await p.startToken().catch(() => null))?.token || starter;
+        // The token is asked for before anything listens for the next one. Where the app has no such piece, a method's
+        // refusal is caught here, and a listener's can't be: Capacitor's promise for one never settles and leaves a
+        // rejection of its own unhandled, which every page then counts as a fault. A token that comes before there is
+        // a listener is kept for it by the app (retainUntilConsumed, LiveNightPlugin.swift).
+        const first = await p.startToken().then((r) => r, () => null);
+        if (first) {
+          starter = first.token || starter;
+          void p.addListener('startToken', (e) => { starter = e.token; if (home) signUp(); });
+        }
       }
       if (home) signUp(); else letGo();
     })().catch(() => {});
