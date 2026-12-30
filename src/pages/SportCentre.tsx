@@ -21,6 +21,7 @@ import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../comp
 import { usePoolCompetitions } from '../lib/poolOwn';
 import { Ico } from '../components/Ico';
 import { said } from '../lib/plainWords';
+import { percent } from '../lib/format';
 
 interface Fixture {
   id: number; kickoff: string; date: string; state: 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled'; status: string | null;
@@ -214,7 +215,7 @@ export default function SportCentre() {
   const splits = new Map((board?.series ?? []).filter((s) => s.calls?.length).map((s) => {
     const n = s.calls!.length, m = new Map<number, number>();
     for (const c of s.calls!) m.set(c.winner, (m.get(c.winner) ?? 0) + 1);
-    for (const [k, v] of m) m.set(k, Math.round((v / n) * 100));
+    for (const [k, v] of m) m.set(k, percent(v / n));
     return [s.id, m];
   }));
   // the round being played first, then the ones still to come, then the ones done

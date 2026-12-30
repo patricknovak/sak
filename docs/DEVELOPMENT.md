@@ -5764,3 +5764,59 @@ in your app name, subtitle, or category", and that a plural counts as its singul
   fingerprint with the docs' copy, unwrapped the way the box keeps it: a paragraph is one line.
 - **When they can change.** Apple locks the name, the subtitle, the keywords and the description when a version is sent for review; after that
   they next change with version 1.0.2. The promotional text changes any day with no review, and search doesn't read it.
+
+### 9.184 Two sides that add up, and a squares grid for a wide screen (30 December 2026)
+
+The last look before the submission was at the reviewer's two sample pools (§9.181) as the reviewer will meet them: by address in the browser
+that holds that account's only session, nothing tapped, and then on a local copy of the same world in the app's shell at a phone's and an
+iPad's sizes. Two things were wrong, neither of them in what was put there.
+
+**A game at 81% and 20%.** Two of week 17's sixteen games in Sunday Crew's pick'em read 81% against 20% and 45% against 56%. A feed's lines are
+kept as chances to three places that come to one (`fixtures.detail.odds`: 0.805 and 0.195, 0.445 and 0.555), every page wrote a side as
+`Math.round(x * 100)`, and a half goes up on both sides. A small pool does the same to itself: one pick of eight against seven is 12.5 and
+87.5, written 13% and 88%.
+
+- **The rule** is `percent(share)` in `src/lib/format.ts`: the nearest whole number, and a share exactly halfway between two goes to the even
+  one. Two sides of one thing are x and what is left of a hundred, so when one sits on a half the other does, on a whole number of the other
+  kind, odd for even: one goes up and the other down. Every other share is rounded as it always was. The rule needs to know nothing about the
+  other side, which is the point of it: a chip that writes one side ("DET 80%") and a card that writes both agree without having met.
+- **Where it is used**: `chance` (`src/lib/market.ts`) and `pct` (`src/lib/pool.ts`), which most pages write a chance or a price with, and the
+  places that worked a share out themselves: how the pool picked in pick'em, in the round centre and the sport centre and on Picks, a prop
+  sheet's calls, a poll, the fans' calls and the pulse, the draft analysis, a pool's chance to win (two people in a pool are two sides), a
+  shared call's "Called at", which must say what the question's own page says, and a club's goalies, who are most often two.
+- **Left as they were**: a figure that stands alone with no other side written anywhere (a club's chance to make the playoffs, a goalie's
+  quality starts, the Worker's cards). They differ from the rule only on an exact half and have no sum to break. A new one goes through
+  `percent` all the same.
+- **Three or more.** The questions page said under its cards that prices "add up to 100%". They do before they are rounded. On Awards Night
+  Crew's nineteen open questions that day, each price rounded by itself, nine came to 100, six came under and four over (98 to 102), and an
+  untouched question with eight answers reads 13% eight times. A method that forces a set to its sum (largest remainder, equal shares kept
+  equal) was tried on the same prices: fifteen of nineteen would add up, four cannot, because answers nobody has called are equal and can only
+  move together, and six cards would show a number that is not the nearest whole to its own price, which is the number that answer has on
+  its own page and in a shared picture. So each of three or more stays the nearest whole number, an untouched eight now read 12% each, and
+  the sentence lost its claim: "Prices are the pool's chances: they move with every call."
+- **Held by** `supabase/tests/shares.test.mjs`: the two pairs from the page, every chance a feed can send with what is left for the other side,
+  every way a pool of up to two hundred splits in two, never further than half a point from the share itself, anything that isn't a half
+  rounded as before, equal shares written the same, and the files above no longer rounding a share themselves.
+
+**A squares grid on an iPad.** The grid was as wide as the page. On an iPad held sideways that is a hundred squares each two thumbs across in
+a grid taller than the screen, so nobody saw all of it at once, and the marks in it were the phone's (13 points in a 10 by 10), small in the
+middle of big squares.
+
+- **Sized by the grid.** What is written in a square, the digits along the edges, the plus on a square being picked and the badge on one that
+  took coins are sized in `cqw` against the grid itself (`@container`), with the phone's size as the floor: a phone draws what it drew, and
+  everywhere else a mark fills its square.
+- **Two columns where there is room** (`.squares-page` in `src/index.css`): from 1,024 points wide on a screen held sideways, or from 1,280
+  either way, the grid stands at the left, as wide as lets the whole of it be seen (44rem at most, and never taller than the screen), and what
+  was under it on a phone stands beside it: the game, claiming, what it pays, the game by game, who is on the grid. A series has a card for
+  every game, so the right is often the longer side, and the grid stays where it is while they are read. Nothing is mounted or hidden for
+  it: the same cards, placed by the stylesheet, which is why this is CSS where a second column that brings its own reads (§9.100) is decided
+  in code.
+- **One column otherwise.** An iPad held upright has the height the grid needs, and two columns there left half the page empty under a
+  small grid, so it keeps one, with the grid no wider than lets all of it be seen above the dock. A phone is as it was.
+- **The cards beside it measure themselves.** "What it pays" goes four across when its own card has the room, and the two "Pick for me"
+  buttons stand one over the other when theirs hasn't, by container queries, since beside the grid a card is narrow on a wide screen.
+- **Looked at** in the app's shell at 360, 390, 402 (and with the words a third larger), 440, the folding iPhone closed with its strip, an
+  11-inch and a 13-inch iPad both ways round, and a desktop browser; open and being picked, drawn, finished 5 by 5 and 10 by 10, and a series
+  with its digits drawn game by game.
+
+Both are the site's. The store app shows them from the build after 14.

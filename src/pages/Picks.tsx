@@ -32,7 +32,7 @@ import { placesIn } from '../lib/poolHero';
 import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../components/PoolStartKnobs';
 import { Ico, lead } from '../components/Ico';
 import { hueOf } from '../lib/clubOf';
-import { clubGlow, onClub, readable, stop, counted } from '../lib/format';
+import { clubGlow, onClub, readable, stop, counted, percent } from '../lib/format';
 import { said } from '../lib/plainWords';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
@@ -132,7 +132,7 @@ function SeriesCard({ s, board, onPick, busy, name }: { s: Series; board: GameBo
   const canPick = !s.locked && !!s.high && !!s.low && board.status === 'open';
   const winPts = board.rules.points?.[String(s.round)] ?? 1, lenPts = board.rules.length?.[String(s.round)] ?? 0;
   const calls = s.calls ?? [];
-  const share = (id: number) => (calls.length ? Math.round((calls.filter((c) => c.winner === id).length / calls.length) * 100) : 0);
+  const share = (id: number) => (calls.length ? percent(calls.filter((c) => c.winner === id).length / calls.length) : 0);
   const mineHue = hue(clubs.find((c) => c?.id === s.mine?.winner));
   return (
     <div className="card overflow-hidden" style={s.mine ? { borderColor: `color-mix(in srgb, ${mineHue} 45%, transparent)` } : undefined}>

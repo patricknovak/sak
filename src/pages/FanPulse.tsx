@@ -14,7 +14,7 @@ import {
 } from '../lib/fanVoice';
 import { clubVars, leagueVars, sportVars } from '../data/clubColors';
 import { CLUB_LORE } from '../data/clubHistory';
-import { NHL_TEAMS, fmtDate, counted } from '../lib/format';
+import { NHL_TEAMS, fmtDate, counted, percent } from '../lib/format';
 import { LoadError, Spinner, useToast } from '../components/ui';
 import { FanVoiceProvider, useVoice } from '../components/fan/FanVoice';
 import { ShareButton } from '../components/fan/FanShare';
@@ -124,7 +124,7 @@ function Pulse({ club }: { club: string }) {
                   <div className="print-bar mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-white/[.06]">
                     {VERDICTS.map(([c]) => { const x = s.find((y) => y.choice === c); return x ? <div key={c} style={{ width: `${x.pct * 100}%`, background: TONE[c] }} className="h-2.5 border-r-2 border-[#0e1527] last:border-r-0" /> : null; })}
                   </div>
-                  <div className="mt-1 text-[12px] text-slate-300">{top ? <><b className="text-white">{Math.round(top.pct * 100)}% {label(k, top.choice).toLowerCase()}</b>{s.slice(1).map((x) => ` · ${Math.round(x.pct * 100)}% ${label(k, x.choice).toLowerCase()}`).join('')}</> : null}</div>
+                  <div className="mt-1 text-[12px] text-slate-300">{top ? <><b className="text-white">{percent(top.pct)}% {label(k, top.choice).toLowerCase()}</b>{s.slice(1).map((x) => ` · ${percent(x.pct)}% ${label(k, x.choice).toLowerCase()}`).join('')}</> : null}</div>
                 </div>
               );
             })}
@@ -176,7 +176,7 @@ function CallResult({ title, topic, split, label, club }: { title: string; topic
         <div className="mt-2 space-y-1.5">
           {s.slice(0, 5).map((c, i) => (
             <div key={c.choice}>
-              <div className="flex items-baseline gap-2 text-[12px]"><span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-bold text-white' : 'text-slate-300'}`}>{label(topic, c.choice, c.name)}{c.team && !club ? <span className="text-mute"> · {c.team}</span> : null}</span><span className="num font-bold text-white">{Math.round(c.pct * 100)}%</span><span className="num fits-8 text-right text-mute">{c.n}</span></div>
+              <div className="flex items-baseline gap-2 text-[12px]"><span className={`min-w-0 flex-1 truncate ${i === 0 ? 'font-bold text-white' : 'text-slate-300'}`}>{label(topic, c.choice, c.name)}{c.team && !club ? <span className="text-mute"> · {c.team}</span> : null}</span><span className="num font-bold text-white">{percent(c.pct)}%</span><span className="num fits-8 text-right text-mute">{c.n}</span></div>
               <div className="print-bar mt-0.5 h-1.5 rounded-full bg-white/[.06]"><div className="h-1.5 rounded-full" style={{ width: `${Math.max(3, c.pct * 100)}%`, background: i === 0 ? 'rgb(var(--club-rgb))' : 'rgb(148 163 184 / .55)' }} /></div>
             </div>
           ))}

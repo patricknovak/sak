@@ -22,6 +22,7 @@ import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../comp
 import { follows, usePoolCompetitions } from '../lib/poolOwn';
 import { Ico, lead } from '../components/Ico';
 import { said } from '../lib/plainWords';
+import { percent } from '../lib/format';
 
 interface Fixture {
   id: number; ext_id?: string; kickoff: string; date: string; state: 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled'; status: string | null; minute: number | null;
@@ -140,7 +141,7 @@ function MatchCard({ f, clubs, sp, pk, sport, on, talk, onThread }: { f: Fixture
     const homeFav = o.home >= o.away;
     const fav = homeFav ? home : away, p = homeFav ? o.home : o.away;
     const by = o.line != null && o.line !== 0 ? Math.abs(o.line) : null;
-    return `${fav?.short ?? fav?.name ?? ''} ${Math.round(p * 100)}%${sp.draws && o.draw != null ? ` · draw ${Math.round(o.draw * 100)}%` : ''}${by && !sp.draws ? ` · by ${by}` : ''}${o.total != null ? ` · ${sp.draws ? 'goals' : 'total'} ${o.total}` : ''}`;
+    return `${fav?.short ?? fav?.name ?? ''} ${percent(p)}%${sp.draws && o.draw != null ? ` · draw ${percent(o.draw)}%` : ''}${by && !sp.draws ? ` · by ${by}` : ''}${o.total != null ? ` · ${sp.draws ? 'goals' : 'total'} ${o.total}` : ''}`;
   })() : null;
   return (
     <div className={`card overflow-hidden ${live ? 'border-red-400/40 shadow-[0_0_24px_rgba(248,113,113,.12)]' : ''}`}>
@@ -165,7 +166,7 @@ function MatchCard({ f, clubs, sp, pk, sport, on, talk, onThread }: { f: Fixture
               </div>
               <div className="mt-1 flex justify-between gap-2">
                 {(() => {
-                  const part = (k: Side) => Math.round(((split[k] ?? 0) / total) * 100);
+                  const part = (k: Side) => percent((split[k] ?? 0) / total);
                   const h = <span key="h"><b className="text-sky-300">{home?.short}</b> {part('H')}%</span>;
                   const a = <span key="a"><b className="text-gold">{away?.short}</b> {part('A')}%</span>;
                   const d = sp.draws ? <span key="d">Draw {part('D')}%</span> : null;

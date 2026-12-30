@@ -20,7 +20,7 @@ import type { SportClub, SportLeague } from '../../lib/fanSport';
 import { LoadError, Sheet, Spinner, useToast } from '../ui';
 import { ClubPlate } from './kit';
 import { thisDevice } from '../../lib/platform';
-import { signed } from '../../lib/format';
+import { signed, percent } from '../../lib/format';
 
 interface Voice {
   league: string; sport: FanSport; board: string; dir: FanDir;
@@ -229,7 +229,7 @@ function SplitBars({ split, mine, label, rows = 3 }: { split: CallSplit | undefi
         <div key={c.choice}>
           <div className="flex items-baseline gap-2 text-[12px]">
             <span className={`min-w-0 flex-1 truncate ${c.choice === mine ? 'font-bold text-white' : 'text-slate-300'}`}>{c.choice === mine && <Check className="mr-1 inline h-3 w-3" style={{ color: 'var(--club)' }} />}{label(c.choice)}</span>
-            <span className="num font-bold text-white">{Math.round(c.pct * 100)}%</span>
+            <span className="num font-bold text-white">{percent(c.pct)}%</span>
           </div>
           <div className="mt-0.5 h-1.5 rounded-full bg-white/[.06]">
             <div className="h-1.5 rounded-full" style={{ width: `${Math.max(3, c.pct * 100)}%`, background: c.choice === mine ? 'rgb(var(--club-rgb))' : 'rgb(148 163 184 / .55)' }} />
@@ -372,11 +372,11 @@ export function VerdictCall({ topic, verdict }: { topic: string | undefined; ver
       </div>
       {split?.total ? (
         <>
-          <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-white/[.06]" role="img" aria-label={VERDICTS.map(([k, l]) => `${l} ${Math.round(pct(k) * 100)}%`).join(', ')}>
+          <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-white/[.06]" role="img" aria-label={VERDICTS.map(([k, l]) => `${l} ${percent(pct(k))}%`).join(', ')}>
             {VERDICTS.map(([k]) => (pct(k) ? <div key={k} style={{ width: `${pct(k) * 100}%`, background: VERDICT_TONE[k] }} className="h-2 border-r-2 border-[#0e1527] last:border-r-0" /> : null))}
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-mute">
-            {VERDICTS.map(([k, l]) => <span key={k}><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: VERDICT_TONE[k] }} />{l} {Math.round(pct(k) * 100)}%</span>)}
+            {VERDICTS.map(([k, l]) => <span key={k}><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: VERDICT_TONE[k] }} />{l} {percent(pct(k))}%</span>)}
             <span className="ml-auto">{split.total} fan{split.total === 1 ? '' : 's'} · the numbers say {verdict}</span>
           </div>
         </>

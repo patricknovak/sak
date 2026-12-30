@@ -5,6 +5,7 @@ import { useKept } from './keepState';
 import { useEffect } from 'react';
 import { got, realtimeChannel, reopened, selectAll, supabase } from './supabase';
 import { useRead } from './back';
+import { percent } from './format';
 
 export interface PoolOutcome { key: string; label: string }
 export interface PoolMarket {
@@ -41,7 +42,7 @@ export function quoteSell(q: Record<string, number>, b: number, key: string, sha
   return { coins: Math.floor(cost(q, b) - cost(nq, b)), after: prices(nq, b) };
 }
 
-export const pct = (p: number | undefined) => `${Math.round((p ?? 0) * 100)}%`;
+export const pct = (p: number | undefined) => `${percent(p ?? 0)}%`;
 export const isOpen = (m: PoolMarket, now = Date.now()) => m.status === 'open' && new Date(m.closes_at).getTime() > now;
 
 // the answers' colours, in order: rose for the first, then the rest of the palette (a two-answer question reads Yes/No)

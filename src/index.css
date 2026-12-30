@@ -172,6 +172,31 @@ html[data-typing] .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-t
   .chat-col, html[data-typing] .chat-col { height: calc(100dvh - 24px - max(24px, env(safe-area-inset-top) + 12px) - var(--banner, 0px) - var(--kb, 0px)); }
 }
 @utility above-dock { bottom: var(--dock); transition: bottom .25s cubic-bezier(.2,.7,.2,1); }
+/* A squares grid where there is room (30 December 2026, docs/DEVELOPMENT.md §9.184). On an iPad the grid was as wide as
+   the page: a hundred squares each two thumbs across, taller than the screen, so nobody saw all of it at once. Beside a
+   sidebar it stands at the left, as wide as lets the whole of it be seen (44rem at most, and never taller than the screen),
+   and what was under it on a phone stands beside it. A phone keeps the one column, and so does an iPad held upright, where
+   the grid has the height it needs and two columns left half the page empty under it. The rows: everything at the right takes
+   one of the first twelve, the grid spans them all and the last row takes up what the grid is taller by, so the cards at
+   the right stay together at the top. `dense`, or the grid, which comes after the first card in the page, would start a row
+   below it. A series has a card for every game, so the right is often the longer side: the grid stays where it is while
+   they are read. */
+.squares-page { display: flex; flex-direction: column; gap: 1rem; }
+/* wider than a phone, in the one column (an iPad held upright): the grid no wider than lets all of it be seen above the dock */
+@media (min-width: 700px) { .squares-page > .squares-grid { width: 100%; max-width: max(30rem, calc(100dvh - 33rem)); margin-inline: auto; } }
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px) {
+  .squares-page {
+    display: grid; grid-auto-flow: dense; align-items: start; gap: 0 1rem;
+    grid-template-columns: minmax(0, min(44rem, max(22rem, calc(100dvh - 14rem)))) minmax(17rem, 1fr);
+    grid-template-rows: repeat(12, auto) 1fr;
+  }
+  .squares-page > * { grid-column: 2; margin-bottom: 1rem; }
+  .squares-page > :last-child { margin-bottom: 0; }
+  .squares-page > .squares-across { grid-column: 1 / -1; }
+  .squares-page > .squares-grid { grid-column: 1; grid-row: span 13; max-width: none; margin-bottom: 0; }
+  /* it stays put only where all of it is on the screen: a window shorter than the grid would never show its last rows */
+  @media (min-height: 28rem) { .squares-page > .squares-grid { position: sticky; top: calc(var(--bar, 0px) + var(--banner, 0px) + 1rem); } }
+}
 .dock, .dock-shade { transition: transform .26s cubic-bezier(.3,.7,.3,1), opacity .2s; }
 html[data-typing] .dock { transform: translateY(130%); opacity: 0; pointer-events: none; }
 html[data-typing] .dock-shade { opacity: 0; }

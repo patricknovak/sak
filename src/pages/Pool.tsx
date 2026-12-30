@@ -16,7 +16,7 @@ import { useLeague, useNow } from '../lib/store';
 import { poolTitle, useBrand } from '../lib/brand';
 import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
-import { ago, countdown } from '../lib/format';
+import { ago, countdown, percent } from '../lib/format';
 import { answerColor, isOpen, pct, prices, usePool, useCoins, type PoolLeader, type PoolMarket, type PoolPosition } from '../lib/pool';
 import { CallsFeed, closesIn, Coins, MarketCard, PriceChart, TradeSheet } from '../components/Pool';
 import { Coin, Empty, Fit, LoadError, PageHeader, Section, TeamBadge, useAction, useToast } from '../components/ui';
@@ -274,7 +274,7 @@ export function PoolHome() {
         {main && myChance != null && myChanceTells(main) && (
           <Link to={`/leaders?g=${encodeURIComponent(main.key)}`} className="mt-2 flex items-center gap-2 rounded-2xl bg-black/20 px-3 py-2 text-sm ring-1 ring-white/10 hover:bg-black/30">
             <Dices className="h-4 w-4 shrink-0 text-gold" />
-            <span className="min-w-0 flex-1 text-slate-200"><b className="font-display text-base font-extrabold text-white">{myChance > 0 && myChance < 0.01 ? '<1%' : `${Math.round(myChance * 100)}%`}</b> chance to win {main.title}</span>
+            <span className="min-w-0 flex-1 text-slate-200"><b className="font-display text-base font-extrabold text-white">{myChance > 0 && myChance < 0.01 ? '<1%' : `${percent(myChance)}%`}</b> chance to win {main.title}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-mute" />
           </Link>
         )}
@@ -691,7 +691,7 @@ export function Questions() {
             <div className="grid gap-3 md:grid-cols-2">{ms.map((m) => <MarketCard key={m.id} m={m} positions={positions} trades={trades} />)}</div>
           </Section>
         ))}
-      <p className="px-1 text-xs text-mute">{now ? 'Prices are the pool’s chances: they move with every call and add up to 100%.' : null}</p>
+      <p className="px-1 text-xs text-mute">{now ? 'Prices are the pool’s chances: they move with every call.' : null}</p>
     </div>
   );
 }
@@ -973,7 +973,7 @@ export function PoolLeaders() {
               );
             })()}
             <BoardRows g={g} extra={g.kind === 'questions' ? (r) => { const l = leaders?.find((x) => x.team_id === r.team_id); return l ? <><Coins n={l.coins} /> in hand</> : null; }
-              : chances ? (r) => { const c = chances.get(r.team_id); return c ? <span className={`whitespace-nowrap ${c >= 0.25 ? 'text-emerald-300' : ''}`}>{c > 0 && c < 0.01 ? '<1%' : `${Math.round(c * 100)}%`} to win</span> : null; } : undefined} />
+              : chances ? (r) => { const c = chances.get(r.team_id); return c ? <span className={`whitespace-nowrap ${c >= 0.25 ? 'text-emerald-300' : ''}`}>{c > 0 && c < 0.01 ? '<1%' : `${percent(c)}%`} to win</span> : null; } : undefined} />
             <ShareButton className="btn-gold w-full py-3" label="Share the table" make={async () => shareBoard()} />
             <p className="px-1 text-center text-sm text-mute"><Link to={newPoolPath('scoreboard_cta')} className="reach font-semibold text-sky-300">Start your own pool</Link></p>
           </Held>
