@@ -5639,3 +5639,44 @@ one-off changes do.
 **What it wants afterwards.** The pool's questions close on 10 January and the NFL's weeks end that weekend, so the sample world goes stale then. Every
 later version of the app is reviewed with the same account: it wants something fresh before each submission, the playoff bracket from the night
 of the 10th first.
+
+### 9.182 Starting a pool no longer scores the hockey season again (30 December 2026)
+
+**How it was found.** To be sure the reviewer's sample pool (§9.181) goes through the same rules on the live site as on the copy it was tried
+on, the trial ran once more with the database counting every function it called (`track_functions = 'all'`, then `pg_stat_user_functions`).
+Forty-nine of them, and one was `_score`, the fantasy points of one stat line, called 3,138 times: for five made-up people joining a pool about an
+awards night.
+
+**What was wrong.** Since migration 83 a league's rules row points at the profile for its scoring weights, and a trigger
+(`_league_rules_profile`) scored the whole season under that profile whenever a rules row was made, because "a profile nobody else uses may be
+stale, so it is always brought up to date". A new league or pool copies the founding league's weights, and all fourteen on the live site score
+with them. So every start, of a questions pool too:
+
+- scored every stat line of the season again: 24,238 on 30 December, 0.47 seconds of arithmetic on the live database and more each week, inside
+  the tap on Start;
+- wrote none of them, since each came out as it was, but locked every kept line until the start was done, and those are the lines the night's
+  scores run writes;
+- moved `stats_gen`, the counter that says the box scores changed (migrations 244 and 248), so every phone open in a fantasy league read tonight's
+  points and the standings again, and the season's kept numbers were built again within the minute.
+
+Nobody noticed because fourteen leagues and pools were opened in three months. A playoff weekend with fifty starts would have.
+
+**The rule now** (migration 418). Weights another league already scores with are current: every new or corrected stat line is scored under every
+profile a rules row points at (`_player_game_points`), and so are the players' values (`recompute_player_values`). So the season is scored on the
+spot only when no other league's row points at the profile: new weights, or weights whose last league moved off them, which is the stale case the
+old comment meant. A commissioner who saves brand-new weights still waits while the season is scored, as before, and `rescore_all` is unchanged.
+
+**Checked before it went in**, on the live site and changing nothing: `_league_rules_profile` and the twelve functions around it were the repo's
+(the same fingerprints), and the points kept for the one profile in use matched a fresh count on all 24,238 lines, as did the values kept for all
+1,338 players. The scoring that is now left out was changing nothing.
+
+**Tested.** The flow test's scoring section, inside a transaction it rolls back: a line that lands while nobody scores with a set of weights is
+not kept for them; a league that takes those weights up again has it scored on the spot; and a league that goes back to weights another league
+scores with scores nothing, which the test sees by setting one kept line wrong first and finding it still wrong. That last check fails on the old
+function. The pools section holds that a start leaves `stats_gen` where it was. On a copy with 51 game lines and 1,325 players a start went from
+96 ms to 20.
+
+**On the live site** at 14:15 UTC the same day, on Patrick's "Apply 418", as `profile_fill_once`. Read a minute before and again straight after:
+the function went from the old fingerprint to the migration's, with the rights it had (its owner and the service role) and its trigger; the points
+kept, the values kept and every league's profile had the same marks as before; not one of the 24,238 lines differed from a fresh count;
+`stats_gen` had not moved; and the database's log had nothing in it.

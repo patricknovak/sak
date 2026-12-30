@@ -1901,6 +1901,7 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.expect('the north moved to a new profile', (select profile_id <> 1 from league_rules where league_id = :league2)
   and (select count(*) from scoring_profiles) = :profiles0 + 1);
+select profile_id as north_profile from league_rules where league_id = :league2 \gset
 select pg_temp.expect('SaK''s points never moved', (select md5(string_agg(game_id || ':' || player_id || ':' || fpts, ',' order by game_id, player_id)) from player_game_points where profile_id = 1) = :'sak_points0'
   and (select md5(string_agg(game_id || ':' || player_id || ':' || fpts, ',' order by game_id, player_id)) from player_games) = :'sak_compat0');
 select pg_temp.expect('SaK''s projections and ranks never moved', (select md5(string_agg(player_id || ':' || proj || ':' || last_fp || ':' || rank, ',' order by player_id)) from player_values where profile_id = 1) = :'sak_values0'
@@ -1927,6 +1928,37 @@ select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.expect('same weights, same profile', (select profile_id = 1 from league_rules where league_id = :league2)
   and (select count(*) from scoring_profiles) = :profiles0 + 1);
 select pg_temp.expect('SaK''s points still never moved', (select md5(string_agg(game_id || ':' || player_id || ':' || fpts, ',' order by game_id, player_id)) from player_game_points where profile_id = 1 and game_id <> 995) = :'sak_points0');
+-- taking up weights scores the season on the spot only when nobody else scores with them (migration 418): until then
+-- every league and pool opened scored the whole season again. Tried inside a transaction that is rolled back, so the
+-- two leagues go on as they were
+begin;
+-- a line lands while nobody scores with the north's old weights: it is scored for the leagues that are there
+insert into games (id, date, start_utc, home, away, state) values (996, today_et(), now() - interval '1 hour', 'TOR', 'MTL', 'LIVE');
+insert into player_games (game_id, player_id, date, stats) values (996, :sc_player, today_et(), '{"g":2,"a":0,"sog":3}');
+select pg_temp.expect('weights nobody scores with are not kept up', not exists (select 1 from player_game_points where game_id = 996 and profile_id = :north_profile)
+  and exists (select 1 from player_game_points where game_id = 996 and profile_id = 1));
+-- one of SaK's kept lines is set wrong on purpose, to see whether anything scores SaK's season again
+update player_game_points set fpts = fpts + 1000 where profile_id = 1 and game_id = :sc_game and player_id = :sc_player;
+-- the north takes its old weights up again: nobody else scores with them, so its season is scored now, the new line too
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000099', false);
+set role authenticated;
+select commish_update_scoring((select jsonb_set(scoring, '{skater,g}', to_jsonb((scoring->'skater'->>'g')::numeric * 2)) from league));
+reset role;
+select pg_temp.expect('weights nobody scored with are brought up to date when a league takes them up', (select profile_id = :north_profile from league_rules where league_id = :league2)
+  and (select pp.fpts = _score(sp.scoring, '{"g":2,"a":0,"sog":3}') from player_game_points pp join scoring_profiles sp on sp.id = pp.profile_id
+       where pp.profile_id = :north_profile and pp.game_id = 996 and pp.player_id = :sc_player));
+-- then back to SaK's weights, which SaK scores with: they are current, so nothing of SaK's is scored again
+set role authenticated;
+select commish_update_scoring(:'sak_scoring'::jsonb);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.expect('weights another league scores with are not scored again', (select profile_id = 1 from league_rules where league_id = :league2)
+  and (select pp.fpts = _score(sp.scoring, pg.stats) + 1000 from player_game_points pp join scoring_profiles sp on sp.id = pp.profile_id
+       join player_games pg on pg.game_id = pp.game_id and pg.player_id = pp.player_id
+       where pp.profile_id = 1 and pp.game_id = :sc_game and pp.player_id = :sc_player));
+rollback;
+select pg_temp.expect('and the trial left nothing behind', not exists (select 1 from games where id = 996)
+  and (select md5(string_agg(game_id || ':' || player_id || ':' || fpts, ',' order by game_id, player_id)) from player_game_points where profile_id = 1 and game_id <> 995) = :'sak_points0');
 select 'scoring per league', true;
 
 -- ───────────── the league pass ─────────────
@@ -3719,6 +3751,7 @@ select 'host kind', true;
 
 -- ───────────── one account, every pool (migration 151) ─────────────
 reset role;
+select gen as gen_before_pool from stats_gen \gset
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000082', false);
 set role authenticated;
 select set_config('t.mp', my_pools()::text, false);
@@ -3727,6 +3760,12 @@ select pg_temp.expect('my pools lists the pool she is in, with where she stands'
        from jsonb_array_elements(current_setting('t.mp')::jsonb) e));
 select set_config('t.op', pool_start('Office Pool', '#f7c548')::text, false);
 select pg_temp.expect('she starts a pool of her own in one step', current_setting('t.op')::jsonb->>'slug' = 'office-pool');
+-- a pool takes the founding league's weights, which that league scores with, so its start scores nothing again and
+-- tells no open phone that the box scores moved (migration 418)
+reset role;
+select pg_temp.expect('starting a pool leaves the season''s points alone', (select gen from stats_gen) = :gen_before_pool
+  and (select profile_id from league_rules where league_id = (current_setting('t.op')::jsonb->>'id')::int) = (select profile_id from league_rules where league_id = 1));
+set role authenticated;
 select pg_temp.expect('and hosts it with the opening coins', (select t.is_commish and cb.balance = 1000 from teams t join coin_balances cb on cb.team_id = t.id
   where t.league_id = (current_setting('t.op')::jsonb->>'id')::int and t.user_id = '00000000-0000-0000-0000-000000000082'));
 select pg_temp.expect('it is a live prediction pool with no money in it', (select l.kind = 'predict' and l.status = 'active' and not (r.features ? 'money')
