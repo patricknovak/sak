@@ -11,7 +11,7 @@ import { Facts, Fit, LoadError, PageHeader, Section, TeamBadge, Toggle, useActio
 import { Crest } from '../components/Crest';
 import { ShareButton, useCardBrand } from '../components/ShareButton';
 import { shareCard } from '../lib/shareCard';
-import { ATS_LINE, KINDS, MISSED_LINE, PICKEM_PRESETS, PRESETS, atsFits, SQUARES_DEFAULT, eventGrids, gridRules, type GameKind, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
+import { ATS_LINE, FOLD_PAST, KINDS, MISSED_LINE, PICKEM_PRESETS, PRESETS, atsFits, SQUARES_DEFAULT, eventGrids, gridRules, type GameKind, type PickemPreset, type PoolEvent, type SeriesPreset, type SquaresRules } from '../lib/poolGames';
 import { SquaresGame, SquaresLine, type SquaresData } from '../components/Squares';
 import { PickemGame, type PickemData } from '../components/Pickem';
 import { BracketGame, type BracketData } from '../components/Bracket';
@@ -539,7 +539,7 @@ export function PoolGameCards({ games }: { games: PoolGame[] | null }) {
   const open = games.filter((g) => g.status === 'open')
     .sort((a, b) => Number(b.to_pick > 0) - Number(a.to_pick > 0) || lockAt(a) - lockAt(b) || a.id - b.id);
   const done = games.filter((g) => g.status !== 'open').sort((a, b) => b.id - a.id);
-  const fold = done.length > 2 && !showDone;
+  const fold = done.length > FOLD_PAST && !showDone;
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {me?.role === 'gm' && open.some((g) => g.kind === 'bracket' && !g.locked && g.to_pick > 0) && <HoldInstall />}
@@ -558,7 +558,7 @@ export function PoolGameCards({ games }: { games: PoolGame[] | null }) {
           </Link>
         );
       })}
-      {done.length > 2 && (
+      {done.length > FOLD_PAST && (
         <button type="button" onClick={() => setShowDone(!showDone)} className="rounded-2xl border border-white/[.07] bg-white/[.03] px-4 py-3 text-left text-sm font-semibold text-slate-300 hover:text-white md:col-span-2">
           {showDone ? `Hide the finished ${done.length === 1 ? 'game' : 'games'}` : `Show ${counted(done.length, 'finished game')}`}
         </button>

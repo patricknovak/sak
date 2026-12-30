@@ -103,6 +103,8 @@ const SWAPS: readonly Swap[] = [
 
   // the Book
   [/\bBook tickets\b/g, 'Board calls'], [/\bBook ticket\b/g, 'Board call'],
+  // the night's line in the chat and on the home page's wire, which starts with the word and no "The"
+  [/^📖 Book settled /u, '📖 The Board settled '],
   [/\b([Tt])he Book\b/g, '$1he Board'], [/([’'])s Book\b/g, '$1s Board'], [/\bBook (market|leaderboard)\b/g, 'Board $1'],
   [/\bsportsbooks?\b/gi, 'board'],
   // tickets

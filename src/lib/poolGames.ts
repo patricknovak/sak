@@ -176,3 +176,11 @@ export const ATS_LINE = said('Each pick takes the market\u2019s line when you ma
 // the centre for a competition played in rounds (#/centre/<competition>), by its sport
 export const centreName = (sport: string | null | undefined) =>
   ({ nfl: 'NFL centre', nba: 'NBA centre', nhl: 'NHL weeks' } as Record<string, string>)[sport ?? ''] ?? 'Match centre';
+
+// A pool that has played for months has more finished games than open ones (a sheet on every game of a series adds
+// up). Wherever a member chooses among a pool's games, the finished ones fold away once there are more than this many:
+// the cards on the pool's home, the chips over its Table. The one being read always shows.
+export const FOLD_PAST = 2;
+export function shownChips<G extends { key: string; status: string }>(games: G[], sel: string, all: boolean): G[] {
+  return all || games.filter((g) => g.status === 'done').length <= FOLD_PAST ? games : games.filter((g) => g.status !== 'done' || g.key === sel);
+}

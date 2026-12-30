@@ -1,10 +1,10 @@
 // The pool's Table (migration 169): every game the pool runs, one tap apart, each ranked the same way whatever its kind.
 // The main game leads; the arrows count from where the day began; a row that can no longer finish first says so.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForVisit, useKept } from '../lib/keepState';
 import { useHolding } from './Held';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Dices } from 'lucide-react';
+import { ChevronDown, ChevronRight, Dices } from 'lucide-react';
 import { useLeague } from '../lib/store';
 import { rpc, supabase } from '../lib/supabase';
 import { kindOf, outOfIt, type BoardGame, type BoardRow } from '../lib/poolScoreboard';
@@ -12,7 +12,8 @@ import { allLevel } from '../lib/poolHero';
 import { Coins } from './Pool';
 import { Facts, Fit, Rank, TeamBadge } from './ui';
 import { said as ours } from '../lib/plainWords';
-import { percent } from '../lib/format';
+import { counted, percent } from '../lib/format';
+import { FOLD_PAST, shownChips } from '../lib/poolGames';
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -37,16 +38,27 @@ function FitScore({ g, v }: { g: BoardGame; v: number }) {
 
 // the chips that switch between games, the main one first and crowned
 export function GameChips({ games, sel, onPick }: { games: BoardGame[]; sel: string; onPick: (key: string) => void }) {
+  // a pool that has played for months has more finished games than open ones, and a chip for each pushed the table
+  // off the screen. Past two they fold behind one chip, as they do on the pool's home; the one being read always shows
+  const [all, setAll] = useState(false);
   if (games.length < 2) return null;
+  const folds = games.filter((g) => g.status === 'done').length > FOLD_PAST;
+  const shown = shownChips(games, sel, all);
   return (
     <div className="flex flex-wrap gap-1.5">
-      {games.map((g) => (
+      {shown.map((g) => (
         <button aria-pressed={g.key === sel} key={g.key} type="button" onClick={() => onPick(g.key)}
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition ${g.key === sel ? 'bg-gold text-ice ring-gold' : 'bg-white/[.04] text-slate-200 ring-white/10 hover:bg-white/[.08]'}`}>
           <Ico e={g.crown ? '👑' : kindOf(g.kind).icon} plain={g.key === sel} className="shrink-0" />{g.title}
           {g.status === 'done' && <span className={`rounded-full px-1.5 py-px text-[9px] uppercase tracking-wider ${g.key === sel ? 'bg-black/15' : 'bg-white/10 text-mute'}`}>Final</span>}
         </button>
       ))}
+      {folds && (
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)}
+          className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-mute ring-1 ring-white/10 transition hover:text-white">
+          {all ? 'Hide the finished games' : counted(games.length - shown.length, 'finished game')}<ChevronDown className={`h-3.5 w-3.5 transition ${all ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      )}
     </div>
   );
 }

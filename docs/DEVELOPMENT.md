@@ -5886,6 +5886,10 @@ app's shell, found words the database wrote that come another way: a page draws 
 - **A time in UTC.** The road in that sheet said a challenge settles "the morning of Thu, Dec 31, 12:45 UTC", two lines above a sentence
   that gave the same time on the reader's own clock. Both ask `settleTime()` now.
 - **Small words.** "A pool needs a buy-in in coins" came out as "a entry"; the list says "an entry" after "a".
+- **The night's line from the Board.** Every morning the Board has settled, the chat gets "📖 Book settled 3 markets: …", and the
+  home page's League wire shows it. It starts with the word and no "The", which is what the list goes by, so the app said "Book"
+  there, on the first page a GM opens. It has a rule of its own, and the test reads every string any migration holds with the word
+  in it through the list: none is left.
 - **A title inside a sentence.** Our own plain titles begin "The" ("The bracket", "The daily streak"), and the sentences that carry
   one were written as if it didn't: a finished game's card said "won The bracket", the week card "Top of The bracket", a member's
   share line "My calls in The bracket", and the pool table's "The The bracket table in Pod Squad". `inLine` (`src/lib/format.ts`) says
@@ -5925,3 +5929,19 @@ app's shell, found words the database wrote that come another way: a page draws 
 
 The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
 a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.
+
+### 9.186 A pool with a season behind it (30 December 2026)
+
+Seen on a test pool that has played sixty games, which is where a pool on a whole season ends up: a question sheet on every game of a
+series, squares every week.
+
+- **The Table's chips.** The Table lists a chip for each of the pool's games, to switch between their tables, and wraps them. With
+  thirty-nine finished games the chips filled two screens and the table began under them. Past two finished games they fold behind
+  one chip ("39 finished games"), which opens them again; the game being read always shows, so a link to a finished game's table
+  still lands on a lit chip. It is the rule the pool's home already had for its cards, and the two share it now (`FOLD_PAST`,
+  `shownChips` in `src/lib/poolGames.ts`, held by `new-person.test.mjs`). The Picks page needed nothing: its games are one row that
+  goes sideways, the open ones first.
+- **A club that went out at once.** Where clubs are dealt from the hat, a club that lost its first series was listed "Out after 0
+  rounds". It reads "Out in its first round".
+
+No pool on the live site has more than two games today, so nobody has met the first of these yet.

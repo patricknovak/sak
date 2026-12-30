@@ -92,4 +92,19 @@ assert.deepEqual([draftRounds(ROSTER, 0, false), draftRounds(ROSTER, 6, false), 
 const D = (status, order_set = false) => ({ status, order_set });
 assert.deepEqual([rosterOpen('predraft', D('scheduled')), rosterOpen('predraft', null), rosterOpen('predraft', D('scheduled', true)), rosterOpen('draft', D('live')), rosterOpen('season', D('done'))], [true, true, false, false, false]);
 
+// the chips over a pool's Table: every game until more than two are finished, then the open ones and the one being read
+{
+  const { FOLD_PAST, shownChips } = await import('../../src/lib/poolGames.ts');
+  const G = (key, status = 'open') => ({ key, status });
+  const few = [G('a'), G('b', 'done'), G('c', 'done')];
+  assert.equal(FOLD_PAST, 2);
+  assert.deepEqual(shownChips(few, 'a', false), few, 'two finished games are just shown');
+  const many = [G('a'), G('b'), G('c', 'done'), G('d', 'done'), G('e', 'done')];
+  assert.deepEqual(shownChips(many, 'a', false).map((g) => g.key), ['a', 'b'], 'past two, the finished ones fold away');
+  assert.deepEqual(shownChips(many, 'd', false).map((g) => g.key), ['a', 'b', 'd'], 'the one being read always shows');
+  assert.deepEqual(shownChips(many, 'a', true), many, 'and one tap brings them all back');
+  const over = [G('c', 'done'), G('d', 'done'), G('e', 'done')];
+  assert.deepEqual(shownChips(over, 'e', false).map((g) => g.key), ['e'], 'a pool whose games are all over shows the one it is on');
+}
+
 console.log('new person: what the first screens say, places, tabs and a league’s colour all hold');
