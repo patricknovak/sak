@@ -128,12 +128,14 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
       isNativePlatform: () => true, getPlatform: () => 'ios',
       PluginHeaders: [
         { name: 'AppLock', methods: [{ name: 'available', rtype: 'promise' }, { name: 'verify', rtype: 'promise' }] },
-        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance', 'pools'].map((name) => ({ name, rtype: 'promise' })) },
+        { name: 'LiveNight', methods: ['available', 'start', 'update', 'end', 'glance', 'pools', 'actions', 'places'].map((name) => ({ name, rtype: 'promise' })) },
       ],
       nativePromise: (plugin: string, method: string, options?: unknown) => {
         calls.push(`${plugin}.${method}`);
         if (plugin === 'LiveNight' && method === 'glance') w.__glance = options;
         if (plugin === 'LiveNight' && method === 'pools') w.__pools = options;
+        if (plugin === 'LiveNight' && method === 'actions') w.__actions = options;
+        if (plugin === 'LiveNight' && method === 'places') w.__places = options;
         return Promise.resolve(plugin === 'AppLock' && method === 'available' ? { ok: true, kind: 'face' } : { ok: true });
       },
       nativeCallback: () => undefined,
@@ -163,6 +165,24 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   // and the phone is handed the member's pools by name and web name, and nothing else about them
   await expect.poll(() => page.evaluate(() => (window as unknown as { __pools?: unknown }).__pools), { timeout: 20_000 })
     .toEqual({ pools: [{ slug: 'oscars-night', name: 'Oscars Night', kind: 'predict' }, { slug: 'beer-league', name: 'Beer League', kind: 'fantasy' }] });
+  // and what the app's icon offers when it is held: they have a team in one of the two, so its lineup comes first (§9.172)
+  const held = await page.evaluate(() => (window as unknown as { __actions: { actions: { title: string; route: string; symbol: string }[] } }).__actions.actions);
+  expect(held.map((a) => [a.title, a.route])).toEqual([['My lineup', '/team'], ['Live scores', '/scoreboard'], ['Chat', '/chat'], ['My pools', '/pools']]);
+  expect(held[0].symbol).toBe('person.3.fill');
+  // and an iPad's menu bar has every page of the pool that is open, whatever else they are in: the dock's places first,
+  // the rest under the headings they have in More (§9.173)
+  type Place = { title: string; route: string; symbol: string; group?: string };
+  const places = await page.evaluate(() => (window as unknown as { __places: { places: Place[] } }).__places.places);
+  expect(places[0]).toEqual({ title: 'Home', route: '/', symbol: 'house' });
+  expect(places.filter((p) => !p.group).map((p) => p.title)).toEqual(['Home', 'Questions', 'Chat', 'Table']);
+  expect(places.filter((p) => p.group === 'You').map((p) => p.title)).toEqual(expect.arrayContaining(['Host', 'My pools', 'My Profile']));
+  // Command R, handed on by the app: there is no browser around it to load the page again
+  const again = page.waitForRequest((r) => /\/rest\/v1\/teams\b/.test(r.url()), { timeout: 10_000 });
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', metaKey: true })));
+  await again;
+  // and Command K the finder, once
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true })));
+  await expect(page.getByRole('dialog', { name: 'Find anything' })).toHaveCount(1);
 });
 
 // Android's widget reads the same address (docs/DEVELOPMENT.md §9.104): its own plugin is handed the numbers and the
@@ -174,9 +194,10 @@ test('on Android the widget is handed its numbers and the address it reads betwe
     w.CapacitorCustomPlatform = { name: 'android' };
     w.Capacitor = {
       isNativePlatform: () => true, getPlatform: () => 'android',
-      PluginHeaders: [{ name: 'Glance', methods: [{ name: 'glance', rtype: 'promise' }] }],
+      PluginHeaders: [{ name: 'Glance', methods: [{ name: 'glance', rtype: 'promise' }, { name: 'actions', rtype: 'promise' }] }],
       nativePromise: (plugin: string, method: string, options?: unknown) => {
         if (plugin === 'Glance' && method === 'glance') w.__glance = options;
+        if (plugin === 'Glance' && method === 'actions') w.__actions = options;
         return Promise.resolve({ ok: true });
       },
       nativeCallback: () => undefined,
@@ -184,10 +205,14 @@ test('on Android the widget is handed its numbers and the address it reads betwe
   });
   let asked = 0;
   await page.route('**/rest/v1/rpc/glance_link', (route) => { asked += 1; return route.fulfill(json('cd'.repeat(32))); });
+  await page.route('**/rest/v1/rpc/my_pools', (route) => route.fulfill(json([
+    { league_id: 5, slug: 'oscars-night', name: 'Oscars Night', short: 'Oscars', kind: 'predict', status: 'active', sport: 'none', role: 'commish', team_id: 1, team: 'Alex', here: true, brand: {} }])));
   await page.goto('./#/');
   const glance = () => page.evaluate(() => (window as unknown as { __glance?: { league?: string; feed?: string } }).__glance ?? {});
   await expect.poll(async () => (await glance()).league, { timeout: 30_000 }).toBe('Oscars Night');
   expect((await glance()).feed).toBe('cd'.repeat(32));
   expect(asked).toBe(1);
+  // in pools only, so the icon offers no lineup and no scoreboard (§9.172)
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __actions?: { actions: { title: string }[] } }).__actions?.actions.map((a) => a.title)), { timeout: 20_000 })
+    .toEqual(['My picks', 'The table', 'Chat', 'My pools']);
 });
-

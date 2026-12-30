@@ -3,6 +3,7 @@ import Capacitor
 #if canImport(ActivityKit)
 import ActivityKit
 #endif
+import UIKit
 import WidgetKit
 
 // The game night on the Lock Screen, from the site's side (src/lib/liveNight.ts): the site starts it when a game
@@ -19,7 +20,9 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "end", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "glance", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pools", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pools", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "actions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "places", returnType: CAPPluginReturnPromise)
     ]
 
     private var watching: Task<Void, Never>?
@@ -151,5 +154,35 @@ public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         if PoolShelf.write(Array(list.prefix(40))) { SuperPoolsShortcuts.updateAppShortcutParameters() }
         call.resolve(["ok": true, "count": list.count])
+    }
+
+    // Press and hold the app's icon (§9.172): the places this member has, worked out by the site (src/lib/iconActions.ts)
+    // and kept by the phone until they change. SceneDelegate opens the one that is chosen. An empty list (signed out)
+    // leaves the icon with none.
+    @objc func actions(_ call: CAPPluginCall) {
+        let rows = (call.getArray("actions") ?? []).compactMap { $0 as? [String: Any] }
+        let items: [UIApplicationShortcutItem] = rows.prefix(4).compactMap { a in
+            guard let id = a["id"] as? String, let title = a["title"] as? String, let route = a["route"] as? String, route.hasPrefix("/") else { return nil }
+            return UIApplicationShortcutItem(type: "com.superpoolsai.app." + id, localizedTitle: title, localizedSubtitle: a["sub"] as? String,
+                                             icon: (a["symbol"] as? String).map { UIApplicationShortcutIcon(systemImageName: $0) },
+                                             userInfo: ["route": route as NSString])
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.shortcutItems = items
+            call.resolve(["ok": true, "count": items.count])
+        }
+    }
+
+    // The pages of the league or pool that is open, for an iPad's menu bar and a keyboard (PageMenus in App.swift, §9.173)
+    @objc func places(_ call: CAPPluginCall) {
+        let rows = (call.getArray("places") ?? []).compactMap { $0 as? [String: Any] }
+        let list: [Place] = rows.compactMap { p in
+            guard let title = p["title"] as? String, let route = p["route"] as? String, !title.isEmpty, route.hasPrefix("/") else { return nil }
+            return Place(title: title, route: route, symbol: p["symbol"] as? String ?? "square.grid.2x2", group: p["group"] as? String)
+        }
+        DispatchQueue.main.async {
+            if Places.shared.list != list { Places.shared.list = list }
+            call.resolve(["ok": true, "count": list.count])
+        }
     }
 }

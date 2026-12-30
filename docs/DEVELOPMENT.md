@@ -2642,8 +2642,8 @@ A build from a Mac: Node 24, `npm ci && npm run app:sync`, then `xcodebuild arch
 four builds carried a dated `CURRENT_PROJECT_VERSION`). Since 22 December that is one script, signed with the App
 Store Connect key rather than Xcode's sign-in: `scripts/ios-release.sh`, §9.128.
 
-- **Quick actions:** press and hold the app's icon for My lineup, Live scores, Chat and My pools. `Info.plist` names
-  them and the page each opens; `SceneDelegate.swift` hands the page to the site as an address on the one app's host,
+- **Quick actions:** press and hold the app's icon for My lineup, Live scores, Chat and My pools. Since 30 December
+  they are the member's own (§9.172); `SceneDelegate.swift` hands the page to the site as an address on the one app's host,
   the same road a link takes (`linkToRoute`), so a cold start and a return both land on the page.
 - **The icon's number:** an alert to an iPhone carries how many alerts are unread across every team that phone is
   signed up for (`unreadOn` in the push function, capped at 99). Opening the app clears the delivered alerts and the
@@ -2926,9 +2926,8 @@ Found reading the project against Apple's submission checks, neither seen on a p
   rating follows; whether the store apps reword "Side Bets", "Lines & bets" and "Bets" is Patrick's call. Still
   needed from him before a submission: a demo account in a seeded pool and league, and a recording of the Lock Screen
   card. The doc changes with the code, as `#/privacy` does.
-- **Android: press and hold the icon** (`android/app/src/main/res/xml/shortcuts.xml`): the same four places as the
-  iPhone's quick actions (My lineup, Live scores, Chat, My pools), each a link the app already opens through
-  `linkToRoute`. Built in CI; not seen on a phone.
+- **Android: press and hold the icon**: the same places as the iPhone's quick actions, each a link the app already opens
+  through `linkToRoute` (the member's own since 30 December, §9.172). Built in CI; not seen on a phone.
 - **End-to-end** (`e2e/app-alerts-calendar.spec.ts`): the alert switches on Profile (a pool's own groups, a flip
   saves the list, no card on a database without the table) and the pool's calendar file (one event per lock and per
   closing question, each with its reminder).
@@ -5172,8 +5171,8 @@ half of it for its letters alone. It is up after 2.7 now, and the letters change
 - **What it is read in meanwhile** is the phone's own condensed letters at Barlow's width and on its line (`Barlow Stand-in` in `landing/site.css`:
   Avenir Next Condensed at 87, 88.5 and 90.5 percent, measured side by side), so a headline breaks where it will and is as tall as it will be.
   Safari knows a line of its own for a stand-in
-  [from 27.3 on](https://web-platform-dx.github.io/web-features-explorer/features/font-metric-overrides); before that the words settle three to
-  five points lower as the letters change. Wherever Barlow Condensed is asked for, the stand-in comes next.
+  [from 27.3 on](https://web-platform-dx.github.io/web-features-explorer/features/font-metric-overrides); before that the words settle five to
+  seven points lower as the letters change. Wherever Barlow Condensed is asked for, the stand-in comes next.
 
 **Held** by `landing-review.test.mjs` (every page has the line and names no font of its own accord, and every condensed letter has its stand-in) and
 `e2e/landing.spec.ts` (the letters come with the page, and in an iPhone's browser after its words).
@@ -5196,3 +5195,57 @@ half of it for its letters alone. It is up after 2.7 now, and the letters change
 
 **Held** by `home-bar.test.mjs` (one place asks the phone) and a journey in `e2e/app-fantasy-league.spec.ts` on a page as short as that phone's,
 which reads the two rules only an iPhone goes by as they were built.
+
+### 9.171 Game night on the watch, in the car and with the phone on its side (30 December 2026)
+
+The Lock Screen card (§9.74) goes further than the phone's own screen. Apple shows it on a paired Apple Watch (at the top of the Smart Stack), on a
+car's screen, in StandBy and, since iOS 27, in the Dynamic Island with the phone on its side. Nobody had looked at it there.
+
+- **A watch and a car.** With no card made for them, both put the island's two halves side by side: a number and a place. They have one of their own
+  now (`NightSmall`, asked for with `supplementalActivityFamilies([.small])`, iOS 18 and later): the points as large as the room allows, the place in
+  its ring, and the last thing that happened. Apple leaves it [152 by 70 points on the smallest watch, and up to 240 by 100 in a
+  car](https://developer.apple.com/design/human-interface-guidelines/live-activities).
+- **Small halves.** With the phone on its side, on a folding iPhone, and beside two other cards on the newest phones, iOS 27 leaves each half of the
+  island [a circle of 28 points](https://developer.apple.com/documentation/swiftui/environmentvalues/isdynamicislandlimitedinwidth), where "41.5" and
+  "Final" ended in dots. There the points are a whole number and the place is its ring (`Half`).
+- **StandBy** stretches the card's ground over the whole screen, and the league's glow stopped dead where the card would have ended. It is left out there.
+- **No place before there is one.** While everyone was level the card said "1st", to all of them. Both rules (`nightState.ts`, `poolNightState.ts`)
+  leave the place out until somebody is ahead, as the widget and a pool's home do, and the island says "Tonight" until a game has begun, where it said
+  "Live".
+- **A dark league colour** is lifted until it reads, on the card and on the widget, as it is on the site (`bright` in `src/lib/shades.ts`).
+
+**To see it** without a watch, a car or a game night: `scripts/ios-card.sh` on a Mac draws the card at every size it is shown, a made-up league in it.
+**Held** by `lock-night.test.mjs`, `lock-pool.test.mjs` and `glance.test.mjs`.
+
+### 9.172 The app's icon offers what the member has (30 December 2026)
+
+Press and hold the app's icon and it offered My lineup, Live scores, Chat and My pools, to everybody. Those four were written into the app, so
+somebody who is only in a pool about an awards night was offered a lineup and a hockey scoreboard, and so was a phone nobody had signed in on.
+
+- **The site works them out** (`src/lib/iconActions.ts`) from the member's own leagues and pools, and hands them to the phone with the list it already
+  hands over for Siri (`src/lib/poolShelf.ts`): with a team in a fantasy league the four there were; watching one, Live scores and Standings; in pools
+  only, My picks and The table; in nothing yet, Start a pool and Fan zones. Signing out leaves the icon with none.
+- **The phone keeps them** until they change: `LiveNightPlugin.actions` on an iPhone and an iPad, `GlancePlugin.actions` on Android. Nothing is written
+  into the app any more, since a phone puts what is written in ahead of the member's own.
+- A place picked there opens as it did: an address on the app's host, read by `linkToRoute`.
+
+**Held** by `icon-actions.test.mjs` (who is offered what, each a page there is, with a picture on Android) and the two journeys through the phone's
+bridge in `e2e/app-lock.spec.ts`.
+
+### 9.173 An iPad's menu bar, its keyboard and its window (30 December 2026)
+
+Since iPadOS 26 every app on an iPad has a menu bar, as on a Mac (a swipe down from the top edge, or the pointer moved there), and can stand in a
+window of any size. Ours had only what Apple puts in everybody's: Copy, Paste, Close Window.
+
+- **The menu bar.** View has the dock's places with their pictures, on Command 1 to 5, where
+  [Apple asks an app to keep its tabs](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar.md), and Update Now on Command R,
+  which reads everything again as the chip does: there is no browser around the app to load the page again. Go has Back, Forward and Find Anything
+  (Command K), then every other page the member has, under the headings of More. My Profile stands under Settings. The site hands the pages over and
+  again when another league or pool is opened (`usePlaces` in `src/lib/poolShelf.ts`, from the list Find anything searches), each with a picture of
+  Apple's own (`src/lib/symbols.ts`), and `PageMenus` in `App.swift` draws them. With nobody signed in the menus are there and dimmed.
+- **The window.** An iPad puts a window's three buttons in its top left corner, over the site's crest. The app asks for the `minimal`
+  style (`SceneDelegate.swift`), which iPadOS counts in the screen's safe area, and the page keeps clear of that as it does of the clock.
+
+**Held** by `icon-actions.test.mjs` (every page in the dock and in More has its picture), `native-plugins.test.mjs` (every method the site asks a
+plugin for is there, on an iPhone or on Android; one that isn't is refused without a word, §9.92) and the journey through the phone's bridge in
+`e2e/app-lock.spec.ts`.

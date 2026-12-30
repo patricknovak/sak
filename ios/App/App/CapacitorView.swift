@@ -6,7 +6,17 @@ import ObjectiveC
 // The site's view, with the app's own pieces added to the bridge: plugins written in this project (not installed from
 // a package) are named here, since nothing else registers them.
 class AppViewController: CAPBridgeViewController {
+    // the one there is (the app has one window), for the menu bar (App.swift)
+    static weak var current: AppViewController?
+
+    // Command and a letter, handed on to the site, which has its own answer to it wherever it is pressed: K finds anything
+    // and R reads everything again (src/components/Layout.tsx)
+    func press(_ letter: String) {
+        webView?.evaluateJavaScript("window.dispatchEvent(new KeyboardEvent('keydown', { key: '\(letter)', metaKey: true }))", completionHandler: nil)
+    }
+
     override open func capacitorDidLoad() {
+        AppViewController.current = self
         bridge?.registerPluginInstance(LiveNightPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(AppLockPlugin())

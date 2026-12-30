@@ -4,7 +4,7 @@
 //  - Android's back gesture walks back through the app's pages, and closes the app only from home
 //  - the status bar sits over the app's own dark top bar
 //  - a tap you can feel (haptic) where the app confirms something: a lineup saved, a goal for your starters
-//  - press and hold the app's icon for My lineup, Live scores, Chat and My pools (ios SceneDelegate.swift)
+//  - press and hold the app's icon for the places this member has (src/lib/iconActions.ts, ios SceneDelegate.swift)
 //  - the icon carries how many alerts are unread, cleared when the app opens
 //  - the phone's own share sheet with the picture in it, which Android's web view doesn't offer
 import { isNativeApp, linkToRoute, nativePlatform, thisDevice } from './platform';

@@ -11,7 +11,7 @@ import Capacitor
 // takes one of the member's own leagues or pools by name (§9.107).
 
 @MainActor
-private func go(_ route: String) {
+func go(_ route: String) {
     guard let url = URL(string: "https://app.superpoolsai.com/#" + route) else { return }
     _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
 }
