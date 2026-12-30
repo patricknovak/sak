@@ -575,6 +575,21 @@ for (const inApp of [true, false]) {
   });
 }
 
+// The App Store page says Super Pools gives no prizes, and the app shows no dollars (docs/DEVELOPMENT.md §9.187): the ready
+// questions on the voice's private line leave the one about prize money out of the app, and out of a league that plays for none.
+for (const [where, inApp, money] of [['in the app', true, true], ['on the site in a league with no money', false, false], ['on the site in a league with money', false, true]] as const) {
+  test(`the voice is ${money && !inApp ? 'offered' : 'never offered'} the question about prize money ${where}`, async ({ page }) => {
+    await open(page, inApp);
+    await fantasy(page);
+    if (money) await page.route(/\/rest\/v1\/league(\?|$)/, (route) => route.fulfill(json({ league_id: 5, id: 5, name: 'Test League', season: '2026', phase: 'season', format: 'season', features: { money: true }, entry_fee: 200, sak_fee: 25, prize_split: [60, 30, 10], scoring: { skater: { g: 3, a: 2 }, goalie: { w: 4 } }, roster: { C: 2, LW: 2, RW: 2, D: 4, G: 2, UTIL: 1, BN: 5, IR: 2 } })));
+    await page.goto('./#/chat');
+    // the second place to send to is the voice's own line
+    await page.getByRole('group', { name: 'Send to' }).getByRole('button').nth(1).click({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'How do trades work?' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'What’s the prize money?' })).toHaveCount(money && !inApp ? 1 : 0);
+  });
+}
+
 test('someone in no pool can delete their account and let go of who they blocked', async ({ page }) => {
   await open(page, true);
   await page.route('**/rest/v1/teams**', (route) => route.fulfill(json([])));

@@ -38,9 +38,9 @@ type Form = { kind: BetKind; opponent: string; title: string; terms: string; sta
 const KINDS: { k: BetKind; icon: string; label: string; blurb: string; pool?: boolean; tracked?: boolean }[] = [
   { k: 'custom', icon: '🤝', label: 'Anything', blurb: 'Your terms. You two settle it.' },
   { k: 'h2h', icon: '⚔️', label: 'Points head-to-head', blurb: 'More fantasy points over the window wins. Settles itself.', tracked: true },
-  { k: 'player_ou', icon: '📈', label: 'Player over / under', blurb: 'Pick a player, a stat and a line. Settles itself.', tracked: true },
+  { k: 'player_ou', icon: '📈', label: said('Player over / under'), blurb: 'Pick a player, a stat and a line. Settles itself.', tracked: true },
   { k: 'player_vs', icon: '🥊', label: 'Player vs player', blurb: 'Your guy against theirs. Settles itself.', tracked: true },
-  { k: 'team_ou', icon: '🎯', label: 'My team over / under', blurb: 'Your team beats a points line. They take the other side.', tracked: true },
+  { k: 'team_ou', icon: '🎯', label: said('My team over / under'), blurb: 'Your team beats a points line. They take the other side.', tracked: true },
   { k: 'season', icon: '🏆', label: 'Final standings', blurb: 'Who finishes higher. Settle it in April.' },
   { k: 'pool_team', icon: said('🎰'), label: 'Pool: top team', blurb: said('Everyone buys in and picks the {L} team that scores most. Pot to the winner.'), pool: true, tracked: true },
   { k: 'pool_player', icon: said('🎰'), label: 'Pool: pick a player', blurb: said('Everyone buys in and names a player (no repeats). Most points takes the pot.'), pool: true, tracked: true },
@@ -273,7 +273,7 @@ export default function Bets() {
     const pot = es.reduce((s, e) => s + e.coins, 0);
     return (
       <div className="mt-2 rounded-xl border border-white/[.07] bg-black/25 p-2 text-sm">
-        <div className="mb-1 flex items-center justify-between text-[11px] text-mute"><span>{es.length} in · entries {b.status === 'open' ? `close ${fmtDate(b.entry_close!)}` : 'closed'} · {fmtDate(b.start_date!)} → {fmtDate(b.end_date!)}</span><span className="flex items-center gap-1 text-gold"><Coin size={12} /> {pot} {said('pot')}</span></div>
+        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] text-mute"><span className="min-w-0">{es.length} in · entries {b.status === 'open' ? `close ${fmtDate(b.entry_close!)}` : 'closed'} · {fmtDate(b.start_date!)} → {fmtDate(b.end_date!)}</span><span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-gold"><Coin size={12} /> {pot} {said('pot')}</span></div>
         {rows.map((r, i) => (
           <div key={r.team_id} className={`flex items-center gap-2 py-0.5 ${r.team_id === me?.id ? 'text-white' : 'text-slate-300'}`}>
             <span className="num fits-4 text-[11px] text-mute">{i + 1}</span><TeamBadge team={team(r.team_id)} size={18} />

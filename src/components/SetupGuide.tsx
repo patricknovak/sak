@@ -34,7 +34,7 @@ export function SetupGuide({ setup, onLive }: { setup: Setup | null; onLive: () 
   const seats = teams.length, filled = teams.filter((t) => t.user_id).length;
   const keepers = league.phase === 'keepers';
   const steps: Step[] = [
-    { key: 'look', title: 'Make it yours', detail: `${league.name} · ${brand.short}. Wordmark, colour, prize names and the coins.`, done: true, to: 'identity' },
+    { key: 'look', title: 'Make it yours', detail: `${league.name} · ${brand.short}. ${said('Wordmark, colour, prize names and the coins.')}`, done: true, to: 'identity' },
     { key: 'gms', title: 'Bring in your GMs', detail: filled === seats ? `All ${seats} seats taken.` : `${filled} of ${seats} seats taken. Open seats on draft night are picked for automatically.`, done: filled === seats, to: 'invites' },
     { key: 'rules', title: 'Scoring and roster', detail: 'Worth a look: how points are scored and how many players each team carries.', done: false, to: 'roster', optional: true },
     // a league that played elsewhere brings its past, its scoring and its rosters from the other site's link (item 9 of

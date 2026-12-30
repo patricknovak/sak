@@ -5263,7 +5263,7 @@ Patrick, asked whether the player photos, the news pictures and the betting word
 out." It is the store app alone, on an iPhone, an iPad and Android; the site is as it was.
 
 - **Words.** "Side Bets", "the Book", "Bet this game", odds, stakes, tickets, pots and moneylines read like a betting app to somebody new to it, though
-  the coins never leave the game. In the app they are Challenges, the Board, "Call this game", prices, coins, calls and prizes. One list holds them,
+  the coins never leave the game. In the app they are Challenges, the Board, "Call this game", prices, coins, calls and totals (prizes at first: §9.187). One list holds them,
   `supabase/functions/_shared/plainWords.ts`: whole sentences first, where a word for a word would read badly, then the words. A page puts what it says through `said`
   (`src/lib/plainWords.ts`), what the league's voice or the database wrote through `saidLine`, and the push function does the same for a phone's
   alerts. What a member wrote is never touched: a name in a sentence, a message, a challenge's own title, anything in quotation marks. The American way of writing a price
@@ -5960,3 +5960,31 @@ Read in the same pass, in pictures of the store app's shell at 390 points:
   leaves it out; the home's two lists aren't sorted by group and keep it.
 
 `new-person.test.mjs` holds the last two; the first was checked in pictures at 360, 390, 700 and 1,280 points.
+
+### 9.187 A pot is a total, never a prize (30 December 2026)
+
+Found reading the store app in pictures: the first tile of a squares grid said PRIZE. The list that gives the app its own words
+(§9.174) had taken "pot" out as a betting word and put "prize" in its place, with "reward" for a payout and "prizes won" for
+winnings, and build 14 went to TestFlight and the App Store page that way. The same page's description says "Super Pools gives no
+prizes", the app's own terms say it awards none, the reviewer's notes say the app shows no prize pots, and docs/APP-STORE.md §6
+ranks guideline 5.3 the likeliest reason for a turn-down, naming an app turned down for giving prizes. The app was saying the one
+word its own page says it has none of, on a grid the reviewer's sample pool has.
+
+- **The list.** The coins a game holds are a total and what comes back is a share. Whole phrases first, so a sentence still reads
+  like one: "took it all", "Most points takes it all", "Winner takes it all", "A tie splits it", "Every coin was paid out", "the
+  grid pays every quarter"; a line from the database loses the word where its figure says it already ("split the 100 ☘️"). A
+  resolved question nobody won on says "no coins", and prices move so "the bigger the share". The site says what it said.
+- **Three more of the family.** The ready questions on the voice's private line offered "What's the prize money?" in every
+  fantasy league, the app and a league with no money included: it shows only where `showsFeature(league, 'money')`. The
+  commissioner's editor for a past season had a "Prize $" box and spoke of prize money in the app, which shows no dollars
+  (§9.70): both ask `moneyShown()`, and a season edited in the app keeps what was written in on the site. And the boxes where a
+  commissioner names what the league plays for stood under "Prizes": Trophies in the app, which is what they are.
+- **A spaced word the list missed.** "Player over / under" and "My team over / under" are written with spaces, and the rule and
+  its guard knew the word without. Both forms now, and the three labels go through `said`.
+- **Held by** `plain-words.test.mjs`: no phrase a page says through the list names a prize, a reward or a jackpot, no sentence
+  any migration writes is given one, the sentences above read as written here and are stable, and the two places that kept
+  dollars stay shut. `e2e/app-store-review.spec.ts` asks for the question about prize money three ways (the app, the site in a
+  league with none, the site in a league with money).
+
+The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
+word: the build that goes to review should be the one after it.

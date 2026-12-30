@@ -7,6 +7,7 @@ import { useBusyLine } from '../lib/back';
 import { Sheet, useAction } from './ui';
 import { parsePastedTable } from '../lib/historyPaste';
 import { counted } from '../lib/format';
+import { moneyShown } from '../lib/features';
 import { YahooHistory } from './YahooHistory';
 import { EspnHistory } from './EspnHistory';
 import { FantraxHistory } from './FantraxHistory';
@@ -75,7 +76,7 @@ export function HistoryEditor() {
 
       <Sheet open={!!season} onClose={() => setSeason(null)} title={`${season ?? ''} final table`} wide>
         <div className="space-y-3">
-          <p className="text-xs text-mute">Top to bottom is first to last; move teams with the arrows. Points and prize money are optional. Tick the team that finished last ({brand.booby}).</p>
+          <p className="text-xs text-mute">Top to bottom is first to last; move teams with the arrows. {moneyShown() ? 'Points and prize money are optional.' : 'Points are optional.'} Tick the team that finished last ({brand.booby}).</p>
           {paste == null ? (
             <button type="button" className="flex w-full items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[.03] p-3 text-left transition hover:bg-white/[.06]" onClick={() => setPaste('')}>
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[.06] text-lg"><Ico e="📋" /></span>
@@ -113,7 +114,9 @@ export function HistoryEditor() {
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-9">
                   <input className="input min-w-0 flex-1 basis-28 py-1.5 text-sm" placeholder="GM" maxLength={40} value={r.gm_name} onChange={(e) => set(i, { gm_name: e.target.value })} />
                   <input className="input w-24 py-1.5 text-sm" placeholder="Points" inputMode="decimal" value={r.points} onChange={(e) => set(i, { points: e.target.value.replace(/[^\d.]/g, '') })} />
-                  <input className="input w-20 py-1.5 text-sm" placeholder="Prize $" inputMode="decimal" value={r.prize} onChange={(e) => set(i, { prize: e.target.value.replace(/[^\d.]/g, '') })} />
+                  {/* the store app shows no dollars (§9.70): what a season paid is written in on the website, and a season
+                      edited here keeps it, since the row still carries it */}
+                  {moneyShown() && <input className="input w-20 py-1.5 text-sm" placeholder="Prize $" inputMode="decimal" value={r.prize} onChange={(e) => set(i, { prize: e.target.value.replace(/[^\d.]/g, '') })} />}
                   <label className="flex items-center gap-1 text-xs text-mute"><input type="checkbox" className="h-4 w-4 accent-sky-400" checked={r.last_place} onChange={(e) => set(i, { last_place: e.target.checked })} />Last</label>
                   <button type="button" className="ml-auto text-xs text-red-300/80" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button>
                 </div>

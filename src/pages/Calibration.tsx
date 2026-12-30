@@ -30,7 +30,7 @@ interface Chance { kind: string; bucket: number; n: number; expected: number; ha
 const CHANCES: Record<string, string> = { pool_win: 'Chance to win a pool game', pool_split: 'A pool’s favourite', pool_question: 'A pool’s priced favourite on its questions', h2h_win: 'Head-to-head win chances' };
 const SPORT: Record<string, string> = { soccer: 'Soccer', nfl: 'NFL football', mlb: 'Baseball', nhl: 'Hockey' };
 
-const KINDS: Record<string, string> = { winner: 'Who wins', ot: 'Goes to overtime', total: 'Over / under', prop: said('Player props'), race: 'Races', season: 'Season markets' };
+const KINDS: Record<string, string> = { winner: 'Who wins', ot: 'Goes to overtime', total: said('Over / under'), prop: said('Player props'), race: 'Races', season: 'Season markets' };
 const WAIT: Record<string, string> = {
   player_night: 'Player nights', trade_value: 'Trade forecasts (scored at the regular season’s end)',
   draft_value: 'Draft classes (scored at the regular season’s end)', keeper_value: 'Keepers (scored at the regular season’s end)',
