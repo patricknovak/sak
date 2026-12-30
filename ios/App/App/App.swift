@@ -37,17 +37,26 @@ struct PageMenus: Commands {
     private var groups: [String] {
         places.list.reduce(into: [String]()) { all, p in if let g = p.group, !all.contains(g) { all.append(g) } }
     }
+    // My Profile stands under Settings. UIKit names a menu item by its words, and drops a whole menu without a word when
+    // one in it is already somewhere else in the bar.
+    private func under(_ g: String) -> [Place] {
+        places.list.enumerated().filter { i, p in p.group == g && p.route != "/profile" && !places.list[..<i].contains { $0.title == p.title } }.map(\.element)
+    }
     private var out: Bool { places.list.isEmpty }
     private func page(_ p: Place) -> some View { Button(p.title, systemImage: p.symbol) { go(p.route) } }
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
-            ForEach(Array(dock.enumerated()), id: \.offset) { i, p in
-                page(p).keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+            // in sections: loose items put before another come out the last one first
+            Section {
+                ForEach(Array(dock.enumerated()), id: \.offset) { i, p in
+                    page(p).keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command)
+                }
             }
-            Divider()
-            Button("Update Now", systemImage: "arrow.clockwise") { AppViewController.current?.press("r") }
-                .keyboardShortcut("r", modifiers: .command).disabled(out)
+            Section {
+                Button("Update Now", systemImage: "arrow.clockwise") { AppViewController.current?.press("r") }
+                    .keyboardShortcut("r", modifiers: .command).disabled(out)
+            }
         }
         CommandMenu("Go") {
             Button("Back", systemImage: "chevron.backward") { AppViewController.current?.webView?.goBack() }
@@ -59,7 +68,7 @@ struct PageMenus: Commands {
                 .keyboardShortcut("k", modifiers: .command).disabled(out)
             Divider()
             ForEach(groups, id: \.self) { g in
-                Menu(g) { ForEach(places.list.filter { $0.group == g }, id: \.route) { page($0) } }
+                if !under(g).isEmpty { Menu(g) { ForEach(under(g), id: \.route) { page($0) } } }
             }
         }
         CommandGroup(after: .appSettings) {

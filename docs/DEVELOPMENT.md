@@ -5237,14 +5237,18 @@ bridge in `e2e/app-lock.spec.ts`.
 Since iPadOS 26 every app on an iPad has a menu bar, as on a Mac (a swipe down from the top edge, or the pointer moved there), and can stand in a
 window of any size. Ours had only what Apple puts in everybody's: Copy, Paste, Close Window.
 
-- **The menu bar.** View has the dock's places with their pictures, on Command 1 to 5, where
+- **The menu bar.** View has the dock's places, on Command 1 to 5, where
   [Apple asks an app to keep its tabs](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar.md), and Update Now on Command R,
   which reads everything again as the chip does: there is no browser around the app to load the page again. Go has Back, Forward and Find Anything
   (Command K), then every other page the member has, under the headings of More. My Profile stands under Settings. The site hands the pages over and
   again when another league or pool is opened (`usePlaces` in `src/lib/poolShelf.ts`, from the list Find anything searches), each with a picture of
-  Apple's own (`src/lib/symbols.ts`), and `PageMenus` in `App.swift` draws them. With nobody signed in the menus are there and dimmed.
+  Apple's own (`src/lib/symbols.ts`; iPadOS 27.2 draws none of an app's own in the bar), and `PageMenus` in `App.swift` draws them. With nobody signed in the menus are there and dimmed.
+- **One name, once.** UIKit knows a menu item by its words, and when the same words are already somewhere in the bar it drops the whole menu that
+  brings them again, saying so only in the system's log. My Profile, under Settings and again under You, took Go away for everybody signed in (found
+  in the simulator, 30 December 2026), so Go leaves out what the bar already has.
 - **The window.** An iPad puts a window's three buttons in its top left corner, over the site's crest. The app asks for the `minimal`
-  style (`SceneDelegate.swift`), which iPadOS counts in the screen's safe area, and the page keeps clear of that as it does of the clock.
+  style (`SceneDelegate.swift`): they stand in a strip of their own above the page, at every size of window, and the page keeps clear of it as it does
+  of the clock. The website's Home Screen copy in a window has them over the crest, which nothing in a page can move.
 
 **Held** by `icon-actions.test.mjs` (every page in the dock and in More has its picture), `native-plugins.test.mjs` (every method the site asks a
 plugin for is there, on an iPhone or on Android; one that isn't is refused without a word, §9.92) and the journey through the phone's bridge in

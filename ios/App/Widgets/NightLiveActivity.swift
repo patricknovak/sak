@@ -352,6 +352,8 @@ private struct NightSmall: View {
                 Capsule().fill(tint).frame(width: 3, height: words)
                 ViewThatFits(in: .horizontal) {
                     Text(happened).lineLimit(1)
+                    // the whole of it a little smaller before any of it is left out
+                    Text(happened).lineLimit(1).font(.system(size: words * 0.86, weight: .semibold, design: .rounded))
                     Text(brief(happened)).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .font(.system(size: words, weight: .semibold, design: .rounded))
