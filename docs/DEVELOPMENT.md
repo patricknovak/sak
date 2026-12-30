@@ -5411,6 +5411,10 @@ against the table (it draws each one and finds how far its ink reaches) and name
 on any change to the table, and by hand. It needs a way through to assets.nhle.com, which a cloud session doesn't have. The website is put right by a
 merge; the app carries its own copy of the table, so there a changed logo waits for the next build, cut by no more than it grew.
 
+**Also found in that look.** The Chiefs' zone, which nobody had opened for two days, said its next game was Sunday's, already played: a zone opens on
+the copy last kept and the fresh one lands behind it (§9.30). A game that began over five hours ago isn't next (`stillAhead`, `src/lib/fanZone.ts`):
+another league's zone leaves the line out until the fresh copy lands, and the NHL's takes the first game still ahead. `fan-zone.test.mjs` holds it.
+
 **Held** by `e2e/app-store-review.spec.ts`: the Sports centre and thirteen NHL screens ask for the clubs' logos in the app and on the site, and no crest
 in a row or a tile is larger than it (the stand-in says no size, as the NHL's don't); every NHL logo there is asked for close, fills, and stands in a
 square; a club whose logo doesn't come has our crest in the app; a shared picture asks the Worker for the club's crest and is drawn without it too;

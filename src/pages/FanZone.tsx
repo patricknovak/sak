@@ -18,7 +18,7 @@ import { Activity, ArrowDown, ArrowRight, ArrowUp, BookOpen, ExternalLink, Flame
 import { useLeague, useNow } from '../lib/store';
 import { useKeptHub } from '../lib/hubKeep';
 import { ago, agoSaid, fmtDate, fmtPts, NHL_TEAMS, signed, counted } from '../lib/format';
-import { assess, fmtToi, GROUPS, rankWord, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
+import { assess, fmtToi, GROUPS, rankWord, stillAhead, type Development, type FanData, type MetricGroup, type Ranked } from '../lib/fanZone';
 import { ahead, champion, crease, deepRecs, division, form, historyFacts, outlookParts, players, priceMoves, splits, trackingRead, truth, type FanHistory, type Outlook } from '../lib/fanDeep';
 import { CLUB_LORE } from '../data/clubHistory';
 import { LoadError, NhlLogo, Skeleton, TeamBadge } from '../components/ui';
@@ -90,6 +90,8 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
   const H = useKeptHub<FanHistory>('fan-history', { abbrev: club }, club, known);
   const O = useKeptHub<OfficeData>('fan-office', { abbrev: club }, club, known);
   const data = D.data, hist = H.data, office = O.data, officeDone = !!office || !O.updating, failed = D.failed, waiting = !data && !failed;
+  // the next game still to be played: a kept copy's first may be one already in the books (stillAhead)
+  const next = data?.upcoming.find((g) => stillAhead(g.start));
   useEffect(() => {
     if (known) try { localStorage.setItem(CLUB_KEY, club); } catch { /* nothing to remember with */ }
   }, [club, known]);
@@ -174,10 +176,10 @@ function NhlFanZone({ club: param, tab }: { club?: string; tab: string }) {
             ['Last 10', data.standing.l10, data.standing.streak ? `streak ${data.standing.streak}` : ''],
           ] : [['Grade', null, ''], ['Playoffs', null, ''], ['League', null, ''], ['Last 10', null, '']]} />
         )}
-        {tab === '' && (waiting || data?.recent[0] || data?.upcoming[0]) && (
+        {tab === '' && (waiting || data?.recent[0] || next) && (
           <div className="relative mt-3 grid grid-cols-2 gap-2 text-xs">
             {(waiting || data?.recent[0]) && <GameChip g={data?.recent[0]} club={club} label="Last game" />}
-            {(waiting || data?.upcoming[0]) && <GameChip g={data?.upcoming[0]} club={club} label="Next game" />}
+            {(waiting || next) && <GameChip g={next} club={club} label="Next game" />}
           </div>
         )}
         {tab === '' && (fact || !histDone) && (
