@@ -1,7 +1,7 @@
 // Garry answering a GM (11 December 2026): Craig's goalie swap of 10 December replayed, and the 4 December wrap that
 // gave Terry's lead to Jason.
 import assert from 'node:assert/strict';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine, needleFor } from '../functions/garry/talk.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, moveLine, needleFor, stalePhrases, staleCheck } from '../functions/garry/talk.ts';
 import { beatsCheck, fractionUnder } from '../functions/garry/beats.ts';
 
 // what Craig asked, in order, and what Garry said back
@@ -98,5 +98,30 @@ assert.equal(needleFor('Craig, your blue line is a parking lot tonight.', 'Craig
 assert.equal(needleFor('Your blue line is a parking lot tonight.', 'Craig', seider), 'Your blue line is a parking lot tonight.');
 assert.equal(needleFor('Two of your guys have the night off.', 'Craig', seider), 'Two of your guys have the night off.');
 assert.equal(needleFor('Starting 2 ghosts again.', 'Craig', seider), null);
+
+// 28 December: Patrick telling Panagiotis to learn how to spell Garry is not a help question; Panagiotis's are advice
+assert.equal(intentOf('Sucks ass.  Also learn how to spell Garry', 'Garry'), 'banter');
+assert.equal(intentOf('@garry what should I do with the trade offer?', 'Garry'), 'advice');
+assert.equal(intentOf('@garry how should I reply to Todd?', 'Garry'), 'advice');
+assert.equal(intentOf('how do I get a player off IR', 'Garry'), 'help');
+
+// the jab knows the reason, not the player (19 and 29 December)
+assert.equal(needleFor('Sticking with the unproven rookie over the proven starter.', 'Jason', 'Start Jacob Fowler (at MIN, starting), bench Yaroslav Askarov (projects lower tonight): +1.3.'), null);
+assert.equal(needleFor('Leaving the rookie on the bench again.', 'Terry', 'Start Erik Karlsson (vs CAR), bench Luke Hughes (out tonight): +1.3.'), null);
+assert.equal(needleFor('Banking tonight on a goalie who isn’t even playing.', 'Darin', 'Start Anthony Stolarz (at MTL, starting), bench Carter Hart (backup goalie tonight): +2.1.'), 'Banking tonight on a goalie who isn’t even playing.');
+// six moves to make room is one line, not a paragraph (15 December)
+assert.match(moveLine({ start: 'Moritz Seider', start_pos: 'D', start_game: 'vs LAK', sit: 'Robert Thomas', sit_why: 'out tonight', gain: 1.3, shuffle: ['a', 'b', 'c', 'd', 'e', 'f'] }), /with 6 others changing spots to fit \(Best lineup on My Team does it in one tap\): \+1\.3\.$/);
+
+// the leader asleep on the throne, every morning (13 to 22 December)
+const wraps = ['Jason keeps napping at the top while the lead over Terry stretches another 2.8 to 71.1 after thirteen straight nights.',
+  'Terry lights up the room with 28.2 and the Dangler of the Day, slicing 14.8 off Jason’s lead after fourteen straight nights on top.',
+  'Jason’s lead over Terry stretches another 7.3 to 63.6 after fifteen straight nights on top. The rest keep chasing shadows.',
+  'Jason banks the night’s best 24.6 and stretches his lead over Terry to 71.7 after sixteen straight nights on top.'];
+const stale = stalePhrases(wraps, ['Jason', 'Terry', 'Todd']);
+assert.ok(stale.includes('nights on top'));
+assert.ok(!stale.some((g) => /dangler/.test(g)), 'the bonus keeps its name');
+assert.match(staleCheck(stale)('Jason pads it again after eighteen straight nights on top.') ?? '', /used in your last few posts/);
+assert.equal(staleCheck(stale)('Jason pads the lead for an eighteenth night running.'), null);
+assert.match(repeatCheck(wraps, 'a line from one of your last wraps')('Jason’s lead over Terry stretches another 4.1 to 75.8 after seventeen straight nights on top.') ?? '', /last wraps/);
 
 console.log('garry talk tests passed');

@@ -13,9 +13,9 @@ export type Intent = 'help' | 'advice' | 'roast' | 'joke' | 'banter';
 const strip = (text: string, bot: string) => text.replace(new RegExp(`@?\\b${bot}\\b[,:!]?`, 'ig'), ' ').replace(/\s+/g, ' ').trim();
 
 // help: something on the site isn't doing what they want, or how a rule works
-const HELP = /\b(why (can|can'?t|cannot|won'?t|isn'?t|doesn'?t|is|does|did|am|do|are)\b|saves?\b|saving|how (do|can|come|does|to)\b|can'?t (save|move|start|add|drop|bench|sit|swap|get|make|set|put|pick)|cannot|unable|won'?t (save|let|work|go|move)|not (saving|letting|working|showing)|error|prompt|pop[- ]?up|bench is full|too many|locked|is full|roster (is )?full|\bir\b|injured reserve|rules?\b|allowed|am i able|is it possible|what happens|where (do|is|can)|bug|broken|glitch|keeps? (saying|telling))/i;
+const HELP = /\b(why (can|can'?t|cannot|won'?t|isn'?t|doesn'?t|is|does|did|am|do|are)\b|saves?\b|saving|how (do|can|come|does) (i|we|you|it|the|my)\b|how to (set|save|move|add|drop|trade|start|bench|sit|get|make|use|fix|put|pick|change|see|find|turn|switch|claim|join|reply|respond)\b|can'?t (save|move|start|add|drop|bench|sit|swap|get|make|set|put|pick)|cannot|unable|won'?t (save|let|work|go|move)|not (saving|letting|working|showing)|error|prompt|pop[- ]?up|bench is full|too many|locked|is full|roster (is )?full|\bir\b|injured reserve|rules?\b|allowed|am i able|is it possible|what happens|where (do|is|can)|bug|broken|glitch|keeps? (saying|telling))/i;
 // advice: what they should do with their team
-const ADVICE = /\b(should i|who (do|should|would) (i|you)|start or sit|sit or start|worth (it|a|adding|starting|picking|grabbing)|pick ?up|trade for|good trade|fair trade|accept (it|this|the)|drop (him|her)|who'?s better|better (option|play|pick)|rest of (the )?season|keep or)\b/i;
+const ADVICE = /\b(should i|who (do|should|would) (i|you)|start or sit|sit or start|worth (it|a|adding|starting|picking|grabbing)|pick ?up|trade for|good trade|fair trade|accept (it|this|the)|drop (him|her)|who'?s better|better (option|play|pick)|rest of (the )?season|keep or|what (should|do|would) (i|you) do|how should i|what would you do|(reply|respond|answer) to (him|her|them|the|his|this|that|todd|\w+'s)|(this|that|the|his|her|their) (trade )?offer|counter ?offer|accept or (decline|reject)|take (it|the deal)|(is|was) (it|this|that) (a )?(good|fair|bad))\b/i;
 const ROAST = /\b(roast|trash ?talk|chirp|rip (on|into)|destroy|clown on|burn)\b/i;
 const JOKE = /\b(joke|make me laugh|something funny)\b/i;
 
@@ -53,7 +53,7 @@ const words = (s: string) => {
 
 // the same point twice: a sentence of the new answer that is mostly a sentence he already sent this GM in this
 // conversation (Craig's four answers all said "24 off IR, drop or deal someone", and three said Terry's bet)
-export function repeatCheck(previous: string[]) {
+export function repeatCheck(previous: string[], told = 'which you already told them') {
   const before = previous.flatMap(sentencesOf).map(words).filter((w) => w.size >= 4);
   return (body: string): string | null => {
     for (const s of sentencesOf(body)) {
@@ -61,7 +61,7 @@ export function repeatCheck(previous: string[]) {
       if (w.size < 5) continue;
       for (const p of before) {
         const shared = [...w].filter((x) => p.has(x)).length;
-        if (shared / w.size >= 0.5 && shared >= 4) return `it says again "${s}", which you already told them`;
+        if (shared / w.size >= 0.5 && shared >= 4) return `it says again "${s}", ${told}`;
       }
     }
     return null;
@@ -144,7 +144,9 @@ export const SITE_MESSAGES = [
 // Markstrom, Levi and Montour" left it unclear who should start
 export type Move = { start: string; start_pos: string; start_game: string; sit: string | null; sit_why: string | null; gain: number; shuffle?: string[] };
 export function moveLine(w: Move) {
-  return `Start ${w.start} (${w.start_game})${w.sit ? `, bench ${w.sit} (${w.sit_why})` : ' in the empty spot'}${w.shuffle?.length ? `, moving ${w.shuffle.join(', ')}` : ''}: +${Number(w.gain).toFixed(1)}.`;
+  // two moves to make room read fine; six (Craig's on 15 December) is a paragraph, and Best lineup makes them in one tap
+  const room = !w.shuffle?.length ? '' : w.shuffle.length <= 2 ? `, moving ${w.shuffle.join(', ')}` : `, with ${w.shuffle.length} others changing spots to fit (Best lineup on My Team does it in one tap)`;
+  return `Start ${w.start} (${w.start_game})${w.sit ? `, bench ${w.sit} (${w.sit_why})` : ' in the empty spot'}${room}: +${Number(w.gain).toFixed(1)}.`;
 }
 
 // the needle in front of the moves: one line with no numbers and no names, since the @ already names the GM and the moves
@@ -155,8 +157,42 @@ export function needleFor(raw: unknown, gm: string, lines: string, crude: RegExp
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let x = raw.trim().replace(/\s*—\s*/g, ', ').replace(new RegExp(`^@?${esc(first)}[,:!]?\\s+`, 'i'), '');
   if (!x || /\d/.test(x) || x.split(/\s+/).length > 18 || crude.test(x)) return null;
+  // what he can't know from the moves: who's a rookie, a star, the future ("Sticking with the unproven rookie over the
+  // proven starter" put Askarov, the starter, on the wrong side, 19 December; "Leaving the rookie on the bench again" was
+  // about Erik Karlsson, 29 December)
+  if (/\b(rookies?|veterans?|vets?|proven|unproven|future|prospects?|kids?|young|old|aging|stars?|superstars?|best|elite|franchise|captain|shooters?|snipers?)\b/i.test(x)) return null;
   // a player's name from the moves: any capitalised word of four letters or more that the move lines also carry
   const names = new Set([...lines.matchAll(/\b[A-Z][\p{L}'-]{3,}\b/gu)].map((m) => m[0]).filter((w) => !/^(Start|Bench|Moving)$/.test(w)));
   if ([...x.matchAll(/\b[A-Z][\p{L}'-]{3,}\b/gu)].some((m) => names.has(m[0]))) return null;
   return x[0].toUpperCase() + x.slice(1);
+}
+
+// ─────────────── the column, night after night ───────────────
+// The wraps from 13 to 29 December told the leader "sleeping on the throne" or "napping at the top" after "N straight
+// nights on top" in eight of fourteen, and someone "stormed" up the table in three: each true, and the same joke every
+// morning. A phrase of three words he has used in two of his last few posts is worn out; the writer is told which, and
+// the editor holds him to it. Names and numbers don't count (a GM's name in three posts is no tic).
+const THIN = new Set([...COMMON, 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'is', 'it', 'he', 'him', 'as', 'by', 'or', 'be', 'so', 'up', 'off', 'back', 'another', 'points', 'point']);
+export function stalePhrases(previous: string[], names: string[], max = 12): string[] {
+  const who = new Set(names.map((n) => n.toLowerCase()));
+  const grams = (body: string) => {
+    const ws = (body.toLowerCase().replace(/[’]/g, "'").match(/[\p{L}']+/gu) ?? []).map((w) => w.replace(/'s$/, '')).filter((w) => !who.has(w));
+    const out = new Set<string>();
+    for (let k = 0; k + 2 < ws.length; k++) {
+      const g = ws.slice(k, k + 3);
+      if (g.filter((w) => !THIN.has(w) && w.length > 2).length >= 2) out.add(g.join(' '));
+    }
+    return out;
+  };
+  const count = new Map<string, number>();
+  for (const p of previous) for (const g of grams(p)) count.set(g, (count.get(g) ?? 0) + 1);
+  return [...count].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, max).map(([g]) => g);
+}
+// a worn-out phrase in a new post
+export function staleCheck(stale: string[]) {
+  return (body: string): string | null => {
+    const low = ' ' + (body.toLowerCase().replace(/[’]/g, "'").match(/[\p{L}']+/gu) ?? []).map((w) => w.replace(/'s$/, '')).join(' ') + ' ';
+    const hit = stale.find((g) => low.includes(` ${g} `));
+    return hit ? `it says "${hit}" again, which you've used in your last few posts: find a new way to say it` : null;
+  };
 }
