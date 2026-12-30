@@ -3,7 +3,7 @@
 // player's own numbers in a pool with no scoring, and the letters on a league's badge.
 import assert from 'node:assert/strict';
 import { deviceOf } from '../../src/lib/platform.ts';
-import { namesSum, withoutSums } from '../../src/lib/features.ts';
+import { aboutMoney, namesSum, withoutSums } from '../../src/lib/features.ts';
 import { mayTry, opened, withPage } from '../../src/lib/pageOf.ts';
 import { ownLately, ownLine, sumGames } from '../../src/lib/playerstats.ts';
 import { perGame } from '../../src/lib/catpickup.ts';
@@ -32,7 +32,17 @@ assert.equal(namesSum(RULE), true);
 assert.equal(withoutSums(RULE), 'Ten free pickups a season. Waivers clear at noon!\nNo trades after the deadline.');
 assert.equal(withoutSums('$1 per point'), '', 'nothing left when the sum is the sentence');
 assert.equal(withoutSums('Three goals beat 2 assists. 1.5 points a goal.'), 'Three goals beat 2 assists. 1.5 points a goal.', 'a number is not a sum');
+// the money by its name is a sum too: the App Store page says the app shows no entry fees or prize pots (§9.187)
+assert.equal(withoutSums('The league’s championship hardware, awarded with the lion’s share of the prize pool.'), '', 'a trophy’s story that is only about the money');
+assert.equal(withoutSums('The entry fee is due by the draft. Lineups lock at puck drop.'), 'Lineups lock at puck drop.');
+assert.equal(withoutSums('From this season the prize pool is split 60% regular season and 40% playoffs. Each pot pays 1st / 2nd / 3rd 60 / 30 / 10.'), 'Each pot pays 1st / 2nd / 3rd 60 / 30 / 10.', 'which is why a section headed Money stays behind whole');
+assert.equal(withoutSums('The prize is a round at the pub. Last place wears the dress.'), 'The prize is a round at the pub. Last place wears the dress.', 'what friends play for is theirs to say');
+assert.equal(withoutSums('Most points at the end of the regular season wins the regular-season pot.'), 'Most points at the end of the regular season wins the regular-season pot.', 'a league’s own word for its race stays');
+for (const t of ['Money', 'The money', ' Dues ', 'Entry fee', 'Entry fees', 'Buy-in', 'Prize pool', 'Prize money', 'Payouts', 'Fees', 'Cash']) assert.equal(aboutMoney(t), true, `${t} is a section about money`);
+for (const t of ['Format', 'Prizes', 'Trophies', 'Pickups', 'Trades', 'Money puck night', 'Keepers']) assert.equal(aboutMoney(t), false, `${t} is not`);
 delete globalThis.Capacitor;
+assert.equal(aboutMoney('Money'), false, 'the website shows every section');
+assert.equal(withoutSums('awarded with the lion’s share of the prize pool.'), 'awarded with the lion’s share of the prize pool.', 'and every word');
 ok('a sum stays on the website');
 
 // the member's own leagues of the page's kind: one being played ahead of one being set up, none they only watch

@@ -688,7 +688,7 @@ export function Questions() {
         : !list.length ? <Empty icon="🔮" title={tab === 'mine' ? 'No calls yet' : tab === 'settled' ? 'Nothing settled yet' : markets.length ? 'Nothing open' : 'No questions yet'}>{tab === 'mine' ? 'Pick a question and call it.' : tab === 'open' && !markets.length ? (me?.is_commish ? <Link to="/host" className="btn-gold mt-3 inline-block">Ask the first one</Link> : 'The host is writing them. Check back soon.') : null}</Empty>
         : groups.map(([g, ms]) => (
           <Section key={g} title={g}>
-            <div className="grid gap-3 md:grid-cols-2">{ms.map((m) => <MarketCard key={m.id} m={m} positions={positions} trades={trades} />)}</div>
+            <div className="grid gap-3 md:grid-cols-2">{ms.map((m) => <MarketCard key={m.id} m={m} positions={positions} trades={trades} under={g} />)}</div>
           </Section>
         ))}
       <p className="px-1 text-xs text-mute">{now ? 'Prices are the pool’s chances: they move with every call.' : null}</p>

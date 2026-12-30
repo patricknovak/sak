@@ -15,8 +15,8 @@ const SWAPS: readonly Swap[] = [
   [/\bthe odds pull\b/g, 'the forecasts pull'],
   [/\blong odds this year\b/g, 'a long road this year'],
   [/\bkeeper bets on the future\b/g, 'keepers for the future'],
-  [/\bCareer winnings\b/g, 'Career prizes'],
-  [/\bthe prize pots, payouts and\b/g, 'the prizes and'],
+  [/\bCareer winnings\b/g, 'Career results'],
+  [/\bthe prize pots, payouts and\b/g, 'the totals and'],
   [/Betting closes/g, 'Calls close'],
   [/Betting is over for this one/g, 'Calls are closed for this one'],
   [/Betting is off for your pass/g, 'Challenges are off for your pass'],
@@ -99,11 +99,13 @@ const SWAPS: readonly Swap[] = [
   [/\bROI\b/g, 'return'],
   [/\bin the money\b/g, 'in the top places'],
   [/\beven money\b/g, 'even'], [/\bcoins riding\b/g, 'coins in play'], [/\briding\b/g, 'in play'],
-  [/\bover\/under\b/g, 'over or under'],
+  [/\bover ?\/ ?under\b/g, 'over or under'], [/\bOver ?\/ ?under\b/g, 'Over or under'],
 
   // the Book
   [/\bBook tickets\b/g, 'Board calls'], [/\bBook ticket\b/g, 'Board call'],
-  [/\b([Tt])he Book\b/g, '$1he Board'], [/([’'])s Book\b/g, '$1s Board'], [/\bBook (market|leaderboard)\b/g, 'Board $1'],
+  // the night's line in the chat and on the home page's wire, which starts with the word and no "The"
+  [/^📖 Book settled /u, '📖 The Board settled '],
+  [/\b([Tt])he Book\b/g, '$1he Board'], [/([’'])s Book\b/g, '$1s Board'], [/\bBook (market|leaderboard|Brier)\b/g, 'Board $1'],
   [/\bsportsbooks?\b/gi, 'board'],
   // tickets
   [/\b(P|p)lace a ticket\b/g, (m: string) => (m[0] === 'P' ? 'Make a call' : 'make a call')] as unknown as Swap,
@@ -126,9 +128,17 @@ const SWAPS: readonly Swap[] = [
   // what is put in and what comes out
   [/\bBoth stakes\b/g, 'Both sides’ coins'], [/\bthe two stakes\b/g, 'the two sides'], [/\bYour stake leaves\b/g, 'Your coins leave'], [/\b([Yy])our stake\b/g, '$1our coins'],
   [/\bdouble your stake\b/g, 'double your coins'], [/\bstaked\b/g, 'put in'], [/\bStakes?\b/g, 'Coins'], [/\bstakes?\b/g, 'coins'],
-  [/\bprize pots\b/g, 'prizes'], [/\bpots\b/g, 'prizes'], [/\bPot\b/g, 'Prize'], [/\bpot\b/g, 'prize'],
+  // the coins a game holds are a total, never a prize: the App Store page says Super Pools gives none, and a squares
+  // grid's first tile said PRIZE (docs/DEVELOPMENT.md §9.187). Whole phrases first, so a sentence still reads like one
+  [/\btook the pot\b/g, 'took it all'], [/\b(takes?|taking) the pot\b/g, '$1 it all'], [/\bPot to the winner\b/g, 'Winner takes it all'], [/\bpot to the winner\b/g, 'winner takes it all'],
+  [/\bsplits the whole pot\b/g, 'splits it'], [/\bThe whole pot was paid out\b/g, 'Every coin was paid out'], [/\bthe whole pot goes\b/g, 'all of it goes'],
+  [/\bsplit the pot\b/g, 'split it'], [/\b(the [\d,]+ \S+) pot\b/gu, '$1'], [/\band the pot pays\b/g, 'and the grid pays'],
+  [/\bprize pots\b/g, 'totals'], [/\bpots\b/g, 'totals'], [/\bPot\b/g, 'Total'], [/\bpot\b/g, 'total'],
   [/\b([Aa]) buy-in\b/g, '$1n entry'], [/\bbuy-ins\b/g, 'entries'], [/\bbuy-in\b/g, 'entry'], [/\bBuy in\b/g, 'Join in'], [/\bbuys in(to)?\b/g, (_: string, to?: string) => (to ? 'joins' : 'joins in')] as unknown as Swap, [/\bto buy in\b/g, 'to join in'],
-  [/\bpayouts\b/g, 'prizes'], [/\bpayout\b/g, 'reward'], [/\bPayout\b/g, 'Reward'], [/\bWinnings\b/g, 'Prizes won'], [/\bwinnings\b/g, 'prizes won'],
+  // what a league plays for has a name, and is a trophy: the commissioner's own pages said "Prizes" over the boxes for them
+  [/^Prizes$/, 'Trophies'], [/\bthe colour, the prizes and the coins\b/g, 'the colour, the trophies and the coins'], [/\bcolour, prize names and the coins\b/g, 'colour, trophy names and the coins'],
+  [/^no payout$/, 'no coins'], [/\bany payouts are taken back\b/g, 'any coins paid are taken back'],
+  [/\bpayouts\b/g, 'shares'], [/\bpayout\b/g, 'share'], [/\bPayout\b/g, 'Share'], [/\bWinnings\b/g, 'Coins won'], [/\bwinnings\b/g, 'coins won'],
   [/\bOdds\b/g, 'Chances'], [/\bodds\b/g, 'chances'],
   // the pictures that go with them
   [/🎰/gu, '🏆'], [/🎲/gu, '🎯'], [/🎟️?/gu, '✅'],
@@ -138,7 +148,7 @@ export const plain = (text: string): string => SWAPS.reduce((t, [from, to]) => t
 
 // What a betting word looks like, in capitals too: the tests ask it of every page (plain-words) and of every text that goes on the app's
 // page in the store (store-words). `plain` above rewrites; this only finds.
-export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over\/under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in)\b|[’']s Book\b|🎰/iu;
+export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over ?\/ ?under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in)\b|[’']s Book\b|🎰/iu;
 
 // a line the league's own voice wrote around what a member called something ('Sam wins the bet "I bet the Leafs lose"'):
 // what stands in quotation marks is the member's, and is left as it was written

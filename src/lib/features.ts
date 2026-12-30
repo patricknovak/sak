@@ -21,11 +21,17 @@ export const showsFeature = (league: League | null | undefined, f: Feature) => m
 
 // A league's own written words in the app: a rule, a trophy's story or a line of its history that names a sum ("$1 per
 // point") leaves out the sentence with the sum in it. The words themselves are never changed; an editor opens the whole of them.
-const SUM = /[$€£]\s?\d|\d\s?(dollars|bucks)\b/i;
+// The money by its name is a sum too ("the lion's share of the prize pool", "the entry fee is due by the draft"): the App
+// Store page says the app shows no entry fees or prize pots, in a league's own words either (docs/DEVELOPMENT.md §9.187).
+const SUM = /[$€£]\s?\d|\d\s?(dollars|bucks)\b|\b(prize (pool|money|pot|fund)s?|entry fees?|buy-ins?)\b/i;
 // a sentence ends at a stop with space after it, so "$1.50" stays in one piece, or at the end of its line
 const SENTENCE = /[^\n]+?(?:[.!?](?=\s|$)|(?=\n)|$)\s*/g;
 export const namesSum = (text: string) => !moneyShown() && SUM.test(text);
 export const withoutSums = (text: string) => (namesSum(text) ? (text.match(SENTENCE) ?? []).filter((x) => !SUM.test(x)).join('').trim() : text);
+// and a section of a league's written rules that is about its money by its heading ("Money", "Dues", "Payouts") stays on
+// the website whole: one sentence of it left standing ("Each pot pays 60 / 30 / 10") says less than nothing, and says it in the app
+const MONEY_TITLE = /^(the )?(money|cash|dues|fees|entry fees?|buy-ins?|prize (pool|money)|payouts?)$/i;
+export const aboutMoney = (title: string) => !moneyShown() && MONEY_TITLE.test(title.trim());
 
 // The NHL's clips, recaps and team radio play from the NHL's own players, whose terms are the reader's to keep and
 // don't cover an app in a store (docs/WATCH-LIVE.md §6; Apple's rule 5.2.2 asks for the permission in writing). The

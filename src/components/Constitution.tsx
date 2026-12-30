@@ -4,7 +4,7 @@ import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { historyChanged, useHistory } from '../lib/history';
 import { useBrand } from '../lib/brand';
-import { namesSum, showsFeature, withoutSums } from '../lib/features';
+import { aboutMoney, namesSum, showsFeature, withoutSums } from '../lib/features';
 import { fmtDateTime, fmtMoney } from '../lib/format';
 import { prizes } from '../lib/prizes';
 import { LoadError, Sheet, Skeleton, useAction } from './ui';
@@ -35,10 +35,10 @@ export function Constitution() {
   useEffect(() => { setMine(null); }, [league?.league_id]);
   if (!league) return null;
   const sections = mine ?? rules;
-  // in the store app a rule loses the sentence that names a sum, and a section with nothing left isn't drawn; the
-  // editor below always opens the rules whole
-  const shown = sections.map((x) => ({ ...x, items: x.items.map(withoutSums).filter(Boolean) })).filter((x) => x.items.length || !sections.find((y) => y.title === x.title)?.items.length);
-  const heldBack = sections.some((x) => x.items.some(namesSum));
+  // in the store app a rule loses the sentence that names a sum, and a section with nothing left isn't drawn, nor one
+  // that is about the league's money by its heading; the editor below always opens the rules whole
+  const shown = sections.filter((x) => !aboutMoney(x.title)).map((x) => ({ ...x, items: x.items.map(withoutSums).filter(Boolean) })).filter((x) => x.items.length || !sections.find((y) => y.title === x.title)?.items.length);
+  const heldBack = sections.some((x) => (aboutMoney(x.title) && x.items.length > 0) || x.items.some(namesSum));
   const money = showsFeature(league, 'money');
   const seasonLeague = league.format !== 'h2h' && !league.categories?.length;
   const pz = prizes(league, teams.length);
@@ -96,7 +96,7 @@ export function Constitution() {
                   <ul className="mt-2 space-y-1.5 text-sm text-slate-300">{r.items.map((i) => <li key={i} className="flex gap-2"><span className="text-gold">•</span><span>{i}</span></li>)}</ul>
                 </div>
               ))}
-              {heldBack && <p className="px-1 text-xs text-mute sm:col-span-2">Rules that name a sum are on the website.</p>}
+              {heldBack && <p className="px-1 text-xs text-mute sm:col-span-2">Rules about money are on the website.</p>}
             </div>
           ) : (
             <div className="card p-4 text-sm text-mute">{me?.is_commish ? 'The league’s own rules go here: how you play, trades, disputes, changing the rules. Start from a few sensible ones and make them yours.' : 'The commissioner hasn’t written the league’s own rules yet. The ones that are settings are above.'}</div>

@@ -40,7 +40,10 @@ const withRow = (list: Message[], m: Message) => (list.some((x) => x.id === m.id
   : !list.length || list[list.length - 1].id < m.id ? [...list, m] : [...list, m].sort((a, b) => a.id - b.id));
 const same = (a: Reaction) => (b: Reaction) => a.message_id === b.message_id && a.team_id === b.team_id && a.emoji === b.emoji;
 const REACTIONS = ['🔥', '😂', '🤡', '👏', '💀', '🍺', '🚨', '🪣'];
-const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', 'What’s the prize money?', 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
+// the one about money is offered only where the league plays for it and this copy shows money (`showsFeature`): the store
+// app shows no dollars, and a league with no money has no answer to give
+const ASK_MONEY = 'What’s the prize money?';
+const ASK_GARRY = ['Roast me', 'Trash talk the leader', 'Tell me a joke', 'Who’s winning?', 'How’s my lineup?', 'Who should I pick up?', 'How do trades work?', ASK_MONEY, 'When’s the draft?', 'How do keepers work?', 'What’s the scoring?'];
 // a prediction pool has no lineups, draft or keepers to ask about. Each of these has an answer when the voice's model can't
 // be reached too (supabase/functions/garry/standin.ts; its test reads this list)
 const ASK_POOL = ['Roast me', 'Who’s winning?', 'What closes next?', 'How are my calls doing?', 'What did I miss?', 'How does the pool score?', 'Trash talk the leader', 'Tell me a joke'];
@@ -961,7 +964,7 @@ export function ChatPanel({ channel, compact, className = '', filter, jump, onJu
         {isGarry && !text && <>
           {noAi && <p className="mb-1.5 px-1 text-xs leading-relaxed text-mute">You keep your messages from the AI, so {bot} answers from the {pool ? 'pool' : 'league'}’s own numbers. <button type="button" className="reach link font-semibold" onClick={() => void askAi()}>Let the AI answer</button></p>}
           <div className="scroll-x mb-1 flex gap-1">
-            {[...ASK_GARRY.slice(0, 1), ...(roastTarget ? [`Roast ${roastTarget}`] : []), ...(kind === 'predict' ? ASK_POOL : ASK_GARRY).slice(1)].map((q) => <button key={q} className="chip shrink-0 py-1 text-xs" onClick={() => send(q)}>{q}</button>)}
+            {[...ASK_GARRY.slice(0, 1), ...(roastTarget ? [`Roast ${roastTarget}`] : []), ...(kind === 'predict' ? ASK_POOL : ASK_GARRY.filter((q) => q !== ASK_MONEY || showsFeature(league, 'money'))).slice(1)].map((q) => <button key={q} className="chip shrink-0 py-1 text-xs" onClick={() => send(q)}>{q}</button>)}
           </div>
         </>}
         {editing && (

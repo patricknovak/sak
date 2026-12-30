@@ -119,6 +119,18 @@ for (const s of leads) {
 }
 app(false);
 assert.equal(reasonSaid('Won bet: Oilers by two'), 'Won bet: Oilers by two', 'the site keeps the line');
+// the line the chat and the home page's wire get each night the Board settles starts "Book", with no "The" for the list
+// to go by; and no string any migration holds is left with the word once the app has read it
+app(true);
+assert.equal(plainLine('📖 Book settled 3 markets: Hughes Your Daddy +86 · Jays +1 👉 #/bets?t=book'), '📖 The Board settled 3 markets: Hughes Your Daddy +86 · Jays +1 👉 #/challenges?t=book');
+for (const f of readdirSync(new URL('supabase/migrations/', root)).filter((x) => x.endsWith('.sql'))) {
+  const sql = read(`supabase/migrations/${f}`).replace(/^\s*--[^\n]*$/gm, '').replace(/--[^\n']*$/gm, '');
+  for (const m of sql.matchAll(/'((?:[^'\n]|'')*)'/g)) {
+    const lit = m[1].replaceAll("''", "'");
+    if (lit.length >= 8 && /\bBooks?\b/.test(lit)) assert.ok(!/\bBooks?\b/.test(plainLine(lit)), `${f}: ${plainLine(lit)}`);
+  }
+}
+app(false);
 // only a line that starts so: a sentence about the Book is the list's other rules' to read
 assert.equal(plain('Book: Stanley Cup winner · EDM @ 2.27'), 'Board: Stanley Cup winner · EDM @ 2.27');
 assert.equal(plain('A Book: of things'), 'A Book: of things');

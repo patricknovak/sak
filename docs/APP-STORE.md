@@ -232,7 +232,9 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
 
 1. **Guideline 5.3 (gambling and contests).** Apple has turned down a free score-prediction app that gave prizes,
    reading it as real-money gaming. Super Pools gives no prizes and sells nothing, which is the strong answer, and the
-   reviewer's notes say so first. Supercoins staked on an outcome are still simulated gambling by Apple's definition,
+   reviewer's notes say so first. The app has to say the same: build 14 called the coins a game holds a "Prize" (the first tile
+   of a squares grid), and from build 15 they are a total and no page of the app's own gives anything that name (§9.187), so
+   build 15 is the one to send for review. Supercoins staked on an outcome are still simulated gambling by Apple's definition,
    so the questionnaire says "yes" and the app takes the higher age rating that comes with it; answering "no" and
    being found out costs the listing. From build 14 the app has its own words
    for a fantasy league's coin games: Challenges, the Board, prices and calls, where the site says Side Bets, the Book and odds (§9.174,

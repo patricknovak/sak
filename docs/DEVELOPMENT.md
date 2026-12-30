@@ -5263,7 +5263,7 @@ Patrick, asked whether the player photos, the news pictures and the betting word
 out." It is the store app alone, on an iPhone, an iPad and Android; the site is as it was.
 
 - **Words.** "Side Bets", "the Book", "Bet this game", odds, stakes, tickets, pots and moneylines read like a betting app to somebody new to it, though
-  the coins never leave the game. In the app they are Challenges, the Board, "Call this game", prices, coins, calls and prizes. One list holds them,
+  the coins never leave the game. In the app they are Challenges, the Board, "Call this game", prices, coins, calls and totals (prizes at first: §9.187). One list holds them,
   `supabase/functions/_shared/plainWords.ts`: whole sentences first, where a word for a word would read badly, then the words. A page puts what it says through `said`
   (`src/lib/plainWords.ts`), what the league's voice or the database wrote through `saidLine`, and the push function does the same for a phone's
   alerts. What a member wrote is never touched: a name in a sentence, a message, a challenge's own title, anything in quotation marks. The American way of writing a price
@@ -5886,6 +5886,10 @@ app's shell, found words the database wrote that come another way: a page draws 
 - **A time in UTC.** The road in that sheet said a challenge settles "the morning of Thu, Dec 31, 12:45 UTC", two lines above a sentence
   that gave the same time on the reader's own clock. Both ask `settleTime()` now.
 - **Small words.** "A pool needs a buy-in in coins" came out as "a entry"; the list says "an entry" after "a".
+- **The night's line from the Board.** Every morning the Board has settled, the chat gets "📖 Book settled 3 markets: …", and the
+  home page's League wire shows it. It starts with the word and no "The", which is what the list goes by, so the app said "Book"
+  there, on the first page a GM opens. It has a rule of its own, and the test reads every string any migration holds with the word
+  in it through the list: none is left.
 - **A title inside a sentence.** Our own plain titles begin "The" ("The bracket", "The daily streak"), and the sentences that carry
   one were written as if it didn't: a finished game's card said "won The bracket", the week card "Top of The bracket", a member's
   share line "My calls in The bracket", and the pool table's "The The bracket table in Pod Squad". `inLine` (`src/lib/format.ts`) says
@@ -5925,3 +5929,76 @@ app's shell, found words the database wrote that come another way: a page draws 
 
 The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
 a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.
+
+### 9.186 A pool with a season behind it, and three pages read again (30 December 2026)
+
+Seen on a test pool that has played sixty games, which is where a pool on a whole season ends up: a question sheet on every game of a
+series, squares every week.
+
+- **The Table's chips.** The Table lists a chip for each of the pool's games, to switch between their tables, and wraps them. With
+  thirty-nine finished games the chips filled two screens and the table began under them. Past two finished games they fold behind
+  one chip ("39 finished games"), which opens them again; the game being read always shows, so a link to a finished game's table
+  still lands on a lit chip. It is the rule the pool's home already had for its cards, and the two share it now (`FOLD_PAST`,
+  `shownChips` in `src/lib/poolGames.ts`, held by `new-person.test.mjs`). The Picks page needed nothing: its games are one row that
+  goes sideways, the open ones first.
+- **A club that went out at once.** Where clubs are dealt from the hat, a club that lost its first series was listed "Out after 0
+  rounds". It reads "Out in its first round".
+
+No pool on the live site has more than two games today, so nobody has met the first of these yet.
+
+Read in the same pass, in pictures of the store app's shell at 390 points:
+
+- **The Board's opening card.** On a phone the card that says what the Board is stood its rule between its picture and the
+  member's own record, in a column some 210 points wide: ten lines of small print before the first market. Its name and the
+  record share a line now and the rule runs under them at the card's own width (seven lines); from 640 points it is the one band
+  it was, to the pixel. One grid placed two ways, so nothing is drawn twice and hidden.
+- **Call the score's three tiles.** The third read "MW2 0" over "1 spot on". The exact scores are the season's count
+  (`predictor_board`'s `exact`, the table's second key), so under a week worth nothing they contradicted the figure above them.
+  The count stands under the season and the week says points (`scoreTiles` in `src/lib/poolGames.ts`).
+- **A question's card under its own heading.** The Questions page sorts its cards under their group ("The whole season", "Before
+  the premiere"), and every card began with the same words again, in gold. A card told the heading it stands under (`under`)
+  leaves it out; the home's two lists aren't sorted by group and keep it.
+- **A live game with nothing to say reads "Live".** A period the feed sends without its kind had `periodName` hand its missing
+  kind on, and the game sheet's head and the pill under the score wrote it out: "null". A period with no kind has no name now,
+  and an intermission with none says "Intermission". Seen on a made-up league, where a live game had no period yet; the NHL's
+  own feed has always sent the kind.
+
+`new-person.test.mjs` holds the two before the last; the first and the last were checked in pictures.
+
+### 9.187 A pot is a total, never a prize (30 December 2026)
+
+Found reading the store app in pictures: the first tile of a squares grid said PRIZE. The list that gives the app its own words
+(§9.174) had taken "pot" out as a betting word and put "prize" in its place, with "reward" for a payout and "prizes won" for
+winnings, and build 14 went to TestFlight and the App Store page that way. The same page's description says "Super Pools gives no
+prizes", the app's own terms say it awards none, the reviewer's notes say the app shows no prize pots, and docs/APP-STORE.md §6
+ranks guideline 5.3 the likeliest reason for a turn-down, naming an app turned down for giving prizes. The app was saying the one
+word its own page says it has none of, on a grid the reviewer's sample pool has.
+
+- **The list.** The coins a game holds are a total and what comes back is a share. Whole phrases first, so a sentence still reads
+  like one: "took it all", "Most points takes it all", "Winner takes it all", "A tie splits it", "Every coin was paid out", "the
+  grid pays every quarter"; a line from the database loses the word where its figure says it already ("split the 100 ☘️"). A
+  resolved question nobody won on says "no coins", and prices move so "the bigger the share". The site says what it said.
+- **Three more of the family.** The ready questions on the voice's private line offered "What's the prize money?" in every
+  fantasy league, the app and a league with no money included: it shows only where `showsFeature(league, 'money')`. The
+  commissioner's editor for a past season had a "Prize $" box and spoke of prize money in the app, which shows no dollars
+  (§9.70): both ask `moneyShown()`, and a season edited in the app keeps what was written in on the site. And the boxes where a
+  commissioner names what the league plays for stood under "Prizes": Trophies in the app, which is what they are.
+- **A spaced word the list missed.** "Player over / under" and "My team over / under" are written with spaces, and the rule and
+  its guard knew the word without. Both forms now, and the three labels go through `said`. The calibration page's third tile said
+  "Book Brier", the one bare "Book" left on a page: Board Brier in the app.
+- **A league's own words.** The app leaves out a league's written sentence that names a sum (§9.70). SaK's rules have a section
+  headed Money that names none ("the prize pool is split 60% regular season and 40% playoffs. Each pot pays 1st / 2nd / 3rd
+  60 / 30 / 10"), and its first trophy's story ends "the lion's share of the prize pool": the app showed both to SaK's GMs. The
+  money by its name is a sum too now (`SUM` in `src/lib/features.ts`: the prize pool, the prize money, an entry fee, a buy-in),
+  and a section headed for money (`aboutMoney`: Money, Dues, Fees, Payouts…) stays on the website whole, since one sentence
+  left standing of it says less than nothing. The line under the rules reads "Rules about money are on the website." What
+  friends play for ("The prize is a round at the pub") and a league's own word for its race ("the regular-season pot") are
+  theirs, and stay. No league but SaK has such words today, and Apple's reviewer is not in it.
+- **Held by** `plain-words.test.mjs`: no phrase a page says through the list names a prize, a reward or a jackpot, no sentence
+  any migration writes is given one, the sentences above read as written here and are stable, and the two places that kept
+  dollars stay shut. `e2e/app-store-review.spec.ts` asks for the question about prize money three ways (the app, the site in a
+  league with none, the site in a league with money). `right-page.test.mjs` and `e2e/app-right-league.spec.ts` hold a league's
+  own words: the sentence, the section and the trophy's story, in the app and on the site.
+
+The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
+word: the build that goes to review should be the one after it.

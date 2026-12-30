@@ -7,6 +7,7 @@ import { rpc, supabase } from '../lib/supabase';
 import { Wordmark } from './Brand';
 import { useAction, Coin } from './ui';
 import { Ico, lead } from './Ico';
+import { said } from '../lib/plainWords';
 
 // A league's identity: its name, its wordmark, its colour and the words it uses for its prizes, its coins and its
 // voice. The commissioner sets it on the Commish page; the platform sets the first one when it opens the league.
@@ -139,7 +140,7 @@ export function LeagueIdentity() {
 
   return (
     <div className="space-y-3">
-      <p className="px-1 text-xs text-mute">How the league looks and talks to its GMs: the name on every page, the wordmark, the colour, the prizes and the coins. Leave a box empty for the default shown in it.</p>
+      <p className="px-1 text-xs text-mute">{said('How the league looks and talks to its GMs: the name on every page, the wordmark, the colour, the prizes and the coins.')} Leave a box empty for the default shown in it.</p>
       <div className="lg:grid lg:grid-cols-[1fr_minmax(0,22rem)] lg:items-start lg:gap-4">
         <div className="lg:sticky lg:top-4 lg:order-2"><BrandPreview name={row.name} brand={shown} /></div>
         <div className="card mt-3 space-y-4 p-3 lg:order-1 lg:mt-0">
@@ -160,7 +161,7 @@ export function LeagueIdentity() {
             <ColourPicker value={gold} onChange={(hex) => set({ colors: { gold: hex } })} />
           </div>
           <div>
-            <div className="label mb-1">Prizes</div>
+            <div className="label mb-1">{said('Prizes')}</div>
             <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
               <Field label="🏆 The season" value={b.trophy ?? ''} max={40} placeholder={shown.trophy} onChange={(v) => set({ trophy: v })} />
               <Field label="🥇 Regular season" value={b.regular ?? ''} max={40} placeholder={shown.regular} onChange={(v) => set({ regular: v })} />

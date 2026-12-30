@@ -49,7 +49,8 @@ function AnswerRow({ m, k, p, mine, won }: { m: PoolMarket; k: string; p: number
 }
 
 // a question on the board: tap it for the chart and the trade
-export function MarketCard({ m, positions, trades, compact }: { m: PoolMarket; positions: PoolPosition[]; trades: PoolTrade[]; compact?: boolean }) {
+// `under` is the heading the card already stands under: a list sorted by group doesn't say the group again on every card
+export function MarketCard({ m, positions, trades, compact, under }: { m: PoolMarket; positions: PoolPosition[]; trades: PoolTrade[]; compact?: boolean; under?: string }) {
   const { me } = useLeague();
   const now = useNow(30000);
   const p = prices(m.q, Number(m.b));
@@ -61,7 +62,7 @@ export function MarketCard({ m, positions, trades, compact }: { m: PoolMarket; p
   return (
     <Link to={`/q/${m.id}`} className="card group block p-4 transition hover:border-gold/30 active:scale-[.99]">
       <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold uppercase tracking-[.14em]">
-        {m.category && <span className="text-gold">{m.category}</span>}
+        {m.category && m.category !== under && <span className="text-gold">{m.category}</span>}
         <span className={open ? 'text-mute' : m.status === 'resolved' ? 'text-emerald-300' : 'text-amber-300'}>{closesIn(m, now)}</span>
       </div>
       <h3 className="mb-3 break-words font-display text-xl font-extrabold leading-tight text-white">{m.title}</h3>
