@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '🔎', tag: 'everyone', title: 'NHL logos at their full size', to: '/nhl?t=standings',
+    body: 'An NHL club\'s logo was drawn at a little over half the size of any other league\'s, in every score, table, lineup and fan zone. Each one now fills its place, and no row is any taller for it.' },
   { date: '2026-12-30', icon: '🏒', tag: 'everyone', title: 'Finished games fit their cards again', to: '/nhl?t=scores',
     body: 'In NHL centre\'s scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday. It is back to its size, greyed out beside the score.' },
   { date: '2026-12-30', icon: '📱', tag: 'everyone', title: 'More room on your iPhone', to: '/',

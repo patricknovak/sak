@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, fmtPts, readable, teamLogo } from '../lib/format';
 import { clubLogosShown, photosShown } from '../lib/features';
+import { cutClose, cutFit } from '../lib/logoFit';
 import { saidLine } from '../lib/plainWords';
 import { Crest, CrestShadow } from './Crest';
 export { Sheet } from './Sheet';
@@ -95,11 +96,17 @@ export function NhlLogo({ abbr, size = 18, light, src, className, alone }: { abb
       </span>
     );
   }
-  const url = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
+  const whole = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
+  // the mark alone, at the size of its square (logoFit says why); a watermark keeps the sheet's room round it
+  const url = size >= 120 ? whole : cutClose(whole), near = url !== whole;
   // `size` is written on the picture either way: the NHL's drawings say no size of their own, so one whose class named
   // none was drawn as wide as the row it stood in (a finished game's losing club, 28 to 30 December 2026)
-  return className ? <img src={url} alt="" width={size} height={size} onError={() => setErr(true)} className={className} />
-    : <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0" />;
+  if (className) return <img src={url} alt="" width={size} height={size} onError={() => setErr(true)} className={className} style={near ? cutFit : undefined} />;
+  // With no class the picture has always stood two thirds as tall as `size` says: the page's stylesheet lets a picture's
+  // height follow its width, and the sheet is that shape. Cut close it is drawn `size` each way about the same middle,
+  // and goes on taking the room in its row that it always took, so no row or card is a point taller for it.
+  return <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0"
+    style={near ? { ...cutFit, width: size, height: size, marginBlock: -size / 6 } : undefined} />;
 }
 
 const POS_COLORS: Record<string, string> = {

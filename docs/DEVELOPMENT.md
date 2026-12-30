@@ -5388,7 +5388,32 @@ and a class there is taken as the picture's size, which the NHL's drawings don't
 that night. The app never showed it, having no logos then. The crest is dimmed from outside now (`faded`, as everywhere else), and `NhlLogo` writes
 its size on the picture whatever it is handed.
 
+**The NHL's logos at their size.** With the logos in the app, a look in the simulator showed the NHL's clubs at a little over half the size of the
+NFL's in the same squares, as they have always been on the site. The NHL draws every mark in the middle of a sheet of 960 by 640 with room all round
+it, where ESPN cuts its pictures close: the Oilers' mark is 564 of the sheet's 960 points. The sheet is a drawing, and a drawing's address can name the
+part of it to show (`#svgView(viewBox(...))`), so `cutClose` (`src/lib/logoFit.ts`) gives a club's address the part its mark stands in, with a
+twentieth of its longer side clear all round, and the mark fills its box as another league's does: from a fifth larger (the Kings, as wide as the
+sheet lets a mark be) to three quarters larger (the Rangers' shield). It is the same file, asked for once, and the league's own shield goes the same
+way. Where each mark stands was measured from the NHL's own files for a white ground and a dark one; a club that isn't in the table keeps its whole
+sheet, which is never wrong, only small. What a browser does with it, each found by trying:
+
+- **An iPhone keeps the sheet's shape.** Chrome takes the picture's shape from the part named. An iPhone goes on believing the picture is as wide as
+  its sheet, so told to keep that shape (`object-contain`) it draws the mark as small as before. A picture cut close is given `object-fit: fill`
+  (`cutFit`) and a box with both its sides said; a drawing keeps its own shape either way. Tried in the simulator's Safari on iOS 27.2: nothing is
+  cut, and one file drawn whole and cut close on the same page comes out right both times.
+- **No row is taller.** With no class, `NhlLogo`'s picture has always stood two thirds as tall as its `size`: the page's stylesheet lets a
+  picture's height follow its width, and the sheet is that shape. Every row and card was laid out round that. Cut close, the picture is drawn `size`
+  each way about the same middle and keeps the room it always took (a sixth of `size` given back above and below), so nothing moves.
+- **A watermark keeps its sheet.** The faint mark behind a card (`size` 120 and up) was placed by eye with that room round it.
+
+A club that changes its logo may draw outside the part the table names and be cut at the edge. `scripts/nhl-marks.mjs` measures the NHL's files
+against the table (it draws each one and finds how far its ink reaches) and names the line to change, and the `NHL logos` workflow runs it daily,
+on any change to the table, and by hand. It needs a way through to assets.nhle.com, which a cloud session doesn't have. The website is put right by a
+merge; the app carries its own copy of the table, so there a changed logo waits for the next build, cut by no more than it grew.
+
 **Held** by `e2e/app-store-review.spec.ts`: the Sports centre and thirteen NHL screens ask for the clubs' logos in the app and on the site, and no crest
-in a row or a tile is larger than it (the stand-in says no size, as the NHL's don't); a club whose logo doesn't come has our crest in the app; a shared
-picture asks the Worker for the club's crest and is drawn without it too; and no page draws a logo without asking the switch.
-`e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` have the tiles of a game night and of a pool's game day.
+in a row or a tile is larger than it (the stand-in says no size, as the NHL's don't); every NHL logo there is asked for close, fills, and stands in a
+square; a club whose logo doesn't come has our crest in the app; a shared picture asks the Worker for the club's crest and is drawn without it too;
+and no page draws a logo without asking the switch. `e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` have the tiles of a game night
+and of a pool's game day. `supabase/tests/logo-fit.test.mjs` holds the table: every club of today has its part, on the sheet and about its middle,
+nothing but a club's logo of today is touched, and both places that draw a logo ask.

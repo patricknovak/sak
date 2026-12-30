@@ -428,6 +428,13 @@ for (const inApp of [true, false]) {
       const large = await page.evaluate(() => [...document.images].filter((i) => /\/logos\//.test(i.currentSrc) && getComputedStyle(i).pointerEvents !== 'none' && +getComputedStyle(i).opacity >= 0.3)
         .map((i) => Math.round(Math.max(i.getBoundingClientRect().width, i.getBoundingClientRect().height))).filter((n) => n > 96));
       expect(large).toEqual([]);
+      // and it fills its row or tile: the NHL draws a mark in the middle of a wide sheet, so its address names the part
+      // the mark stands in and the picture fills a square box (src/lib/logoFit.ts). Told to keep the sheet's shape, an
+      // iPhone draws it as small as before
+      const close = await page.evaluate(() => [...document.images].filter((i) => /nhle\.com\/logos\/nhl\/svg\/[A-Z]{3}_/.test(i.src) && getComputedStyle(i).pointerEvents !== 'none' && +getComputedStyle(i).opacity >= 0.3)
+        .map((i) => ({ src: i.getAttribute('src')!.split('/').pop()!, fit: getComputedStyle(i).objectFit, w: Math.round(i.getBoundingClientRect().width), h: Math.round(i.getBoundingClientRect().height) })).filter((i) => Math.max(i.w, i.h) <= 96));
+      expect(close.length).toBeGreaterThan(0);
+      expect(close.filter((i) => !/_(light|dark)\.svg#svgView\(viewBox\(\d+,-?\d+,\d+,\d+\)\)$/.test(i.src) || i.fit !== 'fill' || i.w !== i.h)).toEqual([]);
       // the club this screen is known to draw has its own crest, not ours
       if (inApp) {
         await expect(page.locator(`img[src*="/logos/nhl/svg/${code}_"]`).first()).toBeAttached();

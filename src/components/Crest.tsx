@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { darkLogo } from '../lib/clubOf';
 import { clubLogosShown } from '../lib/features';
+import { cutClose, cutFit } from '../lib/logoFit';
 import { useCrests } from '../lib/crestLoad';
 
 // a club's mark: its own logo, on the site and since 30 December 2026 in the store app too (clubLogosShown says why, and
@@ -17,7 +18,9 @@ export function Crest({ c, size = 28, sport, className, light }: { c: ClubLike; 
   const art = useCrests(!own);
   // `className` sizes and places it where the page needs more than a square; without one it is `size` points each way
   const box = className ? { className: `shrink-0 object-contain ${className}` } : { className: 'shrink-0 object-contain', style: { width: size, height: size } };
-  if (own) return <img src={own} alt="" width={size} height={size} onError={() => setFailed((f) => [...f, own])} {...box} />;
+  // an NHL club's logo is asked for by the part of its sheet the mark stands in (logoFit), and then fills its box
+  const near = own && size < 120 ? cutClose(own) : own;
+  if (own && near) return <img src={near} alt="" width={size} height={size} onError={() => setFailed((f) => [...f, own])} {...box} style={near === own ? box.style : { ...box.style, ...cutFit }} />;
   if (art) return <img src={art.crestUrl({ ...c, sport: sport ?? c.sport }, size)} alt="" width={size} height={size} data-crest={c.short ?? c.name ?? ''} draggable={false} {...box} />;
   return <span aria-hidden className={`inline-block rounded-full bg-white/[.07] ${box.className}`} style={box.style} />;
 }

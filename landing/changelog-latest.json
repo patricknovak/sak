@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "NHL logos at their full size",
+   "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
+  },
+  {
+   "date": "2026-12-30",
    "title": "Finished games fit their cards again",
    "line": "In NHL centre's scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday.",
    "to": "https://app.superpoolsai.com/#/nhl?t=scores"
@@ -17,12 +23,6 @@
    "date": "2026-12-30",
    "title": "Live means live",
    "line": "With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move.",
-   "to": "https://app.superpoolsai.com/#/"
-  },
-  {
-   "date": "2026-12-29",
-   "title": "The website opens with no signal too",
-   "line": "In a browser or from your Home Screen, Super Pools now opens with no signal at all, as the app does, on your league as you last saw it and with the pages you have used.",
    "to": "https://app.superpoolsai.com/#/"
   }
  ]
