@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '💰', tag: 'everyone', title: 'Your coin history reads whole',
+    body: 'On a phone, a long line of your coin history was cut off at the edge of the screen, and with it the name of the game the coins were for. Each line now wraps, so all of it is there.' },
   { date: '2026-12-30', icon: '🔲', tag: 'everyone', title: 'Squares fit a big screen', to: '/picks',
     body: 'On an iPad held sideways or a computer, a squares grid was as wide as the page: you saw half of it at a time, with small marks in big squares. Now the whole grid fits the screen, every mark as big as its square, with the game, what it pays and the game by game beside it, and it stays put while you read down a long series. On an iPad held upright it stops where the screen does. On a phone it is as it was.' },
   { date: '2026-12-30', icon: '💯', tag: 'everyone', title: 'Two sides add up to 100', to: '/picks',

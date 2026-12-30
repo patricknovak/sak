@@ -11,8 +11,8 @@ import { etToday, fmtDate, fmtDateTime, fmtTime, NHL_TEAMS, stop } from '../lib/
 import { Coin, Headshot, LoadError, Spinner, useAction } from './ui';
 import { Ico, lead } from './Ico';
 import { useRead } from '../lib/back';
-import { said } from '../lib/plainWords';
-import { american } from '../lib/book';
+import { said, saidLine } from '../lib/plainWords';
+import { american, previewSaid } from '../lib/book';
 
 const TEMPLATES: { key: BookTemplate; icon: string; label: string; blurb: string }[] = [
   { key: 'game', icon: '🏒', label: 'A game', blurb: said('Moneyline, total or overtime on a game later in the week. Settles from the final like tonight’s.') },
@@ -67,8 +67,8 @@ export function AskBook({ onDone, start }: { onDone: () => void; start?: BookReq
     setPricing(true);
     const t = window.setTimeout(() => {
       rpc<BookPreview>('preview_market', { p: req })
-        .then((pv) => { if (alive) { setPreview(pv); setErr(null); } })
-        .catch((e: Error) => { if (alive) { setPreview(null); setErr(e.message); } })
+        .then((pv) => { if (alive) { setPreview(pv && previewSaid(pv)); setErr(null); } })
+        .catch((e: Error) => { if (alive) { setPreview(null); setErr(saidLine(e.message)); } })
         .finally(() => { if (alive) setPricing(false); });
     }, 350);
     return () => { alive = false; window.clearTimeout(t); };

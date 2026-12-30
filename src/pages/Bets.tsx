@@ -23,7 +23,7 @@ import { Held } from '../components/Held';
 import { useKept } from '../lib/keepState';
 import { useRead } from '../lib/back';
 import { cutOff } from '../lib/line';
-import { said } from '../lib/plainWords';
+import { reasonSaid, said } from '../lib/plainWords';
 import { isNativeApp } from '../lib/platform';
 
 const SideIcon = isNativeApp() ? Swords : Dices;   // no dice in the store app (plainWords.ts)
@@ -309,7 +309,7 @@ export default function Bets() {
           {(b.amount || b.stake || b.coins > 0) && (
             <div className="text-right text-sm tight:flex tight:basis-full tight:flex-wrap tight:items-center tight:gap-x-3 tight:text-left">
               {b.coins > 0 && <div className="flex items-center justify-end gap-1"><Coin size={16} /><span className="num text-gold-shine font-display text-lg font-extrabold">{Number(b.odds) !== 1 ? `${Math.round(b.coins * Number(b.odds))} v ${b.coins}` : b.coins}</span>{pool && <span className="text-[10px] text-mute">each</span>}</div>}
-              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{gmOf(team(b.creator_team))} risks {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? gmOf(team(b.opponent_team)) : 'taker'} risks {b.coins}</div>}
+              {Number(b.odds) !== 1 && <div className="text-[10px] text-mute">{gmOf(team(b.creator_team))} {said('risks')} {Math.round(b.coins * Number(b.odds))}, {b.opponent_team ? gmOf(team(b.opponent_team)) : 'taker'} {said('risks')} {b.coins}</div>}
               {CASH && !!b.amount && <div className="font-display text-lg font-bold text-gold">{fmtMoney(b.amount)}</div>}
               <div className="max-w-28 text-[11px] text-mute tight:max-w-none">{b.stake}</div>
             </div>
@@ -406,7 +406,7 @@ export default function Bets() {
           <div key={c.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${c.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
             {tie ? <span className="grid h-7 w-7 place-items-center text-mute">–</span> : <Rank n={i + 1} />}
             <TeamBadge team={t} size={30} />
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(t)}</div><div className="text-[11px] text-mute">{said('bets')} {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : ''}{fmtMoney(n)}</span> : ''}</div></div>
+            <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(t)}</div><div className="text-[11px] text-mute">{said('bets')} {r.w}-{r.l}{r.p ? `-${r.p}` : ''}{c.escrow ? ` · ${c.escrow} in play` : ''}{CASH && n ? <span className={n > 0 ? ' text-emerald-300' : ' text-red-300'}> · cash {n > 0 ? '+' : '−'}{fmtMoney(Math.abs(n))}</span> : ''}</div></div>
             <div className="flex items-center gap-1.5"><Coin size={18} /><span className="num text-gold-shine font-display text-xl font-extrabold">{c.balance.toLocaleString()}</span></div>
           </div>
         );
@@ -435,8 +435,8 @@ export default function Bets() {
               <div className="card mt-2 divide-y divide-white/[.06]">
                 {myCoins.map((c) => (
                   <div key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <span className="flex-1 truncate">{c.reason}</span><span className="text-xs text-mute">{ago(c.created_at, now)}</span>
-                    <span className={`w-16 text-right font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span>
+                    <span className="min-w-0 flex-1 break-words leading-snug">{reasonSaid(c.reason)}</span><span className="shrink-0 text-xs text-mute">{ago(c.created_at, now)}</span>
+                    <span className={`w-16 shrink-0 text-right font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span>
                   </div>
                 ))}
               </div>
@@ -621,12 +621,12 @@ export default function Bets() {
                   <button aria-pressed={f.odds === o} key={o} className={`chip py-1 ${f.odds === o ? 'bg-white text-ice' : ''}`} onClick={() => setF({ ...f, odds: o })}>{lead(l)}</button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-mute">{f.odds === 1 ? 'Even money: both sides put up the same.' : `You risk ${Math.round(Number(f.coins) * f.odds)} ${brand.coin.emoji} to win their ${f.coins} ${brand.coin.emoji}${f.odds > 1 ? '. Generous. Or confident.' : '. They\u2019re the favourite, you get paid more if you\u2019re right.'}`}</p>
+              <p className="mt-1 text-[11px] text-mute">{f.odds === 1 ? said('Even money: both sides put up the same.') : <>{said('You risk')} {Math.round(Number(f.coins) * f.odds)} {brand.coin.emoji} to win their {f.coins} {brand.coin.emoji}{f.odds > 1 ? '. Generous. Or confident.' : said('. They\u2019re the favourite, you get paid more if you\u2019re right.')}</>}</p>
             </div>
           )}
           {!isPool(f.kind) && (
             <>
-              <div className="label -mb-1">{CASH ? said('Real money / stakes (optional, tracked on the cash tab)') : said('Stakes (optional)')}</div>
+              <div className="label mb-1">{CASH ? said('Real money / stakes (optional, tracked on the cash tab)') : said('Stakes (optional)')}</div>
               <div className={`grid gap-2 ${CASH ? 'grid-cols-[110px_1fr]' : ''}`}>
                 {CASH && <input className="input" inputMode="decimal" placeholder="$ amount" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value.replace(/[^\d.]/g, '') })} />}
                 <input className="input" placeholder={CASH ? 'or a two-four, dinner' : 'A two-four, dinner'} value={f.stake} onChange={(e) => setF({ ...f, stake: e.target.value })} />

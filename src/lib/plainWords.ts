@@ -25,3 +25,10 @@ export const titled = <T extends { title?: string | null }>(game: T): T => (isNa
 // match that settles from its fixture: "voided, every stake refunded") is ours, and says the app's words like the rest.
 export const ruleSaid = (m: { rule: string; pack?: string | null; source?: { kind?: string } | null }): string =>
   (m.pack || m.source?.kind === 'result' ? saidLine(m.rule) : m.rule);
+
+// A line of the coin history starts with the database's words and goes on, often, with a title a member wrote
+// ("Won bet: Oilers by two"): the lead says the app's words, and what follows it stays as written.
+export const reasonSaid = (reason: string): string => {
+  const at = isNativeApp() ? reason.indexOf(': ') : -1;
+  return at < 0 ? reason : plain(reason.slice(0, at + 2)) + reason.slice(at + 2);
+};

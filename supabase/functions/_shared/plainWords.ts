@@ -37,12 +37,21 @@ const SWAPS: readonly Swap[] = [
   [/\bOdds on any bet: lay\b/g, 'Uneven terms on any challenge: give'],
   [/\bOdds: what you risk\b/g, 'Terms: what you put up'],
   [/\bgave odds:/g, 'gave uneven terms:'],
+  // the terms of a challenge, as the form and the sheet that explains one say them. The words that stand between two
+  // GMs' names are handed over by themselves, so a name is never read through the list
+  [/\bEven money: each side risks\b/g, 'Even terms: each side puts up'], [/\bEven money: /g, 'Even terms: '],
+  [/\bthe favourite, you get paid more\b/g, 'the favourite, you win more'],
+  [/^You risk$/, 'You put up'], [/^risks$/, 'puts up'], [/^at risk against$/, 'put up against'],
+  // the box for what else two GMs play for (a two-four, dinner): it is not their coins
+  [/^Stakes \(optional\)$/, 'Anything else on it (optional)'],
   [/\brisks what\b/g, 'puts up what'],
   [/\bthe coin sportsbook\b/g, 'coins on tonight’s games'],
   [/\bNet = what a ticket paid minus its stake\b/g, 'Net = what a call paid minus the coins put on it'],
   [/\bhands every stake back\b/g, 'hands all the coins back'],
   [/\breturn every stake\b/g, 'return all the coins'],
   [/\bEvery stake goes back\b/g, 'All the coins go back'],
+  // a coin history line for a call on the Board, as the database starts it ("Book: EDM @ TBL: who wins? · EDM @ 1.76")
+  [/^Book( win| refund \(void\))?: /, 'Board$1: '],
   // a question that is voided, in the pool's chat line and in the rule of a match that settles itself
   [/\bevery stake refunded\b/g, 'all the coins handed back'],
   [/\bthe house keeps (\d+%)/g, '$1 is kept back'],
@@ -105,7 +114,7 @@ const SWAPS: readonly Swap[] = [
   [/\bBoth stakes\b/g, 'Both sides’ coins'], [/\bthe two stakes\b/g, 'the two sides'], [/\bYour stake leaves\b/g, 'Your coins leave'], [/\b([Yy])our stake\b/g, '$1our coins'],
   [/\bdouble your stake\b/g, 'double your coins'], [/\bstaked\b/g, 'put in'], [/\bStakes?\b/g, 'Coins'], [/\bstakes?\b/g, 'coins'],
   [/\bprize pots\b/g, 'prizes'], [/\bpots\b/g, 'prizes'], [/\bPot\b/g, 'Prize'], [/\bpot\b/g, 'prize'],
-  [/\bbuy-ins\b/g, 'entries'], [/\bbuy-in\b/g, 'entry'], [/\bBuy in\b/g, 'Join in'], [/\bbuys in(to)?\b/g, (_: string, to?: string) => (to ? 'joins' : 'joins in')] as unknown as Swap, [/\bto buy in\b/g, 'to join in'],
+  [/\b([Aa]) buy-in\b/g, '$1n entry'], [/\bbuy-ins\b/g, 'entries'], [/\bbuy-in\b/g, 'entry'], [/\bBuy in\b/g, 'Join in'], [/\bbuys in(to)?\b/g, (_: string, to?: string) => (to ? 'joins' : 'joins in')] as unknown as Swap, [/\bto buy in\b/g, 'to join in'],
   [/\bpayouts\b/g, 'prizes'], [/\bpayout\b/g, 'reward'], [/\bPayout\b/g, 'Reward'], [/\bWinnings\b/g, 'Prizes won'], [/\bwinnings\b/g, 'prizes won'],
   [/\bOdds\b/g, 'Chances'], [/\bodds\b/g, 'chances'],
   // the pictures that go with them

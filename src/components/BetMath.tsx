@@ -16,7 +16,8 @@ import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } fro
 import { Coin, LoadError, TeamBadge } from './ui';
 import { Ico } from './Ico';
 import { useRead } from '../lib/back';
-import { said } from '../lib/plainWords';
+import { reasonSaid, said } from '../lib/plainWords';
+import { moneyShown } from '../lib/features';
 
 type GameRow = Pick<Game, 'id' | 'date' | 'home' | 'away' | 'home_score' | 'away_score' | 'state' | 'period' | 'clock' | 'start_utc'> & { game_type?: number | null };
 type PLine = { game_id: number; player_id: number; date: string; nhl_team: string | null; stats: Record<string, number>; fpts: number };
@@ -137,7 +138,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
     pool ? { done: b.status !== 'open', now: b.status === 'open', label: 'Entries close', sub: `${myEntries.length} in · ${b.entry_close ? `after ${fmtDate(b.entry_close)}` : ''}` }
       : { done: !!b.accepted_at, label: 'Taken', sub: b.accepted_at ? `${gm(b.opponent_team)} · ${fmtDate(b.accepted_at.slice(0, 10))}` : 'waiting for a taker' },
     { done: !!end && end < leagueDay, now: !!start && !!end && start <= leagueDay && leagueDay <= end, label: 'Games counted', sub: start && end ? `${fmtDate(start)} → ${fmtDate(end)} · ${played >= nightsAll.length ? 'all' : `${played} of`} ${nightsAll.length} day${nightsAll.length === 1 ? '' : 's'} done` : 'whole season' },
-    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? said`${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, 12:45 UTC` : '' },
+    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? said`${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, ${settleTime()}` : '' },
   ];
 
   // ── upcoming games (for the night-by-night list): a player's club's games still to play, a team's nights with games
@@ -403,18 +404,18 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
             </>
           ) : b.coins > 0 ? (
             <>
-              <div>{Number(b.odds) === 1 ? <>Even money: each side risks <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} {said('gave odds:')} {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> at risk against {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? said(' Both stakes were held until it settled.') : said(' Both stakes are held from the banks until it settles.')}</div>
+              <div>{Number(b.odds) === 1 ? <>{said('Even money: each side risks')} <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} {said('gave odds:')} {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> {said('at risk against')} {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? said(' Both stakes were held until it settled.') : said(' Both stakes are held from the banks until it settles.')}</div>
               <div>If {gm(b.creator_team)} wins: +{b.coins} to them, −{b.coins} from {gm(b.opponent_team)}.</div>
               <div>If {gm(b.opponent_team)} wins: +{creatorRisk} to them, −{creatorRisk} from {gm(b.creator_team)}.</div>
               <div>A push moves nothing.</div>
             </>
           ) : <div>No coins on this one.</div>}
-          {!!b.amount && <div>Plus ${b.amount} cash, paid between you and marked paid on the card.</div>}
+          {moneyShown() && !!b.amount && <div>Plus ${b.amount} cash, paid between you and marked paid on the card.</div>}
           {b.stake && <div>Plus: {b.stake}</div>}
           {coins.length > 0 && (
             <div className="mt-2 border-t border-white/[.06] pt-2">
               <div className="mb-1 text-[11px] text-mute">What actually moved</div>
-              {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {c.reason}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
+              {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {reasonSaid(c.reason)}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
               {!pool && <div className="mt-1 text-[11px]">{moved === 0 ? <span className="text-emerald-300">✓ Nets to zero: every coin won was a coin lost.</span> : <span className="text-amber-300"><Ico e="⚠" /> Nets to {moved}, not zero.</span>}</div>}
               {pool && <div className="mt-1 text-[11px] text-mute">{pot - (coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)) > 0 ? said`${pot - coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)} coin(s) of the pot weren't paid out: a tie that didn't split evenly.` : said('✓ The whole pot was paid out.')}</div>}
             </div>

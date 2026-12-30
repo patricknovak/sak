@@ -10,7 +10,7 @@ import { useKept } from './keepState';
 import { isNativeApp } from './platform';
 import { said } from './plainWords.ts';
 import { got, realtimeChannel, reopened, selectAll, supabase } from './supabase';
-import type { BookStanding, Market, MarketBet } from './types';
+import type { BookPreview, BookStanding, Market, MarketBet } from './types';
 
 const EMPTY: Shelf = { markets: [], tickets: [], standings: [] };
 const bettors = async () => got(await supabase.from('book_standings').select('*')) as BookStanding[];
@@ -27,6 +27,11 @@ export const american = (o: number) => (isNativeApp() ? '' : o >= 2 ? `+${Math.r
 const inOurWords = (s: Shelf): Shelf => (!isNativeApp() ? s : { ...s, markets: s.markets.map((m) => (m.kind === 'custom' ? m : {
   ...m, title: said(m.title), subject: { ...m.subject, ...(m.subject?.terms ? { terms: said(m.subject.terms) } : {}) }, options: m.options.map((o) => ({ ...o, label: said(o.label) })),
 })) });
+
+// what the Book would put up for a request (the request sheet, a line the voice suggests asking for): its own words too
+export const previewSaid = (p: BookPreview): BookPreview => (!isNativeApp() ? p : {
+  ...p, title: said(p.title), ...(p.note ? { note: said(p.note) } : {}), options: p.options.map((o) => ({ ...o, label: said(o.label) })),
+});
 
 // the whole Book: what is open and the last few days', every ticket, and the older markets those were on
 async function readWhole(held: () => Shelf | null): Promise<Shelf> {

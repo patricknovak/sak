@@ -1,0 +1,175 @@
+// Words the database (or the voice) wrote that a page draws, in the store app's words (docs/DEVELOPMENT.md §9.185). The
+// chat, the bell and a refusal in a toast already went through the list (§9.174); these come another way: a pool game's
+// own title ("Props · Week 15: BUF at KC" is a question sheet there), the rule of a question the product asked itself,
+// what the Board would put up for a request, the voice's advice on the Board, and a line of the coin history.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { plain, plainLine, BETTING } from '../functions/_shared/plainWords.ts';
+import { titled, ruleSaid, reasonSaid, said } from '../../src/lib/plainWords.ts';
+
+const root = new URL('../../', import.meta.url);
+const read = (p) => readFileSync(new URL(p, root), 'utf8');
+const migrations = readdirSync(new URL('supabase/migrations/', root)).filter((f) => f.endsWith('.sql')).sort();
+// the newest body of a database function, and the sentences in it
+const body = (fn) => {
+  let out = '';
+  for (const f of migrations) {
+    const sql = read(`supabase/migrations/${f}`);
+    for (const m of sql.matchAll(new RegExp(`create or replace function (?:public\\.)?${fn}\\(`, 'g'))) {
+      const rest = sql.slice(m.index), end = rest.search(/\n(?:end;? ?)?\$\$;/);
+      out = rest.slice(0, end < 0 ? rest.length : end);
+    }
+  }
+  assert.ok(out, `${fn} is in the migrations`);
+  return out;
+};
+const sentences = (sql) => [...sql.replace(/--[^\n]*/g, '').matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replaceAll("''", "'")).filter((s) => /[A-Za-z]{3}/.test(s));
+const app = (on) => { if (on) globalThis.Capacitor = { isNativePlatform: () => true }; else delete globalThis.Capacitor; };
+
+// 1. a question sheet's title: the database's lead is the one the list knows, and it is a sheet of questions, never the
+// player lines the word alone stands for
+assert.match(body('_pool_game_create'), /ttl := 'Props · ' \|\| ttl;/, 'a question sheet is still titled "Props · <its game>" by the database');
+for (const [from, to] of [
+  ['Props · Week 15: BUF at KC', 'Question sheet · Week 15: BUF at KC'],
+  ['Props · E R1 Game 2: ORL at DET', 'Question sheet · E R1 Game 2: ORL at DET'],
+  ['Every prop sheet · NFL', 'Every question sheet · NFL'],
+]) {
+  assert.equal(plain(from), to);
+  assert.equal(plainLine(from), to);
+}
+// the word alone keeps its meaning (the Board's player lines), and every other kind's title is left as it is
+assert.equal(plain('Props'), 'Player lines');
+for (const t of ['Win totals', 'Last one standing', 'The daily streak', 'The sweepstake', 'Week 18: DET at GB squares', 'East 1st Round squares', 'NFL pick’em',
+  "NFL pick'em", 'Call the score', 'Pick the series', 'Rank the teams', 'The bracket', 'Second-chance bracket', 'The box pool', 'The questions']) assert.equal(plainLine(t), t, t);
+
+// 2. nothing the two functions that name a game and a table write is left with a word the app doesn't say
+for (const fn of ['_pool_game_create', '_pool_rows', '_pool_fixture_market']) {
+  for (const s of sentences(body(fn))) assert.ok(!BETTING.test(plainLine(s)), `${fn} writes ${JSON.stringify(s)}, which the app would show as ${JSON.stringify(plainLine(s))}`);
+}
+
+// 3. a voided question: the pool's chat line and a match's rule read as a sentence
+assert.equal(plainLine('Postponed or abandoned: voided, every stake refunded.'), 'Postponed or abandoned: voided, all the coins handed back.');
+assert.equal(plainLine('🔮 Voided: "Who wins the Cup?"; every stake refunded.'), '🔮 Voided: "Who wins the Cup?"; all the coins handed back.');
+assert.ok(sentences(body('_pool_fixture_market')).some((s) => s.includes('every stake refunded')), 'a match question’s rule still ends on that sentence');
+
+// 4. the two readers: the app's words in the app, the database's on the site, and a host's own words in neither
+const sheet = { id: 43, kind: 'props', title: 'Props · Week 15: BUF at KC', rows: [] };
+const rule = 'The result after ninety minutes and stoppage time (Premier League, matchweek 10). Postponed or abandoned: voided, every stake refunded.';
+app(false);
+assert.equal(titled(sheet), sheet, 'the site keeps the database’s title');
+assert.equal(ruleSaid({ rule, source: { kind: 'result', fixture: 1 } }), rule, 'the site keeps the rule');
+app(true);
+assert.deepEqual(titled(sheet), { ...sheet, title: 'Question sheet · Week 15: BUF at KC' });
+assert.equal(sheet.title, 'Props · Week 15: BUF at KC', 'what was read is not changed in place');
+for (const none of [{}, { title: null }, { title: '' }]) assert.equal(titled(none), none);
+assert.equal(titled({ title: 'The bracket' }).title, 'The bracket');
+const ours = 'The result after ninety minutes and stoppage time (Premier League, matchweek 10). Postponed or abandoned: voided, all the coins handed back.';
+assert.equal(ruleSaid({ rule, source: { kind: 'result', fixture: 1 } }), ours, 'a match that settles itself');
+assert.equal(ruleSaid({ rule, pack: 'nhl-2026' }), ours, 'a pack’s question');
+assert.ok(!BETTING.test(ours));
+// a host's own question, one whose closing time they set by hand included (its source says only that)
+for (const host of [{ rule }, { rule, pack: null, source: null }, { rule, source: { host_closes: true } }]) assert.equal(ruleSaid(host), rule, 'a host’s own rule stays as written');
+app(false);
+
+// 5. every place a game's title comes in puts it through `titled`, and the question's page draws its rule through `ruleSaid`
+const files = (dir) => readdirSync(new URL(dir, root), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}${e.name}/`) : /\.tsx?$/.test(e.name) ? [`${dir}${e.name}`] : []));
+const src = files('src/').map((f) => [f, read(f)]);
+const readers = (fn) => src.filter(([, t]) => new RegExp(`rpc(?:<[^(]*>)?\\('${fn}'`).test(t)).map(([f]) => f).sort();
+for (const fn of ['pool_games_list', 'pool_scoreboard', 'pool_ahead', 'pool_week']) {
+  const who = readers(fn);
+  assert.ok(who.length, `${fn} is read somewhere`);
+  for (const f of who) assert.match(read(f), /\btitled\b/, `${f} reads ${fn}, whose games carry the database's titles: put them through titled()`);
+}
+// a game's board: the Picks page draws its title; the three others take one part of it and draw no title
+assert.deepEqual(readers('pool_game_board'), ['src/components/Squares.tsx', 'src/pages/BracketSheet.tsx', 'src/pages/Picks.tsx', 'src/pages/SportCentre.tsx'],
+  'a new reader of pool_game_board: put its title through titled() if it draws one, then add it here');
+assert.match(read('src/pages/Picks.tsx'), /setBoard\(b && titled\(b\)\)/);
+assert.match(read('src/pages/Picks.tsx'), /setGames\(\(g \?\? \[\]\)\.map\(titled\)\)/);
+// My pools names each pool's main game, and the pool's live room names the table that moved
+assert.match(read('src/pages/Pools.tsx'), /summary: titled\(p\.summary\)/);
+assert.match(read('src/lib/poolRoom.ts'), /titled\(t as NonNullable<PoolTable>\)/);
+assert.match(read('src/lib/poolRoom.ts'), /\.map\(titled\)/);
+// the question's page
+const pool = read('src/pages/Pool.tsx');
+assert.match(pool, /\{ruleSaid\(m\) \|\| /);
+assert.ok(!/\{m\.rule\b/.test(pool), 'a question’s rule is drawn through ruleSaid()');
+
+// 6. a line of the coin history: the database's lead in the app's words, the title after it as its member wrote it
+app(true);
+for (const [from, to] of [
+  ['Won bet: Oilers bet of the year', 'Won challenge: Oilers bet of the year'],
+  ['Lost bet: first to 50 goals', 'Lost challenge: first to 50 goals'],
+  ['Pool buy-in: Friday pot', 'Pool entry: Friday pot'],
+  ['Book: EDM @ TBL: who wins? · EDM @ 1.76', 'Board: EDM @ TBL: who wins? · EDM @ 1.76'],
+  ['Book win: EDM @ TBL: who wins? (20 ☘️ @ 1.76)', 'Board win: EDM @ TBL: who wins? (20 ☘️ @ 1.76)'],
+  ['Book refund (void): Stanley Cup winner', 'Board refund (void): Stanley Cup winner'],
+  // nothing of ours to change, and a commissioner's own note
+  ['Opening balance: 1,000 St. Patrick coins', 'Opening balance: 1,000 St. Patrick coins'],
+  ['Trade #12 to Jays', 'Trade #12 to Jays'],
+  ['Lost a bet with Terry', 'Lost a bet with Terry'],
+]) assert.equal(reasonSaid(from), to);
+// every lead the database writes on a line, read the way the app reads it, has no word the app doesn't say
+const everySql = migrations.map((f) => read(`supabase/migrations/${f}`)).join('\n');
+const leads = [...new Set([...everySql.matchAll(/insert into coin_ledger[^;]*/g)].flatMap((m) => sentences(m[0])).filter((s) => /^[A-Z]/.test(s)))];
+assert.ok(leads.length > 10 && leads.some((s) => s.startsWith('Won bet: ')) && leads.some((s) => s.startsWith('Book: ')), 'the coin history’s leads are found in the migrations');
+for (const s of leads) {
+  const shown = reasonSaid(s);
+  assert.ok(!BETTING.test(shown) && !/^Book\b/.test(shown), `a coin history line starts ${JSON.stringify(s)}, which the app would show as ${JSON.stringify(shown)}`);
+}
+app(false);
+assert.equal(reasonSaid('Won bet: Oilers by two'), 'Won bet: Oilers by two', 'the site keeps the line');
+// only a line that starts so: a sentence about the Book is the list's other rules' to read
+assert.equal(plain('Book: Stanley Cup winner · EDM @ 2.27'), 'Board: Stanley Cup winner · EDM @ 2.27');
+assert.equal(plain('A Book: of things'), 'A Book: of things');
+
+// 7. the Board's two sheets and the coin history draw through them
+const book = read('src/lib/book.ts');
+assert.match(book, /export const previewSaid = \(p: BookPreview\): BookPreview => \(!isNativeApp\(\) \? p : \{\s*\.\.\.p, title: said\(p\.title\), \.\.\.\(p\.note \? \{ note: said\(p\.note\) \} : \{\}\), options: p\.options\.map\(\(o\) => \(\{ \.\.\.o, label: said\(o\.label\) \}\)\),/,
+  'what the Board would put up is read in its own words: its name, its note and its answers');
+const ask = read('src/components/AskBook.tsx');
+assert.match(ask, /setPreview\(pv && previewSaid\(pv\)\)/);
+assert.match(ask, /setErr\(saidLine\(e\.message\)\)/, 'a request the Board refuses says so in the app’s words');
+assert.deepEqual(readers('preview_market'), ['src/components/AskBook.tsx'], 'a new reader of preview_market puts it through previewSaid()');
+const chat = read('src/components/BookChat.tsx');
+assert.match(chat, /\{t\.role === 'assistant' \? saidLine\(t\.content\) : t\.content\}/, 'the voice’s advice is read through the list, and what the member typed is not');
+// a suggested call is the Board's own line, read in its words, unless the commissioner wrote it (lib/book's inOurWords says the same)
+assert.match(chat, /const ours = p\.kind !== 'custom';/);
+for (const drawn of [/\{ours \? said\(p\.title\) : p\.title\}/, /\{ours \? said\(p\.label\) : p\.label\}/, /\{saidLine\(p\.why\)\}/, /\{saidLine\(r\.why\)\}/, /preview: previewSaid\(asked\.preview\)/]) assert.match(chat, drawn);
+assert.match(read('src/lib/book.ts'), /m\.kind === 'custom' \? m : \{/, 'the Board leaves a commissioner’s own line as written');
+assert.ok(!/\{(t\.content|p\.title|p\.label|p\.why|r\.why)\}/.test(chat), 'nothing of the voice’s answer is drawn as it came');
+for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx']) {
+  assert.match(read(f), /\{reasonSaid\(c\.reason\)\}|· \{reasonSaid\(c\.reason\)\}/, `${f} draws a coin history line through reasonSaid()`);
+  assert.ok(!/\{c\.reason\}/.test(read(f)), `${f} draws no reason as it came`);
+}
+// and a challenge's cash side stays out of the app in the sheet that explains it (§9.70)
+assert.match(read('src/components/BetMath.tsx'), /\{moneyShown\(\) && !!b\.amount && /);
+
+// 8. the terms of a challenge between two GMs, as the form and the sheet that explains one say them. No word of these is
+// on the guard's list, so nothing else asks: the form opens on "Even money", and uneven terms said "You risk".
+app(true);
+for (const [from, to] of [
+  ['Even money: both sides put up the same.', 'Even terms: both sides put up the same.'],
+  ['Even money: each side risks', 'Even terms: each side puts up'],
+  ['You risk', 'You put up'], ['risks', 'puts up'], ['at risk against', 'put up against'],
+  ['. They’re the favourite, you get paid more if you’re right.', '. They’re the favourite, you win more if you’re right.'],
+  // the box for a side prize (a two-four, dinner) is not the coins, which "Stakes" reads as everywhere else
+  ['Stakes (optional)', 'Anything else on it (optional)'],
+  ['Stakes (optional, in coins)', 'Coins (optional, in coins)'],
+]) assert.equal(said(from), to);
+app(false);
+assert.equal(said('Even money: both sides put up the same.'), 'Even money: both sides put up the same.', 'the site keeps its words');
+// the words that stand between two names are handed over alone, so a sentence of anybody's that has them stays whole
+for (const s of ['You risk it all benching him', 'He risks 3 games if he does that again', 'Edmonton is at risk against the rush', 'each side risks a penalty'])
+  assert.equal(plainLine(s), s, `${JSON.stringify(s)} is somebody's sentence`);
+// and neither file says them outside said(): comments and what said() is handed are taken out, and nothing is left
+for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').replace(/said\((['`])(?:(?!\1)[^\\]|\\.)*\1\)/g, '').replace(/said`[^`]*`/g, '');
+  const left = bare.match(/.{0,30}(Even money|\bYou risk\b|\brisks\b|\bat risk\b|get paid more).{0,30}/);
+  assert.equal(left, null, `${f} says ${JSON.stringify(left?.[0])} outside said()`);
+}
+// when a challenge settles is told on the reader's own clock, in the sheet's road as in its sentence
+const mathSheet = read('src/components/BetMath.tsx');
+assert.ok(!/\d UTC\b/.test(mathSheet.replace(/\/\/[^\n]*/g, '')), 'the bet math sheet writes no time in UTC');
+assert.equal((mathSheet.match(/settleTime\(\)/g) ?? []).length, 2);
+
+console.log('drawn words ok');

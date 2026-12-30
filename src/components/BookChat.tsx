@@ -13,8 +13,8 @@ import { fmtDate } from '../lib/format';
 import { Spinner } from './ui';
 import { Ico } from './Ico';
 import { thisDevice } from '../lib/platform';
-import { said } from '../lib/plainWords';
-import { american } from '../lib/book';
+import { said, saidLine } from '../lib/plainWords';
+import { american, previewSaid } from '../lib/book';
 
 type Pick = { market_id: number; pick: string; why: string; title: string; kind: string; label: string; odds: number; closes_at: string; backers: number };
 type Req = { request: BookRequest; why: string; preview: BookPreview };
@@ -71,23 +71,25 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
               <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[92%] space-y-2 rounded-2xl px-3 py-2 text-sm ${t.role === 'user' ? 'bg-sky-500/20' : 'bg-white/[.05]'}`}>
                   {t.role === 'assistant' && <div className="text-[11px] font-semibold text-emerald-300">{name}</div>}
-                  <div className="whitespace-pre-wrap">{t.content}</div>
+                  <div className="whitespace-pre-wrap">{t.role === 'assistant' ? saidLine(t.content) : t.content}</div>
                   {t.picks && t.picks.length > 0 && (
                     <div className="space-y-1.5">
                       {t.picks.map((p) => {
                         const m = markets.find((x) => x.id === p.market_id);
                         const o = m?.options.find((x) => x.key === p.pick);
                         const gone = !m || m.status !== 'open' || new Date(m.closes_at).getTime() <= Date.now();
+                        // a line the commissioner wrote keeps the commissioner's words, as it does on the Board (lib/book)
+                        const ours = p.kind !== 'custom';
                         return (
                           <div key={`${p.market_id}-${p.pick}`} className="rounded-xl border border-white/[.08] bg-black/20 p-2">
                             <div className="flex items-center gap-2">
                               <div className="min-w-0 flex-1">
-                                <div className="truncate text-xs text-mute">{p.title}</div>
-                                <div className="text-sm font-semibold">{p.label} <span className="num text-gold">{p.odds.toFixed(2)}</span> <span className="text-[10px] text-mute">{american(p.odds)}{p.backers ? ` · ${p.backers} on it` : ''}</span></div>
+                                <div className="truncate text-xs text-mute">{ours ? said(p.title) : p.title}</div>
+                                <div className="text-sm font-semibold">{ours ? said(p.label) : p.label} <span className="num text-gold">{p.odds.toFixed(2)}</span> <span className="text-[10px] text-mute">{american(p.odds)}{p.backers ? ` · ${p.backers} on it` : ''}</span></div>
                               </div>
                               <button className="btn-blue btn-sm shrink-0" disabled={gone} onClick={() => m && o && onPick(m, o)}>{gone ? 'Closed' : 'Place it'}</button>
                             </div>
-                            {p.why && <div className="mt-1 text-[11px] text-slate-300">{p.why}</div>}
+                            {p.why && <div className="mt-1 text-[11px] text-slate-300">{saidLine(p.why)}</div>}
                           </div>
                         );
                       })}
@@ -95,7 +97,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
                   )}
                   {t.requests && t.requests.length > 0 && (
                     <div className="space-y-1.5">
-                      {t.requests.map((r, j) => (
+                      {t.requests.map((asked, j) => { const r = { ...asked, preview: previewSaid(asked.preview) }; return (
                         <div key={j} className="rounded-xl border border-amber-400/20 bg-amber-500/[.06] p-2">
                           <div className="flex items-center gap-2">
                             <div className="min-w-0 flex-1">
@@ -105,9 +107,9 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
                             </div>
                             <button className="btn-primary btn-sm shrink-0" onClick={() => onRequest(r.request)}>Ask for it</button>
                           </div>
-                          {r.why && <div className="mt-1 text-[11px] text-slate-300">{r.why}</div>}
+                          {r.why && <div className="mt-1 text-[11px] text-slate-300">{saidLine(r.why)}</div>}
                         </div>
-                      ))}
+                      ); })}
                     </div>
                   )}
                 </div>
