@@ -72,7 +72,7 @@ export function ConsentBanner() {
   // on the start page it stays a sheet at the top (the page leaves room for it); anywhere with a slot it is in the page
   const inPage = !start && !!slot && slot.isConnected;
   const line = (
-    <div className={`pointer-events-none z-[80] flex justify-center ${inPage ? 'pb-3' : `fixed inset-x-0 p-3 ${start ? 'top-0 pt-[max(0.75rem,env(safe-area-inset-top))]' : dock ? 'bottom-[calc(88px+env(safe-area-inset-bottom))] lg:bottom-0 lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}`} role="dialog" aria-label="Analytics and ads cookies" data-consent>
+    <div className={`pointer-events-none z-[80] flex justify-center ${inPage ? 'pb-3' : `fixed inset-x-0 p-3 ${start ? 'top-0 pt-[max(0.75rem,env(safe-area-inset-top))]' : dock ? 'bottom-[calc(80px+var(--under))] lg:bottom-0 lg:pb-[max(0.75rem,var(--sab))]' : 'bottom-0 pb-[max(0.75rem,var(--sab))]'}`}`} role="dialog" aria-label="Analytics and ads cookies" data-consent>
       <div ref={box} className="pointer-events-auto w-full max-w-md rounded-2xl border border-white/10 bg-[rgb(11_18_32/.96)] p-3 shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)]">
         {askAnalytics && (
           <>

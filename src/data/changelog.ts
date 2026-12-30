@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '📱', tag: 'everyone', title: 'More room on your iPhone', to: '/',
+    body: 'The bar at the foot of the app now stands as low as the ones in the iPhone\'s own apps, so every page shows you a line more. Opened from your Home Screen it no longer floats high above the foot when the phone cuts the page short.' },
   { date: '2026-12-30', icon: '🟢', tag: 'everyone', title: 'Live means live', to: '/',
     body: 'With the app open, hockey scores and clocks, tonight\'s points, the table, lineups and alerts now change on your screen the moment they move. The line that brings them was not getting through, while the button at the top said Live, so some of what you saw was up to five minutes old. Now it says Live only when it is.' },
   { date: '2026-12-29', icon: '📶', tag: 'everyone', title: 'The website opens with no signal too', to: '/',

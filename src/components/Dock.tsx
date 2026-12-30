@@ -52,19 +52,21 @@ export function Dock({ items, onMore, more }: { items: DockItem[]; onMore: () =>
   const names = useFolded(), folded = names.folded && !strip, moves = names.still ? 'transition-none' : 'transition-all duration-300';
   const n = items.length + 1, at = items.findIndex((i) => i.active);
   const here = at >= 0 ? at : more ? n - 1 : -1;
+  // a long name ("NHL centre") has a wider place, or the light under it was narrower than the name
+  const room = [...items.map((i) => (i.label.length > 8 ? 1.4 : 1)), 1], sum = (of: number[]) => of.reduce((a, b) => a + b, 0);
   // five or six names side by side grow a tenth and stop there, as the names under Apple's own tabs do
   const name = (on: boolean) => `whitespace-nowrap font-bold leading-[12px] ${moves} ${strip ? 'text-[length:calc(9.5px*min(1,1.1/var(--tz)))]' : 'text-[length:calc(10px*min(1,1.1/var(--tz)))] tracking-wide tight:tracking-normal'} ${folded ? 'max-h-0 opacity-0' : 'max-h-3 opacity-100'} ${on ? 'text-white' : 'text-[#94a2c4]'}`;
-  const cell = 'relative z-10 flex min-w-0 flex-col items-center justify-center gap-[3px] transition-transform duration-150 active:scale-90';
+  const cell = 'relative z-10 flex min-w-0 rounded-full flex-col items-center justify-center gap-[3px] transition-transform duration-150 active:scale-90';
   return (
     <>
       <div aria-hidden className="dock-shade pointer-events-none fixed inset-x-0 bottom-0 z-30 lg:hidden" />
-      <nav aria-label="Main pages" data-dock data-folded={folded || undefined} className={`dock fixed z-40 lg:hidden ${strip ? '' : 'pb-safe inset-x-0 bottom-0 px-3'}`}>
-        <div style={strip ? { gridAutoRows: '56px' } : { gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
-          className={`relative mx-auto grid border border-white/[.13] bg-[#0f1930]/82 shadow-[0_18px_44px_-12px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-2xl backdrop-saturate-150 ease-[cubic-bezier(.3,.8,.3,1)] ${moves} ${strip ? 'w-[70px] rounded-[28px]' : `mb-2 max-w-[34rem] rounded-[26px] ${folded ? 'h-[50px]' : 'h-16'}`}`}>
+      <nav aria-label="Main pages" data-dock data-folded={folded || undefined} className={`dock fixed z-40 lg:hidden ${strip ? '' : 'inset-x-0 bottom-0 px-3 pb-[var(--under)]'}`}>
+        <div style={strip ? { gridAutoRows: '56px' } : { gridTemplateColumns: room.map((r) => `minmax(0, ${r}fr)`).join(' ') }}
+          className={`relative mx-auto grid border border-white/[.13] bg-[#0f1930]/82 shadow-[0_18px_44px_-12px_rgba(0,0,0,.95),inset_0_1px_0_rgba(255,255,255,.12)] backdrop-blur-2xl backdrop-saturate-150 ease-[cubic-bezier(.3,.8,.3,1)] ${moves} ${strip ? 'w-[70px] rounded-[28px]' : `max-w-[34rem] rounded-full ${folded ? 'h-[50px]' : 'h-16'}`}`}>
           {here >= 0 && (
-            <span aria-hidden className={`absolute transition-transform duration-[380ms] ease-[cubic-bezier(.3,1.25,.4,1)] ${strip ? 'inset-x-0 top-0 p-[5px]' : 'inset-y-0 left-0 p-[5px]'}`}
-              style={strip ? { height: `${100 / n}%`, transform: `translateY(${here * 100}%)` } : { width: `${100 / n}%`, transform: `translateX(${here * 100}%)` }}>
-              <span className="block h-full rounded-[20px] bg-gradient-to-b from-gold/[.26] to-gold/[.08] ring-1 ring-inset ring-gold/25 shadow-[0_0_24px_-8px_rgb(var(--gold-rgb)/.8)]" />
+            <span aria-hidden className={`absolute transition-[transform,width] duration-[380ms] ease-[cubic-bezier(.3,1.25,.4,1)] ${strip ? 'inset-x-0 top-0 p-[5px]' : 'inset-y-0 left-0 p-[5px]'}`}
+              style={strip ? { height: `${100 / n}%`, transform: `translateY(${here * 100}%)` } : { width: `${(100 * room[here]) / sum(room)}%`, transform: `translateX(${(100 * sum(room.slice(0, here))) / room[here]}%)` }}>
+              <span className={`block h-full ${strip ? 'rounded-[20px]' : 'rounded-full'} bg-gradient-to-b from-gold/[.26] to-gold/[.08] ring-1 ring-inset ring-gold/25 shadow-[0_0_24px_-8px_rgb(var(--gold-rgb)/.8)]`} />
             </span>
           )}
           {items.map((i) => (

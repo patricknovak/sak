@@ -5177,3 +5177,22 @@ half of it for its letters alone. It is up after 2.7 now, and the letters change
 
 **Held** by `landing-review.test.mjs` (every page has the line and names no font of its own accord, and every condensed letter has its stand-in) and
 `e2e/landing.spec.ts` (the letters come with the page, and in an iPhone's browser after its words).
+
+### 9.170 The foot of the screen on an iPhone (30 December 2026)
+
+- **The dock stands where Apple's own bars do.** Measured beside Files and Photos (iPhone 17 and 17 Pro Max, iOS 27.2), their glass bars stand 21
+  points above the foot of the screen, 62 tall and round at both ends, with the home bar passing under them. Ours stood clear of the home bar, at 42.
+  On an iPhone and an iPad it stands at 21 now, as round as theirs, and every page has those 21 points more. How far it stands up is `--under` in
+  `src/index.css`; the foot of a page, the chat's column, the dock's shade and whatever sits `above-dock` go by the same. On Android it stays clear of
+  what the phone keeps at its foot, which may be three buttons, and in a browser it is where it was.
+- **A page cut short.** Opened from a Home Screen, an iPhone on iOS 26 or 27 can end the page a clock's height (62 points) above the foot of its
+  screen, at the opening or once the phone was turned or another app was in front
+  ([WebKit 313800](https://bugs.webkit.org/show_bug.cgi?id=313800)). Nothing a page does draws in the strip that is left, and the phone says to keep
+  clear of the home bar all the same, which is in it, so the dock stood that much higher again: 104 points up. The room for the home bar has one
+  name now, `--sab`, beside `--sal` and `--sar` for the sides (§9.145): what the phone says, less what it has cut off the page (`--cut`, the
+  screen's height less the page's, from a Home Screen only). The dock, a sheet and the start page's button stand at the page's own foot there.
+- **Nothing asks the phone for that room by itself.** The lounge's box did, above the dock, where there is no home bar to clear; it stands where the
+  chat's does.
+
+**Held** by `home-bar.test.mjs` (one place asks the phone) and a journey in `e2e/app-fantasy-league.spec.ts` on a page as short as that phone's,
+which reads the two rules only an iPhone goes by as they were built.
