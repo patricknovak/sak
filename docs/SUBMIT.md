@@ -1,12 +1,12 @@
 # Super Pools for iPhone and iPad: what is left before you press Submit
 
-Written 22 December 2026, last checked against the app on 28 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
+Written 22 December 2026, last checked against the app on 29 December. Only the steps still to do, in order. Why each answer is what it is: `docs/APP-STORE.md`.
 Tick a step off by deleting it.
 
 **The dates.** NFL playoff brackets open on the night of Sunday 10 January 2027 and lock on Saturday 16 January at 4:30 pm
 Eastern.
 
-- Aim to submit by **Monday 28 December**.
+- The day aimed for, Monday 28 December, has passed: submit as soon as the build has been tried on a phone (step 3).
 - The latest sensible day is **Monday 4 January**. Apple says 90% of reviews finish within 48 hours, but also asks apps
   with contests to allow extra time. The 4th leaves room for one rejection and one resubmission before the 10th.
 - Look at `https://developer.apple.com/news/` the day you submit: in past years Apple has said reviews take longer over the
@@ -19,10 +19,11 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. The build is 1.0.1 (12), and it is on the version page** since 28 December 2026, from `b3707b3` (pull request 518). Builds 5 to 11 are not for
-Apple: in 11 a tapped text box drew the pages larger than the screen, and they stayed so (docs/DEVELOPMENT.md §9.157). If the words
-or the photos under "For you to decide" change, it takes one more build, 13. That build would also bring what the site has had
-since: a chat that waits for a signal, a no to the AI that still sends (§9.164) and a keyboard that stays up between messages. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+**2. The build is 1.0.1 (13), and it is on the version page** since 29 December 2026, from `f7c5f76` (pull request 521). Builds 5 to 12 are not for
+Apple: in 11 a tapped text box drew the pages larger than the screen, and they stayed so (docs/DEVELOPMENT.md §9.157), and in 12 a
+member who said no to the AI couldn't post at all (§9.164). If the words or the photos under "For you to decide" change, it takes one
+more build, 14. That build would also bring the one opening (§9.167): the mark in one place from the tap to the page, and nothing said
+over the phone's own Face ID. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -51,8 +52,7 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
   phone's share sheet.
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Send without it: the message goes, and so does the
-  next one with nothing asked. On Profile, "Let the AI read what I write" is off; turn it on. (In build 12 the button is Not now,
-  and nothing is sent until you tap Allow.)
+  next one with nothing asked. On Profile, "Let the AI read what I write" is off; turn it on.
 - Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the emblem we drew for it, and never its own logo.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
 - Tap a message: Report and Block are there.
@@ -80,7 +80,7 @@ app, lock the phone, and record the card for 20 seconds (Control Centre, Screen 
 Apps, Super Pools, then the version under "iOS App" on the left.
 
 **7. The page is filled in, except the demo account.** On 28 December 2026 the version was set to 1.0.1 and the pictures, the header, the texts below
-and the notes for the reviewer went in and were read back. Check that **Build** says 12 (step 2). The sign-in is step 9.
+and the notes for the reviewer went in and were read back. Check that **Build** says 13 (step 2). The sign-in is step 9.
 
 **8. The texts**, for the next time one changes. Pictures can also be changed from the Mac: `node scripts/store-pictures.mjs <folder> --header <picture>`
 says what would take the place of what, and the same line with ` --send` does it.
@@ -162,7 +162,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (2,898 of 4,000; with build 12 on the page the AI paragraph ends at "before the first message goes there"):
+- **Notes** (2,898 of 4,000, on the page as they stand here since 29 December):
 
 ```
 Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
