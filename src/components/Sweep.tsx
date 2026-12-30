@@ -21,6 +21,8 @@ export interface SweepData {
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const roundsWord = (n: number) => (n === 0 ? 'Not through a round yet' : `Through ${n} ${n === 1 ? 'round' : 'rounds'}`);
+// a club that lost its first series went out in that round, not "after 0 rounds"
+const outWord = (n: number) => (n === 0 ? 'Out in its first round' : `Out after ${n} ${n === 1 ? 'round' : 'rounds'}`);
 
 export function SweepGame({ gameId, data, status, reload }: { gameId: number; data: SweepData; status: 'open' | 'done'; reload: () => void }) {
   const { teams, me } = useLeague();
@@ -62,7 +64,7 @@ export function SweepGame({ gameId, data, status, reload }: { gameId: number; da
                 <span className={`shrink-0 ${c.alive ? '' : 'faded'}`}><Crest c={c} size={52} /></span>
                 <div className="min-w-0 flex-1">
                   <div className={`break-words text-lg font-black ${c.alive ? 'text-white' : 'text-mute'}`}>{c.name}</div>
-                  <div className="text-xs text-mute">{data.champion === c.id ? 'Champions' : c.alive ? roundsWord(c.won) : `Out after ${c.won} ${c.won === 1 ? 'round' : 'rounds'}`}
+                  <div className="text-xs text-mute">{data.champion === c.id ? 'Champions' : c.alive ? roundsWord(c.won) : outWord(c.won)}
                     {c.holders.length > 1 ? ` · shared with ${c.holders.filter((h) => h !== me?.id).map(name).join(', ')}` : ''}</div>
                 </div>
                 {data.champion === c.id ? <Crown className="h-6 w-6 shrink-0 text-gold" />
