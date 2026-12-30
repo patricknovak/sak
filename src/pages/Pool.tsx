@@ -66,7 +66,7 @@ import { ChevronRight, Dices, Megaphone } from 'lucide-react';
 import { remindText } from '../lib/poolRemind';
 import { ROOMY, useMedia } from '../lib/useMedia';
 import { Ico, lead } from '../components/Ico';
-import { said } from '../lib/plainWords';
+import { ruleSaid, said } from '../lib/plainWords';
 
 // the pool's chat beside its home on a big screen: loaded only where it is shown (§9.108)
 const SideChat = part(() => import('../components/SideChat'), null, 'the chat');
@@ -838,7 +838,7 @@ export function Question() {
 
       <div className="card p-4">
         <div className="label mb-1">How it settles</div>
-        <p className="text-sm leading-relaxed text-slate-300">{m.rule || 'The host settles it from what airs.'}</p>
+        <p className="text-sm leading-relaxed text-slate-300">{ruleSaid(m) || 'The host settles it from what airs.'}</p>
         {m.note && <p className="mt-2 text-sm text-emerald-200">Host’s note: {m.note}</p>}
         <p className="mt-2 text-xs text-mute">Up to {m.max_stake} {brand.coin.name.toLowerCase()} a person on this one. A share of the right answer pays <Coin /> 1.</p>
       </div>

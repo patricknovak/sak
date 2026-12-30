@@ -43,6 +43,8 @@ const SWAPS: readonly Swap[] = [
   [/\bhands every stake back\b/g, 'hands all the coins back'],
   [/\breturn every stake\b/g, 'return all the coins'],
   [/\bEvery stake goes back\b/g, 'All the coins go back'],
+  // a question that is voided, in the pool's chat line and in the rule of a match that settles itself
+  [/\bevery stake refunded\b/g, 'all the coins handed back'],
   [/\bthe house keeps (\d+%)/g, '$1 is kept back'],
   [/\bThe house keeps an? (\d+%) edge\b/g, 'The Board keeps $1'],
   [/\(10% edge in play/g, '(10% kept in play'],
@@ -90,6 +92,9 @@ const SWAPS: readonly Swap[] = [
   [/\b(Player|player|Season|season) prop(s?)\b/g, '$1 line$2'], [/\bNHL futures\b/g, 'NHL season'], [/\bSeason futures & props\b/g, 'Season & player lines'],
   [/\bfutures\b/g, 'season calls'], [/\bFutures\b/g, 'Season calls'],
   [/\b([Pp])rop sheet(s?)\b/g, (_: string, p: string, s: string) => `${p === 'P' ? 'Q' : 'q'}uestion sheet${s}`] as unknown as Swap,
+  // a question sheet's own title, as the database writes it for its game ("Props · Week 15: BUF at KC"): it is a sheet of
+  // questions on one game, which the player lines below are not
+  [/\bProps · /g, 'Question sheet · '],
   [/\bprop call\b/g, 'question'], [/\bProps\b/g, 'Player lines'], [/\bprops\b/g, 'player lines'], [/\bprop\b/g, 'question'],
   // side bets
   [/\bbet challenge\b/g, 'challenge'], [/\b([Ss])ide[- ][Bb]et(s?)\b/g, (_: string, c: string, s: string) => `${c === 'S' ? 'C' : 'c'}hallenge${s}`] as unknown as Swap,

@@ -12,6 +12,7 @@ import { APP_URL, isNativeApp, thisDevice } from '../lib/platform';
 import { haptic, shareInApp } from '../lib/native';
 import { lockLink, type Ahead, type AheadLock } from '../lib/poolScoreboard';
 import type { PoolMarket } from '../lib/pool';
+import { titled } from '../lib/plainWords';
 import { useToast } from './ui';
 
 const TWO_WEEKS = 24 * 14;
@@ -56,7 +57,7 @@ export function AddToCalendar({ markets, className = '' }: { markets: PoolMarket
       const ahead = await rpc<Ahead>('pool_ahead', { p_hours: TWO_WEEKS }).catch(() => null);
       const until = Date.now() + TWO_WEEKS * 36e5;
       const open = markets.filter((m) => m.status === 'open' && new Date(m.closes_at).getTime() < until);
-      const events = poolDeadlines({ id: league.league_id, name: league.name }, ahead?.locks ?? [], open, appLink, (l) => lockLink(l as AheadLock));
+      const events = poolDeadlines({ id: league.league_id, name: league.name }, (ahead?.locks ?? []).map(titled), open, appLink, (l) => lockLink(l as AheadLock));
       if (!events.length) { toast('Nothing locks or closes in the next two weeks'); return; }
       const file = `${league.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'pool'}-deadlines.ics`;
       const ok = await deliver(ics(`${league.name} on Super Pools`, events), file, `${league.name}: deadlines`);
