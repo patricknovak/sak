@@ -82,8 +82,8 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
   - **Awards Night Crew**, the questions pool it hosts: six people, 49 calls on eighteen of its nineteen questions, and a chat about them.
   - **Sunday Crew**, a pool it hosts on this season's NFL games: six people, picks for weeks 17 and 18, and a squares grid on Week 18's Detroit
     at Green Bay with 26 of 100 squares taken. This is where the "bracket opens" card and the squares of step 9's notes are found.
-- The reviewer changes pool from the pool's name in the top bar, or **More > My pools**. Its own seat has no calls and no picks in either pool, so
-  the first one is the reviewer's to make.
+- The reviewer changes pool with the **Switch** button beside the league's mark in the top bar, or **More > My pools**. Its own seat has no calls
+  and no picks in either pool, so the first one is the reviewer's to make. The notes of step 9 name no pool yet.
 - The other five (Dana, Maya, Sam, Priya, Leo) are made-up members nobody can sign in as, marked as test accounts. They and the two pools come
   out after approval, on your word.
 - Add the playoff bracket to Sunday Crew on the night of 10 January if the review is still going: the pool's questions close and the NFL's
