@@ -5273,3 +5273,37 @@ out." It is the store app alone, on an iPhone, an iPad and Android; the site is 
 **Held** by `supabase/tests/plain-words.test.mjs`, which reads every page and fails on a betting word that isn't put through the list, or that the list
 leaves in, and by two walks in `e2e/app-fantasy-league.spec.ts`: 27 pages of a league in the app without one such word or one such picture asked for, and the same pages on the
 site with all of them.
+
+### 9.175 The game night card starts by itself (30 December 2026)
+
+The card (§9.74) only came up when the app was open while a game was on. A GM who set the lineup at five and put the phone away never saw it. Now the
+first of their own players to take the ice brings it up on a phone whose app is closed, and it goes on moving; a pool's comes up with its first game.
+
+- **Where it may start.** An iPhone on iOS 18 or later has a token for that alone (`pushToStartToken`). The app hands it to `live_start_register` each
+  time a league is opened, with the card's fixed words and the phone's time zone (`useLockStart` in `src/lib/liveNight.ts`), and `live_starts`
+  (migration 417) keeps one seat of each kind for each phone: the fantasy league and the pool last opened there. The database puts the league's own
+  address in front of the page, so a tap opens the right league whichever one the app was left on.
+- **When.** `lockNights` (`_shared/liveActivity.ts`) runs after every scores run as before, and `startsNow` (`liveActivityRules.ts`) is the rule: one of
+  the member's own is on, the night isn't over, this phone hasn't had tonight's card, it is eight in the morning or later where the phone is, and the
+  app was opened there in the last thirty days. The phone's row is claimed before the push goes out, so two runs side by side start one card, and is
+  handed back if Apple didn't take it. Nothing is read for a league until a game of its own is on.
+- **How it goes on moving.** A card started from outside has no token we would ever hear of: the app is closed, and after it has been swiped away iOS
+  won't wake it. So the card is told to listen to a [broadcast channel](https://developer.apple.com/documentation/usernotifications/sending-channel-management-requests-to-apns),
+  one for each seat, made the first time it is needed and kept from night to night as a `live_activities` row with `via` 'channel'. New numbers go out
+  once on the channel for every phone the member has. Apple allows 10,000 channels; a seat that changes hands leaves its channel behind and gets a
+  new one, so a sweep of the unused ones belongs on the list once there are thousands of seats.
+- **One card a night.** The app takes over a card it finds up instead of starting its own (`sameNight` in `LiveNightPlugin.swift`), tells the database
+  when it put one up itself (`p_had`), and ends the second of two that cross at puck drop. A fantasy night and a pool's day can be up together, so
+  every call from the site names the league it is about.
+- **Letting go.** The switch on Profile and signing out end the cards and call `live_start_forget`, which needs no sign-in, only the phone's own token.
+  A seat that changes hands and an account that is deleted drop both tables' rows. The switch is this phone's: the member's others keep theirs.
+- **What it waits on.** Migration 417 is on the live database since 30 December 2026 (Patrick's yes; the functions it replaced were the repo's, and
+  the one card on file was left as it was). Two things are still to come: Broadcast Capability ticked for the app's id in the Apple Developer account
+  (until then Apple answers FeatureNotEnabled, nothing starts, and Launch switches on the Platform page says so), and an app build that carries it,
+  14 or later. An activity lasts eight hours at most, Apple's own limit, so on a day of games from one in the afternoon to midnight the card ends in
+  the evening and the app puts a new one up when it is opened.
+
+**Held** by `lock-start.test.mjs` (the server's part whole, against a stand-in for the database and for Apple), `flow.sql`, and the journey through
+the phone's bridge in `e2e/app-lock.spec.ts`. In the simulator the app was seen to take over a
+card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. Not tried on a real
+iPhone: a simulator takes no such push.

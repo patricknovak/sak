@@ -190,8 +190,7 @@ export function PoolHome() {
     return poolNightState(room.fixtures.map((f) => ({ id: f.id, kickoff: f.kickoff, state: f.state, home: club(f.home_club, f.home_abbr) || 'Home', away: club(f.away_club, f.away_abbr) || 'Away', home_score: f.home_score, away_score: f.away_score })),
       room.table.rows, me.id, (id) => teams.find((x) => x.id === id)?.name ?? '');
   }, [lockOn, room.fixtures, room.table, room.clubs, me?.id, teams]); // eslint-disable-line react-hooks/exhaustive-deps
-  useLockNight(lockOn && me && league ? { league: league.league_id, day: etToday(), name: brand.short, team: me.name, color: brand.colors.gold, route: '/',
-    words: { pointsWord: 'in the pool', rankWord: 'in the pool', dayWord: 'Today', liveWord: 'live', leftWord: 'to start' } } : null, lockState);
+  useLockNight(lockOn && me && league ? { league: league.league_id, day: etToday(), name: brand.short, team: me.name, color: brand.colors.gold, kind: 'predict' } : null, lockState);
   const gamesOnly = !!games?.length && markets !== null && !markets.length;
   // what waits on the member in the games, and the soonest lock on any of them (src/lib/poolHero.ts): the pool's week
   // ahead reaches only to tomorrow, the games' own list as far as their next lock
