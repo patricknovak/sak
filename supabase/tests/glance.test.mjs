@@ -25,6 +25,8 @@ assert.deepEqual([placeOf({ rank: 1, score: 1000, unit: 'coins', level: true }),
 assert.equal(fantasyGlance({ league: 'New', color: '#fff', table: true, rank: 1, points: 0, teams: 8, games: [], scheduled: ['FUT'] }, now).place, '', 'a season not begun');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts', closing: { at: '2026-12-22T00:00:00Z', n: 1 } }, now).next, 'A question closes');
 assert.equal(poolGlance({ league: 'x', color: '#fff', unit: 'pts' }, now).next, '');
+// the widget's words are in the league's colour on the night's: a navy is lifted until it reads there, and SaK's gold is left alone
+assert.deepEqual([poolGlance({ league: 'x', color: '#0b2a5b', unit: 'pts' }, now).color === '#0b2a5b', f.color], [false, '#f7c548']);
 
 // what tonight needs: a starter who is out, picks that aren't in (until they lock)
 const o1 = fantasyGlance({ league: 'SaK', color: '#f7c548', table: true, rank: 3, points: 10, teams: 8, games, scheduled: ['FUT', 'PRE'], out: 1 }, now);

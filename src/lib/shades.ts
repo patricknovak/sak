@@ -19,6 +19,7 @@ export const contrast = (a: string, b: string): number => {
 // picker offers are all bright enough and stay as they are.
 const NIGHT = '#0b1220';
 export function bright(hex: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
   let c = rgbOf(hex);
   while (contrast(hexOf(c), NIGHT) < 4.5) c = toward(c, 255, 0.06);
   return hexOf(c);

@@ -43,9 +43,10 @@ export function nightState(night: NightIn, me: number, teams: number[], names: N
   const final = night.games.length > 0 && night.games.every((g) => states.final(g.state));
   const table = [...total.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   const my = total.get(me) ?? 0;
-  // tied teams share the better place, the way the scoreboard ranks the night
-  const rank = table.findIndex(([, p]) => p === my) + 1;
+  // tied teams share the better place, the way the scoreboard ranks the night; while everyone is level nobody is first,
+  // and 0 is the card's word for no place yet
   const [topTeam, topPts] = table[0];
+  const rank = table.every(([, p]) => p === topPts) ? 0 : table.findIndex(([, p]) => p === my) + 1;
   const lead = topTeam === me || topPts <= 0 ? '' : `${names.team(topTeam)} ${pts(topPts)}`;
   // the last thing one of the member's own starters did, else what the night still holds
   const last = [...swings].reverse().find((x) => x.kind === 'p' && x.team === me && (x.d ?? 0) > 0 && x.player != null);

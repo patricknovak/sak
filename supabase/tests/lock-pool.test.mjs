@@ -27,5 +27,7 @@ assert.equal(over.line, 'Today’s games are in');
 
 // the same read twice says the same thing, whatever order the rows and games arrive in
 assert.deepEqual(poolNightState([...day].reverse(), [...rows].reverse(), 1, name), s);
-assert.equal(poolNightState(day, [{ team_id: 1, rank: 1, score: 0 }, { team_id: 2, rank: 1, score: 0 }], 1, name).lead, '', 'nobody has scored: no leader named');
+const level = poolNightState(day, [{ team_id: 1, rank: 1, score: 0 }, { team_id: 2, rank: 1, score: 0 }], 1, name);
+assert.equal(level.lead, '', 'nobody has scored: no leader named');
+assert.equal(level.rank, 0, 'and nobody is first');
 console.log('lock-pool: ok');

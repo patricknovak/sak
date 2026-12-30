@@ -32,5 +32,7 @@ export function poolNightState(games: PoolGame[], rows: PoolRow[], me: number, n
   const line = live.length ? live.slice(0, 2).map(score).join(' · ') + (live.length > 2 ? ` · +${live.length - 2}` : '')
     : ahead.length ? `Next: ${ahead[0].away} at ${ahead[0].home}`
     : 'Today’s games are in';
-  return { points: round1(mine.score), rank: mine.rank, of: rows.length, live: live.length, left: ahead.length, line, lead, final };
+  // while everyone is level nobody is first, and 0 is the card's word for no place yet
+  const level = rows.every((r) => r.score === rows[0].score);
+  return { points: round1(mine.score), rank: level ? 0 : mine.rank, of: rows.length, live: live.length, left: ahead.length, line, lead, final };
 }
