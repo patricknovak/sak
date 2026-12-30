@@ -19,10 +19,14 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. Send build 1.0.1 (14), and put it on the version page.** Build 13 is on the page since 29 December 2026; 14 replaces it, because it is the
+**2. Put build 1.0.1 (14) on the version page.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request 532. Build 13
+is on the page since 29 December; 14 replaces it, because it is the
 first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174), and
-the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167) and the game night card that starts by itself
-(§9.175). Don't submit 13: the reviewer's notes below are written for 14. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game night card that starts by itself
+(§9.175) and a busy night that says so (§9.179). Don't submit 13: the reviewer's notes below are written for 14. On the version page, under **Build**,
+take 13 off and add 14, then paste the notes of step 9.
+
+A later build goes the same way. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
