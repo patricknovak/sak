@@ -30,7 +30,7 @@ import { night, type Night, type TeamNight } from './tonight.ts';
 import { salvage } from './salvage.ts';
 import { movesCheck } from './moves.ts';
 import { buildBeats, pickBeats, scoreBeats, dateBeat, beatsCheck, plainWrap, seasonOf, type Beat } from './beats.ts';
-import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, stalePhrases, staleCheck, type Intent } from './talk.ts';
+import { intentOf, isPushback, FED_UP, repeatCheck, stayOnTopic, doctor, forbidCheck, SITE_MESSAGES, moveLine, needleFor, stalePhrases, staleCheck, wrapRepeatCheck, climbsTold, type Intent } from './talk.ts';
 import { rested, quoteCheck, CRUDE } from './voice.ts';
 import { howTo, scoredBy, standIn, type Game } from './standin.ts';
 import { gradeAllKeepers, type KP } from '../_shared/keepers.ts';
@@ -438,7 +438,7 @@ async function recentLines(n = 6): Promise<string[]> {
 // `check`: a written post that fails it (a number or a time the facts don't hold) is written once more with the
 // reason, then falls back to the plain line
 async function write(task: string, facts: unknown, fallback: string, maxWords = 180, focus: number[] = [],
-  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number; edit?: boolean; stale?: string[] } = {}): Promise<string> {
+  opts: { fresh?: boolean; check?: (body: string) => string | null; numbers?: boolean; extra?: (body: string) => string | null; effort?: Effort; memories?: number; temperature?: number; edit?: boolean; stale?: string[]; must?: (body: string) => string | null; mend?: (body: string) => string } = {}): Promise<string> {
   if (dry()) runs.getStore()!.drafts = [...(runs.getStore()!.drafts ?? []), { body: '', meta: { task, facts } }];
   if (!hasModel()) return fallback;
   const { byId } = await base();
@@ -472,8 +472,10 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
   const quotes = quoteCheck([...mem, ...mine, ...strings(facts)], [...byId.values()].map((t) => t.gm_name.split(/\s+/)[0]));
   const own = opts.check;
   opts.check = (body) => tags(body) ?? quotes(body) ?? own?.(body) ?? opts.extra?.(body) ?? null;
+  // `must` is about the whole post (a story it has to tell), so it asks for a rewrite but never cuts a sentence; what it
+  // still misses at the end is put right by `mend`
   if (text && opts.check) {
-    const bad = opts.check(text);
+    const bad = opts.check(text) ?? opts.must?.(text) ?? null;
     if (bad) {
       console.warn('write: rewriting', bad);
       text = await ask(`\nYour first draft was wrong: ${bad}. Write it again from the facts only.`);
@@ -494,10 +496,10 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
       const cut = flagged(notes);
       const again = await ask(reviseAsk(notes));
       const both = (b: string) => opts.check?.(b) ?? cut(b);
-      text = again && !both(again) ? again : salvage(draft, both) ?? draft;
+      text = again && !both(again) && !opts.must?.(again) ? again : salvage(draft, both) ?? draft;
     }
   }
-  return text || fallback;
+  return text ? opts.mend?.(text) ?? text : fallback;
 }
 
 // a pool post's own check: every number it writes (in digits or words) is one the facts hold, and it never says
@@ -509,9 +511,17 @@ function numbersCheck(sources: string, facts: unknown) {
   const known = new Set(sources.toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (w) => NUMBER_WORDS[w]).match(/\d+/g) ?? []);
   const count = (v: unknown): void => { if (Array.isArray(v)) { known.add(String(v.length)); v.forEach(count); } else if (v && typeof v === 'object') Object.values(v).forEach(count); };
   count(facts);
+  const figures = [...new Set((sources.match(/\d+(?:\.\d+)?/g) ?? []).map(Number))].filter((x) => x < 100000);
+  const decimalOk = (x: number) => figures.some((a) => Math.abs(a - x) < 0.051) ||
+    figures.some((a) => figures.some((b) => a > b && Math.abs(a - b - x) < 0.051));
   return (body: string) => {
     const words = body.toLowerCase().replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (w) => NUMBER_WORDS[w]);
-    const nums = (words.replace(/@\S+/g, '').match(/\d+/g) ?? []).filter((n) => !known.has(n));
+    const text = words.replace(/@\S+/g, '');
+    // a figure with a decimal is held whole: "35.2 behind" passed on 29 December because 35 and 2 were each somewhere in
+    // the facts. It may be one of theirs (to a tenth) or the gap between two of them, never a figure of its own.
+    const off = (text.match(/\d+\.\d+/g) ?? []).filter((x) => !decimalOk(Number(x)));
+    const nums = (text.replace(/\d+\.\d+/g, ' ').match(/\d+/g) ?? []).filter((n) => !known.has(n));
+    nums.push(...off);
     return nums.length ? `it says ${[...new Set(nums)].join(', ')}, which isn't in the facts` : null;
   };
 }
@@ -1210,7 +1220,9 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
   const prevWraps = (lastWraps ?? []).map((x) => String(x.body));
   const names = teams.flatMap((t) => [t.gm_name, ...t.name.split(/\s+/)]);
   const stale = stalePhrases(prevWraps, names);
-  const sameLine = repeatCheck(prevWraps, 'a line from one of your last wraps: say something new'), worn = staleCheck(stale);
+  const sameLine = wrapRepeatCheck(prevWraps, names), worn = staleCheck(stale);
+  // every climb in the table is told, and put on the end in plain words if the post still leaves one out
+  const climbed = climbsTold(told.filter((b) => b.kind === 'climb').map((b) => ({ gm: b.gms[0], team: teams.find((t) => t.gm_name === b.gms[0])?.name, text: b.text })));
   const wrapFacts = {
     night: yesterday, stage: playoffs ? `${L.info.short_name} playoffs (NHL playoff games only; a separate table)` : 'regular season',
     stories_ranked: told.map((b) => b.text),
@@ -1218,7 +1230,7 @@ async function recap(yesterday: string, when: 'night' | 'morning') {
     ...(room.length ? { the_room_lately: room } : {}),
   };
   const body = await write(`${when === 'night' ? 'Every game tonight is final. Write the night\'s wrap' : 'Write this morning\'s column on last night'} for the ${L.info.short_name} chat. This is your show: the post the whole league reads to find out who to laugh at.
-stories_ranked is the night, worked out and checked, most important first; it's all you know about the night. Pick the three or four with the most bite and skip the rest. every_teams_night lets you give any GM's own score or total beside their name. the_room_lately is what the GMs have been saying in the chat: when someone's own words just blew up in their face (they talked big and laid an egg, called a shot that missed), throw it back at them, quoting them exactly.
+stories_ranked is the night, worked out and checked, most important first; it's all you know about the night. Pick the three or four with the most bite and skip the rest, except that anyone who climbed the table tonight is always in it, with where they went. every_teams_night lets you give any GM's own score or total beside their name. the_room_lately is what the GMs have been saying in the chat: when someone's own words just blew up in their face (they talked big and laid an egg, called a shot that missed), throw it back at them, quoting them exactly.
 How it reads:
 - Open with a headline-style first line that's already a joke about the night's biggest story, not a stat.
 - Every story you tell gets its fact AND a chirp aimed at the GM it's about. Find the angle a sharp friend would: the comparison that stings (his whole night against one player's), the absurd fact (a bench that outscored the lineup), what it means for tomorrow or the race, the thing they said coming back to bite them. Hype a hero like a broadcaster who can't believe it. Be specific and a little mean; it's a group of friends who want to be roasted.
@@ -1230,7 +1242,8 @@ How it reads:
 - Never mock anyone for asking for help, for a problem with the site, or for something the site did to their lineup.
 - Short punchy paragraphs, no list of every team, no sign-off asking anyone to bet, trade or talk.`,
     wrapFacts, fallback, 170, told.flatMap((b) => b.gms).map((g) => teams.find((t) => t.gm_name === g)?.id).filter((x): x is number => !!x),
-    { effort: 'medium', memories: 16, temperature: 0.9, edit: true, stale, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) ?? sameLine(b) ?? worn(b) });
+    { effort: 'medium', memories: 16, temperature: 0.9, edit: true, stale, check: (b: string) => storyCheck(b) ?? climbs(b) ?? hurt(b) ?? sameLine(b) ?? worn(b),
+      must: climbed.check, mend: climbed.mend });
   await post(body, { type: 'recap', date: yesterday, when });
   return { posted: 'recap', date: yesterday, when, bonus: { gm: byId.get(winner.team_id)?.gm_name, coins: DAILY_BONUS }, stories: told.map((b) => b.text) };
 }
@@ -1583,9 +1596,11 @@ async function leagueWire(byId: Map<number, Team>) {
 // his own back-and-forth with this GM before the conversation on screen: their message and his answer, the last few in
 // a month, so "like I told you last week" is true and he can hold someone to what they said. Their private line only
 // comes up on that private line.
+// the last week only: on 29 December he brought back "that 24-off-IR bench logjam from last month" to Craig, his own wrong
+// answer of 10 December, which Craig had told him was wrong at the time
 async function exchanges(m: ChatMsg, shown: Set<number>) {
   const { data: mine } = await from('messages').select('id,body,reply_to,channel,created_at').eq('kind', 'bot').contains('meta', { bot: 'garry' })
-    .not('reply_to', 'is', null).gt('created_at', new Date(Date.now() - 30 * 86400000).toISOString()).order('id', { ascending: false }).limit(80);
+    .not('reply_to', 'is', null).gt('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).order('id', { ascending: false }).limit(80);
   const asked = (mine ?? []).filter((x) => !shown.has(x.id) && !shown.has(x.reply_to));
   if (!asked.length) return [];
   const { data: qs } = await from('messages').select('id,team_id,body,channel').in('id', asked.map((x) => x.reply_to)).eq('team_id', m.team_id).eq('deleted', false);

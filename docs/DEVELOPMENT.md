@@ -5361,6 +5361,18 @@ numbers were right. Five other things were wrong.
 Tests: `garry-trade.test.mjs` (the 29 December offer from the live numbers), `garry-editor.test.mjs`, and new cases in
 `garry-talk.test.mjs` (the 28 December messages, the invented jabs, the worn phrases from the real wraps). No migration.
 
+The first night on it (29 December) went wrong in two places, both fixed the next day:
+- **The wrap cut the night's biggest story.** Craig went from fifth to third, the draft said so ("Craig jumps from fifth
+  to third with 23.8, putting Todd and Patrick now looking up at him"), and the new check for a line from his last wraps
+  cut it, because the 23 December wrap had Craig, third, Patrick and Todd in one sentence too. Craig asked why. That check
+  is now its own (`wrapRepeatCheck`): four words running, names and numbers aside, two of them his own and not the
+  table's words (places, behind, passed...), which `stalePhrases` sets aside too. And a climb is always told
+  (`climbsTold`): a draft that leaves one out is written again, and one still missing at the end goes on in plain words.
+- **His answer to Craig brought back a mistake.** "That 24-off-IR bench logjam from last month hasn't budged" was his own
+  wrong answer of 10 December, fed back in as "your earlier back-and-forth"; that is now the last week only. The same
+  answer said 35.2 behind Terry (34.95): a figure with a decimal is now held whole, one of the facts' own to a tenth or the
+  gap between two of them, where before 35 and 2 passed as two numbers found somewhere in the facts.
+
 ### 9.177 The clubs' own logos are in the app (30 December 2026)
 
 Patrick, after two days with the emblems we drew (§9.144): "I am not a fan of the new logos. Ideally I want to add the actual logos for the app
