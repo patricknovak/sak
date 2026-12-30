@@ -78,12 +78,15 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 - **Yours alone:** in that Chrome, open the pool Awards Night Crew at `https://app.superpoolsai.com` and fill in **Keep your pool** with an email
   you can read (a password reset is sent there) and a password used nowhere else. Nobody else can do this step: a password is yours to type.
 - What it sits in, on the live site since 30 December (your yes; docs/DEVELOPMENT.md §9.181):
-  - **Sample Hockey League**, as its commissioner: four teams, their rosters and a busy chat. The account opens here.
+  - **Sample Hockey League**, as its commissioner: four teams, their rosters and a busy chat. The account opens on whichever of the three was
+    opened last, and on 30 December that is this one.
   - **Awards Night Crew**, the questions pool it hosts: six people, 49 calls on eighteen of its nineteen questions, and a chat about them.
   - **Sunday Crew**, a pool it hosts on this season's NFL games: six people, picks for weeks 17 and 18, and a squares grid on Week 18's Detroit
     at Green Bay with 26 of 100 squares taken. This is where the "bracket opens" card and the squares of step 9's notes are found.
-- The reviewer changes pool with the **Switch** button beside the league's mark in the top bar, or **More > My pools**. Its own seat has no calls
-  and no picks in either pool, so the first one is the reviewer's to make. The notes of step 9 name no pool yet.
+- The reviewer changes pool in **My pools**: the small button beside the league's mark in the top bar (it carries the word Switch where the bar
+  is 430 points wide or more), **More > My pools**, or the sidebar on an iPad held sideways. The notes of step 9 name the three and say so, on
+  your "Yes, add the paragraph" of 30 December. They don't say which one opens first: opening a pool in that Chrome, for the step above, moves
+  it. Its own seat has no calls and no picks in either pool, so the first one is the reviewer's to make.
 - The other five (Dana, Maya, Sam, Priya, Leo) are made-up members nobody can sign in as, marked as test accounts. They and the two pools come
   out after approval, on your word.
 - Add the playoff bracket to Sunday Crew on the night of 10 January if the review is still going: the pool's questions close and the NFL's
@@ -185,7 +188,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (3,140 of 4,000, for build 14): on the page since 30 December. The text is the file `docs/app-review-notes.txt`; it says what is in
+- **Notes** (3,606 of 4,000, for build 14): on the page since 30 December, with where the three sample places are since later that day. The text is the file `docs/app-review-notes.txt`; it says what is in
   the build, so it goes on the page with it (step 2).
 
 - **Version Release**: choose **Manually release this version**. Then you pick the day.

@@ -5658,6 +5658,15 @@ database's log was clean, and `stats_gen` did not move: the first real start of 
   and the five accounts are the ones with `sample` true in their account data.
 - **Two things it leaves.** The reviewer's own account is not marked `is_test`, so the platform's week counts Sunday Crew as a pool started. And
   the voice posts in both pools on days something happens, as it does in the sample league, at a few cents a post.
+- **The notes say where things are**, since later the same day, on Patrick's "Yes, add the paragraph". They had said the account "sits in a
+  sample pool and a sample fantasy hockey league" and described the squares and the bracket's card without naming the pool they are in, and a
+  reviewer who signs in lands in one place of three. The new paragraph names the three, says what each holds and how to open My pools, and the
+  first sentence now says two pools. Three things it does not say, each because it would not stay true. Which one opens first: a fresh sign-in
+  opens the account's active league, and opening a pool anywhere moves that (`openPool` calls `set_active_league`), the step of giving the
+  account its password included. "The Switch button": the top bar's button carries that word only where the bar is 430 points wide or more,
+  and a screen 1,024 points wide or more has the sidebar and no top bar or More. And "the card that says when the bracket opens": from the
+  night of 10 January the same place holds the host's card that it is open. The notes went on the page with `scripts/store-build.mjs 14 --send`
+  and were read back from Apple; the build on the page did not change.
 
 **What it wants afterwards.** The pool's questions close on 10 January and the NFL's weeks end that weekend, so the sample world goes stale then. Every
 later version of the app is reviewed with the same account: it wants something fresh before each submission, the playoff bracket from the night
@@ -5725,7 +5734,7 @@ in your app name, subtitle, or category", and that a plural counts as its singul
   NBA's games. `bowl` is there for the squares on the big game. Apple reads the three fields together, which is why it says not to repeat a
   word, so "super" from the name and `bowl` from the keywords can meet that search, and no league's trademark is written anywhere
   (docs/APP-STORE.md §1).
-- **A word that was wrong for twenty minutes.** The list first offered and typed had `props` where `picks` is. Since that morning the store app
+- **A word that was wrong for a few minutes.** The list first offered and typed had `props` where `picks` is. Since that morning the store app
   says no betting word (§9.174): a prop sheet is a question sheet there, and `plain` turns "props" into "player lines". A keyword the app
   itself won't say reads like a betting app to the reviewer the words were taken out for, so it came out the same hour and Patrick was told.
   The lesson is the test's: `supabase/tests/store-words.test.mjs` puts the name, the subtitle, every keyword and every text the docs give to
