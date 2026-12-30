@@ -20,6 +20,8 @@ export const cutOff = (e: unknown): boolean => {
   const { code, message } = (e ?? {}) as { code?: unknown; message?: unknown }, words = String(message ?? e);
   return code === UNSENT || [NO_LINE, BUSY, NO_ANSWER].includes(words) || BROWSERS.test(words);
 };
+// whether it was the server's own trouble, with a way through to it: nothing for the reader to check on their side
+export const busy = (e: unknown): boolean => String(((e ?? {}) as { message?: unknown }).message ?? e) === BUSY;
 
 // What has had no answer in this long is given up on: a dead Wi-Fi says nothing at all, and a browser waits a minute and
 // more. (The database itself stops whatever it is asked after eight seconds. The functions are left alone: Garry thinks.)
@@ -32,6 +34,15 @@ const weight = (body: unknown) => (body instanceof FormData ? [...body.values()]
 const LENT = 120;
 // how many times the client asks again for a read that didn't get through (postgrest-js; `line.test.mjs` holds it equal)
 const LAST_TRY = '3';
+// What the database says when the trouble is its own and will pass (docs/DEVELOPMENT.md §9.179): stopped for taking too
+// long, or so the database could restart (class 57); no room or no connection to spare (53, 08); two requests in each
+// other's way (40, 55P03); and the door in front of it with no way to the database (PGRST0..). Anything else it answers
+// with 500 is a fault in what it was asked to do, which would fail the same way every time: that stays its own words.
+const PASSING = /^(08|40|53|57)|^55P03$|^PGRST00/;
+const codeOf = async (r: Response) => { try { return String(((await r.clone().json()) as { code?: unknown } | null)?.code ?? ''); } catch { return ''; } };
+// What a gateway says when an answer was cut short or never came (Cloudflare's 520 and 524 beside the plain two): the
+// request may have reached the database all the same
+const MAYBE = [502, 504, 520, 524];
 
 export interface Held { access_token: string; refresh_token: string; expires_at?: number }
 export interface Line {
@@ -108,8 +119,21 @@ export function line({ key, league, held, runOut, token, lent, send = (i, n) => 
       // it couldn't be renewed just now, and is still ours
       if (table && held()) return says(BUSY);
     }
-    // a gateway's own page is not words for a member
-    if (r.status >= 500 && !/json/i.test(r.headers.get('content-type') ?? '')) return says(BUSY, r.status);
+    // The database's own trouble is not its answer (30 December 2026, docs/DEVELOPMENT.md §9.179). It stops whatever it is
+    // asked after eight seconds, turns a request away while it restarts or has no connection to spare, and the gateway in
+    // front of it says the same in JSON. Handed on as it came, each was taken for the server saying no: someone opening the
+    // app on a crowded night was told they were in no pool, a league that didn't load was drawn as the founding league, and
+    // nothing asked again. Nothing was done with what the database stopped, so it is "busy": said in our words, and asked
+    // for again like anything else that didn't get through.
+    if (r.status >= 500) {
+      const json = /json/i.test(r.headers.get('content-type') ?? ''), code = table && json ? await codeOf(r) : '';
+      // a gateway's own page is not words for a member either
+      if (!json || (table && (r.status > 500 || PASSING.test(code)))) {
+        // Something sent, and only the gateway to say its answer was lost: it may have been done, so nobody is told to try
+        // again before they have looked. With a code of its own the database is saying that it was not
+        return says(table && !read && !code && MAYBE.includes(r.status) ? NO_ANSWER : BUSY, r.status);
+      }
+    }
     return r;
   };
 }

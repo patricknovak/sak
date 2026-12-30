@@ -4,7 +4,7 @@
 // would leave a queue of one.
 import { useRef, useState } from 'react';
 import { useRead, useWhenBack } from './back';
-import { cutOff } from './line';
+import { busy, cutOff } from './line';
 import { useLeague } from './store';
 import { got, supabase } from './supabase';
 
@@ -44,7 +44,8 @@ export function useDraftQueue(made: number, tell: (words: string) => void) {
     while (next.current) { const list: number[] = next.current; next.current = null; error = await put(team, list); }
     saving.current = false;
     const out = !!error && cutOff(error);
-    if (error && !(out && unsaved)) tell(out ? 'No signal. Your queue is saved as soon as there is one.' : 'Couldn’t save your queue. Try again.');
+    // kept either way and saved by itself; which it was decides the words (a busy server is not the reader's signal, §9.179)
+    if (error && !(out && unsaved)) tell(!out ? 'Couldn’t save your queue. Try again.' : busy(error) ? 'Super Pools is busy just now. Your queue is saved as soon as it can be.' : 'No signal. Your queue is saved as soon as there is one.');
     setUnsaved(out);
     if (!out) void again();
   };

@@ -74,7 +74,7 @@ function TeamOf() {
 }
 
 function App() {
-  const { ready, session, me, kind, loadFailed, retryLoad } = useLeague();
+  const { ready, session, me, league, kind, loadFailed, retryLoad } = useLeague();
   const { pathname } = useLocation();
   // a slow line keeps the launch picture a second and a half, then shows the page as it stands; the sign-in, an invite
   // and the other pages outside the routes below have half a second to arrive
@@ -108,14 +108,19 @@ function App() {
   // they open in their own frame; a member of a league reads them in the league's layout below
   if (/^\/fans(\/|$)/.test(pathname) && (!session || !me)) return <PublicFans />;
   if (!session) return <Login />;
-  // signed in, but the first read never came back (no connection, most often): say that, never "you're not in a pool"
-  if (!me && loadFailed) {
+  // signed in, but the first read never came back (no connection, most often): say that, never "you're not in a pool".
+  // The same when it learned who this is and not which league: there is nothing true to draw under a name yet (§9.179)
+  if (loadFailed && (!me || !league)) {
+    // the server answered and couldn't (a busy night, a restart): the connection is not the reader's to check
+    const busy = loadFailed === 'busy';
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">
         <div className="card max-w-md p-6">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-2xl" aria-hidden><Ico e="📡" /></div>
-          <h1 className="mt-3 text-lg font-bold">Can’t reach {PRODUCT.name}</h1>
-          <p className="mt-1 text-sm text-slate-300">Your pools are safe. Check your connection and try again; this page tries by itself the moment you’re back online.</p>
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/[.06] text-2xl" aria-hidden><Ico e={busy ? '⏳' : '📡'} /></div>
+          <h1 className="mt-3 text-lg font-bold">{busy ? `${PRODUCT.name} is busy just now` : `Can’t reach ${PRODUCT.name}`}</h1>
+          <p className="mt-1 text-sm text-slate-300">{busy
+            ? 'Your pools are safe. This page tries again by itself in a moment, and Try again asks now.'
+            : 'Your pools are safe. Check your connection and try again; this page tries by itself the moment you’re back online.'}</p>
           <button type="button" className="btn-gold mt-4 inline-flex" onClick={retryLoad}>Try again</button>
         </div>
       </div>

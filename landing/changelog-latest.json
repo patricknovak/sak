@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "A busy night says so",
+   "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-30",
    "title": "Pages stay up without their numbers",
    "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
    "to": "https://app.superpoolsai.com/#/nhl?t=standings"
@@ -18,12 +24,6 @@
    "title": "NHL logos at their full size",
    "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
    "to": "https://app.superpoolsai.com/#/nhl?t=standings"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Finished games fit their cards again",
-   "line": "In NHL centre's scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday.",
-   "to": "https://app.superpoolsai.com/#/nhl?t=scores"
   }
  ]
 }

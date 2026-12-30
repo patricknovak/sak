@@ -5487,3 +5487,67 @@ answer; both doors ask; every answer read through `useKeptHub` has a rule or is 
 `e2e/app-feed-answers.spec.ts`: each of the pages says it couldn't be read where it came down, is whole on the next try, and opens on what the phone
 kept when the feed loses its numbers again; a copy kept without its table isn't shown; and a feed that stays down is asked three times in the first
 minute, where the code before asked seven.
+
+### 9.179 The database's own trouble is not its answer (30 December 2026)
+
+Found going one step wider than §9.178: 85 pages of the app opened cold (a fantasy league in season, a pool) under nine ways the server can answer
+badly, and 70 addresses that name a club, a league, a team, a player or a question that doesn't exist. No page comes down on anything the live
+server can send. But the first read of the app believed one kind of answer it should not have.
+
+The database stops whatever takes it more than eight seconds for a member, three for somebody not signed in, and whatever has waited eight for a
+lock (`57014` and `55P03`, both sent as HTTP 500). While it restarts, or has no connection to spare, the door in front of it turns every request
+away (`PGRST000` to `PGRST003`, classes `08` and `53`: 503 and 504). Each comes back as an error written in JSON,
+and the line (`src/lib/line.ts`, §9.156) handed any JSON on as the server's say: only a browser's own words, ours, and a gateway's HTML page counted
+as "didn't get through". Measured with one table failing at a time, on a phone with nothing kept:
+
+- **`teams`** answered that way: "You're signed in, but you're not in a pool yet", with Delete my account under it. Asked once, never again.
+- **`league`** not coming, by a cut line too: the app opened as "SAK SUPERLEAGUE", with The Johnson and The SAK Cup, on somebody else's league. The
+  store's default brand is the founding league's, and the door only stood when it didn't know who was signed in.
+- **A sport's own row** (`sports`, read for every league that isn't hockey: the soccer and baseball pools on live): its error was never looked at,
+  so the league was drawn in hockey's words, and the phone's kept copy was written that way.
+- **Any other table** (`rosters`, `standings`): the page opened on empties with a "Not live" chip, and nothing asked again. A cut line was asked
+  again; a server's error was not.
+- **A save** the database stopped came back as "canceling statement due to statement timeout".
+
+None of it has happened on live in the last day (the Postgres log has no statement stopped in 24 hours). It is what a crowded night would look like.
+
+- **The rule** (`PASSING` in `line.ts`): on the database's own addresses (`/rest/v1/`: tables, views and every `rpc`), an answer over 500, or a 500
+  whose code is of a kind that passes (stopped or restarting, class `57`; no room or no connection, `53` and `08`; two requests in each other's way,
+  `40` and `55P03`), is written by the line as `BUSY`. So `cutOff` is true, and what already waits for a way through asks again by itself, less
+  and less often (`src/lib/waiting.ts`): a page's own `useRead`, the chat's outbox, the draft queue. The status is kept, so the client's own
+  three more tries of a 503 read still go.
+- **The store asks again for the table that didn't come, and for nothing else** (`owed` in `src/lib/store.tsx`). After a cut line everything is
+  read again, since nothing on screen is known to be current. A busy server is another matter: the line was open and the live changes kept coming,
+  and a database out of breath is not helped by every phone asking for all of it at once. Each table it couldn't answer for waits by itself and
+  is asked at ten seconds, thirty, seventy, up to every five minutes. With nothing left behind, the chip is no longer told the last update
+  failed, and the league is kept on the phone as after a whole read.
+- **A fault keeps its own words.** Anything else the database answers with 500 (`XX000`, `42P17`, `P0002`, a 500 with no code) is a fault in what
+  it was asked to do, and would fail the same way every time: it is not asked again. A rule's own refusal (`P0001`, a 400) was never touched, and
+  neither are the functions, the sign-in or the photos.
+- **Nothing was done with what the database stopped**: a statement that is cancelled is rolled back. So "Super Pools is busy just now. Try again in
+  a minute." is true of a save, and the same tap is there to make again.
+- **A save whose answer the gateway lost is another matter** (`MAYBE` in `line.ts`: 502, 504, and Cloudflare's 520 and 524, with no code of the
+  database's in it). The request may have reached the database and been done, so it is "No answer from Super Pools", which says to look before
+  trying again, as a save that waited twenty seconds for nothing already was. A read answered that way is busy like the rest, and so is a save the
+  gateway never passed on (503, 521).
+- **The door** (`loadFailed` in the store, drawn in `src/main.tsx`) stands whenever a first read, with no copy kept on the phone, never learned who
+  this is (`teams`) or which league is open (`league`), whatever the reason, a fault included; and it is drawn when either is missing, where it
+  was drawn only for the first. It tries again by itself for all of them, the whole first read each time. With both known the league opens and
+  what is missing is asked for behind it: before, a cut line on any other table left the door standing unseen, and the launch picture came back
+  over the open league to read everything again. `loadFailed` now says which it was, and the door has the words for each:
+  `'line'` is "Can't reach Super Pools", check your connection; `'busy'` is "Super Pools is busy just now", with nothing about a connection, so
+  nobody is sent to fix a Wi-Fi that is fine. `busy(e)` in `line.ts` tells the two apart wherever the words differ (the draft queue's toast).
+- **The league's row, its brand and its sport are set together** (the store's `league` read), once all three have come: a sport's row that
+  couldn't be read fails the read, where it fell back to hockey. A sport with no row is still hockey's.
+- **Not changed.** A part of a page that couldn't be read still says "Check your connection" for either (`LoadError`), and so does the chip. And
+  while one of the store's other tables waits to be asked again the page shows it empty, not "not known": the next step, if a night ever needs it.
+
+**Held** by `supabase/tests/line.test.mjs` (ten kinds of passing trouble, on a read and on a save, are `BUSY` with their status and no way through;
+a gateway's own answer, in JSON or as a page, is busy for a read and "no answer" for a save when it may have been done; four kinds of fault, a 500
+with no code and a rule's refusal keep their own words; a function's answer is left alone) and
+`e2e/app-busy-database.spec.ts`: a new phone on a night the database stops what takes too long, and on one it is restarting, meets the busy door,
+never "you're not in a pool" nor Delete my account, is asked again after ten seconds and let in by itself once the database answers; a league whose
+row didn't come, stopped or cut, meets the door and never the founding league's name; a football league whose sport's row didn't come meets the door
+and then names its own centre in the dock, never hockey's; a table stopped on the way in is asked for again once, with nobody touching anything,
+and no other table with it; one that stays stopped is asked for twice in the first minute and the rest not at all; and a lineup move the database
+stopped says so in our words and goes through on the second tap. All eight fail on the code before.
