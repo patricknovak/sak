@@ -30,6 +30,7 @@ import { Held } from '../components/Held';
 import { useKept, useLast } from '../lib/keepState';
 import { goToPart } from '../lib/place';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 // datetime-local <-> ISO in the viewer's zone
 const toLocal = (iso: string | null) => {
@@ -201,7 +202,7 @@ export default function Commish() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => run(() => rpc('draft_set_order', { p_order: order }), 'Order saved')}>Save this order</button>
-            <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => confirm('Randomize?') && run(() => rpc('draft_randomize_order'), 'Randomized 🎲')}><Ico e="🎲" /> Randomize</button>
+            <button className="btn-ghost" disabled={busy || status === 'live' || status === 'paused'} onClick={() => confirm('Randomize?') && run(() => rpc('draft_randomize_order'), said('Randomized 🎲'))}><Ico e={said('🎲')} /> Randomize</button>
             <button className="btn-primary" disabled={busy || !draft?.order_set || status === 'live' || league?.phase === 'keepers'} onClick={() => confirm('Start the draft?') && run(() => rpc('draft_start'), 'Draft is live')}><Ico e="🟢" /> Start draft</button>
             {status === 'live' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_pause'))}><Ico e="⏸" /> Pause</button>}
             {status === 'paused' && <button className="btn-ghost" onClick={() => run(() => rpc('draft_resume'))}><Ico e="▶️" /> Resume</button>}
@@ -347,7 +348,7 @@ export default function Commish() {
       </Section>
 
       <Section id="spectators" place="Spectators" title="🍿 Spectator passes">
-        <p className="mb-2 px-1 text-xs text-mute">A spectator can see the whole league, chat, DM and bet {brand.coin.name}, but has no team. Switch any of that off per person, or pause the pass entirely.</p>
+        <p className="mb-2 px-1 text-xs text-mute">{said('A spectator can see the whole league, chat, DM and bet')} {brand.coin.name}, but has no team. Switch any of that off per person, or pause the pass entirely.</p>
         <div className="space-y-2">
           {spectators.map((t) => {
             const on = (k: string) => t.perms?.[k] !== false;
@@ -357,7 +358,7 @@ export default function Commish() {
                 <div className="flex items-center gap-2"><TeamBadge team={t} size={28} /><div className="min-w-0 flex-1"><div className="truncate font-semibold">{t.gm_name}</div><div className="truncate text-xs text-mute">{t.login_email}</div></div>
                   <Toggle on={on('active')} onChange={(v) => flip('active', v)} label={<span className="text-xs">{on('active') ? 'Active' : 'Paused'}</span>} /></div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                  {([['chat', '💬 Chat'], ['dm', '✉️ DMs'], ['bets', '🎲 Bets'], ['ideas', '💡 Ideas']] as const).map(([k, l]) => (
+                  {([['chat', '💬 Chat'], ['dm', '✉️ DMs'], ['bets', said('🎲 Bets')], ['ideas', '💡 Ideas']] as const).map(([k, l]) => (
                     <Toggle key={k} on={on(k)} onChange={(v) => flip(k, v)} label={<span className="text-xs">{lead(l)}</span>} />
                   ))}
                 </div>

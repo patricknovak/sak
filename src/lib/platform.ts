@@ -2,16 +2,14 @@
 // site carried inside a native shell (Capacitor, capacitor.config.ts). Inside it the page's address is
 // capacitor://localhost (iPhone) or https://localhost (Android), so anything that reads the address to decide where a
 // link points, where a live room is, or whether this is the product's own copy asks here instead: in the app the site
-// acts as app.superpoolsai.com. Kept free of imports so node tests and the Worker can load it.
+// acts as app.superpoolsai.com. The question itself is in src/lib/shell.ts, which the Worker can load too.
+
+import { cap, isNativeApp } from './shell.ts';
 
 export const APP_HOST = 'app.superpoolsai.com';
 export const APP_URL = `https://${APP_HOST}/`;
 
-interface CapGlobal { isNativePlatform?: () => boolean; getPlatform?: () => string }
-const cap = () => (globalThis as { Capacitor?: CapGlobal }).Capacitor;
-
-// true only inside the store app (the native shell puts window.Capacitor in place before the page runs)
-export const isNativeApp = () => { try { return !!cap()?.isNativePlatform?.(); } catch { return false; } };
+export { isNativeApp };
 export const nativePlatform = (): 'ios' | 'android' | 'web' => {
   const p = isNativeApp() ? cap()?.getPlatform?.() : 'web';
   return p === 'ios' || p === 'android' ? p : 'web';

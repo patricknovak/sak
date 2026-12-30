@@ -34,6 +34,7 @@ import { GameTile } from '../components/GameTile';
 import { byStage, storeBout } from '../lib/bout';
 import { part } from '../lib/part';
 import { useRead } from '../lib/back';
+import { said, saidLine } from '../lib/plainWords';
 
 // head-to-head leagues only: the matchup and the table load with the page that needs them, not with every league's home
 const H2HHome = part(async () => ({ default: (await import('../components/HeadToHead')).H2HHome }), <div className="card h-32 animate-pulse" />, 'the matchup');
@@ -114,7 +115,7 @@ export default function Home() {
   // a first visit on this device is welcomed; "back" is for someone who has been here
   const hello = session && league && firstHere(session.user.id, league.league_id) ? 'Welcome' : 'Welcome back';
   // the wire's words without the link they carry; the league's own lines have their mark drawn like every other icon
-  const said = (body: string) => body.replace(/\s*👉\s*#\/\S+/gu, '');
+  const unlinked = (body: string) => body.replace(/\s*👉\s*#\/\S+/gu, '');
 
   const lastRows = lastSeason?.rows ?? [];
   const top = phase === 'season' ? Math.max(1, ...table.map((s) => Number(s.points))) : Math.max(1, ...lastRows.map((r) => r.points));
@@ -178,8 +179,8 @@ export default function Home() {
           {me?.role === 'spectator' && (
             <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 backdrop-blur sm:col-span-2">
               <div className="label text-white/70"><Ico e="🍿" /> Spectator pass</div>
-              <p className="mt-1.5 text-sm text-white/80">You’ve got a seat in the barn: watch the draft, follow the standings, talk trash and put {brand.coin.name} on side bets. No roster to set, no {bare(brand.booby)} to fear.</p>
-              <div className="mt-3 flex flex-wrap gap-2"><Link to="/chat" className="btn-primary"><Ico e="💬" /> Trash Talk</Link><Link to="/bets" className="btn-ghost"><Ico e="🎲" /> Side bets</Link><Link to="/league" className="btn-ghost"><Ico e="📜" /> Rules & history</Link></div>
+              <p className="mt-1.5 text-sm text-white/80">You’ve got a seat in the barn: watch the draft, follow the standings, talk trash and put {brand.coin.name} {said('on side bets. No roster to set, no')} {bare(brand.booby)} to fear.</p>
+              <div className="mt-3 flex flex-wrap gap-2"><Link to="/chat" className="btn-primary"><Ico e="💬" /> Trash Talk</Link><Link to="/bets" className="btn-ghost"><Ico e={said('🎲')} /> {said('Side bets')}</Link><Link to="/league" className="btn-ghost"><Ico e="📜" /> Rules & history</Link></div>
             </div>
           )}
           {phase === 'keepers' && me?.role !== 'spectator' && (
@@ -285,7 +286,7 @@ export default function Home() {
             );
           })}
           {myBets.filter((b) => b.status === 'open' && b.opponent_team === me?.id).map((b) => (
-            <Waiting key={b.id} e="🎲" to="/bets" act="Answer"><TeamName team={team(b.creator_team)} /> challenged you: <span className="font-semibold">{b.title}</span></Waiting>
+            <Waiting key={b.id} e={said('🎲')} to="/bets" act="Answer"><TeamName team={team(b.creator_team)} /> challenged you: <span className="font-semibold">{b.title}</span></Waiting>
           ))}
         </div>
       )}
@@ -373,7 +374,7 @@ export default function Home() {
                       <span className={`font-bold ${m.kind === 'bot' ? 'text-emerald-300' : 'text-slate-200'}`}>{m.kind === 'bot' ? brand.bot.name : m.kind === 'system' ? 'League' : team(m.team_id)?.gm_name}</span>
                       <span className="text-mute">{ago(m.created_at, now)}</span>
                     </div>
-                    <div className={`line-clamp-1 whitespace-pre-line text-sm ${m.kind === 'system' ? 'text-slate-300' : 'text-slate-100'}`}>{m.kind === 'system' ? lead(said(m.body), true) : said(m.body)}</div>
+                    <div className={`line-clamp-1 whitespace-pre-line text-sm ${m.kind === 'system' ? 'text-slate-300' : 'text-slate-100'}`}>{m.kind === 'system' ? lead(unlinked(saidLine(m.body)), true) : unlinked(m.kind === 'bot' ? saidLine(m.body) : m.body)}</div>
                   </div>
                 </Link>
               ))}
@@ -398,11 +399,11 @@ export default function Home() {
           <BetResultsCard />
 
           {myBets.filter((b) => b.status === 'accepted').length > 0 && (
-            <Section title="Your action" right={<More to="/bets" label="Bets" />}>
+            <Section title="Your action" right={<More to="/bets" label={said('Bets')} />}>
               <div className="card divide-y divide-white/[.06]">
                 {myBets.filter((b) => b.status === 'accepted').map((b) => (
                   <Link to="/bets" key={b.id} className="flex items-center gap-2 px-3 py-2.5 text-sm">
-                    <span><Ico e="🎲" /></span><span className="flex-1 truncate font-medium">{b.title}</span>
+                    <span><Ico e={said('🎲')} /></span><span className="flex-1 truncate font-medium">{b.title}</span>
                     <span className="text-xs text-mute">vs {team(b.creator_team === me?.id ? b.opponent_team : b.creator_team)?.gm_name}</span>
                   </Link>
                 ))}

@@ -1487,3 +1487,69 @@ test('a team name nobody may post is refused where it’s typed, and a good one 
   await expect(page.getByText('Profile saved')).toBeVisible();
   expect(saved).toEqual(['Test Captains']);
 });
+
+// 30 December 2026 (docs/DEVELOPMENT.md §9.174, Patrick: "Take them out"): the store app shows no player's photo, no news
+// picture and no betting word, on any page a reviewer can reach in a fantasy league. The site shows what it always has.
+const BETTING = /\b(bets?|betting|wager|bookmakers?|sportsbook|the book|odds|parlay|moneylines?|stakes?|staked|pots?|payouts?|tickets?|props?|over\/under|even money|riding)\b|[’']s book\b|🎰/i;
+for (const inApp of ['ios', ''] as const) {
+  test(`a fantasy league ${inApp ? 'in the app has no photo, no news picture and no betting word' : 'on the site has its photos, its news pictures and its Book'}`, async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const league = await open(page, inApp);
+    const pictures: string[] = [];
+    await page.route(/^https:\/\/(assets\.nhle\.com|cms\.nhl\.bamgrid\.com|media\.d3\.nhle\.com|a\.espncdn\.com|pictures\.example)\//, (route) => {
+      if (!/\/logos?\//.test(route.request().url())) pictures.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
+    });
+    const at = new Date().toISOString(), soon = new Date(Date.now() + 5 * 3600_000).toISOString(), today = at.slice(0, 10);
+    const face = (id: number) => `https://assets.nhle.com/mugs/nhl/20262027/EDM/${id}.png`;
+    await page.route('**/rest/v1/league_players**', (route) => route.fulfill(json(PLAYERS.map((p) => ({ ...p, headshot: face(p.id) })))));
+    const market = (id: number, kind: string, title: string, options: { key: string; label: string; odds: number }[], more = {}) => ({ id, league_id: 5, kind, title, game_id: null, date: today, subject: {}, options, closes_at: soon, status: 'open', winner_key: null, result: null, created_by: null, settled_at: null, created_at: at, ...more });
+    await page.route('**/rest/v1/markets**', (route) => route.fulfill(json([
+      market(1, 'winner', 'VAN at EDM: moneyline', [{ key: 'home', label: 'EDM', odds: 1.8 }, { key: 'away', label: 'VAN', odds: 2.1 }]),
+      market(2, 'race', 'Who scores more', [{ key: '11', label: 'Northwind', odds: 1.9 }, { key: '12', label: 'Halloway', odds: 1.9 }], { subject: { terms: 'The Book expects 4.1 over 3 games; a ticket keeps the price it was bought at.' }, created_by: 2 }),
+      market(3, 'winner', 'TOR at MTL: moneyline', [{ key: 'home', label: 'MTL', odds: 1.8 }], { status: 'settled', winner_key: 'home', closes_at: at, settled_at: at, result: { home: 3, away: 1 } })])));
+    await page.route('**/rest/v1/market_bets**', (route) => route.fulfill(json([1, 2].map((team_id) => ({ id: team_id, league_id: 5, market_id: 1, team_id, pick: 'home', coins: 50, odds: 1.8, payout: null, created_at: at })))));
+    await page.route('**/rest/v1/book_standings**', (route) => route.fulfill(json([{ team_id: 1, bets: 4, wins: 3, staked: 400, returned: 700, net: 300, open_coins: 50, best_win: 250 }])));
+    const bet = (id: number, status: string, more = {}) => ({ id, league_id: 5, creator_team: 2, opponent_team: 1, title: 'Loser wears the other jersey', terms: null, kind: 'custom', stake: null, amount: null, start_date: null, end_date: null, status, proposed_winner: null, proposed_by: null, winner_team: null, paid: false, coins: 100, created_at: at, accepted_at: at, settled_at: null, subject: null, entry_close: null, result: null, push: false, odds: 2, ...more });
+    await page.route('**/rest/v1/bets**', (route) => route.fulfill(json([bet(1, 'open'), bet(2, 'accepted'), bet(3, 'settled', { winner_team: 1, settled_at: at }), bet(4, 'open', { kind: 'pool_team', opponent_team: null, entry_close: soon, odds: 1 })])));
+    await page.route('**/rest/v1/messages**', (route) => route.fulfill(json([
+      { id: 7, league_id: 5, channel: 'general', team_id: 2, body: 'Northwind is carrying that team', kind: 'user', meta: null, reply_to: null, deleted: false, created_at: at },
+      { id: 8, league_id: 5, channel: 'general', team_id: null, body: '📖 Garry’s Book is open: 2 games tonight, 8 markets. Moneylines, totals, overtime and player props. 👉 #/bets?t=book', kind: 'system', meta: null, reply_to: null, deleted: false, created_at: at }])));
+    await page.route('**/rest/v1/notifications**', (route) => route.fulfill(json([{ id: 1, team_id: 1, kind: 'bet', body: 'Sam accepted your bet: "Loser wears the other jersey"', link: '/bets', read: false, created_at: at }])));
+    const item = (id: number) => ({ id: `n${id}`, source: 'Example Desk', headline: `Northwind skates at practice, day ${id}`, summary: 'He is expected to play.', date: at, url: 'https://news.example/1', image: `https://pictures.example/${id}.jpg`, tags: [] });
+    const lead = { id: 11, name: 'Casey Northwind', num: 9, pos: 'C', team: 'EDM', logo: null, headshot: face(11), value: 40 };
+    await page.route(/functions\/v1\/nhl-hub.*task=news/, (route) => route.fulfill(json({ items: [1, 2, 3].map(item) })));
+    await page.route(/functions\/v1\/nhl-hub.*task=sport-news/, (route) => route.fulfill(json({ items: [1, 2].map((n) => ({ ...item(n), blurb: 'He is expected to play.', link: 'https://news.example/1', at })) })));
+    await page.route(/functions\/v1\/nhl-hub.*task=leaders/, (route) => route.fulfill(json({ skaters: { points: [lead], goals: [lead], assists: [lead] }, goalies: {} })));
+    await page.route(/functions\/v1\/player-info/, (route) => route.fulfill(json({ bio: { hero: 'https://pictures.example/hero.jpg' } })));
+    await page.route('**/rest/v1/news**', (route) => route.fulfill(json([{ id: 1, headline: 'Northwind skates', image: 'https://pictures.example/n.jpg', player_ids: [11], published: at, source: 'Example Desk', url: 'https://news.example/2' }])));
+
+    const found: string[] = [];
+    let words = '';
+    for (const at of ['/', '/bets', '/bets?t=book', '/bets?t=leaders', '/chat', '/team', '/players', '/player/11', '/standings', '/league', '/nhl?t=scores', '/nhl?t=news', '/nhl?t=leaders', '/sports', '/features', '/features?t=new', '/draft', '/draft?t=sheet', '/draft?t=analysis', '/trades', '/news', '/profile', '/calibration', '/pools', '/new', '/performance', '/scoreboard']) {
+      await page.goto(`./#${at}`);
+      await expect(page.locator('main, #root > div').first()).toBeVisible({ timeout: 30_000 });
+      await page.waitForTimeout(600);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForTimeout(150);
+      // what is read and what is read aloud
+      const said = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[placeholder],[title]')].flatMap((e) => ['aria-label', 'placeholder', 'title'].map((a) => e.getAttribute(a) ?? ''))].join('\n'));
+      words += `\n${said}`;
+      for (const l of said.split('\n')) if (BETTING.test(l)) found.push(`${at}: ${l.trim().slice(0, 160)}`);
+      if (process.env.SHOT && inApp && ['/', '/bets', '/bets?t=book', '/nhl?t=news', '/player/11'].includes(at)) { await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(200); await page.screenshot({ path: `${process.env.SHOT}/own${at.replace(/\W+/g, '-')}.png` }); }
+    }
+    if (inApp) {
+      expect([...new Set(found)], 'betting words in the app').toEqual([]);
+      expect(words, 'a price the American way').not.toMatch(/^-125$|\s-125\b/m);
+      expect([...new Set(pictures)], 'photos asked for in the app').toEqual([]);
+      for (const x of ['Challenges', 'Board', 'Loser wears the other jersey', 'Northwind skates']) expect(words).toContain(x);
+    } else {
+      for (const x of ['Side Bets', 'Book', 'odds']) expect(words).toContain(x);
+      expect(words).toContain('-125');
+      expect(pictures).toContain(face(11));
+      expect(pictures.some((x) => x.startsWith('https://pictures.example/'))).toBe(true);
+    }
+    expect(league.errors, `page errors: ${league.errors.join(' | ')}`).toEqual([]);
+  });
+}

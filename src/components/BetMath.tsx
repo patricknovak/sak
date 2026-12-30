@@ -16,6 +16,7 @@ import type { Bet, BetEntry, BetProgress, BetStat, CoinEntry, Game, Player } fro
 import { Coin, LoadError, TeamBadge } from './ui';
 import { Ico } from './Ico';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 type GameRow = Pick<Game, 'id' | 'date' | 'home' | 'away' | 'home_score' | 'away_score' | 'state' | 'period' | 'clock' | 'start_utc'> & { game_type?: number | null };
 type PLine = { game_id: number; player_id: number; date: string; nhl_team: string | null; stats: Record<string, number>; fpts: number };
@@ -136,7 +137,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
     pool ? { done: b.status !== 'open', now: b.status === 'open', label: 'Entries close', sub: `${myEntries.length} in · ${b.entry_close ? `after ${fmtDate(b.entry_close)}` : ''}` }
       : { done: !!b.accepted_at, label: 'Taken', sub: b.accepted_at ? `${gm(b.opponent_team)} · ${fmtDate(b.accepted_at.slice(0, 10))}` : 'waiting for a taker' },
     { done: !!end && end < leagueDay, now: !!start && !!end && start <= leagueDay && leagueDay <= end, label: 'Games counted', sub: start && end ? `${fmtDate(start)} → ${fmtDate(end)} · ${played >= nightsAll.length ? 'all' : `${played} of`} ${nightsAll.length} day${nightsAll.length === 1 ? '' : 's'} done` : 'whole season' },
-    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? `${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, 12:45 UTC` : '' },
+    { done: b.status === 'settled' || b.status === 'cancelled', now: !!end && end < leagueDay && b.status === 'accepted', label: b.status === 'cancelled' ? 'Called off' : 'Settled', sub: b.settled_at ? `${b.push ? 'a push' : pool ? said`${((b.result?.winners as number[] | undefined) ?? [b.winner_team]).map((w) => gm(w)).join(' & ')} took the pot` : b.winner_team ? `${gm(b.winner_team)} won` : ''} · ${fmtDate(b.settled_at.slice(0, 10))}` : settleDay ? `the morning of ${fmtDate(settleDay)}, 12:45 UTC` : '' },
   ];
 
   // ── upcoming games (for the night-by-night list): a player's club's games still to play, a team's nights with games
@@ -183,8 +184,8 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
     if (b.kind === 'team_ou') return `${team(b.creator_team)?.name}'s starters' ${brand.short} points from ${win} against a line of ${s.line}. ${gm(b.creator_team)} has the ${s.side}, ${gm(b.opponent_team)} the ${s.side === 'over' ? 'under' : 'over'}. Landing exactly on the line is a push.`;
     if (b.kind === 'player_ou') return `${pname(s.player_id)}'s ${what} in every game he plays from ${win}, against a line of ${s.line}. ${gm(b.creator_team)} has the ${s.side}, ${gm(b.opponent_team)} the ${s.side === 'over' ? 'under' : 'over'}. Landing exactly on the line is a push.`;
     if (b.kind === 'player_vs') return `${pname(s.player_a)} (${gm(b.creator_team)}) against ${pname(s.player_b)} (${gm(b.opponent_team)}): more ${what} from ${win} wins, whichever fantasy team they're on. Dead even is a push.`;
-    if (b.kind === 'pool_team') return `Each entry picked a team; the pick with the most ${brand.short} points from ${win} takes the pot. Ties split it.`;
-    if (b.kind === 'pool_player') return `Each entry picked a player (no repeats); the most ${what} from ${win} takes the pot. Ties split it.`;
+    if (b.kind === 'pool_team') return said`Each entry picked a team; the pick with the most ${brand.short} points from ${win} takes the pot. Ties split it.`;
+    if (b.kind === 'pool_player') return said`Each entry picked a player (no repeats); the most ${what} from ${win} takes the pot. Ties split it.`;
     return '';
   })() + (() => {
     if (b.kind === 'season' || b.kind === 'custom') return '';
@@ -329,7 +330,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
                 <div className="flex items-center gap-1.5 truncate text-xs text-mute">{c.s.owner ? <TeamBadge team={team(c.s.owner)} size={16} /> : null}{c.s.label}{c.s.owner ? <span>· {gm(c.s.owner)}</span> : null}</div>
                 <div className="num font-display text-2xl font-extrabold text-white">{fmtPts(c.mine, dp)}{(b.kind === 'player_ou' || b.kind === 'team_ou') && <span className="ml-1 text-xs font-normal text-mute">/ line {String(b.subject?.line)}</span>}</div>
                 <Check c={c} />
-                {c.then != null && !near(c.then, c.mine) && <div className="text-[11px] text-amber-200">Settled on {fmtPts(c.then, 2)}; a box-score correction since has moved it to {fmtPts(c.mine, 2)}. Settled bets aren't reopened.</div>}
+                {c.then != null && !near(c.then, c.mine) && <div className="text-[11px] text-amber-200">Settled on {fmtPts(c.then, 2)}; a box-score correction since has moved it to {fmtPts(c.mine, 2)}{said('. Settled bets aren\'t reopened.')}</div>}
               </div>
             ))}
           </div>
@@ -397,12 +398,12 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
         <div className="space-y-1 rounded-xl border border-white/[.07] bg-white/[.02] p-3 text-xs text-slate-300">
           {pool ? (
             <>
-              <div>{myEntries.length} entr{myEntries.length === 1 ? 'y' : 'ies'} × {b.coins} <Coin size={11} /> = <b className="text-white">{pot}</b> pot, held from each bank until it settles.</div>
-              <div>Most wins it all. A tie splits the whole pot{pot % 3 ? <>: coins don't split, so {pot} three ways is {Math.floor(pot / 3)} each and the {pot % 3 === 1 ? 'coin' : `${pot % 3} coins`} left over go{pot % 3 === 1 ? 'es' : ''} to whoever got in first</> : <> evenly ({pot} three ways is {pot / 3} each)</>}.</div>
+              <div>{myEntries.length} entr{myEntries.length === 1 ? 'y' : 'ies'} × {b.coins} <Coin size={11} /> = <b className="text-white">{pot}</b> {said('pot, held from each bank until it settles.')}</div>
+              <div>{said('Most wins it all. A tie splits the whole pot')}{pot % 3 ? <>: coins don't split, so {pot} three ways is {Math.floor(pot / 3)} each and the {pot % 3 === 1 ? 'coin' : `${pot % 3} coins`} left over go{pot % 3 === 1 ? 'es' : ''} to whoever got in first</> : <> evenly ({pot} three ways is {pot / 3} each)</>}.</div>
             </>
           ) : b.coins > 0 ? (
             <>
-              <div>{Number(b.odds) === 1 ? <>Even money: each side risks <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} gave odds: {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> at risk against {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? ' Both stakes were held until it settled.' : ' Both stakes are held from the banks until it settles.'}</div>
+              <div>{Number(b.odds) === 1 ? <>Even money: each side risks <b className="text-white">{b.coins}</b>.</> : <>{gm(b.creator_team)} {said('gave odds:')} {b.coins} × {Number(b.odds)} = <b className="text-white">{creatorRisk}</b> at risk against {gm(b.opponent_team)}'s <b className="text-white">{b.coins}</b>.</>} {b.status === 'settled' ? said(' Both stakes were held until it settled.') : said(' Both stakes are held from the banks until it settles.')}</div>
               <div>If {gm(b.creator_team)} wins: +{b.coins} to them, −{b.coins} from {gm(b.opponent_team)}.</div>
               <div>If {gm(b.opponent_team)} wins: +{creatorRisk} to them, −{creatorRisk} from {gm(b.creator_team)}.</div>
               <div>A push moves nothing.</div>
@@ -415,7 +416,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
               <div className="mb-1 text-[11px] text-mute">What actually moved</div>
               {coins.map((c) => <div key={c.id} className="flex justify-between"><span>{gm(c.team_id)} · {c.reason}</span><span className={`num font-semibold ${c.amount >= 0 ? 'text-emerald-300' : 'text-red-300'}`}>{c.amount >= 0 ? '+' : ''}{c.amount}</span></div>)}
               {!pool && <div className="mt-1 text-[11px]">{moved === 0 ? <span className="text-emerald-300">✓ Nets to zero: every coin won was a coin lost.</span> : <span className="text-amber-300"><Ico e="⚠" /> Nets to {moved}, not zero.</span>}</div>}
-              {pool && <div className="mt-1 text-[11px] text-mute">{pot - (coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)) > 0 ? `${pot - coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)} coin(s) of the pot weren't paid out: a tie that didn't split evenly.` : '✓ The whole pot was paid out.'}</div>}
+              {pool && <div className="mt-1 text-[11px] text-mute">{pot - (coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)) > 0 ? said`${pot - coins.filter((c) => c.amount > 0).reduce((t, c) => t + c.amount, 0)} coin(s) of the pot weren't paid out: a tie that didn't split evenly.` : said('✓ The whole pot was paid out.')}</div>}
             </div>
           )}
         </div>
@@ -424,7 +425,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
       {/* the odds */}
       {live && d && (
         <div>
-          <div className="mb-1 text-[11px] uppercase tracking-wide text-mute">The live odds, worked out</div>
+          <div className="mb-1 text-[11px] uppercase tracking-wide text-mute">{said('The live odds, worked out')}</div>
           <div className="space-y-1.5 rounded-xl border border-white/[.07] bg-white/[.02] p-3 text-xs text-slate-300">
             {d.kind === 'vs' && (
               <>
@@ -450,7 +451,7 @@ export function BetMath({ bet: b, entries, detail, statLabel, onClose }: {
                 <div className="text-mute">Each pick's finish drawn {d.runs.toLocaleString()} times from its bell curve; the share of draws it tops (ties split) is its chance.</div>
               </>
             )}
-            <p className="pt-1 text-[11px] text-mute">An estimate to follow along with, built from the projections and the schedule. It never decides the bet: only the count above does. A game already under way counts only what's banked so far. Odds are capped between 0.5% and 99.5% until the last game is in.</p>
+            <p className="pt-1 text-[11px] text-mute">{said('An estimate to follow along with, built from the projections and the schedule. It never decides the bet: only the count above does. A game already under way counts only what\'s banked so far. Odds are capped between 0.5% and 99.5% until the last game is in.')}</p>
           </div>
         </div>
       )}

@@ -12,6 +12,7 @@ import { answerColor, isOpen, pct, prices, quoteBuy, quoteSell, type PoolMarket,
 import { Scrub } from './Scrub';
 import { Sheet, TeamBadge, useAction, Coin } from './ui';
 import { trackFirstCall } from '../lib/analytics';
+import { said } from '../lib/plainWords';
 
 // the pool's coin, with its name ("1,250 Goblets" / "1,000 Supercoins"); null means still loading, not zero
 export function Coins({ n, className = '' }: { n: number | null | undefined; className?: string }) {
@@ -180,11 +181,11 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
         {side === 'buy' ? (
           <div className="space-y-3">
             <div className="flex items-baseline justify-between">
-              <span className="label">Your stake</span>
+              <span className="label">{said('Your stake')}</span>
               <span className="text-xs text-mute">You have <b className="text-slate-200"><Coin /> {coins.toLocaleString()}</b> · up to {room.toLocaleString()} here</span>
             </div>
             <div className="num text-center font-display text-5xl font-extrabold" style={{ color }}><Coin /> {amount}</div>
-            <input type="range" min={0} max={room} step={5} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="w-full" style={{ accentColor: color }} aria-label="Stake" />
+            <input type="range" min={0} max={room} step={5} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="w-full" style={{ accentColor: color }} aria-label={said('Stake')} />
             <div className="flex flex-wrap gap-1.5">
               {[25, 50, 100, 250].filter((v) => v <= room).map((v) => <button key={v} type="button" className="btn-ghost btn-sm" onClick={() => setAmount(v)}>{v}</button>)}
               {room > 0 && <button type="button" className="btn-ghost btn-sm" onClick={() => setAmount(room)}>All {room}</button>}
@@ -213,7 +214,7 @@ export function TradeSheet({ m, start, onClose, onDone, coins, held }: {
         <button type="button" className="btn-gold w-full py-3.5 text-base" disabled={busy || (side === 'buy' ? amount < 1 : !sell)} onClick={go}>
           {side === 'buy' ? `Call it: ${label}` : `Sell for ${brand.coin.emoji} ${sell?.coins ?? 0}`}
         </button>
-        <p className="text-center text-[11px] leading-relaxed text-mute">A share of the right answer pays <Coin /> 1. Prices move with every call, so the earlier and bolder, the bigger the payout. {brand.coin.name} have no cash value, ever.</p>
+        <p className="text-center text-[11px] leading-relaxed text-mute">A share of the right answer pays <Coin /> {said('1. Prices move with every call, so the earlier and bolder, the bigger the payout.')} {brand.coin.name} have no cash value, ever.</p>
       </div>
     </Sheet>
   );

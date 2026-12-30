@@ -9,6 +9,7 @@ import { fmtDateTime, fmtMoney } from '../lib/format';
 import { prizes } from '../lib/prizes';
 import { LoadError, Sheet, Skeleton, useAction } from './ui';
 import { Ico } from './Ico';
+import { said } from '../lib/plainWords';
 
 // The league's constitution on the League page. The rules that are settings (teams, roster, keepers, the draft, trades,
 // pickups, money) are read straight from the settings, so they are always what the league actually runs on. Under them,
@@ -55,7 +56,7 @@ export function Constitution() {
     // table from zero, NHL playoff games only, and the full-year trophy adding the two
     ...(seasonLeague ? [['🔥', 'Playoffs', `${bare(brand.playoff)}: a separate table that starts at zero when the NHL playoffs start, NHL playoff games only, same rosters and daily lineups${pz.pots.cup.pct > 0 || !money ? ` · ${bare(brand.trophy)}: the whole year, regular season plus playoffs` : ''}`] as [string, string, string]] : []),
     ...(money ? [['💵', 'Money', `${fmtMoney(league.entry_fee)} to enter${pz.fund > 0 ? `, ${fmtMoney(pz.fund)} of it to the ${brand.fund}` : ''} · ${pz.pots.regular.pct}% ${bare(brand.regular)}${pz.pots.playoffs.pct ? `, ${pz.pots.playoffs.pct}% ${bare(brand.playoff)}` : ''}${pz.pots.cup.pct ? `, ${pz.pots.cup.pct}% ${bare(brand.trophy)}` : ''} · each pays ${league.prize_split.join(' / ')}%`] as [string, string, string]] : []),
-    [brand.coin.emoji, brand.coin.name, `Played at the Book and in side bets; never real money`],
+    [brand.coin.emoji, brand.coin.name, said(`Played at the Book and in side bets; never real money`)],
   ];
 
   const save = () => edit && run(async () => {

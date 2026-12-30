@@ -168,7 +168,7 @@ export function LiveRoomProvider({ children }: { children: ReactNode }) {
       { live: (s) => isLive(sport, s), final: (s) => isFinal(sport, s) }, room.swings);
   }, [lock, room.night, room.swings, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useLockNight(lock && me ? { league: leagueId!, day: room.day!, name: store.brand.short, team: me.name, color: store.brand.colors.gold, kind: 'fantasy' } : null, lockState);
-  // and where the server may bring it up by itself, a pool's too (§9.174): asked for on every opening
+  // and where the server may bring it up by itself, a pool's too (§9.175): asked for on every opening
   useLockStart(!store.ready ? undefined : !session ? null : me && leagueId != null && kind ? { league: leagueId, day: store.leagueDay, name: store.brand.short, team: me.name, color: store.brand.colors.gold, kind } : undefined);
 
   // the Home Screen widget (the store apps only, src/lib/glance.ts): a fantasy league's place and next puck drop from

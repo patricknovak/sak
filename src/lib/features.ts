@@ -40,6 +40,21 @@ export const leagueMediaShown = () => !isNativeApp();
 // logo on a page. e2e/app-store-review.spec.ts holds it.
 export const clubLogosShown = () => !isNativeApp();
 
+// A player's photo, a news story's picture and a clip's first frame belong to the leagues, the news desks and the
+// photographers, and a store app needs the right to show them (Apple's rule 5.2). The store app leaves them out (30 December 2026,
+// Patrick's decision): a player is his initials on his club's colour with our own crest, a story is its headline. The site shows them
+// as it did. They are taken out where they arrive, so a page asks nothing: every answer from nhl-hub, the player function,
+// Yahoo and the news table goes through withoutPhotos, and Mug draws no photo in the app. A new door for them goes through it too.
+// Pictures members send each other in the chat, and a league's own logo, are theirs and stay. e2e/app-store-review.spec.ts holds it.
+export const photosShown = () => !isNativeApp();
+const PHOTOS = new Set(['headshot', 'mugshot', 'hero', 'image', 'avatar']);
+const bareOf = (x: unknown): unknown => {
+  if (Array.isArray(x)) return x.map(bareOf);
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, PHOTOS.has(k) && typeof v === 'string' ? null : bareOf(v)]));
+};
+export const withoutPhotos = <T>(answer: T): T => (photosShown() ? answer : bareOf(answer) as T);
+
 // Draft night's built-in call is another company's room (Jitsi) inside the page: it asks for the microphone, and its host
 // signs in with Google there. The store app doesn't ask for the microphone at all, so the room stays on the site; a call
 // link the commissioner pasted still opens in its own app.

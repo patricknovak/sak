@@ -15,6 +15,7 @@ import { PlayerSheet } from '../components/PlayerCard';
 import { NeedsStrip } from '../components/RosterNeeds';
 import { Headshot, PageHeader, Pos, Section, useToast } from '../components/ui';
 import { Ico } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 const SLOT_LABEL: Record<StartSlot, string> = { C: 'Centres', LW: 'Left wings', RW: 'Right wings', D: 'Defence', Util: 'Utility (any skater)', G: 'Goalies' };
 const oddsClass = (v: number) => (v >= 70 ? 'bg-emerald-500/20 text-emerald-200' : v >= 35 ? 'bg-amber-400/20 text-amber-100' : 'bg-red-500/20 text-red-200');
@@ -103,7 +104,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
   return (
     <div className="space-y-4">
       {!embedded && <PageHeader icon={<ClipboardList size={22} className="text-gold" />} title="Draft cheat sheet" sub={draft?.status === 'live' ? `Live: pick #${draft.current_overall} on the clock` : `Your picks: ${myPicks.slice(0, 6).map((n) => '#' + n).join(', ')}${myPicks.length > 6 ? '…' : ''}`}
-        right={<button className="btn btn-sm" disabled={simming} onClick={runOdds}><RefreshCw size={14} className={simming ? 'animate-spin' : ''} /> {simming ? 'Simulating' : 'Refresh odds'}</button>} />}
+        right={<button className="btn btn-sm" disabled={simming} onClick={runOdds}><RefreshCw size={14} className={simming ? 'animate-spin' : ''} /> {simming ? 'Simulating' : said('Refresh odds')}</button>} />}
 
       <div className="card p-3">
         <div className="label mb-1.5">Your roster right now</div>
@@ -111,7 +112,7 @@ export default function CheatSheet({ embedded = false }: { embedded?: boolean } 
         <div className="mt-2 text-xs text-mute">
           {needs.gaps.length ? <>Starters still to fill: <b className="text-white">{needs.gaps.join(', ')}</b>.</> : <>Every starting slot is filled.</>}
           {needs.depthGaps.length ? <> Depth to reach a balanced 24: <b className="text-sky-200">{needs.depthGaps.join(', ')}</b>, then {needs.flexOpen} flex.</> : <> <span className="text-emerald-300">Balanced across every position.</span>{needs.flexOpen ? ` ${needs.flexOpen} flex spots left.` : ''}</>}
-          {outlook && outlook.picks.length > 0 && <> The three percentages are the odds a player is still there at your next picks: <b className="text-white">{outlook.picks.slice(0, 3).map((n) => '#' + n).join(', ')}</b>, from 25 simulated drafts.</>}
+          {outlook && outlook.picks.length > 0 && <> {said('The three percentages are the odds a player is still there at your next picks:')} <b className="text-white">{outlook.picks.slice(0, 3).map((n) => '#' + n).join(', ')}</b>, from 25 simulated drafts.</>}
         </div>
       </div>
 

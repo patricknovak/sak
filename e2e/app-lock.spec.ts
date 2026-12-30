@@ -145,7 +145,7 @@ test('through the phone’s real bridge the switch appears and asks the phone', 
   });
   // the seat's own address for the widget (migration 403): asked for once, handed over with the numbers
   await page.route('**/rest/v1/rpc/glance_link', (route) => route.fulfill(json('ab'.repeat(32))));
-  // where the server may bring the game night card up by itself (migration 417, §9.174)
+  // where the server may bring the game night card up by itself (migration 417, §9.175)
   const signed: Record<string, unknown>[] = [], forgot: unknown[] = [];
   await page.route('**/rest/v1/rpc/live_start_register', (route) => { signed.push(route.request().postDataJSON()); return route.fulfill(json(true)); });
   await page.route('**/rest/v1/rpc/live_start_forget', (route) => { forgot.push(route.request().postDataJSON()); return route.fulfill(json(true)); });

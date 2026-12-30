@@ -13,11 +13,12 @@ import { fmtDate } from '../lib/format';
 import { Spinner } from './ui';
 import { Ico } from './Ico';
 import { thisDevice } from '../lib/platform';
+import { said } from '../lib/plainWords';
+import { american } from '../lib/book';
 
 type Pick = { market_id: number; pick: string; why: string; title: string; kind: string; label: string; odds: number; closes_at: string; backers: number };
 type Req = { request: BookRequest; why: string; preview: BookPreview };
 type Turn = { role: 'user' | 'assistant'; content: string; picks?: Pick[]; requests?: Req[] };
-const american = (o: number) => (o >= 2 ? `+${Math.round((o - 1) * 100)}` : `${Math.round(-100 / (o - 1))}`);
 const KEY = 'sak-book-chat';
 
 export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; onPick: (m: Market, o: MarketOption) => void; onRequest: (r: BookRequest) => void }) {
@@ -57,8 +58,8 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
       <button className="flex w-full items-center gap-3 p-3 text-left" onClick={() => setOpen(!open)}>
         <span className="text-2xl"><Ico e={brand.bot.emoji ?? '🎙️'} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">Ask {name} what to bet on</span>
-          <span className="block text-xs text-mute">Reads the board, how you bet and what everyone else is on, and hands you picks you can place in one tap.</span>
+          <span className="block text-sm font-semibold">Ask {name} {said('what to bet on')}</span>
+          <span className="block text-xs text-mute">{said('Reads the board, how you bet and what everyone else is on, and hands you picks you can place in one tap.')}</span>
         </span>
         <span className="text-mute">{open ? '▾' : '›'}</span>
       </button>
@@ -100,7 +101,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
                             <div className="min-w-0 flex-1">
                               <div className="text-[10px] uppercase tracking-wider text-amber-200">Not on the board yet</div>
                               <div className="truncate text-sm font-semibold">{r.preview.title}</div>
-                              <div className="truncate text-[11px] text-mute">{r.preview.options.map((o) => `${o.label} ${Number(o.odds).toFixed(2)}`).join(' · ')} · tickets until {fmtDate(r.preview.closes_at.slice(0, 10))}</div>
+                              <div className="truncate text-[11px] text-mute">{r.preview.options.map((o) => `${o.label} ${Number(o.odds).toFixed(2)}`).join(' · ')} {said('· tickets until')} {fmtDate(r.preview.closes_at.slice(0, 10))}</div>
                             </div>
                             <button className="btn-primary btn-sm shrink-0" onClick={() => onRequest(r.request)}>Ask for it</button>
                           </div>
@@ -122,7 +123,7 @@ export function BookChat({ markets, onPick, onRequest }: { markets: Market[]; on
             </div>
           )}
           <form className="flex items-center gap-2 border-t border-white/[.06] p-2" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
-            <input className="input flex-1" aria-label={`Ask ${name} about the Book`} placeholder={`Ask ${name} for a bet`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} disabled={busy} />
+            <input className="input flex-1" aria-label={said`Ask ${name} about the Book`} placeholder={said`Ask ${name} for a bet`} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} disabled={busy} />
             <button type="submit" className="btn-blue h-10 w-10 shrink-0 p-0" disabled={busy || !text.trim()} aria-label="Ask"><Send size={16} /></button>
           </form>
           <p className="px-3 pb-2 text-[10px] text-mute">Picks are {name}’s opinion on coins, not advice on anything real. Nothing is placed until you tap. This chat stays on your {thisDevice()}.</p>

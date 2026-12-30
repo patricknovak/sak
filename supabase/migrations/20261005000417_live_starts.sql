@@ -1,4 +1,4 @@
--- The Lock Screen's game night starts by itself (docs/DEVELOPMENT.md §9.174).
+-- The Lock Screen's game night starts by itself (docs/DEVELOPMENT.md §9.175).
 --
 -- The card (migration 399) only came up when the app was open during a game, so a GM who put the phone away before puck
 -- drop never saw it. Apple can start a card on a phone whose app is closed, on a push to a token the phone has for that

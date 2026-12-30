@@ -28,6 +28,7 @@ import { EmailCode } from '../components/EmailCode';
 import { Ico, lead } from '../components/Ico';
 import { mayPost, POST_REFUSED } from '../lib/postGuard';
 import { cutOff } from '../lib/line';
+import { said } from '../lib/plainWords';
 
 // "Start a pool" (#/new), open to anyone, in steps (docs/POOL-TYPES.md §4). First what you're starting: a sports pool,
 // a questions pool or a fantasy league (migration 242: a league of your own, its choices made up front). Then, for a
@@ -63,7 +64,7 @@ type Following = { type: 'event'; comp: string } | { type: 'pack'; slug: string 
 type Mode = 'sports' | 'questions' | 'fantasy';
 const SPORT_NAME: Record<string, string> = { mlb: 'Baseball', nhl: 'Hockey', soccer: 'Soccer', nfl: 'Football', nba: 'Basketball', ncaab: 'College basketball' };
 const MODES: { key: Mode; emoji: string; title: string; line: string }[] = [
-  { key: 'sports', emoji: '🏆', title: 'A sports pool', line: 'Pick’em, brackets, series picks, last one standing, Call the score, squares, prop sheets, the hockey box pool: on a league that’s on now.' },
+  { key: 'sports', emoji: '🏆', title: 'A sports pool', line: said('Pick’em, brackets, series picks, last one standing, Call the score, squares, prop sheets, the hockey box pool: on a league that’s on now.') },
   { key: 'questions', emoji: '🔮', title: 'A questions pool', line: 'Questions priced like a market in Supercoins: a TV show, an awards night, the office bake-off. Start from a pack or ask your own.' },
   { key: 'fantasy', emoji: '🏒', title: 'A fantasy league', line: 'Draft a team of NHL players and play the season: points or categories, season total or head-to-head, keepers or not.' },
 ];
@@ -377,7 +378,7 @@ export default function NewPool() {
   const kindTitle = (k: GameKind | 'questions') => (k === 'questions' ? 'The questions' : KINDS[k].title);
   const summaryPreset = (() => {
     if (kinds.includes('series')) return PRESETS.find((p) => p.key === preset)?.label ?? null;
-    if (kinds.includes('pickem')) return `${PICKEM_PRESETS.find((p) => p.key === pkPreset)?.label ?? ''}${ats && atsFits(event?.sport) ? ', against the spread' : ''}`;
+    if (kinds.includes('pickem')) return `${PICKEM_PRESETS.find((p) => p.key === pkPreset)?.label ?? ''}${ats && atsFits(event?.sport) ? said(', against the spread') : ''}`;
     if (kinds.includes('players')) return box.preset === 'classic' ? 'Ten boxes' : 'Five boxes';
     return null;
   })();
@@ -775,8 +776,8 @@ export default function NewPool() {
                     {atsFits(event.sport) && (
                       <div className="mt-2 rounded-xl bg-white/[.05] px-3 py-1">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-white/60">Pick who covers the line, not just who wins</span></span>
-                          <Toggle name="Against the spread" on={ats} onChange={setAts} />
+                          <span className="text-[13px] font-semibold text-white">{said('Against the spread')}<span className="block text-[11px] font-normal text-white/60">Pick who covers the line, not just who wins</span></span>
+                          <Toggle name={said('Against the spread')} on={ats} onChange={setAts} />
                         </div>
                         {ats && <p className="pb-2 text-[11px] leading-snug text-white/70">{ATS_LINE}</p>}
                       </div>
@@ -792,7 +793,7 @@ export default function NewPool() {
                 )}
 
                 {sheetGame && kinds.includes('props') && (
-                  <Part title="The prop sheet’s game">
+                  <Part title={said('The prop sheet’s game')}>
                     <SheetPicker dark games={event.sheets ?? []} on={sheetGame.id} setOn={setSheetOn} />
                     <p className="mt-2 rounded-xl bg-white/[.05] px-3 py-2 text-xs leading-snug text-white/70">{sheetLabel(sheetGame)}: eight calls on the game, a point each, settled from the score. Everyone's sheet locks at the start.</p>
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-white/[.05] px-3 py-1">

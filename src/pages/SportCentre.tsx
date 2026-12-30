@@ -20,6 +20,7 @@ import { useSticky } from '../lib/sticky';
 import { CentreTabs, SportDesk, deskTabs, espnPath, type DeskTab } from '../components/SportDesk';
 import { usePoolCompetitions } from '../lib/poolOwn';
 import { Ico } from '../components/Ico';
+import { said } from '../lib/plainWords';
 
 interface Fixture {
   id: number; kickoff: string; date: string; state: 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled'; status: string | null;
@@ -147,7 +148,7 @@ function GameCard({ f, clubs, periods, series, pick, baseball, sheet, regs = 9 }
       {/* the pool's prop sheet on this game (migration 208) */}
       {sheet && (
         <Link to={`/picks?g=${sheet.id}`} className="flex items-center justify-between gap-2 border-t border-white/[.06] bg-gold/[.06] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-gold/[.1]">
-          <span><Ico e="📋" /> The pool&apos;s prop sheet</span><span className="text-gold">{sheet.open ? 'Make your calls →' : 'See the calls →'}</span>
+          <span><Ico e="📋" /> {said('The pool\'s prop sheet')}</span><span className="text-gold">{sheet.open ? 'Make your calls →' : 'See the calls →'}</span>
         </Link>
       )}
     </div>

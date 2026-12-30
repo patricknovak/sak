@@ -17,6 +17,7 @@ import { Ico, lead } from '../components/Ico';
 import { Held, Shimmer } from '../components/Held';
 import { useKept } from '../lib/keepState';
 import { useRead } from '../lib/back';
+import { said } from '../lib/plainWords';
 
 type Tab = 'history' | 'rules' | 'money' | 'votes' | 'log';   // money moved to its own page (/money)
 
@@ -116,7 +117,7 @@ function History() {
         <Section title={league?.league_id === 1 ? '🪣 Peters' : `🥄 ${bare(brand.booby)}`}>
           <div className="card divide-y divide-white/[.06]">{champs.p.map(([gm, n]) => <div key={gm} className="flex items-center justify-between px-3 py-2 text-sm"><span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: gmColor(gm) }} />{gm}</span><span role="img" className="flex flex-wrap justify-end gap-0.5 text-base" aria-label={`${n} ${n === 1 ? 'time' : 'times'}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} e="🪣" />)}</span></div>)}</div>
         </Section>
-        {showsFeature(league, 'money') && <Section title="💵 Career winnings">
+        {showsFeature(league, 'money') && <Section title={said('💵 Career winnings')}>
           <div className="card divide-y divide-white/[.06]">{champs.money.map(([gm, n]) => <div key={gm} className="flex justify-between px-3 py-2 text-sm"><span>{gm}</span><span className="font-semibold">{fmtMoney(n)}</span></div>)}</div>
         </Section>}
       </div>
@@ -275,7 +276,7 @@ function YearOne() {
   const rows: [string, string, string][] = [
     ['🏆', brand.trophy, 'Each champion goes up in the rafters here, banner by banner.'],
     ['🥇', brand.regular, 'The regular-season winner, every year.'],
-    [brand.coin.emoji, `${brand.coin.name}`, 'Who won the most at the Book and in side bets.'],
+    [brand.coin.emoji, `${brand.coin.name}`, said('Who won the most at the Book and in side bets.')],
     ['🥄', brand.booby, 'Last place gets remembered too.'],
   ];
   return (
@@ -317,7 +318,7 @@ function CommishLog() {
   }
   return (
     <div className="space-y-4">
-      <p className="px-1 text-xs text-mute">Every change a commissioner makes to the league, kept for everyone to see: settings, scoring, moved players and picks, coins, rulings on bets and the draft.</p>
+      <p className="px-1 text-xs text-mute">{said('Every change a commissioner makes to the league, kept for everyone to see: settings, scoring, moved players and picks, coins, rulings on bets and the draft.')}</p>
       {!rows.length && <div className="card p-5 text-center text-sm text-mute">Nothing yet. When a commissioner changes something, it shows up here.</div>}
       {[...days].map(([d, list]) => (
         <Section key={d} title={d}>

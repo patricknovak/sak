@@ -72,7 +72,7 @@ let card: { key: string; sent: string; ended: boolean; about: LockNight } | null
 const file = (token: string, day: string) => void supabase.rpc('live_activity_register', { p_token: token, p_day: day }).then(() => {}, () => {});
 let listening = false; // one listener for the life of the page, for each new card's token
 
-// ── the card that comes up by itself (§9.174) ──
+// ── the card that comes up by itself (§9.175) ──
 // Apple has a token for each phone on which the server may start a card while the app is closed. It is handed to the
 // database with the seat of the league that is open and the card's fixed words, on every opening, since the server leaves
 // a phone alone that hasn't been heard from in a month.

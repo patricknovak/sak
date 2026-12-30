@@ -33,6 +33,7 @@ import { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText } from '../component
 import { Ico, lead } from '../components/Ico';
 import { hueOf } from '../lib/clubOf';
 import { clubGlow, onClub, readable, stop, counted } from '../lib/format';
+import { said } from '../lib/plainWords';
 export { SERIES_SPORTS, SheetPicker, SquaresKnobs, lockText };
 
 // The pool's games (migration 165, docs/POOL-TYPES.md): Pick the series (each series' winner and how many games it
@@ -366,7 +367,7 @@ function GameRules({ board }: { board: GameBoard }) {
     lines.push(pk.confidence
       ? `Pick every match${pk.draws ? ' (either side or a draw)' : ''} and give each a number from 1 to the size of the round, each number once a round. A right pick earns its number.`
       : `Pick the winner of every match${pk.draws ? ', or a draw' : ''}. A right pick is worth a point.`);
-    if (pk.ats) lines.push('Against the spread: each pick takes the market\u2019s line at the moment you make it, and keeps it while you stay on that side. Your side has to cover its line; landing right on it is a push, worth nothing. A pick saved before a line is out takes the line at kick-off. A game settled by the host is scored on the final score they give.');
+    if (pk.ats) lines.push(said('Against the spread: each pick takes the market\u2019s line at the moment you make it, and keeps it while you stay on that side. Your side has to cover its line; landing right on it is a push, worth nothing. A pick saved before a line is out takes the line at kick-off. A game settled by the host is scored on the final score they give.'));
     lines.push(`It runs from ${pk.word} ${pk.from_round} to ${pk.word} ${pk.to_round}. Each pick locks at its own kick-off, and you can change it until then.`);
     lines.push(pk.draws ? 'The result after ninety minutes and stoppage time counts: extra time and penalties don’t.' : pk.ats ? 'A tie is scored against the line like any other result: at 3 points, the side getting them covered.' : 'A tie counts for nobody: no one picked it.');
     lines.push(pk.missed === 'favourite' ? 'Join any time: you play every match still to kick off. A match you don\u2019t pick takes the market\u2019s favourite when it starts. A match called off counts for nobody.' : 'Join any time: you play every match still to kick off. A match called off counts for nobody.');
@@ -617,7 +618,7 @@ export default function Picks() {
   const winners = (board.winners ?? []).map(name);
   const sq = board.squares;
   const pk = board.pickem;
-  const sub = pk ? `${pk.ats ? 'Against the spread · ' : ''}${pk.confidence ? 'Confidence: number your picks, a right one earns its number' : 'A point for every right pick'}`
+  const sub = pk ? `${pk.ats ? said('Against the spread · ') : ''}${pk.confidence ? 'Confidence: number your picks, a right one earns its number' : 'A point for every right pick'}`
     : sq ? `${sq.cost} ${sq.cost === 1 ? 'coin' : 'coins'} a square · ${sq.pay_when === 'innings' ? 'pays after the 3rd, 6th and final' : sq.pay_when === 'quarters' ? 'pays every quarter' : sq.pay_when === 'periods' ? 'pays every period' : 'pays on the final score'}`
     : board.kind === 'series'
     ? (board.rules.exact_only ? 'Winner and length both right, or nothing' : `Points by round: ${board.rounds.map((r) => (board.rules.points?.[String(r.round)] ?? 1) + (singles(board) ? board.rules.length?.[String(r.round)] ?? 0 : 0)).join('-')}${singles(board) ? '' : `, plus ${board.rounds.map((r) => board.rules.length?.[String(r.round)]).join('-')} for the length`}`)
@@ -731,8 +732,8 @@ function HostDesk({ board, reload, onActAs }: { board: GameBoard; reload: () => 
               )}
               {pk && !pk.draws && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
-                  <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-mute">{picked ? 'Picks are in, so it stays as it is' : 'Pick who covers the line, not just who wins'}</span></span>
-                  <Toggle name="Against the spread" on={ats} onChange={(v) => { if (!picked) setAts(v); }} />
+                  <span className="text-[13px] font-semibold text-white">{said('Against the spread')}<span className="block text-[11px] font-normal text-mute">{picked ? 'Picks are in, so it stays as it is' : 'Pick who covers the line, not just who wins'}</span></span>
+                  <Toggle name={said('Against the spread')} on={ats} onChange={(v) => { if (!picked) setAts(v); }} />
                 </div>
               )}
               {board.kind === 'players' && !board.players?.playoffs && (
@@ -890,8 +891,8 @@ export function HostGames() {
                 {atsFits(e.sport) && (
                   <div className="mt-2 rounded-2xl bg-black/20 px-3 py-1 ring-1 ring-white/[.06]">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-[13px] font-semibold text-white">Against the spread<span className="block text-[11px] font-normal text-mute">Pick who covers the line, not just who wins</span></span>
-                      <Toggle name="Against the spread" on={pkAts} onChange={setPkAts} />
+                      <span className="text-[13px] font-semibold text-white">{said('Against the spread')}<span className="block text-[11px] font-normal text-mute">Pick who covers the line, not just who wins</span></span>
+                      <Toggle name={said('Against the spread')} on={pkAts} onChange={setPkAts} />
                     </div>
                     {pkAts && <p className="pb-2 text-[11px] leading-snug text-mute">{ATS_LINE}</p>}
                   </div>

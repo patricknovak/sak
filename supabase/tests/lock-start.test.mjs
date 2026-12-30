@@ -1,4 +1,4 @@
-// The game night card that starts by itself (docs/DEVELOPMENT.md §9.174): the server's part, run whole against a small
+// The game night card that starts by itself (docs/DEVELOPMENT.md §9.175): the server's part, run whole against a small
 // stand-in for the database and for Apple. What must hold: a card comes up once a night on each phone, only once one of
 // the member's own is on, never in the small hours, and from then on every new number goes out on the seat's channel.
 import assert from 'node:assert/strict';

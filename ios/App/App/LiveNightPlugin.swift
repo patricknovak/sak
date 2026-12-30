@@ -10,7 +10,7 @@ import WidgetKit
 // night is on and the member has players in it, keeps it fresh while the app is open, and ends it when the night is
 // final. Each activity has a token the server needs to update it while the app is closed; it is handed to the site
 // as a "token" event and the site registers it. One fantasy night and one pool's day at a time: starting another of the
-// same kind ends the one before, and one that is already up, started by the server with the app closed (§9.174), is
+// same kind ends the one before, and one that is already up, started by the server with the app closed (§9.175), is
 // taken over instead of joined by a second.
 @objc(LiveNightPlugin)
 public class LiveNightPlugin: CAPPlugin, CAPBridgedPlugin {

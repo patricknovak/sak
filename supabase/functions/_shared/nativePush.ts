@@ -123,7 +123,7 @@ export async function sendApnsActivity(token: string, state: Record<string, unkn
   }
 }
 
-// A card that starts by itself, with the app closed (§9.174). Apple starts it on a push to the phone's own start token,
+// A card that starts by itself, with the app closed (§9.175). Apple starts it on a push to the phone's own start token,
 // and from then on the card listens to a channel, so it goes on moving whatever state the app is in. A channel needs one
 // switch in the Apple Developer account (the app's id, Push Notifications, Broadcast Capability); until it is on Apple
 // answers FeatureNotEnabled and nothing starts by itself. Production only: a channel belongs to one of Apple's two

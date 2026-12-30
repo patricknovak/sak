@@ -10,7 +10,7 @@ export const loudChange = (was: NightState | null, now: NightState) =>
 export const sameNight = (was: NightState | null, now: NightState) =>
   !!was && (Object.keys(now) as (keyof NightState)[]).every((k) => was[k] === now[k]);
 
-// ── a card that starts by itself (§9.174) ──
+// ── a card that starts by itself (§9.175) ──
 // The first of the member's own is on, the night isn't over, this phone hasn't had tonight's card, and it isn't the small
 // hours where the phone is.
 export const startsNow = (now: NightState, day: string, had: string | null, hour: number) =>

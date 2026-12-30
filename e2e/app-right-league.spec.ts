@@ -168,7 +168,7 @@ for (const inApp of [true, false]) {
     await expect(page.getByText(/entry is \$200/)).toHaveCount(seen);
     await expect(page.getByText('Rules that name a sum are on the website.')).toHaveCount(1 - seen);
     await page.goto('./#/features');
-    await expect(page.getByRole('heading', { name: 'Side bets, pools and odds' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: inApp ? 'Challenges, pools and chances' : 'Side bets, pools and odds' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: /The cash tab|Money: prize pools/ })).toHaveCount(2 * seen);
     await page.goto('./#/money');
     await expect(page.getByRole('heading', { name: inApp ? 'Pickups' : 'Money', exact: true }).first()).toBeVisible({ timeout: 15_000 });

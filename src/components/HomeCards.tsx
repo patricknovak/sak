@@ -20,6 +20,7 @@ import type { Bet, BetEntry, CoinBalance, MarketKind } from '../lib/types';
 import { useBrand } from '../lib/brand';
 import { moneyShown } from '../lib/features';
 import { Ico, lead } from './Ico';
+import { said } from '../lib/plainWords';
 
 interface Slate { prev?: string | null; games?: TopGame[] }
 const LIVE = new Set(['LIVE', 'CRIT']), DONE = new Set(['OFF', 'FINAL']);
@@ -150,7 +151,7 @@ export function TicketsCard() {
   const byId = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
   if (!tickets.length) return null;
   return (
-    <Section title="📜 Every ticket" right={<More to="/bets?t=book" label="The Book" />}>
+    <Section title={said('📜 Every ticket')} right={<More to="/bets?t=book" label={said('The Book')} />}>
       <div className="card divide-y divide-white/[.06]">
         {tickets.slice(0, 5).map((t) => {
           const m = byId.get(t.market_id);
@@ -167,7 +168,7 @@ export function TicketsCard() {
             </Link>
           );
         })}
-        {tickets.length > 5 && <Link to="/bets?t=book" className="block px-3 py-1.5 text-center text-xs text-sky-300">All {tickets.length} tickets ›</Link>}
+        {tickets.length > 5 && <Link to="/bets?t=book" className="block px-3 py-1.5 text-center text-xs text-sky-300">All {tickets.length} {said('tickets ›')}</Link>}
       </div>
     </Section>
   );
@@ -190,7 +191,7 @@ export function BetResultsCard() {
   }, [setBets, setEntries]);
   if (!bets.length) return null;
   return (
-    <Section title="📜 Bet results" right={<More to="/bets" label="Side bets" />}>
+    <Section title={said('📜 Bet results')} right={<More to="/bets" label={said('Side bets')} />}>
       <div className="card divide-y divide-white/[.06]">
         {bets.map((b) => {
           const m = betMoves(b, entries);

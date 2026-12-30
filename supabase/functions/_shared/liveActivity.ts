@@ -4,7 +4,7 @@
 // the app's own rule (nightState.ts), so a card never says one thing open and another closed. The keys of the state
 // sent are the Swift ContentState's fields (ios/App/Shared/NightActivity.swift).
 //
-// It also starts a card on a phone whose app is closed (§9.174, migration 417): `live_starts` has the phones a card may
+// It also starts a card on a phone whose app is closed (§9.175, migration 417): `live_starts` has the phones a card may
 // come up on, and the first of the member's own to be on brings it up. A card started this way listens to its seat's
 // channel (a `live_activities` row with `via` 'channel', made once and kept), and its new numbers are broadcast there.
 import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2';

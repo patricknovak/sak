@@ -8,6 +8,7 @@ import { useAction } from './ui';
 import { isNativeApp, thisDevice } from '../lib/platform';
 import { isGuestEmail } from '../lib/guest';
 import { Ico } from './Ico';
+import { said } from '../lib/plainWords';
 
 // "Not now" on the offer: kept on this phone, with the day it was said
 const SNOOZE = 'sak-push-later', SNOOZE_DAYS = 30;
@@ -63,13 +64,13 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
         <div className="min-w-0 flex-1">
           <div className="font-bold">{on ? 'Alerts are on for this device' : drafting && !pool ? 'Get draft & trade alerts' : `Get alerts on your ${device}`}</div>
           <p className="mt-0.5 text-sm text-slate-300">
-            {on ? (pool ? 'You’ll get a buzz when your calls are about to close, a question settles or someone @mentions you.' : drafting ? 'You’ll get a buzz when you’re on the clock, get a trade offer, a bet challenge or an @mention.' : 'You’ll get a buzz for a trade offer, a bet challenge, an injury on your roster or an @mention.')
+            {on ? (pool ? 'You’ll get a buzz when your calls are about to close, a question settles or someone @mentions you.' : drafting ? said('You’ll get a buzz when you’re on the clock, get a trade offer, a bet challenge or an @mention.') : said('You’ll get a buzz for a trade offer, a bet challenge, an injury on your roster or an @mention.'))
               : guest ? `On ${apple}, alerts come from the Home Screen copy of ${brand.short}, and it opens signed out. Add an email first (Keep your place) so you can sign in there. Then tap Share → “Add to Home Screen” and turn alerts on from the new icon.`
               : iosNeedsInstall ? `On ${apple}: tap Share → “Add to Home Screen”, open ${brand.short} from your Home Screen, then turn alerts on here.`
               : !supported ? (isNativeApp() ? `Alerts on this ${device} come with the next app update.` : 'This browser can’t do push notifications. Try Chrome, Edge or Safari.')
               : pool ? `${buzz} on your ${device} when your calls are about to close, a question settles or someone @mentions you, even with the ${closed} closed.`
               : drafting ? `Never miss your pick: ${buzz.toLowerCase()} on your ${device} when you’re on the clock, even with the ${closed} closed.`
-              : `${buzz} on your ${device} for a trade offer, a bet challenge, an injury on your roster or an @mention, even with the ${closed} closed.`}
+              : said`${buzz} on your ${device} for a trade offer, a bet challenge, an injury on your roster or an @mention, even with the ${closed} closed.`}
           </p>
           {!supported && hideWhenOn && <div className="mt-2.5"><button className="btn-ghost btn-sm" onClick={notNow}>Got it</button></div>}
           {supported && (

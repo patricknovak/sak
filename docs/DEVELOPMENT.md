@@ -5254,7 +5254,27 @@ window of any size. Ours had only what Apple puts in everybody's: Copy, Paste, C
 plugin for is there, on an iPhone or on Android; one that isn't is refused without a word, §9.92) and the journey through the phone's bridge in
 `e2e/app-lock.spec.ts`.
 
-### 9.174 The game night card starts by itself (30 December 2026)
+### 9.174 The app has its own words, and no photos or news pictures (30 December 2026)
+
+Patrick, asked whether the player photos, the news pictures and the betting words should come out of the iPhone app before Apple sees it: "Take them
+out." It is the store app alone, on an iPhone, an iPad and Android; the site is as it was.
+
+- **Words.** "Side Bets", "the Book", "Bet this game", odds, stakes, tickets, pots and moneylines read like a betting app to somebody new to it, though
+  the coins never leave the game. In the app they are Challenges, the Board, "Call this game", prices, coins, calls and prizes. One list holds them,
+  `supabase/functions/_shared/plainWords.ts`: whole sentences first, where a word for a word would read badly, then the words. A page puts what it says through `said`
+  (`src/lib/plainWords.ts`), what the league's voice or the database wrote through `saidLine`, and the push function does the same for a phone's
+  alerts. What a member wrote is never touched: a name in a sentence, a message, a challenge's own title, anything in quotation marks. The American way of writing a price
+  (-125) and the dice are left out too.
+- **Pictures.** `photosShown` is the third of its kind beside `leagueMediaShown` and `clubLogosShown`. Photos and news pictures are taken out where they arrive (`withoutPhotos`:
+  every answer from nhl-hub, fresh or kept, the player function, Yahoo and the news table), so the app doesn't even ask for one, and `Mug` draws a
+  player's initials on his club's colour with our emblem. A member's own picture in the chat stays.
+- **The age answer stays.** Coins on an outcome at moving prices are what Apple means by simulated gambling, whatever they are called.
+
+**Held** by `supabase/tests/plain-words.test.mjs`, which reads every page and fails on a betting word that isn't put through the list, or that the list
+leaves in, and by two walks in `e2e/app-fantasy-league.spec.ts`: 27 pages of a league in the app without one such word or one such picture asked for, and the same pages on the
+site with all of them.
+
+### 9.175 The game night card starts by itself (30 December 2026)
 
 The card (§9.74) only came up when the app was open while a game was on. A GM who set the lineup at five and put the phone away never saw it. Now the
 first of their own players to take the ice brings it up on a phone whose app is closed, and it goes on moving; a pool's comes up with its first game.

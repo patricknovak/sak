@@ -31,7 +31,7 @@ struct NightAttributes: ActivityAttributes {
     var dayWord: String           // the corner of the card: "Tonight", "Today"
     var liveWord: String          // after the count of what's on now: "on the ice", "live"
     var leftWord: String          // after the count of what's still to come: "to play", "to start"
-    // which night this is, so the app knows one it finds already up, started by the server (§9.174). A card started by
+    // which night this is, so the app knows one it finds already up, started by the server (§9.175). A card started by
     // an app from before that has neither.
     var kind: String? = nil       // "fantasy" or "predict"
     var day: String? = nil        // "2026-12-30"

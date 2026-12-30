@@ -116,7 +116,7 @@ const TABLE = { crown: null, games: [{ key: 'game:40', kind: 'pickem', title: 'S
 const POOL = pool([seat(1, 'Theo', 'Theo', 'mine', { is_commish: true }), seat(2, 'Jo', 'Jo', 'taken')]);
 const PAGES: { name: string; to: string; in: Record<string, unknown>; calls?: Record<string, unknown>; lost: RegExp; never: RegExp; back: RegExp }[] = [
   { name: 'the trades', to: 'trades', in: FULL, lost: /Couldn’t load the league’s trades just now/, never: /Nothing on the table|No open trades/, back: /Casey WingerB1/ },
-  { name: 'the side bets', to: 'bets', in: FULL, lost: /Couldn’t load the side bets just now/, never: /No bets|No side bets/, back: /Loser wears the jersey/ },
+  { name: 'the challenges', to: 'bets', in: FULL, lost: /Couldn’t load the challenges just now/, never: /No live (bets|challenges)/, back: /Loser wears the jersey/ },
   { name: 'the rule changes', to: 'league?t=votes', in: FULL, lost: /Couldn’t load the proposals just now/, never: /Nothing has been proposed/, back: /Two more bench spots/ },
   { name: 'a pool’s table', to: 'leaders', in: POOL, calls: { pool_scoreboard: TABLE }, lost: /Couldn’t load the table just now/, never: /Nothing to rank yet/, back: /Sunday pick’em/ },
 ];

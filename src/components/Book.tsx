@@ -21,11 +21,12 @@ import { BookChat } from './BookChat';
 import { marketChances } from '../lib/betodds';
 import { ticketOutcome } from '../lib/betresults';
 import { useBrand } from '../lib/brand';
-import { useBook } from '../lib/book';
+import { useBook, american } from '../lib/book';
 import { Ico, lead } from './Ico';
 import { useHolding } from './Held';
+import { said } from '../lib/plainWords';
 
-const KIND: Record<MarketKind, { icon: string; label: string }> = { winner: { icon: '🏒', label: 'Moneyline' }, total: { icon: '🥅', label: 'Total goals' }, ot: { icon: '⏱️', label: 'Overtime' }, prop: { icon: '⭐', label: 'Player prop' }, custom: { icon: '🎯', label: 'Commish special' }, future: { icon: '🔮', label: 'Season future' }, season_prop: { icon: '📅', label: 'Season prop' }, race: { icon: '🏁', label: 'Race' } };
+const KIND: Record<MarketKind, { icon: string; label: string }> = { winner: { icon: '🏒', label: said('Moneyline') }, total: { icon: '🥅', label: 'Total goals' }, ot: { icon: '⏱️', label: 'Overtime' }, prop: { icon: '⭐', label: said('Player prop') }, custom: { icon: '🎯', label: 'Commish special' }, future: { icon: '🔮', label: 'Season future' }, season_prop: { icon: '📅', label: said('Season prop') }, race: { icon: '🏁', label: 'Race' } };
 const SEASON = new Set<MarketKind>(['future', 'season_prop']);
 const LONG = new Set<MarketKind>(['future', 'season_prop', 'race']);   // open for days or months, not until puck drop
 // what the Book's odds say each option's chance is, with the house edge taken back out
@@ -65,7 +66,6 @@ function useLiveOdds(markets: Market[], games: Game[]) {
 const STAKES = [10, 25, 50, 100, 250];
 const club = (a?: string) => (a ? NHL_TEAMS[a] ?? a : '');
 // decimal odds as the league reads them: "2.10" and "+110"
-const american = (o: number) => (o >= 2 ? `+${Math.round((o - 1) * 100)}` : `${Math.round(-100 / (o - 1))}`);
 
 export function BookTab() {
   const { me, team, players, can, games, sport } = useLeague();
@@ -116,7 +116,7 @@ export function BookTab() {
     for (const m of open.filter((x) => filter === 'all' || x.kind === filter || (filter === 'future' && x.kind === 'season_prop') || (filter === 'race' && x.kind === 'race'))) {
       const key = m.game_id ? `g${m.game_id}` : m.kind === 'race' ? (m.subject.house === 'nhl' ? 'nhl' : 'asked') : SEASON.has(m.kind) ? 'season' : 'custom';
       if (key === 'season' || key === 'asked' || key === 'nhl') {
-        if (!g.has(key)) g.set(key, { key, title: key === 'asked' ? '🏁 Races & requests' : key === 'nhl' ? '🏆 NHL futures' : '🔮 Season futures & props', when: key === 'asked' ? '9998' : key === 'nhl' ? '9997' : '9999', kind: key, ms: [] });
+        if (!g.has(key)) g.set(key, { key, title: key === 'asked' ? '🏁 Races & requests' : key === 'nhl' ? said('🏆 NHL futures') : said('🔮 Season futures & props'), when: key === 'asked' ? '9998' : key === 'nhl' ? '9997' : '9999', kind: key, ms: [] });
         g.get(key)!.ms.push(m);
         continue;
       }
@@ -134,7 +134,7 @@ export function BookTab() {
     if (!betting) return;
     await rpc('place_market_bet', { p_market: betting.m.id, p_pick: betting.o.key, p_coins: stake });
     setBetting(null); reload();
-  }, `Ticket placed: ${stake} ${brand.coin.emoji} on ${betting?.o.label} @ ${betting ? priceOf(betting.m, betting.o).toFixed(2) : ''}`);
+  }, said`Ticket placed: ${stake} ${brand.coin.emoji} on ${betting?.o.label} @ ${betting ? priceOf(betting.m, betting.o).toFixed(2) : ''}`);
 
   const OptionBtn = ({ m, o }: { m: Market; o: MarketOption }) => {
     const yours = onMarket(m.id).filter((t) => t.team_id === me?.id && t.pick === o.key).reduce((s, t) => s + t.coins, 0);
@@ -161,11 +161,11 @@ export function BookTab() {
       <div className="mb-1.5 flex items-center gap-x-2 text-xs text-mute tight:flex-wrap">
         <span>{lead(KIND[m.kind].icon)} {KIND[m.kind].label}</span>
         <span className="min-w-0 flex-1 break-words font-medium leading-snug text-white tight:order-last tight:basis-full">{m.kind === 'prop' || ((m.kind === 'season_prop' || m.subject.template === 'player_line') && m.subject.player_id) ? <Link to={`/player/${m.subject.player_id}`} className="hover:underline">{m.kind === 'prop' ? pname(m.subject.player_id) : m.title}</Link> : m.title}{m.kind === 'prop' && m.subject.owner ? <span className="ml-1.5 inline-flex items-center gap-1 align-bottom text-mute"><TeamBadge team={team(m.subject.owner)} size={13} />{team(m.subject.owner)?.abbrev}</span> : null}</span>
-        {m.status === 'open' && <span className="ml-auto shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? <><Ico e="🔴" /> in play</> : 'no more bets') : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
+        {m.status === 'open' && <span className="ml-auto shrink-0">{LONG.has(m.kind) ? `until ${fmtDate(m.closes_at.slice(0, 10))}` : new Date(m.closes_at).getTime() <= now ? (inPlayOpen(m, gameOf(m)) ? <><Ico e="🔴" /> in play</> : said('no more bets')) : m.date > etToday() ? `${fmtDate(m.date)} ${fmtTime(m.closes_at)}` : `puck drop ${fmtTime(m.closes_at)}`}</span>}
       </div>
       <div className={m.options.length > 3 ? 'grid grid-cols-2 gap-1.5 sm:grid-cols-4' : 'flex gap-1.5'}>{m.options.map((o) => <OptionBtn key={o.key} m={m} o={o} />)}</div>
-      {m.kind === 'future' && <div className="mt-1 text-[11px] text-mute">Odds move with the standings; a ticket keeps the odds it was placed at.</div>}
-      {GAME_KINDS.has(m.kind) && m.status === 'open' && new Date(m.closes_at).getTime() <= now && <div className="mt-1 text-[11px] text-mute">{inPlayOpen(m, gameOf(m)) ? 'In play: the price follows the score and the clock, the house keeps 10%. No bets in the last two minutes or in overtime.' : 'Betting is over for this one; it settles at the final.'}</div>}
+      {m.kind === 'future' && <div className="mt-1 text-[11px] text-mute">{said('Odds move with the standings; a ticket keeps the odds it was placed at.')}</div>}
+      {GAME_KINDS.has(m.kind) && m.status === 'open' && new Date(m.closes_at).getTime() <= now && <div className="mt-1 text-[11px] text-mute">{inPlayOpen(m, gameOf(m)) ? said('In play: the price follows the score and the clock, the house keeps 10%. No bets in the last two minutes or in overtime.') : said('Betting is over for this one; it settles at the final.')}</div>}
       {m.kind === 'season_prop' && <div className="mt-1 text-[11px] text-mute">{m.subject.scope === 'team' ? 'Regular-season points, settled the day after the season ends.' : m.subject.stat === 'g' ? 'NHL goals this regular season, settled the day after it ends.' : 'Fantasy points this regular season, settled the day after it ends.'}</div>}
       {(m.subject.terms || (m.created_by && m.kind !== 'custom')) && (
         <div className="mt-1 text-[11px] text-mute">
@@ -213,11 +213,11 @@ export function BookTab() {
         <div className="min-w-0 flex-1">
           <div className="truncate">{m.title}</div>
           <div className="text-[11px] text-mute">
-            {m.status === 'void' ? 'Void, stakes refunded' : m.status === 'settled' ? <>{win?.label ?? m.winner_key} @ {win?.odds}{m.result?.home != null ? ` · ${m.subject.away} ${m.result.away}, ${m.subject.home} ${m.result.home}${m.result.period && m.result.period !== '3' ? ` (${m.result.period})` : ''}` : ''}{m.result?.value != null ? ` · ${m.result.value} pts` : ''}</> : 'Waiting on the final'}
+            {m.status === 'void' ? said('Void, stakes refunded') : m.status === 'settled' ? <>{win?.label ?? m.winner_key} @ {win?.odds}{m.result?.home != null ? ` · ${m.subject.away} ${m.result.away}, ${m.subject.home} ${m.result.home}${m.result.period && m.result.period !== '3' ? ` (${m.result.period})` : ''}` : ''}{m.result?.value != null ? ` · ${m.result.value} pts` : ''}</> : 'Waiting on the final'}
             {m.created_by && me?.is_commish && m.status === 'open' && <span className="ml-2 inline-flex gap-1">{m.options.map((o) => <button key={o.key} className="chip py-0.5" onClick={() => run(async () => { await rpc('commish_settle_market', { p_market: m.id, p_winner: o.key }); reload(); }, 'Settled')}>{o.label} won</button>)}<button className="chip py-0.5 text-red-300" onClick={() => run(async () => { await rpc('commish_settle_market', { p_market: m.id, p_winner: null }); reload(); }, 'Voided')}>Void</button></span>}
           </div>
         </div>
-        {my.length > 0 && <span className={`num shrink-0 font-semibold ${net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : 'text-mute'}`}>{m.status === 'open' ? `${my.reduce((s, t) => s + t.coins, 0)} riding` : `${net > 0 ? '+' : ''}${net}`}</span>}
+        {my.length > 0 && <span className={`num shrink-0 font-semibold ${net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : 'text-mute'}`}>{m.status === 'open' ? said`${my.reduce((s, t) => s + t.coins, 0)} riding` : `${net > 0 ? '+' : ''}${net}`}</span>}
       </div>
     );
   };
@@ -227,17 +227,17 @@ export function BookTab() {
       <div className="card flex flex-wrap items-center gap-3 p-3" style={{ background: 'linear-gradient(160deg, rgba(76,195,255,.12), rgba(15,23,41,.75) 55%)' }}>
         <BookOpen size={22} className="text-sky-300" />
         <div className="min-w-0 flex-1 text-sm">
-          <div className="font-semibold">{brand.bot.name}’s Book</div>
-          <div className="text-xs text-mute">Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500 <Coin /> a ticket.</div>
+          <div className="font-semibold">{brand.bot.name}{said('’s Book')}</div>
+          <div className="text-xs text-mute">{said('Coins on tonight’s games and stats, on the season (the champion, last place, the playoffs, every team’s points, the biggest names) and on anything you ask for: a game later in the week, a race between players or NHL clubs, a line on one of them. Paid at the odds shown; the Book opens every morning at 9:35 ET and settles itself. 5 to 500')} <Coin /> {said('a ticket.')}</div>
         </div>
         {mine && (mine.bets > 0 || mine.open_coins > 0) && (
           <div className="text-right text-xs text-mute">
             <div><span className={`num font-display text-lg font-extrabold ${mine.net > 0 ? 'text-emerald-300' : mine.net < 0 ? 'text-red-300' : 'text-white'}`}>{mine.net > 0 ? '+' : ''}{mine.net}</span> <Coin /> lifetime</div>
-            <div>{mine.wins}-{mine.bets - mine.wins}{mine.open_coins ? ` · ${mine.open_coins} riding` : ''}</div>
+            <div>{mine.wins}-{mine.bets - mine.wins}{mine.open_coins ? said` · ${mine.open_coins} riding` : ''}</div>
           </div>
         )}
         <div className="flex w-full gap-1.5 sm:w-auto">
-          {can('bets') && me?.role !== 'spectator' && <button className="btn-blue btn-sm" onClick={() => setAsking(true)}><Sparkles size={14} /> Ask the Book</button>}
+          {can('bets') && me?.role !== 'spectator' && <button className="btn-blue btn-sm" onClick={() => setAsking(true)}><Sparkles size={14} /> {said('Ask the Book')}</button>}
           {me?.is_commish && <button className="btn-ghost btn-sm" onClick={() => setNewMarket(true)}><Plus size={14} /> Market</button>}
         </div>
       </div>
@@ -246,15 +246,15 @@ export function BookTab() {
 
       {open.length > 0 && (
         <div className="scroll-x flex gap-1">
-          {([['all', 'Everything'], ['race', '🏆 NHL & races'], ['future', '🔮 Season'], ['winner', '🏒 Moneylines'], ['total', '🥅 Totals'], ['ot', '⏱️ Overtime'], ['prop', '⭐ Props'], ['custom', '🎯 Specials']] as const).filter(([k]) => k === 'all' || open.some((m) => m.kind === k || (k === 'future' && m.kind === 'season_prop'))).map(([k, l]) => (
+          {([['all', 'Everything'], ['race', '🏆 NHL & races'], ['future', '🔮 Season'], ['winner', said('🏒 Moneylines')], ['total', '🥅 Totals'], ['ot', '⏱️ Overtime'], ['prop', said('⭐ Props')], ['custom', '🎯 Specials']] as const).filter(([k]) => k === 'all' || open.some((m) => m.kind === k || (k === 'future' && m.kind === 'season_prop'))).map(([k, l]) => (
             <button aria-pressed={filter === k} key={k} className={`shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold ${filter === k ? 'bg-sky-500 text-ice' : 'bg-white/[.05] text-mute'}`} onClick={() => setFilter(k)}>{lead(l)}</button>
           ))}
         </div>
       )}
 
-      {lost && <LoadError what="the Book" onRetry={reload} />}
+      {lost && <LoadError what={said('the Book')} onRetry={reload} />}
       {loaded && open.length === 0 && (
-        <div className="card"><Empty icon="📖" title="The Book is closed">{markets.length ? `Everything has gone to ${sport.words.start}. Results land as the games go final.` : 'It opens at 9:35 ET on the next game day with moneylines, totals, overtime and player props.'}{can('bets') && me?.role !== 'spectator' ? ' Or ask it for a market on a game later in the week, a player race or an NHL race.' : ''}</Empty></div>
+        <div className="card"><Empty icon="📖" title={said('The Book is closed')}>{markets.length ? `Everything has gone to ${sport.words.start}. Results land as the games go final.` : said('It opens at 9:35 ET on the next game day with moneylines, totals, overtime and player props.')}{can('bets') && me?.role !== 'spectator' ? ' Or ask it for a market on a game later in the week, a player race or an NHL race.' : ''}</Empty></div>
       )}
       {groups.map((g) => (
         <Section key={g.key} title={g.kind === 'custom' ? '🎯 Commish specials' : g.title} right={g.kind === 'game' ? <span className="text-xs text-mute">{fmtDate(g.ms[0].date) === fmtDate(etToday()) ? 'Tonight' : fmtDate(g.ms[0].date)} · {fmtTime(g.when)}</span> : g.kind === 'season' || g.kind === 'nhl' ? <span className="text-xs text-mute">open until {fmtDate(g.ms[0].closes_at.slice(0, 10))}</span> : g.kind === 'asked' ? <button className="text-xs text-sky-300" onClick={() => setAsking(true)}>Ask for one</button> : undefined}>
@@ -283,7 +283,7 @@ export function BookTab() {
       )}
 
       {myTickets.length > 0 && (
-        <Section title="🎟️ My tickets">
+        <Section title={said('🎟️ My tickets')}>
           <div className="card divide-y divide-white/[.06]">
             {myTickets.slice(0, 12).map((t) => {
               const m = markets.find((x) => x.id === t.market_id);
@@ -292,7 +292,7 @@ export function BookTab() {
               const net = settled ? (t.payout ?? 0) - t.coins : null;
               return (
                 <div key={t.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <span className="shrink-0">{m ? KIND[m.kind].icon : <Ico e="🎟️" />}</span>
+                  <span className="shrink-0">{m ? KIND[m.kind].icon : <Ico e={said('🎟️')} />}</span>
                   <div className="min-w-0 flex-1"><div className="truncate">{m?.title ?? 'Market'}</div><div className="text-[11px] text-mute">{o?.label ?? t.pick} @ {Number(t.odds).toFixed(2)} · {t.coins} <Coin /> → {Math.round(t.coins * t.odds)} · {ago(t.created_at, now)}</div></div>
                   <span className={`num shrink-0 font-semibold ${net == null ? 'text-sky-200' : net > 0 ? 'text-emerald-300' : net < 0 ? 'text-red-300' : 'text-mute'}`}>{net == null ? 'open' : m?.status === 'void' ? 'void' : `${net > 0 ? '+' : ''}${net}`}</span>
                 </div>
@@ -310,10 +310,10 @@ export function BookTab() {
         </Section>
       )}
 
-      <p className="text-center text-xs text-mute">Moneyline odds come from each club’s points percentage this season plus home ice; totals, overtime and props are fixed lines. Futures are priced from points banked plus what each roster projects to score, tightening as the season runs down. Requested races are priced from each player’s rate (or his projection) and his club’s games left, or from the NHL standings model, and freeze when they open; they settle from the box scores and the standings, a tie refunds everyone, and the Cup waits for the commish. Prices move: tonight’s markets stay open in play and re-price from the score and the clock (10% edge in play, no bets in the last two minutes or overtime, none while the score feed is behind); futures and races re-price from the standings and the box scores. Every ticket keeps the price it was bought at. The house keeps a 5% edge before puck drop (8% on futures and races), ties go to the under, postponed games and scratched players are refunded. Coins only, never cash.</p>
+      <p className="text-center text-xs text-mute">{said('Moneyline odds come from each club’s points percentage this season plus home ice; totals, overtime and props are fixed lines. Futures are priced from points banked plus what each roster projects to score, tightening as the season runs down. Requested races are priced from each player’s rate (or his projection) and his club’s games left, or from the NHL standings model, and freeze when they open; they settle from the box scores and the standings, a tie refunds everyone, and the Cup waits for the commish. Prices move: tonight’s markets stay open in play and re-price from the score and the clock (10% edge in play, no bets in the last two minutes or overtime, none while the score feed is behind); futures and races re-price from the standings and the box scores. Every ticket keeps the price it was bought at. The house keeps a 5% edge before puck drop (8% on futures and races), ties go to the under, postponed games and scratched players are refunded. Coins only, never cash.')}</p>
 
       {/* place a ticket */}
-      <Sheet open={!!betting} onClose={() => setBetting(null)} title="Place a ticket">
+      <Sheet open={!!betting} onClose={() => setBetting(null)} title={said('Place a ticket')}>
         {betting && (
           <div className="space-y-3">
             <div className="text-sm"><span className="text-mute">{KIND[betting.m.kind].label} · </span>{betting.m.title}</div>
@@ -321,10 +321,10 @@ export function BookTab() {
               <div className="text-lg font-bold">{betting.o.label}</div>
               <div className="num font-display text-3xl font-extrabold text-gold">{priceOf(betting.m, betting.o).toFixed(2)} <span className="text-sm font-normal text-mute">{american(priceOf(betting.m, betting.o))}</span></div>
               {Math.abs(priceOf(betting.m, betting.o) - Number(betting.o.odds)) >= 0.05 && <div className="text-xs text-mute">opened at {Number(betting.o.odds).toFixed(2)}</div>}
-              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-live"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap</div>}
+              {new Date(betting.m.closes_at).getTime() <= now && <div className="mt-1 text-xs text-live"><Ico e="🔴" /> {said('In play: you get the Book’s price at the moment you tap')}</div>}
             </div>
             <div>
-              <div className="label mb-1">Stake (you have <AvailableCoins /> available)</div>
+              <div className="label mb-1">{said('Stake (you have')} <AvailableCoins /> available)</div>
               <div className="flex flex-wrap gap-1.5">
                 {STAKES.map((s) => <button aria-pressed={stake === s && !custom} key={s} className={`chip py-1 ${stake === s && !custom ? 'bg-emerald-500 text-ice' : ''}`} onClick={() => { setStake(s); setCustom(''); }}>{s}</button>)}
                 <input className="input w-24 py-1" inputMode="numeric" placeholder="other" value={custom} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ''); setCustom(v); if (v) setStake(Number(v)); }} />
@@ -332,7 +332,7 @@ export function BookTab() {
             </div>
             <div className="flex items-center justify-between rounded-xl bg-white/[.04] px-3 py-2 text-sm"><span className="text-mute">Pays if it hits</span><span className="flex items-center gap-1 font-semibold"><Coin size={14} /> {Math.round(stake * priceOf(betting.m, betting.o))} <span className="text-xs text-mute">(+{Math.round(stake * priceOf(betting.m, betting.o)) - stake})</span></span></div>
             <button className="btn-primary w-full" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} <Coin /> on {betting.o.label}</button>
-            <p className="text-center text-xs text-mute">{LONG.has(betting.m.kind) ? `Open until ${fmtDate(betting.m.closes_at.slice(0, 10))}; settles when the ${betting.m.kind === 'race' ? 'race' : 'season'} has the answer.` : new Date(betting.m.closes_at).getTime() <= now ? 'Open in play until the last two minutes of regulation.' : `Puck drop ${fmtTime(betting.m.closes_at)}, then in play until the last two minutes.`} Stakes leave your bank now; tickets can’t be cancelled. Max 500 a market.</p>
+            <p className="text-center text-xs text-mute">{LONG.has(betting.m.kind) ? `Open until ${fmtDate(betting.m.closes_at.slice(0, 10))}; settles when the ${betting.m.kind === 'race' ? 'race' : 'season'} has the answer.` : new Date(betting.m.closes_at).getTime() <= now ? 'Open in play until the last two minutes of regulation.' : `Puck drop ${fmtTime(betting.m.closes_at)}, then in play until the last two minutes.`} {said('Stakes leave your bank now; tickets can’t be cancelled. Max 500 a market.')}</p>
           </div>
         )}
       </Sheet>
@@ -340,7 +340,7 @@ export function BookTab() {
       <Sheet open={newMarket} onClose={() => setNewMarket(false)} title="New market (commish)">
         <NewMarket onDone={() => { setNewMarket(false); reload(); }} />
       </Sheet>
-      <Sheet open={asking} onClose={() => { setAsking(false); setAskStart(null); }} title="Ask the Book">
+      <Sheet open={asking} onClose={() => { setAsking(false); setAskStart(null); }} title={said('Ask the Book')}>
         {asking && <AskBook start={askStart ?? undefined} onDone={() => { setAsking(false); setAskStart(null); reload(); }} />}
       </Sheet>
     </div>
@@ -364,21 +364,21 @@ function NewMarket({ onDone }: { onDone: () => void }) {
   const IDEAS = [`Any ${brand.short} player scores a hat trick this week`, 'A goalie posts a shutout tonight', 'Most goals in one game this week: over 8.5', 'A trade goes through before Halloween', 'First GM to use all 10 free pickups'];
   return (
     <div className="space-y-3">
-      <input className="input" placeholder="What are we betting on?" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} />
+      <input className="input" placeholder={said('What are we betting on?')} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} />
       <div className="scroll-x flex gap-1">{IDEAS.map((i) => <button key={i} className="chip shrink-0 py-1" onClick={() => setTitle(i)}>{i}</button>)}</div>
       <textarea className="input" rows={2} placeholder="How it settles (optional)" value={terms} onChange={(e) => setTerms(e.target.value)} />
       <div>
-        <div className="label mb-1">Options and decimal odds (2.00 = double your stake)</div>
+        <div className="label mb-1">{said('Options and decimal odds (2.00 = double your stake)')}</div>
         {opts.map((o, i) => (
           <div key={i} className="mb-1.5 grid grid-cols-[1fr_90px_36px] gap-1.5">
             <input className="input" placeholder={`Option ${i + 1}`} value={o.label} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
-            <input aria-label={`Odds for option ${i + 1}`} className="input" inputMode="decimal" value={o.odds} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, odds: e.target.value.replace(/[^\d.]/g, '') } : x)))} />
+            <input aria-label={said`Odds for option ${i + 1}`} className="input" inputMode="decimal" value={o.odds} onChange={(e) => setOpts(opts.map((x, j) => (j === i ? { ...x, odds: e.target.value.replace(/[^\d.]/g, '') } : x)))} />
             <button className="btn-ghost btn-sm" disabled={opts.length <= 2} onClick={() => setOpts(opts.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
         {opts.length < 8 && <button className="btn btn-sm" onClick={() => setOpts([...opts, { label: '', odds: '3' }])}><Plus size={14} /> Option</button>}
       </div>
-      <label className="block text-xs text-mute">Betting closes<input type="datetime-local" className="input mt-1" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
+      <label className="block text-xs text-mute">{said('Betting closes')}<input type="datetime-local" className="input mt-1" value={closes} onChange={(e) => setCloses(e.target.value)} /></label>
       <button className="btn-primary w-full" disabled={busy || title.trim().length < 3 || opts.some((o) => !o.label.trim() || !(Number(o.odds) >= 1.05))} onClick={() => run(async () => {
         await rpc('commish_market', { p: { title, terms: terms || null, options: opts.map((o) => ({ label: o.label, odds: Number(o.odds) })), closes_at: new Date(closes).toISOString() } });
         onDone();
@@ -395,9 +395,9 @@ export function BookLeaders() {
   useHolding(!loaded && !lost);
   const marketOf = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
   const rows = [...standings].filter((s) => s.bets > 0 || s.open_coins > 0).sort((a, b) => b.net - a.net);
-  if (lost) return <LoadError what="the Book" onRetry={reload} />;
+  if (lost) return <LoadError what={said('the Book')} onRetry={reload} />;
   if (!loaded) return <div className="card h-40 animate-pulse" />;
-  if (rows.length === 0) return <div className="card p-4 text-sm text-mute">Nobody has placed a ticket at the Book yet. Opening night is the first slate.</div>;
+  if (rows.length === 0) return <div className="card p-4 text-sm text-mute">{said('Nobody has placed a ticket at the Book yet. Opening night is the first slate.')}</div>;
   // streaks from settled tickets, newest first
   const streak = (t: number) => {
     let n = 0, dir: 'W' | 'L' | null = null;
@@ -418,20 +418,20 @@ export function BookLeaders() {
       <div className="card divide-y divide-white/[.06] overflow-hidden">
         {rows.map((r, i) => {
           const roi = r.staked ? Math.round(((r.returned - r.staked) / r.staked) * 100) : 0;
-          const badges = [sharp?.team_id === r.team_id ? '🎯 Sharp' : '', whale?.team_id === r.team_id && r.staked + r.open_coins >= 300 ? '🐳 Whale' : '', r.best_win >= 200 ? '💥 Big hit' : ''].filter(Boolean);
+          const badges = [sharp?.team_id === r.team_id ? said('🎯 Sharp') : '', whale?.team_id === r.team_id && r.staked + r.open_coins >= 300 ? said('🐳 Whale') : '', r.best_win >= 200 ? '💥 Big hit' : ''].filter(Boolean);
           const st = streak(r.team_id);
           return (
             <div key={r.team_id} className={`flex items-center gap-3 px-3 py-2.5 ${r.team_id === me?.id ? 'bg-white/[.05]' : ''}`}>
               <span className="num fits-5 text-center text-sm text-mute">{i + 1}</span>
               <TeamBadge team={team(r.team_id)} size={28} />
               <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{gmOf(team(r.team_id))} {badges.map((b) => <span key={b} className="ml-1 rounded bg-white/[.08] px-1 text-[10px] font-normal">{lead(b)}</span>)}</div>
-                <div className="text-[11px] text-mute">{r.wins}-{r.bets - r.wins}{st && <> · <Ico e={st.startsWith('W') ? '🔥' : '🧊'} /> {st}</>} · staked {r.staked}{r.open_coins ? ` · ${r.open_coins} riding` : ''}{r.staked ? ` · ROI ${roi > 0 ? '+' : ''}${roi}%` : ''}</div></div>
+                <div className="text-[11px] text-mute">{r.wins}-{r.bets - r.wins}{st && <> · <Ico e={st.startsWith('W') ? '🔥' : '🧊'} /> {st}</>} {said('· staked')} {r.staked}{r.open_coins ? said` · ${r.open_coins} riding` : ''}{r.staked ? said` · ROI ${roi > 0 ? '+' : ''}${roi}%` : ''}</div></div>
               <span className={`num font-display text-lg font-extrabold ${r.net > 0 ? 'text-emerald-300' : r.net < 0 ? 'text-red-300' : 'text-mute'}`}>{r.net > 0 ? '+' : ''}{r.net}</span>
             </div>
           );
         })}
       </div>
-      <p className="px-1 text-xs text-mute">Net coins won or lost at the Book. <Ico e="🎯" /> Sharp: best return per coin staked (3+ tickets). <Ico e="🐳" /> Whale: most coins put through. <Ico e="💥" /> Big hit: a single ticket that cleared 200.</p>
+      <p className="px-1 text-xs text-mute">{said('Net coins won or lost at the Book.')} <Ico e="🎯" /> {said('Sharp: best return per coin staked (3+ tickets).')} <Ico e="🐳" /> {said('Whale: most coins put through.')} <Ico e="💥" /> {said('Big hit: a single ticket that cleared 200.')}</p>
     </div>
   );
 }
@@ -450,7 +450,7 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
   }).sort((a, b) => b.net - a.net);
   const rows = tickets.filter((t) => who === 'all' || t.team_id === who);
   return (
-    <Section title="📜 Every ticket" right={<span className="text-xs text-mute">{tickets.length} placed</span>}>
+    <Section title={said('📜 Every ticket')} right={<span className="text-xs text-mute">{tickets.length} placed</span>}>
       <div className="scroll-x mb-2 flex gap-1">
         <button aria-pressed={who === 'all'} className={`chip shrink-0 py-1 ${who === 'all' ? 'bg-sky-500 text-ice' : ''}`} onClick={() => setWho('all')}>Everyone</button>
         {totals.map(({ t, net, w, l, open }) => (
@@ -479,8 +479,8 @@ export function EveryTicket({ markets, tickets }: { markets: Market[]; tickets: 
           );
         })}
       </div>
-      {rows.length > 15 && <button className="mt-1 w-full text-center text-xs text-sky-300" onClick={() => setAll(!all)}>{all ? 'Fewer' : `All ${rows.length} tickets`}</button>}
-      <p className="mt-1 px-1 text-[11px] text-mute">Net = what a ticket paid minus its stake. Void tickets were refunded.</p>
+      {rows.length > 15 && <button className="mt-1 w-full text-center text-xs text-sky-300" onClick={() => setAll(!all)}>{all ? 'Fewer' : said`All ${rows.length} tickets`}</button>}
+      <p className="mt-1 px-1 text-[11px] text-mute">{said('Net = what a ticket paid minus its stake. Void tickets were refunded.')}</p>
     </Section>
   );
 }
@@ -531,7 +531,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
     if (!pick) return;
     await rpc('place_market_bet', { p_market: pick.m.id, p_pick: pick.o.key, p_coins: stake });
     setPick(null); reload();
-  }, `Ticket placed: ${stake} ${brand.coin.emoji} on ${pick?.o.label} @ ${pick ? price(pick.m, pick.o).toFixed(2) : ''}`);
+  }, said`Ticket placed: ${stake} ${brand.coin.emoji} on ${pick?.o.label} @ ${pick ? price(pick.m, pick.o).toFixed(2) : ''}`);
 
   // one price on the board: the pick, the odds big in gold, the chance under it; picked, it lights up
   const priceBtn = (m: Market, o: MarketOption, big?: { logo: string | null; abbrev: string }) => {
@@ -546,7 +546,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
           <span className="flex items-center gap-1.5 text-sm font-bold"><NhlLogo abbr={big.abbrev} src={big.logo} size={28} className="h-7 w-7" />{big.abbrev}</span>
         ) : <span className="w-full truncate text-xs font-semibold text-slate-200">{o.label}</span>}
         <span className={`num font-display font-extrabold leading-tight text-gold ${big ? 'text-2xl' : 'text-lg'}`}>{p.toFixed(2)}</span>
-        <span className="text-[10px] text-mute">{american(p)}{c != null ? ` · ${Math.round(c * 100)}%` : ''}</span>
+        <span className="text-[10px] text-mute">{[american(p), c != null ? `${Math.round(c * 100)}%` : ''].filter(Boolean).join(' · ')}</span>
         {yours > 0 && <span className="absolute -top-1.5 right-1 rounded-full bg-sky-500 px-1.5 text-[9px] font-bold text-ice">{yours} <Coin /></span>}
       </button>
     );
@@ -568,18 +568,18 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
         <button className="btn-primary flex-1" disabled={busy || stake < 5 || stake > 500} onClick={place}>Place {stake} <Coin /></button>
         <button className="btn-ghost" onClick={() => setPick(null)}>Cancel</button>
       </div>
-      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-live"><Ico e="🔴" /> In play: you get the Book’s price at the moment you tap.</div>}
+      {new Date(m.closes_at).getTime() <= now && <div className="text-[11px] text-live"><Ico e="🔴" /> {said('In play: you get the Book’s price at the moment you tap.')}</div>}
     </div>
   );
 
   const label = (t: string) => <div className="mb-1 text-[11px] font-bold uppercase tracking-[.16em] text-mute">{t}</div>;
 
-  if (lost) return <LoadError what="the Book’s lines" onRetry={reload} />;
+  if (lost) return <LoadError what={said('the Book’s lines')} onRetry={reload} />;
   if (!loaded) return <div className="card h-28 animate-pulse" />;
   if (!ms.length && !mineOn.length) {
     return (
       <div className="rounded-2xl border border-white/10 bg-white/[.03] p-3 text-center text-xs text-mute">
-        {settled.length ? `${brand.bot.name}’s Book has settled its lines on this game, and you had no ticket on it.` : `${brand.bot.name}’s Book has no lines on this game${g && isFinal(sport, g.state) ? '' : ' yet; they go up the morning of the game'}.`} <Link to="/bets" className="text-sky-300 underline">The Book</Link>
+        {settled.length ? said`${brand.bot.name}’s Book has settled its lines on this game, and you had no ticket on it.` : said`${brand.bot.name}’s Book has no lines on this game${g && isFinal(sport, g.state) ? '' : ' yet; they go up the morning of the game'}.`} <Link to="/bets" className="text-sky-300 underline">{said('The Book')}</Link>
       </div>
     );
   }
@@ -589,7 +589,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
       <BookOpen className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 text-gold/[.06]" aria-hidden />
       <div className="relative space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="font-display text-lg font-extrabold"><Ico e="📖" /> {brand.bot.name}’s Book</div>
+          <div className="font-display text-lg font-extrabold"><Ico e="📖" /> {brand.bot.name}{said('’s Book')}</div>
           <div className="text-right text-[11px] text-mute">{inPlay ? <span className="font-semibold text-live"><Ico e="🔴" /> In play</span> : winner ? `${capFirst(sport.words.start)} ${fmtTime(winner.closes_at)}` : ''}{canBet && <div>You have <AvailableCoins /></div>}</div>
         </div>
         {winner && (
@@ -636,7 +636,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
         )}
         {mineOn.length > 0 && (
           <div>
-            {label('Your tickets on this game')}
+            {label(said('Your tickets on this game'))}
             <div className="flex flex-wrap gap-1">
               {mineOn.map((t) => {
                 const m = [...ms, ...settled].find((x) => x.id === t.market_id)!;
@@ -647,7 +647,7 @@ export function GameBook({ gameId, away, home }: { gameId: number; away: GameClu
             </div>
           </div>
         )}
-        <div className="text-[10px] text-mute">Stakes leave your bank when you place; winners are paid stake × odds. Open in play until the last two minutes of regulation. <Link to="/bets" className="text-sky-300 underline">Full board</Link></div>
+        <div className="text-[10px] text-mute">{said('Stakes leave your bank when you place; winners are paid stake × odds. Open in play until the last two minutes of regulation.')} <Link to="/bets" className="text-sky-300 underline">Full board</Link></div>
       </div>
     </div>
   );

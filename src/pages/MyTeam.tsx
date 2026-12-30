@@ -29,6 +29,7 @@ import { MoveSheet, type MoveGroup, type MoveOption } from '../components/lineup
 import { SitStart, useSitStart, type Swap } from '../components/SitStart';
 import { Ico, lead } from '../components/Ico';
 import { part, useAhead } from '../lib/part';
+import { said } from '../lib/plainWords';
 
 // the lineup (the page's first view) comes with the page; every other view, and the full-year forecast at the foot of
 // it, is a file of its own, so a GM checking tonight's lineup doesn't wait for the stats and the planner; they are fetched
@@ -521,7 +522,7 @@ function TeamPage({ kit }: { kit: Kit }) {
       <div className="card-hero p-5 text-center" style={{ '--tc': t.color } as React.CSSProperties}>
         <div className="relative mx-auto w-fit"><TeamBadge team={t} size={64} ring /></div>
         <h1 className="h-display text-shine relative mt-3 text-3xl">{t.name}</h1>
-        <p className="relative mt-1 text-sm text-white/70"><Ico e="🍿" /> Spectator pass: no roster, no lineup, just a great seat.{mine ? ' Head to the standings, the chat or the side bets.' : ''}</p>
+        <p className="relative mt-1 text-sm text-white/70"><Ico e="🍿" /> Spectator pass: no roster, no lineup, just a great seat.{mine ? said(' Head to the standings, the chat or the side bets.') : ''}</p>
         <div className="relative mt-4 flex justify-center gap-2"><Link to="/standings" className="btn-primary">Standings</Link><Link to="/chat" className="btn-ghost">Chat</Link></div>
       </div>
     );
