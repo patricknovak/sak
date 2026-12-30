@@ -25,6 +25,11 @@ from Apple. It is the first with your decisions of 30 December in it: no player 
 (docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
 night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
 
+**Send 15, not 14.** Build 14 calls the coins a game holds a "Prize": the first tile of a squares grid, and the squares line in the sample
+football pool's chat ("the prize pays after the 1st quarter..."). The description, the app's own terms and the reviewer's notes all say Super Pools
+gives no prizes, and guideline 5.3 is the likeliest reason for a turn-down (docs/APP-STORE.md §6). From pull request 545 the app says a total
+(docs/DEVELOPMENT.md §9.187), so the build after it, 15, is the one to put on the page before Add for Review. The notes are true of 15 as they stand.
+
 To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
 whether the notes on the page are the file's, and changes nothing.
 
