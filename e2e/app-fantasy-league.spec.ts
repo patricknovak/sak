@@ -1157,6 +1157,43 @@ test('while the keyboard is up the dock steps aside and the chat’s box sits ab
   await expect.poll(async () => { const b = (await page.locator('[data-dock]').boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(845);
 });
 
+// Opened from a Home Screen, an iPhone on iOS 26 or 27 can end the page a clock's height above the foot of its screen, and says to
+// keep clear of the home bar all the same (docs/DEVELOPMENT.md §9.170). No other browser does, so the page here is as short as that
+// phone's (894 of 956) and is told how much is cut off, as the stylesheet works it out there.
+test('where a Home Screen’s page ends above the home bar, nothing on it keeps clear of that bar', async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 440, height: 894 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, right: 0, bottom: 34, left: 0 } });
+  const said = (name: string) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
+  const cut = (by: number) => page.evaluate((n) => document.documentElement.style.setProperty('--cut', `${n}px`), by);
+  const box = async (what: Locator) => (await what.boundingBox())!, foot = async (what: Locator) => { const b = await box(what); return Math.round(b.y + b.height); };
+  await page.goto('./#/chat');
+  const dock = page.locator('[data-dock] > div'), col = page.locator('.chat-col'), sheet = page.locator('[role=dialog].sheet-panel');
+  await expect(page.locator('[data-chat] textarea')).toBeVisible({ timeout: 30_000 });
+  // the home bar is over the page: the dock stands clear of it, and the chat ends above the dock
+  expect(await said('--cut')).toBe('0px');
+  await expect.poll(() => foot(dock)).toBe(894 - 34 - 8);
+  const between = (await box(dock)).y - await foot(col);
+  await cut(62);
+  await expect.poll(() => foot(dock)).toBe(894 - 8);
+  await expect.poll(async () => (await box(dock)).y - await foot(col), { message: 'the chat goes down with it' }).toBeCloseTo(between, 0);
+  await page.getByRole('navigation', { name: 'Main pages' }).getByRole('button', { name: 'More' }).click();
+  await expect.poll(() => foot(sheet)).toBe(894 - 8);
+  await cut(0);
+  await expect.poll(() => foot(sheet)).toBe(894 - 18);
+  // what is cut off is worked out from a Home Screen only, and on an iPhone the dock stands as low as Apple's own bars do, the home
+  // bar passing under it. No browser here can be told it is either, so the two rules are read as they were built
+  const rules = await page.evaluate(() => [...document.styleSheets].flatMap((x) => [...x.cssRules]).filter((r): r is CSSConditionRule => r instanceof CSSConditionRule).map((r) => r.cssText.replace(/\s+/g, ' ')));
+  expect(rules.some((r) => /display-mode: ?standalone.*--cut: ?max\(0px, ?100lvh - 100dvh\)/.test(r))).toBe(true);
+  expect(rules.some((r) => /-webkit-touch-callout: ?none.*--under: ?min\(var\(--sab\) \+ 8px, ?21px\)/.test(r))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await page.evaluate(() => document.documentElement.style.setProperty('--under', '21px'));
+  await expect.poll(() => foot(dock)).toBe(894 - 21);
+  await expect.poll(async () => (await box(dock)).y - await foot(col), { message: 'and so does what stands on it' }).toBeCloseTo(between, 0);
+});
+
 // Safari's keyboard as it was measured in a simulator (an iPhone 17 Pro Max, iOS 27.2, docs/DEVELOPMENT.md §9.159 and §9.161).
 // It brings the box to the middle of what the keys leave, up or down, by moving what is seen of the page (`see`), and while
 // it does the window says it has got shorter. What is seen moves inside the browser's own window on the page, where fixed

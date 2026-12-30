@@ -11,6 +11,10 @@ import SwiftUI
 // biggest thing on it in a monospaced face that rolls when they change, the place sits in a ring that fills as the
 // member climbs, and the last thing that happened runs along the foot like a ticker. In StandBy and on an always-on
 // screen the glow and the colour step back so only the numbers are left.
+//
+// Away from the phone's own screen (30 December 2026, §9.171): an Apple Watch and a car get a small card made for them
+// (NightSmall), and where the island leaves each of its halves a circle of 28 points, the points are said whole and the
+// place is its ring (Half).
 
 private extension Color {
     init(hex: String) {
@@ -31,8 +35,22 @@ private func ordinal(_ n: Int) -> String {
     switch n % 10 { case 1: return "\(n)st"; case 2: return "\(n)nd"; case 3: return "\(n)rd"; default: return "\(n)th" }
 }
 
-private func pts(_ p: Double) -> String {
-    p == p.rounded() ? String(format: "%.0f", p) : String(format: "%.1f", p)
+private func pts(_ p: Double) -> String { String(format: p == p.rounded() ? "%.0f" : "%.1f", p) }
+
+// the points in the room of a small circle: whole, and in thousands once they come to four figures
+private func inCircle(_ p: Double) -> String {
+    p.rounded() < 1000 ? String(format: "%.0f", p) : String(format: p < 9950 ? "%.1fk" : "%.0fk", p / 1000)
+}
+
+// The last line of the card in fewer words, where the whole of it won't go across a watch: who, and what it was worth
+// ("Reyes: +3.5"), or the first of a pool's games. The lines are written by nightState.ts and poolNightState.ts.
+private func brief(_ line: String) -> String {
+    if let more = line.range(of: " · ") { return String(line[..<more.lowerBound]) }
+    guard let last = line.range(of: ", ", options: .backwards) else { return line }
+    for said in [": ", " leads your night, "] {
+        if let at = line.range(of: said) { return "\(line[..<at.lowerBound]): \(line[last.upperBound...])" }
+    }
+    return line
 }
 
 // how far up the table: 1 when first, near 0 when last; nothing to fill before the place is known
@@ -72,7 +90,8 @@ private struct PlaceRing: View {
                 Text(s.rank > 0 ? ordinal(s.rank) : "–")
                     .font(.system(size: size * 0.3, weight: .heavy, design: .rounded)).monospacedDigit()
                     .minimumScaleFactor(0.6).lineLimit(1)
-                if s.of > 0 {
+                // under fifty points across it would be a line nobody can read
+                if s.of > 0 && size >= 50 {
                     Text("of \(s.of)").font(.system(size: size * 0.15, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -81,6 +100,54 @@ private struct PlaceRing: View {
         }
         .frame(width: size, height: size)
     }
+}
+
+// the ring with the bare number in it, as large as the room it is given: one of several cards in the island, and the
+// island's right half where that is a small circle
+@available(iOS 16.2, *)
+private struct PlaceMark: View {
+    let s: NightAttributes.ContentState
+    let tint: Color
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.white.opacity(0.2), lineWidth: 2)
+            Circle().trim(from: 0, to: climb(s)).stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+            Text(s.rank > 0 ? "\(s.rank)" : inCircle(s.points))
+                .font(.system(size: 13, weight: .heavy, design: .rounded)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
+                .foregroundStyle(tint)
+                .padding(3)
+        }
+        .padding(1)
+    }
+}
+
+// and the bare points in the same room
+private struct PointsMark: View {
+    let points: Double
+    let tint: Color
+    var body: some View {
+        Text(inCircle(points)).font(.system(size: 15, weight: .heavy, design: .rounded)).monospacedDigit()
+            .minimumScaleFactor(0.5).lineLimit(1).foregroundStyle(tint).padding(.horizontal, 2)
+    }
+}
+
+// One of the island's two halves. With the phone on its side, on a folding iPhone, and beside two other cards on the
+// newest phones, iOS 27 leaves each half a circle of 28 points, where "41.5" and "Final" ended in dots.
+@available(iOS 16.2, *)
+private struct Half<Narrow: View, Wide: View>: View {
+    @ViewBuilder let narrow: Narrow
+    @ViewBuilder let wide: Wide
+    var body: some View {
+        if #available(iOS 27.0, *) { HalfByRoom(narrow: narrow, wide: wide) } else { wide }
+    }
+}
+
+@available(iOS 27.0, *)
+private struct HalfByRoom<Narrow: View, Wide: View>: View {
+    @Environment(\.isDynamicIslandLimitedInWidth) private var short
+    let narrow: Narrow
+    let wide: Wide
+    var body: some View { if short { narrow } else { wide } }
 }
 
 // what state the night is in, as a small pill: live with a red light, final, or the day word
@@ -150,7 +217,7 @@ private struct TightLabel: LabelStyle {
 struct NightLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NightAttributes.self) { context in
-            NightLockScreen(a: context.attributes, s: context.state, stale: context.isStale)
+            NightCard(a: context.attributes, s: context.state, stale: context.isStale)
                 .activityBackgroundTint(ink.opacity(0.94))
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(link(context.attributes))
@@ -190,25 +257,136 @@ struct NightLiveActivity: Widget {
                     .padding(.horizontal, 6).padding(.top, 2)
                 }
             } compactLeading: {
-                HStack(spacing: 4) {
-                    Circle().fill(s.live > 0 && !s.final ? live : tint).frame(width: 7, height: 7)
-                    Points(value: s.points, size: 15).foregroundStyle(tint)
+                Half {
+                    PointsMark(points: s.points, tint: tint)
+                } wide: {
+                    HStack(spacing: 4) {
+                        Circle().fill(s.live > 0 && !s.final ? live : tint).frame(width: 7, height: 7)
+                        Points(value: s.points, size: 15).foregroundStyle(tint)
+                    }
                 }
             } compactTrailing: {
-                Text(s.final ? "Final" : s.rank > 0 ? ordinal(s.rank) : "Live")
-                    .font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit()
-            } minimal: {
-                ZStack {
-                    Circle().trim(from: 0, to: climb(s)).stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
-                    Text(s.rank > 0 ? "\(s.rank)" : pts(s.points))
-                        .font(.system(size: 12, weight: .heavy, design: .rounded)).monospacedDigit().minimumScaleFactor(0.5)
-                        .foregroundStyle(tint)
+                Half {
+                    // with no place to show there is nothing to put here, and the island hides an empty half
+                    if s.rank > 0 { PlaceMark(s: s, tint: tint) }
+                } wide: {
+                    // before anyone is ahead there is no place to say (nightState.ts), and before a game has begun nothing is live
+                    Text(s.final ? "Final" : s.rank > 0 ? ordinal(s.rank) : s.live > 0 ? "Live" : a.dayWord)
+                        .font(.system(size: 14, weight: .heavy, design: .rounded)).monospacedDigit().minimumScaleFactor(0.7).lineLimit(1)
                 }
+            } minimal: {
+                PlaceMark(s: s, tint: tint)
             }
             .widgetURL(link(a))
             .keylineTint(tint)
         }
+        .withSmallCard()
     }
+}
+
+private extension WidgetConfiguration {
+    // without a card made for them, a watch and a car put the island's two halves side by side
+    func withSmallCard() -> some WidgetConfiguration {
+        if #available(iOS 18.0, *) { return supplementalActivityFamilies([.small]) }
+        return self
+    }
+}
+
+// The Lock Screen's card, or the small one where the system asks for it. Which it is can only be read inside a view.
+@available(iOS 16.2, *)
+private struct NightCard: View {
+    let a: NightAttributes
+    let s: NightAttributes.ContentState
+    let stale: Bool
+    var body: some View {
+        if #available(iOS 18.0, *) { NightCardBySize(a: a, s: s, stale: stale) } else { NightLockScreen(a: a, s: s, stale: stale) }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct NightCardBySize: View {
+    @Environment(\.activityFamily) private var size
+    let a: NightAttributes
+    let s: NightAttributes.ContentState
+    let stale: Bool
+    var body: some View {
+        if size == .small { NightSmall(a: a, s: s, stale: stale) } else { NightLockScreen(a: a, s: s, stale: stale) }
+    }
+}
+
+// On an Apple Watch (at the top of the Smart Stack) and on a car's screen: the points, the place and what just happened,
+// as large as the room allows, for a look of a second. A watch leaves it 152 to 198 points by 70 to 82, a car 170 to 240
+// by 78 or 100. A tap on the watch offers the app on the phone; in a car nothing can be tapped.
+@available(iOS 16.2, *)
+private struct NightSmall: View {
+    @Environment(\.isLuminanceReduced) private var dim
+    let a: NightAttributes
+    let s: NightAttributes.ContentState
+    let stale: Bool
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            card(points: 42, ring: 52, words: 16)
+            card(points: 32, ring: 40, words: 13)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .opacity(stale ? 0.7 : 1)
+    }
+
+    private func card(points: CGFloat, ring: CGFloat, words: CGFloat) -> some View {
+        let tint = dim ? Color.white.opacity(0.7) : Color(hex: a.color)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Points(value: s.points, size: points).minimumScaleFactor(0.6).lineLimit(1)
+                if s.final {
+                    Text("Final").font(.system(size: words - 2, weight: .bold, design: .rounded)).textCase(.uppercase).foregroundStyle(.white.opacity(0.7))
+                } else if s.live > 0 && !stale {
+                    Circle().fill(live).frame(width: 7, height: 7)
+                }
+                Spacer(minLength: 0)
+                if s.rank > 0 { PlaceRing(s: s, tint: tint, size: ring) }
+            }
+            .frame(height: ring)
+            HStack(spacing: 6) {
+                Capsule().fill(tint).frame(width: 3, height: words)
+                ViewThatFits(in: .horizontal) {
+                    Text(happened).lineLimit(1)
+                    Text(brief(happened)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .font(.system(size: words, weight: .semibold, design: .rounded))
+            }
+        }
+    }
+
+    // the last thing that happened, else who is on, else who is still to come
+    private var happened: String {
+        if stale { return "Open for the latest" }
+        if !s.line.isEmpty { return s.line }
+        if s.live > 0 { return "\(s.live) \(a.liveWord)" }
+        if s.left > 0 { return "\(s.left) \(a.leftWord)" }
+        return a.pointsWord
+    }
+}
+
+// The league's colour over one corner of the card. StandBy has no card: it stretches the background over the whole screen,
+// and the glow stopped dead along the edge the card would have had.
+@available(iOS 16.2, *)
+private struct Glow: View {
+    let tint: Color
+    var body: some View {
+        if #available(iOS 17.0, *) { GlowOnCard(tint: tint) } else { Glow.over(tint) }
+    }
+    static func over(_ tint: Color) -> some View {
+        RadialGradient(colors: [tint.opacity(0.38), tint.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 260)
+    }
+}
+
+@available(iOS 17.0, *)
+private struct GlowOnCard: View {
+    @Environment(\.showsWidgetContainerBackground) private var card
+    let tint: Color
+    var body: some View { if card { Glow.over(tint) } }
 }
 
 @available(iOS 16.2, *)
@@ -252,9 +430,7 @@ private struct NightLockScreen: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .background(alignment: .topLeading) {
-            if !dim {
-                RadialGradient(colors: [tint.opacity(0.38), tint.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 260)
-            }
+            if !dim { Glow(tint: tint) }
         }
         .opacity(stale ? 0.7 : 1)
     }

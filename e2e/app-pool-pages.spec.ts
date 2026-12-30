@@ -293,10 +293,13 @@ test('a picture and a link shared from another app go to the pool chat when the 
   const posts: { channel?: string; team_id?: number; body?: string; meta?: { image?: { path?: string } } }[] = [];
   let uploaded = '';
   await page.route('**/storage/v1/object/chat/**', (route) => { uploaded = route.request().url().split('/object/chat/')[1] ?? ''; return route.fulfill(json({ Key: `chat/${uploaded}` })); });
+  // what has been posted is there for whoever reads after it: on a slow machine it has gone before the chat is on the screen
+  const said: object[] = [];
   await page.route('**/rest/v1/messages**', (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
+    if (route.request().method() !== 'POST') return said.length ? route.fulfill(json(said)) : route.fallback();
     posts.push(route.request().postDataJSON());
-    return route.fulfill(json({ id: 900, kind: 'user', reply_to: null, created_at: new Date().toISOString(), edited_at: null, deleted: false, league_id: 5, ...route.request().postDataJSON() }, 201));
+    said.push({ id: 900, kind: 'user', reply_to: null, created_at: new Date().toISOString(), edited_at: null, deleted: false, league_id: 5, ...route.request().postDataJSON() });
+    return route.fulfill(json(said[0], 201));
   });
   await page.goto('./#/');
   await expect(page.getByText('Send to the chat')).toBeVisible({ timeout: 30_000 });
@@ -307,7 +310,7 @@ test('a picture and a link shared from another app go to the pool chat when the 
   await page.getByLabel('Your message').fill('What a finish. https://example.com/the-recap');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   // the chat opens with it at its foot
-  await expect(page.getByText('What a finish.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-chat]').getByText('What a finish.')).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => posts.length).toBe(1);
   expect(posts[0].channel).toBe('general');
   expect(posts[0].team_id).toBe(1);

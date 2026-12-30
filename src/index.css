@@ -73,12 +73,18 @@ body::after {
    bar's own colour run the whole width. On an ordinary phone held upright both are nothing. */
 :root {
   --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
+  /* and the foot (30 December 2026, §9.170): the room the phone keeps for its home bar, less what it has cut off the page */
+  --cut: 0px; --sab: max(0px, env(safe-area-inset-bottom, 0px) - var(--cut));
   /* how large the words are set, 1 as a phone comes (src/lib/textSize.ts) */
   --tz: 1;
   /* a hundredth of the room a page has, for a number sized to its tile: the same as 1vw on every phone but that one, where
      the screen is a fifth wider than the page and a date ran out of its box. Set larger, the words take it already grown */
   --vw: calc((100vw - var(--sal) - var(--sar)) / 100 / var(--tz));
 }
+/* Opened from a Home Screen, an iPhone on iOS 26 or 27 can end the page a clock's height above the foot of its screen, and
+   says to keep clear of the home bar all the same (https://bugs.webkit.org/show_bug.cgi?id=313800): the dock stood that much
+   higher again, over a strip nobody can draw on. The bar is below the page then, and there is nothing to keep clear of. */
+@media (display-mode: standalone) { :root { --cut: max(0px, 100lvh - 100dvh); } }
 #root { min-height: 100dvh; overflow-x: clip; padding-left: var(--sal); padding-right: var(--sar); }
 .fixed.inset-x-0 { left: var(--sal); right: var(--sar); }
 /* px-safe-3 is px-3 on something that covers the whole screen; bleed-x-3 is px-3 on something in the page (a bar, a page
@@ -112,7 +118,7 @@ body::after {
 /* the consent line steps aside while a sheet is open: it sat over the share sheet's Copy and WhatsApp buttons on a
    host's first invite (24 November 2026). It's back the moment the sheet closes. */
 body:has([data-sheet]) [data-consent] { display: none; }
-.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pb-safe { padding-bottom: var(--sab); }
 /* the foot of the top bar, with what the phone keeps above it (a big screen has no top bar, and an iPad still keeps its
    clock): a row that stays while its list scrolls under it stops there, and so does a part of a page a link jumps to.
    Both used to count the bar's own 48 points alone, so in the iPhone app and on a Home Screen the row slid in behind it. */
@@ -128,7 +134,7 @@ body:has([data-sheet]) [data-consent] { display: none; }
 /* a sheet (src/components/Sheet.tsx) stands clear of the phone's edges and of the home bar, and ends above the keyboard
    (--kb, src/lib/keyboard.ts); on a bigger screen it is a dialog in the middle */
 .sheet-panel {
-  --gap: max(8px, calc(env(safe-area-inset-bottom) - 16px));
+  --gap: max(8px, calc(var(--sab) - 16px));
   margin: 0 8px max(var(--gap), calc(var(--kb, 0px) + 8px));
   max-height: calc(100dvh - env(safe-area-inset-top) - 20px - max(var(--gap), calc(var(--kb, 0px) + 8px)));
   border-radius: 30px;
@@ -146,16 +152,21 @@ body:has([data-sheet]) [data-consent] { display: none; }
   .sheet-panel { margin: 0 16px var(--kb, 0px); max-height: min(92dvh, calc(100dvh - var(--kb, 0px) - 32px)); border-radius: 26px; animation: dialog-in .2s cubic-bezier(.2,.8,.2,1) backwards; }
   @keyframes dialog-in { from { transform: scale(.97); opacity: 0 } }
 }
-.mb-nav { margin-bottom: calc(92px + env(safe-area-inset-bottom)); }
-/* what sits over the foot of a page (a Save bar, the radio, what you just undid) stands on top of the dock, whatever the
-   phone keeps for its home bar; with the keyboard up, on top of that; on a big screen there is no dock */
-:root { --dock: calc(80px + env(safe-area-inset-bottom)); }
+/* how far the dock stands above the foot of the screen (--under): clear of whatever the phone keeps there, and on an iPhone or
+   an iPad where Apple's own bars stand, 21 points up with the home bar passing under them (30 December 2026, measured beside
+   Files and Photos on iOS 27.2, docs/DEVELOPMENT.md §9.170). The page, its shade and what floats over it go by the same. */
+:root { --under: calc(var(--sab) + 8px); }
+@supports (-webkit-touch-callout: none) { :root { --under: min(var(--sab) + 8px, 21px); } }
+.mb-nav { margin-bottom: calc(84px + var(--under)); }
+/* what sits over the foot of a page (a Save bar, the radio, what you just undid) stands on top of the dock, wherever that
+   stands; with the keyboard up, on top of that; on a big screen there is no dock */
+:root { --dock: calc(72px + var(--under)); }
 html[data-typing] { --dock: calc(var(--kb, 0px) + 10px); }
 @media (min-width: 1024px) { :root { --dock: 24px; } }
 main:has(.chat-col) { margin-bottom: 0; }
 /* a page that is one column to the foot of the screen (the chat, the draft room): it ends above the dock, and while
    something is being typed above the keyboard, moving with it */
-.chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - 84px - env(safe-area-inset-bottom)); transition: height .25s cubic-bezier(.2,.7,.2,1); }
+.chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - 76px - var(--under)); transition: height .25s cubic-bezier(.2,.7,.2,1); }
 html[data-typing] .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - var(--kb, 0px)); }
 @media (min-width: 1024px) {
   .chat-col, html[data-typing] .chat-col { height: calc(100dvh - 24px - max(24px, env(safe-area-inset-top) + 12px) - var(--banner, 0px) - var(--kb, 0px)); }
@@ -166,11 +177,11 @@ html[data-typing] .dock { transform: translateY(130%); opacity: 0; pointer-event
 html[data-typing] .dock-shade { opacity: 0; }
 /* a folding iPhone, closed or open on its side: the dock stands in the strip beside the page (src/lib/strip.ts), so the
    page and what floats over it go down to the home bar. The page goes back to the usual with the phone open and upright. */
-html[data-strip] { --dock: calc(12px + env(safe-area-inset-bottom)); }
+html[data-strip] { --dock: calc(12px + var(--sab)); }
 html[data-strip][data-typing] { --dock: calc(var(--kb, 0px) + 10px); }
-html[data-strip] .mb-nav { margin-bottom: calc(20px + env(safe-area-inset-bottom)); }
-html[data-strip]:not([data-typing]) .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - max(8px, env(safe-area-inset-bottom) - 10px)); }
-html[data-strip] .dock { bottom: calc(env(safe-area-inset-bottom) + 6px); }
+html[data-strip] .mb-nav { margin-bottom: calc(20px + var(--sab)); }
+html[data-strip]:not([data-typing]) .chat-col { height: calc(100dvh - 48px - env(safe-area-inset-top) - var(--banner, 0px) - max(8px, var(--sab) - 10px)); }
+html[data-strip] .dock { bottom: calc(var(--sab) + 6px); }
 html[data-strip='right'] .dock { right: 0; width: var(--sar); }
 html[data-strip='left'] .dock { left: 0; width: var(--sal); }
 /* the top bar ends where the strip begins, or its line would run on behind the camera */
@@ -178,8 +189,8 @@ html[data-strip] .top-bar { width: auto; margin-inline: 0; padding-inline: 0; }
 /* solid from the foot of the screen to just inside the bar, so no line of the page is read in the strip the phone keeps for
    its home bar (a tenth of a line's brightness is still a line on a dark screen); above the bar it fades out */
 .dock-shade.fixed { left: 0; right: 0; }
-.dock-shade { --at: env(safe-area-inset-bottom); height: calc(112px + var(--at)); background: linear-gradient(to top, #05080f calc(var(--at) + 14px), rgb(5 8 15 / .9) calc(var(--at) + 34px), rgb(5 8 15 / .58) calc(var(--at) + 66px), transparent 100%); }
-html[data-strip] .dock-shade { height: calc(var(--at) + 18px); background: linear-gradient(to top, #05080f calc(var(--at) - 14px), transparent); }
+.dock-shade { --at: calc(var(--under) - 8px); height: calc(112px + var(--at)); background: linear-gradient(to top, #05080f calc(var(--at) + 14px), rgb(5 8 15 / .9) calc(var(--at) + 34px), rgb(5 8 15 / .58) calc(var(--at) + 66px), transparent 100%); }
+html[data-strip] .dock-shade { --at: var(--sab); height: calc(var(--at) + 18px); background: linear-gradient(to top, #05080f calc(var(--at) - 14px), transparent); }
 
 /* glass cards: a whisper of light on top, deep shadow below. No backdrop blur (23 October 2026): Home carried about 20
    blurred layers and My Team dozens, over a near-flat background where the blur showed nothing, and every one cost a

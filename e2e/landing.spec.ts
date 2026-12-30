@@ -110,6 +110,16 @@ test.describe('Landing (superpoolsai.com)', () => {
     }
   });
 
+  // an iPhone's browser draws nothing while a font the page names is on its way, so there the stylesheet asks for them
+  for (const [vendor, named] of [['Apple Computer, Inc.', 0], ['Google Inc.', 3]] as const) {
+    test(`the letters come ${named ? 'with the page' : 'after the words in an iPhone’s browser'}`, async ({ page }) => {
+      await page.addInitScript((v) => Object.defineProperty(navigator, 'vendor', { get: () => v }), vendor);
+      await page.goto('./');
+      await expect(page.locator('link[rel=preload][as=font]')).toHaveCount(named);
+      await expect.poll(() => page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded' && /Barlow Condensed/.test(f.family)).length)).toBeGreaterThan(0);
+    });
+  }
+
   test('no payment or Stripe checkout surface', async ({ page }) => {
     await page.goto('./');
     // Supercoins are never money: no Stripe, no checkout, and the page itself says so

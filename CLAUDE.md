@@ -38,7 +38,7 @@ Two things in one repo:
   (`src/components/Ico.tsx`), never a bare emoji (a member's own emoji stays one); a new one joins its table. A game is a `Bout`
   (`src/lib/bout.ts`, any sport's) drawn by `GameTile` or `ScoreLine`; a club's colour is `hueOf(club)` (`src/lib/clubOf.ts`: most rows of `clubs` have none); a player's face is `Mug` or `Headshot`, his club on its corner; a club's colour
   behind something goes through `clubGlow`, two in one bar through `versus`. A number that changes while you watch is `Tick`; an on and off is `Toggle`.
-  A row of tabs carries the class `scroll-x` and opens on the lit one; it fades by itself where there is more of it, and one that runs off the screen's own edge adds `to-edge`. What floats over a page sits `above-dock`. What opens over a page from
+  A row of tabs carries the class `scroll-x` and opens on the lit one; it fades by itself where there is more of it, and one that runs off the screen's own edge adds `to-edge`. What floats over a page sits `above-dock`; the dock stands `var(--under)` above the foot of the screen, and the room for the phone's home bar is `var(--sab)`, never the phone's own figure (§9.170). What opens over a page from
   outside it is wrapped in `SheetBoundary`, so a fault closes it and never blanks the app. A sentence that ends on a time goes through `stop`.
   A folding iPhone keeps a strip down one side for its camera and clock (§9.145): a page and anything `fixed inset-x-0` keep out of it by themselves, what covers
   the whole screen takes `px-safe-N` in place of `px-N`, what is painted to the edges from inside a page takes `bleed-x-N`, and the dock stands in the strip (`src/lib/strip.ts`).
@@ -122,7 +122,7 @@ Two things in one repo:
   (`heldStill` in `scripts/app-web.mjs`, §9.157), and the phone's text size is set on the body, never on `<html>`; native
   pieces load only in the app from `src/lib/native.ts` (links that open it, Android's back, `haptic`, `shareInApp`). The
   Worker's `/.well-known/` files (`worker/appLinks.ts`) let invite, pool and fan zone links open it. On Apple it is
-  in TestFlight under Planetterrian Ventures' team; the icon's quick actions are in `Info.plist` and `SceneDelegate.swift`,
+  in TestFlight under Planetterrian Ventures' team; the icon's quick actions are the member's own (`src/lib/iconActions.ts`, §9.172), an iPad's menu bar has every page in the dock and in More (`usePlaces`, `src/lib/symbols.ts`, §9.173: a new page there gets its picture),
   and an alert carries the unread count for the icon (§9.68). A member switches off the groups of alert they don't want pushed (`_shared/alertGroups.ts`, migration 400's `push_prefs`, §9.78; a new notification kind joins a group there or always rings). An alert carries buttons by its kind (one list,
   `supabase/functions/_shared/alertActions.ts`, repeated in `AppDelegate.swift` and held equal by a test); a lineup alert's first button and the widget's warning open `#/team?best=1`, My Team on the Best lineup sheet, which saves nothing by itself (§9.110), and the app shows no
   dollars: UI that draws one asks `moneyShown()` or `showsFeature()` in `src/lib/features.ts`, never `hasFeature()` alone (§9.70).
@@ -134,7 +134,7 @@ Two things in one repo:
   A game night is on the iPhone's Lock Screen (a Live Activity, §9.74): the widget extension `ios/App/Widgets/`, the app's
   plugin `LiveNightPlugin.swift`, `useLockNight` in `src/lib/liveNight.ts` fed by the live room, and nhl-sync's `lockNights`
   for a closed app (migration 399's `live_activities`); the card's numbers are one rule, `_shared/nightState.ts`, whose
-  field names are the Swift ContentState's. A prediction pool's game day is the same card (§9.83): `_shared/poolNightState.ts`,
+  field names are the Swift ContentState's. A watch and a car have a card of their own (`NightSmall`), a phone on its side two short halves (`Half`), §9.171; `scripts/ios-card.sh` draws the card at every size it is shown. A prediction pool's game day is the same card (§9.83): `_shared/poolNightState.ts`,
   started from the pool's home and moved by `lockNights` from nhl-sync, soccer-sync and mlb-sync; the card's words are
   set by the app when it starts one. A room on the Worker is joined where `siteHostname()` is the product's, never by `location.hostname`. The same extension has the Home Screen widget (§9.77): the site hands the app a
   member's place and next deadline (`useGlance`, `src/lib/glance.ts`), kept in the app group for `GlanceWidget.swift`; and

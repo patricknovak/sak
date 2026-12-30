@@ -155,6 +155,9 @@ Every page is plain HTML on one design system. Each start button opens the app's
   Love Is Blind calendar, copy that follows the calendar, and the fantasy waitlist.
 - `icons.svg`: the one-stroke icon sprite every page shares (`<svg class="ico"><use href="./icons.svg#i-bolt"/></svg>`).
 - `fonts/`: Barlow Condensed (700, 900, 900 italic) and Inter (variable), self-hosted so a page depends on nothing at load.
+  A page names the ones it opens with in the line of script above its stylesheet, never in a `<link>`: Apple's browsers draw nothing while
+  they wait for one. There the words are read in `Barlow Stand-in` until Barlow is in, so it follows `'Barlow Condensed'` wherever that is asked for
+  (docs/DEVELOPMENT.md §9.169).
 
 ## Copy that follows the calendar
 

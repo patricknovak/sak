@@ -91,7 +91,7 @@ function WebInstallPrompt({ variant = 'sheet' }: { variant?: 'sheet' | 'card' })
   );
   if (variant === 'card') return <div className="card p-4">{body}</div>;
   return (
-    <div className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 lg:hidden" style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }} role="dialog" aria-label={store ? 'Get the iPhone app' : 'Add the app to your Home Screen'}>
+    <div className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 lg:hidden" style={{ bottom: 'calc(80px + var(--under))' }} role="dialog" aria-label={store ? 'Get the iPhone app' : 'Add the app to your Home Screen'}>
       <div className="animate-pop pointer-events-auto w-full max-w-md rounded-3xl border border-gold/30 bg-[#0e1527] p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,.9)]">{body}</div>
     </div>
   );

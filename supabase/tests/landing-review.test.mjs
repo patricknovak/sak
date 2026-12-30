@@ -92,3 +92,21 @@ console.log('landing review tests passed');
     assert.doesNotMatch(text, /href="\.\/[a-z0-9-]+\.html|'\.\/[a-z0-9-]+\.html'/, `${src} writes a .html link`);
   }
 }
+
+// The letters (30 December 2026, docs/DEVELOPMENT.md §9.169). An iPhone's browser draws nothing while a font named in the
+// page's head is on its way, so no page names one there: a line of script names them for every other browser, and the
+// stylesheet has something to read the condensed ones in until they are in.
+{
+  const { readdirSync } = await import('node:fs');
+  const line = /\n  <script>\/Apple\/\.test\(navigator\.vendor\) \|\| \[([^\]]+)\]\.forEach\(\(n\) => document\.head\.append\(Object\.assign\(document\.createElement\('link'\), \{ rel: 'preload', as: 'font', type: 'font\/woff2', crossOrigin: '', href: `\.\/fonts\/\$\{n\}\.woff2` \}\)\)\)<\/script>\n  <link rel="stylesheet" href="\.\/site\.css" \/>/;
+  for (const name of readdirSync(landing).filter((f) => f.endsWith('.html') && !f.startsWith('og') && !['whats-new.html', 'world-series-pools.html'].includes(f))) {
+    const html = read(name), named = html.match(line);
+    assert.doesNotMatch(html, /<link[^>]*as="font"/, `${name} names a font an iPhone waits for`);
+    assert.ok(named, `${name} names its fonts for the other browsers, above the stylesheet`);
+    for (const [, file] of named[1].matchAll(/'([\w-]+)'/g)) assert.ok(existsSync(join(landing, `fonts/${file}.woff2`)), `${name}: ${file}`);
+  }
+  const css = read('site.css');
+  assert.equal((css.match(/font-family: 'Barlow Stand-in'/g) ?? []).length, 3);
+  for (const f of [...readdirSync(landing).filter((f) => f.endsWith('.css')).map((f) => `landing/${f}`), 'scripts/landing-changelog.mjs'])
+    assert.doesNotMatch(readFileSync(join(root, f), 'utf8'), /'Barlow Condensed', (?!'Barlow Stand-in', )/, `${f}: condensed letters with nothing to stand in for them`);
+}

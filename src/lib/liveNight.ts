@@ -10,6 +10,7 @@ import { supabase } from './supabase';
 import type { GlanceIn } from './glanceCalc';
 
 import { nightState, type NightState } from './nightState';
+import { bright } from './shades';
 export { nightState, type NightState };
 
 
@@ -85,7 +86,7 @@ export function useLockNight(about: LockNight | null, state: NightState | null) 
             void supabase.rpc('live_activity_register', { p_token: e.token, p_day: tokenDay }).then(() => {}, () => {});
           });
         }
-        const r = await p.start({ league: about.name, team: about.team, color: about.color, route: about.route, state, ...(about.words ?? {}) });
+        const r = await p.start({ league: about.name, team: about.team, color: bright(about.color), route: about.route, state, ...(about.words ?? {}) });
         if (!r.ok) card = null;
       } catch { /* the Lock Screen is a nicety: the app carries on without it */ }
     })();

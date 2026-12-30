@@ -1,5 +1,6 @@
 // The Lock Screen game night: the card's numbers from the live room's night (src/lib/nightState.ts)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { nightState, lastName } from '../functions/_shared/nightState.ts';
 
 const states = { live: (s) => s === 'LIVE', final: (s) => s === 'FINAL' };
@@ -31,9 +32,11 @@ assert.equal(lead.rank, 1);
 assert.equal(lead.lead, '', 'no leader line when it is you');
 assert.equal(lead.line, 'Someone leads your night, 7.3');
 
-const tie = nightState({ ...night, pgs: [] }, 3, [1, 2, 3], names, states);
+const tie = nightState({ ...night, pgs: [{ game_id: 1, player_id: 97, fpts: 3 }, { game_id: 3, player_id: 8, fpts: 3 }] }, 2, [1, 2, 3], names, states);
 assert.equal(tie.rank, 1, 'tied teams share the better place');
-assert.equal(tie.line, 'Nobody in your lineup yet');
+const level = nightState({ ...night, pgs: [] }, 3, [1, 2, 3], names, states);
+assert.equal(level.rank, 0, 'while everyone is level nobody is first');
+assert.equal(level.line, 'Nobody in your lineup yet');
 
 const done = nightState({ ...night, games: night.games.map((g) => ({ ...g, state: 'FINAL' })) }, 1, [1, 2, 3], names, states);
 assert.equal(done.final, true);
@@ -54,4 +57,9 @@ assert.equal(sameNight({ ...s, live: 2 }, s), false);
 assert.equal(loudChange({ ...s, live: 2 }, s), false, 'a count that changed can wait its turn');
 assert.equal(loudChange({ ...s, points: 1 }, s), true);
 assert.equal(loudChange(null, s), true);
+// on a watch the card cuts a long line down to who and what it was worth, by the words the rule writes (brief, NightLiveActivity.swift)
+const card = readFileSync(new URL('../../ios/App/Widgets/NightLiveActivity.swift', import.meta.url), 'utf8');
+const cuts = [...card.match(/for said in \[(.*?)\] \{/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual(cuts, [': ', ' leads your night, ']);
+assert.ok(done.line.includes(cuts[1]) && hit.line.includes(cuts[0]));
 console.log('lock night: ok');

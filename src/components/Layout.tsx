@@ -7,6 +7,7 @@ import { useSeenStamp } from '../lib/away';
 import { setIconBadge } from '../lib/webBadge';
 import { usePlayerInfo } from '../lib/playerInfo';
 import { useAppUpdate } from '../lib/appUpdate';
+import { usePlaces } from '../lib/poolShelf';
 import { useOutbox } from '../lib/outbox';
 import { LeagueMark, Wordmark, WordmarkStack } from './Brand';
 import { signOut } from '../lib/guest';
@@ -119,7 +120,7 @@ function alertMe() {
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { me, league, brand, draft, picks, notifications, refresh, sport, kind, gamesLive, session } = useLeague();
+  const { me, league, brand, draft, picks, notifications, refresh, refreshAll, sport, kind, gamesLive, session } = useLeague();
   // the shell re-draws every page when it ticks: by the second only while the draft clock is running
   const now = useNow(draft?.status === 'live' || draft?.status === 'paused' ? 1000 : 30000);
   const loc = useLocation();
@@ -152,7 +153,10 @@ export function Layout({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       // a browser filling in a saved sign-in sends a key press with no key at all
       const k = (e.key ?? '').toLowerCase();
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && k === 'k') { e.preventDefault(); openFind(); return; }
+      const held = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
+      if (held && k === 'k') { e.preventDefault(); openFind(); return; }
+      // the app has no browser around it to load the page again, so there this reads everything again, as the chip does
+      if (held && k === 'r' && isNativeApp()) { e.preventDefault(); window.dispatchEvent(new Event('sak:remount')); void refreshAll(); return; }
       if (k !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -161,7 +165,7 @@ export function Layout({ children }: { children: ReactNode }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [openFind]);
+  }, [openFind, refreshAll]);
   // the ones that were new when the bell was opened: opening it marks them read, so the sheet keeps which they were
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const playerInfo = usePlayerInfo();
@@ -271,6 +275,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const next = [...items, ...(isNativeApp() ? moreItems : [])].map((i) => i.to).concat(pool ? [] : '/player');
   useEffect(() => linksLeadFrom(kind), [kind]);
   useAhead([...next.map((to) => () => fetchPage(to, kind)), QuickFind.fetch], `${kind} ${next.join(' ')}`);
+
+  // an iPad's menu bar has every one of them (the store app, src/lib/poolShelf.ts)
+  usePlaces(findPages);
 
   // the place in the dock this page belongs to; one that is on neither list keeps the light where the member came from
   const lastLit = useRef('/');

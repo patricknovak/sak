@@ -3,6 +3,12 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "More room on your iPhone",
+   "line": "The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-30",
    "title": "Live means live",
    "line": "With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move.",
    "to": "https://app.superpoolsai.com/#/"
@@ -18,12 +24,6 @@
    "title": "Keep your words from the AI",
    "line": "The voice in your chat is an AI, and you can keep what you write from it.",
    "to": "https://app.superpoolsai.com/#/profile"
-  },
-  {
-   "date": "2026-12-28",
-   "title": "The keyboard stays up",
-   "line": "On a phone the keyboard no longer goes away each time you send a message, so three quick ones are three quick ones.",
-   "to": "https://app.superpoolsai.com/#/chat"
   }
  ]
 }

@@ -133,8 +133,7 @@ const html = `<!doctype html>
   <meta name="twitter:title" content="What shipped, week by week" />
   <meta name="twitter:description" content="Every change to Super Pools, dated and newest first, written in the pull request that shipped it. Never money." />
   <meta name="twitter:image" content="https://superpoolsai.com/og.png" />
-  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/Apple/.test(navigator.vendor) || ['barlow-condensed-900', 'inter'].forEach((n) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: \`./fonts/\${n}.woff2\` })))</script>
   <link rel="stylesheet" href="./site.css" />
   <style>
     /* the months: one chip each, sticky at the top while the log scrolls */
@@ -150,15 +149,15 @@ const html = `<!doctype html>
     .cmonth h2 small { font: 600 13px/1 Inter, sans-serif; color: var(--mute); letter-spacing: 0; }
     .cweek { scroll-margin-top: 70px; }
     .cweek + .cweek { margin-top: 18px; }
-    .cweek h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; font: 700 13px/1.2 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+    .cweek h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; font: 700 13px/1.2 'Barlow Condensed', 'Barlow Stand-in', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
     .cweek h3 small { font: 600 12px/1 Inter, sans-serif; letter-spacing: 0; color: var(--dim); }
     .clist { border-radius: 22px; background: var(--boards); border: 1px solid var(--line); padding: 2px 16px; }
     .ce + .ce { border-top: 1px solid var(--line); }
     .ce summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 60px minmax(0, 1fr) 18px; gap: 12px; align-items: baseline; padding: 14px 0; min-height: 48px; }
     .ce summary::-webkit-details-marker { display: none; }
-    .ce summary::after { content: '+'; justify-self: end; font: 900 22px/1 'Barlow Condensed', sans-serif; color: var(--ice); }
+    .ce summary::after { content: '+'; justify-self: end; font: 900 22px/1 'Barlow Condensed', 'Barlow Stand-in', sans-serif; color: var(--ice); }
     .ce[open] summary::after { content: '–'; }
-    .ce time { font: 700 13px/1.4 'Barlow Condensed', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ice); font-variant-numeric: tabular-nums; }
+    .ce time { font: 700 13px/1.4 'Barlow Condensed', 'Barlow Stand-in', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ice); font-variant-numeric: tabular-nums; }
     .ce b { font-size: 15.5px; line-height: 1.35; }
     .cb { padding: 0 0 14px 72px; }
     .cb p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--soft); max-width: 700px; }

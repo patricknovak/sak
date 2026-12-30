@@ -21,8 +21,7 @@
   <meta name="twitter:title" content="What shipped, week by week" />
   <meta name="twitter:description" content="Every change to Super Pools, dated and newest first, written in the pull request that shipped it. Never money." />
   <meta name="twitter:image" content="https://superpoolsai.com/og.png" />
-  <link rel="preload" href="./fonts/barlow-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="./fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <script>/Apple/.test(navigator.vendor) || ['barlow-condensed-900', 'inter'].forEach((n) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: `./fonts/${n}.woff2` })))</script>
   <link rel="stylesheet" href="./site.css" />
   <style>
     /* the months: one chip each, sticky at the top while the log scrolls */
@@ -38,15 +37,15 @@
     .cmonth h2 small { font: 600 13px/1 Inter, sans-serif; color: var(--mute); letter-spacing: 0; }
     .cweek { scroll-margin-top: 70px; }
     .cweek + .cweek { margin-top: 18px; }
-    .cweek h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; font: 700 13px/1.2 'Barlow Condensed', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
+    .cweek h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 8px; font: 700 13px/1.2 'Barlow Condensed', 'Barlow Stand-in', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--mute); }
     .cweek h3 small { font: 600 12px/1 Inter, sans-serif; letter-spacing: 0; color: var(--dim); }
     .clist { border-radius: 22px; background: var(--boards); border: 1px solid var(--line); padding: 2px 16px; }
     .ce + .ce { border-top: 1px solid var(--line); }
     .ce summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 60px minmax(0, 1fr) 18px; gap: 12px; align-items: baseline; padding: 14px 0; min-height: 48px; }
     .ce summary::-webkit-details-marker { display: none; }
-    .ce summary::after { content: '+'; justify-self: end; font: 900 22px/1 'Barlow Condensed', sans-serif; color: var(--ice); }
+    .ce summary::after { content: '+'; justify-self: end; font: 900 22px/1 'Barlow Condensed', 'Barlow Stand-in', sans-serif; color: var(--ice); }
     .ce[open] summary::after { content: '–'; }
-    .ce time { font: 700 13px/1.4 'Barlow Condensed', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ice); font-variant-numeric: tabular-nums; }
+    .ce time { font: 700 13px/1.4 'Barlow Condensed', 'Barlow Stand-in', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ice); font-variant-numeric: tabular-nums; }
     .ce b { font-size: 15.5px; line-height: 1.35; }
     .cb { padding: 0 0 14px 72px; }
     .cb p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--soft); max-width: 700px; }
@@ -84,10 +83,10 @@
       <div class="shead">
         <div class="eyebrow">Changelog</div>
         <h1 class="display" style="font-size:clamp(46px,9vw,76px);margin:8px 0 12px">What shipped, week by week.</h1>
-        <p class="lead">Every change to Super Pools, newest first, written in the same pull request that shipped it. 181 entries, last updated 30 December 2026. Tap a line to read it.</p>
+        <p class="lead">Every change to Super Pools, newest first, written in the same pull request that shipped it. 182 entries, last updated 30 December 2026. Tap a line to read it.</p>
       </div>
       <nav class="months" aria-label="Weeks">
-        <a href="#w-2026-12-28">Dec 28<small>25</small></a>
+        <a href="#w-2026-12-28">Dec 28<small>26</small></a>
         <a href="#w-2026-12-21">Dec 21<small>20</small></a>
         <a href="#w-2026-12-14">Dec 15<small>6</small></a>
         <a href="#w-2026-11-23">Nov 24<small>1</small></a>
@@ -98,10 +97,14 @@
         <a href="#w-2026-10-01">Oct 3<small>18</small></a>
       </nav>
       <section class="cmonth" id="m-2026-12" aria-labelledby="h-2026-12">
-        <h2 class="display" id="h-2026-12">December 2026<small>51 changes</small></h2>
+        <h2 class="display" id="h-2026-12">December 2026<small>52 changes</small></h2>
         <div class="cweek" id="w-2026-12-28">
-          <h3>28 to 30 December<small>25</small></h3>
+          <h3>28 to 30 December<small>26</small></h3>
           <div class="clist">
+          <details class="ce" open>
+            <summary><time datetime="2026-12-30">Dec 30</time><b>More room on your iPhone</b></summary>
+            <div class="cb"><p>The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more. Opened from your Home Screen it no longer floats high above the foot when the phone cuts the page short.</p><a class="textlink" href="https://app.superpoolsai.com/#/" aria-label="Open in the app: More room on your iPhone">Open it in the app</a></div>
+          </details>
           <details class="ce" open>
             <summary><time datetime="2026-12-30">Dec 30</time><b>Live means live</b></summary>
             <div class="cb"><p>With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move. The line that brings them was not getting through, while the button at the top said Live, so some of what you saw was up to five minutes old. Now it says Live only when it is.</p><a class="textlink" href="https://app.superpoolsai.com/#/" aria-label="Open in the app: Live means live">Open it in the app</a></div>
