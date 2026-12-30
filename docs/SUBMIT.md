@@ -77,12 +77,17 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
   only, Chrome on the Mac. Don't make a second one.
 - **Yours alone:** in that Chrome, open the pool Awards Night Crew at `https://app.superpoolsai.com` and fill in **Keep your pool** with an email
   you can read (a password reset is sent there) and a password used nowhere else. Nobody else can do this step: a password is yours to type.
-- What it sits in, read from the live site on 30 December: it is commissioner of **Sample Hockey League**, which has its four teams, their rosters
-  and a busy chat, and it hosts the questions pool **Awards Night Crew**, where it was still alone. No pool was on this season's NFL games, so
-  there was no "bracket opens" card and no squares grid for the reviewer to open, though the notes of step 9 describe both.
-- Five made-up members for that pool, with calls and talk, and a second pool on the NFL's weeks with a squares grid are written and tried on a
-  copy of the database (docs/DEVELOPMENT.md §9.181). They go on the live site only on your yes. Add the playoff bracket to the football pool
-  on the night of 10 January if the review is still going.
+- What it sits in, on the live site since 30 December (your yes; docs/DEVELOPMENT.md §9.181):
+  - **Sample Hockey League**, as its commissioner: four teams, their rosters and a busy chat. The account opens here.
+  - **Awards Night Crew**, the questions pool it hosts: six people, 49 calls on eighteen of its nineteen questions, and a chat about them.
+  - **Sunday Crew**, a pool it hosts on this season's NFL games: six people, picks for weeks 17 and 18, and a squares grid on Week 18's Detroit
+    at Green Bay with 26 of 100 squares taken. This is where the "bracket opens" card and the squares of step 9's notes are found.
+- The reviewer changes pool from the pool's name in the top bar, or **More > My pools**. Its own seat has no calls and no picks in either pool, so
+  the first one is the reviewer's to make.
+- The other five (Dana, Maya, Sam, Priya, Leo) are made-up members nobody can sign in as, marked as test accounts. They and the two pools come
+  out after approval, on your word.
+- Add the playoff bracket to Sunday Crew on the night of 10 January if the review is still going: the pool's questions close and the NFL's
+  weeks end that weekend, and every later version is reviewed with the same account, so it wants something fresh each time.
 - Sign in with it once on a phone, inside the app.
 - The password goes in App Store Connect only (step 9). Never in this repo, which is public.
 
@@ -149,10 +154,10 @@ The voice in your chat and the question writer are AI. The app asks before anyth
 Super Pools is not affiliated with the NFL, the NHL or any other league, team or event.
 ```
 
-**Keywords** (100 of 100)
+**Keywords** (100 of 100, on the page since 30 December)
 
 ```
-fantasy,hockey,football,pickem,bracket,squares,survivor,office pool,predictions,playoff,league,draft
+football,pickem,survivor,hockey,fantasy,playoff,bowl,picks,office,confidence,ballot,basketball,draft
 ```
 
 - **Support URL**: `https://superpoolsai.com`
@@ -189,9 +194,12 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 
 *App Information*
 
-- **Name** (11 of 30): `Super Pools`. **Subtitle** (25 of 30): `Pools for your group chat`
+- **Name** (11 of 30): `Super Pools`. **Subtitle** (27 of 30): `Brackets, Squares & Pick'em`, on the page since 30 December. Apple locks the
+  name, the subtitle and the keywords once a version is sent for review: after that they next change with version 1.0.2.
 - **Category**: Sports. Second: Entertainment.
-- **Content Rights**: Yes, it shows third-party content. See "What you decided" below before you tick the second box.
+- **Content Rights**: Yes, it shows third-party content. The page already reads "Yes, this app has the necessary rights to its third-party
+  content" (seen 30 December): the second box was ticked on 21 December, on your answer then, before the logos were decided. It is your
+  statement to Apple, so read "What you decided" below, and use **Edit** beside it if it should say otherwise.
 - **Age Rating**, Edit:
   - Simulated Gambling: **Frequent**. Contests: **Frequent**. Gambling: **No**. Loot Boxes: **No**.
   - Messaging and Chat: **Yes**. User-Generated Content: **Yes**. Advertising: **No**. Unrestricted Web Access: **No**.
@@ -235,14 +243,15 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 
 1. **Words, photos and pictures (30 December 2026).** The app shows no player photos, no news pictures and no betting words. The website is
    as it was. What is left of other people's work in the app is facts: names, scores, standings and the headlines, each with a link to
-   its source. Only you can tick the Content Rights box.
+   its source. The Content Rights box is yours alone; it already reads Yes on the page (step 10).
 2. **The clubs' own logos (30 December 2026).** From build 14 the app shows each club's actual logo, as the website does, in the version sent for
    review too. The leagues' shields come with them in the fan zones. You chose this over the emblems we drew (26 December), after two days with them. What it risks, as you were told before you chose:
    - We hold no licence for any club's logo. Apple's rule 5.2.1 asks for permission to use another's trademark, and 5.2.2 says it must be shown
      when a reviewer asks. There is none to show, and the notes above claim none.
    - If Apple refuses the app for it, the way back is the emblems: one line (`clubLogosShown` in `src/lib/features.ts`), a new build and a new
      review. That costs days, so the 4 January date matters more now. A league can also complain to Apple after release.
-   - **Content Rights** now covers the logos. Ticking the second box tells Apple you have the rights to what the app shows. Only you can tick it.
+   - **Content Rights** now covers the logos. Ticking the second box tells Apple you have the rights to what the app shows. Only you can tick it, and it is
+     already ticked, since 21 December (step 10): leaving it so is the same statement.
    - The emblems are still in the app (docs/BRAND.md §6): one stands in when a logo doesn't load. Nothing is switched on or off after a review.
 3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over. The new words don't change the
    answer: calls with coins at moving prices are what Apple's question describes.

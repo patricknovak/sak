@@ -5641,6 +5641,24 @@ them, and the live database's own `_accept_invite` (migration 345's; 412 is not 
 same fingerprints there as here. It is kept with the project's files, not in this repo: it runs once, on live data, as the paste files of other
 one-off changes do.
 
+**On the live site** since 14:52 UTC on 30 December 2026, on Patrick's "Yes, fill it in". Awards Night Crew has six people, 49 calls for 600 coins
+on eighteen of its nineteen questions over 21 to 29 December, twelve messages and eight reactions. Sunday Crew is the pool on the NFL's weeks: six
+people, 128 picks for weeks 17 and 18, and "Week 18: DET at GB squares" with 26 squares taken. The reviewer's seat has no calls and no picks in
+either, its coins as they were, and the account still opens on Sample Hockey League. The ten alerts it made are the host's own, five in each pool
+(somebody joined); no seat in either pool has a phone or a browser signed up for alerts, so nothing rang. No other league was touched, the
+database's log was clean, and `stats_gen` did not move: the first real start of a pool since §9.182.
+
+- **How it went in.** The live site was read again first: the pool as it had stood, and nothing set up another way. The functions the script goes
+  through were listed by running it on a fresh copy with `track_functions` on: 45 of ours. Those 45, and the 23 triggers on the 19 tables it
+  writes, had the same fingerprints on the live site as on the copy. The connector takes a statement as text and no file, so the text went inside
+  a block that runs it only if it is the text that was tried: comments out, each emoji written as JSON's own escapes so every letter is plain,
+  and `execute` only when its md5 (a run of white space counted as one space) is the copy's. A text one letter off is refused and nothing runs,
+  which was tried on a copy first.
+- **How it comes out**, after approval and on Patrick's word: the two pools are archived (`leagues.status`) or removed by their host in the app,
+  and the five accounts are the ones with `sample` true in their account data.
+- **Two things it leaves.** The reviewer's own account is not marked `is_test`, so the platform's week counts Sunday Crew as a pool started. And
+  the voice posts in both pools on days something happens, as it does in the sample league, at a few cents a post.
+
 **What it wants afterwards.** The pool's questions close on 10 January and the NFL's weeks end that weekend, so the sample world goes stale then. Every
 later version of the app is reviewed with the same account: it wants something fresh before each submission, the playoff bracket from the night
 of the 10th first.
@@ -5685,3 +5703,39 @@ function. The pools section holds that a start leaves `stats_gen` where it was. 
 the function went from the old fingerprint to the migration's, with the rights it had (its owner and the service role) and its trigger; the points
 kept, the values kept and every league's profile had the same marks as before; not one of the 24,238 lines differed from a fresh count;
 `stats_gen` had not moved; and the database's log had nothing in it.
+
+### 9.183 The words the App Store searches by (30 December 2026)
+
+The website brings about ten visits a day (`private.funnel_daily` since 19 December: 114 views of the landing's pages in twelve days, four opens
+of the start page, and two starts that were the reviewer's own sample pools). So on release day most new people will meet Super Pools in the App
+Store's own search. [Apple says what that search reads](https://developer.apple.com/app-store/search/): the name, the subtitle, the keywords and
+the primary category first, then how people take to the app. It also says a word said twice is a word wasted, "Don't repeat any words included
+in your app name, subtitle, or category", and that a plural counts as its singular.
+
+- **What was on the page.** Name `Super Pools`, subtitle `Pools for your group chat`, keywords
+  `fantasy,hockey,football,pickem,bracket,squares,survivor,office pool,predictions,playoff,league,draft`. The subtitle said "Pools" again and
+  named nothing the app does, and the keywords said "pool" a third time. The promise is a line for a person, not for a search: it stays where a
+  person reads it.
+- **What is there now**, on Patrick's "Yes, subtitle and keywords", saved and read back on both pages: subtitle `Brackets, Squares & Pick'em`
+  (27 of 30), keywords `football,pickem,survivor,hockey,fantasy,playoff,bowl,picks,office,confidence,ballot,basketball,draft` (100 of 100). The
+  three games people look for by name moved up into the subtitle, which is also what is read under the name in a search result. Out of the
+  keywords went the words the name and the subtitle now carry (bar `pickem`, which is how Pick'em is typed), `predictions` and `league`; in came
+  `bowl`, `picks`, `confidence`, `ballot` and `basketball`, and `office` stands by itself since "pool" comes from the name.
+- **Every word is something the app has, in the app's own words**: Your picks, confidence pick'em, a questions pool for an awards night, the
+  NBA's games. `bowl` is there for the squares on the big game. Apple reads the three fields together, which is why it says not to repeat a
+  word, so "super" from the name and `bowl` from the keywords can meet that search, and no league's trademark is written anywhere
+  (docs/APP-STORE.md §1).
+- **A word that was wrong for twenty minutes.** The list first offered and typed had `props` where `picks` is. Since that morning the store app
+  says no betting word (§9.174): a prop sheet is a question sheet there, and `plain` turns "props" into "player lines". A keyword the app
+  itself won't say reads like a betting app to the reviewer the words were taken out for, so it came out the same hour and Patrick was told.
+  The lesson is the test's: `supabase/tests/store-words.test.mjs` puts the name, the subtitle, every keyword and every text the docs give to
+  paste through `plain`, and fails when one comes back changed.
+- **What stayed.** The name. Rival apps carry a game in theirs ("Squares - Football Squares", "Pro Pick'em", "Splash Sports: Survivor & DFS"),
+  and `Super Pools: Squares & Pick'em` fits in thirty letters; it was offered and not taken. The first App Store picture still says "Pools for
+  your group chat", and so does the website. The category is Sports.
+- **What it rests on.** Apple's two pages ([search](https://developer.apple.com/app-store/search/),
+  [the product page](https://developer.apple.com/app-store/product-page/)) and the store's own results on the day. There were no figures for how
+  often a word is searched, so the choice of words is judgment. Once the app is out, App Analytics in App Store Connect says how many people
+  came by search: read it before the words change again.
+- **When they can change.** Apple locks the name, the subtitle and the keywords when a version is sent for review; after that they next change
+  with version 1.0.2. The promotional text changes any day with no review, and search doesn't read it.

@@ -109,6 +109,10 @@ const SWAPS: readonly Swap[] = [
 
 export const plain = (text: string): string => SWAPS.reduce((t, [from, to]) => t.replace(from, to as string), text);
 
+// What a betting word looks like, in capitals too: the tests ask it of every page (plain-words) and of every text that goes on the app's
+// page in the store (store-words). `plain` above rewrites; this only finds.
+export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over\/under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in)\b|[’']s Book\b|🎰/iu;
+
 // a line the league's own voice wrote around what a member called something ('Sam wins the bet "I bet the Leafs lose"'):
 // what stands in quotation marks is the member's, and is left as it was written
 export const plainLine = (text: string): string => text.split(/("[^"\n]*"|“[^”\n]*”)/).map((x, i) => (i % 2 ? x : plain(x))).join('');
