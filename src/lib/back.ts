@@ -2,7 +2,8 @@
 // signal is read by itself once there is one. A phone that lost its connection says when it has it back. One on a hotel's
 // or an arena's Wi-Fi thinks it never lost it, so nobody will say: while something on screen is waiting, it is asked for
 // (src/lib/waiting.ts).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { hearMet, lastMet } from './line';
 import { callInLent, getsThrough } from './supabase';
 import { waitingList } from './waiting';
 
@@ -28,6 +29,10 @@ export function onRefresh(fn: () => void) {
 // what was asked for this lately is not asked for again with the rest: the page a pull has just drawn afresh, or a part that
 // heard the signal come back
 const LATELY = 5000;
+
+// Whether what last didn't get through met the server's own trouble, with a way through to it (30 December 2026,
+// docs/DEVELOPMENT.md §9.179): what says something couldn't be read says "busy" then, and never "check your connection"
+export const useBusyLine = () => useSyncExternalStore(hearMet, lastMet) === 'busy';
 
 // a part of a page that couldn't be read: `fn` each time there is a way through, for as long as `lost` stands on the screen
 export function useWhenBack(lost: boolean, fn?: () => unknown) {

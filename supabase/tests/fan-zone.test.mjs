@@ -3,7 +3,7 @@
 // that quote their evidence.
 import assert from 'node:assert/strict';
 import { inSlices } from '../../src/lib/slices.ts';
-import { assess, rankIn, METRICS } from '../../src/lib/fanZone.ts';
+import { assess, rankIn, stillAhead, METRICS } from '../../src/lib/fanZone.ts';
 import { crease as officeCrease, blame, goaliePlan, goalieMarket, targets, coaching, questions, goalieRecs } from '../../src/lib/fanOffice.ts';
 import { outlook, outlookParts, truth, splits, form, ahead, players, crease, champion, deepRecs, eras, historyFacts, pickVerdict, springOf, inProgress, priceMoves, missShare } from '../../src/lib/fanDeep.ts';
 
@@ -230,4 +230,16 @@ console.log('fan zone: the assessment reads the numbers ok');
   const rival = outlook({ ...withMoves({}), moves: { season: 20262027, lgSvp: 0.905, at: '', clubs: { ...clubs, X1: { ...quiet, goalies: [star, quiet.goalies[0]] } } } }, 1500, { now });
   assert.ok(rival.all.X1 > same.all.X1, 'the rival that landed the goalie climbs');
   console.log('fan moves: trades and injuries price into the crease and the outlook');
+}
+
+// a kept copy's next game: one that began over five hours ago has been played, one on now or to come is still ahead,
+// and one with no time on it, or a time nobody can read, is left alone
+{
+  const now = Date.parse('2026-12-30T05:00:00Z');
+  assert.equal(stillAhead('2026-12-27T22:25:00Z', now), false, 'Sunday’s game on Tuesday night');
+  assert.equal(stillAhead('2026-12-29T23:30:00Z', now), false, 'five and a half hours gone');
+  assert.equal(stillAhead('2026-12-30T02:00:00Z', now), true, 'three hours in: it may still be on');
+  assert.equal(stillAhead('2026-12-31T00:00:00Z', now), true);
+  assert.equal(stillAhead(null, now), true);
+  assert.equal(stillAhead('TBD', now), true);
 }

@@ -1,5 +1,6 @@
 // The crests of ours (src/lib/crest.ts), fetched the first time one is needed (27 December 2026, docs/DEVELOPMENT.md
-// §9.144). The site draws the clubs' own logos and may never need them; the store app loads them before its first page.
+// §9.144). A page draws the clubs' own logos and may never need them; the store app, which has to open with no signal
+// too, loads them before its first page.
 import { useEffect, useSyncExternalStore } from 'react';
 
 type Art = typeof import('./crest');

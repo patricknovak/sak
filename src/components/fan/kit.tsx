@@ -14,7 +14,7 @@ const LEAGUE_MARK: Record<string, [string, string]> = {
   epl: ['https://a.espncdn.com/i/leaguelogos/soccer/500/23.png', 'https://a.espncdn.com/i/leaguelogos/soccer/500-dark/23.png'],
 };
 // a club's mark in any league: the NHL's from its own feed, the rest from ESPN's (`light` for a white tile), and a crest
-// of ours in the store app or when there is no logo (Crest). A soccer crest is found by the club's `name`.
+// of ours when there is no logo or where clubLogosShown says no (Crest). A soccer crest is found by the club's `name`.
 export function ClubMark({ league, code, logo, name, size = 26, light, className }: { league: string; code: string; logo?: string | null; name?: string | null; size?: number; light?: boolean; className?: string }) {
   if (league === 'nhl') return <NhlLogo abbr={code} size={size} light={light} className={className} />;
   const club = { name: name ?? code, short: code, logo: null };

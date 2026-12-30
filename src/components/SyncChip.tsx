@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, RefreshCw, WifiOff } from 'lucide-react';
 import { useLeague, useNow, type Sync } from '../lib/store';
+import { useBusyLine } from '../lib/back';
+import { PRODUCT } from '../lib/brand';
 
 // Is what's on screen live? (6 December 2026, Patrick: "make it such that updating is clearer and you can tell if you
 // have live data or old data that is not updated, and make it easier to update to live data.")
@@ -86,6 +88,7 @@ export function SyncChip({ className = '', wide = false }: { className?: string;
 const PULL = 72;   // how far to pull before letting go updates (px)
 export function PullToRefresh({ off = false }: { off?: boolean }) {
   const { refreshAll } = useLeague();
+  const serverBusy = useBusyLine();
   const [pull, setPull] = useState(0);
   const [state, setState] = useState<'idle' | 'pulling' | 'busy' | 'done' | 'failed'>('idle');
   const start = useRef<{ y: number; x: number } | null>(null);
@@ -147,7 +150,7 @@ export function PullToRefresh({ off = false }: { off?: boolean }) {
   if (state === 'idle') return null;
   const ready = pull >= PULL;
   const y = state === 'pulling' ? pull : PULL * 0.75;
-  const label = state === 'busy' ? 'Updating…' : state === 'done' ? 'Up to date' : state === 'failed' ? 'Couldn’t update. Check your connection' : ready ? 'Let go to update' : 'Pull to update';
+  const label = state === 'busy' ? 'Updating…' : state === 'done' ? 'Up to date' : state === 'failed' ? (serverBusy ? `Couldn’t update. ${PRODUCT.name} is busy` : 'Couldn’t update. Check your connection') : ready ? 'Let go to update' : 'Pull to update';
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-0 z-[45] flex justify-center lg:hidden"
       style={{ transform: `translateY(calc(env(safe-area-inset-top) + ${Math.round(y)}px))`, transition: state === 'pulling' ? 'none' : 'transform .25s ease' }}>

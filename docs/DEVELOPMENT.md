@@ -4216,6 +4216,8 @@ nothing shows before it is run).
 
 ### 9.137 Before build 6: no club logos in the app, nothing about a group's money, co-host in the chat (26 December 2026)
 
+The clubs' logos are back in the app from build 14: Patrick's decision of 30 December 2026, §9.177. The rest of this section stands.
+
 - **A club's logo from ESPN is its mark** (Apple's rule 5.2.1). In the store app `Crest` and `ClubMark` draw the club's
   letters on its own colour, the way `/nfl-playoff-bracket` goes without logos, and the standings show the name alone;
   a fan zone's shared picture has the club's code. One switch, `clubLogosShown()` in `src/lib/features.ts`; the site is as
@@ -4402,7 +4404,8 @@ visuals throughout. The app should be amazing and beautiful". Every main screen 
 season, then redrawn. No migration.
 
 **The clubs' crests.** §9.137 took the clubs' own logos out of the store app and left letters. We have no licence for a club's mark, and
-a switch that brought them back after approval would break 2.3.1. So the app has crests of our own:
+a switch that brought them back after approval would break 2.3.1. So the app has crests of our own (since 30 December 2026 it draws the clubs'
+own logos again and these stand in for one that doesn't come, §9.177):
 
 - `src/data/crests/`: an emblem for each of the 124 clubs of the NHL, NFL, NBA and MLB, the shirts of 131 soccer clubs with the feed's
   letters on the chest, a mark for each league (its game's gear, never its shield), and a cut stone with its letters for any other club.
@@ -5267,7 +5270,7 @@ out." It is the store app alone, on an iPhone, an iPad and Android; the site is 
   (-125) and the dice are left out too.
 - **Pictures.** `photosShown` is the third of its kind beside `leagueMediaShown` and `clubLogosShown`. Photos and news pictures are taken out where they arrive (`withoutPhotos`:
   every answer from nhl-hub, fresh or kept, the player function, Yahoo and the news table), so the app doesn't even ask for one, and `Mug` draws a
-  player's initials on his club's colour with our emblem. A member's own picture in the chat stays.
+  player's initials on his club's colour with our emblem (the club's own logo since later that day, §9.177). A member's own picture in the chat stays.
 - **The age answer stays.** Coins on an outcome at moving prices are what Apple means by simulated gambling, whatever they are called.
 
 **Held** by `supabase/tests/plain-words.test.mjs`, which reads every page and fails on a betting word that isn't put through the list, or that the list
@@ -5352,3 +5355,210 @@ numbers were right. Five other things were wrong.
 
 Tests: `garry-trade.test.mjs` (the 29 December offer from the live numbers), `garry-editor.test.mjs`, and new cases in
 `garry-talk.test.mjs` (the 28 December messages, the invented jabs, the worn phrases from the real wraps). No migration.
+
+### 9.177 The clubs' own logos are in the app (30 December 2026)
+
+Patrick, after two days with the emblems we drew (§9.144): "I am not a fan of the new logos. Ideally I want to add the actual logos for the app
+version". Asked when, with what it risks laid out, he chose "Now, in the next build" over waiting for Apple's first approval. It reverses his decision
+of 26 December (§9.137).
+
+- **What changed.** `clubLogosShown()` (`src/lib/features.ts`) says yes everywhere, so `Crest`, `ClubMark`, `ClubPlate`, `NhlLogo`, the corner of a
+  player's `Mug` and the scoreboard's tiles draw each club's logo in the app as on the site: ESPN's for every league but the NHL, the NHL's own
+  for its clubs. A picture shared from a fan zone has it too, asked through the Worker's `/api/img`, the one way a canvas may use it. The
+  leagues' own shields come with them where the site has them: on the fan zones' index and on a league's board.
+- **The emblems stay.** The crest we drew for a club stands in when its logo doesn't come: no signal, a host that is down, a club the feed has no
+  picture for. The app still has the drawings in hand before its first page (`src/lib/native.ts`), so that needs no way through either.
+  docs/BRAND.md §6 keeps the rules for drawing one, and a new club or league still gets its own.
+- **What he was told before he chose.** We hold no licence for any club's logo. Apple's rule 5.2.1 asks for permission to use another's
+  trademark, 5.2.2 says it must be shown when asked, and developers on Apple's own forum expect league logos to be refused without one. A refusal
+  costs the days of a new build and a new review, with the NFL playoffs opening on 10 January. A league can also complain to Apple after
+  release. The Content Rights answer in App Store Connect covers the logos now, and only Patrick can give it.
+- **The way back** is one line, `clubLogosShown = () => !isNativeApp()`, and a new build. It is never a switch thrown after a review: what the
+  reviewer is shown is what the store has (rule 2.3.1).
+- **What stays out of the app.** Player photos and news pictures (§9.174), the NHL's clips, recaps and team radio (`leagueMediaShown`), and the
+  two promo films: they were filmed on the site with the Book and Side Bets in the picture, so `PromoVideo` now asks `isNativeApp()` itself. The
+  App Store's pictures and listing still show no real league, event, club or player.
+- **The notes for the reviewer** (docs/SUBMIT.md) said the clubs were emblems we drew and that the app showed no team logos. For build 14 they say
+  what is true of it: clubs are shown by name and logo to say which team a score or a pick is about, and Super Pools is not affiliated with or
+  endorsed by any league or club. They claim no permission.
+
+**Found on the way, on the website.** Looking at the app's screens with logos in them showed a finished game's card in NHL centre's scores with the
+losing club's crest as wide as the card. It had been so on the live site since 28 December (§9.151): the crest was dimmed by handing `NhlLogo` a class,
+and a class there is taken as the picture's size, which the NHL's drawings don't say for themselves. Seven finished games had one 488 points wide
+that night. The app never showed it, having no logos then. The crest is dimmed from outside now (`faded`, as everywhere else), and `NhlLogo` writes
+its size on the picture whatever it is handed.
+
+**The NHL's logos at their size.** With the logos in the app, a look in the simulator showed the NHL's clubs at a little over half the size of the
+NFL's in the same squares, as they have always been on the site. The NHL draws every mark in the middle of a sheet of 960 by 640 with room all round
+it, where ESPN cuts its pictures close: the Oilers' mark is 564 of the sheet's 960 points. The sheet is a drawing, and a drawing's address can name the
+part of it to show (`#svgView(viewBox(...))`), so `cutClose` (`src/lib/logoFit.ts`) gives a club's address the part its mark stands in, with a
+twentieth of its longer side clear all round, and the mark fills its box as another league's does: from a fifth larger (the Kings, as wide as the
+sheet lets a mark be) to three quarters larger (the Rangers' shield). It is the same file, asked for once, and the league's own shield goes the same
+way. Where each mark stands was measured from the NHL's own files for a white ground and a dark one; a club that isn't in the table keeps its whole
+sheet, which is never wrong, only small. What a browser does with it, each found by trying:
+
+- **An iPhone keeps the sheet's shape.** Chrome takes the picture's shape from the part named. An iPhone goes on believing the picture is as wide as
+  its sheet, so told to keep that shape (`object-contain`) it draws the mark as small as before. A picture cut close is given `object-fit: fill`
+  (`cutFit`) and a box with both its sides said; a drawing keeps its own shape either way. Tried in the simulator's Safari on iOS 27.2: nothing is
+  cut, and one file drawn whole and cut close on the same page comes out right both times.
+- **No row is taller.** With no class, `NhlLogo`'s picture has always stood two thirds as tall as its `size`: the page's stylesheet lets a
+  picture's height follow its width, and the sheet is that shape. Every row and card was laid out round that. Cut close, the picture is drawn `size`
+  each way about the same middle and keeps the room it always took (a sixth of `size` given back above and below), so nothing moves.
+- **A watermark keeps its sheet.** The faint mark behind a card (`size` 120 and up) was placed by eye with that room round it.
+
+A club that changes its logo may draw outside the part the table names and be cut at the edge. `scripts/nhl-marks.mjs` measures the NHL's files
+against the table (it draws each one and finds how far its ink reaches) and names the line to change, and the `NHL logos` workflow runs it daily,
+on any change to the table, and by hand. It needs a way through to assets.nhle.com, which a cloud session doesn't have. The website is put right by a
+merge; the app carries its own copy of the table, so there a changed logo waits for the next build, cut by no more than it grew.
+
+**A picture drawn for sharing.** Two places draw a club's logo themselves and are handed the drawing, not an address: the canvas a fan's shared
+picture is made on (`src/lib/fanCards.ts`) and the Worker's cards, the pictures a fan zone's link unfolds with (`worker/fans.ts`). Neither has a
+shape to go by when a drawing says no size, and both stretched it to the square they gave it: every NHL club's logo has stood half again as tall as
+it is in both, since the pictures were first made (a round mark came out 60 points wide and 92 tall on its white tile). `cutSheet` tells the drawing
+itself the part its mark stands in, the same part the address names, and a size of that shape. Then whoever draws it keeps the shape: the canvas
+draws every logo and crest through `contain` (its own shape, in the middle of its square), and the Worker's two pictures say `objectFit: 'contain'`,
+without which satori pulls a picture to the width and height it is given.
+
+- **The shared picture reads the drawing as words.** It asks the Worker's door (`/api/img`) for an NHL logo as before, now with `fetch`, hands the
+  words to `cutSheet` and makes the picture from what comes back (a `data:` address, the way our own crests are drawn). A door that answers nothing
+  still leaves the crest we drew, and six seconds is still all a logo gets.
+- **A drawing we haven't measured** is told its sheet's size, so it comes out small and true. One on another sheet keeps its own view: the table's
+  numbers mean nothing there.
+- **The faint mark stops at the footer's rule.** The large faint logo behind a shared picture ran under its footer. The NHL's marks carry their ®
+  at the bottom right, and drawn at its shape the Oilers' came out just after SUPER POOLS, as if it were ours (seen in the simulator). The faint mark
+  is cut at the rule now, for every league, and the product's line stands on plain ground.
+- **When it shows.** The Worker keeps a picture it drew for an hour, and a chat app keeps what it fetched until the page's numbers change the
+  picture's tag. The fan zones' front page has a tag that never changed, so it was moved on by hand (`fan-zones-3`).
+
+**Also found in that look.** The Chiefs' zone, which nobody had opened for two days, said its next game was Sunday's, already played: a zone opens on
+the copy last kept and the fresh one lands behind it (§9.30). A game that began over five hours ago isn't next (`stillAhead`, `src/lib/fanZone.ts`):
+another league's zone leaves the line out until the fresh copy lands, and the NHL's takes the first game still ahead. `fan-zone.test.mjs` holds it.
+
+**Held** by `e2e/app-store-review.spec.ts`: the Sports centre and thirteen NHL screens ask for the clubs' logos in the app and on the site, and no crest
+in a row or a tile is larger than it (the stand-in says no size, as the NHL's don't); every NHL logo there is asked for close, fills, and stands in a
+square; a club whose logo doesn't come has our crest in the app; a shared picture asks the Worker for the club's crest and is drawn without it too;
+and no page draws a logo without asking the switch. `e2e/app-fantasy-league.spec.ts` and `e2e/app-pool-pages.spec.ts` have the tiles of a game night
+and of a pool's game day. `supabase/tests/logo-fit.test.mjs` holds the table: every club of today has its part, on the sheet and about its middle,
+nothing but a club's logo of today is touched, and both places that draw a logo ask. It also draws a cut drawing the way the Worker does (satori, then
+resvg) and measures the ink: round and as large as its square allows, where the sheet as it came is half again as tall; and a journey in
+`e2e/app-store-review.spec.ts` reads a shared picture back and measures the mark on its tile (on the code before, 60 by 92), and reads the
+picture's colour just over the footer's rule and just under it.
+
+### 9.178 An answer without its numbers is a read that failed (30 December 2026)
+
+Found reading the app's own log in the simulator, on the made-up league of the App Store's pictures (`scripts/app-demo.mjs`): NHL centre's standings
+was the whole-screen error card, "undefined is not an object (evaluating 'e.map')". That world's feed answers `{}` for what it wasn't given, and the
+page read `standings.rows.map(...)` as it came. Tried on every page that reads the sports feed, with the feed answering `{}`: NHL centre's standings,
+schedule, leaders and a club's sheet came down, and so did every fan zone page, the NHL's and the other leagues'. With `null` nothing was caught at
+all: the read threw inside its own answer and the page stood on its shimmer for good.
+
+It can happen for real. The feed hands out copies it kept (`cached` in nhl-hub: `hub_cache`, fifteen minutes to twelve hours old, older still while one
+is being rebuilt or the NHL is down) and so does the phone (`src/lib/hubKeep.ts`, its two dozen most recent, for as long as nobody opens them). A copy
+made before a page learned to read something doesn't have it, and the page opens on the copy first.
+
+- **One rule for each answer** (`src/lib/hubWhole.ts`): the lists and parts its page reads with no guard, the ones its type says are always there.
+  The names are held to the type, so one that isn't in it won't build. What was added to an answer later is optional in its type and read with a guard
+  (`table?`, `moves?`), so a copy from before it existed still draws, and it stays out of the rule.
+- **Held at the two doors.** Fresh from the feed (`hub` in `src/lib/nhlhub.ts`) an answer that isn't whole is a read that failed: the edge's copy
+  sends the question on to the function itself, and the function's throws. From the phone's own copies (`useKeptHub`) one that isn't whole is not
+  shown. The page then does what it does for any read that failed (§9.156): keeps what it had, or says it couldn't be read and offers to ask again.
+- **A task with no rule passes as it came.** The scores and the news are read with a guard everywhere (`games ?? []`, `items ?? []`), and the test
+  below names them: a new answer read through `useKeptHub` gets a rule or joins that list.
+- **Nothing that works today is turned away.** Asked of the live feed before this went anywhere: 23 answers across the eleven tasks (three NHL clubs,
+  the NFL, the NBA and the Premier League, some of them copies being rebuilt) and all 185 copies in `hub_cache`, the oldest two weeks old. Every one
+  is whole. And each rule is held to nhl-hub's own code, so it can never ask for a part the function doesn't build.
+
+**A feed that stays down is asked less and less often.** What waits for a way through is asked again after ten seconds, then twenty, forty, up to five
+minutes (`src/lib/waiting.ts`). A read through `useKeptHub` forgot between asks that it was waiting, and took the page's "couldn't load" away for the
+length of each ask, so the card and its place in the queue were made anew every time: seven asks in the first minute, each one a call to the function,
+from every phone on the page, for as long as it stood open. What was lost now stays lost, and said, until an answer lands, as `useRead` has it: three
+asks in the first minute, five in the first five. A read nobody is waiting on (a tab that isn't open) waits for nothing.
+
+**Try again answers the tap.** With the words standing through the ask, a tap on Try again showed nothing until the answer came. The button says
+"Trying again…" for a moment and can't be tapped twice (`LoadError`, on every page that has one).
+
+**The made-up world sends nothing out.** The page that came down in the simulator was reported to the live project as if a member had met it, twice:
+the reports' sender keeps the browser's own `fetch`, so the world answering the app's `fetch` never saw it go. What the app sends about itself (error
+reports, the counts) stands down for a browser that says a script is driving it, so `scripts/store/demo.mjs` says so before the app's code runs.
+The two reports were closed in Sentry with a note of where they came from.
+
+**Held** by `supabase/tests/hub-whole.test.mjs` (each rule takes the least answer and nothing less; each name is one nhl-hub's builder writes into its
+answer; both doors ask; every answer read through `useKeptHub` has a rule or is guarded), `supabase/tests/made-up-world.test.mjs`, and
+`e2e/app-feed-answers.spec.ts`: each of the pages says it couldn't be read where it came down, is whole on the next try, and opens on what the phone
+kept when the feed loses its numbers again; a copy kept without its table isn't shown; and a feed that stays down is asked three times in the first
+minute, where the code before asked seven.
+
+### 9.179 The database's own trouble is not its answer (30 December 2026)
+
+Found going one step wider than §9.178: 85 pages of the app opened cold (a fantasy league in season, a pool) under nine ways the server can answer
+badly, and 70 addresses that name a club, a league, a team, a player or a question that doesn't exist. No page comes down on anything the live
+server can send. But the first read of the app believed one kind of answer it should not have.
+
+The database stops whatever takes it more than eight seconds for a member, three for somebody not signed in, and whatever has waited eight for a
+lock (`57014` and `55P03`, both sent as HTTP 500). While it restarts, or has no connection to spare, the door in front of it turns every request
+away (`PGRST000` to `PGRST003`, classes `08` and `53`: 503 and 504). Each comes back as an error written in JSON,
+and the line (`src/lib/line.ts`, §9.156) handed any JSON on as the server's say: only a browser's own words, ours, and a gateway's HTML page counted
+as "didn't get through". Measured with one table failing at a time, on a phone with nothing kept:
+
+- **`teams`** answered that way: "You're signed in, but you're not in a pool yet", with Delete my account under it. Asked once, never again.
+- **`league`** not coming, by a cut line too: the app opened as "SAK SUPERLEAGUE", with The Johnson and The SAK Cup, on somebody else's league. The
+  store's default brand is the founding league's, and the door only stood when it didn't know who was signed in.
+- **A sport's own row** (`sports`, read for every league that isn't hockey: the soccer and baseball pools on live): its error was never looked at,
+  so the league was drawn in hockey's words, and the phone's kept copy was written that way.
+- **Any other table** (`rosters`, `standings`): the page opened on empties with a "Not live" chip, and nothing asked again. A cut line was asked
+  again; a server's error was not.
+- **A save** the database stopped came back as "canceling statement due to statement timeout".
+
+None of it has happened on live in the last day (the Postgres log has no statement stopped in 24 hours). It is what a crowded night would look like.
+
+- **The rule** (`PASSING` in `line.ts`): on the database's own addresses (`/rest/v1/`: tables, views and every `rpc`), an answer over 500, or a 500
+  whose code is of a kind that passes (stopped or restarting, class `57`; no room or no connection, `53` and `08`; two requests in each other's way,
+  `40` and `55P03`), is written by the line as `BUSY`. So `cutOff` is true, and what already waits for a way through asks again by itself, less
+  and less often (`src/lib/waiting.ts`): a page's own `useRead`, the chat's outbox, the draft queue. The status is kept, so the client's own
+  three more tries of a 503 read still go.
+- **The store asks again for the table that didn't come, and for nothing else** (`owed` in `src/lib/store.tsx`). After a cut line everything is
+  read again, since nothing on screen is known to be current. A busy server is another matter: the line was open and the live changes kept coming,
+  and a database out of breath is not helped by every phone asking for all of it at once. Each table it couldn't answer for waits by itself and
+  is asked at ten seconds, thirty, seventy, up to every five minutes. With nothing left behind, the chip is no longer told the last update
+  failed, and the league is kept on the phone as after a whole read.
+- **A fault keeps its own words.** Anything else the database answers with 500 (`XX000`, `42P17`, `P0002`, a 500 with no code) is a fault in what
+  it was asked to do, and would fail the same way every time: it is not asked again. A rule's own refusal (`P0001`, a 400) was never touched, and
+  neither are the functions, the sign-in or the photos.
+- **Nothing was done with what the database stopped**: a statement that is cancelled is rolled back. So "Super Pools is busy just now. Try again in
+  a minute." is true of a save, and the same tap is there to make again.
+- **A save whose answer the gateway lost is another matter** (`MAYBE` in `line.ts`: 502, 504, and Cloudflare's 520 and 524, with no code of the
+  database's in it). The request may have reached the database and been done, so it is "No answer from Super Pools", which says to look before
+  trying again, as a save that waited twenty seconds for nothing already was. A read answered that way is busy like the rest, and so is a save the
+  gateway never passed on (503, 521).
+- **The door** (`loadFailed` in the store, drawn in `src/main.tsx`) stands whenever a first read, with no copy kept on the phone, never learned who
+  this is (`teams`) or which league is open (`league`), whatever the reason, a fault included; and it is drawn when either is missing, where it
+  was drawn only for the first. It tries again by itself for all of them, the whole first read each time. With both known the league opens and
+  what is missing is asked for behind it: before, a cut line on any other table left the door standing unseen, and the launch picture came back
+  over the open league to read everything again. `loadFailed` now says which it was, and the door has the words for each:
+  `'line'` is "Can't reach Super Pools", check your connection; `'busy'` is "Super Pools is busy just now", with nothing about a connection, so
+  nobody is sent to fix a Wi-Fi that is fine. `busy(e)` in `line.ts` tells the two apart wherever the words differ (the draft queue's toast).
+- **The league's row, its brand and its sport are set together** (the store's `league` read), once all three have come: a sport's row that
+  couldn't be read fails the read, where it fell back to hockey. A sport with no row is still hockey's.
+- **What couldn't be read says which it was** (an eighth commit, the same day). The line keeps which of the two the last request that didn't get
+  through met (`lastMet` in `line.ts`: the server's own trouble, or no way to it; a gateway that lost the answer to something sent counts as the
+  server's, since the connection is fine), and a page hears it change through `useBusyLine` (`src/lib/back.ts`). `LoadError` says "Couldn't load
+  the week just now. Super Pools is busy, and this tries again by itself in a moment." where it said "Check your connection and try again", which
+  it still says when the line is cut; the pull to update and the commissioner's history card follow it. An invite somebody has just tapped
+  (`src/pages/Join.tsx`) said "Couldn't reach Super Pools to read this invite. Check your connection" for any read that failed, and then waited
+  for a tap: it says busy when that is what it was, and asks again by itself either way, with what it says left on the screen until there is an
+  answer. Someone who tapped a link in the group chat on a crowded night has nothing else to go on.
+- **Not changed.** While one of the store's other tables waits to be asked again the page shows it empty, not "not known": the next step, if a
+  night ever needs it. The chip's "The last update didn't get through" is true of both.
+
+**Held** by `supabase/tests/line.test.mjs` (ten kinds of passing trouble, on a read and on a save, are `BUSY` with their status and no way through;
+a gateway's own answer, in JSON or as a page, is busy for a read and "no answer" for a save when it may have been done; four kinds of fault, a 500
+with no code and a rule's refusal keep their own words; a function's answer is left alone) and
+`e2e/app-busy-database.spec.ts`: a new phone on a night the database stops what takes too long, and on one it is restarting, meets the busy door,
+never "you're not in a pool" nor Delete my account, is asked again after ten seconds and let in by itself once the database answers; a league whose
+row didn't come, stopped or cut, meets the door and never the founding league's name; a football league whose sport's row didn't come meets the door
+and then names its own centre in the dock, never hockey's; a table stopped on the way in is asked for again once, with nobody touching anything,
+and no other table with it; one that stays stopped is asked for twice in the first minute and the rest not at all; and a lineup move the database
+stopped says so in our words and goes through on the second tap. All eight fail on the code before. Two more for what a page says: a part of a page
+the database stopped says Super Pools is busy and never "check your connection", says the other once the line itself is cut, and is there by itself;
+and an invite opened on a busy night says so, never a bad link, is asked again with its words still on the screen, and opens by itself. Both fail
+on the seventh commit. `line.test.mjs` holds which of the two was met last, and that whoever listens hears a change and nothing else.

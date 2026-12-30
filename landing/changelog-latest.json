@@ -3,27 +3,27 @@
  "entries": [
   {
    "date": "2026-12-30",
-   "title": "More room on your iPhone",
-   "line": "The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more.",
+   "title": "A busy night says so",
+   "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
    "to": "https://app.superpoolsai.com/#/"
   },
   {
    "date": "2026-12-30",
-   "title": "Live means live",
-   "line": "With the app open, hockey scores and clocks, tonight's points, the table, lineups and alerts now change on your screen the moment they move.",
-   "to": "https://app.superpoolsai.com/#/"
+   "title": "Pages stay up without their numbers",
+   "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
   },
   {
-   "date": "2026-12-29",
-   "title": "The website opens with no signal too",
-   "line": "In a browser or from your Home Screen, Super Pools now opens with no signal at all, as the app does, on your league as you last saw it and with the pages you have used.",
-   "to": "https://app.superpoolsai.com/#/"
+   "date": "2026-12-30",
+   "title": "Shared pictures keep a logo's shape",
+   "line": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is.",
+   "to": "https://app.superpoolsai.com/#/fans"
   },
   {
-   "date": "2026-12-28",
-   "title": "Keep your words from the AI",
-   "line": "The voice in your chat is an AI, and you can keep what you write from it.",
-   "to": "https://app.superpoolsai.com/#/profile"
+   "date": "2026-12-30",
+   "title": "NHL logos at their full size",
+   "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
   }
  ]
 }

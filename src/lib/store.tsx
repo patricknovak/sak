@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { configured, got, selectAll, realtimeChannel, RT_PRIVATE, signInHeld, signInStored, supabase } from './supabase';
-import { cutOff } from './line';
+import { busy, cutOff } from './line';
 import { isBack, REFRESH_EVENT, whenBack } from './back';
 import type {
   DraftPick, DraftState, Game, League, Notification, Player, PlayerSeason, PlayerStatus, PlayerWindow, Roster, Standing, Team,
@@ -17,8 +17,9 @@ import { useDraftRoom } from './draftRoom';
 
 interface Store {
   ready: boolean;
-  // the first load after sign-in didn't all come back; retryLoad reads it again behind the opening screen
-  loadFailed: boolean;
+  // the first load after sign-in didn't all come back, for want of a way through ('line') or because the server had trouble
+  // of its own ('busy'); retryLoad reads it again behind the opening screen
+  loadFailed: false | 'line' | 'busy';
   retryLoad: () => void;
   session: Session | null;
   me: Team | null;
@@ -146,7 +147,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   // the first load didn't all come back (no connection, most often): the door says so instead of "you're not in a pool",
   // and reads again when asked or when the phone is back online
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState<false | 'line' | 'busy'>(false);
   const [loadTry, setLoadTry] = useState(0);
   const retryLoad = useCallback(() => { setLoaded(false); setLoadTry((n) => n + 1); }, []);
   const [serverOffset, setServerOffset] = useState(0);
@@ -216,21 +217,19 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     league: async () => {
       const data = got(await supabase.from('league').select('*').maybeSingle());
       const lg = got(await supabase.from('leagues').select('brand,short_name,sport,kind').eq('id', (data as League | null)?.league_id ?? 1).maybeSingle()) as { brand: unknown; short_name: string | null; sport: string | null; kind: string | null } | null;
+      // hockey is compiled in; another sport's description comes from its row. Read before anything is set, and a row that
+      // couldn't be read is a read that failed: a league drawn in hockey's words, and kept that way on the phone, is not an
+      // answer (§9.179). A sport with no row is hockey's, as it always was
+      const code = (lg?.sport as string | null) ?? 'nhl';
+      const cfg = code === 'nhl' ? null : (got(await supabase.from('sports').select('config').eq('id', code).maybeSingle()) as { config: Partial<SportConfig> | null } | null)?.config ?? null;
       // the league and what kind it is, together: what the live line below asks for hangs on both
       if (data) setLeague(data as League);
       setBrand(brandOf(lg?.brand as Partial<Brand> | null, lg?.short_name as string | null));
       // the ref at once too: the first load reads it the moment this returns, before the next render
       kindRef.current = lg?.kind === 'predict' ? 'predict' : 'fantasy';
       setKind(kindRef.current);
-      // hockey is compiled in; another sport's description comes from its row
-      const code = (lg?.sport as string | null) ?? 'nhl';
-      if (code === 'nhl') setSport(NHL);
-      else {
-        const { data: sp } = await supabase.from('sports').select('config').eq('id', code).maybeSingle();
-        // words merge key by key: a row that names only some of them keeps hockey's for the rest
-        const cfg = sp?.config as Partial<SportConfig> | null;
-        setSport(cfg ? { ...NHL, ...cfg, words: { ...NHL.words, ...(cfg.words ?? {}) } } : NHL);
-      }
+      // words merge key by key: a row that names only some of them keeps hockey's for the rest
+      setSport(cfg ? { ...NHL, ...cfg, words: { ...NHL.words, ...(cfg.words ?? {}) } } : NHL);
     },
     teams: async () => { const data = got(await supabase.from('teams').select('*').order('id')); if (data) setAllTeams(data as Team[]); },
     players: async () => {
@@ -302,28 +301,45 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const netDown = useRef(false);
   const waiting = useRef<(() => void) | null>(null);
   const catchUp = useRef(() => {});
-  const lost = useCallback((e: unknown) => {
+  // A table the server couldn't answer for just now, with the line to it open (busy, docs/DEVELOPMENT.md §9.179): that table
+  // alone is asked for again, less and less often, as a part of a page is. Not everything: a database out of breath is not
+  // helped by every phone asking for all of it, and the live line has been bringing the rest all along
+  const owed = useRef(new Map<Table, () => void>());
+  const behind = useRef(new Set<Table>()); // the tables whose last read failed, whatever the reason
+  const askFor = useRef<(t: Table) => void>(() => {});
+  const landed = useCallback((t: Table) => { behind.current.delete(t); owed.current.get(t)?.(); owed.current.delete(t); }, []);
+  const letGo = useCallback(() => { for (const off of owed.current.values()) off(); owed.current.clear(); behind.current.clear(); }, []);
+  const lost = useCallback((e: unknown, t: Table) => {
+    behind.current.add(t);
     if (!cutOff(e)) return;
+    if (busy(e)) { if (!owed.current.has(t)) owed.current.set(t, whenBack(() => askFor.current(t))); return; }
     netDown.current = true;
     waiting.current ??= whenBack(() => catchUp.current());
   }, []);
   const whole = useCallback(() => { waiting.current?.(); waiting.current = null; }, []);
-  useEffect(() => whole, [whole]);
+  useEffect(() => () => { whole(); letGo(); }, [whole, letGo]);
   const onDemand = useRef(false);
   const came = useRef(false); // anything at all has come back since the league was opened
+  const answered = useRef(new Set<Table>()); // the tables that have, on this opening
+  const firstOver = useRef(false);   // the first load has been through its tables, whether or not they all came back
   const refresh = useCallback(async (what?: Table[]): Promise<boolean> => {
     // in a pool, a hockey table nothing has read yet stays unloaded: the first read loads it fresh (need, below)
     const keys = (what ?? (Object.keys(loaders) as Table[])).filter((k) => !(onDemand.current && ON_DEMAND.includes(k) && !requested.current.has(k)));
     for (const k of keys) requested.current.add(k);
     let ok = true;
-    await Promise.all(keys.map((k) => loaders[k]().then(() => { came.current = true; }, (e) => { ok = false; lost(e); console.warn('load', k, e); })));
+    await Promise.all(keys.map((k) => loaders[k]().then(() => { came.current = true; answered.current.add(k); landed(k); }, (e) => { ok = false; lost(e, k); console.warn('load', k, e); })));
     // every read came back: what's on screen matches the server as of now
-    if (ok && keys.length) patchSync({ at: Date.now() });
+    if (ok && keys.length) {
+      const all = !behind.current.size;
+      patchSync(all ? { at: Date.now(), failed: false } : { at: Date.now() });
+      // and with no table behind, everything has come back, if a table at a time: worth keeping, as after a whole read
+      if (all && firstOver.current && !keepOk.current && !waiting.current) { keepOk.current = true; window.setTimeout(keepNow, 1500); }
+    }
     return ok;
-  }, [loaders, lost, patchSync]);
+  }, [loaders, lost, landed, patchSync, keepNow]);
+  askFor.current = (t) => { void refresh([t]); };
   // everything again, now: every table this sign-in has read, then the pages' own data
   const allBusy = useRef<Promise<boolean> | null>(null);
-  const firstOver = useRef(false);   // the first load has been through its tables, whether or not they all came back
   const refreshAll = useCallback(() => {
     if (allBusy.current) return allBusy.current;
     patchSync({ busy: true });
@@ -342,7 +358,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const need = (t: Table) => {
     if (!onDemand.current || requested.current.has(t)) return;
     requested.current.add(t);
-    loaders[t]().catch((e) => { lost(e); console.warn('load', t, e); });
+    loaders[t]().then(() => landed(t), (e) => { lost(e, t); console.warn('load', t, e); });
   };
 
   // initial load once signed in. Keyed on who is signed in, not the session object: Supabase hands out a new session
@@ -350,10 +366,13 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   // rebuild every screen under the GM
   const uid = session?.user.id ?? null;
   useEffect(() => {
+    // signed out, or another league: nothing is owed for the one before
+    letGo();
     if (!session || !hostReady) { setLoaded(false); return; }
     let alive = true, opened = false;
     onDemand.current = false;
     requested.current.clear();
+    answered.current.clear();
     netDown.current = false;
     firstOver.current = false;
     // The first load. Everything but the hockey tables starts at once; they follow the league row, which says whether
@@ -401,8 +420,17 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
     })().then((ok) => {
       if (!alive) return;
       firstOver.current = true;
-      // with a copy on screen there is nothing to open: what didn't come back is read again behind it
-      setLoadFailed(!ok && !opened && (netDown.current || navigator.onLine === false));
+      // With a copy on screen there is nothing to open: what didn't come back is read again behind it. Without one, a first
+      // read that never learned who this is or which league is open has nothing true to draw, whatever stopped it: the door
+      // says so, where the page would have said "you're not in a pool" or drawn the founding league (§9.179). With both
+      // known the league opens, and what is missing is asked for again behind it
+      const shut = !ok && !opened && (!answered.current.has('teams') || !answered.current.has('league'));
+      // which it was, for the door's words: nothing to check on the reader's side when the server answered and couldn't
+      setLoadFailed(shut && (netDown.current || navigator.onLine === false ? 'line' : 'busy'));
+      // the door tries by itself whatever shut it, less and less often, and reads everything when it does: no table is
+      // asked for alone behind it. A fault of the database's own would wait for nothing otherwise
+      if (shut) { letGo(); waiting.current ??= whenBack(() => catchUp.current()); }
+      else if (!netDown.current) whole();
       patchSync({ failed: !ok });
       setLoaded(true);
       // a whole first read: keep it (after the render that holds it)
@@ -431,7 +459,7 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
   const rtRetry = useRef(0);
   const rtLive = useRef(false);
   const door = useRef(false), drafting = useRef(false);
-  door.current = loadFailed;
+  door.current = !!loadFailed;
   // There is a way through again: a league on screen is read again, with a fresh live line unless this one is open, and a
   // phone still at the door is let in
   catchUp.current = () => {

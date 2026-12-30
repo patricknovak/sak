@@ -1,6 +1,7 @@
-// Our own crests (docs/DEVELOPMENT.md §9.144): the store app never shows a club's own logo (Apple's 5.2.1), so every club
-// in the four big leagues has an emblem of ours and every soccer club its shirt. No two in a league are the same drawing,
-// none spells anything, none is cut off at its edge, and none asks an outside address for anything.
+// Our own crests (docs/DEVELOPMENT.md §9.144): every club in the four big leagues has an emblem of ours and every soccer
+// club its shirt. They stand in when a club's own logo doesn't come, and are the way back if the store app may not show
+// the logos (§9.177). No two in a league are the same drawing, none spells anything, none is cut off at its edge, and
+// none asks an outside address for anything.
 import assert from 'node:assert/strict';
 import { artFor, crestSvg, SMALL, symbolSvg } from '../../src/lib/crest.ts';
 import { contrast, emblem } from '../../src/lib/crestKit.ts';

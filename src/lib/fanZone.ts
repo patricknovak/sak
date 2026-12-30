@@ -37,6 +37,10 @@ export interface ClubMoves { gp: number; goalies: MoveGoalie[]; arrivals: MoveAr
 export interface FanMoves { season: number; lgSvp: number; clubs: Record<string, ClubMoves>; at: string }
 export interface FanPerson { id: number; name: string; num: number | null; pos: string; shoots: string; ht: number; wt: number; born: string; city: string; country: string; headshot: string | null }
 export interface FanGame { id: number; date: string; start: string; state: string; type?: number; home: string; away: string; hs: number | null; as: number | null; outcome: string | null }
+// A zone opens on the copy this device last kept, or on the one the hub had (hubKeep, nhl-hub's `cached`), and that copy
+// can be days old for a club nobody has opened: its next game may have been played since. A game that began over five
+// hours ago isn't next, so a page leaves it out until the fresh copy lands. One with no time on it is left alone.
+export const stillAhead = (start: string | null | undefined, now = Date.now()) => !start || !(Date.parse(start) < now - 5 * 3_600_000);
 export interface FanRun { season: number; rounds: { round: number; opp: string; w: number; l: number }[] }
 export interface FanNews { id: string; source: string; headline: string; summary: string; date: string; url: string; image: string | null; video?: boolean }
 export interface FanStanding { gp: number; w: number; l: number; otl: number; pts: number; ptsPct: number; gd: number; div: string; divRank: number; confRank: number; leagueRank: number; wildRank: number; streak: string | null; l10: string; home: string; road: string }

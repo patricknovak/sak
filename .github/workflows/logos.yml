@@ -1,0 +1,31 @@
+name: NHL logos
+
+# An NHL club's logo is asked for by the part of its sheet the mark stands in (src/lib/logoFit.ts, docs/DEVELOPMENT.md
+# §9.177), from a table measured on 30 December 2026. A club that changes its logo may draw outside its part and be cut
+# at the edge, so scripts/nhl-marks.mjs measures the NHL's own files against the table: daily, on any change to the
+# table or the check, and by hand. A failing run names the line to measure again.
+on:
+  schedule:
+    - cron: '41 13 * * *'
+  pull_request:
+    paths:
+      - 'src/lib/logoFit.ts'
+      - 'scripts/nhl-marks.mjs'
+      - '.github/workflows/logos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/nhl-marks.mjs

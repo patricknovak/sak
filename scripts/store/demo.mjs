@@ -12,6 +12,12 @@ window.Date = class Date extends Real {
   static now() { return Real.now() + ahead; }
 };
 
+// What the app sends about itself stands down for a browser that says a script is driving it: error reports
+// (src/lib/errors.ts), the counts (funnel.ts, analytics.ts). This one is, and says so before the app's code runs. The
+// fetch below can't stop a report by itself, since the reports' sender keeps the browser's own fetch: a page that came
+// down here on 30 December 2026 was reported to the live project as if a member had met it (docs/DEVELOPMENT.md §9.178).
+Object.defineProperty(navigator, 'webdriver', { configurable: true, get: () => true });
+
 localStorage.clear();
 for (const [k, v] of Object.entries(kept(pool))) localStorage.setItem(k, v);
 

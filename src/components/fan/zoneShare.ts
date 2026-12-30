@@ -22,13 +22,13 @@ const rankWord = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n
 // the club as a card draws it
 export function nhlCardClub(code: string, page?: ZonePage): CardClub {
   const t = clubTheme(code, CLUB_LORE[code]?.colors);
-  const logo = (ground: 'light' | 'dark') => (clubLogosShown() ? `https://assets.nhle.com/logos/nhl/svg/${code}_${ground}.svg` : null);   // the code in the store app, as below
+  const logo = (ground: 'light' | 'dark') => (clubLogosShown() ? `https://assets.nhle.com/logos/nhl/svg/${code}_${ground}.svg` : null);   // none where clubLogosShown says no: the card draws our crest, as below
   return { league: 'nhl', code, name: NHL_TEAMS[code] ?? code, color: t.primary, deep: t.secondary, logo: logo('light'), logoDark: logo('dark'), url: zoneLink('nhl', code, page) };
 }
 export function sportCardClub(dir: FanDir, code: string, page?: ZonePage): CardClub {
   const c = dir.byCode[code];
   const t = sportTheme(c?.color, c?.alt);
-  const logo = clubLogosShown() ? c?.logo ?? null : null;   // the picture shared from the store app has the club's code, not its logo
+  const logo = clubLogosShown() ? c?.logo ?? null : null;   // with none the shared picture has our crest for the club
   return { league: dir.league, code, name: c?.name ?? code, short: c?.short, color: t.primary, deep: t.secondary, logo,
     logoDark: darkLogo(logo), url: zoneLink(dir.league, code, page) };
 }

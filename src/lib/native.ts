@@ -25,7 +25,8 @@ export async function startNative() {
   if (started || !isNativeApp()) return;
   started = true;
   document.documentElement.classList.add('native-app');
-  // the clubs' crests are ours in the app (src/lib/crest.ts): in hand before the first page draws one
+  // our own crests (src/lib/crest.ts) stand in when a club's logo doesn't come, as with no signal: in hand before the
+  // first page needs one
   void loadCrests();
   followTextSize();
   const [{ App }, { StatusBar, Style }] = await Promise.all([import('@capacitor/app'), import('@capacitor/status-bar')]);

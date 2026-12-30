@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mock } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
-import { BUSY, cutOff, line, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
+import { BUSY, cutOff, hearMet, lastMet, line, NO_ANSWER, NO_LINE } from '../../src/lib/line.ts';
 
 const BASE = 'http://db.test', KEY = 'public-key';
 let knows = true; // whether the phone notices it has no connection
@@ -147,8 +147,86 @@ assert.equal((await go(TOKEN, renew('r0'))).status, 503);
 // a gateway's own page is not words for a member; the database's are
 said = async () => new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } });
 assert.deepEqual(await words(await go(REST, as('t0'))), [502, BUSY]);
+said = async () => json({ code: 'P0001', message: 'No roster spot to bring him off IR: 24 active players is the max.' }, 400);
+assert.deepEqual(await words(await go(REST, as('t0'))), [400, 'No roster spot to bring him off IR: 24 active players is the max.']);
+
+// The database's own trouble is not its answer (§9.179): stopped for taking too long, restarting, no connection to spare, two
+// requests in each other's way. Nothing was done with it, so it is "busy" in our words, and asked for again like anything
+// that didn't get through. Until 30 December 2026 it was handed on as the database's say: a first read that met it told a
+// member they were in no pool.
+const RPC = `${BASE}/rest/v1/rpc/trade_accept`, post = { ...as('t0'), method: 'POST', body: '{}' };
+for (const [status, code, message] of [
+  [500, '57014', 'canceling statement due to statement timeout'],
+  [500, '57P01', 'terminating connection due to administrator command'],
+  [500, '40001', 'could not serialize access due to concurrent update'],
+  [500, '40P01', 'deadlock detected'],
+  [500, '55P03', 'could not obtain lock on row in relation "rosters"'],
+  [503, '57P03', 'the database system is starting up'],
+  [503, '53300', 'sorry, too many clients already'],
+  [503, '08006', 'connection failure'],
+  [503, 'PGRST002', 'Could not query the database for the schema cache. Retrying.'],
+  [504, 'PGRST003', 'Timed out acquiring connection from connection pool.'],
+]) {
+  said = async () => json({ code, message, details: null, hint: null }, status);
+  // a read on its last try (the client asks three more times for a 503 by itself), and something sent
+  for (const sent of [as('t0', { 'X-Retry-Count': '3' }), post]) {
+    const back = await go(sent === post ? RPC : REST, sent), body = await back.clone().json();
+    assert.deepEqual(await words(back), [status, BUSY], `${code} on a ${sent === post ? 'write' : 'read'}`);
+    assert.equal(cutOff(body), true, `${code} is no way through`);
+  }
+}
+// a gateway in front of the database that can't reach it says so in JSON of its own, with no code
+said = async () => json({ message: 'An invalid response was received from the upstream server' }, 502);
+assert.deepEqual(await words(await go(REST, as('t0'))), [502, BUSY]);
+said = async () => json({ message: 'name resolution failed' }, 503);
+assert.deepEqual(await words(await go(RPC, post)), [503, BUSY]);
+// Something sent, and only the gateway to say the answer was cut or never came: the database may have done it all the same,
+// so it is "no answer", which says to look before trying again. In JSON or as a page of its own, and never for a read
+for (const [status, body] of [[502, json({ message: 'An invalid response was received from the upstream server' }, 502)], [504, json({ message: 'The upstream server is timing out' }, 504)],
+  [502, new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } })], [524, new Response('error code: 524', { status: 524, headers: { 'content-type': 'text/plain' } })]]) {
+  said = async () => body.clone();
+  const sent = await go(RPC, post), sentSays = await sent.clone().json();
+  assert.deepEqual(await words(sent), [status, NO_ANSWER]);
+  assert.equal(cutOff(sentSays), true);
+  assert.deepEqual(await words(await go(REST, as('t0', { 'X-Retry-Count': '3' }))), [status, BUSY]);
+}
+// a gateway that never reached the database (no upstream, a connection refused) is busy for something sent too
+said = async () => new Response('error code: 521', { status: 521, headers: { 'content-type': 'text/plain' } });
+assert.deepEqual(await words(await go(RPC, post)), [521, BUSY]);
+// and a function is asked what it did by its own page: left as it was
+said = async () => new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } });
+assert.deepEqual(await words(await go(`${BASE}/functions/v1/join`, post)), [502, BUSY]);
+// A fault in what the database was asked to do fails the same way every time: its own words, and never asked for again
+for (const [code, message] of [['XX000', 'cache lookup failed for function 123'], ['42P17', 'infinite recursion detected in policy for relation "teams"'], ['P0002', 'query returned no rows'], ['54001', 'stack depth limit exceeded']]) {
+  said = async () => json({ code, message, details: null, hint: null }, 500);
+  const back = await go(REST, as('t0')), body = await back.clone().json();
+  assert.deepEqual(await words(back), [500, message]);
+  assert.equal(cutOff(body), false, `${code} is the database's own say`);
+}
+// a 500 that isn't JSON with a code in it is no rule of ours to read: as before
+said = async () => json({ message: 'An unexpected error occurred' }, 500);
+assert.deepEqual(await words(await go(REST, as('t0'))), [500, 'An unexpected error occurred']);
+// and a function's own words stay its own, whatever its status
+said = async () => json({ error: 'The NHL isn’t answering just now.' }, 503);
+assert.equal((await (await go(`${BASE}/functions/v1/nhl-hub?task=standings`, as('t0'))).json()).error, 'The NHL isn’t answering just now.');
+
+// Which of the two was met last is kept for what a page says when it couldn't read (`lastMet`; `LoadError`, the pull to
+// update, an invite): the server's own trouble is "busy", and so is a gateway that lost the answer to something sent, since
+// there was a way through to it and nothing of the reader's to check. A fault, or an answer, changes nothing; whoever
+// listens hears a change and nothing else.
+let heard = 0;
+const deaf = hearMet(() => { heard++; });
 said = async () => json({ code: '57014', message: 'canceling statement due to statement timeout' }, 500);
-assert.deepEqual(await words(await go(REST, as('t0'))), [500, 'canceling statement due to statement timeout']);
+await go(REST, as('t0'));
+assert.equal(lastMet(), 'busy');
+const before = heard;
+await go(REST, as('t0'));
+assert.equal(heard, before, 'the same trouble twice is no news');
+said = async () => json({ code: 'XX000', message: 'cache lookup failed for function 123' }, 500);
+await go(REST, as('t0'));
+said = async () => json([{ id: 1 }]);
+await go(REST, as('t0'));
+assert.equal(lastMet(), 'busy', 'a fault and an answer are neither');
 
 // a Wi-Fi that says nothing at all: twenty seconds, and not asked again
 mock.timers.enable({ apis: ['setTimeout'] });
@@ -156,10 +234,18 @@ said = (_, init) => new Promise((_done, no) => { init.signal?.addEventListener('
 const silent = go(REST, as('t0'));
 await Promise.resolve(); mock.timers.tick(20_000);
 assert.deepEqual(await words(await silent), [504, NO_LINE]);
+assert.deepEqual([lastMet(), heard], ['line', before + 1], 'no way through is the line, and it was heard once');
+// a gateway that lost the answer to something sent: "no answer" for whoever sent it, and still the server's side
+said = async () => new Response('error code: 524', { status: 524, headers: { 'content-type': 'text/plain' } });
+assert.deepEqual(await words(await go(RPC, post)), [524, NO_ANSWER]);
+assert.equal(lastMet(), 'busy');
+said = (_, init) => new Promise((_done, no) => { init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
 // something sent into the same silence may have been done all the same, and says so
 const saved = go(`${BASE}/rest/v1/rpc/trade_accept`, { ...as('t0'), method: 'POST', body: '{}' });
 await Promise.resolve(); mock.timers.tick(20_000);
 assert.deepEqual(await words(await saved), [504, NO_ANSWER]);
+assert.equal(lastMet(), 'line', 'an answer that never came at all is the line');
+deaf();
 // Garry thinks for as long as he needs
 let thinking = true;
 void go(`${BASE}/functions/v1/garry`, { ...as('t0'), method: 'POST', body: '{}' }).finally(() => { thinking = false; });

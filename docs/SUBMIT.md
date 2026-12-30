@@ -20,8 +20,9 @@ Eastern.
 ## Before App Store Connect
 
 **2. Send build 1.0.1 (14), and put it on the version page.** Build 13 is on the page since 29 December 2026; 14 replaces it, because it is the
-first with your decision of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174).
-It also brings the one opening (§9.167). Don't submit 13: the reviewer's notes below are written for 14. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
+first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174), and
+the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167) and the game night card that starts by itself
+(§9.175). Don't submit 13: the reviewer's notes below are written for 14. On the Mac, on an up to date `main` with Node 24: `scripts/ios-release.sh check`, then
 `scripts/ios-release.sh upload`. Or on GitHub, which makes, signs and sends it with no Mac:
 
 - **Once:** on github.com open **patricknovak/sak > Settings > Environments > New environment** and name it `app-store`. Under
@@ -51,7 +52,8 @@ When a build is up, run `npm run app:bump` and commit, so the next one has the n
 - Open a squares grid and tap a free square: you feel a tap. Share your squares once the digits are drawn: a picture of the grid.
 - Send a chat message in a pool. A sheet asks "Can the AI read this?". Tap Send without it: the message goes, and so does the
   next one with nothing asked. On Profile, "Let the AI read what I write" is off; turn it on.
-- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has the emblem we drew for it, and never its own logo.
+- Open Sports centre, NFL, then NHL centre, Scores and Teams. Each club has its own logo, as on the website. In Airplane Mode the emblem we drew
+  for it stands in.
 - Open NHL centre, News, then a player. There is no photo and no news picture: a player is his initials on his club's colour.
 - In your fantasy league, More says Challenges, and its second tab is the Board. Nothing says bet, odds or stake.
 - Open an NHL game. There is no recap, goal video or team radio, and "NHL.com" still works.
@@ -162,7 +164,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (3,029 of 4,000, for build 14: paste them when it goes on the page):
+- **Notes** (3,140 of 4,000, for build 14: paste them when it goes on the page):
 
 ```
 Sign in with the demo account below; it sits in a sample pool and a sample fantasy hockey league with other members, so every screen has something on it. You can also start a pool with just a name from the first screen, or join one from its invite link with just a name.
@@ -175,7 +177,7 @@ Supercoins are a score. They cannot be bought, sold, transferred out or exchange
 
 In the sample fantasy hockey league, "Challenges" and "the Board" are friendly calls between league members, scored in the league's coins. Members can also write down what the loser owes, such as dinner or bragging rights. The app takes no money, holds none and pays nothing out.
 
-Players are shown by their initials and clubs by emblems we drew ourselves; the app shows no player photos, news pictures, team logos or game video (guideline 5.2).
+Players are shown by their initials; the app shows no player photos, news pictures or game video (guideline 5.2). Clubs are shown by name and logo, to say which team a score, a standing or a pick is about. Super Pools is not affiliated with or endorsed by any league or club.
 
 Chat safety (guideline 1.2): a post with a slur or a threat in it is refused before it is sent. Tap any message, or use the buttons under a fan post, to report it or to block its writer; you then no longer see what a blocked person writes. Reports reach the pool's host and our moderators, and a post in a shared room is taken down after three reports. The terms say there is no tolerance for objectionable content or abusive users. Contact: hello@superpoolsai.com.
 
@@ -241,8 +243,14 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 1. **Words, photos and pictures (30 December 2026).** The app shows no player photos, no news pictures and no betting words. The website is
    as it was. What is left of other people's work in the app is facts: names, scores, standings and the headlines, each with a link to
    its source. Only you can tick the Content Rights box.
-2. **Emblems (26 December).** Every club has an emblem we drew, of what it is named for, in its colours. All 124 were laid beside every mark their
-   clubs have used (docs/BRAND.md §6). A reviewer could still look hard at them.
+2. **The clubs' own logos (30 December 2026).** From build 14 the app shows each club's actual logo, as the website does, in the version sent for
+   review too. The leagues' shields come with them in the fan zones. You chose this over the emblems we drew (26 December), after two days with them. What it risks, as you were told before you chose:
+   - We hold no licence for any club's logo. Apple's rule 5.2.1 asks for permission to use another's trademark, and 5.2.2 says it must be shown
+     when a reviewer asks. There is none to show, and the notes above claim none.
+   - If Apple refuses the app for it, the way back is the emblems: one line (`clubLogosShown` in `src/lib/features.ts`), a new build and a new
+     review. That costs days, so the 4 January date matters more now. A league can also complain to Apple after release.
+   - **Content Rights** now covers the logos. Ticking the second box tells Apple you have the rights to what the app shows. Only you can tick it.
+   - The emblems are still in the app (docs/BRAND.md §6): one stands in when a logo doesn't load. Nothing is switched on or off after a review.
 3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over. The new words don't change the
    answer: calls with coins at moving prices are what Apple's question describes.
 

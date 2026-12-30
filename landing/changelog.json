@@ -3,6 +3,41 @@
  "entries": [
   {
    "date": "2026-12-30",
+   "title": "A busy night says so",
+   "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
+   "body": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself: the opening screen, a part of a page that couldn't load, and an invite you have just tapped. Nothing tells you to check your connection when the trouble was ours. A save that didn't go through changed nothing, so it is safe to tap again.",
+   "to": "https://app.superpoolsai.com/#/"
+  },
+  {
+   "date": "2026-12-30",
+   "title": "Pages stay up without their numbers",
+   "line": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page.",
+   "body": "When the sports feed sent an answer with its numbers missing, NHL centre's standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page. Each now keeps what it last showed you, or says it couldn't load and offers Try again. And Try again now says it is trying the moment you tap it, on every page that has it.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
+  },
+  {
+   "date": "2026-12-30",
+   "title": "Shared pictures keep a logo's shape",
+   "line": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is.",
+   "body": "A picture shared from an NHL club's fan zone, and the picture its link unfolds with in a chat, drew the club's logo stretched half again as tall as it is. Both now draw it at its own shape, as large as its tile.",
+   "to": "https://app.superpoolsai.com/#/fans"
+  },
+  {
+   "date": "2026-12-30",
+   "title": "NHL logos at their full size",
+   "line": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone.",
+   "body": "An NHL club's logo was drawn at a little over half the size of any other league's, in every score, table, lineup and fan zone. Each one now fills its place, and no row is any taller for it.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=standings"
+  },
+  {
+   "date": "2026-12-30",
+   "title": "Finished games fit their cards again",
+   "line": "In NHL centre's scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday.",
+   "body": "In NHL centre's scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday. It is back to its size, greyed out beside the score.",
+   "to": "https://app.superpoolsai.com/#/nhl?t=scores"
+  },
+  {
+   "date": "2026-12-30",
    "title": "More room on your iPhone",
    "line": "The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more.",
    "body": "The bar at the foot of the app now stands as low as the ones in the iPhone's own apps, so every page shows you a line more. Opened from your Home Screen it no longer floats high above the foot when the phone cuts the page short.",

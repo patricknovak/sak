@@ -61,7 +61,8 @@ async function open(page: Page, inApp: boolean, lines: unknown[] = []) {
   });
   await page.route('https://a.espncdn.com/**', (route) => { marks.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }); });
   // the NHL's crests, asked for straight or through the Worker's picture door (the share cards)
-  await page.route('https://assets.nhle.com/**', (route) => { if (route.request().url().includes('/logos/')) crests.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' }); });
+  // like the NHL's own drawings, this one says its shape and no size: whatever draws it has to
+  await page.route('https://assets.nhle.com/**', (route) => { if (route.request().url().includes('/logos/')) crests.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640"/>' }); });
   await page.route(/\/api\/img\?/, (route) => { crests.push(route.request().url()); return route.fulfill({ status: 404, body: '' }); });
   return sent;
 }
@@ -328,28 +329,38 @@ test('signing in from the first step of a new pool says what happens next', asyn
   await expect(page.getByRole('button', { name: /Already have an account/ })).toBeVisible();
 });
 
+// 30 December 2026, Patrick: the store app shows the clubs' actual logos, as the site always has (docs/DEVELOPMENT.md
+// §9.177). The crest we drew for a club (src/data/crests) is what stands in when its logo doesn't come.
 for (const inApp of [true, false]) {
-  test(`the Sports centre ${inApp ? 'draws our own crests in the app, never the clubs’ logos' : 'has the clubs’ logos on the site'}`, async ({ page }) => {
+  test(`the Sports centre has the clubs’ logos ${inApp ? 'in the app' : 'on the site'}`, async ({ page }) => {
     await open(page, inApp);
     marks.length = 0;
     await page.goto('./#/sports/nfl');
     await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Bills').first()).toBeVisible();
-    // in the app the club has the crest we drew for it (src/data/crests), on the site its own logo
-    const crest = page.locator('img[data-crest="KC"]').first();
-    if (inApp) { await expect(crest).toBeVisible(); expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/); expect(await crest.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); }
-    else await expect(crest).toHaveCount(0);
+    await expect(page.locator('img[src*="/teamlogos/nfl/"][src$="/kc.png"]').first()).toBeVisible();
+    await expect(page.locator('img[data-crest="KC"]')).toHaveCount(0);
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/sports-${inApp ? 'app' : 'site'}.png` });
     await page.getByRole('tab', { name: 'Standings' }).or(page.getByRole('button', { name: 'Standings' })).first().click();
     await expect(page.getByText('AFC West')).toBeVisible();
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/table-${inApp ? 'app' : 'site'}.png` });
-    if (inApp) expect(marks).toEqual([]); else expect(marks.length).toBeGreaterThan(0);
+    expect(marks.some((u) => u.endsWith('/kc.png'))).toBe(true);
   });
 }
+test('in the app a club whose logo doesn’t come has the crest we drew for it', async ({ page }) => {
+  await open(page, true);
+  await page.route('https://a.espncdn.com/**', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('./#/sports/nfl');
+  await expect(page.getByText('Chiefs').first()).toBeVisible({ timeout: 30_000 });
+  const crest = page.locator('img[data-crest="KC"]').first();
+  await expect(crest).toBeVisible();
+  expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
+  expect(await crest.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
 
-// 26 December 2026, Patrick: the NHL's crests come out of the store app too (§9.137). Every screen that draws one is
-// opened here in the app, where none may be asked for and the crest we drew stands in (§9.144), and on the site, which keeps
-// them: a screen that asks for none there isn't testing anything.
+// The NHL's crests. They came out of the store app on 26 December 2026 (§9.137) and are back since the 30th (§9.177).
+// Every screen that draws one is opened here in the app and on the site: each asks for the club's own, and in the app
+// the crest we drew (§9.144) stands in for one that doesn't come.
 const ROW = (abbrev: string, name: string, div: string) => ({ abbrev, name, common: name, logo: NHL_LOGO(abbrev), conf: 'Western', confAbbrev: 'W', div, divAbbrev: div[0], gp: 39, w: 27, l: 8, otl: 4, pts: 58, pct: 0.74, row: 20, rw: 18, gf: 140, ga: 100, diff: 40, home: '10-2-1', away: '10-2-1', l10: '9-1-0', streak: 'W3', clinch: null });
 const NIGHT = { ...SCORES, games: [...SCORES.games, { ...game(3, 'LIVE'), home: club('BOS', 1), away: club('SEA', 1) }] };
 const LEAD = { skaters: { points: [{ id: 21, name: 'Casey Northwind', num: 9, pos: 'C', team: 'EDM', logo: NHL_LOGO('EDM'), headshot: null, value: 60 }] }, goalies: {} };
@@ -402,7 +413,7 @@ const NHL_SCREENS: [name: string, path: string, club: string, league?: 'fantasy'
 ];
 for (const inApp of [true, false]) {
   for (const [name, path, code, league] of NHL_SCREENS) {
-    test(`${name}: ${inApp ? 'the app has our own crests, never the NHL’s' : 'the site has the NHL’s crests'}`, async ({ page }) => {
+    test(`${name}: ${inApp ? 'the app' : 'the site'} has the NHL’s crests`, async ({ page }) => {
       await open(page, inApp);
       await hockey(page);
       if (league) await fantasy(page);
@@ -411,16 +422,37 @@ for (const inApp of [true, false]) {
       await expect(page.locator('[data-club], img[src*="nhle.com/logos"]').first()).toBeAttached({ timeout: 30_000 });
       await page.waitForTimeout(800);
       if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${path.replace(/\W+/g, '-')}-${inApp ? 'app' : 'site'}.png`, fullPage: true });
+      expect(crests.length).toBeGreaterThan(0);
+      // a crest in a row or a tile keeps to it. A finished game's losing club had one as wide as its card, on the site
+      // from 28 to 30 December 2026: its class named no size (§9.177). Only a faint one behind a card is large
+      const large = await page.evaluate(() => [...document.images].filter((i) => /\/logos\//.test(i.currentSrc) && getComputedStyle(i).pointerEvents !== 'none' && +getComputedStyle(i).opacity >= 0.3)
+        .map((i) => Math.round(Math.max(i.getBoundingClientRect().width, i.getBoundingClientRect().height))).filter((n) => n > 96));
+      expect(large).toEqual([]);
+      // and it fills its row or tile: the NHL draws a mark in the middle of a wide sheet, so its address names the part
+      // the mark stands in and the picture fills a square box (src/lib/logoFit.ts). Told to keep the sheet's shape, an
+      // iPhone draws it as small as before
+      const close = await page.evaluate(() => [...document.images].filter((i) => /nhle\.com\/logos\/nhl\/svg\/[A-Z]{3}_/.test(i.src) && getComputedStyle(i).pointerEvents !== 'none' && +getComputedStyle(i).opacity >= 0.3)
+        .map((i) => ({ src: i.getAttribute('src')!.split('/').pop()!, fit: getComputedStyle(i).objectFit, w: Math.round(i.getBoundingClientRect().width), h: Math.round(i.getBoundingClientRect().height) })).filter((i) => Math.max(i.w, i.h) <= 96));
+      expect(close.length).toBeGreaterThan(0);
+      expect(close.filter((i) => !/_(light|dark)\.svg#svgView\(viewBox\(\d+,-?\d+,\d+,\d+\)\)$/.test(i.src) || i.fit !== 'fill' || i.w !== i.h)).toEqual([]);
+      // the club this screen is known to draw has its own crest, not ours
       if (inApp) {
-        expect(crests).toEqual([]);
-        await expect(page.locator('img[src*="/logos/"]')).toHaveCount(0);
-        const crest = page.locator(`[data-club="${code}"] img, img[data-crest="${code}"]`).first();
-        await expect(crest).toBeAttached();
-        expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
-      } else expect(crests.length).toBeGreaterThan(0);
+        await expect(page.locator(`img[src*="/logos/nhl/svg/${code}_"]`).first()).toBeAttached();
+        await expect(page.locator(`[data-club="${code}"]`)).toHaveCount(0);
+      }
     });
   }
 }
+// with no way through to the NHL's pictures the app still has a mark for every club: ours
+test('in the app an NHL club whose crest doesn’t come has the one we drew', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  await page.route('https://assets.nhle.com/**', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('./#/nhl?t=standings');
+  const crest = page.locator('[data-club="EDM"] img, img[data-crest="EDM"]').first();
+  await expect(crest).toBeAttached({ timeout: 30_000 });
+  expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
+});
 
 // (28 December 2026, docs/DEVELOPMENT.md §9.144)
 test('a link to a tab far along a row opens with that tab in view, clear of the fade at the row’s ends', async ({ page }) => {
@@ -443,7 +475,9 @@ test('a link to a tab far along a row opens with that tab in view, clear of the 
   await expect.poll(() => fade(9999)).toMatchObject({ left: 24, right: 0 });
 });
 
-test('a picture shared from an NHL club’s fan zone in the app has our own crest, never the NHL’s', async ({ page }) => {
+// the picture is drawn on the phone, and a canvas may only use the NHL's crest when it comes through our Worker's picture
+// door. Here that door answers nothing, so the picture is still made, with the crest we drew
+test('a picture shared from an NHL club’s fan zone in the app asks our Worker for the NHL’s crest, and is drawn without it too', async ({ page }) => {
   await open(page, true);
   await hockey(page);
   crests.length = 0;
@@ -452,7 +486,48 @@ test('a picture shared from an NHL club’s fan zone in the app has our own cres
   await page.getByRole('tab', { name: 'The verdict' }).click();
   await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 30_000 });
   if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/share-app.png` }); }
-  expect(crests).toEqual([]);
+  expect(crests.some((u) => /\/api\/img\?u=.*EDM_/.test(decodeURIComponent(u)))).toBe(true);
+});
+
+// A canvas stretches a drawing that says no size to the square it is given, and the NHL's say none: in every shared
+// picture a club's logo stood half again as tall as it is. Here the door answers a round mark where the Oilers' stands
+// on its sheet, in a colour no club has; read back out of the picture it is round, and it fills its white tile as
+// another league's logo does (src/lib/logoFit.ts, docs/DEVELOPMENT.md §9.177)
+test('a picture shared from an NHL club’s fan zone draws the club’s logo at its own shape, filling its tile', async ({ page }) => {
+  await open(page, true);
+  await hockey(page);
+  await page.route(/\/api\/img\?/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' },
+    body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640"><circle cx="479.5" cy="319.5" r="282" fill="#f0f"/></svg>' }));
+  await page.goto('./#/fans/EDM');
+  await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: 30_000 });
+  await page.getByRole('tab', { name: 'The verdict' }).click();
+  const shown = page.locator('img[src^="blob:"]').first();
+  await expect(shown).toBeVisible({ timeout: 30_000 });
+  if (process.env.SHOT) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOT}/share-logo.png` }); }
+  // the white tile at the picture's top left is 132 points each way from 72; the mark is what is magenta in it
+  const ink = await shown.evaluate(async (img) => {
+    const bmp = await createImageBitmap(await (await fetch((img as HTMLImageElement).src)).blob());
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const g = c.getContext('2d')!; g.drawImage(bmp, 0, 0);
+    const px = g.getImageData(72, 72, 132, 132).data;
+    let l = 999, t = 999, r = -1, b = -1;
+    for (let y = 0; y < 132; y++) for (let x = 0; x < 132; x++) { const o = (y * 132 + x) * 4; if (px[o] > 200 && px[o + 1] < 80 && px[o + 2] > 200) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } }
+    // the large faint mark behind the card, read where the round one stands: just over the footer's rule, and just under it
+    const at = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+    return { size: [bmp.width, bmp.height], wide: r - l + 1, tall: b - t + 1, left: l, top: t, over: at(830, 1190), under: at(830, 1215), clear: at(300, 1215) };
+  });
+  const seen = JSON.stringify(ink);
+  expect(ink.size).toEqual([1080, 1350]);
+  expect(Math.abs(ink.wide - ink.tall), seen).toBeLessThanOrEqual(2);
+  // a mark of 564 in a part of 620, in a square of 104: about 95 points, where the stretched one was 61 by 92
+  expect(ink.wide, seen).toBeGreaterThanOrEqual(92);
+  expect(ink.wide, seen).toBeLessThanOrEqual(98);
+  expect(Math.abs(ink.left - (132 - ink.wide) / 2), seen).toBeLessThanOrEqual(2);
+  expect(Math.abs(ink.top - (132 - ink.tall) / 2), seen).toBeLessThanOrEqual(2);
+  // the faint mark stops at the footer's rule: nothing of a club's mark, its ® least of all, stands beside the product's name
+  const tint = ([r, g]: number[]) => r - g;
+  expect(tint(ink.over), seen).toBeGreaterThan(tint(ink.clear) + 10);
+  expect(Math.abs(tint(ink.under) - tint(ink.clear)), seen).toBeLessThanOrEqual(3);
 });
 
 // the screens are the ones there today; this reads the code for the next one

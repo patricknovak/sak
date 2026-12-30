@@ -6,6 +6,16 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-30', icon: '⏱️', tag: 'everyone', title: 'A busy night says so', to: '/',
+    body: 'When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us. Now it says Super Pools is busy, keeps what it has on screen, and tries again by itself: the opening screen, a part of a page that couldn\'t load, and an invite you have just tapped. Nothing tells you to check your connection when the trouble was ours. A save that didn\'t go through changed nothing, so it is safe to tap again.' },
+  { date: '2026-12-30', icon: '📶', tag: 'everyone', title: 'Pages stay up without their numbers', to: '/nhl?t=standings',
+    body: 'When the sports feed sent an answer with its numbers missing, NHL centre\'s standings, schedule, leaders and clubs, and every fan zone, showed an error screen in place of the page. Each now keeps what it last showed you, or says it couldn\'t load and offers Try again. And Try again now says it is trying the moment you tap it, on every page that has it.' },
+  { date: '2026-12-30', icon: '📣', tag: 'everyone', title: 'Shared pictures keep a logo\'s shape', to: '/fans',
+    body: 'A picture shared from an NHL club\'s fan zone, and the picture its link unfolds with in a chat, drew the club\'s logo stretched half again as tall as it is. Both now draw it at its own shape, as large as its tile.' },
+  { date: '2026-12-30', icon: '🔎', tag: 'everyone', title: 'NHL logos at their full size', to: '/nhl?t=standings',
+    body: 'An NHL club\'s logo was drawn at a little over half the size of any other league\'s, in every score, table, lineup and fan zone. Each one now fills its place, and no row is any taller for it.' },
+  { date: '2026-12-30', icon: '🏒', tag: 'everyone', title: 'Finished games fit their cards again', to: '/nhl?t=scores',
+    body: 'In NHL centre\'s scores, the club that lost a finished game had its crest drawn as wide as the whole card since Monday. It is back to its size, greyed out beside the score.' },
   { date: '2026-12-30', icon: '📱', tag: 'everyone', title: 'More room on your iPhone', to: '/',
     body: 'The bar at the foot of the app now stands as low as the ones in the iPhone\'s own apps, so every page shows you a line more. Opened from your Home Screen it no longer floats high above the foot when the phone cuts the page short.' },
   { date: '2026-12-30', icon: '🟢', tag: 'everyone', title: 'Live means live', to: '/',

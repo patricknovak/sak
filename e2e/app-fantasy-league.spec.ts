@@ -974,6 +974,7 @@ const game = (id: number, away: string, home: string, state: string, more: Recor
 
 test('a game night opens the home on the scores, in the clubs’ crests, and a tile opens the game', async ({ page }) => {
   const league = await open(page, 'ios');
+  await page.route('https://assets.nhle.com/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><circle cx="4" cy="4" r="4"/></svg>' }));
   await page.route(/\/rest\/v1\/games(\?|$)/, (route) => route.fulfill(json([
     game(1, 'VAN', 'EDM', 'LIVE', { away_score: 1, home_score: 3, period: '2', clock: '10:36' }), game(2, 'TOR', 'MTL', 'OFF', { away_score: 2, home_score: 5, period: '3', clock: '00:00' }),
     game(3, 'BOS', 'NYR', 'FUT', { start_utc: new Date(Date.now() + 3 * 3_600_000).toISOString() })])));
@@ -981,12 +982,12 @@ test('a game night opens the home on the scores, in the clubs’ crests, and a t
   await page.goto('./#/');
   const live = page.locator('[data-game="1"]').first();
   await expect(live).toBeVisible({ timeout: 30_000 });
-  // the score, the period in words, and a crest of ours for each club: never a P2, never an address outside the app
+  // the score, the period in words, and each club's own crest (in the app too since 30 December 2026, §9.177): never a P2
   await expect(live).toContainText('2nd 10:36');
   await expect(live).toContainText('VAN');
   for (const club of ['VAN', 'EDM']) {
-    const crest = live.locator(`[data-club="${club}"] img`);
-    expect(await crest.getAttribute('src')).toMatch(/^data:image\/svg/);
+    await expect(live.locator(`img[src*="/logos/nhl/svg/${club}_"]`)).toBeVisible();
+    await expect(live.locator(`[data-club="${club}"]`)).toHaveCount(0);
   }
   await expect(page.locator('[data-game="2"]').first()).toContainText('Final');
   // the one under way is first in the strip, the final last
@@ -1501,7 +1502,8 @@ for (const inApp of ['ios', ''] as const) {
     const league = await open(page, inApp);
     const pictures: string[] = [];
     await page.route(/^https:\/\/(assets\.nhle\.com|cms\.nhl\.bamgrid\.com|media\.d3\.nhle\.com|a\.espncdn\.com|pictures\.example)\//, (route) => {
-      if (!/\/logos?\//.test(route.request().url())) pictures.push(route.request().url());
+      // a club's logo, the NHL's or ESPN's, is no photo: the app draws those too since 30 December 2026 (§9.177)
+      if (!/\/(team)?logos?\//.test(route.request().url())) pictures.push(route.request().url());
       return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>' });
     });
     const at = new Date().toISOString(), soon = new Date(Date.now() + 5 * 3600_000).toISOString(), today = at.slice(0, 10);

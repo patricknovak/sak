@@ -25,6 +25,7 @@ import { assess, rankWord, type FanData } from '../src/lib/fanZone';
 import { historyFacts, outlook, seasonName, type FanHistory, type Outlook } from '../src/lib/fanDeep';
 import { assess as sportAssess, outlook as sportOutlook, table, type Chances, type SportLeague, type SportRead } from '../src/lib/fanSport';
 import { facts as sportFacts, seasonLabel, titlesOf, totals, type SportHistory } from '../src/lib/fanSportHistory';
+import { cutSheet } from '../src/lib/logoFit';
 
 interface Split { total: number; choices: { choice: string; n: number; name: string | null }[] }
 interface Pulse { club: string; season: number; people: number; calls: Record<string, Split>; counts: Record<string, number> }
@@ -74,12 +75,14 @@ function pulseBars(p: Pulse | null, sport: FanSport, board: boolean): { label: s
   });
 }
 
-// the club's own logo for the picture (the version for a dark ground), drawn in as data
+// the club's own logo for the picture (the version for a dark ground), drawn in as data: the NHL's drawing says no size,
+// and the card stretched one with none to its square, so it is told its mark's part and a size first (src/lib/logoFit.ts)
 async function logo(club: string): Promise<string | null> {
   try {
-    const r = await fetch(`https://assets.nhle.com/logos/nhl/svg/${club}_dark.svg`, { cf: { cacheTtl: 86400, cacheEverything: true } } as RequestInit);
+    const url = `https://assets.nhle.com/logos/nhl/svg/${club}_dark.svg`;
+    const r = await fetch(url, { cf: { cacheTtl: 86400, cacheEverything: true } } as RequestInit);
     if (!r.ok) return null;
-    const bytes = new Uint8Array(await r.arrayBuffer());
+    const bytes = new TextEncoder().encode(cutSheet(await r.text(), url));
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return `data:image/svg+xml;base64,${btoa(bin)}`;
@@ -127,7 +130,7 @@ export async function fansPage(rest: string, url: URL, env: Env, ctx: ExecutionC
   if (club === 'NHL' && pg && pg !== 'pulse') return Response.redirect(`${url.origin}/#/fans${url.search}`, 302);
   const theme = clubTheme(club ?? 'NHL');
   if (!club) {
-    const image = `${url.origin}/og/fans/NHL.png?v=${tag('fan-zones-2')}`;
+    const image = `${url.origin}/og/fans/NHL.png?v=${tag('fan-zones-3')}`;
     return about
       ? page({ title: 'How the fan zones work', description: 'Where every number comes from, how the reads are made, what the fans add, and what is open: the code, the methods and the fans’ own data.', image, url: url.href, go, color: theme.primary })
       : page({ title: 'Fan zones', description: 'Every club in the NHL, the NFL, the NBA and the Premier League read like a front office, free and open: the chances, the numbers, the players and the moves, with the fans’ own calls, ideas and knowledge base.', image, url: url.href, go, color: theme.primary });
@@ -193,6 +196,8 @@ export async function fansPage(rest: string, url: URL, env: Env, ctx: ExecutionC
 interface Tile { k: string; v: string; sub?: string; tone?: string }
 interface Bar { label: string; pct: number; value: string }
 interface CardSpec { color: string; deep: string; logo: string | null; eyebrow: string; name: string; big?: { v: string; label: string } | null; tiles?: Tile[]; bars?: Bar[]; line: string; chips?: string[]; cta: string }
+// a logo keeps its own shape in the square it is given: the card stretches a picture to its width and height unless told
+const LOGO_FIT = { objectFit: 'contain' } as const;
 // a page's picture: the brand, the club and the page, the big number with its label, the numbers as tiles (or the fans'
 // calls as bars) beside it, the line and the way in
 function fanCard(o: CardSpec): Node {
@@ -211,7 +216,7 @@ function fanCard(o: CardSpec): Node {
   return el('div', { width: 1200, height: 630, background: '#05080f', position: 'relative', fontFamily: 'Inter', color: '#fff' },
     el('div', { position: 'absolute', left: 0, top: 0, width: 1200, height: 630, backgroundImage: `linear-gradient(135deg, ${o.deep} 0%, #05080f 72%)` }),
     el('div', { position: 'absolute', left: 0, top: 0, width: 1200, height: 630, backgroundImage: `linear-gradient(225deg, ${rgba(o.color, 0.3)} 0%, rgba(5, 8, 15, 0) 48%)` }),
-    o.logo ? { type: 'img', props: { src: o.logo, width: 380, height: 380, style: { position: 'absolute', right: -40, bottom: -70, opacity: 0.1 } } } : null,
+    o.logo ? { type: 'img', props: { src: o.logo, width: 380, height: 380, style: { position: 'absolute', right: -40, bottom: -70, opacity: 0.1, ...LOGO_FIT } } } : null,
     el('div', { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14, backgroundImage: `linear-gradient(180deg, ${o.color}, ${rgba(o.color, 0)})` }),
     el('div', { flexDirection: 'column', padding: '44px 64px 44px 78px', width: '100%', height: '100%' },
       el('div', { alignItems: 'center', gap: 16 },
@@ -219,7 +224,7 @@ function fanCard(o: CardSpec): Node {
         el('div', { fontFamily: 'Barlow Condensed', fontWeight: 900, fontStyle: 'italic', fontSize: 32, letterSpacing: 1 },
           el('span', { color: o.color }, 'SUPER'), el('span', { marginLeft: 8, color: '#fff' }, 'POOLS'),
           el('span', { marginLeft: 14, color: '#94a3b8', fontStyle: 'normal', fontWeight: 700, fontSize: 26, letterSpacing: 4 }, 'FAN ZONES')),
-        o.logo ? { type: 'img', props: { src: o.logo, width: 54, height: 54, style: { marginLeft: 'auto' } } } : null),
+        o.logo ? { type: 'img', props: { src: o.logo, width: 54, height: 54, style: { marginLeft: 'auto', ...LOGO_FIT } } } : null),
       el('div', { flex: 1, gap: 28, marginTop: 22, alignItems: 'center' },
         el('div', { flexDirection: 'column', flex: 1, minWidth: 0 },
           el('div', { fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: 26, letterSpacing: 5, color: o.color, textTransform: 'uppercase' }, o.eyebrow),

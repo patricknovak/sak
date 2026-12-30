@@ -2,6 +2,8 @@ import { OAuthButtons } from '../components/OAuthButtons';
 import { oauthFailure, providerName } from '../lib/oauth';
 import { useEffect, useRef, useState } from 'react';
 import { refusal, rpc, setLeagueHeader, setRemember, supabase } from '../lib/supabase';
+import { busy as serverBusy } from '../lib/line';
+import { useWhenBack } from '../lib/back';
 import { signOut } from '../lib/guest';
 import { useLeague } from '../lib/store';
 import { Spinner } from '../components/ui';
@@ -43,7 +45,11 @@ const WHY: Record<string, string> = {
   ended: 'This link has run out. Ask anyone in the pool to share it again, then open it once more.',
   taken: 'Someone has already taken that seat.',
   offline: 'Couldn’t reach Super Pools to read this invite. Check your connection and try again.',
+  // the server's own trouble, with a way through to it (§9.179): nothing of theirs to check, and the page asks again
+  busy: 'Super Pools is busy just now, so this invite couldn’t be read. This page tries again by itself in a moment.',
 };
+// the two that are no word on the link itself: it wasn't read
+const UNREAD = ['offline', 'busy'];
 
 // when a question closes, in the reader's own clock: "tomorrow at 3:00 a.m.", "Wednesday at 8:00 p.m.", "in 40 minutes"
 function closesWords(iso: string) {
@@ -121,9 +127,19 @@ export default function Join({ code }: { code: string }) {
 
   // signed in with no seat anywhere, on an address of their own: the join function seats them under the name they give
   const fresh = !!session && !me && !!session.user.email && !/@guest\.superpoolsai\.com$/i.test(session.user.email);
-  // a request that didn't get through isn't a bad link: it says so and offers another try
+  // a request that didn't get through isn't a bad link: it says so, offers another try, and asks again by itself once
+  // there is a way through (someone who tapped a link in the group chat on a crowded night has nothing else to go on)
   const [tries, setTries] = useState(0);
-  useEffect(() => { setPv(null); rpc<Preview>('invite_preview', { p_code: code }).then(setPv, () => setPv({ ok: false, reason: 'offline' })); }, [code, tries]);
+  const asked = useRef('');
+  useEffect(() => {
+    // a new link starts clean; asked again by itself, what the page says stands until there is an answer
+    if (asked.current !== code) { asked.current = code; setPv(null); }
+    let on = true;
+    rpc<Preview>('invite_preview', { p_code: code }).then((v) => { if (on) setPv(v); }, (e) => { if (on) setPv({ ok: false, reason: serverBusy(e) ? 'busy' : 'offline' }); });
+    return () => { on = false; };
+  }, [code, tries]);
+  const unread = !!read && !read.ok && UNREAD.includes(read.reason ?? '');
+  useWhenBack(unread, () => setTries((n) => n + 1));
 
   // the link in the group chat is also the way back: someone already in goes straight to the pool, even when the link
   // has expired or let in all it can (invite_seat, migration 408). Until the database answers it, the page is as it was.
@@ -343,8 +359,8 @@ export default function Join({ code }: { code: string }) {
               {WHY[pv.kind === 'predict' && pv.reason === 'used' ? 'full' : pv.kind === 'predict' && pv.reason === 'expired' ? 'ended' : pv.reason ?? 'unknown'] ?? WHY.unknown}
               {/* never a dead end: try again when it was the connection, or start a pool of your own */}
               <div className="mt-4 flex flex-col gap-2">
-                {pv.reason === 'offline' && <button type="button" className="btn-primary w-full" onClick={() => setTries((n) => n + 1)}>Try again</button>}
-                <a href="#/new" className={`${pv.reason === 'offline' ? 'btn-ghost' : 'btn-primary'} w-full`}>Start a pool of your own</a>
+                {unread && <button type="button" className="btn-primary w-full" onClick={() => { setPv(null); setTries((n) => n + 1); }}>Try again</button>}
+                <a href="#/new" className={`${unread ? 'btn-ghost' : 'btn-primary'} w-full`}>Start a pool of your own</a>
                 {/* a code pasted wrong on the welcome (§9.116), or a link opened inside the app, where there is no Back */}
                 <a href="#/" className="reach mt-1 text-center text-xs font-semibold text-white/70 underline decoration-white/20 underline-offset-2">{session ? 'Back to your pools' : 'Back to the start'}</a>
               </div>

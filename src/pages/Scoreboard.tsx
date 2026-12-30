@@ -66,7 +66,7 @@ function matchup(sport: SportConfig, g: Game, club: string | null | undefined) {
     status: gameLabel(sport, g),
   };
 }
-// a club's logo in a small tile of its colour; in the store app our own crest, which has a shape and needs no tile
+// a club's logo in a small tile of its colour; where clubLogosShown says no, our own crest, which has a shape and needs no tile
 function ClubTile({ abbr, size = 30, dim }: { abbr?: string | null; size?: number; dim?: boolean }) {
   const c = (abbr && NHL_COLORS[abbr]) || '#243152';
   const box = { width: size + 6, height: size + 6 };

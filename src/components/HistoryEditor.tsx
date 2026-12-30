@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useLeague } from '../lib/store';
 import { rpc } from '../lib/supabase';
 import { historyChanged, useHistory } from '../lib/history';
-import { useBrand } from '../lib/brand';
+import { PRODUCT, useBrand } from '../lib/brand';
+import { useBusyLine } from '../lib/back';
 import { Sheet, useAction } from './ui';
 import { parsePastedTable } from '../lib/historyPaste';
 import { counted } from '../lib/format';
@@ -25,6 +26,7 @@ export function HistoryEditor() {
   const { me, league, teams } = useLeague();
   const brand = useBrand();
   const { seasons, fresh, lost } = useHistory();
+  const serverBusy = useBusyLine();
   const { busy, run } = useAction();
   const [season, setSeason] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -67,7 +69,7 @@ export function HistoryEditor() {
           <option value="">A past season…</option>
           {options.map((s) => <option key={s} value={s}>{s}{have.has(s) ? ' ✓' : ''}</option>)}
         </select>
-        {lost && !fresh && <p className="w-full text-xs text-amber-200" role="status">Couldn’t check which seasons are in already. Check your connection; this opens by itself once they’re read.</p>}
+        {lost && !fresh && <p className="w-full text-xs text-amber-200" role="status">Couldn’t check which seasons are in already. {serverBusy ? `${PRODUCT.name} is busy just now` : 'Check your connection'}; this opens by itself once they’re read.</p>}
         <fieldset disabled={!fresh} className="grid w-full min-w-0 gap-2 disabled:opacity-50 sm:grid-cols-2 xl:grid-cols-3"><YahooHistory have={have} /><EspnHistory have={have} /><FantraxHistory have={have} /></fieldset>
       </div>
 

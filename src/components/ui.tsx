@@ -4,12 +4,13 @@ import { WifiOff } from 'lucide-react';
 import type { Player, Team } from '../lib/types';
 import { NHL_COLORS, fmtPts, readable, teamLogo } from '../lib/format';
 import { clubLogosShown, photosShown } from '../lib/features';
+import { cutClose, cutFit } from '../lib/logoFit';
 import { saidLine } from '../lib/plainWords';
 import { Crest, CrestShadow } from './Crest';
 export { Sheet } from './Sheet';
 import { haptic } from '../lib/native';
-import { useWhenBack } from '../lib/back';
-import { useBrand } from '../lib/brand';
+import { useBusyLine, useWhenBack } from '../lib/back';
+import { PRODUCT, useBrand } from '../lib/brand';
 import { Ico, lead, leads } from './Ico';
 
 // a team's round picture. It stands beside the team's name nearly everywhere, so a phone reading the page aloud passes over
@@ -77,8 +78,8 @@ export function Headshot({ p, size = 40, bare }: { p?: Player; size?: number; ba
 }
 
 // a club's logo: the NHL's version for a dark ground, or with `light` the one for a white tile (a navy or white club's
-// dark-ground logo would vanish on white). Every NHL club's mark on a page is drawn here, and in the store app, or when
-// the logo won't load, it is our own crest for the club instead (Crest, clubLogosShown). `src` is the feed's own address
+// dark-ground logo would vanish on white). Every NHL club's mark on a page is drawn here, and when the logo won't load,
+// or where clubLogosShown says no, it is our own crest for the club instead (Crest). `src` is the feed's own address
 // for it; `className` sizes and places it where the page needs more than a square (`size` still says how big the crest
 // is); `alone` is for a small one with no name beside it, where the letters are written out. A mark this big (120 points
 // and up) is a watermark behind a card: ours is the club's symbol alone.
@@ -95,9 +96,17 @@ export function NhlLogo({ abbr, size = 18, light, src, className, alone }: { abb
       </span>
     );
   }
-  const url = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
-  return className ? <img src={url} alt="" onError={() => setErr(true)} className={className} />
-    : <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0" />;
+  const whole = src || (light ? `https://assets.nhle.com/logos/nhl/svg/${abbr}_light.svg` : teamLogo(abbr));
+  // the mark alone, at the size of its square (logoFit says why); a watermark keeps the sheet's room round it
+  const url = size >= 120 ? whole : cutClose(whole), near = url !== whole;
+  // `size` is written on the picture either way: the NHL's drawings say no size of their own, so one whose class named
+  // none was drawn as wide as the row it stood in (a finished game's losing club, 28 to 30 December 2026)
+  if (className) return <img src={url} alt="" width={size} height={size} onError={() => setErr(true)} className={className} style={near ? cutFit : undefined} />;
+  // With no class the picture has always stood two thirds as tall as `size` says: the page's stylesheet lets a picture's
+  // height follow its width, and the sheet is that shape. Cut close it is drawn `size` each way about the same middle,
+  // and goes on taking the room in its row that it always took, so no row or card is a point taller for it.
+  return <img src={url} alt={abbr} width={size} height={size} onError={() => setErr(true)} className="inline-block shrink-0"
+    style={near ? { ...cutFit, width: size, height: size, marginBlock: -size / 6 } : undefined} />;
 }
 
 const POS_COLORS: Record<string, string> = {
@@ -127,10 +136,19 @@ export function Empty({ icon = '🏒', title, children }: { icon?: ReactNode; ti
 // request as "nothing here"), with a way to try again, and trying again by itself once there is a way through (lib/back.ts)
 export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
   useWhenBack(true, onRetry);
+  // the server's own trouble is not the reader's connection (§9.179): nothing for them to check, and it is asked again
+  const busy = useBusyLine();
+  // a tap is answered at once: these words stand while it is asked for again, so for a moment the button says it is trying
+  const [trying, setTrying] = useState(false);
+  useEffect(() => {
+    if (!trying) return;
+    const t = setTimeout(() => setTrying(false), 1500);
+    return () => clearTimeout(t);
+  }, [trying]);
   return (
     <div className="card flex flex-col items-center gap-3 p-5 text-center" role="alert">
-      <div className="text-sm text-slate-200">Couldn’t load {what} just now. Check your connection and try again.</div>
-      {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" onClick={onRetry}>Try again</button>}
+      <div className="text-sm text-slate-200">Couldn’t load {what} just now. {busy ? `${PRODUCT.name} is busy${onRetry ? ', and this tries again by itself in a moment' : ''}.` : 'Check your connection and try again.'}</div>
+      {onRetry && <button type="button" className="btn-primary w-full sm:w-auto" disabled={trying} onClick={() => { setTrying(true); onRetry(); }}>{trying ? 'Trying again…' : 'Try again'}</button>}
     </div>
   );
 }

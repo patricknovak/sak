@@ -159,11 +159,16 @@ and private), the TV draft board, the box score, the faceoff-circle motif as a f
 icons in gold or ice, the Supercoin as a gold coin carrying the mark. No stock photography of hockey players,
 no generated art, no mascots.
 
-**Clubs' crests in the store app (28 December 2026).** A club's own logo is never drawn in the app, since we hold no licence for one.
-Its place is taken by an emblem of ours that a fan of the club knows at a glance: what the club is named for, or its city where the name is
+**Our own crests for the clubs (28 December 2026).** We hold no licence for a club's logo. From 26 to 30 December 2026 the store app
+drew none, and every club had an emblem of ours in its place. Since 30 December the app draws the clubs' own logos as the website does (Patrick's decision,
+docs/DEVELOPMENT.md §9.177), and our emblem is what stands in when a logo doesn't come. It is also the way back if Apple asks for a permission we
+don't have, so every club and every new league still gets one, and the rules below still hold. The App Store's pictures show neither a club's logo
+nor a real club.
+
+The emblem is one a fan of the club knows at a glance: what the club is named for, or its city where the name is
 nothing you can draw, and often the two joined (the CN Tower with a maple leaf turned out on each side of its foot, an oil drop with a derrick in it),
 in the club's exact colours. It is cut in flat facets like a stone, lit from the top left, with a dark line and a pale one round it and no frame. A soccer
-club is its shirt. The website keeps the clubs' logos. To draw one:
+club is its shirt. To draw one:
 
 - Never trace, and never start from the club's logo. Look at the animal, the building or the ship.
 - Never the club's own pose or arrangement. If its mark is a head from the side, ours is the face front on, or the whole animal; if it is a

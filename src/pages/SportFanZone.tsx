@@ -28,6 +28,7 @@ import { FanBoard, FanKnowledge } from '../components/fan/FanBoard';
 import { ShareButton, ShareIcon } from '../components/fan/FanShare';
 import { FanTrend } from '../components/fan/FanTrend';
 import { trendOfSport } from '../lib/fanTrend';
+import { stillAhead } from '../lib/fanZone';
 import { goToPart } from '../lib/place';
 import { ChanceTiles, RaceTable, dayOf, kickoff, recordOfRow, useLeagueRead, useSportClub, useSportHistory, useSportLeague } from '../components/fan/SportBits';
 import { said } from '../lib/plainWords';
@@ -107,7 +108,7 @@ export default function SportFanZone() {
               ['Form', a.form ? formLine(a.form, sport) : '–', a.form ? `last ${a.form.games.length}` : ''],
             ] : [['Grade', null, ''], [sport === 'soccer' ? 'Top four' : 'Playoffs', null, ''], [sport === 'soccer' ? 'Table' : 'Record', null, ''], ['Form', null, '']]} />
           )}
-          {tab === '' && (c?.next || waiting) && <NextGame c={c} l={l} />}
+          {tab === '' && ((c?.next && stillAhead(c.next.at)) || waiting) && <NextGame c={c} l={l} />}
           <HeroActions dir={dir} club={club} name={name} a={a} ch={ch} hist={H.data} record={record} />
         </div>
 
@@ -206,7 +207,8 @@ function Deeper({ league, club }: { league: string; club: string }) {
 const formLine = (f: NonNullable<SportRead['form']>, sport: string) => (sport === 'soccer' ? `${f.w}-${f.d}-${f.l}` : `${f.w}-${f.l}${f.d ? `-${f.d}` : ''}`);
 
 function NextGame({ c, l }: { c: SportClub | null; l: SportLeague | null }) {
-  const n = c?.next;
+  // a kept copy's next game may have been played since (stillAhead): it waits for the fresh copy
+  const n = c?.next && stillAhead(c.next.at) ? c.next : null;
   // its shape while the club's games are on their way
   if (!c || !n) return (
     <div className="relative mt-3 flex items-center gap-2.5 rounded-2xl bg-black/30 px-3 py-2 ring-1 ring-white/10 text-xs">
