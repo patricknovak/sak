@@ -283,7 +283,8 @@ Two things in one repo:
   SaK's numbers kept for old readers; read a league's points through `league_games`, `league_players`,
   `player_season`, `player_windows` (each league's scoring profile, `scoring_profiles`; since migration 244 they read a
   per-profile cache rebuilt by nhl-sync's scores run and the `stats-cache` job, and compute live whenever `stats_gen`
-  says a stat moved since, so a new reader never sees stale numbers). `player_games` also carries the box pool's goal alert
+  says a stat moved since, so a new reader never sees stale numbers). A league that takes up weights another league already scores with
+  is not scored again; the season is scored on the spot only for weights nobody else scores with (migration 418, docs/DEVELOPMENT.md §9.182). `player_games` also carries the box pool's goal alert
   (`player_games_box_goal`, migration 192): it returns at once when no box pool is open and turns its own errors into
   warnings, so it never holds up a stats write.
 - Formats: how a league is won is in `league_rules` (and the `league` view): `format` ('season', SaK's total, or 'h2h'

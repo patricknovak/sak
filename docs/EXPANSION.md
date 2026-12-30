@@ -107,7 +107,8 @@ through `league_rules.profile_id`. Saving scoring switches the league to a profi
 SaK's current points become profile 1 unchanged.
 *Done (migration 83, October 2026).* `scoring_profiles` (keyed by an md5 of the weights, shared by leagues with
 the same rules), `league_rules.profile_id` kept in step with `league_rules.scoring` by a trigger (saving new weights
-switches the league and scores the whole season under the new profile on the spot), `player_game_points` filled for
+switches the league and scores the whole season under the new profile on the spot; since migration 418 only when no other
+league scores with those weights, since theirs are current already), `player_game_points` filled for
 every profile in use as each stat line lands, and `player_values`. `league_games`, `league_players` and
 `league_corrections` are the shared tables seen with the caller's league's points; the four point views and 16
 functions read them, the site reads them, and stat-correction notices use each team's own league's weights. SaK's
