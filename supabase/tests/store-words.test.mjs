@@ -1,7 +1,8 @@
 // The words the App Store searches by: the app's name, its subtitle and its keywords (docs/DEVELOPMENT.md §9.183). Apple reads the three
 // together and locks them when a version goes to review, so a slip costs a whole version. The two docs that carry them say the same, each
 // fits Apple's box, none says a word of another twice, and none names a league, a show or a rival. And nothing the docs give to paste on the
-// store's page says a betting word: each goes through the store app's own list (`plain`, §9.174) and must come back as it went in.
+// store's page says a betting word: each goes through the store app's own list (`plain`, §9.174) and must come back as it went in. The
+// description, which locks with them, is one text in both docs and says what the keywords name.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -71,5 +72,25 @@ for (const [doc, text] of [['docs/APP-STORE.md', listing], ['docs/SUBMIT.md', st
   for (const [, line] of text.matchAll(/\*\*Promotional text\*\*[^`]*`([^`]+)`/g)) { pasteable++; ours(line, `the promotional text in ${doc}`); }
 }
 assert.ok(pasteable >= 6, 'the texts to paste were found');
+
+// The description: one text in both docs, wrapped as each wraps it, with the real count beside it. And it says what the keywords name. Apple's
+// search doesn't read it, but a person does: someone who searched for a survivor pool and reads "Last one standing" has not found the
+// word they typed (30 December 2026). Two keywords are not there on purpose.
+// as the box keeps it: a paragraph is one line, a heading in capitals has its own, and each doc wraps the lines its own way
+const HEADING = /^[A-Z0-9 ,'&-]+$/;
+const kept = (block) => block.split('\n\n').map((p) => p.split('\n').reduce((out, l) => {
+  if (out.length && !HEADING.test(out[out.length - 1])) out[out.length - 1] += ` ${l}`; else out.push(l);
+  return out;
+}, []).join('\n')).join('\n\n');
+const described = (text, what) => kept(one(text, /```\n(Super Pools is where your group runs its pools[\s\S]*?)\n```/, `the description in ${what}`)[1]);
+const description = described(listing, 'docs/APP-STORE.md');
+assert.equal(described(steps, 'docs/SUBMIT.md'), description, 'both docs give one description');
+assert.ok(description.length <= 4000, 'it fits Apple\'s box');
+const count = (text, re, what) => +one(text, re, what)[1].replace(',', '');
+assert.equal(count(listing, /\*\*Description\*\* \(4,000, ([\d,]+) used/, 'the description\'s count'), description.length, 'the description\'s count');
+assert.equal(count(steps, /\*\*Description\*\* \(([\d,]+) of 4,000/, 'the description\'s count where it is pasted'), description.length, 'the description\'s count where it is pasted');
+const NOT_SAID = new Set(['pickem', 'bowl']);   // it says pick'em with its mark, and "the big game" for the one whose name isn't ours
+for (const w of list) assert.ok(NOT_SAID.has(w) || new RegExp(`\\b${w}`, 'i').test(description), `the description never says "${w}"`);
+for (const w of NOT_SAID) assert.ok(list.includes(w) && !new RegExp(`\\b${w}\\b`, 'i').test(description), `"${w}" is still a keyword the description leaves out`);
 
 console.log('store words: ok');

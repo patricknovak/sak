@@ -5667,6 +5667,12 @@ database's log was clean, and `stats_gen` did not move: the first real start of 
   and a screen 1,024 points wide or more has the sidebar and no top bar or More. And "the card that says when the bracket opens": from the
   night of 10 January the same place holds the host's card that it is open. The notes went on the page with `scripts/store-build.mjs 14 --send`
   and were read back from Apple; the build on the page did not change.
+- **One thing it shows that isn't so.** Week 18's sixteen games stand at midnight Eastern on Sunday 10 January, ESPN's stand-in until the league
+  sets the times in the first days of January, so Sunday Crew's grid gives that as its game's start. The feed says which times are stand-ins
+  (`timeValid: false` on the event; a series already carries it as `tbd`) and `espnFixture` doesn't pass it on. Carrying it needs no migration:
+  `TBD` is already a scheduled status for every sport that comes from ESPN (`sports.config.states`; a status a sport doesn't list counts as
+  under way, so baseball must never be sent it), no SQL reads a game's status code, and a pool's pages could read it beside the game. Not
+  built: that day Sunday Crew's two games were the only open games on fixtures in the whole product, and the times come right by themselves.
 
 **What it wants afterwards.** The pool's questions close on 10 January and the NFL's weeks end that weekend, so the sample world goes stale then. Every
 later version of the app is reviewed with the same account: it wants something fresh before each submission, the playoff bracket from the night
@@ -5746,5 +5752,15 @@ in your app name, subtitle, or category", and that a plural counts as its singul
   [the product page](https://developer.apple.com/app-store/product-page/)) and the store's own results on the day. There were no figures for how
   often a word is searched, so the choice of words is judgment. Once the app is out, App Analytics in App Store Connect says how many people
   came by search: read it before the words change again.
-- **When they can change.** Apple locks the name, the subtitle and the keywords when a version is sent for review; after that they next change
-  with version 1.0.2. The promotional text changes any day with no review, and search doesn't read it.
+- **The description says them too**, since later the same day, on Patrick's "Yes, add them". Search doesn't read the description, but the person
+  who searched does: four of the new keywords were nowhere in it, and it called survivor "Last one standing". It now says survivor (where the
+  last one standing wins), confidence points, an awards-night ballot and basketball in a line of the five sports, each where the app has it,
+  and Siri and Face ID under "On your phone" (both in the build, both in the reviewer's notes). 2,499 of 4,000 characters. Two keywords stay
+  out of it on purpose: `pickem`, which it writes with its mark, and `bowl`, which it calls the big game. The test holds it: one description in
+  both docs, counted as the box keeps it, saying every keyword but those two.
+- **How a text goes into that page.** The boxes on App Store Connect are React's: a value set from outside is thrown away on the next draw
+  (the tool that fills a form reported the old text back and Save stayed grey). It goes in through the box's own setter with an `input` event,
+  after which Save lights and Add for Review goes grey until it is saved. What Apple kept is read back after a fresh load and compared by
+  fingerprint with the docs' copy, unwrapped the way the box keeps it: a paragraph is one line.
+- **When they can change.** Apple locks the name, the subtitle, the keywords and the description when a version is sent for review; after that
+  they next change with version 1.0.2. The promotional text changes any day with no review, and search doesn't read it.
