@@ -19,25 +19,29 @@ Eastern.
 
 ## Before App Store Connect
 
-**2. Build 1.0.1 (14) is on the version page, with its notes.** It went to TestFlight on 30 December 2026, from `main` at the merge of pull request
-532, and onto the page the same morning in place of 13, with the reviewer's notes written for it (`docs/app-review-notes.txt`). Both were read back
-from Apple. It is the first with your decisions of 30 December in it: no player photos, no news pictures and no betting words in the app
-(docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
-night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
+**2. Build 1.0.1 (15) is on the version page, with its notes.** It went to TestFlight on 31 December 2026, from `main` at the merge of pull request
+549, and onto the page the same morning in place of 14, with the reviewer's notes as they were (`docs/app-review-notes.txt`: written for 14 and true
+of 15 as they stand). Both were read back from Apple. Build 14 was the first with your decisions of 30 December in it: no player photos, no news
+pictures and no betting words in the app (docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177), with the
+one opening (§9.167), the game night card that starts by itself (§9.175) and a busy night that says so (§9.179). Build 15 has everything merged
+since (§9.181 to §9.190), above all a total and a share where 14 said Prize and Reward (§9.187), The hat where it said The sweepstake (§9.185),
+alerts that are those of whoever is signed in and a Sign out that is this device only (§9.188, §9.189), and the fix for the error screen one member
+met on the night of 30 December (§9.190). Don't put 14 back: it is the one that says Prize and The sweepstake.
 
-**Build 15 takes 14's place in the submission (your decision of 31 December).** You sent 1.0.1 (14) for review on 30 December at 9:06 am in
-Vancouver (16:06 UTC). Build 14 calls the coins a game holds a "Prize" and what comes back a "Reward": the first tile of a squares grid, and the
+**Build 15 took 14's place in the submission on 31 December (your decision that morning).** You sent 1.0.1 (14) for review on 30 December at 9:06 am
+in Vancouver (16:06 UTC). Build 14 calls the coins a game holds a "Prize" and what comes back a "Reward": the first tile of a squares grid, and the
 squares line in the sample football pool's chat ("the prize pays after the 1st quarter..."). The description, the app's own terms and the reviewer's
 notes all say Super Pools gives no prizes. It also names one game The sweepstake, and guideline 5.3, the likeliest reason for a turn-down
-(docs/APP-STORE.md §6), has rules of its own for a sweepstake. From pull request 545 the app says a total and a share (docs/DEVELOPMENT.md §9.187),
-and from the pull request with this paragraph it says The hat (§9.185). Build 15 has both, and the fix for the error screen one member met on the
-night of 30 December (§9.190). The swap, in order: 15 goes to Apple from the Mac; once Apple has read it, and only while 14 still shows Waiting
-for Review, 1.0.1 comes out of review (the version page's "remove this version from review"; Apple then shows it as Developer Rejected, its name
-for a version taken back); `node scripts/store-build.mjs 15 --send` puts 15 on the page with the same notes; and you press Add for Review and
-Submit for Review again (step 11). The review starts over. If Apple has begun on 14 by then, nothing is taken back and you are told instead. The
-notes are true of 15 as they stand.
+(docs/APP-STORE.md §6), has rules of its own for a sweepstake. Build 15 says a total and a share (docs/DEVELOPMENT.md §9.187) and The hat (§9.185).
+What was done, in Vancouver's time: the app ran once in the simulator from `main` as it stood before the rename (five pages, no error screen, no
+crash); pull request 549 was merged at 8:58 am; 15 went to Apple from the Mac at 9:01 and Apple had read it by 9:05; the version page still said
+Waiting for Review at 9:08; 1.0.1 came out of review at 9:09 (the page's "remove this version from review": the submission of 30 December now says
+Removed, and for a minute the version said Developer Rejected, Apple's name for one its developer took back); at 9:10
+`node scripts/store-build.mjs 15 --send` put 15 on the page in place of 14, read it back and found the notes already there, and the page went back
+to Prepare for Submission. **What is left is yours: Add for Review, then Submit for Review (step 11).** The review starts over from the moment you
+submit.
 
-To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
+To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 15` says which build the page carries, which ones Apple holds and
 whether the notes on the page are the file's, and changes nothing.
 
 A later build goes the same way: once Apple has read it, `node scripts/store-build.mjs <its number> --send` puts it on the page and then the notes,
@@ -203,7 +207,7 @@ Super Pools is free, played in Supercoins and never for money. It is not affilia
 - **Sign-in required**: on. Type the demo account's email and password here.
 - **Contact**: your name, phone number and `hello@superpoolsai.com`.
 - **Attachment**: the video from step 6.
-- **Notes** (3,606 of 4,000, for build 14): on the page since 30 December, with where the three sample places are since later that day. The text is the file `docs/app-review-notes.txt`; it says what is in
+- **Notes** (3,606 of 4,000, written for build 14 and true of 15): on the page since 30 December, with where the three sample places are since later that day. The text is the file `docs/app-review-notes.txt`; it says what is in
   the build, so it goes on the page with it (step 2).
 
 - **Version Release**: choose **Manually release this version**. Then you pick the day.
@@ -276,7 +280,7 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 4. **Build 15 in place of 14, and The hat (31 December 2026).** Asked on 30 December whether build 15 should take 14's place before Apple reviews
    it, you chose the swap with one game renamed: in the app The sweepstake is The hat, the hat its clubs were always dealt from, and the website
    keeps its name. Guideline 5.3 has rules of its own for anything called a sweepstake, and this is a pool's own game with no prize from anybody.
-   What it costs: the review starts over.
+   What it costs: the review starts over. It was done the same morning (step 2); Add for Review and Submit for Review are yours.
 
 ## What nobody has checked
 
