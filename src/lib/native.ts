@@ -12,6 +12,7 @@ import { loadCrests } from './crestLoad';
 import { followTextSize } from './textSize';
 import { closeFront } from './inFront';
 import { actionPath } from '../../supabase/functions/_shared/alertActions';
+import { ringsNext, type Rings } from './alertSeat';
 
 let started = false;
 const FOLLOWED = 'sp-link-followed';
@@ -58,8 +59,9 @@ export async function startNative() {
   seen();
 
   StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
-  // alerts already allowed: sign this phone up again (after the first screen, never in its way)
-  setTimeout(() => { void refreshNativePush(); }, 4000);
+  // alerts already allowed: this device is signed up again for whoever is signed in, now and whenever that changes
+  const { supabase } = await import('./supabase');
+  supabase.auth.onAuthStateChange((_e, s) => alertsFor(s?.user?.id ?? null));
 }
 
 // The launch picture stays up until there is a page behind it (28 December 2026). It used to go on a timer, and a phone
@@ -202,10 +204,38 @@ async function clearDelivered() {
   await PushNotifications.removeAllDeliveredNotifications().catch(() => undefined);
 }
 
-// every start with alerts allowed: register again, so a new seat (a pool joined on the web) or a changed token is picked up
-export async function refreshNativePush() {
-  if (!(await nativePushGranted().catch(() => false))) return;
+// With alerts on here, the device is registered again for whoever is signed in: a new seat (a pool joined on the web)
+// or a changed token is picked up, and the device answers to the member who has it now. "On here" is the token kept
+// when a member turned them on in this copy of the app: "Turn off" takes it away, and until 31 December 2026 the next
+// start put the device back anyway, because the phone's own Settings still allowed alerts.
+async function refreshNativePush() {
+  if (!nativePushToken() || !(await nativePushGranted().catch(() => false))) return;
   await ready();
   const { PushNotifications } = await import('@capacitor/push-notifications');
   await PushNotifications.register().catch(() => undefined);
+}
+
+// Whose alerts this device has (31 December 2026, docs/DEVELOPMENT.md §9.188). It used to be signed up once, four
+// seconds after the app started, whoever was or wasn't signed in: a start with nobody signed in asked the database for
+// something it could only refuse, and somebody who signed in after that had no alerts until the app was next started
+// from cold, which on an iPhone can be days. The rule is src/lib/alertSeat.ts; the sign-in is heard in startNative.
+let rings: Rings;
+function alertsFor(user: string | null) {
+  if (!nativePushAvailable()) return;
+  const next = ringsNext(rings, user);
+  rings = next.rings;
+  // the timer may outlast the member: only whoever is still signed in when it goes off is signed up
+  if (next.wait !== null) setTimeout(() => { if (rings === user) void refreshNativePush(); }, next.wait);
+}
+
+// Signing out lets the device go first (src/lib/guest.ts), while there is still somebody for the database to take it
+// from: until then a signed-out phone went on ringing with the alerts of whoever had last used it. It never holds a
+// sign-out up: with no way through, the member is signed out all the same and the device is let go by the next person
+// to sign in here from the same league, or when Apple or Google says the app is gone.
+export async function letAlertsGo() {
+  const token = isNativeApp() ? nativePushToken() : null;
+  if (!token) return;
+  const { supabase } = await import('./supabase');
+  const asked = Promise.resolve(supabase.rpc('push_device_forget', { p_token: token })).then(() => undefined, () => undefined);
+  await Promise.race([asked, new Promise<void>((done) => setTimeout(done, 2500))]);
 }

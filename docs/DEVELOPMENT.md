@@ -5313,8 +5313,12 @@ first of their own players to take the ice brings it up on a phone whose app is 
 
 **Held** by `lock-start.test.mjs` (the server's part whole, against a stand-in for the database and for Apple), `flow.sql`, and the journey through
 the phone's bridge in `e2e/app-lock.spec.ts`. In the simulator the app was seen to take over a
-card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. Not tried on a real
-iPhone: a simulator takes no such push.
+card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. A simulator
+takes no such push, so the first real try was the night of 30 December 2026, build 14 on Patrick's iPhone, the app closed since the afternoon:
+at the first puck drop of his starters (Buffalo at Florida, 7:08 pm Eastern) the server claimed the night (`live_starts.day`), made the seat's
+channel and sent the start; Apple took it and a broadcast a minute for five and a half hours, and the card's row ended itself at the night's
+last final (2nd of 8, 11.8 points), with no error line in the functions' logs. What the server cannot see is the Lock Screen itself: whether the
+card showed there is the member's to say. Signing out in the app lets the phone go (`live_start_forget`), and signing in signs it up again.
 
 ### 9.176 Garry, round three: a trade desk, a second read, and knowing when he isn't being spoken to (30 December 2026)
 
@@ -6001,4 +6005,101 @@ word its own page says it has none of, on a grid the reviewer's sample pool has.
   own words: the sentence, the section and the trophy's story, in the app and on the site.
 
 The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
-word: the build that goes to review should be the one after it.
+word, and it had gone to review that morning, before this was found (docs/SUBMIT.md, step 2); build 15 has the new one.
+
+### 9.188 Whose alerts a phone has (31 December 2026)
+
+Found reading what Apple's reviewer's iPhone asked of the database. Three seconds into a start with nobody signed in it asked to
+be signed up for alerts, and was refused. Followed through the app's code, and through the one phone that has ever had alerts on
+in the app, that small refusal had three real faults behind it.
+
+- **What the app did.** It signed its device up (`push_device_register`, for every seat the member has) once, four seconds after
+  it started, whenever the phone's own Settings allowed alerts, whoever was or wasn't signed in.
+  - *Somebody who signed in after that had no alerts* until the app was next started from cold, which on an iPhone can be days:
+    the phone keeps an app in memory, and the page inside it does not load again.
+  - *A signed-out phone went on ringing for the last member.* Nothing let the device go. Migration 397 has had the function for
+    it from the first day (`push_device_forget`, "alerts off on this phone, or signing out of it") and only "Turn off" called
+    it. The next member's first cold start then put both of them on the phone, unless they shared a league.
+  - *"Turn off" came back on.* The alerts card took the device off, and the next start put it back, because the start asked the
+    phone's Settings and never the member.
+- **What it does.** The rule is `src/lib/alertSeat.ts` (`ringsNext`): the app hears who is signed in from the sign-in itself
+  (`onAuthStateChange` in `startNative`, which also says who it is as the app starts) and signs the device up for them.
+  Somebody signed in as it starts: once the first screen is up, as before, so a token Apple changed or a seat taken on the web is
+  still picked up. Nobody: nothing is asked. Somebody signs in later: at once. The same member again (a sign-in renewed): nothing.
+  Only a device whose member turned alerts on in this copy of the app is signed up: that is the token it keeps, which "Turn off"
+  takes away. And `signOut()` (`src/lib/guest.ts`) lets the device go first (`letAlertsGo`), while there is still a sign-in to
+  ask with, and waits two and a half seconds for it at most. A new way to sign out goes through `signOut()`.
+- **What it leaves**, each needing the database and so a migration, none written into this change:
+  - A sign-in ended from somewhere else (a password changed with the other devices signed out, a sign-out with no way through)
+    cannot let its device go: the database takes a device off only for whoever asks. A row that ends with the sign-in that made
+    it, and a start with nobody signed in that says so by its token, would close it.
+  - The website's alerts are signed up one league at a time (`push_subscribe` takes the team of the league that is open,
+    migration 100, from before one account had every pool; the layout signs a browser with alerts on up for each league as
+    it is opened there), so a pool a member has not opened in that browser since is silent in it, under a card that says
+    alerts are on. What a sign-out does to a browser's alerts needed no migration, and is §9.189.
+  - A seat taken on the web reaches the app's device the next time the app loads its page: a start from cold, or the member
+    opening that pool there (joining, starting and opening a pool each load the page again, which is why one taken in the
+    app is signed up four seconds later). A seat that takes its new member's devices with it in the database would be at
+    once.
+- **Patrick's own phone**, noted because it looked like a fourth fault and isn't one. Its four rows have said build 9 since
+  28 December, through five builds. The app was put on the phone fresh that day (a sign-in by password a minute after a start),
+  a fresh copy is not allowed alerts until its member says so again, and so the app rightly asks for nothing. Apple still takes
+  the old token, so the rows look alive: `last_ok` says Apple took a push, never that a phone showed it.
+- **Two small things from the same look.** The Trades page said "Deadline TBD" in a league with no trade deadline, as if one
+  were coming: such a league trades all season (the database refuses a trade only after a deadline that is set), and the page
+  says "No trade deadline". And the season editor answered a paste with no team in it through the browser's own box, which
+  inside the app carries the app's inner address for a title: it is a line on the page.
+- **Held by** `native-push.test.mjs` (the rule, and the three places in the source it rests on) and
+  `e2e/app-alert-seat.spec.ts`, which stands in for the phone through Capacitor's own bridge as `app-lock.spec.ts` does: a
+  member signed in at the start is signed up once, signing out lets the device go before the sign-out, and signing in again
+  signs it up with no start in between; with nobody signed in the database is asked nothing; and alerts turned off stay off
+  through a start. Each of the three fails on the code as it was.
+
+### 9.189 A browser's alerts, and how far a sign-out reaches (31 December 2026)
+
+The question of §9.188, asked of the website, and of the sign-out the two of them share.
+
+- **A sign-out reached every device.** `signOut()` (`src/lib/guest.ts`) called the sign-in library with nothing said, and
+  the library's default ends every sign-in the account has, on every phone and in every browser. Supabase's own page on
+  signing out warns of it and recommends the other for most apps (https://supabase.com/docs/guides/auth/signout), and the
+  app's two sign-outs of 30 December are in the log with `scope=global`. A member who signed out of a shared computer had
+  their phone signed out with it, up to an hour later when its sign-in next came up for renewal, and nothing said so; the
+  phone's alerts stayed signed up behind it (§9.188, what it leaves). Build 14, the one in review, still does it: a
+  reviewer who signs out on one device signs out any other that is on the account we give them. (It is not what signed
+  Patrick's own phone out that afternoon: the log shows a sign-out made in the app itself.)
+  - It is this device only now (`scope: 'local'`). What signs out everywhere else is a new password, as it always did and
+    as its toast says: Profile's "Change password" and the reset on the sign-in page (`scope: 'others'`).
+  - The library's reference says a sign-out of every device that cannot reach the server now leaves this one signed in.
+    The version in the repo (2.118) does not do that yet; one that says `local` signs this device out either way.
+  - The one call left with nothing said is the one after an account is deleted, when there is nothing left to end.
+- **A signed-out browser went on ringing.** A browser's push subscription is one address, and each seat signed up on it
+  is a row (`push_subscriptions`, the address and the team). Signing out took none away, so the browser went on showing the
+  alerts of whoever had left. And the layout signs a browser with alerts on up for the seat that is open, whoever is
+  signed in, so the next member on a shared browser was signed up beside the last and got both, under a card that said
+  alerts were on. On the live site seven browsers have alerts on, and none of them rings for two members.
+- **What it does.** The browser keeps whose its alerts are beside the subscription (`sp-push-for`, the account's id); the
+  rule is `browserKeeps` in `src/lib/alertSeat.ts`, the rest `src/lib/push.ts`.
+  - `signOut()` lets the browser go first (`letBrowserGo`). The open league's seat is taken off while there is still a
+    sign-in to ask with, and the subscription itself is ended in the browser. That ends it for the member's other seats
+    with or without a way through: the push service answers "gone" for the address from then on, and the push function
+    takes each row away as it meets it.
+  - Somebody else found signed in on a browser whose alerts were another member's has them ended, never handed on
+    (`pushHere`, which the layout calls where it used to sign up by itself), and the alerts card offers them their own.
+    "Turn on" on a browser still holding somebody else's address makes a new one.
+  - A sign-out cut short (the page closed, the push service slow; it waits four seconds at most) leaves the mark saying
+    the address is no one's (`NOBODY`), and whoever opens the browser next finishes the job.
+  - A browser from before the mark is taken as the member's who has it, as every browser was.
+- **What it costs.** A member who signs out and back in on the same browser turns alerts on again; the offer is on the
+  home page. The app differs on purpose (§9.188): there the phone's own Settings are the standing yes and a token cannot
+  be ended from the app, so the app signs the device up again by itself.
+- **What it leaves.** The rows of a member's other leagues go when an alert next finds the address gone, not at the
+  sign-out: until then they are rows for an address that reaches nothing. And a sign-in ended from somewhere else (a new
+  password on another device) leaves the browser's alerts as they were until somebody else signs in there: the same gap
+  as the app's, closed by the same migration if it is written (a row that ends with the sign-in that made it).
+- **Held by** `native-push.test.mjs` (the rule; that the layout signs nobody up itself; and every
+  `supabase.auth.signOut(` in `src/` with how far it reaches, as a list, so a new one is a decision) and
+  `e2e/app-alert-seat.spec.ts` with the browser's own push stood in for: a member's alerts end as they sign out, in the
+  order seat, address, sign-out, the sign-out says `local`, and turning them on again makes a new address; alerts that
+  were another member's, or left by a sign-out cut short, end as the next member opens the browser and nobody is signed
+  up beside them; and a browser with no alerts is asked nothing at a sign-out. The first three fail on the code as it
+  was, and so does the phone's journey, which now checks the reach of its sign-out too.

@@ -16,7 +16,7 @@ import { showsFeature } from '../lib/features';
 import { noteMarks, noteSince } from '../lib/chatSince';
 import { got, realtimeChannel, reopened, supabase } from '../lib/supabase';
 import { ago, countdown, NHL_TEAMS, seatLine } from '../lib/format';
-import { currentSubscription } from '../lib/push';
+import { pushHere } from '../lib/push';
 import { Dock } from './Dock';
 import { PageSaid } from './PageSaid';
 import { dockLit, onPage } from '../lib/dockLit';
@@ -179,14 +179,10 @@ export function Layout({ children }: { children: ReactNode }) {
   // and every pool with a game on the NHL
   const rinkOn = useRinkOn();
 
-  // if this device already has alerts on, make sure the server knows it belongs to this team
-  useEffect(() => {
-    if (!me || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-    currentSubscription().then((sub) => {
-      const j = sub?.toJSON();
-      if (j?.endpoint) supabase.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_ua: navigator.userAgent }).then(() => {}, () => {});
-    }).catch(() => {});
-  }, [me?.id]);
+  // if this device already has alerts on, make sure the server knows it belongs to this team; alerts that were another
+  // member's end here instead (src/lib/push.ts, §9.189)
+  const who = session?.user?.id;
+  useEffect(() => { if (me && who) pushHere(who).catch(() => {}); }, [me?.id, who]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what this league or pool actually runs, so nothing shows that belongs to another: questions (a fantasy league has
   // the board only once it asks one), its games, last one standing and Call the score (pages of their own), and the centre of

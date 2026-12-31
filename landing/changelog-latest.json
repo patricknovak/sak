@@ -1,6 +1,12 @@
 {
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "entries": [
+  {
+   "date": "2026-12-31",
+   "title": "Sign out means this device",
+   "line": "Signing out used to sign you out everywhere: your phone, your tablet and every browser, up to an hour later and without a word.",
+   "to": "https://app.superpoolsai.com/#/profile"
+  },
   {
    "date": "2026-12-30",
    "title": "Your coin history reads whole",
@@ -18,12 +24,6 @@
    "title": "Two sides add up to 100",
    "line": "A game could read 81% for one club and 20% for the other, and a pool's picks 13% against 88%, because each side was rounded by itself.",
    "to": "https://app.superpoolsai.com/#/picks"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "A busy night says so",
-   "line": "When the server was too busy to answer, the app could take that for an answer: someone opening it on a new phone could be told they were in no pool, and a lineup move could come back with an error written for us.",
-   "to": "https://app.superpoolsai.com/#/"
   }
  ]
 }

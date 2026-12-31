@@ -443,7 +443,7 @@ export default function Trades() {
 
   return (
     <div className="space-y-5">
-      <PageHeader icon={<Repeat2 size={22} className="text-blue" />} title="Trades" sub={<>Deadline {league?.trade_deadline ? fmtDateTime(league.trade_deadline) : 'TBD'}</>}
+      <PageHeader icon={<Repeat2 size={22} className="text-blue" />} title="Trades" sub={!league ? null : league.trade_deadline ? <>Deadline {fmtDateTime(league.trade_deadline)}</> : 'No trade deadline'}
         right={lists.open.length > 0 && (
           // the open offers sit under the trade builder; on a phone that's a long way down, so the header jumps there
           <button type="button" className="btn-ghost btn-sm" onClick={() => { setListView('open'); document.getElementById('trade-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>

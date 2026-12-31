@@ -33,6 +33,7 @@ export function HistoryEditor() {
   const [note, setNote] = useState('');
   const [rows, setRows] = useState<Row[]>([]);
   const [paste, setPaste] = useState<string | null>(null);
+  const [pasteSays, setPasteSays] = useState('');
   const options = useMemo(() => pastSeasons(league?.season ?? ''), [league?.season]);
   if (!me?.is_commish || !league) return null;
   // A season is saved whole, over what is there: until the past has been read this visit, a season opened here could be blank
@@ -84,11 +85,15 @@ export function HistoryEditor() {
             </button>
           ) : (
             <div className="space-y-2 rounded-xl border border-white/10 bg-black/25 p-3">
-              <textarea className="input min-h-32 w-full font-mono text-xs" autoFocus placeholder={'1\tPond Hoppers\tRobin\t1,234.5\n2\tFive Hole Five\tSam\t1,198.0'} value={paste} onChange={(e) => setPaste(e.target.value)} />
+              <textarea className="input min-h-32 w-full font-mono text-xs" autoFocus placeholder={'1\tPond Hoppers\tRobin\t1,234.5\n2\tFive Hole Five\tSam\t1,198.0'} value={paste} onChange={(e) => { setPaste(e.target.value); setPasteSays(''); }} />
+              {pasteSays && <p role="alert" className="text-xs text-amber-200">{pasteSays}</p>}
               <div className="flex gap-2">
                 <button type="button" className="btn-primary flex-1" disabled={!paste.trim()} onClick={() => {
                   const got = parsePastedTable(paste);
-                  if (!got.length) return alert('No teams found in that. One team a line, first place first.');
+                  // said on the page, never in a box of the browser's own: inside the store app that box carries the app's
+                  // inner address for a title
+                  if (!got.length) { setPasteSays('No teams found in that. One team a line, first place first.'); return; }
+                  setPasteSays('');
                   // a team or GM by today's name keeps its link to the team, so its titles count on its page
                   const norm = (x: string) => x.trim().toLowerCase();
                   setRows(got.map((g) => {
