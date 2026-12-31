@@ -98,7 +98,7 @@ export const KINDS: Record<GameKind, { title: string; badge: string; line: strin
     time: 'One minute, once',
   },
   sweep: {
-    title: 'The sweepstake', badge: 'Pure luck', emoji: '🎩',
+    title: said('The sweepstake'), badge: 'Pure luck', emoji: '🎩',
     line: 'Everyone in the pool is dealt clubs from the hat at the first game. Nothing to pick: hold the champion and you win it.',
     time: 'No time at all',
   },

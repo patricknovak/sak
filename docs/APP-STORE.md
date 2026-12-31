@@ -240,6 +240,9 @@ which place takes which size, so a folder with the folding iPhone's sizes works 
    being found out costs the listing. From build 14 the app has its own words
    for a fantasy league's coin games: Challenges, the Board, prices and calls, where the site says Side Bets, the Book and odds (§9.174,
    Patrick's decision of 30 December 2026). That softens the read; it does not change the answer.
+   The same guideline has rules of its own for a sweepstake (5.3.1, sponsored by the developer; 5.3.2, official rules in the app
+   that say Apple is no sponsor). The game where clubs are dealt from a hat is named The sweepstake on the site; in the app it is
+   The hat (§9.185, Patrick's decision of 31 December 2026), and the Terms say Apple sponsors no pool, league or contest.
 2. **Guideline 4.2 (a website in a wrapper).** The answer is the list of native features in the notes above; the
    review should be on a build that has them (the second TestFlight build, not the first).
 3. **Guideline 1.2 (user content).** Built: a filter that refuses a slur or a threat before it is sent, in everything a

@@ -38,9 +38,9 @@ for (const [from, to] of [
   assert.equal(plain(from), to);
   assert.equal(plainLine(from), to);
 }
-// the word alone keeps its meaning (the Board's player lines), and every other kind's title is left as it is
+// the word alone keeps its meaning (the Board's player lines), and every other kind's title is left as it is (but one: section 11)
 assert.equal(plain('Props'), 'Player lines');
-for (const t of ['Win totals', 'Last one standing', 'The daily streak', 'The sweepstake', 'Week 18: DET at GB squares', 'East 1st Round squares', 'NFL pick’em',
+for (const t of ['Win totals', 'Last one standing', 'The daily streak', 'Week 18: DET at GB squares', 'East 1st Round squares', 'NFL pick’em',
   "NFL pick'em", 'Call the score', 'Pick the series', 'Rank the teams', 'The bracket', 'Second-chance bracket', 'The box pool', 'The questions']) assert.equal(plainLine(t), t, t);
 
 // 2. nothing the two functions that name a game and a table write is left with a word the app doesn't say
@@ -241,5 +241,38 @@ for (const f of ['src/pages/Bets.tsx', 'src/components/BetMath.tsx', 'src/compon
   const left = bare.match(/.{0,30}(\b[Pp]ush(es)?\b|Pay up).{0,30}/);
   assert.equal(left, null, `${f} says ${JSON.stringify(left?.[0])} outside said()`);
 }
+
+// 11. The game where clubs are dealt from a hat. Apple's rule 5.3 has rules of its own for anything called a sweepstake,
+// so the store app calls the game by the hat it was always drawn from. Every sentence the database writes about one
+// reads as a sentence, a second reading changes nothing, and none is left with the word.
+for (const [from, to] of [
+  ['The sweepstake', 'The hat'],
+  ['🎩 You drew Buffalo and Detroit in the sweepstake.', '🎩 You drew Buffalo and Detroit from the hat.'],
+  ['🎩 The sweepstake is drawn: 12 clubs dealt to 6 players. Hold the champion and you win it.', '🎩 The hat is drawn: 12 clubs dealt to 6 players. Hold the champion and you win it.'],
+  ['🎩 The sweepstake is over: Dallas won it, and nobody held them.', '🎩 The hat is over: Dallas won it, and nobody held them.'],
+  ['🏆 The sweepstake is won: Sam held Kansas City.', '🏆 The hat is won: Sam held Kansas City.'],
+  ['No sweepstake to draw here', 'No hat to draw from here'],
+  ['The sweepstake needs a round whose matchups are all set and not started', 'The hat needs a round whose matchups are all set and not started'],
+  ['the daily streak or the sweepstake, from the Host page.', 'the daily streak or the hat, from the Host page.'],
+]) { assert.equal(plainLine(from), to); assert.equal(plainLine(to), to, 'a second reading changes nothing'); assert.ok(!BETTING.test(to), to); }
+// every sentence any migration writes with the word, read the way the app reads it
+const hatLines = [...sqlNow.matchAll(/'((?:[^'\n]|'')*sweepstake(?:[^'\n]|'')*)'/gi)].map((m) => m[1].replaceAll("''", "'"));
+assert.ok(hatLines.length >= 10, `${hatLines.length} sentences about it in the migrations`);
+for (const s of hatLines) { const a = plainLine(s); assert.ok(!/sweepstake/i.test(a) && plainLine(a) === a, a); }
+// the page's own words: the kind's name, the events it is offered on, the share card and its line
+app(true);
+assert.equal(said('The sweepstake'), 'The hat');
+assert.equal(said('The playoff sweepstake'), 'The playoff hat');
+assert.equal(said('My sweepstake'), 'My draw');
+assert.equal(said('in the sweepstake.'), 'from the hat.');
+assert.equal(inLine(said('The sweepstake')), 'the hat', 'inside a sentence: "won the hat"');
+app(false);
+assert.equal(said('The sweepstake'), 'The sweepstake', 'the site keeps the name');
+// and no file of the site says the word outside said(): the what's-new list is read through said() where it is drawn
+for (const f of ['src/lib/poolGames.ts', 'src/lib/comingEvents.ts', 'src/components/Sweep.tsx', 'src/pages/Picks.tsx', 'src/pages/Pool.tsx', 'src/pages/NewPool.tsx', 'src/lib/poolHero.ts']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').replace(/said\((['`])(?:(?!\1)[^\\]|\\.)*\1\)/g, '').replace(/said`[^`]*`/g, '');
+  assert.ok(!/sweepstake/i.test(bare), `${f} says it outside said()`);
+}
+assert.ok(BETTING.test('a sweepstake') && BETTING.test('Sweepstakes'), 'the guard knows the word');
 
 console.log('drawn words ok');
