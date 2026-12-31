@@ -5630,6 +5630,26 @@ back, the box written whole, no look for the box first), the test caught each.
 on the page since would be lost. Then `--send`: build 14 in place of 13, the notes after it, each read back, and a second look that found both there.
 The version is still being prepared; nothing was submitted.
 
+**A second time, with the version taken back first** (31 December 2026). Patrick had sent 1.0.1 (14) for review on 30
+December. Asked whether build 15 should take its place before Apple began (14 says Prize where the page says there are
+none, §9.187, and names a game The sweepstake, §9.185), he chose the swap on the morning of the 31st. In order, in UTC:
+the app was run once in the simulator from `main` (a made-up league, five pages, no error screen, nothing in the web
+view's log, no crash); pull request 549 was merged at 15:58 and `scripts/ios-release.sh upload` from that commit was
+done by 16:01; Apple had read 15 by 16:05; the version page, read once more at 16:08, still said Waiting for Review;
+1.0.1 came out of review at 16:09, from the version page in Patrick's browser ("remove this version from review", then
+Remove: the submission says Removed and the version Developer Rejected, Apple's name for one its developer took back);
+and at 16:10 `node scripts/store-build.mjs 15 --send` found the page changeable again, put 15 in place of 14, read it
+back, and left the notes alone, because the box already held the file's 3,606 characters. Changing the build moved the
+version from Developer Rejected back to Prepare for Submission. Nothing was submitted from here: Add for Review and
+Submit for Review are Patrick's, and the review starts over when he presses them.
+
+Three things it showed. A version that is with Apple stops the script at its first question (`openVersion` finds no page
+it may change). That is right for `--send`, but it also hides whether Apple has finished reading a new build, so that
+was read with a few lines that ask for the same two lists and change nothing. Taking a version out of review has no
+command here, on purpose: it is one link on Apple's page with Apple's own question after it, pressed only once the page
+itself had said Waiting for Review a minute before. And the notes needed no change for 15: they say what the app does,
+and none of the words that changed are in them.
+
 ### 9.181 What Apple's reviewer finds on signing in (30 December 2026)
 
 The notes on the App Store page tell the reviewer that the demo account "sits in a sample pool and a sample fantasy hockey league with other
@@ -6025,7 +6045,8 @@ word its own page says it has none of, on a grid the reviewer's sample pool has.
   own words: the sentence, the section and the trophy's story, in the app and on the site.
 
 The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
-word, and it had gone to review that morning, before this was found (docs/SUBMIT.md, step 2); build 15 has the new one.
+word, and it had gone to review that morning, before this was found (docs/SUBMIT.md, step 2); build 15 has the new one,
+and took 14's place in the submission on 31 December (§9.180).
 
 ### 9.188 Whose alerts a phone has (31 December 2026)
 
@@ -6084,7 +6105,8 @@ The question of §9.188, asked of the website, and of the sign-out the two of th
   signing out warns of it and recommends the other for most apps (https://supabase.com/docs/guides/auth/signout), and the
   app's two sign-outs of 30 December are in the log with `scope=global`. A member who signed out of a shared computer had
   their phone signed out with it, up to an hour later when its sign-in next came up for renewal, and nothing said so; the
-  phone's alerts stayed signed up behind it (§9.188, what it leaves). Build 14, the one in review, still does it: a
+  phone's alerts stayed signed up behind it (§9.188, what it leaves). Build 14, the one in review until 15 took its
+  place on 31 December (§9.180), still does it: a
   reviewer who signs out on one device signs out any other that is on the account we give them. (It is not what signed
   Patrick's own phone out that afternoon: the log shows a sign-out made in the app itself.)
   - It is this device only now (`scope: 'local'`). What signs out everywhere else is a new password, as it always did and
