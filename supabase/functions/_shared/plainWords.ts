@@ -126,6 +126,10 @@ const SWAPS: readonly Swap[] = [
   [/\bMy sweepstake\b/g, 'My draw'], [/\bin the sweepstake\./g, 'from the hat.'],
   [/\bNo sweepstake to draw here\b/g, 'No hat to draw from here'],
   [/\bsweepstakes?\b/g, 'hat'], [/\bSweepstakes?\b/g, 'Hat'],
+  // the one call a round that counts double in Call the score. The site calls it the banker, as the football pools
+  // did: a bettor's word for a sure thing. In the app it is the star it was always marked with
+  [/\bthe banker you pick each round\b/g, 'the star pick you choose each round'], [/\bPick a banker that\b/g, 'Choose a star pick that'],
+  [/\bBanker(s?)\b/g, 'Star pick$1'], [/\bbanker(s?)\b/g, 'star pick$1'],
   // side bets
   [/\bbet challenge\b/g, 'challenge'], [/\b([Ss])ide[- ][Bb]et(s?)\b/g, (_: string, c: string, s: string) => `${c === 'S' ? 'C' : 'c'}hallenge${s}`] as unknown as Swap,
   [/\bbets settled\b/g, 'challenges settled'],
@@ -154,7 +158,7 @@ export const plain = (text: string): string => SWAPS.reduce((t, [from, to]) => t
 
 // What a betting word looks like, in capitals too: the tests ask it of every page (plain-words) and of every text that goes on the app's
 // page in the store (store-words). `plain` above rewrites; this only finds.
-export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over ?\/ ?under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in|sweepstakes?)\b|[’']s Book\b|🎰/iu;
+export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over ?\/ ?under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in|sweepstakes?|bankers?)\b|[’']s Book\b|🎰/iu;
 
 // a line the league's own voice wrote around what a member called something ('Sam wins the bet "I bet the Leafs lose"'):
 // what stands in quotation marks is the member's, and is left as it was written
