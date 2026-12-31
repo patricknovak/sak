@@ -6297,3 +6297,58 @@ the load it was in. That is right for a member and leaves the journey nothing to
 line back on a count now wait until the page has heard the script's error (`givenUp`), which is what their names say: 80
 of 80 with three running at once. Nothing in the site changed for it. The lesson is the first one again, and a second: a
 count of requests says what the server was asked, never what the browser has decided.
+
+### 9.193 A copy kept on a device can never lock a page (31 December 2026)
+
+Thirty-one more pages were looked at the way §9.192 looked at Profile, a GM's and a pool member's, each read taking a
+different while and every height written down. None of them grows in steps after it shows. The look turned up three
+other things.
+
+**Two centres kept theirs under one name.** `useKept` hands a part back what was last put under its name, whatever shape
+that has. The centre for a season in rounds (`RoundCentre`, `#/centre/<competition>`) and the one for a postseason in
+series (`SportCentre`, `#/sport/<sport>`) both kept their event as `event:<id>`: the first by the competition's id, the
+second by the pool's own series competition or, where the pool has none, by the sport. The season's copy has no series
+in it. The NFL's season is the one competition on the live site named as its sport is (`nfl`), so in a pool with no NFL
+postseason game of its own the playoffs' page opened on what NFL centre had kept, read a list that wasn't there and drew
+the error screen. It would do so at every load after: a page that falls over as it is drawn never reads again, so it
+never puts its own copy right. Nobody is known to have met it. No link in the app leads there today, since the menu
+shows NFL playoffs only to a pool that plays them and that pool's page is kept by the postseason's own id; an address
+typed in, or a link kept from a pool that does play them, would. Each centre now keeps under a name of its own
+(`rounds:`, `series:`), and `quick-pages.test.mjs` reads every `useKept` and `useLast` in the site and fails when two
+places share a name: 103 names today, each in one place.
+
+**The error screen's Reload starts from the server.** The same fault showed what any such copy costs. The error screen
+says "Reloading usually fixes it", and its button loaded the page again onto the same copy. Only signing out cleared it,
+which nobody would think to try, and in the store app that button is the only way to load the page again at all. Reload
+now forgets what the device keeps of the league and of its pages first (`keepForget` in `src/lib/keep.ts`, and the
+sports feed's answers through `alsoForget` once `hubKeep.ts` has been loaded), keeps nothing more until the page has
+been loaded again, and loads it after most of a second at the latest whether or not the forgetting could be done. What
+the member wrote (half a message, one waiting to be sent) and when they were last here are not copies of anything, and
+stay: signing out (`keepClear`) is still what clears those. The cost is one open with nothing kept, as on a new phone.
+
+**A page that is only a notice has a title.** Four pages can be nothing but a notice: the host's page opened by a
+member, a question that isn't there, a competition that isn't, a sport with nothing on. A phone reading the screen aloud
+says where it is by the page's `h1` (§9.151), and these had none. `Empty` takes `page`, and its words are then the
+page's title, drawn as they were.
+
+**What it leaves.**
+
+- A release that changes the shape a page keeps still has to raise `KEEP_V` or take a new name: nothing checks a kept
+  copy against what its page reads. Reload is the way out when that is forgotten, not a guard against it. The league the
+  store itself keeps is the one shape a test does hold: `KeptLeague` is written out beside `KEEP_V` in
+  `quick-pages.test.mjs`, so a table added to it or changed in it is red until `KEEP_V` is raised, or the new shape is
+  written there as one every reader allows for.
+- The Commissioner page waits its whole three seconds when the server answers whether this is the platform's account, or
+  the league's own row, with nothing at all. The live server always answers both; it was seen only in the journeys'
+  stand-in world.
+- A question's page that can't be read at all (`LoadError` by itself) still has no title.
+- The Yahoo page's own part moves as its links come in, by a twentieth of the screen as the browser measures it (0.048):
+  the one page of the thirty-one that moved what was being read.
+- My Team's Week tab grows by 71 points and Performance by 111 a moment after they show, both below the screen's foot in
+  the journeys' small league.
+
+**Held by** `quick-pages.test.mjs` (no two places keep under one name; the store's own copy and `KEEP_V` change
+together) and three journeys in `e2e/app-quick-pages.spec.ts`: the playoffs' centre opened after the season's, which
+draws the error screen on the names as they were; a copy planted in a shape its page can't draw, which falls over at
+every load until Reload is pressed, and with the old button never opens; and the four notices, read for what a phone
+would have no words for.

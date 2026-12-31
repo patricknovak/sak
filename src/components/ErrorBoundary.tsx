@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { reportError } from '../lib/errors';
 import { NO_LINE } from '../lib/line';
+import { keepForget } from '../lib/keep';
 import { Ico } from './Ico';
 
 // After a deploy, a phone that still has the old page open asks for code chunks that no longer
@@ -26,6 +27,17 @@ export function reloadForNewVersion() {
   reloading = true;
   window.location.reload();
   return true;
+}
+
+// The error screen's Reload starts from the server: what this device keeps of the league and its pages is forgotten first
+// (src/lib/keep.ts, docs/DEVELOPMENT.md §9.193), and the page is loaded again whether or not that could be done, after
+// most of a second at the latest. "Reloading usually fixes it" was not true of a page that fell over on its own kept copy.
+const FORGET_MS = 800;
+export function reloadFresh() {
+  let gone = false;
+  const go = () => { if (!gone) { gone = true; window.location.reload(); } };
+  setTimeout(go, FORGET_MS);
+  void keepForget().then(go, go);
 }
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -54,7 +66,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
             {isChunkError(this.state.error) ? 'A new version of the site is out. Reload to get it.' : 'This screen hit an error. Reloading usually fixes it.'}
           </p>
           <p className="mt-2 break-words font-mono text-[11px] text-slate-400">{String(this.state.error.message || this.state.error).slice(0, 200)}</p>
-          <button className="btn-primary mt-4 w-full" onClick={() => window.location.reload()}>Reload</button>
+          <button className="btn-primary mt-4 w-full" onClick={reloadFresh}>Reload</button>
           <button className="btn-ghost mt-2 w-full" onClick={() => { this.setState({ error: null }); window.location.hash = '#/'; }}>Go home</button>
         </div>
       </div>

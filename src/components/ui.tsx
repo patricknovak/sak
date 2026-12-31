@@ -122,11 +122,13 @@ export function Spinner({ className = '' }: { className?: string }) {
   return <div className={`h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-white ${className}`} />;
 }
 
-export function Empty({ icon = '🏒', title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
+// `page`: the notice is all there is of the page (no such question, a page for the host), so its words are the page's title:
+// a phone reading the screen aloud says where it is by the page's h1 (docs/DEVELOPMENT.md §9.151 and §9.193)
+export function Empty({ icon = '🏒', title, children, page }: { icon?: ReactNode; title: string; children?: ReactNode; page?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
       <div className="grid h-16 w-16 place-items-center rounded-full bg-white/[.04] text-4xl ring-1 ring-white/10">{lead(icon)}</div>
-      <div className="font-semibold">{title}</div>
+      {page ? <h1 className="font-semibold">{title}</h1> : <div className="font-semibold">{title}</div>}
       {children && <div className="text-sm text-mute">{children}</div>}
     </div>
   );

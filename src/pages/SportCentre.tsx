@@ -65,7 +65,8 @@ async function readEvent(sport: string, pref: string | null): Promise<Event> {
 // everything the centre shows for a competition, read again every minute while a game is on: opened on what this phone last
 // had of it, and left as it is by a read that doesn't come back. `pref` is undefined until the pool's own events are known
 function useEvent(sport: string, pref: string | null | undefined) {
-  const [event, setEvent] = useKept<Event | null>(`event:${pref === undefined ? '' : pref ?? sport}`, null);
+  // under a name of this page's own, never the one the centre for a season in rounds keeps its own shape under (§9.193)
+  const [event, setEvent] = useKept<Event | null>(`series:${pref === undefined ? '' : pref ?? sport}`, null);
   const live = !!event?.fixtures.some((f) => f.state === 'live');
   const now = useNow(live ? 60000 : 600000);
   const [lost, again] = useRead(() => pref !== undefined && readEvent(sport, pref), setEvent, [sport, pref, now]);
@@ -225,7 +226,7 @@ export default function SportCentre() {
 
   if (lost) return <div className="space-y-4"><PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title={NAMES[sport] ?? `${sport.toUpperCase()} centre`} /><LoadError what="the scores" onRetry={again} /></div>;
   if (!ready) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
-  if (!comp) return <Empty icon="📺" title="Nothing on yet">This sport has no event running right now.</Empty>;
+  if (!comp) return <Empty page icon="📺" title="Nothing on yet">This sport has no event running right now.</Empty>;
   return (
     <div className="space-y-4 pb-10">
       <PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title={NAMES[sport] ?? `${sport.toUpperCase()} centre`} sub={comp.name}
