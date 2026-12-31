@@ -29,7 +29,7 @@ export type ComingEvent = {
 export const COMING: Record<string, ComingEvent> = {
   'nfl-post-2026': {
     name: 'the NFL playoffs', opens: 'the night the field is set, Sunday January 10', now: 'nfl', lead: 'pickem', until: '2027-01-16T21:30:00Z', remind: '2027-01-11T14:00:00Z',
-    what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: said('Playoff prop sheets'), sweep: 'The playoff sweepstake' },
+    what: { bracket: 'The playoff bracket', squares: 'The Super Bowl grid', series: 'Playoff picks', survivor: 'The playoff Eliminator', props: said('Playoff prop sheets'), sweep: said('The playoff sweepstake') },
     later: { props: 'The Super Bowl’s own sheet opens a week before the game, Sunday February 7.' },
   },
   // March Madness 2027 (ncaa.com, read 1 December 2026): Selection Sunday 14 March, the First Round from 18 March. Until
@@ -37,11 +37,11 @@ export const COMING: Record<string, ComingEvent> = {
   // host the night the bracket opens (college basketball counts as basketball there, src/lib/poolOwn.ts).
   'ncaam-2027': {
     name: 'March Madness', opens: 'the night the field is set, Selection Sunday, March 14', now: 'nba-2026-27', lead: 'pickem', until: '2027-03-18T16:00:00Z', remind: '2027-03-15T13:00:00Z',
-    what: { bracket: 'The March Madness bracket', series: 'Picks on every tournament game', sweep: 'The March Madness sweepstake' },
+    what: { bracket: 'The March Madness bracket', series: 'Picks on every tournament game', sweep: said('The March Madness sweepstake') },
   },
   'nhl-post-2027': {
     name: 'the Stanley Cup playoffs', opens: 'the night the field is set, Saturday April 10', now: 'nhl-2026', lead: 'players', until: '2027-04-14T16:00:00Z', remind: '2027-04-11T13:00:00Z',
-    what: { players: 'The playoff box pool', bracket: 'The playoff bracket', series: 'Playoff series picks', props: said('Playoff prop sheets'), squares: 'Playoff squares', sweep: 'The playoff sweepstake' },
+    what: { players: 'The playoff box pool', bracket: 'The playoff bracket', series: 'Playoff series picks', props: said('Playoff prop sheets'), squares: 'Playoff squares', sweep: said('The playoff sweepstake') },
   },
 };
 

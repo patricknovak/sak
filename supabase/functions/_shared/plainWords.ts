@@ -120,6 +120,12 @@ const SWAPS: readonly Swap[] = [
   // questions on one game, which the player lines below are not
   [/\bProps · /g, 'Question sheet · '],
   [/\bprop call\b/g, 'question'], [/\bProps\b/g, 'Player lines'], [/\bprops\b/g, 'player lines'], [/\bprop\b/g, 'question'],
+  // the game where everyone in a pool is dealt clubs from a hat. Apple's rule 5.3 has rules of its own for anything
+  // called a sweepstake (who sponsors it, its official rules), and this is a pool's own game with no prize: in the app
+  // it is the hat it was always drawn from
+  [/\bMy sweepstake\b/g, 'My draw'], [/\bin the sweepstake\./g, 'from the hat.'],
+  [/\bNo sweepstake to draw here\b/g, 'No hat to draw from here'],
+  [/\bsweepstakes?\b/g, 'hat'], [/\bSweepstakes?\b/g, 'Hat'],
   // side bets
   [/\bbet challenge\b/g, 'challenge'], [/\b([Ss])ide[- ][Bb]et(s?)\b/g, (_: string, c: string, s: string) => `${c === 'S' ? 'C' : 'c'}hallenge${s}`] as unknown as Swap,
   [/\bbets settled\b/g, 'challenges settled'],
@@ -148,7 +154,7 @@ export const plain = (text: string): string => SWAPS.reduce((t, [from, to]) => t
 
 // What a betting word looks like, in capitals too: the tests ask it of every page (plain-words) and of every text that goes on the app's
 // page in the store (store-words). `plain` above rewrites; this only finds.
-export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over ?\/ ?under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in)\b|[’']s Book\b|🎰/iu;
+export const BETTING = /\b(bets?|betting|bettors?|wager(s|ed|ing)?|bookies?|bookmakers?|sportsbooks?|the book|book’s|odds|parlays?|moneylines?|stakes?|staked|pots?|payouts?|winnings|gambl(e|ed|es|ing)|casino|jackpot|over ?\/ ?under|against the spread|prop (sheet|bet|call)s?|buy-ins?|buys? in|sweepstakes?)\b|[’']s Book\b|🎰/iu;
 
 // a line the league's own voice wrote around what a member called something ('Sam wins the bet "I bet the Leafs lose"'):
 // what stands in quotation marks is the member's, and is left as it was written

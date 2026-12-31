@@ -5922,6 +5922,13 @@ app's shell, found words the database wrote that come another way: a page draws 
   pick that "counts for nobody". Whole phrases only in the list and no rule for the word alone: "a push" is an ordinary thing for the
   voice or a member to say ("gave the Oilers a push in the third" stays whole), and it is what an alert is called. Conceding a
   challenge answered "Conceded. Pay up. 💸", a banknote in an app that shows no dollars; there it says "Conceded. The coins are theirs."
+- **The sweepstake.** Apple's guideline 5.3 has rules of its own for anything called a sweepstake (5.3.1: sponsored by the app's
+  developer; 5.3.2: official rules in the app that say Apple is no sponsor), and `docs/APP-STORE.md` ranks 5.3 the likeliest reason
+  for a turn-down. The game is a pool's own, with no prize from anybody; its name was the one thing that made it look like the other
+  kind. In the app it is "The hat", the hat its clubs were always dealt from (Patrick's decision, 31 December 2026): the kind's name,
+  the events that offer it, the share card ("My draw", "I drew Buffalo from the hat") and the ten sentences the database writes about
+  one ("The hat is drawn: 12 clubs dealt to 6 players", which is what the host's own button already answered on the site). The guard
+  knows the word now, so no string of a page's own and no App Store text can say it. The website keeps the name.
 - **How a challenge's card is drawn** (site and app). The row of actions under "Show the math" was drawn with nothing in it on a
   settled challenge and left its gap; it is gone when it is empty. That button's line broke with "coins" alone on a second line once
   "the odds" became "the chances", and at 360 points on the site too; it wraps without a lone last word (`text-pretty`). In the sheet,
@@ -5941,7 +5948,8 @@ app's shell, found words the database wrote that come another way: a page draws 
   left whole, and neither the page nor the sheet saying them outside `said`; a title inside a sentence, a host's own name left alone,
   and no page carrying a bare one after "won", "in", "of" or "from"; the words for a tie in the app and on the site, the three lines
   the database writes about one as the migrations still write them, an ordinary sentence with "push" in it left whole, and none of
-  the six files saying it outside `said`.
+  the six files saying it outside `said`; and the hat: every sentence any migration writes about a sweepstake read the way the app
+  reads it, the page's own words, the site's name kept, and the guard.
 
 The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
 a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.

@@ -25,15 +25,17 @@ from Apple. It is the first with your decisions of 30 December in it: no player 
 (docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
 night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
 
-**Build 14 is the one in review; build 15 is the one that agrees with the page.** You sent 1.0.1 (14) for review on 30 December at 9:06 am in
+**Build 15 takes 14's place in the submission (your decision of 31 December).** You sent 1.0.1 (14) for review on 30 December at 9:06 am in
 Vancouver (16:06 UTC). Build 14 calls the coins a game holds a "Prize" and what comes back a "Reward": the first tile of a squares grid, and the
 squares line in the sample football pool's chat ("the prize pays after the 1st quarter..."). The description, the app's own terms and the reviewer's
-notes all say Super Pools gives no prizes, and guideline 5.3 is the likeliest reason for a turn-down (docs/APP-STORE.md §6). From pull request 545
-the app says a total and a share (docs/DEVELOPMENT.md §9.187), and build 15 has it. Whether 15 takes 14's place before Apple reviews it is yours
-to say (asked on 30 December). The swap: 15 goes to Apple, 1.0.1 comes out of review (the version page's "remove this version from review"; Apple
-then shows it as Developer Rejected, its name for a version taken back), 15 goes on the page with the same notes, and you press Add for Review and
-Submit for Review again (step 11). The review starts over. Left as it is, 15 is what answers Apple if they ask about the word or turn 14 down, and
-the first update if they don't. The notes are true of 15 as they stand.
+notes all say Super Pools gives no prizes. It also names one game The sweepstake, and guideline 5.3, the likeliest reason for a turn-down
+(docs/APP-STORE.md §6), has rules of its own for a sweepstake. From pull request 545 the app says a total and a share (docs/DEVELOPMENT.md §9.187),
+and from the pull request with this paragraph it says The hat (§9.185). Build 15 has both, and the fix for the error screen one member met on the
+night of 30 December (§9.190). The swap, in order: 15 goes to Apple from the Mac; once Apple has read it, and only while 14 still shows Waiting
+for Review, 1.0.1 comes out of review (the version page's "remove this version from review"; Apple then shows it as Developer Rejected, its name
+for a version taken back); `node scripts/store-build.mjs 15 --send` puts 15 on the page with the same notes; and you press Add for Review and
+Submit for Review again (step 11). The review starts over. If Apple has begun on 14 by then, nothing is taken back and you are told instead. The
+notes are true of 15 as they stand.
 
 To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
 whether the notes on the page are the file's, and changes nothing.
@@ -271,6 +273,10 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
    - The emblems are still in the app (docs/BRAND.md §6): one stands in when a logo doesn't load. Nothing is switched on or off after a review.
 3. **18+.** Anyone whose phone is set for a child won't see the app. The website still asks for 13 and over. The new words don't change the
    answer: calls with coins at moving prices are what Apple's question describes.
+4. **Build 15 in place of 14, and The hat (31 December 2026).** Asked on 30 December whether build 15 should take 14's place before Apple reviews
+   it, you chose the swap with one game renamed: in the app The sweepstake is The hat, the hat its clubs were always dealt from, and the website
+   keeps its name. Guideline 5.3 has rules of its own for anything called a sweepstake, and this is a pool's own game with no prize from anybody.
+   What it costs: the review starts over.
 
 ## What nobody has checked
 
