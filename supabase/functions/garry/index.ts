@@ -496,7 +496,10 @@ async function write(task: string, facts: unknown, fallback: string, maxWords = 
       const cut = flagged(notes);
       const again = await ask(reviseAsk(notes));
       const both = (b: string) => opts.check?.(b) ?? cut(b);
-      text = again && !both(again) && !opts.must?.(again) ? again : salvage(draft, both) ?? draft;
+      // what the editor called untrue never goes out: the 30 December wrap kept "the real Dangler of the Day belongs to
+      // the guy still holding second" (it was Jason's) after the editor flagged it, because cutting it left too little
+      // for salvage's usual share and the draft went out whole
+      text = again && !both(again) && !opts.must?.(again) ? again : salvage(draft, both) ?? salvage(draft, both, 0.25) ?? (flagged(notes.filter((n) => /^untrue/i.test(n.why)))(draft) ? null : draft);
     }
   }
   return text ? opts.mend?.(text) ?? text : fallback;
@@ -1614,9 +1617,12 @@ async function exchanges(m: ChatMsg, shown: Set<number>) {
 // about Todd's offer and got this season's points three times, and "it's about the picks for next season" went unanswered
 async function tradeFacts(who: number[], byId: Map<number, Team>, standings: any[], league: any) {
   const { data: ts } = await from('trades').select('id,status,from_team,to_team,created_at').eq('status', 'proposed').order('id', { ascending: false }).limit(20);
-  const open = (ts ?? []).filter((t) => who.includes(t.from_team) || who.includes(t.to_team));
+  // and the deals done in the last three days, which the league is still talking about
+  const { data: done } = await from('trades').select('id,status,from_team,to_team,created_at').eq('status', 'approved')
+    .gt('created_at', new Date(Date.now() - 3 * 86400000).toISOString()).order('id', { ascending: false }).limit(10);
+  const open = [...(ts ?? []), ...(done ?? [])].filter((t) => who.includes(t.from_team) || who.includes(t.to_team));
   if (!open.length) return [];
-  const { data: items } = await from('trade_items').select('trade_id,from_team,player_id,pick_id').in('trade_id', open.map((t) => t.id));
+  const { data: items } = await from('trade_items').select('trade_id,from_team,player_id,pick_id,coins,pickups').in('trade_id', open.map((t) => t.id));
   const sides = [...new Set(open.flatMap((t) => [t.from_team, t.to_team]))];
   const { data: rs } = await from('rosters').select('team_id,player_id,slot').in('team_id', sides);
   const pids = [...new Set([...(rs ?? []).map((r) => r.player_id), ...(items ?? []).map((x) => x.player_id).filter(Boolean)])];
@@ -1637,7 +1643,7 @@ async function tradeFacts(who: number[], byId: Map<number, Team>, standings: any
   const today = ((await db.rpc('today_et')).data as string | null) ?? etDate(new Date());
   return tradeDesk({
     trades: open.map((t) => ({ id: t.id, status: t.status, from: t.from_team, to: t.to_team, created: String(t.created_at),
-      items: (items ?? []).filter((x) => x.trade_id === t.id).map((x) => ({ from: x.from_team, player: x.player_id, pick: x.pick_id })) })),
+      items: (items ?? []).filter((x) => x.trade_id === t.id).map((x) => ({ from: x.from_team, player: x.player_id, pick: x.pick_id, coins: x.coins, pickups: x.pickups })) })),
     players, picks, rosters, gm: (t) => byId.get(t)?.gm_name ?? 'someone', rank: (t) => Number(standings.find((x) => x.team_id === t)?.rank) || null,
     teams: byId.size, keepers: Number(league?.keepers ?? 0) || 6, topScorerRule: !!league?.top_scorer_rule, today, slots: caps, rosterMax,
   }, who);
@@ -1734,7 +1740,7 @@ async function converse(m: ChatMsg) {
     doc ? `${asker?.gm_name}'s lineup, worked out this minute (true; the cause of a lineup problem is here or you don't know it):\n${doc.facts.map((x) => '- ' + x).join('\n')}` : '',
     intent === 'help' && fantasy ? `What the site's own messages mean:\n${SITE_MESSAGES.map((x) => '- ' + x).join('\n')}` : '',
     players.length ? `The players named, as they stand (facts you can use):\n${JSON.stringify(players)}` : '',
-    desk.length ? `The trade desk: every open offer this is about, worked out for this season and next (true; the only trade numbers you know). ${L.info.short_name} keeps ${Number(league?.keepers ?? 6)} players a team each year${league?.top_scorer_rule ? ', and a team can\'t keep its own top scorer' : ''}:\n${JSON.stringify(desk)}\nHow to talk about it:\n${TRADE_TALK.map((x) => '- ' + x).join('\n')}` : '',
+    desk.length ? `The trade desk: every open offer and deal just done that this is about, worked out for this season and next (true; the only trade numbers you know). ${L.info.short_name} keeps ${Number(league?.keepers ?? 6)} players a team each year${league?.top_scorer_rule ? ', and a team can\'t keep its own top scorer' : ''}:\n${JSON.stringify(desk)}\nHow to talk about it:\n${TRADE_TALK.map((x) => '- ' + x).join('\n')}` : '',
     before.length ? `Your earlier back-and-forth with ${asker?.gm_name} (oldest first; hold them to what they said, follow up on what you told them, and don't repeat yourself):\n${before.map((x) => '- ' + x).join('\n')}` : '',
     poolBoard ? `The pool's board (facts you can use; a price is the pool's chance, in percent):\n${JSON.stringify(poolBoard)}` : '',
     watching.length ? `${asker?.gm_name}'s watch list, the players they've starred (private to them: fine on this line, never in the league chat): ${watching.join('; ')}` : '',
@@ -2362,7 +2368,10 @@ async function moments() {
     pick = {
       key: `trade:${fresh.id}`, focus: [a, b],
       task: `A trade just went through. Give the league your instant take in 2 or 3 sentences: who won it and why, from what each side GETS (not what it gives), and one jab at the side that did worse. The verdict on projections is worked out for you: argue with it only from the facts (this season's points, a goalie, a pick), and never call anyone's players keepers, stars or busts unless the facts say so. Quote nobody.`,
-      facts: { [`${gm(a)}_gets`]: gets(a), [`${gm(b)}_gets`]: gets(b), on_paper: verdict, goalies },
+      // how many picks each side ends up with, said outright (30 December: "Terry... hoarding 2027 picks" when he gave a
+      // first and got a third)
+      facts: { [`${gm(a)}_gets`]: gets(a), [`${gm(b)}_gets`]: gets(b), on_paper: verdict, goalies,
+        picks: [a, b].map((t) => { const n = (items ?? []).filter((i) => i.pick_id && i.from_team !== t).length, g = (items ?? []).filter((i) => i.pick_id && i.from_team === t).length; return `${gm(t)} gets ${n} pick${n === 1 ? '' : 's'} and gives ${g}`; }).join('; ') },
       fallback: `🤝 Trade's through: @${gm(a)} gets ${gets(a).map((x) => x.replace(/ \(.*$/, '')).join(', ') || 'nothing'}; @${gm(b)} gets ${gets(b).map((x) => x.replace(/ \(.*$/, '')).join(', ') || 'nothing'}. On paper: ${verdict}. 👉 #/trades`,
     };
   }

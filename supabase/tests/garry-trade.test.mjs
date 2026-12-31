@@ -47,4 +47,18 @@ assert.ok(todd.keepers_if_picked_today.after.includes('Cale Makar') || todd.keep
 assert.equal(pickLine(picks.get(220), input).includes('73rd to 80th'), true);
 // nobody's offer, nothing on the desk
 assert.equal(tradeDesk(input, [1]).length, 0);
+
+// a deal done (30 December: Terry got Draisaitl and the answer had him giving Draisaitl up): the same trade, approved, with
+// the rosters already swapped, reads the same as the offer did, and coins and pickups are on the side that gets them
+const swapped = new Map([[6, [...rosters.get(6).filter((id) => id !== 1 && id !== 2), 25, 23, 24]], [7, [...rosters.get(7).filter((id) => ![25, 23, 24].includes(id)), 1, 2]]]);
+const doneInput = { ...input, rosters: swapped, trades: [{ ...input.trades[0], status: 'approved', items: [...input.trades[0].items, { from: 6, coins: 100 }, { from: 6, pickups: 1 }] }] };
+const doneDesk = tradeDesk(doneInput, [6]);
+assert.match(doneDesk[0].offer, /it's done/);
+const [pan2, todd2] = [doneDesk[0].sides.find((s) => s.gm === 'Panagiotis'), doneDesk[0].sides.find((s) => s.gm === 'Todd')];
+assert.deepEqual(pan2.keepers_if_picked_today, pan.keepers_if_picked_today);
+assert.equal(pan2.rest_of_this_season, pan.rest_of_this_season);
+assert.ok(todd2.gets.includes('100 coins') && todd2.gets.includes('1 free-agent pickup'));
+assert.ok(pan2.gives.includes('100 coins') && !pan2.gets.includes('100 coins'));
+assert.match(todd2.gets.join(' '), /Jack Eichel/);
+
 console.log('garry trade tests passed');
