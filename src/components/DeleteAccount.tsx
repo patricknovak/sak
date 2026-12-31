@@ -13,6 +13,8 @@ import { Ico } from './Ico';
 import { useRead } from '../lib/back';
 import { cutOff } from '../lib/line';
 import { said } from '../lib/plainWords';
+import { useHolding } from './Held';
+import { useLast } from '../lib/keepState';
 
 export type SeatPlan = {
   league_id: number; league: string; kind: string; team: string; role: string; hosts: boolean;
@@ -36,7 +38,7 @@ export function seatLine(s: SeatPlan): string {
 // what deleting would do: null when the database has no such thing to say, undefined until it has been asked. A phone with no
 // connection hasn't been told no: it asks again by itself, and nobody is sent to write an email over it
 function usePlan(): [DeletePreview | null | undefined, boolean, () => void] {
-  const [plan, setPlan] = useState<DeletePreview | null | undefined>(undefined);
+  const [plan, setPlan] = useLast<DeletePreview | null | undefined>('account.delete', undefined);
   const [lost, again] = useRead(() => rpc<DeletePreview>('account_delete_preview').catch((e: unknown) => { if (cutOff(e)) throw e; return null; }), setPlan);
   return [plan, lost, again];
 }
@@ -45,6 +47,8 @@ export function DeleteAccount() {
   const brand = useBrand();
   const [plan, lost, again] = usePlan();
   const [open, setOpen] = useState(false);
+  // the button, or the address to write to: one is taller than the other, and the page waits to know which (§9.192)
+  useHolding(plan === undefined && !lost);
   return (
     <Section title="Delete your account">
       <div className="card space-y-3 p-3.5">

@@ -94,4 +94,15 @@ assert.ok(routes > 45, `${routes} routes read`);
 // and nothing goes back to React's own `lazy`, whose spinner is held a third of a second however soon the file comes
 for (const file of ['src/main.tsx', 'src/lib/pages.tsx', 'src/pages/PublicFans.tsx', 'src/pages/MyTeam.tsx', 'src/pages/DraftCentre.tsx', 'src/components/Layout.tsx'])
   assert.ok(!/\blazy\(|<Suspense/.test(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')), `${file} uses part, not lazy`);
+
+// ───────── a page in one piece: the cards that ask for themselves (§9.192) ─────────
+// A card that draws nothing until it has an answer holds its page until then. The journeys watch the ones their accounts
+// have; this holds the rest (nobody blocked, no passkeys, no lock on the phone) to the same rule, and the page to waiting
+const src = (file) => readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8');
+for (const card of ['PushCard', 'AlertKinds', 'BlockedCard', 'LeavePool', 'DeleteAccount', 'Passkeys', 'AppLock', 'AddToCalendar'])
+  assert.match(src(`components/${card}.tsx`), /\n  useHolding\(/, `${card} holds the page it stands on until it knows what it will draw`);
+assert.match(src('pages/Profile.tsx'), /<Held until=\{whole\}>/, 'the Profile page waits for what it reads itself');
+// off is known with nothing asked, so the offer is drawn with the page
+assert.match(src('components/PushCard.tsx'), /const on = asked \?\? pushOffAtOnce\(\);\n  useHolding\(on === null\);/);
+assert.match(src('lib/push.ts'), /export const pushOffAtOnce = \(\): false \| null => \{\n  if \(!pushSupported\(\)\) return false;\n  if \(isNativeApp\(\)\) return nativePushToken\(\) \? null : false;\n  return Notification\.permission === 'granted' \? null : false;\n\};/);
 console.log('quick pages tests passed');

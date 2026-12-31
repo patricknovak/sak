@@ -14,6 +14,7 @@ import { lockLink, type Ahead, type AheadLock } from '../lib/poolScoreboard';
 import type { PoolMarket } from '../lib/pool';
 import { titled } from '../lib/plainWords';
 import { useToast } from './ui';
+import { useHolding } from './Held';
 
 const TWO_WEEKS = 24 * 14;
 
@@ -112,16 +113,19 @@ export function KeepCalendar({ className = '' }: { className?: string }) {
 export function CalendarAddressRow() {
   const { league } = useLeague();
   const toast = useToast();
-  const [has, setHas] = useLast('calendar.address', false);
+  // null until it has been asked whether this seat has one: the page waits to know (§9.192)
+  const [has, setHas] = useLast<boolean | null>('calendar.address', null);
+  const [asked, setAsked] = useState(false);
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const lid = league?.league_id;
   useEffect(() => {
     let on = true;
     setSure(false);
-    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* no seat here, or no line */ });
+    if (lid) rpc<string | null>('calendar_link', { p_peek: true }).then((t) => { if (on) setHas(!!t); }).catch(() => { /* no seat here, or no line */ }).then(() => { if (on) setAsked(true); });
     return () => { on = false; };
   }, [lid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useHolding(!!lid && has === null && !asked);
   if (!league || !has) return null;
   const reset = async () => {
     if (busy) return;

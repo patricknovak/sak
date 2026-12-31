@@ -403,6 +403,42 @@ for (const [who, world, answers, pages] of [
   });
 });
 
+// ---- the profile page is cards that each ask for themselves (whether alerts are on and which of them ring, the voice's file,
+// whether the pool can be left, what deleting the account would do), and it shows once the last of them has answered. Until
+// 31 December 2026 they came in one after another under a page already shown, and pushed Password, Sign out and Delete your
+// account down by more than a screen (docs/DEVELOPMENT.md §9.192)
+const FILE = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, team_id: 1, kind: i % 2 ? 'gag' : 'fact', content: `Said on a Tuesday and remembered ever since (${i + 1})`, created_at: IN_DAYS(-i) }));
+const MINE = { is_platform_admin: false, my_block_count: 0, account_delete_preview: { email: 'new@example.com', admin: false, seats: [], posts: 0 } };
+for (const [who, world, answers, inApp] of [
+  ['a GM in a browser', () => ({ ...season(), garry_memory: FILE, garry_state: { persona: 'In a fine mood this week.' } }), MINE, false],
+  ['a GM in the app', () => ({ ...season(), garry_memory: FILE }), MINE, true],
+  ['a pool member in the app', crew, { ...calls, ...MINE, pool_leave_check: { can: true }, calendar_link: 'k3y' }, true],
+] as const) test(`the profile page ${who} opens is whole from the moment it shows`, async ({ page }) => {
+  // every height the page has had since its password box could be seen, frame by frame
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { tall: number[] }).tall = seen;
+    const look = () => {
+      if (document.querySelector<HTMLElement>('input[autocomplete="new-password"]')?.offsetParent) {
+        const tall = document.documentElement.scrollHeight;
+        if (seen[seen.length - 1] !== tall) seen.push(tall);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await open(page, world() as Record<string, unknown>, answers, inApp);
+  let n = 0;
+  await page.route(/\/(rest|functions)\/v1\//, async (route) => { await new Promise((go) => setTimeout(go, 80 + ((n++ * 7) % 11) * 80)); return route.fallback().catch(() => {}); });
+  await page.goto('./#/profile');
+  await expect(page.getByPlaceholder(/^New password/)).toBeVisible({ timeout: 30_000 });
+  // what used to come in late is there with it
+  await expect(page.getByText(/^What rings your/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Delete my account/ })).toBeEnabled();
+  await page.waitForTimeout(2600);
+  expect(await page.evaluate(() => (window as unknown as { tall: number[] }).tall), 'one height, from its first moment').toHaveLength(1);
+});
+
 // ---- and a page gone back to is whole at once: the parts that read for themselves start from what they last had
 const MOVES = Array.from({ length: 14 }, (_, i) => ({ id: 90 - i, league_id: 5, season: '2026-27', type: i % 3 ? 'add' : 'drop', team_id: (i % 4) + 1, player_id: 100 + i, other_team: null, fee: 0, note: null, created_at: new Date(Date.now() - (i + 1) * 36e5).toISOString() }));
 const hosted = () => ({ ...pool([seat(1, 'Marcus', 'Marcus', 'mine', { is_commish: true }), seat(2, 'Dana', 'Dana', 'taken'), seat(3, 'Priya', 'Priya', 'taken')]), league_invites: [{ code: 'k', uses: 2, max_uses: 50, expires_at: IN_DAYS(60) }] });

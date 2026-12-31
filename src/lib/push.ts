@@ -40,6 +40,15 @@ const signedIn = async () => (await supabase.auth.getSession()).data.session?.us
 // every seat's row that names it
 const endHere = async (sub: PushSubscription) => { if (await sub.unsubscribe().catch(() => false)) setPushFor(null); };
 
+// What can be said with nothing asked: alerts are off wherever the browser was never allowed them, or the app has no token
+// of its own. null is "it has to be asked" (`pushOn`). The alerts card draws from this at once, so a member with alerts
+// off never sees it come in over the page a moment late (docs/DEVELOPMENT.md §9.192).
+export const pushOffAtOnce = (): false | null => {
+  if (!pushSupported()) return false;
+  if (isNativeApp()) return nativePushToken() ? null : false;
+  return Notification.permission === 'granted' ? null : false;
+};
+
 // alerts are on for this device: a web push subscription with permission that is this member's, or the app's token
 // with permission
 export async function pushOn() {

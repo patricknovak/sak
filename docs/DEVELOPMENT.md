@@ -6229,3 +6229,71 @@ object (evaluating 'e.startsWith')`.
   handed over a third time. And with the browser's store unreadable through two heartbeats, no line is handed the public
   key. Each fails on the code as it was: the first two on the app's error screen, the third with the public key handed
   to every line.
+
+### 9.192 The Profile page opens in one piece (31 December 2026)
+
+The Profile page was not among the pages §9.152 brought in whole. Its cards each ask for themselves (whether alerts are
+on here, which of them ring, the voice's file, whether a pool can be left, what deleting the account would do), and
+they came in one after another under a page that was already showing. With every answer taking 300 thousandths of a
+second, a GM's page at 390 points across showed at 3,227 points tall, was 3,419 a moment later (the alerts card) and
+3,964 one answer after that (the switches for what rings): Password, Sign out and Delete your account, the three things
+a member scrolls down there for, moved 740 points while they were on their way to them. With answers that each take a
+different while, as on a phone, a GM's page grew by about a thousand points in four steps and a pool member's by 760 in
+five.
+
+**How it was found.** A browser journey missed about one run in six on a busy machine: the one that opens a sheet far
+down the Profile page and types in it (§9.161). It scrolled to the page's foot and took that for the page's place, while
+the page was still growing under it. The journey was right and the page was moving. A test that misses now and then is
+worth reading before it is run again. On the change it passes thirty times in thirty with three running at once.
+
+**What it does now.**
+
+- The page's body stands in `Held`, and says what it reads itself: the voice's file and mood, whether this is the
+  platform's own account, and the league's history (a career is a card of its own).
+- A card that draws nothing until it has asked holds the page until it knows, with `useHolding`: the alerts card
+  (`PushCard`), the switches (`AlertKinds`), who is blocked (`BlockedCard`), Leave this pool (`LeavePool`), the delete
+  card (`DeleteAccount`, a button or an address to write to), the passkey card (dark today), the app's lock
+  (`AppLockRow`) and the calendar address (`CalendarAddressRow`). Each says "not asked yet" with null or undefined and
+  never with false or an empty list, and each lets go when its read fails as well as when it lands.
+- The alerts card knows at once where alerts are off (`pushOffAtOnce` in `src/lib/push.ts`): a browser that was never
+  allowed them, an app with no token of its own. That is the member the card is an offer to, on Home, on a pool's home
+  and in the draft room as well, where it stands over the whole page: it is drawn with the page now, not a moment after
+  (on Home it came one to three frames behind the page, and is in the page's first frame now).
+- The switches start from what they last were (`useLast`), and a read that didn't come back says so and asks again
+  (`LoadError`). It used to show nothing at all, as if the member had no switches.
+- Who is blocked is counted beside the list and not after it, so the page waits for one answer and not two.
+- Yahoo's part is never waited for: its answer comes from a function of its own that takes its time. What it last said
+  is kept on the device instead (`useKept`, with the account's Yahoo id left out, which nothing draws), so the part is
+  there from the page's first moment on every visit after the first.
+
+**What the wait costs.** With every answer there at once the page is held about a tenth of a second, too short for the
+shimmer to be seen (it fades in after 120 thousandths). With answers at 300 it is held 370: one answer, since everything
+is asked together. Nobody waits more than three seconds (§9.152), and the second time in a visit nothing is waited for
+at all, since each card starts from what it last had.
+
+**What it leaves.**
+
+- On a device's first visit Yahoo's part can still come in over the page, where the platform has Yahoo switched on.
+- The line under the Lock Screen switch gains a sentence when the phone is signed up for cards that start themselves
+  (§9.175). That is settled long before anybody opens Profile, and is not waited for.
+- Home's alerts card still stands above the part of Home that is held. Where a browser has allowed alerts and has no
+  sign-up for them (a member who turned them off in the browser's own settings and on again), it comes in a moment late.
+
+**Held by** three journeys in `e2e/app-quick-pages.spec.ts` (a GM in a browser, a GM in the app, a pool member in the
+app): every read takes between 80 and 880 thousandths of a second, every height the page has from the first frame its
+password box can be seen is written down, and there is one. On the code as it was there were four or five.
+`quick-pages.test.mjs` holds the cards the journeys' accounts don't have (nobody blocked, no passkeys, no lock) to the
+same rule.
+
+**A second journey that missed, read the same way.** Run with every other journey against this change,
+`e2e/app-no-connection.spec.ts`'s "a browser that never says the page is loaded, once a script others lean on has
+failed, opens as soon" failed once: one load of the page where it expects two. It misses about one run in ten with three
+running at once, with this change (2 of 24) and without it (3 of 24). The journey drops the line for one script, waits
+until the site has been asked for it more than twice and brings the line back: it took three asks to mean that the
+browser had given the script up and the page's own loader had begun (§9.166). Against a line that drops Chromium asks
+again by itself far more often than that, five to sixteen times as measured here. Brought back on a count, the line now
+and then let one of the browser's own asks through; the script came as if nothing had happened and the page opened in
+the load it was in. That is right for a member and leaves the journey nothing to see. The two journeys that brought the
+line back on a count now wait until the page has heard the script's error (`givenUp`), which is what their names say: 80
+of 80 with three running at once. Nothing in the site changed for it. The lesson is the first one again, and a second: a
+count of requests says what the server was asked, never what the browser has decided.

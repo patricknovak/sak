@@ -8,10 +8,12 @@ import { isGuestEmail } from '../lib/guest';
 import { passkeyAdd, passkeyList, passkeyRemove, passkeySignIn, passkeysOn, type Passkey } from '../lib/passkeys';
 import { Spinner, useToast } from './ui';
 import { thisDevice } from '../lib/platform';
+import { useHolding } from './Held';
 
+// null until the project has said whether it has passkeys on
 function useOn() {
-  const [on, setOn] = useState(false);
-  useEffect(() => { let live = true; passkeysOn().then((v) => { if (live) setOn(v); }); return () => { live = false; }; }, []);
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { let live = true; passkeysOn().then((v) => { if (live) setOn(v); }, () => { if (live) setOn(false); }); return () => { live = false; }; }, []);
   return on;
 }
 
@@ -37,14 +39,17 @@ export function PasskeyCard() {
   const toast = useToast();
   const on = useOn();
   const [list, setList] = useState<Passkey[] | null>(null);
+  const [listed, setListed] = useState(false);   // asked, whether or not it came back
   const [busy, setBusy] = useState('');
   const guest = isGuestEmail(session?.user?.email);
   useEffect(() => {
     if (!on || guest) return;
     let live = true;
-    passkeyList().then((l) => { if (live) setList(l); }, () => { if (live) setList(null); });
+    passkeyList().then((l) => { if (live) { setList(l); setListed(true); } }, () => { if (live) { setList(null); setListed(true); } });
     return () => { live = false; };
   }, [on, guest]);
+  // whether there is a card, and how many passkeys it lists, are both asked: the page waits for them (§9.192)
+  useHolding(on === null || (on && !guest && !listed));
   // a seat joined with just a name has no email to fall back on: it adds one first (KeepSeat), then a passkey
   if (!on || guest || list === null) return null;
   const add = async () => {

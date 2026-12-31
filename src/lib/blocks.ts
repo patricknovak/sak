@@ -37,6 +37,7 @@ export function useBlocks(league: number | null | undefined) {
   useWhenBack(mine && !!s.lost, () => { if (league && keep) void load(league, keep); });
   return {
     ready: mine && s.ready,
+    lost: mine && !!s.lost,   // it couldn't be read just now, and is asked again by itself
     blocked: mine ? s.teams : (EMPTY as ReadonlySet<number>),
     block: async (team: number, on = true) => {
       await rpc('chat_block', { p_team: team, p_on: on });

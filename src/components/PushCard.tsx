@@ -3,12 +3,13 @@ import { useBrand } from '../lib/brand';
 import { useLeague } from '../lib/store';
 import { useLast } from '../lib/keepState';
 import { BellRing, BellOff, Smartphone } from 'lucide-react';
-import { pushOn, disablePush, enablePush, isIOS, isStandalone, pushSupported, sendTestPush } from '../lib/push';
+import { pushOn, disablePush, enablePush, isIOS, isStandalone, pushOffAtOnce, pushSupported, sendTestPush } from '../lib/push';
 import { useAction } from './ui';
 import { isNativeApp, thisDevice } from '../lib/platform';
 import { isGuestEmail } from '../lib/guest';
 import { Ico } from './Ico';
 import { said } from '../lib/plainWords';
+import { useHolding } from './Held';
 
 // "Not now" on the offer: kept on this phone, with the day it was said
 const SNOOZE = 'sak-push-later', SNOOZE_DAYS = 30;
@@ -21,7 +22,11 @@ export function PushCard({ compact, hideWhenOn }: { compact?: boolean; hideWhenO
   const pool = kind === 'predict';
   // the draft is what to be woken for only while there's one to come; in season it's trades, bets, injuries and mentions
   const drafting = draft?.status === 'live' || draft?.status === 'paused' || ['keepers', 'predraft'].includes(league?.phase ?? '');
-  const [on, setOn] = useLast<boolean | null>('alerts.on', null);
+  const [asked, setOn] = useLast<boolean | null>('alerts.on', null);
+  // Off is known at once wherever alerts were never allowed. Otherwise the browser or the phone is asked, and there is no
+  // card until it has said: the page it stands on waits for it, so nothing under it is pushed down (docs/DEVELOPMENT.md §9.192)
+  const on = asked ?? pushOffAtOnce();
+  useHolding(on === null);
   const { busy, run } = useAction();
   const supported = pushSupported();
   const iosNeedsInstall = isIOS() && !isStandalone();
