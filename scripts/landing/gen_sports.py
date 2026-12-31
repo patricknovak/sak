@@ -2,7 +2,7 @@
 """Writes landing/{hockey,football,basketball,soccer}-pools.html, and the event pages (nfl-playoff-pools,
 super-bowl-squares, march-madness-pools, stanley-cup-playoff-pools; events_content.py) and the hosts' page (host; hosts_content.py), from one template, so the head, header, footer and
 the FAQPage JSON-LD (built from the visible FAQ) stay the same on all of them."""
-import html, json, re, sys
+import html, json, re, subprocess, sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[2] / 'landing'
@@ -423,3 +423,7 @@ for p in PAGES + EVENT_PAGES + HOST_PAGES + BRACKET_PAGES:
 for p in GUIDE_PAGES:
     (OUT / f"{p['slug']}.html").write_text(guide_page(p))
     print('wrote', p['slug'])
+
+# these pages are written whole, so they are given the App Store offer the rest of the site has, from the one switch
+# (scripts/landing-app.mjs; nothing while the switch is empty)
+subprocess.run(['node', str(OUT.parent / 'scripts' / 'landing-app.mjs')], check=True)

@@ -153,6 +153,12 @@ Every page is plain HTML on one design system. Each start button opens the app's
   UTM and the app-link decoration, the phone menu, the sticky bar, retired anchors, the reveal on scroll, the open-now
   board, the try-it question and the game-night demos (fictional, drawn in the page), the change log's latest lines, the
   Love Is Blind calendar, copy that follows the calendar, and the fantasy waitlist.
+- The App Store offer (docs/DEVELOPMENT.md §9.191), dark until the day the app is released: `node scripts/landing-app.mjs`
+  puts every page in step with `VITE_IOS_APP_ID` in `.env.production`, the app's own switch. With a number there a page has
+  Safari's banner for the app in its head, a link under Sign in in the footer's "Your pools" and Apple's credit line in the
+  fine print; with none, none of the three. None of them is written into a page or a template by hand: the script takes
+  its own away and puts them back, both generators end by running it, and `landing-review.test.mjs` is red while a page
+  and the switch disagree.
 - `icons.svg`: the one-stroke icon sprite every page shares (`<svg class="ico"><use href="./icons.svg#i-bolt"/></svg>`).
 - `fonts/`: Barlow Condensed (700, 900, 900 italic) and Inter (variable), self-hosted so a page depends on nothing at load.
   A page names the ones it opens with in the line of script above its stylesheet, never in a `<link>`: Apple's browsers draw nothing while

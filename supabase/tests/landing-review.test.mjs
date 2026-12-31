@@ -110,3 +110,44 @@ console.log('landing review tests passed');
   for (const f of [...readdirSync(landing).filter((f) => f.endsWith('.css')).map((f) => `landing/${f}`), 'scripts/landing-changelog.mjs'])
     assert.doesNotMatch(readFileSync(join(root, f), 'utf8'), /'Barlow Condensed', (?!'Barlow Stand-in', )/, `${f}: condensed letters with nothing to stand in for them`);
 }
+
+// The App Store offer (docs/DEVELOPMENT.md §9.191), dark until the day the app is released. One switch, the app's own
+// (VITE_IOS_APP_ID in .env.production), and scripts/landing-app.mjs puts every page in step with it: Safari's banner in
+// the head, a link in the footer and Apple's credit line. Today the switch is empty and no page has any of them. With a
+// number, every page the site serves takes all three, once each, and gives them back.
+{
+  const { appId, offered, servedPages } = await import('../../scripts/landing-app.mjs');
+  const id = appId(readFileSync(join(root, '.env.production'), 'utf8'));
+  assert.equal(appId('A=1\nVITE_IOS_APP_ID=6849899137\nB=2\n'), '6849899137');
+  assert.equal(appId('VITE_IOS_APP_ID=\n'), '');
+  assert.equal(appId('# VITE_IOS_APP_ID=6849899137\n'), '', 'a line that is only a note switches nothing on');
+  assert.equal(appId('VITE_IOS_APP_ID="6849899137"  # on sale\n'), '6849899137', 'read as the app\'s own build reads it');
+  assert.equal(appId('VITE_IOS_APP_ID=soon\n'), '', 'anything that is not a number is nothing, as in vite.config.ts');
+  assert.match(readFileSync(join(root, 'vite.config.ts'), 'utf8'), /\/\^\\d\+\$\/\.test\(id\) \? html\.replace\('<\/title>', `<\/title>\\n    <meta name="apple-itunes-app" content="app-id=\$\{id\}" \/>`\)/,
+    'the app\'s own site writes the same tag from the same line');
+  const served = servedPages(landing);
+  assert.ok(served.length >= 36 && served.includes('index.html') && served.includes('changelog.html') && !served.some((f) => f.startsWith('og')));
+  const count = (text, re) => (text.match(re) ?? []).length;
+  for (const name of served) {
+    const html = read(name);
+    assert.equal(offered(html, id), html, `${name} is out of step with .env.production: run node scripts/landing-app.mjs`);
+    const on = offered(html, '1234567890');
+    assert.equal(count(on, /\n  <meta name="theme-color" content="[^"]*" \/>\n  <meta name="apple-itunes-app" content="app-id=1234567890" \/>\n/g), 1, `${name}: Safari's banner, in the head`);
+    assert.ok(on.indexOf('apple-itunes-app') < on.indexOf('</head>'), `${name}: the banner's tag is in the head`);
+    assert.equal(count(on, /Sign in<\/a><\/li><li><a href="https:\/\/apps\.apple\.com\/app\/id1234567890">Super Pools for iPhone&nbsp;and&nbsp;iPad<\/a><\/li>/g), 1, `${name}: the footer's link`);
+    assert.equal(count(on, /<span>iPhone and iPad are trademarks of Apple Inc\., registered in the U\.S\. and other countries\.<\/span><\/div>/g), 1, `${name}: Apple's credit line, once`);
+    assert.equal(count(on, /apple-itunes-app|apps\.apple\.com|trademarks of Apple/g), 3, `${name}: three things and no more`);
+    assert.equal(offered(on, '1234567890'), on, `${name}: stamping twice changes nothing`);
+    assert.equal(offered(on, '987654321'), offered(html, '987654321'), `${name}: another number takes the first one's place`);
+    assert.equal(offered(on, ''), offered(html, ''), `${name}: and all of it comes off again`);
+  }
+  // Apple's words for it (App Store Marketing Guidelines): "app name for iPhone", never "iPhone app name"; the credit
+  // line names what the link names, in Apple's form; and nothing here draws a badge of its own
+  const app = readFileSync(join(root, 'scripts/landing-app.mjs'), 'utf8');
+  assert.doesNotMatch(app, /iPhone app\b|iPad app\b|Apple App Store|iTunes App Store|<svg|<img/);
+  assert.match(app, /const WORDS = 'Super Pools for iPhone&nbsp;and&nbsp;iPad';/);
+  assert.match(app, /const CREDIT = 'iPhone and iPad are trademarks of Apple Inc\., registered in the U\.S\. and other countries\.';/);
+  // a page a generator writes whole keeps its offer: both end by asking the same script
+  assert.match(readFileSync(join(root, 'scripts/landing-changelog.mjs'), 'utf8'), /offered\(html, appId\(/);
+  assert.match(readFileSync(join(root, 'scripts/landing/gen_sports.py'), 'utf8'), /subprocess\.run\(\['node', str\(OUT\.parent \/ 'scripts' \/ 'landing-app\.mjs'\)\], check=True\)\n$/);
+}

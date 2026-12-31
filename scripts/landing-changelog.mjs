@@ -16,6 +16,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { appId, offered } from './landing-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(join(root, 'src/data/changelog.ts'), 'utf8');
@@ -217,5 +218,6 @@ ${w.items.map((e) => entry(e, w === allWeeks[0])).join('\n')}
 </body>
 </html>
 `;
-writeFileSync(join(root, 'landing/changelog.html'), html);
+// the page is written whole, so it is given the App Store offer the rest of the site has (scripts/landing-app.mjs)
+writeFileSync(join(root, 'landing/changelog.html'), offered(html, appId(readFileSync(join(root, '.env.production'), 'utf8'))));
 console.log(`landing changelog: ${entries.length} entries, newest ${entries[0].date}`);
