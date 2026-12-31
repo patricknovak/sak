@@ -5377,6 +5377,18 @@ The first night on it (29 December) went wrong in two places, both fixed the nex
   answer said 35.2 behind Terry (34.95): a figure with a decimal is now held whole, one of the facts' own to a tenth or the
   gap between two of them, where before 35 and 2 passed as two numbers found somewhere in the facts.
 
+The second night (30 December) had every climb told and the table's numbers right, and three things still wrong:
+- **The editor's "untrue" went out anyway.** It flagged "the real Dangler of the Day belongs to the guy still holding
+  second" (it was Jason's) and a line tying Kucherov's suspension to Terry's bench, the rewrite failed, and cutting the two
+  left less than salvage's usual share, so the draft went out whole. Now a sentence the editor calls untrue is cut at any
+  share, and if it can't be, the plain wrap goes out instead.
+- **A deal just done read backwards.** Patrick asked about Terry and Darin's trade an hour after it went through and was
+  told Terry gave up Draisaitl, whom he got. The trade desk only held open offers; it now holds the last three days' deals
+  too, read from the rosters as they were before (`tradeDesk` undoes a done deal for "before"), with coins and pickups on
+  the side that gets them.
+- **The instant take on that trade had Terry "hoarding 2027 picks"** when he gave a first and got a third: each side's
+  picks in and out are now a fact of their own.
+
 ### 9.177 The clubs' own logos are in the app (30 December 2026)
 
 Patrick, after two days with the emblems we drew (§9.144): "I am not a fan of the new logos. Ideally I want to add the actual logos for the app

@@ -10,7 +10,7 @@
 
 export type DeskPlayer = { id: number; name: string; pos: string; elig?: string[]; club: string | null; birth: string | null; proj: number; proj_gp: number; fpts: number; gp: number; injury: string | null };
 export type DeskPick = { id: number; season: string; round: number; original: number };
-export type DeskItem = { from: number; player?: number | null; pick?: number | null };
+export type DeskItem = { from: number; player?: number | null; pick?: number | null; coins?: number | null; pickups?: number | null };
 export type DeskTrade = { id: number; status: string; from: number; to: number; created: string; items: DeskItem[] };
 export type DeskInput = {
   trades: DeskTrade[];
@@ -116,15 +116,24 @@ function playerLine(p: DeskPlayer, i: DeskInput) {
 
 // every open offer the asker (or a GM they name) is in, both seasons worked out for both sides
 export function tradeDesk(i: DeskInput, who: number[]) {
-  const open = i.trades.filter((t) => t.status === 'proposed' && (who.includes(t.from) || who.includes(t.to)));
+  // a deal just done is read the same way, from the rosters as they were before it (30 December: Patrick asked about
+  // Darin and Terry's trade an hour after it went through, and the answer had Terry giving up Draisaitl, whom he got)
+  const open = i.trades.filter((t) => (t.status === 'proposed' || t.status === 'approved') && (who.includes(t.from) || who.includes(t.to)));
   return open.map((t) => {
+    const done = t.status === 'approved';
     const sides = [t.from, t.to].map((team) => {
       const other = team === t.from ? t.to : t.from;
       const gives = t.items.filter((x) => x.from === team), gets = t.items.filter((x) => x.from === other);
       const pl = (xs: DeskItem[]) => xs.map((x) => (x.player ? i.players.get(x.player) : null)).filter((p): p is DeskPlayer => !!p);
       const pk = (xs: DeskItem[]) => xs.map((x) => (x.pick ? i.picks.get(x.pick) : null)).filter((k): k is DeskPick => !!k);
-      const before = i.rosters.get(team) ?? [];
-      const after = [...before.filter((id) => !pl(gives).some((p) => p.id === id)), ...pl(gets).map((p) => p.id)];
+      const now = i.rosters.get(team) ?? [];
+      const before = done ? [...now.filter((id) => !pl(gets).some((p) => p.id === id)), ...pl(gives).map((p) => p.id)] : now;
+      const after = done ? now : [...before.filter((id) => !pl(gives).some((p) => p.id === id)), ...pl(gets).map((p) => p.id)];
+      // coins and free-agent pickups go with a deal too, and are the sweetener as often as not
+      const extras = (xs: DeskItem[]) => [
+        ...xs.filter((x) => Number(x.coins) > 0).map((x) => `${x.coins} coins`),
+        ...xs.filter((x) => Number(x.pickups) > 0).map((x) => `${x.pickups} free-agent pickup${Number(x.pickups) > 1 ? 's' : ''}`),
+      ];
       const kb = keeperSet(before, i.players, i.keepers, i.topScorerRule, i.today);
       const ka = keeperSet(after, i.players, i.keepers, i.topScorerRule, i.today);
       const rest = (ps: DeskPlayer[]) => ps.reduce((s, p) => s + restOfSeason(p, i.today, i.seasonEnd), 0);
@@ -140,8 +149,8 @@ export function tradeDesk(i: DeskInput, who: number[]) {
       const stays = (p: DeskPlayer) => ka.keep.some((k) => k.id === p.id);
       return {
         gm: i.gm(team),
-        gives: [...pl(gives).map((p) => playerLine(p, i)), ...pk(gives).map((k) => pickLine(k, i))],
-        gets: [...pl(gets).map((p) => playerLine(p, i)), ...pk(gets).map((k) => pickLine(k, i))],
+        gives: [...pl(gives).map((p) => playerLine(p, i)), ...pk(gives).map((k) => pickLine(k, i)), ...extras(gives)],
+        gets: [...pl(gets).map((p) => playerLine(p, i)), ...pk(gets).map((k) => pickLine(k, i)), ...extras(gets)],
         rest_of_this_season: `the players ${i.gm(team)} gets are worth about ${f1(rest(pl(gets)))} more points, the ones going about ${f1(rest(pl(gives)))}; in ${i.gm(team)}'s best lineup that's about ${f1(la - lb).replace(/^(?!-)/, '+')} the rest of the way${dropped.length ? `, after dropping ${dropped.map((p) => p.name).join(' and ')} to make room` : ''}`,
         keepers_if_picked_today: { before: kb.keep.map((p) => p.name), after: ka.keep.map((p) => p.name), next_season_value: `${f1(kb.value)} before, ${f1(ka.value)} after (${ka.value - kb.value >= 0 ? '+' : ''}${f1(ka.value - kb.value)})` },
         players_coming_in_worth_keeping: pl(gets).filter(stays).map((p) => p.name),
@@ -149,7 +158,8 @@ export function tradeDesk(i: DeskInput, who: number[]) {
         ...(notes.length ? { the_top_scorer_rule: notes } : {}),
       };
     });
-    return { offer: `${i.gm(t.from)} offered ${i.gm(t.to)} on ${t.created.slice(0, 10)} (still open)`, sides };
+    return { offer: done ? `${i.gm(t.from)} and ${i.gm(t.to)} made this trade on ${t.created.slice(0, 10)}; it's done, and the rosters now are the "after"`
+      : `${i.gm(t.from)} offered ${i.gm(t.to)} on ${t.created.slice(0, 10)} (still open)`, sides };
   });
 }
 
@@ -160,4 +170,5 @@ export const TRADE_TALK = [
   'Picks are guesses: a pick is worth roughly the player taken in that range, and a team that finishes lower usually picks earlier. Never promise what a pick turns into.',
   'Use the top-scorer rule notes when there are any: a player his team can\'t keep anyway is worth only this season to them.',
   'Numbers come from the desk exactly as written ("about" stays "about"); never work out a new one.',
+  'Who gave what is in each side\'s gives and gets: a player in a GM\'s gets is one he took on, never one he gave up.',
 ];
