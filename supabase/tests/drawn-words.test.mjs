@@ -275,4 +275,34 @@ for (const f of ['src/lib/poolGames.ts', 'src/lib/comingEvents.ts', 'src/compone
 }
 assert.ok(BETTING.test('a sweepstake') && BETTING.test('Sweepstakes'), 'the guard knows the word');
 
+// 12. The one call a round that counts double in Call the score. The site calls it the banker, as the football pools
+// did, and that is a bettor's word for a sure thing: in the app it is the star pick, after the star it is marked with.
+for (const [from, to] of [
+  ['Call the score of every match, round by round. The exact score is 3 points, the right result 1, and the banker you pick each round counts double.',
+    'Call the score of every match, round by round. The exact score is 3 points, the right result 1, and the star pick you choose each round counts double.'],
+  ['Everyone calls the score of every match. The exact score is 3 points, the right result 1, and a banker each week counts double. No coins, just bragging rights.',
+    'Everyone calls the score of every match. The exact score is 3 points, the right result 1, and a star pick each week counts double. No coins, just bragging rights.'],
+  ['exact score 3, result 1, banker ×2', 'exact score 3, result 1, star pick ×2'],
+  ['Banker ×2', 'Star pick ×2'], ['Make it my banker', 'Make it my star pick'],
+  ['🎯 Spot on: Northgate 2-1 Harbour City. +6 with your banker', '🎯 Spot on: Northgate 2-1 Harbour City. +6 with your star pick'],
+  ['Your banker has kicked off; it stands', 'Your star pick has kicked off; it stands'],
+  ["Pick a banker that hasn't kicked off", "Choose a star pick that hasn't kicked off"],
+]) { assert.equal(plainLine(from), to); assert.equal(plainLine(to), to, 'a second reading changes nothing'); assert.ok(BETTING.test(from) && !BETTING.test(to), to); }
+// every sentence any migration writes with the word: a column, an argument and a piece of JSON are names, not sentences
+const starLines = [...sqlNow.matchAll(/'((?:[^'\n]|'')*\bbanker\b(?:[^'\n]|'')*)'/gi)].map((m) => m[1].replaceAll("''", "'")).filter((s) => /[A-Za-z]{3} [a-z]{2}/.test(s) && !/^\s*[{[]/.test(s));
+assert.ok(starLines.length >= 4, `${starLines.length} sentences about it in the migrations`);
+for (const s of starLines) { const a = plainLine(s); assert.ok(!/banker/i.test(a) && plainLine(a) === a, a); }
+// the page's own words, and the site's, which keep the name
+app(true);
+assert.equal(said('Make it my banker'), 'Make it my star pick');
+app(false);
+assert.equal(said('Make it my banker'), 'Make it my banker', 'the site keeps the name');
+// and neither file says it outside said(): comments, what said() is handed and the code's own names are taken out
+for (const f of ['src/lib/poolGames.ts', 'src/pages/Predictor.tsx']) {
+  const bare = read(f).replace(/\/\/[^\n]*/g, '').replace(/said\((?:[^()]|\([^()]*\))*\)/g, '')
+    .replace(/\b(?:set|saved|p_)[Bb]anker\b|\bbanker(?:Now|Locked)\b|\.banker\b|\bbanker[:,;)\]? ]|\[banker\b/g, '');
+  const left = bare.match(/.{0,30}banker.{0,30}/i);
+  assert.equal(left, null, `${f} says ${JSON.stringify(left?.[0])} outside said()`);
+}
+
 console.log('drawn words ok');

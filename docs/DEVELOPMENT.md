@@ -4586,6 +4586,8 @@ The same look again on an iPad, and on what a pool shares with a fantasy league.
 
 **What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
 calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.
+The privacy and terms pages said it sixteen times more ("your account lives on the phone you joined on") and say device since
+31 December 2026: a page of that kind reads the same to everyone, so it asks nobody's screen.
 
 **A page only one kind of league has.** "My lineup" and "Live scores" on the app's icon, "make my picks" said to Siri, an alert, a bookmark: each goes straight to a page, whichever league is open. A hockey lineup
 opened inside a pool about a TV show, empty. `PageOf` (`src/components/PageOf.tsx`, used in `main.tsx`) wraps such a page: with the right kind open it is simply the page; otherwise it opens in the member's one
@@ -5949,6 +5951,12 @@ app's shell, found words the database wrote that come another way: a page draws 
   the events that offer it, the share card ("My draw", "I drew Buffalo from the hat") and the ten sentences the database writes about
   one ("The hat is drawn: 12 clubs dealt to 6 players", which is what the host's own button already answered on the site). The guard
   knows the word now, so no string of a page's own and no App Store text can say it. The website keeps the name.
+- **The banker.** In Call the score one call a round counts double, and the site calls it the banker, as the football
+  pools did: a bettor's word for a sure thing, and one the list had missed (found 31 December 2026, after build 15 was
+  made, so build 15 still says it). In the app it is the star pick, after the star it was always marked with: "Make it
+  my star pick", "Star pick ×2", the kind's line on the start page and the four sentences the database writes about
+  one (the chat line when a game starts, the alert's "+6 with your star pick", the two refusals). The guard knows the
+  word. The website keeps the name.
 - **How a challenge's card is drawn** (site and app). The row of actions under "Show the math" was drawn with nothing in it on a
   settled challenge and left its gap; it is gone when it is empty. That button's line broke with "coins" alone on a second line once
   "the odds" became "the chances", and at 360 points on the site too; it wraps without a lone last word (`text-pretty`). In the sheet,
@@ -5969,7 +5977,9 @@ app's shell, found words the database wrote that come another way: a page draws 
   and no page carrying a bare one after "won", "in", "of" or "from"; the words for a tie in the app and on the site, the three lines
   the database writes about one as the migrations still write them, an ordinary sentence with "push" in it left whole, and none of
   the six files saying it outside `said`; and the hat: every sentence any migration writes about a sweepstake read the way the app
-  reads it, the page's own words, the site's name kept, and the guard.
+  reads it, the page's own words, the site's name kept, and the guard; and the star pick the same way: the page's
+  sentences and the database's four, a second reading changing nothing, the site's name kept, and neither file saying it
+  outside `said`.
 
 The site says what the database says, as before; what it gains is a coin history line that wraps and a title that reads right inside
 a sentence. The store app shows this from the build after 14, and an alert from the next deploy of the functions.

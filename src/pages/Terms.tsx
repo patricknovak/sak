@@ -8,7 +8,7 @@ import { PRODUCT } from '../lib/brand';
 const SECTIONS: { title: string; body: string[] }[] = [
   { title: 'Who can play', body: [
     'You must be at least 13 to use Super Pools (14 in Quebec), and old enough where you live to agree to these terms yourself. One person, one account: don\'t make extra accounts to get more coins, more seats or more votes.',
-    'Keep your password to yourself. If you joined with just a name, your account lives on that phone until you add an email; add one to keep your seat if the phone or its browser is cleared.',
+    'Keep your password to yourself. If you joined with just a name, your account lives on that device until you add an email; add one to keep your seat if the device or its browser is cleared.',
   ] },
   { title: 'Coins are a score, never money', body: [
     'Supercoins, a pool\'s coins and a league\'s coins keep score. They can\'t be bought, sold, traded for anything of value, cashed out or carried out of Super Pools, and they are worth nothing outside the pool they were given in. Nothing in Super Pools asks you to pay to play or to win, and Super Pools awards no prizes.',
@@ -60,7 +60,7 @@ export default function Terms() {
             </section>
           ))}
         </div>
-        <p className="mt-8 text-center text-xs text-mute">Last changed 26 December 2026. Questions: <a className="link" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
+        <p className="mt-8 text-center text-xs text-mute">Last changed 31 December 2026. Questions: <a className="link" href="mailto:hello@superpoolsai.com">hello@superpoolsai.com</a> · <a className="text-sky-300" href="#/privacy">Privacy</a> · © 2026 {PRODUCT.name} · <a className="text-sky-300" href="#/">Back to the app</a></p>
       </div>
     </div>
   );

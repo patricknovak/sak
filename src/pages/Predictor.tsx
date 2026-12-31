@@ -7,6 +7,7 @@ import { useKept } from '../lib/keepState';
 import { useRead } from '../lib/back';
 import { rpc } from '../lib/supabase';
 import { scoreTiles } from '../lib/poolGames';
+import { said } from '../lib/plainWords';
 import { Empty, LoadError, PageHeader, Section, TeamBadge, useAction } from '../components/ui';
 import { Crest } from '../components/Crest';
 import { HostResult, useOverrides } from '../components/HostResult';
@@ -75,7 +76,7 @@ export function PredictorStart({ onStarted }: { onStarted: () => void }) {
   return (
     <Section title="Call the score">
       <div className="card space-y-3 p-4">
-        <p className="text-sm text-slate-300">Everyone calls the score of every match. The exact score is 3 points, the right result 1, and a banker each week counts double. No coins, just bragging rights.</p>
+        <p className="text-sm text-slate-300">{said('Everyone calls the score of every match. The exact score is 3 points, the right result 1, and a banker each week counts double. No coins, just bragging rights.')}</p>
         {rounds.map((r) => (
           <div key={r.competition} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/[.04] p-3">
             <Target className="h-6 w-6 shrink-0 text-gold" />
@@ -166,7 +167,7 @@ export default function Predictor() {
   return (
     <div className="space-y-5 pb-20">
       <PageHeader icon={<Target className="h-6 w-6 text-gold" />} title="Call the score"
-        sub={board.status === 'done' ? `${board.competition_name} · the season is done` : `${board.competition_name} · exact score 3, result 1, banker ×2`} />
+        sub={board.status === 'done' ? `${board.competition_name} · the season is done` : `${board.competition_name} · ${said('exact score 3, result 1, banker ×2')}`} />
 
       {board.status === 'done' ? (
         <div className="card-hero p-5 text-center"><div className="relative"><div className="text-5xl"><Ico e="🏆" /></div><div className="h-display text-shine mt-2 text-3xl">{winners.join(' and ') || 'Nobody'}</div><div className="mt-1 text-sm text-white/70">Called it best all season</div></div></div>
@@ -237,9 +238,9 @@ export default function Predictor() {
                     <button aria-pressed={isBank} type="button" disabled={busy || bankerLocked || v.home == null}
                       onClick={() => setBanker(f.id)}
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 transition disabled:opacity-40 ${isBank ? 'bg-gold/20 text-gold ring-gold/50' : 'bg-white/[.04] text-slate-300 ring-white/10 enabled:hover:bg-white/10'}`}>
-                      <Star className={`h-3.5 w-3.5 ${isBank ? 'fill-current' : ''}`} /> {isBank ? 'Banker ×2' : 'Make it my banker'}
+                      <Star className={`h-3.5 w-3.5 ${isBank ? 'fill-current' : ''}`} /> {said(isBank ? 'Banker ×2' : 'Make it my banker')}
                     </button>
-                  ) : f.mine?.banker ? <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold ring-1 ring-gold/40"><Star className="h-3.5 w-3.5 fill-current" /> Banker ×2</span> : <span />}
+                  ) : f.mine?.banker ? <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-bold text-gold ring-1 ring-gold/40"><Star className="h-3.5 w-3.5 fill-current" /> {said('Banker ×2')}</span> : <span />}
                   {f.calls && f.calls.length > 0 && (
                     <button type="button" className="text-[11px] font-semibold text-sky-300" onClick={() => setShowCalls(showCalls === f.id ? null : f.id)}>
                       {showCalls === f.id ? 'Hide calls' : `Everyone's calls (${f.calls.length})`}

@@ -119,7 +119,7 @@ export const KINDS: Record<GameKind, { title: string; badge: string; line: strin
   },
   score: {
     title: 'Call the score', badge: 'Every match', emoji: '🎯',
-    line: 'Call the score of every match, round by round. The exact score is 3 points, the right result 1, and the banker you pick each round counts double.',
+    line: said('Call the score of every match, round by round. The exact score is 3 points, the right result 1, and the banker you pick each round counts double.'),
     time: 'Three minutes a round',
   },
   squares: {
