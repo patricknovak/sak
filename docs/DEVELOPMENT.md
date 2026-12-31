@@ -3809,7 +3809,7 @@ day is one line.
   can't tell who is a guest: it shows to them too. Carrying a seat
   straight into the app (a one-time hand-off from the browser's sign-in) is the real answer and is not built; decide
   on it before the switch is set if name-only joins are most of the pools by then.
-- **Not done here**: the marketing site's own App Store link (a static page; add it on release day), Google Play
+- **Not done here**: the marketing site's own App Store link (built since, dark on the same switch: §9.191), Google Play
   (no listing yet), and `app-argument` (opening the app on the same page; links already do that through the app's
   universal links).
 - **Checked**: two journeys in `e2e/app-fantasy-league.spec.ts` with an iPhone's user agent: the prompt as it has
@@ -6229,6 +6229,53 @@ object (evaluating 'e.startsWith')`.
   handed over a third time. And with the browser's store unreadable through two heartbeats, no line is handed the public
   key. Each fails on the code as it was: the first two on the app's error screen, the third with the public key handed
   to every line.
+
+### 9.191 The marketing site's App Store offer, ready for release day (31 December 2026)
+
+§9.118 made release day one line for the app's own site and left the marketing site for the day itself ("a static page;
+add it on release day"), and docs/APP-STORE.md and docs/SUBMIT.md each gave it a sentence. Since then the marketing site
+has grown to 36 pages, most of them written whole by two generators. A link added by hand on the day would have been
+36 edits on the one day with the least time for them, and the next change log entry would have written `changelog.html`
+again without it. So it is built now and dark, on the same switch.
+
+- **One switch.** `VITE_IOS_APP_ID` in `.env.production`, the line §9.118 reads: empty today. `scripts/landing-app.mjs`
+  puts every page the marketing site serves in step with it, and reads the line as the app's own build does (a number,
+  or nothing).
+- **Three things, with a number there.**
+  - Safari's own banner for the app: `<meta name="apple-itunes-app" content="app-id=…">` in the page's head, the same
+    tag `storeBanner` writes for the app's site. It is written into the page and never added by `site.js`: Safari reads
+    it as the page arrives.
+  - A link under Sign in in the footer's "Your pools", "Super Pools for iPhone and iPad", to
+    `https://apps.apple.com/app/id…`. The words are Apple's own form
+    ([App Store Marketing Guidelines](https://developer.apple.com/app-store/marketing/guidelines/): the app's name, then
+    "for iPhone", never the other way round). Its last three words are held together, so in a five-column footer it
+    breaks into two even lines.
+  - Apple's credit line in the footer's fine print, once a page, since the link names two of its trademarks: "iPhone
+    and iPad are trademarks of Apple Inc., registered in the U.S. and other countries.", the form the same guidelines
+    give for a notice read outside the United States too. It names what the link names and nothing else.
+  It is a line of words, not a badge. Apple's badge is Apple's own artwork, used only as Apple supplies it and never
+  redrawn, so none is drawn here; bringing Apple's file into the repo is Patrick's to decide.
+- **Nothing shows today.** With the switch empty a page has none of the three, and this change touches no page the
+  site serves. `offered(html, id)` is one pure function: it takes its own three things off a page and puts them back for
+  the number it is given, so a page stamped for one number can be stamped for another or for none, and stamping twice
+  changes nothing.
+- **The generators.** `scripts/landing-changelog.mjs` writes `changelog.html` whole with every change log entry, and
+  `scripts/landing/gen_sports.py` writes the sport, event, host and guide pages whole. Each ends by asking the same
+  script, so a page written again after release day keeps its offer.
+- **Release day** is the line, one command (`node scripts/landing-app.mjs`) and a merge of both. A pull request that
+  sets the line without the command is red, and so is a page edited by hand: `landing-review.test.mjs` holds every
+  served page equal to what the script would write for the line as it stands.
+- **Looked at** on a stamped copy outside the repo, at 360, 390, 820 and 1280 points wide, on the home page, a sport
+  page, the change log and the vHL page: the link reads as one more row of the footer, the credit line takes two lines
+  on a phone and one on a desk, and no page is wider than its screen. **Not seen:** Safari's banner itself, which needs
+  the app on sale and a real iPhone (§9.118 says the same of the app's site).
+- **What it leaves.** A part of the home page about the app (the Lock Screen on a game night, the widget), Apple's
+  badge, and Google Play once there is a listing (the same script would take a second link). Each is a choice about
+  what the marketing site says, and none is made here.
+- **Held by** `landing-review.test.mjs`: the switch is read as the app's build reads it; every served page equals what
+  the script writes for today's line; with a made-up number every page takes the banner in its head, the link and the
+  credit line once each and nothing more, takes another number in the first one's place, and gives all of it back; the
+  script's words keep to Apple's form and draw no picture; and both generators end by asking it.
 
 ### 9.192 The Profile page opens in one piece (31 December 2026)
 

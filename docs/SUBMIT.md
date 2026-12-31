@@ -259,7 +259,9 @@ Super Pools runs free pools among friends for the NFL playoffs. Brackets open on
 **12. Release it.** Press **Release This Version**.
 
 **13. Tell the website.** Once `https://apps.apple.com/app/id6849899137` opens, set `VITE_IOS_APP_ID=6849899137` in
-`.env.production` and merge. Safari then offers the app on every page.
+`.env.production`, run `node scripts/landing-app.mjs`, and merge the line with the pages the command changed. Safari then
+offers the app on every page of the app's site and of superpoolsai.com, and the marketing site's footer links to it
+(docs/DEVELOPMENT.md §9.191; the tests are red if the line is set and the command was not run).
 
 ## What you decided
 
