@@ -6034,10 +6034,13 @@ in the app, that small refusal had three real faults behind it.
     cannot let its device go: the database takes a device off only for whoever asks. A row that ends with the sign-in that made
     it, and a start with nobody signed in that says so by its token, would close it.
   - The website's alerts are signed up one league at a time (`push_subscribe` takes the team of the league that is open,
-    migration 100, from before one account had every pool), so a member's second pool is silent in a browser whose card says
-    alerts are on, and signing out there lets nothing go.
-  - A seat taken on the web reaches the app's device at the app's next start. A seat that takes its new member's devices with
-    it in the database would be at once.
+    migration 100, from before one account had every pool; the layout signs a browser with alerts on up for each league as
+    it is opened there), so a pool a member has not opened in that browser since is silent in it, under a card that says
+    alerts are on. What a sign-out does to a browser's alerts needed no migration, and is §9.189.
+  - A seat taken on the web reaches the app's device the next time the app loads its page: a start from cold, or the member
+    opening that pool there (joining, starting and opening a pool each load the page again, which is why one taken in the
+    app is signed up four seconds later). A seat that takes its new member's devices with it in the database would be at
+    once.
 - **Patrick's own phone**, noted because it looked like a fourth fault and isn't one. Its four rows have said build 9 since
   28 December, through five builds. The app was put on the phone fresh that day (a sign-in by password a minute after a start),
   a fresh copy is not allowed alerts until its member says so again, and so the app rightly asks for nothing. Apple still takes
@@ -6051,3 +6054,52 @@ in the app, that small refusal had three real faults behind it.
   member signed in at the start is signed up once, signing out lets the device go before the sign-out, and signing in again
   signs it up with no start in between; with nobody signed in the database is asked nothing; and alerts turned off stay off
   through a start. Each of the three fails on the code as it was.
+
+### 9.189 A browser's alerts, and how far a sign-out reaches (31 December 2026)
+
+The question of §9.188, asked of the website, and of the sign-out the two of them share.
+
+- **A sign-out reached every device.** `signOut()` (`src/lib/guest.ts`) called the sign-in library with nothing said, and
+  the library's default ends every sign-in the account has, on every phone and in every browser. Supabase's own page on
+  signing out warns of it and recommends the other for most apps (https://supabase.com/docs/guides/auth/signout), and the
+  app's two sign-outs of 30 December are in the log with `scope=global`. A member who signed out of a shared computer had
+  their phone signed out with it, up to an hour later when its sign-in next came up for renewal, and nothing said so; the
+  phone's alerts stayed signed up behind it (§9.188, what it leaves). Build 14, the one in review, still does it: a
+  reviewer who signs out on one device signs out any other that is on the account we give them. (It is not what signed
+  Patrick's own phone out that afternoon: the log shows a sign-out made in the app itself.)
+  - It is this device only now (`scope: 'local'`). What signs out everywhere else is a new password, as it always did and
+    as its toast says: Profile's "Change password" and the reset on the sign-in page (`scope: 'others'`).
+  - The library's reference says a sign-out of every device that cannot reach the server now leaves this one signed in.
+    The version in the repo (2.118) does not do that yet; one that says `local` signs this device out either way.
+  - The one call left with nothing said is the one after an account is deleted, when there is nothing left to end.
+- **A signed-out browser went on ringing.** A browser's push subscription is one address, and each seat signed up on it
+  is a row (`push_subscriptions`, the address and the team). Signing out took none away, so the browser went on showing the
+  alerts of whoever had left. And the layout signs a browser with alerts on up for the seat that is open, whoever is
+  signed in, so the next member on a shared browser was signed up beside the last and got both, under a card that said
+  alerts were on. On the live site seven browsers have alerts on, and none of them rings for two members.
+- **What it does.** The browser keeps whose its alerts are beside the subscription (`sp-push-for`, the account's id); the
+  rule is `browserKeeps` in `src/lib/alertSeat.ts`, the rest `src/lib/push.ts`.
+  - `signOut()` lets the browser go first (`letBrowserGo`). The open league's seat is taken off while there is still a
+    sign-in to ask with, and the subscription itself is ended in the browser. That ends it for the member's other seats
+    with or without a way through: the push service answers "gone" for the address from then on, and the push function
+    takes each row away as it meets it.
+  - Somebody else found signed in on a browser whose alerts were another member's has them ended, never handed on
+    (`pushHere`, which the layout calls where it used to sign up by itself), and the alerts card offers them their own.
+    "Turn on" on a browser still holding somebody else's address makes a new one.
+  - A sign-out cut short (the page closed, the push service slow; it waits four seconds at most) leaves the mark saying
+    the address is no one's (`NOBODY`), and whoever opens the browser next finishes the job.
+  - A browser from before the mark is taken as the member's who has it, as every browser was.
+- **What it costs.** A member who signs out and back in on the same browser turns alerts on again; the offer is on the
+  home page. The app differs on purpose (§9.188): there the phone's own Settings are the standing yes and a token cannot
+  be ended from the app, so the app signs the device up again by itself.
+- **What it leaves.** The rows of a member's other leagues go when an alert next finds the address gone, not at the
+  sign-out: until then they are rows for an address that reaches nothing. And a sign-in ended from somewhere else (a new
+  password on another device) leaves the browser's alerts as they were until somebody else signs in there: the same gap
+  as the app's, closed by the same migration if it is written (a row that ends with the sign-in that made it).
+- **Held by** `native-push.test.mjs` (the rule; that the layout signs nobody up itself; and every
+  `supabase.auth.signOut(` in `src/` with how far it reaches, as a list, so a new one is a decision) and
+  `e2e/app-alert-seat.spec.ts` with the browser's own push stood in for: a member's alerts end as they sign out, in the
+  order seat, address, sign-out, the sign-out says `local`, and turning them on again makes a new address; alerts that
+  were another member's, or left by a sign-out cut short, end as the next member opens the browser and nobody is signed
+  up beside them; and a browser with no alerts is asked nothing at a sign-out. The first three fail on the code as it
+  was, and so does the phone's journey, which now checks the reach of its sign-out too.

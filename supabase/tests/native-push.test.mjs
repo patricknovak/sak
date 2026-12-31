@@ -93,6 +93,36 @@ const native = src('native.ts'), guest = src('guest.ts');
 assert.ok(!/setTimeout\(\(\) => \{ void refreshNativePush\(\); \}/.test(native), 'no sign-up on a timer of its own');
 assert.match(native, /onAuthStateChange\(\(_e, s\) => alertsFor\(s\?\.user\?\.id \?\? null\)\)/, 'the app hears who is signed in');
 assert.match(native, /async function refreshNativePush\(\) \{\n  if \(!nativePushToken\(\) \|\|/, 'a device whose member turned alerts off is left off');
-assert.ok(guest.indexOf('await letAlertsGo()') > 0 && guest.indexOf('await letAlertsGo()') < guest.indexOf('await supabase.auth.signOut()'), 'the device is let go before the sign-out');
+const out = guest.indexOf("await supabase.auth.signOut({ scope: 'local' })");
+assert.ok(guest.indexOf('await letAlertsGo()') > 0 && guest.indexOf('await letAlertsGo()') < out, 'the device is let go before the sign-out');
+
+// A browser's alerts (src/lib/push.ts, §9.189): its subscription is one address every seat signed up on rings at, so it is
+// one member's. The layout used to sign whoever was signed in up beside whoever had left.
+const { browserKeeps, NOBODY } = await import('../../src/lib/alertSeat.ts');
+assert.ok(browserKeeps('pat', 'pat'), 'a browser\'s alerts stay its member\'s');
+assert.ok(!browserKeeps('pat', 'alex'), 'somebody else found signed in is never signed up beside them');
+assert.ok(browserKeeps(null, 'pat'), 'a browser from before it kept whose they were is the member\'s who has it');
+assert.ok(!browserKeeps(NOBODY, 'pat') && !browserKeeps(NOBODY, 'alex'), 'what a sign-out was ending is no one\'s');
+const push = src('push.ts'), layout = readFileSync(new URL('../../src/components/Layout.tsx', import.meta.url), 'utf8');
+assert.ok(!/push_subscribe/.test(layout) && /pushHere\(who\)/.test(layout), 'the layout asks the one rule, and signs nobody up itself');
+const going = push.slice(push.indexOf('export async function letBrowserGo()'));
+assert.ok(going.indexOf('setPushFor(NOBODY)') > 0 && going.indexOf('setPushFor(NOBODY)') < going.indexOf("rpc('push_unsubscribe'"), 'a sign-out says the address is no one\'s before it asks anybody anything');
+assert.ok(guest.indexOf('letBrowserGo()') > 0 && guest.indexOf('letBrowserGo()') < out, 'a browser is let go before the sign-out too');
+
+// Signing out is this device only (§9.189). The library's default ends every sign-in the member has, so a sign-out in a
+// browser signed their phone out an hour later. Every call says how far it reaches; the one bare call left is the one
+// after an account is deleted, when there is nothing left to end.
+const { readdirSync } = await import('node:fs');
+const root = new URL('../../src/', import.meta.url);
+const signOuts = readdirSync(root, { recursive: true }).filter((f) => /\.tsx?$/.test(f)).flatMap((f) =>
+  [...readFileSync(new URL(f, root), 'utf8').matchAll(/supabase\.auth\.signOut\(([^)]*)\)/g)].map((m) => `${f.replace(/\\/g, '/')} ${m[1]}`)).sort();
+assert.deepEqual(signOuts, [
+  'components/DeleteAccount.tsx ',
+  "lib/guest.ts { scope: 'local' }",
+  "lib/seatKeep.ts { scope: 'local' }",
+  // a new password, set from a reset code or on the profile: that is what signs out everywhere else
+  "pages/Login.tsx { scope: 'others' }",
+  "pages/Profile.tsx { scope: 'others' }",
+], 'a new way to sign out goes through signOut() in src/lib/guest.ts');
 
 console.log('native push tests passed');

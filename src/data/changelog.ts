@@ -6,6 +6,8 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-31', icon: '🚪', tag: 'everyone', title: 'Sign out means this device', to: '/profile',
+    body: 'Signing out used to sign you out everywhere: your phone, your tablet and every browser, up to an hour later and without a word. Now it signs out the device in your hand and leaves the others alone. To sign out everywhere else, change your password on your profile. And a browser you sign out of stops getting your alerts, where it used to go on showing them to whoever used it next. Turn them on again when you are back.' },
   { date: '2026-12-30', icon: '💰', tag: 'everyone', title: 'Your coin history reads whole',
     body: 'On a phone, a long line of your coin history was cut off at the edge of the screen, and with it the name of the game the coins were for. Each line now wraps, so all of it is there.' },
   { date: '2026-12-30', icon: '🔲', tag: 'everyone', title: 'Squares fit a big screen', to: '/picks',

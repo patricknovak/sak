@@ -17,3 +17,11 @@ export function ringsNext(rings: Rings, user: string | null): { rings: Rings; wa
   if (user === rings) return { rings, wait: null };
   return { rings: user, wait: user === null ? null : rings === undefined ? AFTER_FIRST_SCREEN : 0 };
 }
+
+// Whose alerts a browser has (src/lib/push.ts, §9.189). Its subscription is one address, and every seat signed up on it
+// rings there, so it is one member's: the browser keeps their account's id beside it. Somebody else found signed in on
+// it has it ended, never handed on. A subscription from before the browser kept whose it was is taken as the member's
+// who has it now. `NOBODY` is what is kept while a sign-out is ending one: it is no one's from then on, so a sign-out
+// cut short (the page closed, the push service slow) is finished by whoever opens the browser next.
+export const NOBODY = '-';
+export const browserKeeps = (madeFor: string | null, user: string) => !madeFor || madeFor === user;

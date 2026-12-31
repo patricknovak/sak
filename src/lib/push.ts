@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { PRODUCT } from './brand';
 import { isNativeApp } from './platform';
 import { disableNativePush, enableNativePush, nativePushAvailable, nativePushGranted, nativePushToken } from './native';
+import { NOBODY, browserKeeps } from './alertSeat';
 
 export const VAPID_PUBLIC = 'BEz86QWfjI0MlV7iV33KCnUSAahyR9UGXZ3O4MbbVil9vzmYXkoG6i_DhhWP8SYhjdwMcjVxCvGeU50IWMW2P20';
 
@@ -28,11 +29,53 @@ export async function currentSubscription() {
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
-// alerts are on for this device: a web push subscription with permission, or the app's token with permission
+// Whose alerts this browser has (31 December 2026, docs/DEVELOPMENT.md §9.189): the account they were turned on for,
+// kept beside the subscription. The rule is src/lib/alertSeat.ts. A private window keeps nothing, and is taken as the
+// member's who has it, as every browser was before.
+const FOR = 'sp-push-for';
+const pushFor = () => { try { return localStorage.getItem(FOR); } catch { return null; } };
+const setPushFor = (user: string | null) => { try { if (user) localStorage.setItem(FOR, user); else localStorage.removeItem(FOR); } catch { /* a private window */ } };
+const signedIn = async () => (await supabase.auth.getSession()).data.session?.user?.id ?? null;
+// ended for good: the push service answers "gone" for the address from then on, and the push function takes away
+// every seat's row that names it
+const endHere = async (sub: PushSubscription) => { if (await sub.unsubscribe().catch(() => false)) setPushFor(null); };
+
+// alerts are on for this device: a web push subscription with permission that is this member's, or the app's token
+// with permission
 export async function pushOn() {
   if (isNativeApp()) return !!nativePushToken() && await nativePushGranted();
   const s = await currentSubscription();
-  return !!s && Notification.permission === 'granted';
+  if (!s || Notification.permission !== 'granted') return false;
+  const user = await signedIn();
+  return !!user && browserKeeps(pushFor(), user);
+}
+
+// A browser that already has alerts on says which seat is open on it, so every league a member opens there is signed up
+// as it is opened (the layout asks, once a seat). Alerts that were somebody else's end here instead: until 31 December
+// 2026 the next member to sign in on a shared browser was signed up beside them and got both.
+export async function pushHere(user: string) {
+  if (isNativeApp() || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const sub = await currentSubscription();
+  if (!sub) return;
+  if (!browserKeeps(pushFor(), user)) { await endHere(sub); return; }
+  const j = sub.toJSON();
+  if (!j.endpoint) return;
+  const { error } = await supabase.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_ua: navigator.userAgent });
+  if (!error) setPushFor(user);
+}
+
+// Signing out of a browser ends its alerts (src/lib/guest.ts): until then it went on ringing for whoever had left. The
+// seat of the league that is open is taken off while there is still a sign-in to ask with, and the address itself is
+// ended, which ends it for the member's other seats with or without a way through. It never holds a sign-out up.
+export async function letBrowserGo() {
+  if (isNativeApp() || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+  // only what is there: signing out is no time to start the notification service
+  const sub = await navigator.serviceWorker.getRegistration('./').then((reg) => reg?.pushManager.getSubscription() ?? null).catch(() => null);
+  if (!sub) return;
+  setPushFor(NOBODY);
+  const asked = Promise.resolve(supabase.rpc('push_unsubscribe', { p_endpoint: sub.endpoint })).then(() => undefined, () => undefined);
+  await Promise.race([asked, new Promise<void>((done) => setTimeout(done, 2500))]);
+  await endHere(sub);
 }
 
 export async function enablePush() {
@@ -43,11 +86,18 @@ export async function enablePush() {
   const reg = await swReg();
   if (!reg) throw new Error('Couldn’t start the notification service.');
   await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription())
-    ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+  const user = await signedIn();
+  let had = await reg.pushManager.getSubscription();
+  // somebody else's, or one a sign-out was ending: this member gets an address of their own
+  if (had && user && !browserKeeps(pushFor(), user)) {
+    if (!(await had.unsubscribe().catch(() => false))) throw new Error('Couldn’t start alerts on this browser just now. Try again in a moment.');
+    had = null;
+  }
+  const sub = had ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
   const j = sub.toJSON();
   const { error } = await supabase.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_ua: navigator.userAgent });
   if (error) throw error;
+  setPushFor(user);
   return sub;
 }
 
@@ -57,6 +107,7 @@ export async function disablePush() {
   if (!sub) return;
   await supabase.rpc('push_unsubscribe', { p_endpoint: sub.endpoint });
   await sub.unsubscribe();
+  setPushFor(null);
 }
 
 export async function sendTestPush() {
