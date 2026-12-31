@@ -78,6 +78,8 @@ export function useUnread() {
     const ch = realtimeChannel('unread')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => {
         const m = p.new as { id: number; channel: string; team_id: number | null; league_id?: number | null };
+        // the shell stands on this count, so it takes nothing for a message that isn't one (§9.190)
+        if (m?.id == null || !m.channel) return;
         // another pool's message, open in another tab, isn't this pool's news (realtime doesn't know the tab's league)
         if (lid != null && m.league_id != null && m.league_id !== lid) return;
         setLatest((l) => ({ ...l, [m.channel]: Math.max(l[m.channel] ?? 0, m.id) }));

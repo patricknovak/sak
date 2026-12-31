@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
 const STORE = 'lib/store.tsx';
+// where `realtimeChannel` is made: it names what a line hears so that only rows reach a page (§9.190)
+const LINE = 'lib/supabase.ts';
 
 // `asked`: each table and where it is asked for. `faults`: what can't be read, or asks on a line of its own making
 export function listenedTo() {
@@ -17,7 +19,7 @@ export function listenedTo() {
       else if (f !== STORE) faults.push(`${at} asks for a table whose name can’t be read here`);
     }
     // a line of its own making is open before the database is, and may be a stranger's: `realtimeChannel` is neither
-    if (code.includes("'postgres_changes'") && f !== STORE && /supabase\.channel\(/.test(code)) faults.push(`${f} hears a table move on a line it made itself: open it with realtimeChannel`);
+    if (code.includes("'postgres_changes'") && f !== STORE && f !== LINE && /supabase\.channel\(/.test(code)) faults.push(`${f} hears a table move on a line it made itself: open it with realtimeChannel`);
   }
   // the store's own list, the one place that asks for tables by a name in a variable
   const list = /const map: Record<string, Table\[\]> = \{([\s\S]*?)\n    \};/.exec(readFileSync(SRC + STORE, 'utf8'))?.[1].replace(/\/\/[^\n]*/g, '');

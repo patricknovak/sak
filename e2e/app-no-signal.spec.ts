@@ -345,6 +345,134 @@ test('a chat left open shows what was said while the live line was down', async 
   await expect(page.getByText('I’ll brng the chips')).toHaveCount(0);
 });
 
+// A line that is a stranger's (31 December 2026, docs/DEVELOPMENT.md §9.190). The library hands every open line the site's
+// public key whenever it can't have the member's sign-in at that moment (a phone waking before its sign-in is renewed), and
+// for every row that then moves in a table a stranger may not read, in any league, the database tells such a line that it may
+// not read it. The library hands that on as a row with nothing in it; the chat's badge took one for a message, and the whole
+// app went to its error screen.
+test('a live line that became a stranger’s stays up, is handed the member’s sign-in, and reads what it missed', async ({ page }) => {
+  test.setTimeout(90_000);
+  let posts = [said(1, 2, 'Who has the early game?'), said(2, 3, 'Not me, I am at the rink')];
+  await open(page, season({ messages: () => [...posts].reverse() }));
+  const live = await liveLine(page);
+  await page.goto('./#/chat');
+  await expect(page.getByText('Not me, I am at the rink')).toBeVisible({ timeout: 30_000 });
+  // the badge's line and the chat's own both listen for what is said
+  await expect.poll(() => live.at.joins.filter((j) => j.said === 'yes' && j.tables.includes('messages')).length, { timeout: 20_000 }).toBeGreaterThan(1);
+  await page.waitForTimeout(1000);
+  // somebody says something, and all these lines are told is that they may not read it
+  live.estrange();
+  posts = [...posts, said(3, 3, 'Goal, and it is a beauty')];
+  expect(live.tell('messages', 'INSERT', posts[2])).toBe(0);
+  expect(live.at.turned).toBeGreaterThan(1);
+  // nothing falls over, and nothing is drawn that isn't a message
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('This screen hit an error')).toHaveCount(0);
+  await expect(page.getByText('Not me, I am at the rink')).toBeVisible();
+  await expect(page.locator('textarea')).toBeVisible();
+  // each of them is handed the member's own sign-in, by itself
+  await expect.poll(() => live.given('messages').length, { timeout: 10_000 }).toBeGreaterThan(1);
+  expect([...new Set(live.given('messages'))]).toEqual(['a']);
+  // and what it missed is read, the way it is when a line opens again
+  await expect(page.getByText('Goal, and it is a beauty')).toBeVisible({ timeout: 20_000 });
+  // from here they are the member's again: the next thing said comes down them as a row
+  const before = live.at.turned;
+  posts = [...posts, said(4, 2, 'Top shelf')];
+  expect(live.tell('messages', 'INSERT', posts[3])).toBeGreaterThan(1);
+  await expect(page.getByText('Top shelf')).toBeVisible();
+  expect(live.at.turned).toBe(before);
+  await expect(page.getByText('This screen hit an error')).toHaveCount(0);
+});
+
+// The same, against a server that takes no notice of a sign-in handed to a line that is already open. How the real one
+// treats it is read from its code and was never tried here, so nothing a member sees rests on it: the league's own line is
+// opened afresh, which goes out as the member, and a page's line reads whenever it is told that something moved.
+test('a line that can’t be made the member’s again is opened afresh by the league, and a page reads when it is told something moved', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  let posts = [said(1, 2, 'Who has the early game?'), said(2, 3, 'Not me, I am at the rink')], clock = '10:36', slate = 0;
+  await open(page, season({ messages: () => [...posts].reverse(), games: () => { slate++; return [{ ...ON_NOW, clock }]; } }));
+  const live = await liveLine(page);
+  live.at.deaf = true;
+  await page.goto('./#/chat');
+  await expect(page.getByText('Not me, I am at the rink')).toBeVisible({ timeout: 30_000 });
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./, { timeout: 30_000 });
+  const leagues = () => live.at.joins.filter((j) => j.said === 'yes' && j.topic.startsWith('realtime:league-db'));
+  await expect.poll(() => live.at.joins.filter((j) => j.said === 'yes' && j.tables.includes('messages')).length, { timeout: 20_000 }).toBeGreaterThan(1);
+  await page.clock.runFor(4000);
+  const lines = leagues().length;
+  const says = async (id: number, body: string) => {
+    posts = [...posts, said(id, 3, body)];
+    expect(live.tell('messages', 'INSERT', posts[posts.length - 1])).toBe(0);
+    expect(live.tell('games', 'UPDATE', { ...ON_NOW, clock })).toBe(0);
+  };
+
+  // told once: each line is handed the sign-in, the server takes no notice, and what moved is read all the same
+  live.estrange();
+  const read = slate;
+  await says(3, 'Goal, and it is a beauty');
+  await expect.poll(() => live.given('games').length, { timeout: 10_000 }).toBe(1);
+  await page.clock.runFor(7000);
+  await expect(page.getByText('Goal, and it is a beauty')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => slate).toBeGreaterThan(read);
+  // told again a moment later: it is not handed the sign-in over and over
+  const handed = live.given('messages').length;
+  await says(4, 'Top shelf');
+  await page.clock.runFor(3000);
+  expect(live.given('messages').length).toBe(handed);
+  // a quarter of a minute on it is tried once more, and what was said meanwhile is read
+  await page.clock.runFor(9000);
+  await says(5, 'Wraparound, he never saw it');
+  await expect.poll(() => live.given('games').length, { timeout: 10_000 }).toBe(2);
+  await page.clock.runFor(7000);
+  await expect(page.getByText('Top shelf')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Wraparound, he never saw it')).toBeVisible();
+
+  // twice is enough. The league's line says it is down and a new one is opened, which goes out as the member
+  await page.clock.runFor(9000);
+  const tried = live.given('messages').length;
+  await says(6, 'Empty net, that is the game');
+  await expect(page.getByText('Empty net, that is the game')).toBeVisible({ timeout: 15_000 });
+  await page.clock.runFor(8000);
+  await expect.poll(() => leagues().length, { timeout: 15_000 }).toBe(lines + 1);
+  expect(leagues()[lines].token).toBe('a');
+  await expect(chip(page)).toHaveAttribute('aria-label', /^Live\./, { timeout: 15_000 });
+  clock = '09:58';
+  await expect.poll(() => live.tell('games', 'UPDATE', { ...ON_NOW, clock }), { timeout: 10_000 }).toBe(1);
+  // and a page's line, which nothing opens afresh, reads whenever it is told that something moved
+  await page.clock.runFor(16_000);
+  posts = [...posts, said(7, 2, 'See you all Saturday')];
+  expect(live.tell('messages', 'INSERT', posts[posts.length - 1])).toBe(0);
+  await expect(page.getByText('See you all Saturday')).toBeVisible({ timeout: 15_000 });
+  expect(live.given('messages').length).toBe(tried);
+  await expect(page.getByText('This screen hit an error')).toHaveCount(0);
+});
+
+// How a line becomes a stranger's. The live socket asks whose it is at every heartbeat, and the library answers with the
+// site's public key whenever it can't have the sign-in at that moment, then hands the key to every open line.
+test('a sign-in that can’t be read for a while leaves every live line the member’s', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install();
+  let posts = [said(1, 2, 'Who has the early game?'), said(2, 3, 'Not me, I am at the rink')];
+  await open(page, season({ messages: () => [...posts].reverse() }));
+  const live = await liveLine(page, { member: (token) => /^[ab]\d*$/.test(token ?? '') });
+  await page.goto('./#/chat');
+  await expect(page.getByText('Not me, I am at the rink')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => live.at.joins.filter((j) => j.said === 'yes' && j.tables.includes('messages')).length, { timeout: 20_000 }).toBeGreaterThan(1);
+  expect(live.at.joins.filter((j) => j.stranger).length).toBe(0);
+  // the browser's store can't be read (a tab at the back of an iPhone): as far as the library can tell, nobody is signed in
+  await page.evaluate(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k: string) { return k === 'sak-auth' ? null : get.call(this, k); }; });
+  // two heartbeats go by
+  await page.clock.runFor(60_000);
+  // no line was handed the public key, so what is said next comes down each of them as a row
+  expect(live.given('messages')).toEqual([]);
+  posts = [...posts, said(3, 3, 'Goal, and it is a beauty')];
+  expect(live.tell('messages', 'INSERT', posts[2])).toBeGreaterThan(1);
+  expect(live.at.turned).toBe(0);
+  await expect(page.getByText('Goal, and it is a beauty')).toBeVisible();
+  await expect(page.getByText('This screen hit an error')).toHaveCount(0);
+});
+
 // ---- the chat's outbox: what is said is on the screen at once, and goes once, in its turn, whatever the line does (§9.162)
 // The server's side of it: the messages it has, what was sent to it, and how it answers. 'lost': it takes the message, and the
 // answer never gets back
