@@ -72,4 +72,27 @@ try {
   assert.deepEqual(await apnsCheck(), { state: 'off' });
 } finally { globalThis.fetch = realFetch; }
 
+// Whose alerts a phone has (src/lib/alertSeat.ts, docs/DEVELOPMENT.md §9.188): the app hears who is signed in and signs the
+// device up for them. Apple's own reviewer started the app with nobody signed in and it asked the database anyway; and
+// somebody who signed in after the start had no alerts until the next start from cold.
+const { ringsNext, AFTER_FIRST_SCREEN } = await import('../../src/lib/alertSeat.ts');
+const heard = (words) => { let rings; return words.map((user) => { const n = ringsNext(rings, user); rings = n.rings; return n.wait; }); };
+assert.deepEqual(heard(['pat']), [AFTER_FIRST_SCREEN], 'signed in as the app starts: once the first screen is up');
+assert.deepEqual(heard([null]), [null], 'nobody signed in as it starts: the database is asked nothing');
+assert.deepEqual(heard([null, 'pat']), [null, 0], 'somebody signs in later: at once');
+assert.deepEqual(heard(['pat', 'pat', 'pat']), [AFTER_FIRST_SCREEN, null, null], 'a sign-in renewed is the same member');
+assert.deepEqual(heard(['pat', null, 'pat']), [AFTER_FIRST_SCREEN, null, 0], 'signing out let the device go, so the same member back is signed up again');
+assert.deepEqual(heard(['pat', null, 'alex', 'alex']), [AFTER_FIRST_SCREEN, null, 0, null], 'the device answers to whoever has it now');
+assert.ok(AFTER_FIRST_SCREEN >= 3000, 'never in the first screen\'s way');
+
+// and the app's own side holds to it: nothing signs a device up on a bare timer, "Turn off" stays off, and signing out
+// lets the device go while there is still a sign-in to ask with
+const { readFileSync } = await import('node:fs');
+const src = (f) => readFileSync(new URL(`../../src/lib/${f}`, import.meta.url), 'utf8');
+const native = src('native.ts'), guest = src('guest.ts');
+assert.ok(!/setTimeout\(\(\) => \{ void refreshNativePush\(\); \}/.test(native), 'no sign-up on a timer of its own');
+assert.match(native, /onAuthStateChange\(\(_e, s\) => alertsFor\(s\?\.user\?\.id \?\? null\)\)/, 'the app hears who is signed in');
+assert.match(native, /async function refreshNativePush\(\) \{\n  if \(!nativePushToken\(\) \|\|/, 'a device whose member turned alerts off is left off');
+assert.ok(guest.indexOf('await letAlertsGo()') > 0 && guest.indexOf('await letAlertsGo()') < guest.indexOf('await supabase.auth.signOut()'), 'the device is let go before the sign-out');
+
 console.log('native push tests passed');

@@ -6005,4 +6005,49 @@ word its own page says it has none of, on a grid the reviewer's sample pool has.
   own words: the sentence, the section and the trophy's story, in the app and on the site.
 
 The description, the terms and the reviewer's notes are true as written again, so none of them changes. Build 14 has the old
-word: the build that goes to review should be the one after it.
+word, and it had gone to review that morning, before this was found (docs/SUBMIT.md, step 2); build 15 has the new one.
+
+### 9.188 Whose alerts a phone has (31 December 2026)
+
+Found reading what Apple's reviewer's iPhone asked of the database. Three seconds into a start with nobody signed in it asked to
+be signed up for alerts, and was refused. Followed through the app's code, and through the one phone that has ever had alerts on
+in the app, that small refusal had three real faults behind it.
+
+- **What the app did.** It signed its device up (`push_device_register`, for every seat the member has) once, four seconds after
+  it started, whenever the phone's own Settings allowed alerts, whoever was or wasn't signed in.
+  - *Somebody who signed in after that had no alerts* until the app was next started from cold, which on an iPhone can be days:
+    the phone keeps an app in memory, and the page inside it does not load again.
+  - *A signed-out phone went on ringing for the last member.* Nothing let the device go. Migration 397 has had the function for
+    it from the first day (`push_device_forget`, "alerts off on this phone, or signing out of it") and only "Turn off" called
+    it. The next member's first cold start then put both of them on the phone, unless they shared a league.
+  - *"Turn off" came back on.* The alerts card took the device off, and the next start put it back, because the start asked the
+    phone's Settings and never the member.
+- **What it does.** The rule is `src/lib/alertSeat.ts` (`ringsNext`): the app hears who is signed in from the sign-in itself
+  (`onAuthStateChange` in `startNative`, which also says who it is as the app starts) and signs the device up for them.
+  Somebody signed in as it starts: once the first screen is up, as before, so a token Apple changed or a seat taken on the web is
+  still picked up. Nobody: nothing is asked. Somebody signs in later: at once. The same member again (a sign-in renewed): nothing.
+  Only a device whose member turned alerts on in this copy of the app is signed up: that is the token it keeps, which "Turn off"
+  takes away. And `signOut()` (`src/lib/guest.ts`) lets the device go first (`letAlertsGo`), while there is still a sign-in to
+  ask with, and waits two and a half seconds for it at most. A new way to sign out goes through `signOut()`.
+- **What it leaves**, each needing the database and so a migration, none written into this change:
+  - A sign-in ended from somewhere else (a password changed with the other devices signed out, a sign-out with no way through)
+    cannot let its device go: the database takes a device off only for whoever asks. A row that ends with the sign-in that made
+    it, and a start with nobody signed in that says so by its token, would close it.
+  - The website's alerts are signed up one league at a time (`push_subscribe` takes the team of the league that is open,
+    migration 100, from before one account had every pool), so a member's second pool is silent in a browser whose card says
+    alerts are on, and signing out there lets nothing go.
+  - A seat taken on the web reaches the app's device at the app's next start. A seat that takes its new member's devices with
+    it in the database would be at once.
+- **Patrick's own phone**, noted because it looked like a fourth fault and isn't one. Its four rows have said build 9 since
+  28 December, through five builds. The app was put on the phone fresh that day (a sign-in by password a minute after a start),
+  a fresh copy is not allowed alerts until its member says so again, and so the app rightly asks for nothing. Apple still takes
+  the old token, so the rows look alive: `last_ok` says Apple took a push, never that a phone showed it.
+- **Two small things from the same look.** The Trades page said "Deadline TBD" in a league with no trade deadline, as if one
+  were coming: such a league trades all season (the database refuses a trade only after a deadline that is set), and the page
+  says "No trade deadline". And the season editor answered a paste with no team in it through the browser's own box, which
+  inside the app carries the app's inner address for a title: it is a line on the page.
+- **Held by** `native-push.test.mjs` (the rule, and the three places in the source it rests on) and
+  `e2e/app-alert-seat.spec.ts`, which stands in for the phone through Capacitor's own bridge as `app-lock.spec.ts` does: a
+  member signed in at the start is signed up once, signing out lets the device go before the sign-out, and signing in again
+  signs it up with no start in between; with nobody signed in the database is asked nothing; and alerts turned off stay off
+  through a start. Each of the three fails on the code as it was.
