@@ -25,10 +25,15 @@ from Apple. It is the first with your decisions of 30 December in it: no player 
 (docs/DEVELOPMENT.md §9.174), and the clubs' own logos in place of the emblems we drew (§9.177). It also brings the one opening (§9.167), the game
 night card that starts by itself (§9.175) and a busy night that says so (§9.179). Don't put 13 back: the notes on the page are true of 14.
 
-**Send 15, not 14.** Build 14 calls the coins a game holds a "Prize": the first tile of a squares grid, and the squares line in the sample
-football pool's chat ("the prize pays after the 1st quarter..."). The description, the app's own terms and the reviewer's notes all say Super Pools
-gives no prizes, and guideline 5.3 is the likeliest reason for a turn-down (docs/APP-STORE.md §6). From pull request 545 the app says a total
-(docs/DEVELOPMENT.md §9.187), so the build after it, 15, is the one to put on the page before Add for Review. The notes are true of 15 as they stand.
+**Build 14 is the one in review; build 15 is the one that agrees with the page.** You sent 1.0.1 (14) for review on 30 December at 9:06 am in
+Vancouver (16:06 UTC). Build 14 calls the coins a game holds a "Prize" and what comes back a "Reward": the first tile of a squares grid, and the
+squares line in the sample football pool's chat ("the prize pays after the 1st quarter..."). The description, the app's own terms and the reviewer's
+notes all say Super Pools gives no prizes, and guideline 5.3 is the likeliest reason for a turn-down (docs/APP-STORE.md §6). From pull request 545
+the app says a total and a share (docs/DEVELOPMENT.md §9.187), and build 15 has it. Whether 15 takes 14's place before Apple reviews it is yours
+to say (asked on 30 December). The swap: 15 goes to Apple, 1.0.1 comes out of review (the version page's "remove this version from review"; Apple
+then shows it as Developer Rejected, its name for a version taken back), 15 goes on the page with the same notes, and you press Add for Review and
+Submit for Review again (step 11). The review starts over. Left as it is, 15 is what answers Apple if they ask about the word or turn 14 down, and
+the first update if they don't. The notes are true of 15 as they stand.
 
 To see it again from the Mac, on an up to date `main`: `node scripts/store-build.mjs 14` says which build the page carries, which ones Apple holds and
 whether the notes on the page are the file's, and changes nothing.

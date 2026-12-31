@@ -5313,8 +5313,12 @@ first of their own players to take the ice brings it up on a phone whose app is 
 
 **Held** by `lock-start.test.mjs` (the server's part whole, against a stand-in for the database and for Apple), `flow.sql`, and the journey through
 the phone's bridge in `e2e/app-lock.spec.ts`. In the simulator the app was seen to take over a
-card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. Not tried on a real
-iPhone: a simulator takes no such push.
+card it finds up (closed and opened again too), to keep a fantasy night and a pool's day apart, and to let go of every card at once. A simulator
+takes no such push, so the first real try was the night of 30 December 2026, build 14 on Patrick's iPhone, the app closed since the afternoon:
+at the first puck drop of his starters (Buffalo at Florida, 7:08 pm Eastern) the server claimed the night (`live_starts.day`), made the seat's
+channel and sent the start; Apple took it and a broadcast a minute for five and a half hours, and the card's row ended itself at the night's
+last final (2nd of 8, 11.8 points), with no error line in the functions' logs. What the server cannot see is the Lock Screen itself: whether the
+card showed there is the member's to say. Signing out in the app lets the phone go (`live_start_forget`), and signing in signs it up again.
 
 ### 9.176 Garry, round three: a trade desk, a second read, and knowing when he isn't being spoken to (30 December 2026)
 
