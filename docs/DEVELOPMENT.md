@@ -6229,3 +6229,126 @@ object (evaluating 'e.startsWith')`.
   handed over a third time. And with the browser's store unreadable through two heartbeats, no line is handed the public
   key. Each fails on the code as it was: the first two on the app's error screen, the third with the public key handed
   to every line.
+
+### 9.192 The Profile page opens in one piece (31 December 2026)
+
+The Profile page was not among the pages §9.152 brought in whole. Its cards each ask for themselves (whether alerts are
+on here, which of them ring, the voice's file, whether a pool can be left, what deleting the account would do), and
+they came in one after another under a page that was already showing. With every answer taking 300 thousandths of a
+second, a GM's page at 390 points across showed at 3,227 points tall, was 3,419 a moment later (the alerts card) and
+3,964 one answer after that (the switches for what rings): Password, Sign out and Delete your account, the three things
+a member scrolls down there for, moved 740 points while they were on their way to them. With answers that each take a
+different while, as on a phone, a GM's page grew by about a thousand points in four steps and a pool member's by 760 in
+five.
+
+**How it was found.** A browser journey missed about one run in six on a busy machine: the one that opens a sheet far
+down the Profile page and types in it (§9.161). It scrolled to the page's foot and took that for the page's place, while
+the page was still growing under it. The journey was right and the page was moving. A test that misses now and then is
+worth reading before it is run again. On the change it passes thirty times in thirty with three running at once.
+
+**What it does now.**
+
+- The page's body stands in `Held`, and says what it reads itself: the voice's file and mood, whether this is the
+  platform's own account, and the league's history (a career is a card of its own).
+- A card that draws nothing until it has asked holds the page until it knows, with `useHolding`: the alerts card
+  (`PushCard`), the switches (`AlertKinds`), who is blocked (`BlockedCard`), Leave this pool (`LeavePool`), the delete
+  card (`DeleteAccount`, a button or an address to write to), the passkey card (dark today), the app's lock
+  (`AppLockRow`) and the calendar address (`CalendarAddressRow`). Each says "not asked yet" with null or undefined and
+  never with false or an empty list, and each lets go when its read fails as well as when it lands.
+- The alerts card knows at once where alerts are off (`pushOffAtOnce` in `src/lib/push.ts`): a browser that was never
+  allowed them, an app with no token of its own. That is the member the card is an offer to, on Home, on a pool's home
+  and in the draft room as well, where it stands over the whole page: it is drawn with the page now, not a moment after
+  (on Home it came one to three frames behind the page, and is in the page's first frame now).
+- The switches start from what they last were (`useLast`), and a read that didn't come back says so and asks again
+  (`LoadError`). It used to show nothing at all, as if the member had no switches.
+- Who is blocked is counted beside the list and not after it, so the page waits for one answer and not two.
+- Yahoo's part is never waited for: its answer comes from a function of its own that takes its time. What it last said
+  is kept on the device instead (`useKept`, with the account's Yahoo id left out, which nothing draws), so the part is
+  there from the page's first moment on every visit after the first.
+
+**What the wait costs.** With every answer there at once the page is held about a tenth of a second, too short for the
+shimmer to be seen (it fades in after 120 thousandths). With answers at 300 it is held 370: one answer, since everything
+is asked together. Nobody waits more than three seconds (§9.152), and the second time in a visit nothing is waited for
+at all, since each card starts from what it last had.
+
+**What it leaves.**
+
+- On a device's first visit Yahoo's part can still come in over the page, where the platform has Yahoo switched on.
+- The line under the Lock Screen switch gains a sentence when the phone is signed up for cards that start themselves
+  (§9.175). That is settled long before anybody opens Profile, and is not waited for.
+- Home's alerts card still stands above the part of Home that is held. Where a browser has allowed alerts and has no
+  sign-up for them (a member who turned them off in the browser's own settings and on again), it comes in a moment late.
+
+**Held by** three journeys in `e2e/app-quick-pages.spec.ts` (a GM in a browser, a GM in the app, a pool member in the
+app): every read takes between 80 and 880 thousandths of a second, every height the page has from the first frame its
+password box can be seen is written down, and there is one. On the code as it was there were four or five.
+`quick-pages.test.mjs` holds the cards the journeys' accounts don't have (nobody blocked, no passkeys, no lock) to the
+same rule.
+
+**A second journey that missed, read the same way.** Run with every other journey against this change,
+`e2e/app-no-connection.spec.ts`'s "a browser that never says the page is loaded, once a script others lean on has
+failed, opens as soon" failed once: one load of the page where it expects two. It misses about one run in ten with three
+running at once, with this change (2 of 24) and without it (3 of 24). The journey drops the line for one script, waits
+until the site has been asked for it more than twice and brings the line back: it took three asks to mean that the
+browser had given the script up and the page's own loader had begun (§9.166). Against a line that drops Chromium asks
+again by itself far more often than that, five to sixteen times as measured here. Brought back on a count, the line now
+and then let one of the browser's own asks through; the script came as if nothing had happened and the page opened in
+the load it was in. That is right for a member and leaves the journey nothing to see. The two journeys that brought the
+line back on a count now wait until the page has heard the script's error (`givenUp`), which is what their names say: 80
+of 80 with three running at once. Nothing in the site changed for it. The lesson is the first one again, and a second: a
+count of requests says what the server was asked, never what the browser has decided.
+
+### 9.193 A copy kept on a device can never lock a page (31 December 2026)
+
+Thirty-one more pages were looked at the way §9.192 looked at Profile, a GM's and a pool member's, each read taking a
+different while and every height written down. None of them grows in steps after it shows. The look turned up three
+other things.
+
+**Two centres kept theirs under one name.** `useKept` hands a part back what was last put under its name, whatever shape
+that has. The centre for a season in rounds (`RoundCentre`, `#/centre/<competition>`) and the one for a postseason in
+series (`SportCentre`, `#/sport/<sport>`) both kept their event as `event:<id>`: the first by the competition's id, the
+second by the pool's own series competition or, where the pool has none, by the sport. The season's copy has no series
+in it. The NFL's season is the one competition on the live site named as its sport is (`nfl`), so in a pool with no NFL
+postseason game of its own the playoffs' page opened on what NFL centre had kept, read a list that wasn't there and drew
+the error screen. It would do so at every load after: a page that falls over as it is drawn never reads again, so it
+never puts its own copy right. Nobody is known to have met it. No link in the app leads there today, since the menu
+shows NFL playoffs only to a pool that plays them and that pool's page is kept by the postseason's own id; an address
+typed in, or a link kept from a pool that does play them, would. Each centre now keeps under a name of its own
+(`rounds:`, `series:`), and `quick-pages.test.mjs` reads every `useKept` and `useLast` in the site and fails when two
+places share a name: 103 names today, each in one place.
+
+**The error screen's Reload starts from the server.** The same fault showed what any such copy costs. The error screen
+says "Reloading usually fixes it", and its button loaded the page again onto the same copy. Only signing out cleared it,
+which nobody would think to try, and in the store app that button is the only way to load the page again at all. Reload
+now forgets what the device keeps of the league and of its pages first (`keepForget` in `src/lib/keep.ts`, and the
+sports feed's answers through `alsoForget` once `hubKeep.ts` has been loaded), keeps nothing more until the page has
+been loaded again, and loads it after most of a second at the latest whether or not the forgetting could be done. What
+the member wrote (half a message, one waiting to be sent) and when they were last here are not copies of anything, and
+stay: signing out (`keepClear`) is still what clears those. The cost is one open with nothing kept, as on a new phone.
+
+**A page that is only a notice has a title.** Four pages can be nothing but a notice: the host's page opened by a
+member, a question that isn't there, a competition that isn't, a sport with nothing on. A phone reading the screen aloud
+says where it is by the page's `h1` (§9.151), and these had none. `Empty` takes `page`, and its words are then the
+page's title, drawn as they were.
+
+**What it leaves.**
+
+- A release that changes the shape a page keeps still has to raise `KEEP_V` or take a new name: nothing checks a kept
+  copy against what its page reads. Reload is the way out when that is forgotten, not a guard against it. The league the
+  store itself keeps is the one shape a test does hold: `KeptLeague` is written out beside `KEEP_V` in
+  `quick-pages.test.mjs`, so a table added to it or changed in it is red until `KEEP_V` is raised, or the new shape is
+  written there as one every reader allows for.
+- The Commissioner page waits its whole three seconds when the server answers whether this is the platform's account, or
+  the league's own row, with nothing at all. The live server always answers both; it was seen only in the journeys'
+  stand-in world.
+- A question's page that can't be read at all (`LoadError` by itself) still has no title.
+- The Yahoo page's own part moves as its links come in, by a twentieth of the screen as the browser measures it (0.048):
+  the one page of the thirty-one that moved what was being read.
+- My Team's Week tab grows by 71 points and Performance by 111 a moment after they show, both below the screen's foot in
+  the journeys' small league.
+
+**Held by** `quick-pages.test.mjs` (no two places keep under one name; the store's own copy and `KEEP_V` change
+together) and three journeys in `e2e/app-quick-pages.spec.ts`: the playoffs' centre opened after the season's, which
+draws the error screen on the names as they were; a copy planted in a shape its page can't draw, which falls over at
+every load until Reload is pressed, and with the old button never opens; and the four notices, read for what a phone
+would have no words for.

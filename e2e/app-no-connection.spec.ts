@@ -206,6 +206,14 @@ test('a line that goes quiet, with nothing said to have failed: before long ther
 // link is in the page, and each file is asked for until it is here before the page is loaded again
 const loads = (site: { asked: string[] }) => site.asked.filter((x) => x === 'GET /').length;
 const asks = (site: { asked: string[] }, file: string) => site.asked.filter((x) => x.includes(file)).length;
+// The browser has given a script up when the page hears its error, and not before. Against a line that drops Chromium asks
+// again by itself, five to sixteen times here, and a count of asks doesn't say it has stopped: with the line brought back
+// on a count, one of the browser's own asks got through about one run in ten, and the page opened in the load it was in,
+// with nothing left for the journey to see (31 December 2026, docs/DEVELOPMENT.md §9.192)
+const hearsGivenUp = () => window.addEventListener('error', (e) => {
+  if (/\/react-/.test((e.target as HTMLScriptElement | null)?.src ?? '')) (window as unknown as { gaveUp: boolean }).gaveUp = true;
+}, true);
+const givenUp = (page: Page) => page.waitForFunction(() => (window as unknown as { gaveUp?: boolean }).gaveUp, null, { timeout: 15_000 });
 
 test('a first visit cut off half way: the file is asked for until it is here, and the page is loaded again just once', async ({ page }) => {
   const site = await ownSite();
@@ -233,10 +241,10 @@ test('a browser that never says the page is loaded, once a script others lean on
   // an iPhone on iOS 18 leaves the scripts that lean on it waiting, and its load event with them, for eighty seconds
   const site = await ownSite();
   await page.addInitScript(() => window.addEventListener('load', (e) => e.stopImmediatePropagation()));
+  await page.addInitScript(hearsGivenUp);
   site.cut = /assets\/react-/;
   await page.goto(site.url, { waitUntil: 'commit' });
-  // Chromium may ask a second time by itself before it gives the script up
-  await expect.poll(() => asks(site, '/react-'), { timeout: 15_000 }).toBeGreaterThan(2);
+  await givenUp(page);
   site.cut = null;
   await expect(page.locator('#launch')).toHaveCount(0, { timeout: 8000 });
   expect(loads(site)).toBe(2);
@@ -256,8 +264,9 @@ test('the page asked for again and never answered: the button asks for it once m
       if (b && sessionStorage.getItem('sp-again')) { clearInterval(look); b.click(); }
     }, 100);
   });
+  await page.addInitScript(hearsGivenUp);
   await page.goto(site.url, { waitUntil: 'commit' });
-  await expect.poll(() => asks(site, '/react-'), { timeout: 15_000 }).toBeGreaterThan(2);
+  await givenUp(page);
   site.cut = null;
   await expect.poll(() => loads(site), { timeout: 15_000 }).toBe(3);
   await expect(page.locator('#launch')).toHaveCount(0, { timeout: 15_000 });

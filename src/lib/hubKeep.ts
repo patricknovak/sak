@@ -9,6 +9,7 @@ import { onRefresh, useWhenBack } from './back';
 import { hub } from './nhlhub';
 import { withoutPhotos } from './features';
 import { whole } from './hubWhole';
+import { alsoForget } from './keep';
 
 interface Kept { key: string; at: number; body: unknown }
 const mem = new Map<string, Kept>();
@@ -46,7 +47,23 @@ export async function keptCopy<T>(key: string): Promise<T | null> {
   });
 }
 
+// with the rest of what the device keeps, when the error screen's Reload starts from the server (keep.ts, §9.193)
+let forgotten = false;
+alsoForget.push(async () => {
+  forgotten = true;
+  mem.clear();
+  const db = await open();
+  if (db) await new Promise<void>((done) => {
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).clear();
+      tx.oncomplete = tx.onerror = tx.onabort = () => done();
+    } catch { done(); }
+  });
+});
+
 export async function keepCopy(key: string, body: unknown) {
+  if (forgotten) return;
   const row: Kept = { key, at: Date.now(), body };
   mem.set(key, row);
   const db = await open();

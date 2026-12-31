@@ -8,16 +8,23 @@ import { useLeague } from '../lib/store';
 import { Section, useAction } from './ui';
 import { useRead } from '../lib/back';
 import { cutOff } from '../lib/line';
+import { useLast } from '../lib/keepState';
+import { useHolding } from './Held';
+
+type May = { can: boolean; why?: 'host' | 'cohost' };
 
 export function LeavePool() {
   const { league, kind } = useLeague();
   const { busy, run } = useAction();
-  const [may, setMay] = useState<{ can: boolean; why?: 'host' | 'cohost' } | null>(null);
+  // undefined until the pool has answered: the page waits for it, since the card stands over Sign out (§9.192)
+  const [may, setMay] = useLast<May | null | undefined>('pool.leave', undefined);
   const [gone, setGone] = useState(false);
   const lid = league?.league_id;
   // a database without the functions says no, and nothing shows; a phone with no connection hasn't been told, and asks again
-  useRead(() => kind === 'predict' && lid != null && rpc<typeof may>('pool_leave_check').catch((e: unknown) => { if (cutOff(e)) throw e; return null; }),
+  const asks = kind === 'predict' && lid != null;
+  const [lost] = useRead(() => asks && rpc<May | null>('pool_leave_check').catch((e: unknown) => { if (cutOff(e)) throw e; return null; }),
     (r) => setMay(typeof r?.can === 'boolean' ? r : null), [kind, lid]);
+  useHolding(asks && may === undefined && !lost);
   if (!may || !league) return null;
   const leave = () => {
     if (!confirm(`Leave ${league.name}? You can’t open it any more and its alerts stop. Your picks and coins are kept, and nobody else’s score changes. The pool’s invite link brings you back to the same seat.`)) return;

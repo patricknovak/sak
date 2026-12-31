@@ -2,7 +2,7 @@
 // once and still says what a fresh one would, on the clock the phone is on now; the league day turns when it did; long
 // work done in short pieces comes to the same answer and stops when nobody wants it; and an address leads to its own page.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { mock } from 'node:test';
 import { dated, etCalendarToday, etDate, etToday, fmtDate, fmtDateTime, fmtMoney, fmtPts, fmtTime, setLeagueDayHold } from '../../src/lib/format.ts';
 import { inOneGo, inSlices } from '../../src/lib/slices.ts';
@@ -94,4 +94,51 @@ assert.ok(routes > 45, `${routes} routes read`);
 // and nothing goes back to React's own `lazy`, whose spinner is held a third of a second however soon the file comes
 for (const file of ['src/main.tsx', 'src/lib/pages.tsx', 'src/pages/PublicFans.tsx', 'src/pages/MyTeam.tsx', 'src/pages/DraftCentre.tsx', 'src/components/Layout.tsx'])
   assert.ok(!/\blazy\(|<Suspense/.test(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')), `${file} uses part, not lazy`);
+
+// ───────── a page in one piece: the cards that ask for themselves (§9.192) ─────────
+// A card that draws nothing until it has an answer holds its page until then. The journeys watch the ones their accounts
+// have; this holds the rest (nobody blocked, no passkeys, no lock on the phone) to the same rule, and the page to waiting
+const src = (file) => readFileSync(new URL(`../../src/${file}`, import.meta.url), 'utf8');
+for (const card of ['PushCard', 'AlertKinds', 'BlockedCard', 'LeavePool', 'DeleteAccount', 'Passkeys', 'AppLock', 'AddToCalendar'])
+  assert.match(src(`components/${card}.tsx`), /\n  useHolding\(/, `${card} holds the page it stands on until it knows what it will draw`);
+assert.match(src('pages/Profile.tsx'), /<Held until=\{whole\}>/, 'the Profile page waits for what it reads itself');
+// off is known with nothing asked, so the offer is drawn with the page
+assert.match(src('components/PushCard.tsx'), /const on = asked \?\? pushOffAtOnce\(\);\n  useHolding\(on === null\);/);
+assert.match(src('lib/push.ts'), /export const pushOffAtOnce = \(\): false \| null => \{\n  if \(!pushSupported\(\)\) return false;\n  if \(isNativeApp\(\)\) return nativePushToken\(\) \? null : false;\n  return Notification\.permission === 'granted' \? null : false;\n\};/);
+// ───────── what a page keeps is kept under a name of its own (§9.193) ─────────
+// `useKept` and `useLast` hand a page back what was last put under its name, whatever shape that has. Two centres kept
+// theirs as `event:<id>` until 31 December 2026: a season in rounds without the series its postseason has, and the NFL's
+// season is the one competition named as its sport is, so the series centre could open on the season's and fall over on a
+// list it didn't have, every time, since a page that falls over as it is drawn never reads again. A name with something
+// written into it (`event:${id}`) is the same name as any other that differs only in what is written in
+const keptAs = new Map();
+const sources = (dir) => readdirSync(new URL(dir, import.meta.url), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(`${dir}${e.name}/`) : /\.tsx?$/.test(e.name) ? [`${dir}${e.name}`] : []));
+for (const file of sources('../../src/')) {
+  const text = readFileSync(new URL(file, import.meta.url), 'utf8');
+  // the type a call is given may hold brackets and arrows of its own, so it is stepped over, not matched
+  for (const m of text.matchAll(/\b(useKept|useLast)\s*(<|\()/g)) {
+    let at = m.index + m[0].length;
+    if (m[2] === '<') { for (let deep = 1; deep && at < text.length; at++) { const c = text[at]; if (c === '<') deep++; else if (c === '>' && text[at - 1] !== '=') deep--; } at = text.indexOf('(', at) + 1; }
+    const name = /^\s*(`[^`]*`|'[^']*')/.exec(text.slice(at))?.[1];
+    if (!name) continue; // the hooks themselves, and a name handed in by the part that owns it
+    const as = `${m[1]} ${name.slice(1, -1).replace(/\$\{[^}]*\}/g, '*')}`;
+    keptAs.set(as, [...(keptAs.get(as) ?? []), file.replace('../../', '')]);
+  }
+}
+assert.ok(keptAs.size > 90, `${keptAs.size} keptAs read`);
+for (const [as, files] of keptAs) assert.equal(files.length, 1, `${as} is kept in ${files.length} places (${files.join(', ')}): each needs a name of its own`);
+assert.ok(keptAs.has('useKept rounds:*') && keptAs.has('useKept series:*'), 'the two centres keep theirs apart');
+// and the league the store itself keeps is opened on as it was written, by whichever release wrote it. Something added to
+// it or changed in it comes with a new KEEP_V (src/lib/keep.ts: older copies are then passed over, and the first open
+// after that release waits for the server once), or, where every reader takes it as maybe not there (`dayPoints?`), with
+// only the line below changed to match. Either way it is decided, not forgotten
+const keptLeague = /interface KeptLeague \{\n([\s\S]*?)\n\}/.exec(src('lib/store.tsx'))?.[1].replace(/\s+/g, ' ').trim();
+assert.equal(`KEEP_V ${/export const KEEP_V = (\d+);/.exec(src('lib/keep.ts'))?.[1]}: ${keptLeague}`,
+  'KEEP_V 1: league: League; brand: Brand; kind: Kind; sport: SportConfig; allTeams: Team[]; players: Map<number, Player>; rosters: Roster[]; '
+  + 'picks: DraftPick[]; draft: DraftState | null; standings: Standing[]; playoffs: Standing[]; cup: Standing[]; '
+  + 'season: Map<number, PlayerSeason>; windows: Map<number, Record<string, PlayerWindow>>; games: Game[]; notifications: Notification[]; '
+  + 'dayPoints?: { day: string; pts: Map<number, DayPoint> };',
+  'what the store keeps of a league changed: a device opens on the copy an older release wrote, so raise KEEP_V in src/lib/keep.ts '
+  + '(or, for a part every reader takes as maybe missing, leave it) and write the new shape here');
+
 console.log('quick pages tests passed');

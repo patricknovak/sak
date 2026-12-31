@@ -8,6 +8,7 @@ import { rpc } from '../lib/supabase';
 import { yahoo, yahooReturn, clearYahooReturn, type YStatus } from '../lib/yahoo';
 import { useAction, useToast } from './ui';
 import { useRead } from '../lib/back';
+import { useKept } from '../lib/keepState';
 
 export function YahooMark({ size = 18 }: { size?: number }) {
   return <span className="still inline-grid place-items-center rounded-md bg-[#6001d2] font-display font-black text-white" style={{ width: size, height: size, fontSize: size * .62 }}>Y!</span>;
@@ -26,9 +27,11 @@ export function YahooReturnHandler() {
   return null;
 }
 
+// The connector is a function of its own and takes its time, so a page never waits for it: what it said last is kept on this
+// device (with the account's Yahoo id left out), and a part that hangs on it is there from the page's first moment (§9.192)
 export function useYahooStatus() {
-  const [st, setSt] = useState<YStatus | undefined>(undefined);
-  const [lost, load] = useRead(() => yahoo<YStatus>('status'), setSt);
+  const [st, setSt] = useKept<YStatus | undefined>('yahoo', undefined);
+  const [lost, load] = useRead(() => yahoo<YStatus>('status'), (s) => { if (s) setSt({ ...s, guid: null }); });
   return { st: st ?? (lost ? null : undefined), reload: load };   // null: it couldn't be asked, and is asked again by itself
 }
 

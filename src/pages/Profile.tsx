@@ -29,6 +29,7 @@ import { Ico } from '../components/Ico';
 import { useRinkOn } from '../lib/rink/net';
 import { useRead } from '../lib/back';
 import { useLast } from '../lib/keepState';
+import { Held } from '../components/Held';
 
 const EMOJIS = ['🏒', '🥅', '🇨🇿', '🐦', '🐦‍⬛', '🦅', '🧔', '👨‍👦', '🕺', '😱', '🔥', '🐺', '🦁', '🐻', '🦈', '🍺', '👑', '💀', '🤠', '🧊', '⚡', '🚨', '🐐', '🦫'];
 // a prediction pool can be about anything, so its badges are too
@@ -48,12 +49,15 @@ export default function Profile() {
   useEffect(() => { setTv(me?.tv ?? {}); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pw, setPw] = useState({ a: '', b: '' });
   const yst = useYahooStatus();
-  const [platform, setPlatform] = useState(false);
-  useRead(() => rpc<boolean>('is_platform_admin'), (a) => setPlatform(!!a));
+  // The page opens in one piece (docs/DEVELOPMENT.md §9.192): what it reads for itself is null or undefined until it is
+  // known, and the page waits for it. Until then its cards came in one after another and pushed Password, Sign out and Delete
+  // your account down the screen, by more than a screen's height once the alert switches were in.
+  const [platform, setPlatform] = useLast<boolean | null>('profile.platform', null);
+  const [platformLost] = useRead(() => rpc<boolean>('is_platform_admin'), (a) => setPlatform(!!a));
   const [file, setFile] = useLast<GarryMemory[] | null>('profile.file', null);
-  const [mood, setMood] = useState<string | null>(null);
+  const [mood, setMood] = useLast<string | null | undefined>('profile.mood', undefined);
   const [fileLost, loadFile] = useRead(async () => me ? got(await supabase.from('garry_memory').select('*').eq('team_id', me.id).order('created_at', { ascending: false })) as GarryMemory[] | null : null, (d) => { if (me) setFile(d ?? []); }, [me?.id]);
-  useRead(async () => me ? got(await supabase.from('garry_state').select('persona').limit(1).maybeSingle()) as { persona: string | null } | null : null, (d) => setMood(d?.persona ?? null), [me?.id]);
+  const [moodLost] = useRead(async () => me ? got(await supabase.from('garry_state').select('persona').limit(1).maybeSingle()) as { persona: string | null } | null : null, (d) => { if (me) setMood(d?.persona ?? null); }, [me?.id]);
   useEffect(() => { if (me) setF(me); }, [me?.id]);
   const history = useHistory();
   if (!me) return null;
@@ -69,9 +73,12 @@ export default function Profile() {
     return i < 0 ? null : { season: s.season, place: i + 1, of: s.rows.length, ...s.rows[i] };
   }).filter(Boolean) as { season: string; place: number; of: number; team: string; gm: string; points: number; prize?: number; peter?: boolean }[];
 
+  const whole = (file !== null || fileLost) && (mood !== undefined || moodLost) && (platform !== null || platformLost) && (history.loaded || history.lost);
+
   return (
     <div className="space-y-5">
       <h1 className="sr-only">My profile</h1>
+      <Held until={whole}>
       <KeepSeat />
       <InstallPrompt variant="card" />
       <div className="card-hero flex items-center gap-4 p-4" style={{ '--tc': f.color } as React.CSSProperties}>
@@ -216,6 +223,7 @@ export default function Profile() {
       <DeleteAccount />
       <p className="text-center text-[11px] text-mute"><a href="#/privacy" className="reach underline decoration-white/20 underline-offset-2">What we keep about you</a> · <a href="#/terms" className="reach underline decoration-white/20 underline-offset-2">Terms of use</a> · <a href="mailto:hello@superpoolsai.com" className="reach underline decoration-white/20 underline-offset-2">Get help</a></p>
       </div>
+      </Held>
     </div>
   );
 }
@@ -223,8 +231,8 @@ export default function Profile() {
 // Every pool on this account lives on My pools (one account, every pool: migration 151); the profile points there.
 interface LeagueRow { league_id: number }
 function MyLeagues() {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => { rpc<LeagueRow[]>('my_leagues').then((d) => setN((d ?? []).length), () => setN(null)); }, []);
+  const [n, setN] = useLast<number | null>('profile.pools', null);
+  useRead(() => rpc<LeagueRow[]>('my_leagues'), (d) => setN((d ?? []).length));
   return (
     <Section title="My pools">
       <Link to="/pools" className="card flex items-center gap-3 p-3.5 transition hover:border-white/20">

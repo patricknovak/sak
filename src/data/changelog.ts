@@ -6,6 +6,10 @@
 export interface Change { date: string; icon: string; title: string; body: string; to?: string; tag?: 'formats' | 'commish' | 'draft' | 'everyone' }
 
 export const CHANGELOG: Change[] = [
+  { date: '2026-12-31', icon: '🔄', tag: 'everyone', title: 'Reload gets a stuck page going',
+    body: 'The app opens each page on the copy your phone last saved of it, so it is there at once. If a page ever hit an error on that saved copy, Reload opened the same copy and hit the same error, and only signing out cleared it. Reload on the error screen now clears those saved copies first and brings the page fresh from the server. Nothing you wrote is cleared.' },
+  { date: '2026-12-31', icon: '🪪', tag: 'everyone', title: 'Your profile opens in one piece', to: '/profile',
+    body: 'Your profile used to arrive a card at a time. The alert switches came last and pushed Password, Sign out and Delete your account most of a screen further down, sometimes as you reached for one of them. The page now opens whole, with everything where it will stay.' },
   { date: '2026-12-31', icon: '🚪', tag: 'everyone', title: 'Sign out means this device', to: '/profile',
     body: 'Signing out used to sign you out everywhere: your phone, your tablet and every browser, up to an hour later and without a word. Now it signs out the device in your hand and leaves the others alone. To sign out everywhere else, change your password on your profile. And a browser you sign out of stops getting your alerts, where it used to go on showing them to whoever used it next. Turn them on again when you are back.' },
   { date: '2026-12-30', icon: '💰', tag: 'everyone', title: 'Your coin history reads whole',

@@ -7,6 +7,8 @@ import { signOut } from '../lib/guest';
 import { ProductMark } from './Brand';
 import { useToast } from './ui';
 import { thisDevice } from '../lib/platform';
+import { useLast } from '../lib/keepState';
+import { useHolding } from './Held';
 
 // Face ID to open the app (docs/DEVELOPMENT.md §9.88). The cover goes up when the app opens and when it comes back
 // after more than a minute away, and comes down when the phone recognises its owner. Signed out there is nothing to
@@ -70,14 +72,16 @@ export function AppLockGate() {
 // the switch, on Profile beside the password: only on a phone that can ask
 export function AppLockRow() {
   const toast = useToast();
-  const [kind, setKind] = useState<LockKind | null>(null);
+  // undefined until the phone has said what it can ask for, null when it can't: the page waits to be told (§9.192)
+  const [kind, setKind] = useLast<LockKind | null | undefined>('lock.kind', undefined);
   const [on, setOn] = useState(() => lockOn());
   useEffect(() => {
     if (!lockHere()) return;
     let alive = true;
-    void lockAvailable().then((a) => { if (alive && a.ok) setKind(a.kind); });
+    void lockAvailable().then((a) => { if (alive) setKind(a.ok ? a.kind : null); });
     return () => { alive = false; };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useHolding(lockHere() && kind === undefined);
   if (!kind) return null;
   const word = lockWord(kind);
   const flip = async () => {

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from './fixtures';
 import { fantasy, IN_DAYS, json, open, PLAYERS, pool, seat, SEATS } from './member';
+import { unsaid } from './heard';
 import { NHL } from '../src/lib/sport';
 
 // How a page arrives (28 December 2026, docs/DEVELOPMENT.md §9.152 and §9.153), with Supabase mocked: in one piece, so
@@ -367,6 +368,81 @@ test('hockey’s centre is the NHL’s in a football pool too', async ({ page })
   await expect(page.getByText('NFL centre')).toHaveCount(0);
 });
 
+// ---- a page that is only a notice (no such question, a page for the host) has the notice for its title. A phone reading the
+// screen aloud says where it is by the page's h1, and these four had none (31 December 2026, docs/DEVELOPMENT.md §9.193)
+test('a page that is only a notice has a title to read aloud', async ({ page }) => {
+  await open(page, crew() as Record<string, unknown>, { ...calls, pool_game_board: board(17, 'Lantern Bay') });
+  for (const [at, title] of [['/host', 'For the host'], ['/q/999', 'That question isn’t here'], ['/centre/none', 'No such competition'], ['/sport/none', 'Nothing on yet']] as const) {
+    await page.goto(`./#${at}`);
+    await expect(page.getByRole('heading', { level: 1, name: title }), at).toBeVisible({ timeout: 30_000 });
+    expect(await unsaid(page), at).toEqual([]);
+  }
+});
+
+// ---- what one page keeps is never handed to another. The centre for a season in rounds and the one for a postseason in
+// series both kept theirs as `event:<id>`, each in its own shape, and the NFL's season is the one competition named as its
+// sport is: the playoffs' page opened on the season's copy, which has no series, and fell over, every time it was opened
+// (31 December 2026, docs/DEVELOPMENT.md §9.193)
+test('the playoffs’ centre never opens on what the season’s centre kept', async ({ page }) => {
+  const NFL = { id: 'nfl', name: 'NFL', sport: 'nfl', tz: 'America/New_York', ext_id: 'football/nfl', format: 'rounds', active: true, sort: 1 };
+  await open(page, { ...crew(), competitions: [NFL] } as Record<string, unknown>, { ...calls, pool_game_board: board(17, 'Lantern Bay') });
+  await page.goto('./#/centre/nfl');
+  await expect(page.getByRole('heading', { level: 1, name: 'NFL centre' })).toBeVisible({ timeout: 30_000 });
+  await page.goto('./#/sport/nfl');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+  // and back: the season's page is still the season's
+  await page.goto('./#/centre/nfl');
+  await expect(page.getByRole('heading', { level: 1, name: 'NFL centre' })).toBeVisible();
+  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+});
+
+// ---- and a copy the app can't draw never locks a page. A page opens on what the device kept of it; one that falls over on
+// that never reads again, so until 31 December 2026 it fell over at every load, and only signing out cleared the copy. The
+// error screen's Reload forgets what the device keeps first, and leaves what the member wrote (§9.193)
+test('the error screen’s Reload starts from the server, whatever this device had kept', async ({ page }) => {
+  const NFL = { id: 'nfl', name: 'NFL', sport: 'nfl', tz: 'America/New_York', ext_id: 'football/nfl', format: 'rounds', active: true, sort: 1 };
+  await open(page, { ...crew(), competitions: [NFL] } as Record<string, unknown>, { ...calls, pool_game_board: board(17, 'Lantern Bay') });
+  // the server takes its time, so what the device kept is what the page opens on
+  await page.route(/\/rest\/v1\/(competitions|series|fixtures|clubs)\?/, async (route) => { await new Promise((go) => setTimeout(go, 600)); return route.fallback().catch(() => {}); });
+  await page.goto('./#/');
+  await expect(page.getByRole('navigation').first()).toBeVisible({ timeout: 30_000 });
+  // a copy of the playoffs' page in a shape it can't draw (no series), kept as this account's in this pool
+  const planted = await page.evaluate(() => new Promise<string>((done, fail) => {
+    localStorage.setItem('sp-chat-draft:test', 'half a message');
+    const look = (tries: number) => {
+      const open = indexedDB.open('sp-keep', 1);
+      open.onerror = () => fail(new Error('no store'));
+      open.onsuccess = () => {
+        const db = open.result, tx = db.transaction('league', 'readwrite'), st = tx.objectStore('league'), keys = st.getAllKeys();
+        keys.onsuccess = () => {
+          const mine = (keys.result as string[]).map((k) => /^page:[^:]+:\d+:/.exec(k)?.[0]).find(Boolean);
+          if (!mine) { db.close(); return tries ? void setTimeout(() => look(tries - 1), 300) : fail(new Error('nothing kept yet')); }
+          st.put({ v: 1, at: Date.now(), data: { comp: null } }, `${mine}series:nfl`);
+          tx.oncomplete = () => { db.close(); done(`${mine}series:nfl`); };
+        };
+      };
+    };
+    look(20);
+  }));
+  expect(planted).toMatch(/^page:.+:series:nfl$/);
+  await page.goto('./#/sport/nfl');
+  await page.reload();
+  await expect(page.getByText('Something hit the post')).toBeVisible({ timeout: 30_000 });
+  // loaded again as a browser's own button does it, the page opens on the same copy and falls over again
+  await page.reload();
+  await expect(page.getByText('Something hit the post')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Reload' }).click();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+  // and it stays up: the next load has nothing bad to open on
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('Something hit the post')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('sp-chat-draft:test')), 'what the member was writing is theirs, and stays').toBe('half a message');
+});
+
 // ---- to a part of a page
 const POST = { id: 12, league: 'nhl', club: 'NHL', kind: 'idea', topic: 'league', title: 'Play the outdoor game on New Year’s Eve', body: 'Under the lights, with the whole country watching.', source: null, author: 'Robin', season: 2026, ups: 9, downs: 1, status: 'open', note: null, at: new Date().toISOString(), created_at: new Date().toISOString() };
 
@@ -401,6 +477,42 @@ for (const [who, world, answers, pages] of [
     const { by, what } = await jumps.so_far();
     expect.soft(by, `${at}\n${what.join('\n')}`).toBeLessThan(0.02);
   });
+});
+
+// ---- the profile page is cards that each ask for themselves (whether alerts are on and which of them ring, the voice's file,
+// whether the pool can be left, what deleting the account would do), and it shows once the last of them has answered. Until
+// 31 December 2026 they came in one after another under a page already shown, and pushed Password, Sign out and Delete your
+// account down by more than a screen (docs/DEVELOPMENT.md §9.192)
+const FILE = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, team_id: 1, kind: i % 2 ? 'gag' : 'fact', content: `Said on a Tuesday and remembered ever since (${i + 1})`, created_at: IN_DAYS(-i) }));
+const MINE = { is_platform_admin: false, my_block_count: 0, account_delete_preview: { email: 'new@example.com', admin: false, seats: [], posts: 0 } };
+for (const [who, world, answers, inApp] of [
+  ['a GM in a browser', () => ({ ...season(), garry_memory: FILE, garry_state: { persona: 'In a fine mood this week.' } }), MINE, false],
+  ['a GM in the app', () => ({ ...season(), garry_memory: FILE }), MINE, true],
+  ['a pool member in the app', crew, { ...calls, ...MINE, pool_leave_check: { can: true }, calendar_link: 'k3y' }, true],
+] as const) test(`the profile page ${who} opens is whole from the moment it shows`, async ({ page }) => {
+  // every height the page has had since its password box could be seen, frame by frame
+  await page.addInitScript(() => {
+    const seen: number[] = [];
+    (window as unknown as { tall: number[] }).tall = seen;
+    const look = () => {
+      if (document.querySelector<HTMLElement>('input[autocomplete="new-password"]')?.offsetParent) {
+        const tall = document.documentElement.scrollHeight;
+        if (seen[seen.length - 1] !== tall) seen.push(tall);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await open(page, world() as Record<string, unknown>, answers, inApp);
+  let n = 0;
+  await page.route(/\/(rest|functions)\/v1\//, async (route) => { await new Promise((go) => setTimeout(go, 80 + ((n++ * 7) % 11) * 80)); return route.fallback().catch(() => {}); });
+  await page.goto('./#/profile');
+  await expect(page.getByPlaceholder(/^New password/)).toBeVisible({ timeout: 30_000 });
+  // what used to come in late is there with it
+  await expect(page.getByText(/^What rings your/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Delete my account/ })).toBeEnabled();
+  await page.waitForTimeout(2600);
+  expect(await page.evaluate(() => (window as unknown as { tall: number[] }).tall), 'one height, from its first moment').toHaveLength(1);
 });
 
 // ---- and a page gone back to is whole at once: the parts that read for themselves start from what they last had

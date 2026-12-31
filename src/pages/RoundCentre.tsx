@@ -74,9 +74,11 @@ async function readEvent(id: string): Promise<Event> {
   return { comp, clubs: new Map((got(cl) as Club[] | null ?? []).map((x) => [x.id, x])), fixtures: fx };
 }
 
-// opened on what this phone last had of it, and left as it is by a read that doesn't come back
+// opened on what this phone last had of it, and left as it is by a read that doesn't come back. Kept under a name of this
+// page's own: until 31 December 2026 it and the series centre both kept theirs as `event:<id>`, each in its own shape, and
+// the NFL's season is the one competition named as its sport is, so either could open on the other's (§9.193)
 function useCompetition(id: string) {
-  const [event, setEvent] = useKept<Event | null>(`event:${id}`, null);
+  const [event, setEvent] = useKept<Event | null>(`rounds:${id}`, null);
   const live = !!event?.fixtures.some((f) => f.state === 'live');
   const [lost, again] = useRead(() => readEvent(id), setEvent, [id, useNow(600_000)]);
   // while a match is on, or due on, the ones around now are read each minute and laid over the rest
@@ -314,7 +316,7 @@ export default function RoundCentre() {
 
   if (lost) return <div className="space-y-4"><PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title="Scores" /><LoadError what="the scores" onRetry={again} /></div>;
   if (!ready) return <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
-  if (!comp) return <Empty icon="📺" title="No such competition">It may have finished, or the link is old.</Empty>;
+  if (!comp) return <Empty page icon="📺" title="No such competition">It may have finished, or the link is old.</Empty>;
   return (
     <div className="space-y-4 pb-10">
       <PageHeader icon={<Tv className="h-6 w-6 text-gold" />} title={sp.centre} sub={comp.name}

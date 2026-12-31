@@ -709,7 +709,7 @@ export function Question() {
   const cardBrand = useCardBrand();
   const m = markets?.find((x) => x.id === Number(id));
   if (markets === null) return lost ? <LoadError what="the question" onRetry={reload} /> : <div className="h-60 animate-pulse rounded-3xl bg-white/[.04]" />;
-  if (!m) return <Empty icon="🔮" title="That question isn’t here"><Link to="/questions" className="text-sky-300">Back to the questions</Link></Empty>;
+  if (!m) return <Empty page icon="🔮" title="That question isn’t here"><Link to="/questions" className="text-sky-300">Back to the questions</Link></Empty>;
   const p = prices(m.q, Number(m.b));
   const open = isOpen(m, now);
   const held: Record<string, PoolPosition> = Object.fromEntries(positions.filter((x) => x.market_id === m.id && x.team_id === me?.id).map((x) => [x.outcome, x]));
@@ -1026,7 +1026,7 @@ export function PoolHost() {
   const [drop, setDrop] = useState({ amount: '250', note: '', at: '' });
   const [open, setOpen] = useState(false);
   const [writing, setWriting] = useState(false);
-  if (!me?.is_commish) return <Empty icon="🔒" title="For the host">Only the pool’s host asks and settles the questions.</Empty>;
+  if (!me?.is_commish) return <Empty page icon="🔒" title="For the host">Only the pool’s host asks and settles the questions.</Empty>;
   // a pool about a show settles from what airs (its questions came from a show's pack); any other pool, an awards night's
   // too, settles from what happened
   const about = aboutOf((markets ?? []).map((m) => m.pack)), show = about !== 'plain';

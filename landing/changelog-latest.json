@@ -3,6 +3,18 @@
  "entries": [
   {
    "date": "2026-12-31",
+   "title": "Reload gets a stuck page going",
+   "line": "The app opens each page on the copy your phone last saved of it, so it is there at once.",
+   "to": null
+  },
+  {
+   "date": "2026-12-31",
+   "title": "Your profile opens in one piece",
+   "line": "Your profile used to arrive a card at a time.",
+   "to": "https://app.superpoolsai.com/#/profile"
+  },
+  {
+   "date": "2026-12-31",
    "title": "Sign out means this device",
    "line": "Signing out used to sign you out everywhere: your phone, your tablet and every browser, up to an hour later and without a word.",
    "to": "https://app.superpoolsai.com/#/profile"
@@ -12,18 +24,6 @@
    "title": "Your coin history reads whole",
    "line": "On a phone, a long line of your coin history was cut off at the edge of the screen, and with it the name of the game the coins were for.",
    "to": null
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Squares fit a big screen",
-   "line": "On an iPad held sideways or a computer, a squares grid was as wide as the page: you saw half of it at a time, with small marks in big squares.",
-   "to": "https://app.superpoolsai.com/#/picks"
-  },
-  {
-   "date": "2026-12-30",
-   "title": "Two sides add up to 100",
-   "line": "A game could read 81% for one club and 20% for the other, and a pool's picks 13% against 88%, because each side was rounded by itself.",
-   "to": "https://app.superpoolsai.com/#/picks"
   }
  ]
 }
