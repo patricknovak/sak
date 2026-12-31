@@ -4586,6 +4586,8 @@ The same look again on an iPad, and on what a pool shares with a fantasy league.
 
 **What it is read on.** Two dozen sentences said "phone" to someone holding an iPad or sitting at a computer. `thisDevice()` (`src/lib/platform.ts`) answers phone, iPad, tablet or computer (an iPad's browser
 calls itself a Mac and gives itself away by taking touches), and a sentence that names the thing asks it.
+The privacy and terms pages said it sixteen times more ("your account lives on the phone you joined on") and say device since
+31 December 2026: a page of that kind reads the same to everyone, so it asks nobody's screen.
 
 **A page only one kind of league has.** "My lineup" and "Live scores" on the app's icon, "make my picks" said to Siri, an alert, a bookmark: each goes straight to a page, whichever league is open. A hockey lineup
 opened inside a pool about a TV show, empty. `PageOf` (`src/components/PageOf.tsx`, used in `main.tsx`) wraps such a page: with the right kind open it is simply the page; otherwise it opens in the member's one
