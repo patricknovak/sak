@@ -6103,3 +6103,87 @@ The question of §9.188, asked of the website, and of the sign-out the two of th
   were another member's, or left by a sign-out cut short, end as the next member opens the browser and nobody is signed
   up beside them; and a browser with no alerts is asked nothing at a sign-out. The first three fail on the code as it
   was, and so does the phone's journey, which now checks the reach of its sign-out too.
+
+### 9.190 A live line that was a stranger's (31 December 2026)
+
+At 06:30:00 UTC on 31 December, half past eleven at night in Vancouver, one member of SaK in Safari on an iPhone had the
+whole app replaced by "This screen hit an error". Sentry's report of it is SUPERPOOLS-4: `TypeError: undefined is not an
+object (evaluating 'e.startsWith')`.
+
+- **What fell over.** The chat badge's count (`useUnread` in `Layout.tsx`), which asks of every recent message whether
+  its channel starts with `game:`. One of them had no channel. The layout stands on that count, so the error screen took
+  the app and not a page.
+- **Where a message with no channel came from.** Not from the database: the only message written in the whole product in
+  the twenty minutes around it was one league line, whole, 0.77 seconds before. It came down the badge's live line as
+  something that is not a row.
+  - For every row that moves in a table the database works out which lines may read it (`realtime.apply_rls`). A line
+    whose role has no right to read the table's key is sent, in the row's place, the table's name and `errors: ['Error
+    401: Unauthorized']`, with no row. It is sent one for every row that moves there, in any league: the line's own
+    filters are not asked on that path. Supabase's guide to Postgres Changes says as much in its table of troubles
+    ("Without the grant, events arrive as `Error 401: Unauthorized`"), and the function on the live database reads that
+    way.
+  - `anon` has no right to any table here (the first migration takes them all away), so that is what a line that is a
+    stranger's hears.
+  - realtime-js hands the notice on in a row's shape: `new: {}` (its `convertChangeData` answers `{}` for no record) and
+    the notice in `errors`, which nothing in the site read. Every listener that reads `payload.new` was open to it (the
+    game thread, the league's transactions, the chat, a lounge, the store); the badge was the one whose next drawing
+    threw.
+  - A line that listens with a filter is safer by accident. The database refuses a subscription that filters on a column
+    its role can't read (`realtime.subscription_check_filters`), so the store's line, which names its league, is turned
+    down as a stranger's and says so (§9.168). The badge's has no filter, is taken, and is told the notices.
+- **How a member's line becomes a stranger's.** Two ways are in the libraries' own code.
+  - The live socket asks whose it is at every heartbeat (25 seconds), every time a line opens and as it connects.
+    supabase-js answers with the member's sign-in, or with the site's public key whenever it has no session to give at
+    that moment (`_getAccessToken`, `?? this.supabaseKey`), and realtime-js hands what it is told to every open line
+    whenever it is not what it told them last. So one read of the session that comes back empty while somebody is signed
+    in (the browser's store not answering in a tab at the back, a sign-in that had run out and whose renewal was
+    answered "busy") makes every open line a stranger's until the answer changes again. It is the fallback `line.ts`
+    already guards for a read (§9.156); nothing guarded the socket. Replayed in a browser, below: with the store
+    unreadable, two heartbeats later every line had been handed the public key.
+  - A line that is on its way open when a renewed sign-in arrives keeps what it went out with. The socket tells only
+    lines that are already open; once this one is, the socket asks again, is given the sign-in it already holds, and
+    tells nobody.
+  - Which it was that night is not known. The nearest visit in the log is an iPhone in Safari that opened the app on a
+    sign-in that had run out, the renewal and the socket going out in the same instant (06:18:24), was in use until
+    06:24, and read nothing after. Whether that is the phone is not certain either: a page open since earlier in the
+    evening asks for nothing, and is in no log.
+- **What it does now.** Four things, each of which alone would have kept the app up.
+  - A page hears rows and nothing else. `realtimeChannel`, the one place a line that hears a table is made, asks of
+    everything that comes down it whether it is a row (`notARow`, `src/lib/lineRow.ts`), and what isn't never reaches a
+    page. The other thing that comes in a row's shape, a row too big to send (`Error 413`), is read instead.
+  - The socket is told whose it is by the site (`whose()` in `src/lib/supabase.ts`, given to the client as the socket's
+    `accessToken`): the member's sign-in; when that can't be had, the one this tab last had, or the one the browser
+    holds; the public key only when nobody is signed in. It forgets at a sign-out. A line on a sign-in that has run out
+    is turned down and says so, where one on the key is taken, hears nothing it should, and says nothing. A line goes
+    out on the same answer.
+  - A line told it may not read is handed the member's sign-in on that line (the protocol's `access_token`), and what
+    moved meanwhile is read six seconds later, when the database is listening on it again. No sooner than fifteen
+    seconds after the last time, and twice at most with no row heard in between: one rule, `told`, in `lineRow.ts`.
+  - If that changes nothing the line says it is down (`CHANNEL_ERROR`, the library's own word), on which the store opens
+    a new one, and a new one goes out as the member. A page's line, which nothing opens afresh, has what moved read each
+    time it is told something did, a quarter of a minute apart at most. "A row moved that you were not told" is a word
+    of ours (`MISSED`), answered by `reopened` and by the store's line, so nothing takes it for a line that has just
+    opened.
+  - And the badge's own handler takes nothing that has no id or no channel.
+- **What it leaves.**
+  - How the real server treats a sign-in handed to a line that is already open is read from its code (it puts the new
+    claims on the line's subscriptions and subscribes again within five seconds; the protocol's page says only that the
+    event sets a new token) and was never tried against it from here. So nothing a member sees rests on it: the fourth
+    thing above is for a server that takes no notice.
+  - A page opened before this is live runs the code it was opened with, and can fall the same way until it is loaded
+    again. "Reloading usually fixes it" on the error screen is true of this one.
+  - A read that would go out as a stranger's is stopped only while the browser's store can say that somebody is signed
+    in (`held()` in `line.ts`). If an iPhone's store ever fails to answer in a tab at the front, a page would be told
+    there is nothing there. Nothing in the logs says it does.
+  - Sentry could name only a function with a one-letter name: the site sends it no source maps. With them the report
+    would have named the line.
+- **Held by** `live-line.test.mjs` (the rule tried step by step; that only rows reach a page; what the socket is told
+  and when it forgets; and the lines of the two libraries this stands on, so a new version that changes one says so) and
+  three journeys in `e2e/app-no-signal.spec.ts`, with the live line stood in for as the server keeps it
+  (`e2e/liveLine.ts`: a line is a member's or a stranger's by the sign-in it went out on and the one it was last handed,
+  and a stranger's is told of a row only that it may not read it). Lines that became a stranger's stay up, are handed
+  the member's sign-in, read what they missed and hear rows again. Against a server that takes no notice of that, the
+  league's line is opened afresh as the member and the chat reads when it is told something moved, with no sign-in
+  handed over a third time. And with the browser's store unreadable through two heartbeats, no line is handed the public
+  key. Each fails on the code as it was: the first two on the app's error screen, the third with the public key handed
+  to every line.

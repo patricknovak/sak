@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Session } from '@supabase/supabase-js';
 import { configured, got, selectAll, realtimeChannel, RT_PRIVATE, signInHeld, signInStored, supabase } from './supabase';
 import { busy, cutOff } from './line';
+import { MISSED } from './lineRow';
 import { isBack, REFRESH_EVENT, whenBack } from './back';
 import type {
   DraftPick, DraftState, Game, League, Notification, Player, PlayerSeason, PlayerStatus, PlayerWindow, Roster, Standing, Team,
@@ -528,6 +529,9 @@ export function LeagueProvider({ children }: { children: ReactNode }) {
         if ((rtRetry.current > 0 || (firstOver.current && Date.now() - from > 3000)) && !waiting.current) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
         if (rtRetry.current > 0) isBack();
         rtRetry.current = 0;
+      } else if ((status as string) === MISSED) {
+        // a row moved that this line was not told, having been a stranger's for a moment (§9.190): it is read
+        if (firstOver.current && !waiting.current) refresh(['games', 'standings', 'rosters', 'notifications', 'points', 'draft', 'picks']);
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         patchSync({ rt: 'down' });
         rtLive.current = false;

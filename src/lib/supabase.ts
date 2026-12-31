@@ -1,5 +1,6 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import { line } from './line';
+import { type Heard, heardRow, LISTENING_AFTER, MISSED, newLine, notARow, told } from './lineRow';
 import { OAUTH_FAILED, OAUTH_SAYS, takeOAuthFragment } from './oauthReturn';
 import { mayCall, POST_REFUSED } from './postGuard';
 
@@ -53,10 +54,24 @@ const oauthBack = typeof window === 'undefined' ? null : takeOAuthFragment();
 const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || 'x';
 export const supabase = createClient(SUPABASE_URL || 'http://localhost', KEY, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY, storage: authStorage },
-  realtime: { params: { eventsPerSecond: 20 } },
+  realtime: { params: { eventsPerSecond: 20 }, accessToken: async () => (await whose()) ?? KEY },
   global: { fetch: line({ key: KEY, league: () => leagueHeader, held: signInHeld, runOut, token, lent: () => { lent = true; } }) },
 });
 async function token(): Promise<string | null> { return (await supabase.auth.getSession()).data.session?.access_token ?? null; }
+// Whose the live socket is (31 December 2026, docs/DEVELOPMENT.md §9.190). It asks at every heartbeat and every time a
+// line opens. Left to the library the answer is the member's sign-in, or the site's public key whenever the sign-in can't
+// be had at that moment (it had run out and its renewal was answered "busy", the browser's store gave nothing back), and
+// the key is then handed to every open line: they are a stranger's from there on, hear nothing they should, and say
+// nothing. So the socket is told the sign-in this tab last had, or the one this browser holds, until somebody signs out.
+// A line on a sign-in that has run out is turned down, says so, and is asked for again. The twin of what `line` does for a
+// read that would go out as a stranger's.
+let lastMine: string | null = null;
+async function whose(): Promise<string | null> {
+  const now = await token().catch(() => null);
+  if (now) lastMine = now;
+  return now ?? lastMine ?? signInHeld()?.access_token ?? null;
+}
+supabase.auth.onAuthStateChange((event, session) => { lastMine = event === 'SIGNED_OUT' ? null : session?.access_token ?? lastMine; });
 
 // whether anything gets through to the database at all, asked with the smallest question there is (back.ts)
 export const getsThrough = () => fetch(`${SUPABASE_URL}/rest/v1/team_directory?select=id&limit=1`, { headers: { apikey: KEY }, signal: AbortSignal.timeout(8000) }).then(() => true, () => false);
@@ -155,18 +170,52 @@ export const RT_PRIVATE = (() => {
 //   store's line asked for one table that can't be listened to, all of it was turned down for that, and the chip said Live.
 //   Every table asked for has to be on the live line (the publication `supabase_realtime`); `live-line.test.mjs` holds it.
 // - It goes out as the member. A visit most often begins on a sign-in that has run out, and a line opened while that was
-//   being renewed went out as a stranger's and stayed one for as long as it lasted: open, and told nothing.
+//   being renewed went out as a stranger's and stayed one for as long as it lasted: open, and told nothing it could use.
+// And a third since 31 December 2026 (§9.190, `lineRow.ts`):
+// - A page hears rows and nothing else. A line can still be a stranger's (one on its way open when a renewed sign-in
+//   arrives keeps what it went out with), and a stranger's line is told, for every row that moves anywhere in a table it
+//   may not read, that it may not read it, as a row with nothing in it. That never reaches a page. The line is handed the
+//   member's sign-in, by itself (the socket most often holds that sign-in already, and then tells no line), and what it
+//   missed is read (`MISSED`). One that is no better for it says it is down, and from then on only that something moved.
 export const realtimeChannel = (name: string) => {
   const ch = supabase.channel(`${name}:${Math.random().toString(36).slice(2, 10)}`, { config: { private: RT_PRIVATE, postgres_changes_options: { wait: true } } });
+  const here = () => supabase.getChannels().includes(ch); // false once whoever wanted it has gone
   const join = ch.subscribe.bind(ch);
+  let opened: ((status: string) => void) | undefined;
   ch.subscribe = (told, timeout) => {
-    void token().catch(() => null).then((mine) => {
-      if (!supabase.getChannels().includes(ch)) return; // whoever wanted it has gone
+    opened = told as typeof opened;
+    void whose().then((mine) => {
+      if (!here()) return;
       if (mine) void supabase.realtime.setAuth(mine);
       join(told, timeout);
     });
     return ch;
   };
+  const state = newLine();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const missed = (after: number) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { timer = undefined; state.owed = false; if (here()) opened?.(MISSED); }, after);
+  };
+  const send = ch.send.bind(ch) as unknown as (what: unknown, how: unknown) => Promise<unknown>;
+  const flagged = (p: Heard) => {
+    const to = told(state, p, Date.now());
+    if (to === 'down') opened?.('CHANNEL_ERROR');
+    if (to === 'read' || to === 'down') missed(0);
+    if (to === 'hand') void whose().then((mine) => {
+      if (!mine || !here()) return; // no sign-in to hand it just now: a later notice asks again
+      state.tries++;
+      void supabase.realtime.setAuth(mine);
+      void send({ type: 'access_token', access_token: mine }, { timeout: 1000 }).catch(() => undefined);
+      missed(LISTENING_AFTER);
+    });
+  };
+  const hear = ch.on.bind(ch) as unknown as (type: string, filter: unknown, heard: (p: never) => void) => typeof ch;
+  ch.on = ((type: string, filter: unknown, heard: (p: never) => void) => hear(type, filter, type !== 'postgres_changes' ? heard : ((p: Heard) => {
+    if (notARow(p)) { flagged(p); return; }
+    if (heardRow(state) && !timer) missed(0);
+    heard(p as never);
+  }) as (p: never) => void)) as unknown as typeof ch.on;
   return ch;
 };
 // Handed to `subscribe`: what moved while the line was shut (the phone asleep, a tunnel, another network) never comes down it,
@@ -176,6 +225,7 @@ export const reopened = (again: () => unknown) => {
   const from = Date.now();
   let open = false;
   return (status: string) => {
+    if (status === MISSED) { void again(); return; } // a row moved that the line was not told (§9.190)
     if (status !== 'SUBSCRIBED') return;
     if (open || Date.now() - from > 3000) void again();
     open = true;
